@@ -75,7 +75,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(true);
       await clickIncrement(app);
-      await app.waitForTimeout(300);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
       await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-profiler [aria-label="Activities"] [role="option"]').length`), { timeout: 10000 }).toBeGreaterThan(0);
       await panel.eval(`(document.querySelector('#panel-profiler [aria-label="Activities"] [role="option"]').click(), true)`);

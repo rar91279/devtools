@@ -87,6 +87,7 @@ test.describe('Live Map and Set rows in real DevTools', () => {
     await panel.eval(TOGGLE('roleCounts'));
     await expect.poll(() => panel.eval<number[]>('window.__asks.at(-1)')).toEqual([]);
     const count = await panel.eval<number>('window.__asks.length');
+    // a check that an unwatched Map is asked for nothing: give a late ask time to show
     await app.waitForTimeout(3000);
     expect(await panel.eval<number>('window.__asks.length')).toBe(count);
     panel.close();

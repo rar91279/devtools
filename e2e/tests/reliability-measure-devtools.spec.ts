@@ -117,8 +117,10 @@ test.describe('Reliability measurement', () => {
       const hookScripts = await scriptsOf(page, (url) => url === '');
       await startProfile(panel);
       await startProfile(page);
+      // the measured idle window: the first minute, then the heap reading
       await app.waitForTimeout(60000);
       const heapAtOne = await heapMb(panel);
+      // the measured idle window: the remaining minutes
       await app.waitForTimeout((IDLE_MINUTES - 1) * 60000);
       const heapAtEnd = await heapMb(panel);
       const [panelMs, paneMs] = split((await panel.send('Profiler.stop')).result.profile, [panelScripts, paneScripts]);

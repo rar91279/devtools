@@ -91,9 +91,7 @@ test.describe('Aurelia Components', () => {
 
     await page.locator('.add-user-btn').click();
 
-    await page.waitForTimeout(500);
-    const newCount = await page.locator('user-card').count();
-    expect(newCount).toBe(3);
+    await expect(page.locator('user-card')).toHaveCount(3);
 
     await page.close();
   });

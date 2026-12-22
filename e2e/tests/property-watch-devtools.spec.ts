@@ -112,6 +112,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await realKey(panel, 'KeyW', 'w', 0);
     await expect.poll(() => pressed('Log changes to console')).toBe('false');
     await app.locator('counter').first().locator('.increment').click();
+    // a check that nothing is logged once logging is off: give a late log time to show
     await app.waitForTimeout(500);
     expect(lines).toHaveLength(1);
   });

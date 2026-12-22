@@ -123,7 +123,7 @@ panelTest.describe('App switcher tab bar room', () => {
           vm.status.version = 2;
           vm.apps = list;
         }, apps);
-        await page.waitForTimeout(300);
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         return page.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab').allTextContents();
       };
       const one = await shownTabs([TWO_APPS[0]]);

@@ -49,6 +49,7 @@ test.describe('Watched changes in the Timeline in real DevTools', () => {
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(false);
       await app.locator('counter .increment').first().click();
+      // a check that a stopped Timeline adds no row: give a late row time to show
       await app.waitForTimeout(300);
       expect(await panel.eval<string[]>(CHANGE_ROWS)).toEqual(expected);
       panel.close();

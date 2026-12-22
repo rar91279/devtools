@@ -57,6 +57,7 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       await pressKey(panel, 'Enter');
       await panel.eval(`(${row('user')}.querySelector('.property-value').click(), true)`);
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Edit user');
+      // a check that the first edit's late answer does not take the focus back: give it time to arrive
       await app.waitForTimeout(800);
       expect(await panel.eval<string>(FOCUSED)).toBe('Edit user');
       await panel.send('Input.insertText', { text: 'Bo' });

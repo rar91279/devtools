@@ -146,6 +146,7 @@ test.describe('Stream cost in a second DevTools window', () => {
 
         await profile(panelB);
         if (sw) await profile(sw);
+        // the measured window: the CPU profile covers these seconds
         await tabA.waitForTimeout(SECONDS * 1000);
         const [b, pane, a, unclaimed] = split((await panelB.send('Profiler.stop')).result.profile, scripts);
         const swBusy = sw ? split((await sw.send('Profiler.stop')).result.profile, [null]).reduce((sum, ms) => sum + ms, 0) : NaN;

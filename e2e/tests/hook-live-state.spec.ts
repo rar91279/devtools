@@ -56,6 +56,7 @@ test.describe('Hook live state and tree push', () => {
     const panelId = ids['toggled-panel'][0];
 
     await page.click('.increment-btn');
+    // a check that a property change pushes no tree change: give a late batch time to show
     await page.waitForTimeout(300);
     expect(await events(page, 'tree-changed')).toEqual([]);
 
@@ -70,6 +71,7 @@ test.describe('Hook live state and tree push', () => {
     await page.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setStreaming(false));
     await clearBatches(page);
     await page.click('.toggle-panel-btn');
+    // a check that nothing is pushed with streaming off: give a late batch time to show
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => (window as any).__batches.length)).toBe(0);
   });

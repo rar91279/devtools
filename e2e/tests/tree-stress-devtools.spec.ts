@@ -100,6 +100,7 @@ test.describe('Component tree under churn in real DevTools', () => {
       for (let i = 0; i < 14; i++) {
         await app.evaluate(() => ((window as any).__treeChangeTimes = []));
         await app.evaluate(() => (document.querySelector('button.toggle-stress-btn') as HTMLButtonElement).click());
+        // the measured window: every tree change of this toggle lands in it
         await app.waitForTimeout(500);
         const times = await app.evaluate(() => (window as any).__treeChangeTimes as number[]);
         (i % 2 ? added : removed).push(Math.max(0, ...times));
@@ -131,6 +132,7 @@ test.describe('Component tree under churn in real DevTools', () => {
       const button = document.querySelector('.add-user-btn') as HTMLButtonElement;
       for (let i = 0; i < 20; i++) button.click();
     });
+    // a check that a hidden Components tab reads no tree: give a late read time to happen
     await app.waitForTimeout(1000);
     expect(await panel.eval<number>('window.__treeReads')).toBe(0);
     expect(await panel.eval<number>(COUNT)).toBe(before);

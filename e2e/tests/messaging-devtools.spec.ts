@@ -256,7 +256,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect(app.locator('p.about-page')).toBeVisible();
     await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 10000 }).toBe(0);
     await expect.poll(() => panel.eval<boolean>(`${VM}.messagingTab.snapshot?.apps.length > 0`), { timeout: 10000 }).toBe(true);
-    await app.waitForTimeout(500);
+    await messageLogRecording(app);
     await clickIncrement(app);
     await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 1000, intervals: [50] }).toBe(1);
     await clickIncrement(app);

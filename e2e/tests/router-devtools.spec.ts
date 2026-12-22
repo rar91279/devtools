@@ -118,7 +118,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${record}.getAttribute('aria-pressed')`)).toBe('true');
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('users/1'));
     await expect(app.locator('p.user-name')).not.toBeEmpty();
-    await app.waitForTimeout(200);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
     await panel.eval(`(${record}.click(), true)`);
 
     const row = (name: string) => `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name)}))`;

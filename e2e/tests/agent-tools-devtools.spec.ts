@@ -186,7 +186,7 @@ test.describe('Agent tools in real DevTools', () => {
       const increment = app.locator('counter .increment').first();
       await increment.scrollIntoViewIfNeeded();
       await increment.click();
-      await app.waitForTimeout(250);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
       const profile = await runTool(app, 'aurelia_profiler', { action: 'stop' });
       expect(profile.activities.length).toBeGreaterThan(0);
       expect(Object.keys(profile.activities[0])).toEqual(expect.arrayContaining(['ms', 'spans', 'trigger']));

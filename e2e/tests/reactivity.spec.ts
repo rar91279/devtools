@@ -182,6 +182,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(header).toHaveAttribute('title', 'As of the last change');
     const order = await panel.locator('inspector-view .section-header[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
     expect(order.indexOf('computed')).toBe(order.indexOf('reactivity') - 1);
+    // a check that a collapsed section loads nothing: give a late read time to happen
     await panel.waitForTimeout(400);
     expect(await calls()).toBe(0);
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();

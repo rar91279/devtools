@@ -529,6 +529,7 @@ test.describe('Store spec scenarios on the production fixture', () => {
     await clickInPage(app, '.store-increment-btn');
     await clickInPage(app, '.store-add-btn');
     await expect(app.locator('.store-items li')).toHaveCount(1);
+    // a check that a hidden panel reads no snapshot: give a late read time to happen
     await panel.waitForTimeout(500);
     expect(await panel.evaluate(() => (window as any).__snapshotCalls)).toBe(0);
     await expect(options(panel)).toHaveCount(1);
@@ -536,6 +537,7 @@ test.describe('Store spec scenarios on the production fixture', () => {
     await panel.evaluate(() => window.dispatchEvent(new CustomEvent('au-devtools:visibility', { detail: { visible: true } })));
     await expect(options(panel)).toHaveCount(3);
     await expect(panel.locator('[role="status"][aria-live="polite"]')).toContainText('2 actions');
+    // a check that showing the panel reads one snapshot only: give a second read time to happen
     await panel.waitForTimeout(300);
     expect(await panel.evaluate(() => (window as any).__snapshotCalls)).toBe(1);
     await app.close();

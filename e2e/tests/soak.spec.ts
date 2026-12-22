@@ -120,6 +120,7 @@ test.describe('Soak check in real DevTools', () => {
       const lowest: Heaps = { pageHeap: null, panelHeap: null };
       for (let minute = 1; minute <= MINUTES; minute++) {
         await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+        // the measured soak window: about a minute of the app running before each reading
         await app.waitForTimeout(55_000);
         const shown = await panelState(panel);
         const answered = await refresh(panel);

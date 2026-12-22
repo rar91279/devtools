@@ -166,6 +166,7 @@ test.describe('Reactivity section in real DevTools', () => {
         return original.apply(hook, args);
       };
     });
+    // a check that an unchanged page is not read again: give a late read time to happen
     await app.waitForTimeout(1500);
     expect(await app.evaluate(() => (window as any).__dataFlowCalls)).toBe(0);
 
@@ -176,6 +177,7 @@ test.describe('Reactivity section in real DevTools', () => {
       vm.name = 'Alan Turing';
     });
     await expect.poll(() => app.evaluate(() => (window as any).__dataFlowCalls), { timeout: 10000 }).toBe(1);
+    // a check that the three writes cause one read only: give a second read time to happen
     await app.waitForTimeout(1500);
     expect(await app.evaluate(() => (window as any).__dataFlowCalls)).toBe(1);
     expect(await panel.eval<boolean>(`!!${ROW('name')}`)).toBe(true);

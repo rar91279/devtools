@@ -202,6 +202,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await pause.click();
     await expect(tab(panel).getByRole('button', { name: 'Resume', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await clickInPage(app, 'counter .increment');
+    // a check that a paused log adds no row: give a late row time to show
     await panel.waitForTimeout(1200);
     await expect(messages(panel).filter({ hasText: 'counter:changed' })).toHaveCount(1);
     await app.close();

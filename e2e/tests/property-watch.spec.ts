@@ -106,6 +106,7 @@ for (const [build, url] of [['default build', 'http://localhost:4192/'], ['produ
       const logs: string[] = [];
       page.on('console', (m) => logs.push(m.text()));
       await page.evaluate(() => { (window as any).__panelVm.title = 'written after detach'; });
+      // a check that a detached component logs nothing: give a late log time to show
       await page.waitForTimeout(200);
       expect(logs.filter((l) => l.includes('[Aurelia DevTools]'))).toEqual([]);
     });
@@ -254,6 +255,7 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await row.focus();
     await panel.keyboard.press('w');
     await panel.keyboard.press('b');
+    // a check that the keys watch nothing on this row: give a late watch time to show
     await panel.waitForTimeout(300);
     await expect(badge(panel, 'note')).toHaveCount(0);
     expect(await app.evaluate(() => (window as any).__watchCalls)).toBe(0);

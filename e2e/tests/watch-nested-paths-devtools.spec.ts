@@ -72,6 +72,7 @@ test.describe('Nested watches in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(LIVE)).toBe('Stopped the watch on selectedUser.name: selectedUser was replaced.');
       await app.locator('toggled-panel .rename-user').click();
       await expect(app.locator('toggled-panel .selected-user')).toHaveText('User 2!');
+      // a check that the stopped watch logs nothing: give a late log time to show
       await app.waitForTimeout(300);
       expect(lines).toHaveLength(1);
       panel.close();
