@@ -23,7 +23,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
   let byName = new Map<string, Calls>();
   let current: PausedConverter | undefined;
   let v1Patched = false;
-  let v1Owners = new Map<unknown, Controller>();
+  let v1Owners = new WeakMap<object, Controller>();
 
   // key: the expression node, shared by the bindings a repeat makes; callers of one key are told apart by component
   const wrap = (name: string, self: any, key: object, who: () => Controller | undefined, make: () => Pick<ConverterCall, 'expression' | 'target'>, mode: Mode, orig: Function, args: IArguments) => {
@@ -80,7 +80,7 @@ export function createConverterCalls(deps: ConverterCallsDeps) {
   function v1Index(): any[] {
     const index = createV1BindingOwners();
     const bindings = index.index(deps.v1Roots());
-    v1Owners = new Map();
+    v1Owners = new WeakMap();
     for (const binding of bindings) {
       const owner = index.holderOf(binding)?.owner;
       if (owner?.viewModel) v1Owners.set(owner.viewModel, owner);
