@@ -108,6 +108,14 @@ describe('appCards', () => {
     expect(appCards([APPS[0]], ROOTS, null, {}, false, versions)[0].version).toBe('');
   });
 
+  it('shows a proven version on a single-app page, where no version showed before', () => {
+    const url = 'https://cdn.jsdelivr.net/npm/@aurelia/runtime-html@2.0.0-rc.2/dist/esm/index.mjs';
+    const versions = { '@aurelia/runtime-html': { version: '2.0.0-rc.2', url } };
+    const [card] = appCards([APPS[0]], ROOTS, null, {}, false, versions);
+    expect([card.version, card.versionTitle]).toEqual(['Aurelia 2.0.0-rc.2', `From @aurelia/runtime-html in ${url}`]);
+    expect(appCards([APPS[0]], ROOTS, null, {})[0].version).toBe('');
+  });
+
   it('shows the route only on the app the router snapshot belongs to', () => {
     const apps = [{ ...APPS[0] }, { ...APPS[1], router: true }];
     const [first, second] = appCards(apps, ROOTS, ROUTER, {});

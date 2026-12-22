@@ -67,3 +67,7 @@ No separate UX expert could be started in this session; QA should look again in 
 - Settings footer: the same muted line, only its text changes when proven; the tooltip says where the version comes from. No new line, button or badge.
 - Overview: the version shows in the existing muted slot; with one app on a page it now shows when proven (it shows nothing otherwise), which answers "which Aurelia is this" without a click. Panel and pane headers stay "Aurelia N".
 - Plugins: the version is muted text right after the bold title in the detail toolbar, cut with an ellipsis when narrow; the list rows do not change; nothing shows when nothing is known (empty means hidden).
+
+## ASK USER 1 (default built)
+
+Default kept: the exact version shows in the Settings footer and the Overview app header only, and only when proven; a single-app Overview now shows it too. The panel and pane headers keep "Aurelia N" with no tooltip change. Checked at 73892857: the footer (panel and Elements pane) and `appCards` already follow it; a unit test pins the single-app case (`tests/overview-tab.spec.ts`). No product code changed. If the user picks the alternative (the version also in the headers' tooltip), it is a small follow-up in the panel and pane header templates.
