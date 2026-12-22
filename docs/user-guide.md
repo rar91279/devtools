@@ -1300,15 +1300,17 @@ converters** and **Binding behaviors**, each with its count.
   Each component name is a link; picking it selects the component in the Components tab. The header
   shows how many components use it; with no use it shows "none" and stays closed. Hover the **Used in** header for
   "Counts cover what is rendered now. Hidden branches (if false, other routes)
-  are not counted." The list is read again when you select a resource and when the
-  tree changes.
-- **Calls while recording** (value converters only) follows **Used in** after
+  are not counted." For a value converter it adds "Record the Timeline to see
+  which bindings call it." The list is read again when you select a resource
+  and when the tree changes.
+- **Called by** (value converters only) follows **Used in** after
   you record the [Timeline](#timeline-tab): one row per binding that called
-  the converter, such as "user-card · born|dateFormat → text · ×2", with the
-  component as a link to the Components tab (also for a component a route
+  the converter, such as "user-card · born|dateFormat → text · 2 calls", with
+  the component as a link to the Components tab (also for a component a route
   shows), the expression, what the binding
-  writes to, "from view" for a call that converts an input back, and how many
-  times it called. The header counts the callers; after 50 the list ends with
+  writes to, "fromView" for a call that converts an input back, and how many
+  times it called. A row whose component is not known starts with the
+  expression. The header counts the callers; after 50 the list ends with
   "and n more". Hover the header for "Bindings that called dateFormat while the
   Timeline recorded." Without recorded calls the section is hidden. Aurelia 1
   does not pass the binding to a converter, so its rows name the component and
@@ -1351,7 +1353,7 @@ The Timeline tab records app-wide events. Nothing is recorded until you press
 - While it records, the Timeline also counts which bindings call each value
   converter. These calls get no rows of their own (a converter runs on every
   update of every binding that uses it); the
-  [Resources tab](#resources-tab) lists them under **Calls while recording**,
+  [Resources tab](#resources-tab) lists them under **Called by**,
   and the [Sources pane](#sources-pane) names the caller while the
   page is paused in a converter.
 - **Layers** choose what is captured and shown. A chip that is on is filled;
@@ -2318,7 +2320,7 @@ that has a router.
   selects the route its path matches, or the current route with "This
   navigation is no longer in the Router history. Showing the current route." A
   full page load (a reload or a typed URL) adds a row with the path the app
-  settled on and "page load" in Details ("page load · redirected from
+  settled on and "Page loaded" in Details ("Page loaded · redirected from
   /old-users" when a redirect route moved it). The router finishes this first navigation
   before DevTools can listen, so it is captured at page start and shown when
   the panel connects.

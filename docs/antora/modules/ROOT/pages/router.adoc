@@ -76,7 +76,7 @@ Selecting a row shows the route that navigation went to: the active route, or fo
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
 If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."
 
-A full page load (a reload or a typed URL) adds a row with the path the app settled on and "page load" in Details ("page load · redirected from /old-users" when a redirect route moved it).
+A full page load (a reload or a typed URL) adds a row with the path the app settled on and "Page loaded" in Details ("Page loaded · redirected from /old-users" when a redirect route moved it).
 The router finishes this first navigation before DevTools can listen, so it is captured at page start and shown when the panel connects.
 
 The tab updates itself after every navigation.

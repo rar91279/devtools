@@ -41,12 +41,14 @@ Picking a component selects it in the xref:components.adoc[Components] tab.
 The header shows how many components use it; with no use it shows "none" and stays closed.
 
 Hover the *Used in* header for "Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."
+For a value converter it adds "Record the Timeline to see which bindings call it."
 The list is read again when you select a resource and when the component tree changes.
 
-== Calls while recording
+== Called by
 
-For a value converter, *Calls while recording* follows *Used in* after you record the Timeline: one row per binding that called the converter, such as "user-card · born|dateFormat → text · ×2".
-Each row names the component (a link to xref:components.adoc[Components], also for a component a route shows), the expression, what the binding writes to, "from view" for a call that converts an input back, and how many times it called.
+For a value converter, *Called by* follows *Used in* after you record the Timeline: one row per binding that called the converter, such as "user-card · born|dateFormat → text · 2 calls".
+Each row names the component (a link to xref:components.adoc[Components], also for a component a route shows), the expression, what the binding writes to, "fromView" for a call that converts an input back, and how many times it called.
+A row whose component is not known starts with the expression.
 The header counts the callers; after 50 the list ends with "and n more".
 Hover the header for "Bindings that called dateFormat while the Timeline recorded."
 Without recorded calls the section is hidden, and a new recording clears the counts.

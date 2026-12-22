@@ -61,7 +61,7 @@ The History sub tab SHALL list one row per navigation id in start order, updated
 #### Scenario: Page load first
 - **GIVEN** the user typed `/old-users` into the address bar, with or without DevTools open
 - **WHEN** the History list fills
-- **THEN** it has a `page load` row with path `/users/1` and Details "page load · redirected from /old-users"; without a redirect Details read "page load". The hook sends this `page-load` navigation event once, when streaming is on and the pre-hook's `pageLoad` exists, with the page load's time
+- **THEN** it has a `page load` row with path `/users/1` and Details "Page loaded · redirected from /old-users"; without a redirect Details read "Page loaded" (the row kind word stays `page load`). The hook sends this `page-load` navigation event once, when streaming is on and the pre-hook's `pageLoad` exists, with the page load's time
 
 #### Scenario: In-app redirect on the end row
 - **GIVEN** an in-app navigation to `/old-users`, which a redirect route moves to `/users/1`

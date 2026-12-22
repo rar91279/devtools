@@ -22,3 +22,11 @@ HEAD `9cb18d86`.
 **W4** Router Details "Page loaded".
 
 The UX expert reviews before the commit.
+
+## As built
+
+- Verify 1: the old words were only in `resources-tab.ts|html`, `router-tab.ts`, their unit specs, `resources-devtools`, `router-devtools:196` and `router-tab:38/256` (e2e), the guide, `resources.adoc` and `router.adoc` (and `timeline.adoc`, left alone). `e2e/docs/` had none. Hook tests keep `trigger: 'page load'`: that is the event field, not Details.
+- Verify 2: the row kind (`kind: 'page load'`, used for the `extra-page load` class) is separate from Details, so only Details changed.
+- W1: the separator after the component is built in `callItems` (`componentId ? '· ' : ''`) instead of the template, so the row stays one text span and no whitespace node lands between link and text.
+- W3: the "Used in" title moved to a `usedInTitle` getter.
+- The UX review is part of QA 3.1 (no new visible text; one sentence added to an existing title).
