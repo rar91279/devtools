@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the touched e2e specs headless, `HEADED=1` and `SLOW=4`; manual check in real Chrome (checklist).
+- [x] 3.1 QA: unit, lint, build; the touched e2e specs headless, `HEADED=1` and `SLOW=4`; manual check in real Chrome (checklist). Round 88 QA 2026-12-22: unit, lint and build pass; timeline-navigation-devtools, profiler-devtools and memory-devtools pass headless, HEADED=1 and SLOW=4 (real DevTools, Ctrl+E and Ctrl+F); the hand check in real Chrome (DevTools Find bar stays closed) is on the round 88 manual checklist.

@@ -16,4 +16,4 @@ Developers write and update e2e specs but never run Playwright; they run `bun ru
 
 ## 3. QA
 
-- [ ] 3.1 QA: every touched file headless, `HEADED=1` and `SLOW=4` (both fixtures where the file runs both); full suite in the round run.
+- [x] 3.1 QA: every touched file headless, `HEADED=1` and `SLOW=4` (both fixtures where the file runs both); full suite in the round run. Round 88 QA 2026-12-22: every touched file passes headless (full suite 966 passed, 0 failed) and HEADED=1 (set of 568: 555 passed, 13 skipped); SLOW=4 552 passed, 3 failed, all test-side and fixed in 23eb52ee (aurelia1-devtools:881/:922 label without the longest frame suffix, resources-devtools:163), 12 of 12 on SLOW=4 --repeat-each=3; profiler-own-update-time and the profiler-hook Ada Lovelace test passed in all three modes; 36 `waitForTimeout` left under e2e/tests, each with a comment.

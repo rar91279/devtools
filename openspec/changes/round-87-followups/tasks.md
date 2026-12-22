@@ -15,4 +15,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; `router-devtools` and `child-event-aggregators-devtools` / `messaging-devtools` headless, `HEADED=1` and `SLOW=4`; `bun run test:e2e:headed --list` runs on this machine and lists the suite; bytes.
+- [x] 3.1 QA: unit, lint, build; `router-devtools` and `child-event-aggregators-devtools` / `messaging-devtools` headless, `HEADED=1` and `SLOW=4`; `bun run test:e2e:headed --list` runs on this machine and lists the suite; bytes. Round 88 QA 2026-12-22: unit, lint and build pass; router-devtools, child-event-aggregators and messaging-devtools pass headless, HEADED=1 and SLOW=4 (round 88 set: HEADED=1 555 passed, SLOW=4 552 passed with 3 test-side failures fixed in 23eb52ee, none in these specs); `bun run test:e2e:headed --list` lists 1,007 tests; hook.js 254,595.
