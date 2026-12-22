@@ -83,12 +83,12 @@ pre {
 }
 
 .navbar-brand .brand-unofficial {
-  padding: 1px 8px;
-  border: 1px solid currentcolor;
+  padding: 3px 10px;
   border-radius: 999px;
-  color: #646268;
-  font-size: 12px;
-  font-weight: 600;
+  background: #6d50a2;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 18px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -202,7 +202,8 @@ pre {
   }
 
   .navbar-brand .brand-unofficial {
-    color: #c0bfc3;
+    background: #9a7ed4;
+    color: #1d1d1e;
   }
 
   .navbar-brand .navbar-item,

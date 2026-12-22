@@ -5,7 +5,7 @@
 > The illustrated version of this guide is the Antora site in [docs/antora](antora/README.md). Keep both in sync when behaviour changes.
 
 > [!IMPORTANT]
-> This project is not made by the Aurelia team and is not part of the Aurelia project. It has no relationship with the Aurelia team or its products, and they do not endorse or support it.
+> This project is an unofficial fork of the original [Aurelia DevTools](https://github.com/aurelia/devtools) made by the Aurelia team. The fork is not made by the Aurelia team and is not part of the Aurelia project. Apart from starting as a fork, it has no relationship with the Aurelia team or its products, and they do not endorse or support it.
 > The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them. The Aurelia logo only shows which framework the extension was made for.
 
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and

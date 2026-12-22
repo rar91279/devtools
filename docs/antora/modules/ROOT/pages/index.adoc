@@ -4,8 +4,8 @@
 [.lead]
 *Unofficial - original by Aurelia Team*
 
-IMPORTANT: This project is not made by the Aurelia team and is not part of the Aurelia project.
-It has no relationship with the Aurelia team or its products, and they do not endorse or support it.
+IMPORTANT: This project is an unofficial fork of the original https://github.com/aurelia/devtools[Aurelia DevTools] made by the Aurelia team. The fork is not made by the Aurelia team and is not part of the Aurelia project.
+Apart from starting as a fork, it has no relationship with the Aurelia team or its products, and they do not endorse or support it.
 The Aurelia name, logo, designs and other Aurelia marks belong to the Aurelia team or whoever else holds the rights to them.
 The Aurelia logo only shows which framework the extension was made for.
 

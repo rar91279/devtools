@@ -79,7 +79,7 @@ Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.
 
 ### Changed
 
-- The README, the user guide and the documentation site say that the project has no relationship with the Aurelia team or its products, and that the Aurelia name, logo, designs and other Aurelia marks belong to their rights holders. The extension's author in Chrome now reads "Unofficial - Original by Aurelia Team".
+- The README, the user guide and the documentation site say that the project is an unofficial fork of the original Aurelia DevTools by the Aurelia team, that it has no relationship with the Aurelia team or its products, and that the Aurelia name, logo, designs and other Aurelia marks belong to their rights holders. The extension's author in Chrome now reads "Unofficial - Original by Aurelia Team".
 - Chrome 151 or newer is required.
 - Thin lines group the tabs: Overview; Components, Services and Resources; Timeline, Messaging, Profiler and Memory; Router, Store, i18n and Validation; Plugins. The Router and Store tabs show only when the page has a router or a store, and the panel opens on Overview the first time.
 - The Plugins tab links i18n and Validation to their own tabs.
