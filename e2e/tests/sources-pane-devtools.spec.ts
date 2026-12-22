@@ -69,21 +69,33 @@ function nextPause(page: Cdp): Promise<void> {
   return new Promise((resolve) => page.on('Debugger.paused', () => resolve()));
 }
 
+/** The test pauses through its own connection, so DevTools learns of the pause a little later; a user's pause reaches DevTools first */
+async function devtoolsPaused(port: string): Promise<void> {
+  const devtools = await frontend(port);
+  await expect.poll(() => devtools.eval<boolean>(`(async () => {
+    const SDK = await import('./core/sdk/sdk.js');
+    return SDK.TargetManager.TargetManager.instance().models(SDK.DebuggerModel.DebuggerModel).some((m) => m.isPaused() && !!m.selectedCallFrame());
+  })()`), { timeout: 10000 }).toBe(true);
+  devtools.close();
+}
+
 /** Pauses in the root component's increment() through the Increment Main button */
-async function pauseInIncrement(page: Cdp): Promise<void> {
+async function pauseInIncrement(page: Cdp, port: string): Promise<void> {
   const { result } = await page.send('Runtime.evaluate', { expression: INCREMENT });
   expect(result.result.objectId).toBeTruthy();
   await page.send('Debugger.setBreakpointOnFunctionCall', { objectId: result.result.objectId });
   const paused = nextPause(page);
   void page.send('Runtime.evaluate', { expression: `document.querySelector('.increment-btn').click()`, userGesture: true });
   await paused;
+  await devtoolsPaused(port);
 }
 
 /** Pauses in a plain function, whose this is no component, so the pane shows the last selection */
-async function pauseInPlainFunction(page: Cdp): Promise<void> {
+async function pauseInPlainFunction(page: Cdp, port: string): Promise<void> {
   const paused = nextPause(page);
   void page.send('Runtime.evaluate', { expression: '(function () { debugger; })()' });
   await paused;
+  await devtoolsPaused(port);
 }
 
 async function openPanel(port: string): Promise<Cdp> {
@@ -128,7 +140,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await selectInPanel(panel, rootName);
 
       const page = await pageConnection(port, url);
-      await pauseInIncrement(page);
+      await pauseInIncrement(page, port);
 
       const atPause = await showSourcesPane(port);
       await expect.poll(() => atPause.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
@@ -150,7 +162,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await selectInPanel(panel, 'user-card');
 
       const page = await pageConnection(port, url);
-      await pauseInIncrement(page);
+      await pauseInIncrement(page, port);
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe(rootName);
       await expect.poll(() => pane.eval<string>(paneValue('counter')), { timeout: 10000 }).toBe('0');
@@ -190,6 +202,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const paused = nextPause(page);
       void page.send('Runtime.evaluate', { expression: `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.dispatchSignal(0, 'locale')` });
       await paused;
+      await devtoolsPaused(port);
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('home-page');
@@ -223,7 +236,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const panel = await openPanel(port);
       await selectInPanel(panel, 'user-card');
       const page = await pageConnection(port, url);
-      await pauseInPlainFunction(page);
+      await pauseInPlainFunction(page, port);
 
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
@@ -242,7 +255,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await pane.eval(`(document.scrollingElement.scrollTop = 0, true)`);
 
       await page.send('Debugger.resume');
-      await pauseInPlainFunction(page);
+      await pauseInPlainFunction(page, port);
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const next = await pane.eval<Bindables>(BINDABLES);
       expect(next.expanded).toBe('true');
@@ -275,6 +288,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     const paused = nextPause(page);
     void page.send('Runtime.evaluate', { expression: '__shadowingLocals()' });
     await paused;
+    await devtoolsPaused(port);
 
     const pane = await showSourcesPane(port);
     await pane.eval(`(document.querySelector('sources-app [aria-label="Refresh values"]').click(), true)`);
@@ -326,7 +340,7 @@ test.describe('Aurelia pane height in the stacked Sources sidebar in real DevToo
       const panel = await openPanel(port);
       await selectInPanel(panel, 'user-card');
       const page = await pageConnection(port, url);
-      await pauseInPlainFunction(page);
+      await pauseInPlainFunction(page, port);
 
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<boolean>(EXPAND_AURELIA), { timeout: 10000 }).toBe(true);

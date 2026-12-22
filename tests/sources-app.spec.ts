@@ -191,6 +191,18 @@ describe('SourcesApp', () => {
     expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the paused component once on the first show, for a pause that came before the pane existed', async () => {
+    (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
+    app.attaching();
+    await flush();
+    debugHost.selectComponentByKey.mockClear();
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-4', { paused: true }]]);
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
+    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
+    expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
+  });
+
   it('stops listening for pauses when detached', () => {
     app.attaching();
     const stop = debugHost.onSourcesSelectionChanged.mock.results[0].value;

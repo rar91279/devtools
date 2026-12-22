@@ -12,7 +12,8 @@ export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel
   private converter: PausedConverter | null = null;
   private readonly onLastSelection = () => void this.showLastSelection();
   private hidden = false;
-  private pausedWhileHidden = false;
+  // True at first: a pause may have come before the pane existed, so the first show reads once
+  private pausedWhileHidden = true;
   // Stepping stays quiet while the pane is hidden; one read on show catches up
   private readonly onVisibility = (event: Event) => {
     this.hidden = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible === false;
