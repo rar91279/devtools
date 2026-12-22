@@ -46,6 +46,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
     await act(app, panel);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('false');
     return { app, panel };
@@ -84,7 +85,6 @@ test.describe('Profiler tab in real DevTools', () => {
         await show.scrollIntoViewIfNeeded();
         await show.click();
         await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
-        await app.waitForTimeout(250);
       });
       const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
       const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'activate' && s.name === 'profile-card')) ?? -1`;
@@ -107,7 +107,6 @@ test.describe('Profiler tab in real DevTools', () => {
         const increment = app.locator('counter .increment').first();
         await increment.scrollIntoViewIfNeeded();
         await increment.click();
-        await app.waitForTimeout(250);
       });
       await expect.poll(() => panel.eval<string | null>(dot)).toBeNull();
       const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('counter: '))`;
@@ -125,7 +124,6 @@ test.describe('Profiler tab in real DevTools', () => {
         await link.scrollIntoViewIfNeeded();
         await link.click();
         await expect(app.locator('p.user-detail')).toHaveText('User 1');
-        await app.waitForTimeout(250);
       });
       const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
       const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'request' && s.label === 'GET ${path}')) ?? -1`;
@@ -157,7 +155,6 @@ test.describe('Profiler tab in real DevTools', () => {
         await link.scrollIntoViewIfNeeded();
         await link.click();
         await expect(app.locator('p.user-detail')).toHaveText('User 1');
-        await app.waitForTimeout(250);
       });
       const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
       const activity = `${tab}.profile?.activities.findIndex((a) => a.spans.some((s) => s.kind === 'request' && s.label === 'GET ${path}')) ?? -1`;

@@ -24,7 +24,6 @@ test.describe('Profiler own update time (hook)', () => {
       await hook(app, 'startProfiling');
       await app.locator('.profile-card-btn').click();
       await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
-      await app.waitForTimeout(250);
       const snap = await hook<ProfileSnapshotV3>(app, 'stopProfiling');
       const isCard = (s: { kind: string; name?: string }) => s.kind === 'activate' && s.name === 'profile-card';
       const activity = snap.activities.find((a) => a.spans.some(isCard))!;

@@ -131,6 +131,7 @@ test.describe('Performance track in real DevTools (production build)', () => {
     expect(await stored(again)).toBe('false');
     await app.evaluate(() => ((window as any).__auPerf = []));
     await clickIncrement(app);
+    // a check that the track writes nothing while off: give a late entry time to show
     await app.waitForTimeout(200);
     expect(await entries(app)).toEqual([]);
 
@@ -144,6 +145,7 @@ test.describe('Performance track in real DevTools (production build)', () => {
 
     await app.evaluate(() => ((window as any).__auPerf = []));
     await clickIncrement(app);
+    // a check that the track writes nothing while off: give a late entry time to show
     await app.waitForTimeout(200);
     expect(await entries(app)).toEqual([]);
   });
@@ -246,9 +248,8 @@ test.describe('Profiler spans on the Performance track in real DevTools', () => 
       await expect(app).toHaveURL(/\/about$/);
       await app.locator('a.nav-user').click();
       await expect(app.locator('p.user-detail')).toHaveText('User 1');
-      await app.waitForTimeout(300);
+      await expect.poll(async () => (await entries(app)).some((e) => e.track === 'Router')).toBe(true);
       const after = await entries(app);
-      expect(after.some((e) => e.track === 'Router')).toBe(true);
       expect(after.filter((e) => e.track === 'Requests' || (e.track === 'Router' && e.name === fixture.routerHook))).toEqual([]);
     });
   }

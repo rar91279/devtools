@@ -27,7 +27,7 @@ test.describe('Profiler hook on Aurelia 2', () => {
     expect(await hookCall(app, 'startProfiling')).toEqual({ recording: true, activities: 0, spans: 0, truncated: false });
     await hookCall(app, 'routerLoad', 'users/1');
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    await app.waitForTimeout(150);
+    await expect(app.locator('home-page')).toHaveCount(0);
     const snap = await hookCall<ProfileSnapshotV3>(app, 'stopProfiling');
 
     expect(snap).toMatchObject({ version: 3, truncated: false, otherRequests: [] });
@@ -59,7 +59,6 @@ test.describe('Profiler hook on Aurelia 2', () => {
     await hookCall(app, 'startProfiling');
     await hookCall(app, 'routerLoad', 'users/1');
     await expect(app.locator('p.user-name')).toHaveText('Ada Lovelace');
-    await app.waitForTimeout(150);
     const snap = await hookCall<ProfileSnapshotV3>(app, 'stopProfiling');
 
     const navigation = snap.activities.find((activity) => activity.trigger.text === 'Navigation to /users/1')!;
@@ -84,9 +83,11 @@ test.describe('Profiler hook on Aurelia 2', () => {
 
     await hookCall(app, 'startProfiling');
     await app.locator('.show-slow-btn').click();
+    await expect.poll(() => hookCall<{ spans: number }>(app, 'getProfilingStatus').then((status) => status.spans)).toBeGreaterThan(0);
+    // the measured wait: binding() must be pending longer than the 200 ms the test asserts below
     await app.waitForTimeout(300);
     await app.locator('.finish-loading-btn').click();
-    await app.waitForTimeout(150);
+    await expect(app.locator('.slow-panel')).toHaveText('Slow panel loaded');
     const snap = await hookCall<ProfileSnapshotV3>(app, 'stopProfiling');
 
     const activity = snap.activities.find((a) => a.spans.some((span) => span.kind === 'hook' && span.label === 'binding' && span.name === 'slow-panel'))!;

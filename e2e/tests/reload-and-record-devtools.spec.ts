@@ -73,7 +73,7 @@ test.describe('Reload and record in real DevTools', () => {
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
-    await app.waitForTimeout(300);
+    await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(${record}.click(), true)`);
     const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
@@ -93,7 +93,7 @@ test.describe('Reload and record in real DevTools', () => {
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
-    await app.waitForTimeout(300);
+    await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
     const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toMatch(/^app activate, /);
@@ -122,7 +122,7 @@ test.describe('Reload and record in real DevTools', () => {
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
-    await app.waitForTimeout(300);
+    await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(${record}.click(), true)`);
     const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
@@ -154,7 +154,7 @@ test.describe('Reload and record in real DevTools', () => {
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
-    await app.waitForTimeout(300);
+    await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
     const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`), { timeout: 10000 }).toBeTruthy();
