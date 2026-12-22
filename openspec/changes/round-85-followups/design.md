@@ -28,3 +28,10 @@ At most +150. If the build passes 259,900, first delete dead hook code (`HOOK_SI
 ## Not done
 
 - Changing `walkControllers` itself: other tabs rely on it, and D1 needs only the fallback.
+
+## As built
+
+- R1: the fallback runs before the index rebuild, so a routed binding never triggers a full walk; `elementOf` and `controllerIn` moved to `tree.ts` and are shared with `binding-owners.ts` and `reactivity.ts`. R1 and R3 together: hook.js +28 bytes (259,263 to 259,291).
+- R2: `onHookEvents` also refreshes on `tree-changed` while not detected, because Aurelia 1 sends no `app-started`.
+- Verify 1: the walk follows `controller.children`; a routed component is activated with the viewport as parent but is not in its children, so the walk stays as it is (inferred from the walk code and the failing e2e, not traced in Aurelia).
+- Verify 2: read from code, not timed; the 2 s poll was the only path to `detected` after a late start.

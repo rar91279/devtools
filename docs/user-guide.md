@@ -253,7 +253,7 @@ going back to an Aurelia page shows the app again.
 | Notice | Meaning |
 | --- | --- |
 | Looking for Aurelia… | Detection is still running (shown after 300 ms). |
-| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself. |
+| No Aurelia app on this page yet. It is picked up automatically when it starts. | The extension is active but no app has started. An app that starts later appears as soon as it starts, without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to [Troubleshooting](#troubleshooting). The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself. |
 | No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach. | The page was loaded before the extension (for example, right after installing it). Use **Reload page**. |
 | Aurelia DevTools is disabled on this page | The app [opted out](#opting-out). |
 | The page runs an older inspector. Reload the page. | The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use **Reload page**. |
@@ -1285,7 +1285,8 @@ converters** and **Binding behaviors**, each with its count.
 - **Calls while recording** (value converters only) follows **Used in** after
   you record the [Timeline](#timeline-tab): one row per binding that called
   the converter, such as "user-card · born|dateFormat → text · ×2", with the
-  component as a link to the Components tab, the expression, what the binding
+  component as a link to the Components tab (also for a component a route
+  shows), the expression, what the binding
   writes to, "from view" for a call that converts an input back, and how many
   times it called. The header counts the callers; after 50 the list ends with
   "and n more". Hover the header for "Bindings that called dateFormat while the

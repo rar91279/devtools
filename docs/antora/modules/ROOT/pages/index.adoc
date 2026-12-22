@@ -134,7 +134,7 @@ After the tab navigates, detection runs again: a page without Aurelia shows "No 
 |Detection is still running (shown after 300 ms).
 
 |No Aurelia app on this page yet. It is picked up automatically when it starts.
-|The extension is active but no app has started. An app that starts later appears without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to xref:troubleshooting.adoc[Troubleshooting]. The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself.
+|The extension is active but no app has started. An app that starts later appears as soon as it starts, without a reload. The notice lists two things to check (a production build, a page opened before the extension was installed) and links to xref:troubleshooting.adoc[Troubleshooting]. The Elements pane adds "App in an iframe? Select an element inside it in Elements." when the page has an iframe with an Aurelia app; the panel lists iframe apps itself.
 
 |No Aurelia application detected. The extension was not active when this page loaded. Reload the page to attach.
 |The page was loaded before the extension (for example, right after installing it). Use *Reload page*.

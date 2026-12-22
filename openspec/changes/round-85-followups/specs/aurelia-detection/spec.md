@@ -5,7 +5,7 @@ When an app starts after the panel, the Elements pane or the Sources pane is ope
 
 #### Scenario: Late start [unit]
 - **GIVEN** the panel shows "checking"
-- **WHEN** an `app-started` event arrives
+- **WHEN** an `app-started` event arrives (Aurelia 1 sends none; there the first `tree-changed` event does the same)
 - **THEN** the shell reads the detection state at once and shows the app as detected
 
 #### Scenario: Late start in Chrome [e2e]

@@ -4,13 +4,13 @@ TDD. Developers run only the unit tests they touch, `bun run lint` and `bun run 
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3. Put the outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3. Put the outcome in the first commit body.
 
 ## 2. Build
 
-- [ ] 2.1 R1 owner fallback in `timeline.ts` `ownerOf` (unit: a routed child's binding resolves to its custom element; a second lookup hits the map).
-- [ ] 2.2 R2 detection refresh on `app-started` (unit in the shell: the event turns `checking` to `detected` without waiting for the poll).
-- [ ] 2.3 R3 Aurelia 1 converter owner index built on the first miss after a tree change (unit).
+- [x] 2.1 R1 owner fallback in `timeline.ts` `ownerOf` (unit: a routed child's binding resolves to its custom element; a second lookup hits the map).
+- [x] 2.2 R2 detection refresh on `app-started` (unit in the shell: the event turns `checking` to `detected` without waiting for the poll).
+- [x] 2.3 R3 Aurelia 1 converter owner index built on the first miss after a tree change (unit).
 
 ## 3. QA
 
