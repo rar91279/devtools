@@ -63,14 +63,15 @@ describe('timeline router channels', () => {
     ]);
     const container = { parent: null, r: map, get: (key: unknown) => map.get(key)?._state };
     const root = { controller: { vmKind: 'customElement', definition: { name: 'app' }, children: [] } };
-    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container, root }, host: null, startedAt: 1 }], version: 2 });
+    const pageLoad = { requestedUrl: location.href, finalUrl: location.href, t: 1 };
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook({ apps: [{ aurelia: { container, root }, host: null, startedAt: 1 }], version: 2, pageLoad });
 
     await importFresh('@/hook/index.ts');
     const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
     hook.configureTimeline({ recording: true, layers: ['navigation'] });
     ea.publish('au:router:navigation-end', { id: 1 });
 
-    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['Navigated to /']);
+    expect(hook.getTimeline().rows.map((r: any) => r.title)).toEqual(['Page loaded at /', 'Navigated to /']);
   });
 
   it('applies setExcludeRules to the Timeline and the message log', async () => {
