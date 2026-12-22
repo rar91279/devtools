@@ -1996,3 +1996,55 @@ Archived in the planning commit, with `--skip-specs` because their deltas are al
 | NV1 | Settings footer version | none; the existing line reads 2.0.0-rc.3 | no new text | `release-candidate-3` |
 
 Checked, nothing to cut: the flake hunt (tests only), the changelog and release text (files, not UI), the guide note (two sentences the README and the Antora start page already carry).
+
+## Round 90
+
+Planned on 2026-12-22 by the Project Owner with the Architect and the UX expert, on HEAD `a56caa41`.
+
+Context:
+- The user's request (2026-12-22): "plan round 90 with unofficial in settings footer, also add links to aurelia home page and docs, consider publishing exactly version of aurelia used by application (deriving from build version of aurelia core libs) and plugin versions into plugins tab".
+- Round 89 QA passed with no product defect. Observation: Profiler Record clicked twice before the hook answers starts a second recording. Ponytail nit: one focus check copied into three Ctrl+F e2e tests. After QA the orchestrator committed the unofficial wording (cf184259, 79c86eb4, a56caa41) everywhere but the Settings footer.
+- QA extra (user): the full suite once headless; every round 90 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`; the docs header badge, header links and footer in light and dark mode and at a narrow width (Antora preview).
+- Rules kept: `docs/antora/modules/ROOT/pages/timeline.adoc` is the user's; `docs/antora/supplemental-ui/*` is the user's except the one header link of item 1.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps inside other extensions' pages, CI sharding, the 60 screenshot-spec waits. Store publishing is not a gap. `.gitattributes` stays deferred. The extension name stays AureliaDevTools.
+
+Bytes at HEAD (`dist/` built 2026-12-22 19:40, after the last `src/` commit `669519b8`):
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 254,598 | 260,000 (5,402 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| pre-hook | 3,714 | 4,096 (382 left) |
+
+Round 90 budget: 0 bytes for items 0 and 1; at most +100 bytes in `hook.js` for item 2 (a plugin's own `version` passed through). No bar is raised.
+
+Archived in the planning commit, with `--skip-specs` because their deltas are in the main specs with the same text (compared requirement block by requirement block: "Repeatable unit suite", "Find on a tab root stays in the panel", "Release candidate 2.0.0-rc.3", "Release candidates are prepared locally", "Relationship and rights note"):
+- round-88-followups
+- find-in-tab-roots
+- release-candidate-3
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| Archive round 89 | three changes, every task ticked, deltas in the main specs | 0 | done in the planning commit |
+| Profiler Record twice before the hook answers | still true: `profiler-tab.ts:494` `toggleRecording()` reads `recording`, which `start()` sets only after `await startProfiling()`; Ctrl+E (`:986`) and Reload and profile take the same path | 0 | 90/0 `round-89-followups`: ignore a start while one is pending, unit first |
+| Ctrl+F focus check copied three times | still true: `inspector-devtools.spec.ts:301`, `resources-devtools.spec.ts:115`, `services-used-by-devtools.spec.ts:66` | 0 | 90/0 `round-89-followups`: one helper in `e2e/helpers/devtools-cdp.ts` |
+| Settings footer unofficial and Aurelia links | footer is "Aurelia DevTools 2.0.0-rc.3", "Aurelia 2 on this page", "User guide" (`settings-page.html:156-160`), shared by the panel and the Elements pane; the Sources pane has no Settings | 0 | 90/1 `settings-footer-links` |
+| Docs header "Aurelia" link | `header-content.hbs` links "Aurelia docs" and "GitHub" only | 0 | 90/1 `settings-footer-links` (user-authorized line) |
+| Exact Aurelia and plugin versions | hook knows the major only (`apps.ts:7`). Research: no built Aurelia 1 or 2 package (core or plugin) nor i18next holds a version literal, banner or versioned source map; proof exists only in script or source-mapped URLs that name `<package>@<version>` (CDN, jspm, pnpm or bun isolated installs). Bundled apps, both fixtures included, stay unknown | +100 max | 90/2 `aurelia-package-versions`: read the URLs DevTools lists, on demand, panel side |
+| Exact version in agent tools (`aurelia_read apps`) | the tool runs in the page, which cannot read the DevTools resource list; `performance` entries would cost hook bytes, hold 250 entries and miss source-mapped originals | 0 | deferred: no reliable page-side source |
+| Exact version for bundled apps (most production apps, Aurelia 1 and 2) | the built code never states its version | 0 | not buildable: nothing to read without guessing; written in the guide |
+| `.gitattributes` | not added | 0 | deferred (user) |
+| CI sharding, CI read of `e2e-flaky-causes` 3.2 | no push | 0 | waits for the user's push |
+| Screenshot spec fixed waits | 60 settle waits | 0 | out of this round (user) |
+
+### Noise pass (UX expert, 2026-12-22)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NF1 | Settings footer | two more muted lines inside Settings only, no buttons | kept: the user asked for both; links are text links, the separators `aria-hidden` | `settings-footer-links` |
+| NF2 | Docs header | one more header link | kept: the user authorized it | `settings-footer-links` |
+| NV2 | Settings footer, Overview header | the version text grows; Overview shows a version where it showed none | kept only when proven; panel and pane headers stay "Aurelia N" | `aurelia-package-versions` |
+| NV3 | Plugins tab | a version per selected row | detail header only, muted, empty means hidden; list rows unchanged | `aurelia-package-versions` |
+| NP6 | Profiler Record | none; a second start is ignored, no "Starting…" text | no visible change | `round-89-followups` |
