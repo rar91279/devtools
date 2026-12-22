@@ -231,10 +231,10 @@ const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent cont
 
 // One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
 /** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions; a getter nothing reads is not marked, since no view expects it to update */
-function kindTagged(computed: ComputedPropertyInfo): ComputedPropertyInfo {
-  if (computed.observe === 'none') delete computed.observe;
-  if (computed.row) Object.assign(computed.row, { tag: { text: 'get set', title: 'Getter and setter' }, observe: computed.observe });
-  return computed;
+export function kindTagged({ observe: raw, ...computed }: ComputedPropertyInfo): ComputedPropertyInfo {
+  const observe = raw === 'none' ? undefined : raw;
+  const row = computed.row && { ...computed.row, tag: { text: 'get set', title: 'Getter and setter' }, observe };
+  return { ...computed, ...(observe && { observe }), ...(row && { row }) };
 }
 
 function describeInjected(row: InjectedService): InjectedService {

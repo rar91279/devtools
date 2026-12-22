@@ -5,7 +5,7 @@ import { DI, INode, IPlatform, PLATFORM, Registration, CustomElement } from 'aur
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import type { ElementBinding, IControllerInfo } from '@/shared/types';
-import { InspectorView, NAV_INFO_MS } from '@/sidebar/components/inspector-view';
+import { InspectorView, NAV_INFO_MS, kindTagged } from '@/sidebar/components/inspector-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -3730,5 +3730,24 @@ describe('InspectorView force line', () => {
     await settle();
     expect(appHost.querySelector('.force-error')?.textContent).toContain('It is not forced.');
     await stop(true);
+  });
+});
+
+describe('kindTagged', () => {
+  it('Getter and setter row: returns a tagged copy and leaves the hook answer as it was', () => {
+    const answer = { name: 'total', hasGetter: true, hasSetter: true, observe: 'none', row: { name: 'total', value: 1, type: 'number' } } as any;
+    const shown = kindTagged(answer);
+    expect(shown.observe).toBeUndefined();
+    expect('observe' in shown).toBe(false);
+    expect(shown.row?.tag?.text).toBe('get set');
+    expect(shown.row?.observe).toBeUndefined();
+    expect(answer.observe).toBe('none');
+    expect(answer.row.tag).toBeUndefined();
+  });
+
+  it('keeps an observe kind other than none on the copy and its row', () => {
+    const shown = kindTagged({ name: 'n', hasGetter: true, hasSetter: true, observe: 'dirty', row: { name: 'n', value: 1, type: 'number' } } as any);
+    expect(shown.observe).toBe('dirty');
+    expect(shown.row?.observe).toBe('dirty');
   });
 });
