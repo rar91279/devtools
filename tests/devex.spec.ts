@@ -1,0 +1,102 @@
+import { describe, expect, it, spyOn } from 'bun:test';
+import fs from 'fs';
+import path from 'path';
+import { sizeBar } from '../vite.config.mjs';
+
+const root = path.join(import.meta.dir, '..');
+const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : '');
+const scripts = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts;
+
+describe('e2e scripts', () => {
+  it('shows the browser in the headed and debug scripts', () => {
+    expect(scripts['test:e2e:headed']).toContain('HEADED=1');
+    expect(scripts['test:e2e:debug']).toContain('HEADED=1');
+  });
+
+  it('selects the soak spec by name, not by file path', () => {
+    expect(scripts['e2e:soak']).toMatch(/ soak$/);
+    expect(scripts['e2e:soak']).not.toContain('e2e/tests/');
+  });
+
+  it('does not upload a coverage folder from the unit workflow', () => {
+    expect(read('.github/workflows/unit-tests.yml')).not.toContain('coverage');
+  });
+
+  it('lists every switch the e2e specs read in e2e/README.md', () => {
+    const readme = read('e2e/README.md');
+    const dirs = ['e2e/tests', 'e2e/helpers', 'e2e/docs'];
+    const switches = new Set<string>(['TREE_BENCH']);
+    for (const dir of dirs)
+      for (const file of fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.ts')))
+        for (const match of read(`${dir}/${file}`).matchAll(/process\.env\.([A-Z_]+)/g)) if (match[1] !== 'CI') switches.add(match[1]);
+    expect([...switches].filter((name) => !readme.includes(`\`${name}`))).toEqual([]);
+    expect(readme.includes('4175')).toBe(true);
+  });
+});
+
+describe('build byte headroom', () => {
+  const run = (size: number, max: number, watch: boolean) => {
+    const log = spyOn(console, 'log').mockImplementation(() => {});
+    const warnings: string[] = [];
+    const errors: string[] = [];
+    const argv = process.argv;
+    process.argv = watch ? [...argv, '--watch'] : argv.filter((a) => a !== '--watch');
+    try {
+      const plugin = sizeBar('hook.js', max) as { generateBundle(this: unknown, o: unknown, b: unknown): void };
+      plugin.generateBundle.call({ warn: (m: string) => warnings.push(m), error: (m: string) => errors.push(m) }, {}, { 'hook.js': { code: 'x'.repeat(size), modules: {} } });
+      return { lines: log.mock.calls.map((c) => c.join(' ')), warnings, errors };
+    } finally {
+      process.argv = argv;
+      log.mockRestore();
+    }
+  };
+
+  it('prints the size, the bar and the bytes left on a production build', () => {
+    expect(run(259586, 260000, false).lines).toContain('hook.js 259,586 / 260,000 bytes (414 left)');
+  });
+
+  it('fails a production build over the bar', () => {
+    expect(run(260001, 260000, false).errors.length).toBe(1);
+  });
+
+  it('warns instead of staying silent when a watch build is over the bar', () => {
+    const result = run(260001, 260000, true);
+    expect(result.warnings.length).toBe(1);
+    expect(result.errors.length).toBe(0);
+  });
+});
+
+describe('docs for contributors', () => {
+  it('makes AGENTS.md a pointer to CLAUDE.md', () => {
+    expect(read('AGENTS.md').includes('CLAUDE.md')).toBe(true);
+    expect(read('AGENTS.md').split('\n').length).toBeLessThan(15);
+  });
+
+  it('points the README Contributing section at CLAUDE.md and the e2e README', () => {
+    const contributing = read('README.md').split('## Contributing')[1]?.split('\n## ')[0] ?? '';
+    expect(contributing.includes('CLAUDE.md')).toBe(true);
+    expect(contributing.includes('e2e/README.md')).toBe(true);
+  });
+
+  it('has no theme override in the design constraints', () => {
+    expect(read('docs/team/design-constraints.md').includes('theme override')).toBe(false);
+  });
+});
+
+describe('agent set-up and detection in the guide', () => {
+  const guide = read('docs/user-guide.md');
+  const agents = guide.split('## Agent tools (experimental)')[1]?.split('\nThe tools:')[0] ?? '';
+  const [chrome, mcp] = agents.split('**chrome-devtools-mcp.**');
+
+  it('keeps the Chrome flags apart from the MCP flags', () => {
+    expect(['--user-data-dir', '--remote-debugging-port=9222'].filter((flag) => !chrome.includes(flag))).toEqual([]);
+    expect(chrome.includes('--browserUrl')).toBe(false);
+    expect(['--browserUrl', '--categoryExperimentalThirdParty=true'].filter((flag) => !(mcp ?? '').includes(flag))).toEqual([]);
+    expect((mcp ?? '').includes('--user-data-dir')).toBe(false);
+  });
+
+  it('says what detection needs under the production build entry', () => {
+    const entry = guide.split('**A production build is not detected.**')[1]?.split('\n\n**')[0] ?? '';
+    expect(['$au', 'aurelia-app'].filter((word) => !entry.includes(word))).toEqual([]);
+  });
+});
