@@ -1,7 +1,6 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connectSidebar, expectAppSource, expectFindFocus, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
-import { stable } from '../helpers/stable';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
 
@@ -298,10 +297,7 @@ test.describe('Components inspector in real DevTools', () => {
     await expect(app.locator('user-card').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await select(panel, 'user-card');
-    const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);
-    await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#panel-components [role=treeitem][tabindex="0"]')`, effect: async () => (await focused()) === 'Find component' });
-    await expect.poll(focused).toBe('Find component');
-    expect(await stable(focused)).toBe('Find component');
+    await expectFindFocus(panel, 'components', 'Find component');
     panel.close();
   });
 

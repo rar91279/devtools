@@ -10,6 +10,8 @@ HEAD `a56caa41`. Checked at HEAD:
 2. Same for Ctrl+E pressed twice and for `reloadAndProfile()` called while a start is pending (one hook call each).
 3. A start that fails (hook error) clears the pending flag, so Retry and a later Record work (unit).
 
+Results (round 90 developer): 1 and 3 failed before the fix (the second click started a second recording, "Stop" before the hook answered) and pass after it; 2 covered by the same test (Ctrl+E and Ctrl+Shift+E while a Record start is pending) and by "ignores Record while Reload and profile is pending" (one `reloadAndRecord`, no `startProfiling`). `stable` lives in `e2e/helpers/stable.ts` and is now imported by the helper only.
+
 ## Decisions
 
 **D1 Pending flag.** A private `starting` flag set at the top of `start()` and `reloadAndProfile()` and cleared in `finally`. `toggleRecording()` returns at once while `starting` is true. The button label stays "Record" (no new visible state: the hook answers within milliseconds; the UX expert agrees, no "Starting…" text, per the noise rule). `stop()` is unchanged.

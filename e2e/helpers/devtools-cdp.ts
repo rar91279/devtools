@@ -2,6 +2,7 @@ import { expect, chromium, test, type BrowserContext, type Page } from '@playwri
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { stable } from './stable';
 
 // Drives the real chrome.devtools path: devtools.ts injects the hook, calls go through inspectedWindow.eval,
 // and DevTools itself, its extension panel and the inspected page are reached over the remote debugging port.
@@ -283,6 +284,14 @@ export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1
   if (!options.effect) return;
   for (let waited = 0; waited < 1000 && !(await options.effect()); waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
   if (!(await options.effect())) await press();
+}
+
+/** Presses a real Ctrl+F on the focused tree row of `#panel-<tab>` and expects focus to land, and stay, on the field named `label` */
+export async function expectFindFocus(panel: Cdp, tab: string, label: string) {
+  const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);
+  await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#panel-${tab} [role=treeitem][tabindex="0"]')`, effect: async () => (await focused()) === label });
+  await expect.poll(focused).toBe(label);
+  expect(await stable(focused)).toBe(label);
 }
 
 // The open file in Sources and the text of the line its cursor is on

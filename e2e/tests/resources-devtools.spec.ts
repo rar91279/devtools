@@ -1,6 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
-import { stable } from '../helpers/stable';
+import { SELECTED_PANEL, expectAppSource, expectFindFocus, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Resources tab in real DevTools: listResources goes through inspectedWindow.eval and Open in Sources runs inspect()
 
@@ -112,10 +111,7 @@ test.describe('Resources tab in real DevTools', () => {
     test(`${label}: Ctrl+F on a Resources row focuses Filter resources and DevTools does not open its own Find bar`, async () => {
       await openApp(context, url, ready);
       const panel = await openResources(port, waitFor);
-      const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);
-      await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#panel-resources [role=treeitem][tabindex="0"]')`, effect: async () => (await focused()) === 'Filter resources' });
-      await expect.poll(focused).toBe('Filter resources');
-      expect(await stable(focused)).toBe('Filter resources');
+      await expectFindFocus(panel, 'resources', 'Filter resources');
       panel.close();
     });
   }
