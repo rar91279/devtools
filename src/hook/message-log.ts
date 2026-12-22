@@ -158,8 +158,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       return places.get(ea);
     };
     // A cached list may predate the aggregator's container, so a miss on it drops it and the next fill reads it fresh
-    if (own && !fill()) own = null;
-    const place = fill();
+    const place = (own && fill()) || ((own = null), fill());
     if (place) return place;
     misses.add(ea);
     return null;
