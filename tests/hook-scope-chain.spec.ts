@@ -292,6 +292,21 @@ describe('hook Repeat context and getScopeChain', () => {
     expect(hooks.getOverrideContextForNode(inside).properties.map((row: any) => row.name)).toEqual(expect.arrayContaining(['user', '$index']));
   });
 
+  it('reads the repeat item of a node through the binding that targets it, and only that', () => {
+    document.body.innerHTML = '';
+    const { app, repeat } = v2Tree();
+    const host = mount('my-app', app);
+    const span = host.appendChild(document.createElement('span'));
+    const text = span.appendChild(document.createTextNode('b'));
+    app.view = { bindings: [{ target: document.createElement('i'), _scope: app.scope }, { target: text, _scope: repeat.viewModel.views[1].scope, ast: { $kind: 'AccessScope', name: 'user', ancestor: 0 } }] };
+    const hooks = install(undefined as any).hooks as any;
+    const info = hooks.getNodeBindingInfo(span);
+    expect(Object.keys(info)).toEqual(['overrideContext']);
+    expect(info.overrideContext.properties.map((row: any) => row.name)).toEqual(expect.arrayContaining(['user', '$index']));
+    expect(hooks.getNodeBindingInfo(document.createElement('b'))).toEqual({ overrideContext: null });
+    expect(hooks.getNodeBindingInfo(null)).toBeNull();
+  });
+
   it('shows the item of an Aurelia 1 component in a repeat', () => {
     document.body.innerHTML = '';
     const appCtx = { bindingContext: { users: [] }, parentOverrideContext: null };

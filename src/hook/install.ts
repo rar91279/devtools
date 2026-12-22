@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { bindingsOn, buildDataFlow, hostOf, memberSource, modeName, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
+import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
@@ -45,7 +45,7 @@ import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
 import { sanitizeForTransport, serializePropertyValue } from './sanitize';
-import { astKind, unparseExpression } from './expression';
+import { unparseExpression } from './expression';
 import { createDebugValues, notByValue, ValueRange } from './debug-values';
 import { createDISnapshots } from './di-snapshot';
 import { createTemplateSnapshots } from './template-snapshot';
@@ -955,102 +955,22 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     getNodeBindingInfo(node) {
       if (!node) return null;
-
       try {
-        const result = {
-          nodeType: node.nodeType,
-          nodeName: node.nodeName,
-          bindings: [],
-          interpolations: [],
-          nearestComponent: null,
-          overrideContext: null,
-        };
-
-        // Find nearest Aurelia controller by walking up the DOM
         let element = node.nodeType === 3 ? node.parentElement : node;
         let controller = null;
-        let view = null;
-
         while (element && !controller) {
-          // Check Aurelia v2
-          const auV2 = element['$au'];
-          if (auV2) {
-            const ce = auV2['au:resource:custom-element'];
-            if (ce) {
-              controller = ce;
-              view = ce.view || ce.viewModel?.view || ce.viewModel?.$view;
-              result.nearestComponent = {
-                name: ce.definition?.name || element.tagName?.toLowerCase(),
-                type: 'custom-element',
-                version: 2,
-              };
-              break;
-            }
-          }
-
-          // Check Aurelia v1
-          const auV1 = v1Refs(element);
-          if (auV1 && auV1.controller) {
-            controller = auV1.controller;
-            view = controller.view;
-            result.nearestComponent = {
-              name: controller.behavior?.elementName || controller.behavior?.attributeName || element.tagName?.toLowerCase(),
-              type: 'custom-element',
-              version: 1,
-            };
-            break;
-          }
-
+          controller = element['$au']?.['au:resource:custom-element'] || v1Refs(element)?.controller;
           element = element.parentElement;
         }
-
-        if (!view || !view.bindings) return result;
-
-        // Find bindings that target this node
-        let firstScopeContext = null;
-        for (const binding of view.bindings) {
-          if (!binding) continue;
-
-          const bindingTarget = binding.target || binding.targetNode;
-          const isTargetMatch = bindingTarget === node ||
-            (node.nodeType === 3 && bindingTarget === node.parentElement) ||
-            (bindingTarget && bindingTarget.contains && bindingTarget.contains(node)) ||
-            // handle text nodes under the selected element
-            (node.nodeType === 1 && bindingTarget && bindingTarget.nodeType === 3 && bindingTarget.parentElement === node);
-
-          if (!isTargetMatch) continue;
-
-          // Capture the scope/overrideContext associated with this binding (repeat item)
-          if (!firstScopeContext) {
-            const scope = scopeOf(binding);
-            if (scope) firstScopeContext = scopeChain.itemContextOfScope(scope, controller);
-          }
-
-          const ast = binding.ast || binding.sourceExpression || binding.expression;
-          if (!ast) continue;
-
-          const kind = astKind(ast);
-          const expr = unparseExpression(ast);
-
-          if (kind === 'Interpolation') {
-            result.interpolations.push({
-              expression: expr,
-              targetProperty: binding.targetProperty || 'textContent',
-            });
-          } else {
-            result.bindings.push({
-              expression: expr,
-              targetProperty: binding.targetProperty || binding.targetEvent || 'value',
-              mode: modeName(binding.mode, detectControllerVersion(controller) === 1 ? 1 : 2) ?? 'toView',
-            });
-          }
+        const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view);
+        for (const binding of view?.bindings ?? []) {
+          const target = binding?.target || binding?.targetNode;
+          const targetsNode = target === node || (node.nodeType === 3 && target === node.parentElement) || target?.contains?.(node) || (node.nodeType === 1 && target?.nodeType === 3 && target.parentElement === node);
+          const scope = targetsNode && scopeOf(binding);
+          const item = scope && scopeChain.itemContextOfScope(scope, controller);
+          if (item) return { overrideContext: readRoot('node#binding', () => convertObjectToDebugInfo(item)) };
         }
-
-        if (firstScopeContext) {
-          result.overrideContext = readRoot('node#binding', () => convertObjectToDebugInfo(firstScopeContext));
-        }
-
-        return result;
+        return { overrideContext: null };
       } catch (e) {
         return { error: errorText(e) };
       }
