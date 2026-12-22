@@ -359,5 +359,5 @@ Real Chrome, light and dark. Reload `dist/` first.
 
 Each question has a default, and the default is what gets built.
 
-1. Reload and record on Aurelia 2 shows the first navigation as "Navigated to /users/2" today, while Router History and Aurelia 1 say "Page loaded". With the D3 fix, should it read "Page loaded at /users/2" too? Default: yes, the same words everywhere.
+1. Reload and record on Aurelia 2 shows the first navigation as "Navigated to /users/2" today, while Router History and Aurelia 1 say "Page loaded". With the D3 fix, should it read "Page loaded at /users/2" too? Default: yes, the same words everywhere. Built with the default in a2893abe (item 0, F2): on Aurelia 2 the router starts in `AppTask.activated`, so its first navigation ends before `au-started` and becomes the page load row; `reload-and-record-devtools.spec.ts` expects "Page loaded at /users/2" and "Page loaded at /". Answering "no" would need a way to tell Reload and record from a slow live load in the hook.
 2. Still open from round 86: add a `.gitattributes` (`* text=auto eol=lf`)? It rewrites the line endings of about 266 checked-out files on the next checkout. Default: defer.
