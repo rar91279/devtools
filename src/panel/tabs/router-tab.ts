@@ -803,7 +803,7 @@ export class RouterTab {
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
     const { channel, id, instructions, trigger, error, redirectedFrom } = event.payload;
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
-    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['page load', redirect].filter(Boolean).join(' · ') });
+    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start') {
       if (id != null) this.starts.set(id, { t: event.t, trigger: trigger ?? null });

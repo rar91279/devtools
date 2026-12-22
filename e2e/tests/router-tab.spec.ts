@@ -35,7 +35,7 @@ test.describe('Router tab', () => {
     await expect(historyRows(panel).filter({ hasText: 'about' })).toContainText(/\d+ ms · by link or code/);
     await expect(routerTab(panel).locator('.router-history-columns')).not.toContainText(/Kind|Id/);
     await expect(routerTab(panel).locator('.router-header')).toHaveCount(0);
-    await historyRows(panel).filter({ hasText: 'page load' }).click();
+    await historyRows(panel).filter({ hasText: 'Page loaded' }).click();
     await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).toHaveText('users/:id');
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/users/fail'));
@@ -253,7 +253,7 @@ test.describe('Router tab', () => {
     await expect(tree(panel)).toBeVisible();
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
     await expect(routerTab(panel).locator('.router-history-row')).toHaveCount(1);
-    await expect(routerTab(panel).locator('.router-history-row')).toContainText('page load');
+    await expect(routerTab(panel).locator('.router-history-row')).toContainText('Page loaded');
     await routerTab(panel).getByRole('button', { name: 'Clear history' }).click();
     await expect(routerTab(panel)).toContainText('No navigations yet. Navigate in the page or use the Navigate field.');
 

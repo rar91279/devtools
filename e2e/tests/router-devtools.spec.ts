@@ -193,7 +193,7 @@ test.describe('Router tab in real DevTools', () => {
     await app.goto(`${baseURL}/old-users`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const history = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/users\/1 page load · redirected from \/old-users$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/users\/1 Page loaded · redirected from \/old-users$/));
     const titles = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => el.textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toContain('Page loaded at /old-users → /users/1');
     panel.close();

@@ -263,8 +263,8 @@ describe('RouterTab view model', () => {
     shell.push({ kind: 'navigation', seq: ++seq, t: 500, payload: { channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' } });
     shell.push({ kind: 'navigation', seq: ++seq, t: 600, payload: { channel: 'page-load', id: null, instructions: '/about', trigger: 'page load' } });
     expect(tab.history.map(({ kind, instructions, extra }) => ({ kind, instructions, extra }))).toEqual([
-      { kind: 'page load', instructions: '/users/1', extra: 'page load · redirected from /old-users' },
-      { kind: 'page load', instructions: '/about', extra: 'page load' },
+      { kind: 'page load', instructions: '/users/1', extra: 'Page loaded · redirected from /old-users' },
+      { kind: 'page load', instructions: '/about', extra: 'Page loaded' },
     ]);
   });
 
