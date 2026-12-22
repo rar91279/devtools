@@ -553,7 +553,7 @@ export class InspectorView {
   private readonly highlighter = resolve(IHighlightService);
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
-  // A window listener: the Components tab stays attached while another tab is shown
+  // A window capture listener: the Components tab stays attached while another tab is shown, and a handled key never reaches the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.host.closest('[hidden]')) return;
     if (!event.altKey || event.ctrlKey || event.metaKey || !this.component || isEditable(document.activeElement)) return;
@@ -569,6 +569,7 @@ export class InspectorView {
     else if (event.code === 'KeyS' && this.canShowContainer) this.showOwnContainer();
     else return;
     event.preventDefault();
+    event.stopPropagation();
   };
   private readonly host = resolve(INode) as HTMLElement;
   private reactivityTimer: ReturnType<typeof setTimeout> | null = null;
@@ -629,11 +630,11 @@ export class InspectorView {
   }
 
   attached(): void {
-    window.addEventListener('keydown', this.onShortcut);
+    window.addEventListener('keydown', this.onShortcut, true);
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onShortcut);
+    window.removeEventListener('keydown', this.onShortcut, true);
     this.clearReactivityTimer();
     this.clearPluginTimer();
     if (this.navInfoTimer) clearTimeout(this.navInfoTimer);

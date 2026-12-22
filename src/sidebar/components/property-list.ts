@@ -181,11 +181,12 @@ export class PropertyList implements ICustomElementViewModel {
     const row = this.rows[index];
     if (!row) return;
     event.preventDefault();
+    event.stopPropagation();
     void this.logRow(row);
   };
 
   attaching(): void {
-    window.addEventListener('keydown', this.onWindowKeydown);
+    window.addEventListener('keydown', this.onWindowKeydown, true);
   }
 
   get rows(): PropertyListRow[] {
@@ -247,7 +248,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onWindowKeydown);
+    window.removeEventListener('keydown', this.onWindowKeydown, true);
     if (this.hoveredValue !== null) this.highlighter.release(this.hoveredValue);
     this.hoveredValue = null;
     if (this.copiedTimer) {

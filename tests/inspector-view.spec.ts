@@ -2486,6 +2486,27 @@ describe('InspectorView console references (rendered)', () => {
       await stop(true);
     });
 
+    it('keeps the shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+      const forwarded: string[] = [];
+      const forwarder = (event: KeyboardEvent) => forwarded.push(event.code);
+      document.addEventListener('keydown', forwarder);
+      const host = logHost();
+      const { appHost, stop } = await render(host);
+      try {
+        const row = appHost.querySelector<HTMLElement>('.property-row')!;
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', altKey: true, bubbles: true, cancelable: true }));
+        row.blur();
+        for (const code of ['KeyL', 'KeyG']) document.body.dispatchEvent(new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }));
+        await settle();
+        expect(host.logToConsole.mock.calls.map((call: unknown[]) => call[1])).toEqual([['label'], []]);
+        expect(forwarded).toEqual(['KeyG']);
+      } finally {
+        document.removeEventListener('keydown', forwarder);
+        await stop(true);
+      }
+    });
+
     it('does not log a second time when a row has focus', async () => {
       const host = logHost();
       const { appHost, stop } = await render(host);

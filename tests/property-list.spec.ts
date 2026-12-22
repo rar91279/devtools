@@ -1210,6 +1210,27 @@ describe('PropertyList log to console', () => {
       await stop(true);
     });
 
+    it('keeps the key away from the DevTools keyboard forwarder on document', async () => {
+      const forwarded: string[] = [];
+      const forwarder = (event: KeyboardEvent) => forwarded.push(event.code);
+      document.addEventListener('keydown', forwarder);
+      const host = stubDebugHost({ logToConsole: logged() });
+      const { appHost, startPromise, stop } = render(host, [prop({ name: 'count' })]);
+      try {
+        await startPromise;
+        document.body.appendChild(appHost);
+        const row = rowsOf(appHost)[0];
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', altKey: true, bubbles: true, cancelable: true }));
+        await settle();
+        expect((host as any).logToConsole).toHaveBeenCalledTimes(1);
+        expect(forwarded).toEqual([]);
+      } finally {
+        document.removeEventListener('keydown', forwarder);
+        await stop(true);
+      }
+    });
+
     it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])('ignores %o', async (mods) => {
       const host = stubDebugHost({ logToConsole: logged() });
       const { appHost, startPromise, stop } = render(host, [prop({ name: 'count' })]);
