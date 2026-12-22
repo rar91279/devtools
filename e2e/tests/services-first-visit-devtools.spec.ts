@@ -60,7 +60,12 @@ const servicesShown = (panel: Cdp) => panel.eval<boolean>(`document.getElementBy
 async function showServicesFromComponents(panel: Cdp) {
   for (let attempt = 0; attempt < 3; attempt++) {
     await click(panel, '#tab-components');
-    await click(panel, '#panel-components [role="treeitem"][aria-label^="service-scope"]');
+    // A click on the previous page's row only finds that row again in the new tree; until then the inspector shows the old selection
+    await expect.poll(() => panel.eval<boolean>(`(() => {
+      if (${VM}.selectedElement?.name === 'service-scope') return true;
+      document.querySelector('#panel-components [role="treeitem"][aria-label^="service-scope"]')?.click();
+      return false;
+    })()`), { timeout: 15000 }).toBe(true);
     await expect.poll(() => panel.eval<boolean>(`(() => {
       const item = [...document.querySelectorAll('#panel-components [role=menuitem]')].find((i) => i.textContent.trim() === 'Show in Services');
       if (item) return (item.click(), true);
