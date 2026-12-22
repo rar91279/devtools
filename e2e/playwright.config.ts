@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import path from 'path';
+import { e2eReporter } from './reporter';
 
 const fixtureAppPath = path.join(__dirname, 'fixtures', 'aurelia-app');
 
@@ -9,7 +10,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: process.env.CI ? 'github' : 'html',
+  reporter: e2eReporter(!!process.env.CI),
   timeout: 30000,
   globalSetup: path.join(__dirname, 'global-setup.ts'),
 
