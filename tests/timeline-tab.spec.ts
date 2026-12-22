@@ -54,7 +54,13 @@ function makeHost() {
 function makeShell(overrides: Record<string, unknown> = {}) {
   let listener: ((rows: TimelineRow[], dropped?: number) => void) | null = null;
   let page: (() => void) | null = null;
+  let recordingListener: ((recording: boolean) => void) | null = null;
   return {
+    onTimelineRecording: mock((fn: (recording: boolean) => void) => {
+      recordingListener = fn;
+      return mock();
+    }),
+    pushRecording: (recording: boolean) => recordingListener?.(recording),
     onPageNavigated: mock((fn: () => void) => {
       page = fn;
       return mock();
@@ -1073,6 +1079,34 @@ describe('timeline-tab keyboard', () => {
     expect(host.getTimeline.mock.calls).toEqual([[Number.MAX_SAFE_INTEGER]]);
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
     expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', false);
+    await stop(true);
+  });
+
+  it('agent stop event: releases Record on the next event batch, and a read sent before it does not undo it', async () => {
+    const { appHost, host, shell, tab, stop } = await render();
+    jest.useFakeTimers();
+    await tab.setRecording(true);
+    let answer!: (value: { rows: never[]; dropped: number; config: TimelineConfig }) => void;
+    host.getTimeline.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    jest.advanceTimersByTime(QUIET_MS);
+    shell.pushRecording(false);
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', false);
+    answer({ rows: [], dropped: 0, config: config({ recording: true }) });
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
+    host.getTimeline.mockClear();
+    jest.advanceTimersByTime(10_000);
+    expect(host.getTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('agent start event: presses Record at once', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.pushRecording(true);
+    await settle();
+    expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
     await stop(true);
   });
 

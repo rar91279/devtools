@@ -131,7 +131,7 @@ describe('aurelia warnings: timeline rows', () => {
     expect(rows.map((r) => [r.title, r.count])).toEqual([['other', 1], ['x', 2]]);
     expect(rows[1]).toMatchObject({ id: 'tl-1', seq: 3, t: 1005 });
     expect(s.trace).toHaveBeenCalledTimes(2);
-    const pushed = s.emit.mock.calls.map(([, row]) => (row as TimelineRow).id);
+    const pushed = s.emit.mock.calls.filter(([kind]) => kind === 'timeline').map(([, row]) => (row as TimelineRow).id);
     expect(pushed).toEqual(['tl-1', 'tl-2', 'tl-1']);
   });
 

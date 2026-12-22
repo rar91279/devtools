@@ -457,6 +457,7 @@ export type HookEventKind =
   | 'tree-changed'
   | 'property-changed'
   | 'timeline'
+  | 'timeline-config'
   | 'navigation'
   | 'store-action'
   | 'message-logged'

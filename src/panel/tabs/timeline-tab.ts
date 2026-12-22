@@ -85,6 +85,8 @@ export interface TimelineShell {
   timelineTab?: unknown;
   activeTab?: string;
   onTimelineRows(listener: (rows: TimelineRow[], dropped?: number) => void): () => void;
+  /** The hook's recording flag, pushed whenever it turns, an agent's start or stop included */
+  onTimelineRecording?(listener: (recording: boolean) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
@@ -289,6 +291,7 @@ export class TimelineTab {
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
+  private stopRecordingEvents: (() => void) | null = null;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
   private quietTimer: ReturnType<typeof setTimeout> | null = null;
   /** Shown tab of a shown panel; while false rows are kept but nothing scrolls or counts */
@@ -310,6 +313,7 @@ export class TimelineTab {
   attaching(): void {
     this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
+    this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording) => this.onRecordingEvent(recording)) ?? null;
     window.addEventListener('keydown', this.onWindowKeydown);
     void this.syncAndCatchUp();
   }
@@ -328,7 +332,8 @@ export class TimelineTab {
     window.removeEventListener('keydown', this.onWindowKeydown);
     this.stopRows?.();
     this.stopPage?.();
-    this.stopRows = this.stopPage = null;
+    this.stopRecordingEvents?.();
+    this.stopRows = this.stopPage = this.stopRecordingEvents = null;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.filterTimer) clearTimeout(this.filterTimer);
     if (this.quietTimer) clearTimeout(this.quietTimer);
@@ -895,6 +900,16 @@ export class TimelineTab {
       this.shell?.setRecording('timeline', this.recording);
       this.syncPluginRows();
     }
+    this.followWhenQuiet();
+  }
+
+  // The hook pushes every recording change; counting it as a call drops a follow read sent before it
+  private onRecordingEvent(recording: boolean): void {
+    this.recordCalls++;
+    if (recording === this.recording) return;
+    this.recording = recording;
+    this.shell?.setRecording('timeline', recording);
+    this.syncPluginRows();
     this.followWhenQuiet();
   }
 

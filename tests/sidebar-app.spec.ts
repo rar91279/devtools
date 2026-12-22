@@ -482,6 +482,16 @@ describe('SidebarApp', () => {
       expect(listener.mock.calls).toEqual([[[{ seq: 7 }], 3]]);
     });
 
+    it('hands the last timeline-config recording flag of a batch to recording listeners', () => {
+      const listener = mock();
+      const stop = app.onTimelineRecording(listener);
+      app.onHookEvents([{ kind: 'timeline-config', seq: 1, t: 0, payload: { recording: true } }, { kind: 'timeline-config', seq: 2, t: 0, payload: { recording: false } }], 0);
+      app.onHookEvents([{ kind: 'timeline', seq: 3, t: 0, payload: {} }], 0);
+      stop();
+      app.onHookEvents([{ kind: 'timeline-config', seq: 4, t: 0, payload: { recording: true } }], 0);
+      expect(listener.mock.calls).toEqual([[false]]);
+    });
+
     it('hands store-action events and the dropped count to store listeners', () => {
       const listener = mock();
       const stop = app.onStoreActions(listener);

@@ -25,7 +25,7 @@ export interface TimelineDeps {
   getInstanceId: (controller: Controller) => string;
   sanitize: (value: unknown) => unknown;
   unparse?: (ast: unknown) => string;
-  emit: (kind: 'timeline', row: TimelineRow) => void;
+  emit: (kind: 'timeline' | 'timeline-config', payload: TimelineRow | { recording: boolean }) => void;
   protoOf: (obj: unknown, ctorName: string) => any;
   getByName: (container: unknown, name: string) => any;
   now: () => number;
@@ -607,6 +607,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         const version = versionOf();
         const next: TimelineConfig = { ...config };
+        const was = config.recording;
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
         if (next.recording && !config.recording) v1.startRecording();
         if (!next.recording) cause = undefined;
@@ -621,6 +622,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         Object.assign(gate, gateFor(rec, track.on));
         pushPageLoad();
         trim();
+        // An agent's or the page's start and stop send no row, so the panel learns of them from this
+        if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording });
         return { ...config, layers: [...config.layers] };
       } catch (error) {
         return { error: errorText(error) };

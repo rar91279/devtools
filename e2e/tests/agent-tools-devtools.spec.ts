@@ -241,7 +241,8 @@ test.describe('Agent tools in real DevTools', () => {
       await increment.click();
       await expect.poll(pressed).toBe('true');
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
-      await expect.poll(pressed, { timeout: 5000 }).toBe('false');
+      // the hook pushes the stop, so Record is released well before the 2 s quiet-window read
+      await expect.poll(pressed, { timeout: 1500 }).toBe('false');
     });
   }
 });

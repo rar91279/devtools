@@ -105,7 +105,12 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
       for (const fn of timers.splice(0)) fn();
     },
     rows: () => (timeline.get() as TimelineSnapshot).rows,
-    record: (layers: TimelineLayer[] = ALL, bufferSize = 500) => timeline.configure({ recording: true, layers, bufferSize }),
+    // the recording change event is left out, so emit counts only rows
+    record: (layers: TimelineLayer[] = ALL, bufferSize = 500) => {
+      const config = timeline.configure({ recording: true, layers, bufferSize });
+      (deps.emit as any).mockClear();
+      return config;
+    },
   };
 }
 
@@ -734,6 +739,22 @@ describe('timeline recorder: push', () => {
     const emitted = (s.deps.emit as any).mock.calls.map((c: [string, TimelineRow]) => c[1].title);
     expect(emitted).toEqual(['a', 'b']);
     expect(s.rows().map((r) => r.title)).toEqual(['a', 'b']);
+  });
+});
+
+describe('timeline recorder: recording change event', () => {
+  const configEvents = (s: ReturnType<typeof setup>) => (s.deps.emit as any).mock.calls.filter((c: [string]) => c[0] === 'timeline-config').map((c: [string, unknown]) => c[1]);
+
+  it('emits timeline-config when recording turns on or off, and not when it stays', () => {
+    for (const version of [2, 1] as const) {
+      const s = setup({ version });
+      s.timeline.configure({ recording: true, layers: ALL });
+      s.timeline.configure({ bufferSize: 100 });
+      s.timeline.configure({ recording: true });
+      s.timeline.configure({ recording: false });
+      s.timeline.configure({ recording: false });
+      expect(configEvents(s)).toEqual([{ recording: true }, { recording: false }]);
+    }
   });
 });
 
