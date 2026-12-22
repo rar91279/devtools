@@ -38,6 +38,17 @@ describe('plugin registry', () => {
     expect(plugins.list().map((p) => p.label)).toEqual(['Cart 2']);
   });
 
+  it('passes a reported version of at most 32 characters through and leaves any other out', () => {
+    const { plugins, register, send } = setup();
+    register({ id: 'cart', label: 'Cart', version: '1.2.0', panel: () => content() });
+    register({ id: 'odd', label: 'Odd', version: 3 as unknown as string, panel: () => content() });
+    register({ id: 'blank', label: 'Blank', version: ' ', panel: () => content() });
+    register({ id: 'long', label: 'Long', version: 'x'.repeat(33), panel: () => content() });
+    send('aurelia-devtools-panel-data', { id: 'old', label: 'Old', version: '0.9.1', rows: [] });
+    expect(plugins.panels().map((p) => [p.id, p.version])).toEqual([['blank', undefined], ['cart', '1.2.0'], ['long', undefined], ['odd', undefined], ['old', '0.9.1']]);
+    expect(plugins.list().find((p) => p.id === 'cart')?.version).toBe('1.2.0');
+  });
+
   it('ignores registrations without id, label or api 2', () => {
     const { plugins, send } = setup();
     send('aurelia-devtools-plugin-register', { label: 'x', api: 2 });

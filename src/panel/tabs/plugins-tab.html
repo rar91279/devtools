@@ -23,6 +23,7 @@
       <div au-slot="end" class="plugins-detail">
         <div class="pane-toolbar">
           <span class="plugins-title">${selected.label}</span>
+          <span if.bind="selectedVersion" class="plugins-version" title.bind="selectedVersion.title">${selectedVersion.text}</span>
         </div>
         <div if.bind="selected.tab" class="plugins-own-tab">
           <p>${selected.label} has its own tab.</p>

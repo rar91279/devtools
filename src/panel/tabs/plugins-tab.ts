@@ -3,6 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { focusSelected, listboxMove } from '../listbox';
 import { count } from '../status';
 import { isHookCallError, type PluginActionResult, type PluginResult } from '../../shared/types';
+import { pluginPackageVersion, type PackageVersions } from '../../shared/package-versions';
 
 export interface PluginsShell {
   activeTab: string;
@@ -10,12 +11,15 @@ export interface PluginsShell {
   pluginsTab: PluginsTab | null;
   hasI18n: boolean | null;
   hasValidation: boolean | null;
+  status?: { version: number | null };
   showTab(id: string): void;
   onPluginsChanged(listener: () => void): () => void;
 }
 
 /** A plugin with its own panel tab: listed here as a link, never as a hook panel */
 export type PluginRow = PluginResult & { tab?: string };
+
+export interface PluginVersion { text: string; title: string | null }
 
 const OWN_TABS: Array<{ id: string; tab: string; label: string; flag: 'hasI18n' | 'hasValidation' }> = [
   { id: 'au:i18n', tab: 'i18n', label: 'i18n', flag: 'hasI18n' },
@@ -28,6 +32,7 @@ export class PluginsTab {
   selectedId: string | null = null;
   error: string | null = null;
   list: HTMLElement | null = null;
+  packageVersions: PackageVersions = {};
 
   private shell: PluginsShell | null = null;
   private stop: (() => void) | null = null;
@@ -80,6 +85,15 @@ export class PluginsTab {
     return this.rows.find((row) => row.id === this.selectedId) ?? null;
   }
 
+  /** The version the plugin reports, else its package version a script URL proves */
+  get selectedVersion(): PluginVersion | null {
+    const selected = this.selected;
+    if (!selected) return null;
+    if (selected.version) return { text: `${selected.version}, reported by the plugin`, title: null };
+    const proven = pluginPackageVersion(this.packageVersions, selected.id, this.shell?.status?.version ?? null);
+    return proven ? { text: `${proven.name} ${proven.version}`, title: `From ${proven.url}` } : null;
+  }
+
   get selectedPanel(): PluginRow | null {
     return this.selected?.tab ? null : this.selected;
   }
@@ -89,7 +103,8 @@ export class PluginsTab {
   }
 
   async load(): Promise<void> {
-    const result = await this.debugHost.getPluginPanels();
+    const [result, versions] = await Promise.all([this.debugHost.getPluginPanels(), this.debugHost.getPackageVersions()]);
+    this.packageVersions = versions;
     if (isHookCallError(result)) {
       this.error = result.error;
       return;

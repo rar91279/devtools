@@ -15,6 +15,8 @@ export interface PluginRegistration {
   label: string;
   api: 2;
   order?: number;
+  /** The plugin's own version, at most 32 characters */
+  version?: string;
   panel?: () => PluginContent | null;
   inspector?: (ctx: PluginContext) => PluginContent | null;
   onAction?: (actionId: string, value: string | undefined, ctx: PluginContext | null) => unknown;
@@ -36,6 +38,7 @@ type Entry = PluginRegistration & { builtIn: boolean; legacy?: boolean };
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object';
+const versionOf = (value: unknown): string | undefined => ((value = text(value)) && (value as string).length < 33 ? (value as string) : undefined);
 
 export function createPlugins(deps: PluginDeps) {
   const registry = new Map<string, Entry>();
@@ -46,7 +49,7 @@ export function createPlugins(deps: PluginDeps) {
       (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.label.localeCompare(b.label)
     );
   const find = (id: string) => all().find((p) => p.id === id);
-  const head = (p: Entry) => ({ id: p.id, label: p.label, order: p.order ?? 0, builtIn: p.builtIn });
+  const head = (p: Entry) => ({ id: p.id, label: p.label, order: p.order ?? 0, builtIn: p.builtIn, version: p.version });
 
   function rows(raw: unknown, editable: boolean): PluginRow[] {
     if (!isArray(raw)) return [];
@@ -168,7 +171,7 @@ export function createPlugins(deps: PluginDeps) {
     const fn = (f: unknown) => (typeof f === 'function' ? f : undefined) as any;
     const old = registry.get(detail.id);
     const entry: Entry = {
-      id: detail.id, label: detail.label, api: 2, builtIn: false,
+      id: detail.id, label: detail.label, api: 2, builtIn: false, version: versionOf(detail.version),
       order: typeof detail.order === 'number' && Number.isFinite(detail.order) ? detail.order : 0,
       panel: fn(detail.panel), inspector: fn(detail.inspector), onAction: fn(detail.onAction), onEdit: fn(detail.onEdit), timeline: fn(detail.timeline),
     };
@@ -190,7 +193,7 @@ export function createPlugins(deps: PluginDeps) {
     const label = text(detail.label) ?? text(detail.title) ?? text(detail.name) ?? id;
     const content = legacyContent(detail, label);
     const order = typeof detail.order === 'number' && Number.isFinite(detail.order) ? detail.order : 0;
-    registry.set(id, { id, label, api: 2, order, builtIn: false, legacy: true, panel: () => content });
+    registry.set(id, { id, label, api: 2, order, builtIn: false, legacy: true, version: versionOf(detail.version), panel: () => content });
     changed();
   });
   on('aurelia-devtools-panel-remove', (detail) => {

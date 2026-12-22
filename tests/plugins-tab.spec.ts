@@ -27,9 +27,10 @@ const panel = (id: string, label: string, order = 0): PluginResult => ({
   content: { sections: [{ title: label, rows: [{ label: 'Id', value: id }] }], actions: [{ id: 'go', label: `Go ${label}` }] },
 });
 
-function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), panel('cart', 'Cart')]) {
+function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), panel('cart', 'Cart')], versions: Record<string, { version: string; url: string }> = {}) {
   return {
     getPluginPanels: mock(async () => panels),
+    getPackageVersions: mock(async () => versions),
     runPluginAction: mock(async () => ({ ok: true })),
     editPluginValue: mock(async () => ({ ok: true })),
   };
@@ -38,7 +39,7 @@ function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), 
 async function render(host = makeHost(), active = true, own: { hasI18n?: boolean; hasValidation?: boolean } = {}) {
   let pluginsListener: () => void = () => {};
   const shell = {
-    activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, hasI18n: false, hasValidation: false, ...own,
+    activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, hasI18n: false, hasValidation: false, status: { version: 2 }, ...own,
     showTab: mock((id: string) => void id),
     onPluginsChanged: (fn: () => void) => ((pluginsListener = fn), () => {}),
   };
@@ -169,6 +170,29 @@ describe('PluginsTab rows for plugins with their own tab', () => {
     expect([open.className, open.dataset.icon]).toEqual(['text-btn', 'go-to']);
     open.click();
     expect(shell.showTab).toHaveBeenCalledWith('i18n');
+    await stop(true);
+  });
+
+  it('shows the proven package version of a built-in row after its title, with the URL in the title', async () => {
+    const url = 'https://unpkg.com/@aurelia/i18n@2.0.0-rc.2/dist/esm/index.mjs';
+    const { appHost, stop } = await render(makeHost([], { '@aurelia/i18n': { version: '2.0.0-rc.2', url } }), true, { hasI18n: true, hasValidation: true });
+    const header = () => appHost.querySelector('.plugins-detail > .pane-toolbar')!;
+    expect(text(header())).toBe('i18n @aurelia/i18n 2.0.0-rc.2');
+    expect(header().querySelector('.plugins-version')!.getAttribute('title')).toBe(`From ${url}`);
+    options(appHost)[1].click();
+    await settle();
+    expect(text(header())).toBe('Validation');
+    expect(header().querySelector('.plugins-version')).toBeNull();
+    expect(options(appHost).map(text)).toEqual(['i18n own tab', 'Validation own tab']);
+    await stop(true);
+  });
+
+  it('shows the version a plugin reports after its title', async () => {
+    const { appHost, stop } = await render(makeHost([{ ...panel('cart', 'Cart'), version: '1.2.0' }]));
+    const header = appHost.querySelector('.plugins-detail > .pane-toolbar')!;
+    expect(text(header)).toBe('Cart 1.2.0, reported by the plugin');
+    expect(header.querySelector('.plugins-version')!.hasAttribute('title')).toBe(false);
+    expect(options(appHost).map(text)).toEqual(['Cart']);
     await stop(true);
   });
 

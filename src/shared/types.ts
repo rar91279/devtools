@@ -96,7 +96,7 @@ export interface PluginSection { title: string; rows?: PluginRow[]; table?: Plug
 export interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
 export interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[]; truncated?: true }
 /** A registry entry, listed without calling the plugin */
-export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; hasPanel: boolean; hasInspector: boolean; hasTimeline: boolean }
+export interface PluginInfo { id: string; label: string; order: number; builtIn: boolean; version?: string; hasPanel: boolean; hasInspector: boolean; hasTimeline: boolean }
 
 /** i18n tab, from the on-demand build/hook-plugins.js */
 /** values: one per loaded locale that has the key, cut at 120 characters */
@@ -120,7 +120,7 @@ export interface ValidationControllerRow { id: string; componentId: string; comp
 export interface ValidationOrphanRow { n: number; element: string; component: string }
 /** controllers: the first 200, more counts the rest */
 export interface ValidationSnapshot { version: 1 | 2; controllers: ValidationControllerRow[]; more: number; orphans: ValidationOrphanRow[] }
-export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; content?: PluginContent | null; error?: string; slowMs?: number }
+export interface PluginResult { id: string; label: string; order: number; builtIn: boolean; version?: string; content?: PluginContent | null; error?: string; slowMs?: number }
 export type PluginActionResult = { ok: true } | { error: string };
 export interface PropertyChangeRecord {
   componentKey: string;
