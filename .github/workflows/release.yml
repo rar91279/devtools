@@ -93,7 +93,8 @@ jobs:
           asciidoctor-pdf -B docs/antora/modules/ROOT/pages \
             -a imagesdir=../images \
             docs/antora/modules/ROOT/_AureliaDevTools.adoc \
-            -o "aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf"
+            -o "$GITHUB_WORKSPACE/aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf"
+          test -s "aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf"
           echo "PDF size: $(du -h aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf)"
 
       - name: Upload artifacts to GitHub Actions
@@ -103,6 +104,7 @@ jobs:
           path: |
             aurelia-devtools-${{ steps.version.outputs.version }}.zip
             aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf
+          if-no-files-found: error
 
       - name: Publish to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -111,6 +113,7 @@ jobs:
           name: Aurelia DevTools ${{ steps.version.outputs.tag }}
           prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             aurelia-devtools-${{ steps.version.outputs.version }}.zip
             aurelia-devtools-docs-${{ steps.version.outputs.version }}.pdf
