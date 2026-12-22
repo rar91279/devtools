@@ -456,6 +456,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     }
     if (!isHookCallError(apps)) {
       this.hasRouter = apps.some((app) => app.router);
+      // The Router tab's read right after a page change can come before the new app started; nothing else reads it again
+      if (this.hasRouter) void this.routerTab?.refresh();
       this.hasStore = apps.some((app) => !!app.stores?.length);
       this.apps = apps;
       if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');

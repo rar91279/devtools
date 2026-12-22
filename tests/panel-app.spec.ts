@@ -1430,6 +1430,18 @@ describe('PanelApp plugins tab', () => {
     expect(app.announcer.message).toBe('Store tab closed: no store on this page');
   });
 
+  it('has the Router tab read its routes again once the app list has a router', async () => {
+    const { app, debugHost } = create();
+    const refresh = mock(async () => {});
+    app.routerTab = { refresh };
+    debugHost.getApps.mockResolvedValue([{ version: 1, host: 'a', startedAt: 0, router: false, stores: [] }]);
+    await app.refreshOptionalTabs();
+    expect(refresh).not.toHaveBeenCalled();
+    debugHost.getApps.mockResolvedValue([{ version: 1, host: 'a', startedAt: 0, router: true, stores: [] }]);
+    await app.refreshOptionalTabs();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('reads the optional tabs again when the inspected frame changes', async () => {
     const { app, debugHost } = create();
     await app.refreshDetectionState();
