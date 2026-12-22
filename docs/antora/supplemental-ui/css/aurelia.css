@@ -2324,3 +2324,36 @@ footer.footer {
     color: #c0bfc3;
   }
 }
+
+.doc .exampleblock.columns {
+  margin-top: 20px;
+}
+
+.doc .exampleblock.columns > .content {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 16px 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+.doc .exampleblock.columns > .content::after {
+  content: none;
+}
+
+.doc .exampleblock.columns > .content > .openblock {
+  margin: 0;
+}
+
+.doc .exampleblock.columns > .content > .openblock > .content > :first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 768px) {
+  .doc .exampleblock.columns > .content {
+    grid-auto-flow: row;
+  }
+}
