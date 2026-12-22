@@ -2277,3 +2277,57 @@ describe('timeline recorder: warning owners', () => {
     expect(owners(s)).toEqual([['x', 'user-detail', 'aui-7', 1], ['y', null, null, 1]]);
   });
 });
+
+describe('timeline recorder: page load caught live', () => {
+  const path = (p: string) => ({ toPath: () => p });
+
+  it('Slow load while recording: the first navigation before the app started is the page load row, and no Navigating row', () => {
+    const s = setup();
+    s.deps.loading = () => true;
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-start', { id: 1, instructions: path('old-users'), trigger: 'api' });
+    s.tick(5);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('old-users'), finalInstructions: path('users/1'), trigger: 'api' });
+    expect(s.rows().map((row) => row.title)).toEqual(['Page loaded at /old-users → /users/1']);
+    expect(s.rows()[0].detail).toMatchObject({ trigger: 'page load', redirectedFrom: '/old-users', path: '/users/1' });
+    expect(s.rows()[0].duration).toBe(5);
+  });
+
+  it('Navigation after start: a later navigation keeps Navigated to, and the pre-hook page load adds no second row', () => {
+    let load: PageLoad | undefined;
+    const s = setup();
+    s.deps.loading = () => !load;
+    s.deps.pageLoad = () => load;
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('users/1') });
+    load = { requestedUrl: 'http://x/users/1', finalUrl: 'http://x/users/1', t: 7 };
+    s.timeline.onTreeChanged();
+    s.ea.publish('au:router:navigation-end', { id: 2, instructions: path('about') });
+    expect(s.rows().map((row) => row.title)).toEqual(['Page loaded at /users/1', 'Navigated to /about']);
+  });
+
+  it('keeps waiting for the page load end after a cancelled first navigation', () => {
+    const s = setup();
+    s.deps.loading = () => true;
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-cancel', { id: 1, instructions: path('admin') });
+    s.ea.publish('au:router:navigation-end', { id: 2, instructions: path('login') });
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigation to /admin cancelled', 'Page loaded at /login']);
+  });
+
+  it('titles a navigation as before when the hook has no pre-hook to tell the app has not started', () => {
+    const s = setup();
+    s.record(['navigation']);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: path('users/1') });
+    expect(s.rows().map((row) => row.title)).toEqual(['Navigated to /users/1']);
+  });
+
+  it('Slow load while recording on Aurelia 1: the first router navigation is the page load row', () => {
+    const s = setupV1Router();
+    s.deps.loading = () => true;
+    s.record(['navigation']);
+    s.navigate('old-users', 'success', s.instruction('users/1', s.userDetail));
+    expect(s.rows().map((row) => row.title)).toEqual(['Page loaded at /old-users → /users/1']);
+    expect(s.rows()[0]).toMatchObject({ componentName: 'user-detail', detail: { trigger: 'page load' } });
+  });
+});

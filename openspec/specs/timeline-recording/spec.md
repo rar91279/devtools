@@ -136,11 +136,11 @@ When the `navigation` layer first records in a hook, and as soon as the pre-hook
 - **THEN** the Timeline shows a row titled `Page loaded at /old-users → /users/1`
 
 ### Requirement: Page load row once
-The page load row SHALL be added at most once per hook, on Aurelia 1 and 2, and not at all when the hook already recorded a router navigation row (recording from startup).
+The page load row SHALL be added at most once per hook, on Aurelia 1 and 2. When the hook recorded the first navigation live (recording from startup), that navigation is the page load row, and no second page load row SHALL be added from the pre-hook's `pageLoad`.
 
 #### Scenario: Recording from startup
-- **WHEN** the hook recorded a router navigation row before the `navigation` layer first records
-- **THEN** no page load row is added
+- **WHEN** the hook recorded the first router navigation live before the `navigation` layer reads the pre-hook's `pageLoad`
+- **THEN** that navigation's row is the only page load row
 
 ### Requirement: Recording continues after a navigation
 The Timeline tab SHALL, after the inspected page navigates while it records, resume recording on the new page's hook (retrying every 500 ms, up to 20 times) and accept its rows although their `seq` starts again at 1; earlier rows stay.
@@ -280,7 +280,7 @@ The debug host's `reloadAndRecord(config)` SHALL call `inspectedWindow.reload({ 
 
 #### Scenario: Reload and record (CDP e2e)
 - **WHEN** Reload and record is used on the v2 fixture at `/users/2`
-- **THEN** without pressing Record the Timeline shows the first navigation as one "Navigated to /users/2" row, no `page load` row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `Page loaded at /` row
+- **THEN** without pressing Record the Timeline shows the first navigation as one "Page loaded at /users/2" row, no "Navigated to /users/2" row, and the Store's first row is not `@attached`; on the v1 fixture it shows the `Page loaded at /` row
 
 ### Requirement: Navigation rows name the target
 The hook SHALL title router navigation rows of Aurelia 1 and 2 with the rooted path as in "Navigating to /users/1" and SHALL set `componentId` and `componentName` of the deepest routed component on the "Navigated to" row, with `detail.components` listing all routed component names from the root.
@@ -638,3 +638,20 @@ While recording, the Aurelia 1 converter owner index SHALL be rebuilt only on th
 #### Scenario: Tree changes without calls [unit]
 - **WHEN** three tree changes arrive while recording and no converter is called
 - **THEN** the index is not rebuilt; the next call rebuilds it once
+
+### Requirement: Page load caught live
+A router navigation that the hook records before the app has reported its start, while no page load row exists, SHALL be added as the page load row with the page load title and `detail.trigger` `page load`, keeping its routed component and duration, and SHALL add no other row. Later navigations keep "Navigated to", and so does a hook in a page the pre-hook did not run in. A navigation cancelled or failed before the page load keeps its own row. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Slow load while recording [unit]
+- **GIVEN** the Timeline records the Navigation layer and the app has not started
+- **WHEN** the router ends a navigation to `/users/1` redirected from `/old-users`
+- **THEN** one row titled `Page loaded at /old-users → /users/1` is added, and no "Navigated to" row
+
+#### Scenario: Navigation after start [unit]
+- **GIVEN** the page load row exists
+- **WHEN** the router ends a navigation to `/about`
+- **THEN** the row is titled `Navigated to /about`
+
+#### Scenario: Typed URL in a slow run [e2e]
+- **WHEN** the Timeline records and the user types `/old-users` with the CPU slowed four times (`SLOW=4`)
+- **THEN** the Timeline shows `Page loaded at /old-users → /users/1`

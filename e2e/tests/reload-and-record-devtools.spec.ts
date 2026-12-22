@@ -35,13 +35,13 @@ test.describe('Reload and record in real DevTools', () => {
     return panel;
   }
 
-  test('Aurelia 2: records the first navigation without pressing Record', async ({ baseURL }) => {
+  test('Aurelia 2: records the first navigation as the page load without pressing Record', async ({ baseURL }) => {
     const panel = await openTimeline(`${baseURL}/users/2`);
     await reloadButton(panel);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Navigated to \//);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Page loaded at \/users\/2/);
     const rows = await options(panel);
-    expect(rows.join('\n')).not.toMatch(/Navigating to/);
-    expect(rows.filter((row) => row.includes('Page loaded at'))).toHaveLength(0);
+    expect(rows.join('\n')).not.toMatch(/Navigating to|Navigated to/);
+    expect(rows.filter((row) => row.includes('Page loaded at'))).toHaveLength(1);
     expect(rows.filter((row) => /Lifecycle/.test(row))).toHaveLength(0);
     expect(await recordPressed(panel)).toBe('true');
     expect(await context.pages()[0].evaluate(() => Object.getOwnPropertyDescriptor(Node.prototype, '$au'))).toBeUndefined();
@@ -57,7 +57,7 @@ test.describe('Reload and record in real DevTools', () => {
     const panel = await openTimeline(`${baseURL}/`);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').focus(), true)`);
     await press(panel, 2 | 8, 'KeyE', 'E', 69);
-    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Navigated to \//);
+    await expect.poll(async () => (await options(panel)).join('\n'), { timeout: 15000 }).toMatch(/Navigation Page loaded at \//);
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
     devtools.close();

@@ -33,6 +33,8 @@ export interface TimelineDeps {
   win?: any;
   track?: PerformanceTrack;
   pageLoad?: () => PageLoad | undefined;
+  /** True while the pre-hook has not seen the app start, so the router's navigation now is the page load */
+  loading?: () => boolean;
   /** Throws and rejections of activate/deactivate (Aurelia 1: throws of bind/attached/detached/unbind); when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
   /** While on, the lifecycle wrapper reports custom element spans, the event tap triggers and the publish tap navigations to it. */
@@ -92,10 +94,12 @@ const changePreview = (value: unknown) => previewValue(value).slice(0, CHANGE_PR
 const MAX_PENDING_NAVIGATIONS = 20;
 const ROUTER_PREFIX = 'au:router:';
 const NAV_RESULTS: Record<string, string> = { 'navigation-end': 'end', 'navigation-cancel': 'cancel', 'navigation-error': 'error' };
+const PAGE_LOAD = 'page load';
 const navigationTitle = (kind: string, path: string, detail: Record<string, unknown>): string => {
   if (kind === 'navigation-start') return `Navigating to ${path}`;
   if (kind === 'navigation-cancel') return `Navigation to ${path} cancelled`;
   if (kind === 'navigation-error') return `Navigation to ${path} failed: ${detail.error}`;
+  if (detail.trigger === PAGE_LOAD) return `Page loaded at ${detail.redirectedFrom ? `${detail.redirectedFrom} → ` : ''}${path}`;
   if (kind === 'navigation-end') return detail.redirectedFrom ? `Navigated to ${path} (redirected from ${detail.redirectedFrom})` : `Navigated to ${path}`;
   return kind;
 };
@@ -344,6 +348,16 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     return end - pending.start;
   }
 
+  /** A navigation that ends before the app started, with no page load row yet, is the page load: its end row says so and its start adds none */
+  function navigationRow(kind: string, detail: Record<string, unknown>): boolean {
+    if (pageLoadPushed || !deps.loading?.()) return (pageLoadPushed = true);
+    if (kind === 'navigation-end') {
+      detail.trigger = PAGE_LOAD;
+      pageLoadPushed = true;
+    }
+    return kind !== 'navigation-start';
+  }
+
   type Routed = Array<{ name: string; controller: Controller | null }>;
   function pushNavigation(kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown, duration?: number): void {
     detail.path = path;
@@ -378,7 +392,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (profiler?.on) profiler.navigation(kind, msg.id, routerLabel(instructionsText(msg.instructions), false), msg.error);
       const duration = track.on || rec.nav ? spanNavigation(kind, msg) : undefined;
       if (!rec.nav) return;
-      pageLoadPushed = true;
       const detail: Record<string, string | number | null> = {};
       if (msg.instructions != null) detail.instructions = String(msg.instructions);
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
@@ -390,6 +403,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail.redirectedFrom = redirect.from;
       }
       const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
+      if (!navigationRow(kind, detail)) return;
       const routed = kind === 'navigation-end' ? routedComponents(deps.getAppRecords(), deps.getByName) : [];
       pushNavigation(kind, path, detail, routed, deps.sanitize(message), duration);
       return;
@@ -566,9 +580,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     spanLifecycle,
     eventWrapper,
     swap,
-    onNavigationRow: () => {
-      pageLoadPushed = true;
-    },
+    navigationRow,
   });
 
   const ensurePatches = (flags: Gate, version: 1 | 2 | null, added?: Controller[]) => {
@@ -589,11 +601,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const load = rec.nav && !pageLoadPushed ? deps.pageLoad?.() : undefined;
     if (!load) return;
     pageLoadPushed = true;
-    const { trigger, instructions, redirectedFrom } = pageLoadNavigation(load);
-    const title = `Page loaded at ${redirectedFrom ? `${redirectedFrom} → ` : ''}${instructions}`;
-    const detail: Record<string, string> = { instructions, trigger: trigger! };
-    if (redirectedFrom) detail.redirectedFrom = redirectedFrom;
-    push({ layer: 'navigation', t: load.t, title, detail });
+    const { channel, id, ...detail } = pageLoadNavigation(load);
+    push({ layer: 'navigation', t: load.t, title: navigationTitle(channel, detail.instructions, detail), detail });
   };
 
   const flagsFor = (cfg: TimelineConfig): Flags => {

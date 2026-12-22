@@ -27,7 +27,7 @@ export interface V1TimelineContext {
   /** Sets the running custom element for warning rows and returns the one before. */
   swap: (controller: Controller | undefined) => Controller | undefined;
   /** Called on the first navigation row, so the page load row is not pushed after it. */
-  onNavigationRow: () => void;
+  navigationRow: (kind: string, detail: Record<string, unknown>) => boolean;
 }
 
 export interface V1Timeline {
@@ -91,12 +91,12 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
     const duration = track.on || rec.nav ? ctx.spanNavigation(kind, event) : undefined;
     if (!rec.nav) return;
-    ctx.onNavigationRow();
     const detail: Record<string, string | number | null> = { instructions: event.instructions };
     if (event.trigger != null) detail.trigger = event.trigger;
     if (event.id != null) detail.id = event.id;
     if (event.error != null) detail.error = event.error;
     if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
+    if (!ctx.navigationRow(kind, detail)) return;
     const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
     const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
     ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event), duration);
