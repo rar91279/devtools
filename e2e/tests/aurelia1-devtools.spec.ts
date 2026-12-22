@@ -945,6 +945,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(lastTab), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugins-detail > .pane-toolbar')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('V1 Cart 1.2.0, reported by the plugin');
     expect(await propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');

@@ -75,6 +75,7 @@ test.describe('Plugins tab in real DevTools', () => {
     expect((await panel.eval<string[]>(TABS)).slice(-5)).toEqual(['Router', 'Store', 'i18n', 'Validation', 'Plugins']);
     await showTab(panel, 'Plugins');
     await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs', 'i18n', 'Validation']);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugins-detail > .pane-toolbar')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('Cart 1.2.0, reported by the plugin');
 
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await clickButton(panel, '#panel-plugins', 'Add item');

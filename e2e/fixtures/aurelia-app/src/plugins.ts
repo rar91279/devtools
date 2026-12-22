@@ -26,6 +26,7 @@ export function registerFixturePlugin() {
       detail: {
         id: 'cart',
         label: 'Cart',
+        version: '1.2.0',
         api: 2,
         panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: cart.items, edit: 'items' }] }], actions: [{ id: 'add', label: 'Add item' }] }),
         onAction: (actionId: string) => {
