@@ -22,7 +22,7 @@ If the Profiler is set up again while the page records (for example after switch
 The file holds the profile and the page where recording started (a navigation while recording does not change it), so it contains the page URL, component names and request URLs with their query strings.
 It holds no page values, so xref:settings.adoc#hide[Hide values of keys matching] does not apply.
 The panel then says "Saved <file name>".
-* *Load* opens a file saved with Save and shows it like a recorded profile, with "Loaded from <file name> (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." above the Activities and a *Close* button that goes back to the last recorded profile.
+* *Load* opens a file saved with Save and shows it like a recorded profile, with "Loaded from <file name> (saved 2026-12-06 14:12 from \http://localhost:4173/users/1)." above the Activities and a *Close* button that goes back to the last recorded profile.
 *Record* also closes it, and Load is disabled while recording.
 In a loaded profile *Select in Components*, *Open in Sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
 A wrong file keeps the shown profile and says "This file is not an Aurelia DevTools profile.", "This profile was saved by a newer version of the extension." or "This file is larger than 20 MB."
@@ -170,7 +170,7 @@ image::profiler-dark.png[The same profile in the dark theme]
 
 *Compare…* opens a file saved with Save, with the same checks and messages as Load.
 The file is "Before" and the shown profile is "After".
-The tab says "Comparing with <file name> (saved 2026-12-06 14:12 from http://localhost:4173/users/1)." with a *Close comparison* button, and a *Differences* table replaces the waterfall of the selected activity.
+The tab says "Comparing with <file name> (saved 2026-12-06 14:12 from \http://localhost:4173/users/1)." with a *Close comparison* button, and a *Differences* table replaces the waterfall of the selected activity.
 
 image::profiler-compare.png["Profiler comparing Navigation to /users/1 with the same activity of a saved file: the Comparing with line, the Compared with select and the Differences table with Component, Step, Before, After and Change"]
 
