@@ -361,6 +361,38 @@ describe('ServicesTab view model', () => {
     expect(tab.containers.map((c) => c.containerId)).toEqual(['root:0', 'aui-3']);
   });
 
+  const pollFor = async (ms: number) => {
+    for (let t = 0; t < ms; t += POLL_MS / 2) {
+      jest.advanceTimersByTime(POLL_MS / 2);
+      await flush();
+    }
+  };
+
+  it('Timed-out read answers late: an older container list does not replace the newer list or selection', async () => {
+    let answerLate: (value: unknown) => void = () => {};
+    host.listContainers.mockImplementationOnce(async () => []).mockImplementationOnce(() => new Promise((resolve) => (answerLate = resolve)));
+    await start();
+    await pollFor(POLL_MS * 5);
+    tab.selectContainer('aui-3');
+    await flush();
+    answerLate([CONTAINERS[0]]);
+    await flush();
+    expect(tab.containers.map((c) => c.containerId)).toEqual(['root:0', 'aui-3']);
+    expect(tab.selectedContainerId).toBe('aui-3');
+  });
+
+  it('Timed-out read answers late: an older registration list does not replace the newer one', async () => {
+    await start();
+    let answerLate: (value: unknown) => void = () => {};
+    host.listRegistrations.mockImplementationOnce(() => new Promise((resolve) => (answerLate = resolve)));
+    host.listRegistrations.mockImplementation(async () => ROOT_ROWS(true));
+    await pollFor(POLL_MS * 5);
+    expect(tab.registrations.find((r) => r.name === 'AuthService')?.instantiated).toBe(true);
+    answerLate(ROOT_ROWS(false));
+    await flush();
+    expect(tab.registrations.find((r) => r.name === 'AuthService')?.instantiated).toBe(true);
+  });
+
   it('coalesces tree-changed events into one refresh per 250 ms', async () => {
     await start();
     host.listContainers.mockClear();

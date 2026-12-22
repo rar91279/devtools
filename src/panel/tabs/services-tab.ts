@@ -183,6 +183,8 @@ export class ServicesTab {
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollPending = false;
+  /** Each read takes the next number; an answer whose number is no longer the latest is dropped */
+  private readonly reads = { containers: 0, registrations: 0, state: 0 };
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private filterTimer: ReturnType<typeof setTimeout> | null = null;
   private typed = '';
@@ -584,8 +586,10 @@ export class ServicesTab {
   }
 
   async loadContainers(): Promise<void> {
+    const read = ++this.reads.containers;
     this.busy = true;
     const result = await this.debugHost.listContainers();
+    if (read !== this.reads.containers) return;
     this.busy = false;
     this.loaded = true;
     this.loadingShown = false;
@@ -621,8 +625,9 @@ export class ServicesTab {
   async loadRegistrations(): Promise<void> {
     const id = this.selectedContainerId;
     if (!id) return;
+    const read = ++this.reads.registrations;
     const result = await this.debugHost.listRegistrations(id);
-    if (id !== this.selectedContainerId) return;
+    if (read !== this.reads.registrations || id !== this.selectedContainerId) return;
     if (isHookCallError(result)) {
       this.errors.registrations = result.error;
       return;
@@ -642,8 +647,9 @@ export class ServicesTab {
     const id = this.selectedContainerId;
     const name = this.selectedName;
     if (!id || !name) return;
+    const read = ++this.reads.state;
     const result = await this.debugHost.getServiceState(id, name);
-    if (id !== this.selectedContainerId || name !== this.selectedName) return;
+    if (read !== this.reads.state || id !== this.selectedContainerId || name !== this.selectedName) return;
     if (isHookCallError(result)) {
       this.errors.state = result.error;
       return;
