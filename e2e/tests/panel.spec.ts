@@ -37,6 +37,9 @@ async function detect(page: Page, withSelection = false) {
 const node = (componentId: string, name: string, children: unknown[] = [], kind = 'custom-element') =>
   ({ componentId, name, kind, containerless: false, inShadowRoot: false, appIndex: 0, children });
 
+/** Resolves after the page drew its next frame, by which time Aurelia has rendered what the step before changed */
+const nextFrame = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
 // panel.html has no inspected window, so the tab's debug host gets a fixed snapshot
 async function setTree(page: Page, apps: unknown[]) {
   await page.evaluate(async (roots) => {
@@ -46,7 +49,7 @@ async function setTree(page: Page, apps: unknown[]) {
     tab.navigationRetries = 0;
     await tab.loadComponentTree();
   }, apps);
-  await page.waitForTimeout(100);
+  await nextFrame(page);
 }
 
 const componentsPanel = (page: Page) => page.locator('#panel-components');
@@ -299,7 +302,7 @@ async function openSidebar(page: Page, extensionId: string, width = 400) {
     Object.assign(app, { selectedElement: selected, selectedNodeType: 'custom-element' });
     app.status.state = 'detected';
   }, { ...component, properties: [{ name: 'count', value: 1, type: 'number' }] });
-  await page.waitForTimeout(100);
+  await nextFrame(page);
 }
 
 // Stands in for the debug host answer a DevTools window would give after a tree selection.
@@ -544,6 +547,7 @@ test.describe('Aurelia panel states', () => {
 
     await expect(page.getByText('No Aurelia application detected')).toBeVisible();
     await expect(page.getByText(/not active when this page loaded/i)).toBeVisible();
+    // a check that the panel does not reload on its own: give a late reload time to happen
     await page.waitForTimeout(2500);
     expect(await page.evaluate(() => (window as any).reloads)).toBe(0);
     await page.getByRole('button', { name: 'Reload page' }).click();

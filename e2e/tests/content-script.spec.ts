@@ -1,5 +1,5 @@
 import { test, expect } from '../helpers/extension-fixture';
-import { waitForPageLoad } from '../helpers/extension-utils';
+import { waitForAureliaDetection, waitForPageLoad } from '../helpers/extension-utils';
 
 test.describe('Content Script', () => {
   test('Aurelia 2 app has $aurelia property on root element', async ({ context }) => {
@@ -7,14 +7,11 @@ test.describe('Content Script', () => {
 
     await page.goto('/');
     await waitForPageLoad(page);
-    await page.waitForTimeout(2000);
 
-    const hasAureliaProperty = await page.evaluate(() => {
+    await expect.poll(() => page.evaluate(() => {
       const app = document.querySelector('app');
-      return app && '$aurelia' in app;
-    });
-
-    expect(hasAureliaProperty).toBe(true);
+      return !!app && '$aurelia' in app;
+    })).toBe(true);
 
     await page.close();
   });
@@ -26,7 +23,7 @@ test.describe('Content Script', () => {
 
     await page.goto('/');
     await waitForPageLoad(page);
-    await page.waitForTimeout(1000);
+    await waitForAureliaDetection(page);
 
     expect(errors).toEqual([]);
 

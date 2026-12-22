@@ -23,14 +23,10 @@ test.describe('Aurelia Detection Flow', () => {
     await page.goto('/');
     await waitForPageLoad(page);
 
-    await page.waitForTimeout(2000);
-
-    const hasAuProperty = await page.evaluate(() => {
+    await expect.poll(() => page.evaluate(() => {
       const app = document.querySelector('app');
-      return app && '$au' in app;
-    });
-
-    expect(hasAuProperty).toBe(true);
+      return !!app && '$au' in app;
+    })).toBe(true);
 
     await page.close();
   });
@@ -55,6 +51,7 @@ test.describe('Aurelia Detection Flow', () => {
     const page = await context.newPage();
 
     await page.goto('about:blank');
+    // a check that nothing is detected: give a late detection time to show
     await page.waitForTimeout(1000);
 
     const state = await getDetectionState(page);
@@ -95,6 +92,7 @@ test.describe('Aurelia Detection Flow', () => {
       const page = await context.newPage();
       await page.goto(url);
       await page.waitForLoadState('load');
+      // a check that the popup stays grey: give a late detection time to show
       await page.waitForTimeout(1500);
 
       expect(await getTabPopup(context, page.url())).toContain('popups/missing.html');
