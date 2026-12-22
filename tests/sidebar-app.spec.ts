@@ -222,6 +222,22 @@ describe('SidebarApp', () => {
       expect(app.status.state).toBe('checking');
     });
 
+    it('reads the detection state at once when an app starts or a tree arrives while not detected', async () => {
+      debugHost.getDetectionState.mockResolvedValue({ state: null, version: null });
+      await app.refreshDetectionState();
+      expect(app.status.state).toBe('checking');
+      debugHost.getDetectionState.mockClear();
+      debugHost.getDetectionState.mockResolvedValue({ state: 'detected', version: 2 });
+      app.onHookEvents([{ kind: 'app-started', seq: 1, t: 0, payload: { appIndex: 0 } }], 0);
+      await flush();
+      expect(app.status.state).toBe('detected');
+      app.onHookEvents([{ kind: 'app-started', seq: 2, t: 0, payload: { appIndex: 1 } }], 0);
+      app.status.state = 'checking';
+      app.onHookEvents([{ kind: 'tree-changed', seq: 3, t: 0, payload: { added: [], removed: [] } }], 0);
+      await flush();
+      expect(debugHost.getDetectionState).toHaveBeenCalledTimes(2);
+    });
+
     it('ignores a missing snapshot', async () => {
       app.status.state = 'detected';
       debugHost.getDetectionState.mockResolvedValue(null);

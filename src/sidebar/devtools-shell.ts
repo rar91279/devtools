@@ -657,6 +657,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   onHookEvents(events: HookEvent[], dropped = 0): void {
+    // an app that starts late would otherwise wait for the next detection poll
+    if (!this.status.isDetected && events.some((event) => event.kind === 'app-started' || event.kind === 'tree-changed')) void this.refreshDetectionState();
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
     if (rows.length) this.timelineListeners.forEach((listener) => listener(rows, dropped));
     const recording = events.filter((event) => event.kind === 'timeline-config').pop()?.payload as { recording: boolean } | undefined;
