@@ -2357,3 +2357,73 @@ footer.footer {
     grid-auto-flow: row;
   }
 }
+
+.doc a.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 8px 16px;
+  background: #6d50a2;
+  border: 1px solid #6d50a2;
+  border-radius: 24px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.doc a.button:hover {
+  background: #5b4289;
+  border-color: #5b4289;
+  color: #fff;
+}
+
+.doc a.button.secondary {
+  background: #fff;
+  border-color: #d9d8dd;
+  color: #646268;
+}
+
+.doc a.button.secondary:hover {
+  background: #f7f7f9;
+  border-color: #c9c8ce;
+  color: #1d1d1e;
+}
+
+.doc a.button:focus-visible {
+  outline: 2px solid #6d50a2;
+  outline-offset: 2px;
+}
+
+.doc .paragraph a.button[href][class]::after {
+  content: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .doc a.button {
+    background: #9a7ed4;
+    border-color: #9a7ed4;
+    color: #1d1d1d;
+  }
+
+  .doc a.button:hover {
+    background: #b19be0;
+    border-color: #b19be0;
+    color: #1d1d1d;
+  }
+
+  .doc a.button.secondary {
+    background: #222223;
+    border-color: #3a393b;
+    color: #c0bfc3;
+  }
+
+  .doc a.button.secondary:hover {
+    background: #262627;
+    border-color: #4a494c;
+    color: #fff;
+  }
+}
