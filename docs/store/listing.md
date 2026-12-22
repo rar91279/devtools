@@ -12,6 +12,8 @@ Inspect Aurelia 1 and 2 apps in Chrome DevTools: components, bindings, timeline,
 
 ## Long description
 
+Unofficial - original by Aurelia Team. This extension is not made, endorsed or supported by the Aurelia team.
+
 Aurelia DevTools adds an Aurelia panel and an Elements pane to Chrome DevTools for apps built with Aurelia 1 or Aurelia 2.
 
 - Components: the component tree with search, and an inspector for bindables, properties, custom attributes, lifecycle hooks, computed properties, DI, route, slots, scope chain and template bindings, with live values, inline editing and an Evaluate box.

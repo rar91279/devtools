@@ -1,6 +1,6 @@
 {
   "name": "@aurelia/devtools",
-  "description": "A browser extension for debugging Aurelia 1 and 2 applications.",
+  "description": "Unofficial browser extension for debugging Aurelia 1 and 2 applications.",
   "version": "2.0.0-rc.3",
   "repository": {
     "type": "git",

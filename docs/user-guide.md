@@ -1,5 +1,7 @@
 # Aurelia DevTools user guide
 
+**Unofficial - original by Aurelia Team**
+
 > The illustrated version of this guide is the Antora site in [docs/antora](antora/README.md). Keep both in sync when behaviour changes.
 
 > [!IMPORTANT]

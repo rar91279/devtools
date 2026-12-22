@@ -1,5 +1,7 @@
 # Aurelia DevTools
 
+**Unofficial - original by Aurelia Team**
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js Version](https://img.shields.io/badge/node-22%2B-green.svg)](https://nodejs.org)
 [![Chrome Extension](https://img.shields.io/badge/chrome-extension-blue.svg)](https://developer.chrome.com/docs/extensions/)
