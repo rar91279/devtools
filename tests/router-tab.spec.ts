@@ -258,6 +258,18 @@ describe('RouterTab view model', () => {
     expect([tab.selectedId, tab.navigateValue, tab.history.length, tab.result]).toEqual(['//about', '', 0, null]);
   });
 
+  it('keeps the newest snapshot when an older read answers last', async () => {
+    await start();
+    let answerOld: (value: unknown) => void = () => {};
+    host.getRouterSnapshot.mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)));
+    const old = tab.refresh();
+    host.getRouterSnapshot.mockResolvedValueOnce(snapshot('about'));
+    await tab.refresh();
+    answerOld(status('no-router'));
+    await old;
+    expect([tab.isReady, tab.selectedId]).toEqual([true, '//about']);
+  });
+
   it('shows a page load with its redirect and no navigation id', async () => {
     await start();
     shell.push({ kind: 'navigation', seq: ++seq, t: 500, payload: { channel: 'page-load', id: null, instructions: '/users/1', trigger: 'page load', redirectedFrom: '/old-users' } });
@@ -1390,6 +1402,25 @@ describe('RouterTab window shortcuts', () => {
     await settle();
     expect(document.activeElement).toBe(search());
     await stop(true);
+  });
+
+  it('keeps the shortcuts it runs away from the DevTools keyboard forwarder on document', async () => {
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    const { root, search, stop } = await renderDetail();
+    try {
+      (root.querySelector('.outside-tab') as HTMLElement).focus();
+      windowKey({ key: 'f', code: 'KeyF', ctrlKey: true });
+      windowKey({ key: 'c', code: 'KeyC', altKey: true });
+      windowKey({ key: 'g', code: 'KeyG', ctrlKey: true });
+      await settle();
+      expect(document.activeElement).toBe(search());
+      expect(forwarded).toEqual(['g']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await stop(true);
+    }
   });
 
   it('opens the selected route with Alt+O and leaves the hidden inspector alone', async () => {

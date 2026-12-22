@@ -232,6 +232,8 @@ export class RouterTab {
   private pageOrigin: string | null = null;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private originTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Each snapshot read takes the next number; an answer whose number is no longer the latest is dropped */
+  private snapshotRead = 0;
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
 
@@ -241,7 +243,7 @@ export class RouterTab {
     this.prefill();
   };
 
-  // Window-level so the keys work with focus anywhere in the visible tab, including the panel's tab bar
+  // Window capture so the keys work with focus anywhere in the visible tab and never reach the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.root?.closest('[hidden]') || !this.isReady) return;
     const mod = event.ctrlKey || event.metaKey;
@@ -250,6 +252,7 @@ export class RouterTab {
     else if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'c') this.selectInComponents();
     else return;
     event.preventDefault();
+    event.stopPropagation();
   };
 
   activate(shell: RouterShell): void {
@@ -262,7 +265,7 @@ export class RouterTab {
     this.stopPage = this.shell?.onPageNavigated(() => void this.onPageNavigated()) ?? null;
     void this.readPageOrigin().then((origin) => (this.pageOrigin ??= origin));
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.addEventListener('keydown', this.onShortcut);
+    window.addEventListener('keydown', this.onShortcut, true);
     void this.refresh();
   }
 
@@ -272,7 +275,7 @@ export class RouterTab {
     this.stopEvents = this.stopPage = null;
     if (this.shell?.routerTab === this) this.shell.routerTab = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.removeEventListener('keydown', this.onShortcut);
+    window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer, this.originTimer]) if (timer) clearTimeout(timer);
     this.refreshTimer = this.loadingTimer = this.loadTimer = this.searchTimer = this.originTimer = null;
   }
@@ -599,7 +602,9 @@ export class RouterTab {
     if (!this.snapshot && !this.loadingTimer) {
       this.loadingTimer = setTimeout(() => (this.loadingShown = true), LOADING_DELAY_MS);
     }
+    const read = ++this.snapshotRead;
     const result = await this.debugHost.getRouterSnapshot();
+    if (read !== this.snapshotRead) return;
     this.pending = false;
     if (this.loadingTimer) clearTimeout(this.loadingTimer);
     this.loadingTimer = null;
