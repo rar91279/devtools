@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // service-scope registers its own event aggregator on both fixtures; Messaging lists it and Publish can go through it
 const FIXTURES = [
@@ -23,9 +23,9 @@ async function openApp(context: BrowserContext, url: string): Promise<Page> {
   return app;
 }
 
-async function openSubscribers(port: string): Promise<Cdp> {
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+// Set the sub-tab only once the app is detected: the tabs mount again when detection arrives, and the new Messaging tab starts on Messages
+async function openSubscribers(port: string, app: Page): Promise<Cdp> {
+  const panel = await openPanelReady(port, app, ['getMessagingSnapshot']);
   await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${ROW('scope:ping')}`), { timeout: 10000 }).toBe(true);
   return panel;
@@ -53,7 +53,7 @@ for (const fixture of FIXTURES) {
       app.on('console', (message) => {
         if (message.text().includes('[Aurelia DevTools]')) logs.push(message);
       });
-      const panel = await openSubscribers(port);
+      const panel = await openSubscribers(port, app);
       expect(await panel.eval<boolean>(`!!${ROW('Channels in service-scope')}`)).toBe(true);
       const counterBefore = await label(panel, 'counter:changed');
       // the published count comes from the message log, which starts recording a moment after the tab shows
@@ -89,7 +89,7 @@ for (const fixture of FIXTURES) {
 
     test('Publish on the service-scope event aggregator reaches its subscriber and not the root', async () => {
       const app = await openApp(context, fixture.url);
-      const panel = await openSubscribers(port);
+      const panel = await openSubscribers(port, app);
       const counterBefore = await label(panel, 'counter:changed');
       await panel.eval(`(${ROW('scope:ping')}.click(), true)`);
       await panel.eval(`([...document.querySelectorAll('#panel-messaging .messaging-actions button')].find((b) => b.textContent.trim() === 'Publish…').click(), true)`);

@@ -105,6 +105,13 @@ async function openPanel(port: string): Promise<Cdp> {
   return panel;
 }
 
+// The tree renders a moment after the panel opens, so wait for the root row instead of reading it once
+async function readRootName(panel: Cdp): Promise<string> {
+  const ROOT_NAME = `document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim() ?? ''`;
+  await expect.poll(() => panel.eval<string>(ROOT_NAME), { timeout: 10000 }).not.toBe('');
+  return panel.eval<string>(ROOT_NAME);
+}
+
 test.describe('Aurelia pane in Sources in real DevTools', () => {
   let context: BrowserContext;
   let port: string;
@@ -135,7 +142,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected']);
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
 
-      const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
+      const rootName = await readRootName(panel);
       (await showPanel(port, 'Aurelia', '/panel.html')).close();
       await selectInPanel(panel, rootName);
 
@@ -158,7 +165,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     test(`shows the component the page is paused in, not the last selection, on ${name}`, async () => {
       await open(url);
       const panel = await openPanel(port);
-      const rootName = await panel.eval<string>(`document.querySelector('#panel-components [role=treeitem] .node-name')?.textContent.trim()`);
+      const rootName = await readRootName(panel);
       await selectInPanel(panel, 'user-card');
 
       const page = await pageConnection(port, url);

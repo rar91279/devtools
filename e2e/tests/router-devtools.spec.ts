@@ -1,5 +1,5 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: Open in Sources runs inspect() through inspectedWindow.eval, and Ctrl+F
 // arrives as a trusted key event inside the extension panel.
@@ -7,9 +7,9 @@ import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey,
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const ROUTE = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(label + ',')}))`;
 
-async function openRouterTab(port: string): Promise<Cdp> {
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+// Waits for detection first: the tabs mount again when it arrives, which drops a focus or a choice made before
+async function openRouterTab(port: string, app: Page): Promise<Cdp> {
+  const panel = await openPanelReady(port, app, ['getRouterSnapshot']);
   await panel.eval(`(${VM}.activeTab = 'router', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
   return panel;
@@ -31,7 +31,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
     const open = `document.querySelector('#panel-router .router-detail-toolbar .nav-sources')`;
     await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-label')`)).toBe('Open user-detail in Sources');
@@ -49,10 +49,10 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(${ROUTE('users/:id')}.click(), ${ROUTE('users/:id')}.focus(), true)`);
     await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role')`)).toBe('treeitem');
-    await realKey(panel, 'KeyO', 'o', 1);
+    await realKey(panel, 'KeyO', 'o', 1, { target: ROUTE('users/:id') });
 
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
@@ -64,7 +64,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
     const hook = `[...document.querySelectorAll('#panel-router .route-hook .nav-sources')].find((el) => el.getAttribute('aria-label').endsWith('(lifecycle) in Sources'))`;
     await expect.poll(() => panel.eval<boolean>(`!!${hook}`)).toBe(true);
@@ -81,7 +81,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
@@ -110,7 +110,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
@@ -139,7 +139,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     const navigate = `document.querySelector('#panel-router input[aria-label="Navigate to path"]')`;
     await panel.eval(`(${ROUTE('about')}.focus(), true)`);
     await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-keyshortcuts')`)).toBe('Alt+Enter');
@@ -160,7 +160,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     const navigate = `document.querySelector('#panel-router input[aria-label="Navigate to path"]')`;
     await panel.eval(`(${ROUTE('about')}.click(), ${navigate}.value = '/users/2', ${navigate}.dispatchEvent(new Event('input')), true)`);
     expect(await panel.eval<string>(`${navigate}.value`)).toBe('/users/2');
@@ -175,9 +175,9 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/users/1`);
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
-    const panel = await openRouterTab(port);
-    await panel.eval(`(document.querySelector('#tab-router').focus(), true)`);
-    await realKey(panel, 'KeyF', 'f', 2);
+    const panel = await openRouterTab(port, app);
+    const findFocused = () => panel.eval<boolean>(`document.activeElement?.getAttribute('aria-label') === 'Find route'`);
+    await realKey(panel, 'KeyF', 'f', 2, { target: `document.querySelector('#tab-router')`, effect: findFocused });
     await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label')`)).toBe('Find route');
     panel.close();
   });
@@ -186,7 +186,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .record-btn').getAttribute('aria-pressed')`)).toBe('true');
 
@@ -203,7 +203,7 @@ test.describe('Router tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
-    const panel = await openRouterTab(port);
+    const panel = await openRouterTab(port, app);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .record-btn').getAttribute('aria-pressed')`)).toBe('true');
 

@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
+import { stable } from '../helpers/stable';
 
 // Record clicks, Save the Timeline (the panel's blob link is caught), Load the file through the file input:
 // the loaded rows match, Caused by selects a loaded row, and Back to live shows the live rows again
@@ -63,7 +64,8 @@ test.describe('Timeline save and load in real DevTools', () => {
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => isRecording(app)).toBe(false);
 
-      const liveIds = await panel.eval<string[]>(`${TIMELINE}.items.map((item) => item.row.id)`);
+      // Rows recorded just before Stop still reach the panel in the next batch, so let the list settle before saving and clearing
+      const liveIds = await stable(() => panel.eval<string[]>(`${TIMELINE}.items.map((item) => item.row.id)`), { settle: 1000, timeout: 10000 });
       await panel.eval(CATCH_DOWNLOAD);
       await panel.eval(`(${TOOLBAR_BUTTON('Save')}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>('!!window.__saved'), { timeout: 10000 }).toBe(true);
