@@ -1820,6 +1820,18 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
+    it('says a field bound only by fromView is written by the view', async () => {
+      const rows = [prop({ name: 'parity', value: 'even', type: 'string', observe: 'none' }), prop({ name: 'note', value: 'x', type: 'string', observe: 'none' })];
+      const { appHost, startPromise, stop } = render(watchHost(), rows, `watchable.bind="true" from-view-fields.bind="['parity']"`);
+      await startPromise;
+      const names = [...appHost.querySelectorAll('.property-row .property-name')];
+      expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['parity', true], ['note', true]]);
+      expect(names[0].getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
+      expect(names[0].closest('.property-row')!.getAttribute('aria-description')).toBe('Written by the view (fromView); changing it in code updates nothing.');
+      expect(names[1].getAttribute('title')).toStartWith('Not observed: changing note');
+      await stop(true);
+    });
+
     it('names the fix for a dirty-checked getter by Aurelia version', async () => {
       const total = () => prop({ name: 'total', value: 3, observe: 'dirty' });
       const v1 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="1"');

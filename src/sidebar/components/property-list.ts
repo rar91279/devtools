@@ -148,6 +148,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable mark = '';
   /** Fields the DI section lists as injected: never marked as not observed */
   @bindable injectedFields: readonly string[] = [];
+  /** Fields whose only bindings are fromView: titled as written by the view instead of not observed */
+  @bindable fromViewFields: readonly string[] = [];
   /** Lower-cased filter text: hides loaded children that do not match and marks matches */
   @bindable filter = '';
 
@@ -219,7 +221,7 @@ export class PropertyList implements ICustomElementViewModel {
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
     const facts = modeFacts(row.property);
-    const observed = row.depth === 0 && !this.isCodeField(row.property) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion) : null;
+    const observed = row.depth === 0 && !this.isCodeField(row.property) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
     const nameTitle = observed ? (facts.nameTitle === row.property.name ? observed : `${facts.nameTitle}\n${observed}`) : facts.nameTitle;
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...facts, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }

@@ -65,6 +65,22 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
+  test("lists counter's fromView parity under Comes from and titles it as written by the view", async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(PROD_URL);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel);
+    await expect.poll(() => panel.eval<boolean>(`!!${HEAD('parity')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(() => { const h = ${HEAD('parity')}; if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+    await expect.poll(() => panel.eval<string[]>(GROUP_TEXTS('parity'))).toEqual(['Comes from counter-badge · parity fromView']);
+    const written = 'Written by the view (fromView); changing it in code updates nothing.';
+    expect(await panel.eval<string>(`${HEAD('parity')}.querySelector('.flow-name').title`)).toBe(written);
+    const propertyTitle = `[...document.querySelectorAll('#panel-components inspector-view .property-row .property-name')].find((n) => n.textContent.trim() === 'parity')?.title ?? null`;
+    await expect.poll(() => panel.eval<string | null>(propertyTitle)).toBe(written);
+    panel.close();
+  });
+
   test('the Aurelia 1 counter shows twoWay, Comes from app and the Aurelia 2 note', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(V1_URL);

@@ -35,6 +35,7 @@ import {
   TemplateSnapshot,
   Property,
   SetPropertyResult,
+  DataFlowChain,
   DataFlowHop,
   DataFlowListener,
   DataFlowSnapshot,
@@ -415,18 +416,23 @@ function hopView(hop: DataFlowHop, index: number, downstream: boolean, rowMode: 
   };
 }
 
+/** A fromView binding in the component's own template: the child writes the property, so the value comes from there */
+const writesBack = (hop: DataFlowHop) => hop.mode === 'fromView' && !hop.depth && !hop.controller;
+const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every(writesBack);
+
 function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
   const chains = snapshot?.chains ?? [];
   const rows = new Set(chains.map((chain) => chain.property));
   return chains.map((chain) => {
-    const from = chain.from.map((hop, i) => hopView(hop, i, false, chain.mode));
-    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(chain.to.filter((hop) => !hop.controller && !hop.more).length)}`];
-    if (chain.bindable) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
+    const from = [...chain.to.filter(writesBack), ...chain.from].map((hop, i) => hopView(hop, i, false, chain.mode));
+    const to = chain.to.filter((hop) => !writesBack(hop));
+    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(to.filter((hop) => !hop.controller && !hop.more).length)}`];
+    if (chain.bindable || from.length) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
     return {
       property: chain.property,
       bindable: chain.bindable,
       kind: chain.bindable ? 'bindable' : chain.getter ? 'getter' : 'property',
-      observeTitle: chain.getter && chain.observe === 'none' ? null : observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2),
+      observeTitle: chain.getter && chain.observe === 'none' ? null : observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2, fromViewOnly(chain)),
       mode: chain.mode,
       modeTitle: modeTitle(chain.mode),
       summary: parts.join('; '),
@@ -439,7 +445,7 @@ function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
         const toRow = listener.kind === 'getter' && rows.has(listener.member);
         return { ...listener, toRow, title: toRow ? `Show the ${listener.member} row` : `Open ${listener.member} in Sources` };
       }),
-      to: chain.to.map((hop, i) => hopView(hop, i, true, chain.mode)),
+      to: to.map((hop, i) => hopView(hop, i, true, chain.mode)),
     };
   });
 }
@@ -1747,6 +1753,11 @@ export class InspectorView {
   computedSourcesDescription(computed: ComputedPropertyInfo, readonly: boolean, version: number | null): string | null {
     if (computed.row || (computed.pending && !readonly)) return null;
     return observeTitle(computed.name, computed.observe, version);
+  }
+
+  /** Properties whose only bindings are fromView, once Reactivity has loaded */
+  get fromViewFields(): string[] {
+    return (this.dataFlow?.chains ?? []).filter(fromViewOnly).map((chain) => chain.property);
   }
 
   get injectedFields(): string[] {

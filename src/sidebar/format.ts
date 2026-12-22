@@ -204,8 +204,11 @@ export function modeTitle(mode: string | null | undefined, target: 'component' |
   return `${mode}: ${target === 'element' ? direction.replace('component', 'element') : direction}`;
 }
 
-/** Why the view does not follow a property; null when Aurelia observes it */
-export function observeTitle(name: string, observe: Property['observe'], version: number | null): string | null {
+const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
+
+/** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */
+export function observeTitle(name: string, observe: Property['observe'], version: number | null, fromView = false): string | null {
+  if (observe === 'none' && fromView) return FROM_VIEW_TITLE;
   if (observe === 'none') {
     const fix = version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.';
     return `Not observed: changing ${name} does not update the view. ${fix} Reads inside a method called from the template are not tracked.`;

@@ -233,6 +233,85 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
+  it('lists a fromView hop under Comes from and says the view writes a fromView-only property', async () => {
+    const flow = counterFlow();
+    flow.chains.push(
+      {
+        property: 'parity',
+        bindable: false,
+        observe: 'none',
+        mode: null,
+        expression: null,
+        from: [],
+        reacts: [],
+        to: [{ componentId: 'aui-9', componentName: 'counter-badge', property: 'parity', expression: 'parity', mode: 'fromView', listeners: ['parityChanged()'] }],
+      },
+      {
+        property: 'mixed',
+        bindable: false,
+        observe: 'none',
+        mode: null,
+        expression: null,
+        from: [],
+        reacts: [],
+        to: [
+          { componentId: 'aui-9', componentName: 'counter-badge', property: 'mixed', expression: 'mixed', mode: 'fromView', listeners: [] },
+          { componentId: null, componentName: 'span', property: 'text', expression: 'mixed', mode: 'toView', listeners: [] },
+        ],
+      },
+    );
+    const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : flow)) });
+    const { appHost, app, stop } = await render({ expanded: true, host });
+    expect([...row(appHost, 'parity').querySelectorAll('dt')].map(text)).toEqual(['Comes from']);
+    expect(lines(group(appHost, 'parity', 'Comes from'))).toEqual(['counter-badge · parity fromView']);
+    const hop = group(appHost, 'parity', 'Comes from')!.querySelector('dd')!;
+    expect(hop.querySelector('.binding-mode')!.getAttribute('title')).toBe('fromView: component → parent');
+    expect(hop.querySelector('.flow-link')).not.toBeNull();
+    const name = head(appHost, 'parity').querySelector('.flow-name')!;
+    expect(name.classList.contains('not-observed')).toBe(true);
+    expect(name.getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
+    expect(lines(group(appHost, 'mixed', 'Comes from'))).toEqual(['counter-badge · mixed fromView']);
+    expect(lines(group(appHost, 'mixed', 'Goes to'))).toEqual(['span · text toView']);
+    expect(head(appHost, 'mixed').querySelector('.flow-name')!.getAttribute('title')).toStartWith('Not observed: changing mixed');
+    expect(app.inspector.fromViewFields).toEqual(['parity']);
+    await stop(true);
+  });
+
+  it('summarises a fromView-only row with its Comes from and no Goes to', async () => {
+    const many: DataFlowSnapshot = {
+      chains: [
+        ...appFlow().chains,
+        { property: 'parity', bindable: false, mode: null, expression: null, from: [], reacts: [], to: [{ componentId: 'aui-9', componentName: 'counter-badge', property: 'parity', expression: 'parity', mode: 'fromView', listeners: [] }] },
+      ],
+    };
+    const { appHost, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(many) }) });
+    expect(text(head(appHost, 'parity').querySelector('.flow-summary'))).toBe('Comes from counter-badge · parity; Reacts here: none; Goes to: none');
+    await stop(true);
+  });
+
+  it('keeps a fromView hop inside a template controller view under Goes to', async () => {
+    const flow: DataFlowSnapshot = {
+      chains: [
+        {
+          property: 'parity',
+          bindable: false,
+          mode: null,
+          expression: null,
+          from: [],
+          reacts: [],
+          to: [
+            { componentId: null, componentName: 'if', property: '', expression: 'parity', mode: 'toView', listeners: [], controller: true },
+            { componentId: 'aui-9', componentName: 'counter-badge', property: 'parity', expression: 'parity', mode: 'fromView', listeners: [], depth: 1 },
+          ],
+        },
+      ],
+    };
+    const { appHost, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : flow)) }) });
+    expect(group(appHost, 'parity', 'Comes from')).toBeNull();
+    expect(lines(group(appHost, 'parity', 'Goes to'))).toEqual(['if · parity toView', 'counter-badge · parity fromView']);
+    await stop(true);
+  });
+
   it('loads on Aurelia 1 and states what needs Aurelia 2', async () => {
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...counterFlow(), v1Note: true }) });
     const { appHost, stop } = await render({ expanded: true, version: 1, host });
