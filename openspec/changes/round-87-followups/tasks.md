@@ -1,0 +1,18 @@
+# Tasks
+
+Developers run only the unit tests they touch, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright. TDD: the failing unit test first. Commit each finished task; hook commit bodies give the bytes.
+
+## 1. Verify
+
+- [ ] 1.1 Design "Verify first" 1-4; write the results into design.md.
+
+## 2. Build
+
+- [ ] 2.1 P3 Router: `refresh()` reports whether its answer was used; "Routes reloaded" only then (unit: overtaken read and hidden tab announce nothing; the used answer announces once).
+- [ ] 2.2 P4 `placeOf` fills the cached list once on a hit (message-log unit tests green; `hook.js` not larger, bytes in the commit body).
+- [ ] 2.3 Scripts: `bunx` to `bun x` in `package.json` and `.github/workflows/e2e-tests.yml`; `tests/devex.spec.ts` checks that no script calls `bunx`.
+- [ ] 2.4 Spec words: the 60 s cap is the new requirement "Page load window ends after a minute" (this change's delta, merged at archive); the 60 s unit case in `tests/hook-timeline.spec.ts` matches its scenario; no guide or Antora page other than the user's `timeline.adoc` names the window.
+
+## 3. QA
+
+- [ ] 3.1 QA: unit, lint, build; `router-devtools` and `child-event-aggregators-devtools` / `messaging-devtools` headless, `HEADED=1` and `SLOW=4`; `bun run test:e2e:headed --list` runs on this machine and lists the suite; bytes.
