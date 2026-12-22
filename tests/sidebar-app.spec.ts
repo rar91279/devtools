@@ -1396,6 +1396,48 @@ describe('SidebarApp performance track sync (rendered)', () => {
   });
 });
 
+describe('SidebarApp settings footer (rendered)', () => {
+  it('shows the exact Aurelia version a script URL proves in the Settings footer', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM, Registration } = await import('aurelia');
+    const { SidebarDebugHost } = await import('@/sidebar/sidebar-debug-host');
+    const { StateNotice } = await import('@/sidebar/components/state-notice');
+    const { PropertyList } = await import('@/sidebar/components/property-list');
+    const { InspectorView } = await import('@/sidebar/components/inspector-view');
+    const { SettingsPage } = await import('@/sidebar/components/settings-page');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      await defineElement('settings-page', SettingsPage, 'src/sidebar/components/settings-page.html'),
+    ];
+    const url = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
+    const host = stubSidebarDebugHost({
+      getDetectionState: mock().mockResolvedValue(null),
+      getPackageVersions: mock().mockResolvedValue({ aurelia: { version: '2.0.0-rc.2', url } }),
+    });
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, host),
+    ]);
+    await startPromise;
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.status.version = 2;
+    (appHost.querySelector('button[aria-label="Settings"]') as HTMLButtonElement).click();
+    await flush();
+    await tasksSettled();
+    const line = appHost.querySelectorAll('settings-page .settings-about > span')[2];
+    expect(line.textContent!.trim()).toBe('Aurelia 2.0.0-rc.2 on this page');
+    expect(line.getAttribute('title')).toBe(`From aurelia in ${url}`);
+    expect(appHost.querySelector('inspector-view')?.hasAttribute('package-versions') ?? false).toBe(false);
+    await stop(true);
+  });
+});
+
 describe('SidebarApp update highlight sync', () => {
   it('turns the setting on when the other surface stores it', async () => {
     localStorage.clear();
