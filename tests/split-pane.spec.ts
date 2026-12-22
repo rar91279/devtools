@@ -109,6 +109,23 @@ describe('split-pane view model', () => {
     expect(pane.valueNow).toBe(35);
   });
 
+  it('Key step on a stale size: measures the host once, so the first ArrowDown moves 16px', () => {
+    const host = document.createElement('div');
+    host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 603 }) as DOMRect;
+    const pane = DI.createContainer().register(Registration.instance(INode, host)).get(SplitPane) as any;
+    pane.storageKey = 'profiler';
+    pane.minStart = 160;
+    pane.stackedStart = '60';
+    pane.binding();
+    pane.resize(360, 559);
+    pane.onKeydown(key('ArrowDown'));
+    pane.resize(360, 603);
+    expect(pane.startSize).toBe(76);
+    expect(pane.valueNow).toBe(13);
+    pane.onKeydown(key('ArrowDown'));
+    expect(pane.startSize).toBe(92);
+  });
+
   it('Stacked start before measure: uses the stacked start, not the minimum, until the first resize', () => {
     const pane = DI.createContainer().register(Registration.instance(INode, document.createElement('div'))).get(SplitPane) as any;
     pane.storageKey = 'profiler';

@@ -98,6 +98,7 @@ export class SplitPane {
   }
 
   onKeydown(event: KeyboardEvent): void {
+    this.measure();
     const direction = KEYS[this.orientation][event.key];
     if (direction) this.setStart(this.startSize + direction * (event.shiftKey ? SHIFT_STEP_PX : STEP_PX));
     else if (event.key === 'Home') this.setStart(this.minNow);
@@ -118,13 +119,19 @@ export class SplitPane {
 
   onPointerMove(event: PointerEvent): void {
     if (!this.isDragging) return;
-    const rect = this.host.getBoundingClientRect();
+    const rect = this.measure();
     this.setStart(this.orientation === 'vertical' ? event.clientX - rect.left : event.clientY - rect.top);
   }
 
   onPointerUp(event: PointerEvent): void {
     (event.target as Element).releasePointerCapture?.(event.pointerId);
     this.isDragging = false;
+  }
+
+  private measure(): DOMRect {
+    const rect = this.host.getBoundingClientRect();
+    if (rect.width > 0) this.resize(rect.width, rect.height);
+    return rect;
   }
 
   private setStart(px: number): void {
