@@ -1741,3 +1741,79 @@ Checked, nothing to cut: Router history header (item 0 changes widths only), Pro
 | G6 Chrome bug note | no troubleshooting entry | 0 | built, item 5 |
 
 Out of this round (user, 2026-12-21): Firefox (R2), a standalone or Vite-hosted mode, any context menu (R7), stepping into binding expressions (R6, needs the framework), apps inside other extensions' pages (R8, blocked by Chrome). Store publishing is not a gap.
+
+## Round 86
+
+Planned on 2026-12-22 by the Project Owner with the Architect and the UX expert, on HEAD `db804916` (product code as at `9cb18d86`).
+
+Context:
+- Round 85 QA did not pass: D1, and the Aurelia 2 detection time over its bar.
+- The user's request: "rerun e2e in real chrome browser (no headless) as well as ux/devex review, accumulate findings and plan / run next round, flaky tests first".
+- The findings, deduplicated with a pick for each: `docs/team/review-round-86-2026-12-22.md`.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, and apps inside other extensions' pages. Store publishing is not a gap.
+
+Bytes at HEAD, built with `dist/` current:
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 259,145 | 260,000 (855 left) |
+| `hook-plugins.js` | 16,707 | 20,000 |
+| pre-hook | 3,714 | 4,096 |
+
+Round 86 budget for `hook.js`: at most +400 in total, so the build stays at or under 259,550. The parts: item 0 at most +150, item 1 at most +150, item 3 at most +40 (only if the hop lacks its mode), item 5 at most +60. Past 259,900: first delete dead hook code (`HOOK_SIZES=1`), else defer the part (ASK USER, default defer). `hook-plugins.js` and the pre-hook stay unchanged.
+
+Archived in the planning commit: six round 85 changes. Each had every task ticked, and its deltas are already in the main specs:
+- agent-tools-owners-and-reports
+- element-own-bindings
+- not-observed-marks
+- reactivity-getter-rows
+- reliability-measure-and-errors
+- round-84-followups
+
+`converter-callers` stays open until QA passes D1.
+
+### Noise pass (UX expert, 2026-12-22)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NI9 | Inspector marks | the dotted mark on most rows | fewer marks: getters and code fields lose `none` | `not-observed-noise` |
+| NI10 | Reactivity | a new "written by" group | fromView hops move to the existing Comes from | `binding-direction-and-marks` |
+| NI11 | Template | a fill that reads as a multi-selection | a 4 px accent edge, title and description only | `binding-direction-and-marks` |
+| NR5 | Resources converter detail | a hint line "Record to see callers" | the existing "Used in" title only | `converter-callers-words` |
+| NB1 | Build output | none (a terminal line) | one line per bar | `devex-docs-and-scripts` |
+
+Checked, nothing to cut: Timeline (a state change only), Services (no visible change), Sources pane (same note), split pane (step size only).
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| Install race (H2, H11, D-1) | `devtools.ts:458` installs on show; `sidebar-debug-host.ts:156` answers "hook not available"; 43 specs check only `$au` | test 0, product 0 | 86/0 (`e2e-flaky-causes` E1, `flaky-product-causes` F1) |
+| Services poll sticks (H3) | `services-tab.ts:665`: `pollPending` stays set when a read never answers; no `withinTimeout` | 0 | 86/0 F2 |
+| Lost key presses (H4) | `realKey` sends no focus check | 0 | 86/0 E3 |
+| Child aggregator miss (H5) | `message-log.ts:150-161`: `own` is cached and `misses` sticks until the next tree change | +70 | 86/0 F3 |
+| Sources pane after the pause (H6) | `sources-app.ts:11-24` re-reads only after a pause that happened while the pane was hidden | 0 | 86/0 F4, verify first |
+| Agent stop (H7) | `timeline-tab.ts:902` follows only after the quiet window; no recording event | +80 | 86/0 F5 |
+| Split pane first step (H8) | `split-pane.ts:78-80` steps from `startSize`, not from the rendered size | 0 | 86/0 F6 |
+| One-off CI waits (H9) | fixed reads, and no wait for the row, the flag or the toolbar | 0 | 86/0 E1, E2; open-in-editor and site-access only at a cause |
+| CI load and reports (H10, D-3, D-4, D-5) | no `paths-ignore`, no `concurrency`, no timeout; `reporter: 'github'`; uploads only on failure; panel never captured | 0 | 86/0 E4, E5; sharding deferred |
+| Slow runner switch (D-2) | none | 0 | 86/0 E2 |
+| D1 converter owner under au-viewport | `timeline.ts:247` indexes only `bindingControllers()`; `binding-owners.ts:34` has the constructor fallback | +150 | 86/1 R1 |
+| Detection 1,572 ms | `devtools-shell.ts:54` polls every 2,000 ms; `app-started` only refreshes plugins (`:685`) | 0 | 86/1 R2 |
+| Ponytail 3, Aurelia 1 index | rebuilt on every tree change while recording | about 0 | 86/1 R3 |
+| U1-U5 Not observed noise | `format.ts:209`, `inspector-view.ts:234`, `inspector-view.html:377`, `property-list.ts:219` | 0 | 86/2; ASK USER 1 for U3 |
+| U6 fromView under Goes to | spec reactivity-section:76; fixture `counter.html:6` | 0 to +40 | 86/3 |
+| U11 own-binding mark | `inspector-internals.css:300` fill; title only | 0 | 86/3 |
+| U7-U10 caller words | `resources-tab.ts:183` "×count", "from view", leading "· "; `.html:86` | 0 | 86/4 |
+| U12 Router "page load" | `router-tab.ts:806` | 0 | 86/4; `timeline.adoc` left to the user |
+| D-6, D-7, D-11, D-12, D-19 scripts | `package.json:35, 46-49`; `unit-tests.yml:38`; bench specs | 0 | 86/5 |
+| D-9 byte headroom | `vite.config.mjs:46-55` silent under the bar and in watch mode | 0 | 86/5 |
+| D-8, D-10, D-14, U14 docs for developers | no `e2e/README.md`; AGENTS.md stale; design-constraints.md:146 theme override | 0 | 86/5 |
+| D-15, D-17 user guide | `user-guide.md:3343-3349`; production build hint | 0 | 86/5 |
+| D-16 agent tool actions | `agent-tools.ts:200, 221` (any action returns status), `:188` | +60 | 86/5 |
+| D-13 `.gitattributes` | none; 266 files CRLF in this checkout | 0 | defer, ASK USER 2 |
+| D-18 orchestrator context, CLAUDE.md | belong to the user | 0 | drop for agents; named in the report |
+| U13 reason on keyboard focus | needs a context menu | 0 | drop (user: no context menu) |
+| H12 "@attached" store row | acceptable behaviour | 0 | drop |
+| `waitForTimeout` outside the flaky specs | about 96 calls | 0 | defer |
+| CI sharding | 3 shards would take about 12 to 15 min | 0 | defer (first see CI without the duplicate runs) |
