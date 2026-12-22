@@ -3,6 +3,7 @@
 Third release candidate for 2.0.0. The full list is in [CHANGELOG.md](../../CHANGELOG.md); the [user guide](../user-guide.md) describes every feature.
 
 - **Overview tab**: each app on the page with its version, router, stores, plugins and errors.
+- **Exact versions**: the exact Aurelia and plugin versions when a loaded script URL proves them.
 - **App switcher**: scope Components, Services and Messaging to one app when the frame runs two or more.
 - **Run a command** (Ctrl+K): go to any tab, component or setting.
 - **i18n and Validation tabs**: keys, missing keys and config; controllers, fields, rules and errors.
@@ -15,3 +16,4 @@ Third release candidate for 2.0.0. The full list is in [CHANGELOG.md](../../CHAN
 - **Sources pane**: the component the paused code belongs to.
 - **Messaging**: Preserve log keeps the log across a reload.
 - **Agent tools** (experimental): AI agents can read the app, its issues, the Timeline and the Profiler.
+- **Settings footer**: marks the extension as an unofficial fork and links to the Aurelia home page and docs.

@@ -17,6 +17,8 @@ Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.
 - **i18n** and **Validation** tabs: i18n keys, missing keys with Re-translate page, and the config; validation controllers, fields, rules and errors, linked from the inspector.
 - **Columns**: resize and hide the columns of the Timeline, Services, Profiler, Memory, Store, Messaging, Router, Resources and i18n tables, kept per table.
 - **Exclude rules** keep chosen events, components and messages out of recording.
+- The exact Aurelia version shows in Overview and in the Settings footer when a loaded script URL proves it (a CDN, jspm, pnpm or bun path); bundled apps keep "Aurelia 2". The Plugins tab shows the package version of Dialogs, i18n and Validation the same way, and a plugin can report its own `version`, shown as "reported by the plugin".
+- The Settings footer says the extension is an unofficial fork of the original Aurelia DevTools and links to the Aurelia home page and the Aurelia docs; the documentation site header links to the Aurelia home page.
 
 **Components**
 
@@ -100,6 +102,8 @@ Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.
 - The Aurelia 1 app root is found for elements of its view, and the Aurelia 1 root container is named Root.
 - The page-load row of the Timeline closes once the page has loaded.
 - The page's own `Error.stackTraceLimit` is restored when its `prepareStackTrace` throws.
+- A second Record, Ctrl+E or Reload and profile while the Profiler is still starting no longer starts a second recording.
+- The documentation site header stays on one row on phone widths.
 
 ### Removed
 
