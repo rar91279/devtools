@@ -23,6 +23,9 @@ const counterHostState = (app: Page) =>
     return { className: el.className, style: el.getAttribute('style'), attributes: [...el.attributes].map((a) => `${a.name}=${a.value}`) };
   });
 
+/** Resolves after the page drew its next frame, which is when the hook would draw a box for the updates before it */
+const nextFrame = (app: Page) => app.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
 async function openApp(context: BrowserContext, url = '/') {
   const app = await context.newPage();
   await app.goto(url);
@@ -44,8 +47,7 @@ async function expectCounterFlash(app: Page) {
   }));
   const counted = Object.keys(await hook(app, 'getUpdateCounts') as Record<string, number>).map((id) => names[id]);
   expect(counted.sort()).toEqual(['app', 'counter']);
-  await app.waitForTimeout(700);
-  expect(await flashes(app)).toEqual([]);
+  await expect.poll(() => flashes(app)).toEqual([]);
 }
 
 const settingsCheckbox = async (page: Page) => {
@@ -76,7 +78,7 @@ test.describe('Update highlighting', () => {
     await app.waitForSelector('toggled-panel', { state: 'detached' });
     await clickInPage(app, 'button.toggle-panel-btn');
     await app.waitForSelector('toggled-panel', { state: 'attached' });
-    await app.waitForTimeout(100);
+    await nextFrame(app);
     expect(await flashes(app)).toEqual([]);
     expect(await hook(app, 'getUpdateCounts')).toEqual({});
     await app.close();
@@ -85,7 +87,7 @@ test.describe('Update highlighting', () => {
   test('with the setting off a click draws nothing and adds no host element', async ({ context }) => {
     const app = await openApp(context);
     await clickInPage(app, PLUS);
-    await app.waitForTimeout(100);
+    await nextFrame(app);
     expect(await flashes(app)).toEqual([]);
     expect(await app.locator('au-devtools-updates').count()).toBe(0);
     await app.close();

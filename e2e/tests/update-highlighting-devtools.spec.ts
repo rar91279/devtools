@@ -7,10 +7,13 @@ import { frontend, launchWithDevTools, realKey, showPanel, targets, SELECTED_PAN
 const flashNames = (app: Page): Promise<string[]> =>
   app.evaluate(() => ((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.getUpdateFlashes?.() ?? []).map((f: { name: string }) => f.name));
 const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter button.increment') as HTMLButtonElement).click());
+/** Resolves after the page drew its next frame, which is when the hook draws the boxes of the updates before it */
+const nextFrame = (app: Page) => app.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+/** Clicks once the earlier boxes have faded, so the names are this click's; a poll retries while one still shows */
 const flashesAfterSettledClick = async (app: Page) => {
-  await app.waitForTimeout(700);
+  if ((await flashNames(app)).length) return ['an earlier box is still fading'];
   await clickIncrement(app);
-  await app.waitForTimeout(100);
+  await nextFrame(app);
   return flashNames(app);
 };
 
@@ -66,12 +69,7 @@ test.describe('Update highlighting in real DevTools', () => {
 
     const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
     await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
-    await expect.poll(async () => {
-      await app.waitForTimeout(700);
-      await clickIncrement(app);
-      await app.waitForTimeout(100);
-      return flashNames(app);
-    }, { timeout: 10000 }).toEqual([]);
+    await expect.poll(() => flashesAfterSettledClick(app), { timeout: 10000 }).toEqual([]);
   });
 
   test('Updates says tracking is off, turns it on in place, names the binding that wrote, and the count badge names the last update', async () => {

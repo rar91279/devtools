@@ -560,11 +560,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Track updates off');
-    // a check that nothing flashes: let the earlier flashes fade, then give a new one 100 ms to show
+    // a check that nothing flashes: once the earlier boxes have faded, a click draws none in the next frame
     await expect.poll(async () => {
-      await app.waitForTimeout(700);
+      if ((await flashNames()).length) return ['an earlier box is still fading'];
       await increment();
-      await app.waitForTimeout(100);
+      await app.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       return flashNames();
     }, { timeout: 10000 }).toEqual([]);
     expect(errors).toEqual([]);

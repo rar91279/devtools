@@ -96,6 +96,7 @@ test.describe('Panel hover highlight and picker on the real fixture hook', () =>
     await panel.keyboard.press('Alt+KeyH');
     await expect(panel.getByRole('status')).toHaveText('Highlight on hover off');
     await panel.locator(`#tree-${counter}`).hover();
+    // a check that hovering requests nothing: give a late request time to show
     await panel.waitForTimeout(100);
     expect(await highlights(panel)).toEqual([]);
   });
