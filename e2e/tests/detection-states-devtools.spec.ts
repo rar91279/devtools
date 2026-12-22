@@ -101,6 +101,7 @@ test.describe('Detection states in real DevTools', () => {
       await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 10000 }).toBe('Showing counter, the component that contains button.increment. Its bindings: click.trigger="increment()".');
       await expect.poll(() => sidebar.eval<string>(OPEN_TEMPLATE), { timeout: 10000 }).toBe('true');
       await expect.poll(() => sidebar.eval<string[]>(`[...document.querySelectorAll('sidebar-app inspector-view .binding-row.on-selection .binding-target')].map((el) => el.textContent.trim() + ' | ' + el.title)`), { timeout: 10000 }).toEqual(['click | Binds button.increment, the selected element']);
+      expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('sidebar-app inspector-view .binding-row.on-selection')].map((row) => [row.querySelector('.binding-head').getAttribute('aria-description'), getComputedStyle(row).boxShadow.includes('inset'), getComputedStyle(row).backgroundColor].join(' | '))`)).toEqual(['Binds button.increment, the selected element | true | rgba(0, 0, 0, 0)']);
 
       await inspect(sidebar, 'user-card');
       await expect.poll(() => sidebar.eval<string | null>(CONTEXT_NOTE), { timeout: 10000 }).toBeNull();

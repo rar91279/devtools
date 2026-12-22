@@ -296,8 +296,8 @@ button.container-owner:hover {
 .binding-row.ref { border-left-color: var(--syntax-null); }
 .binding-row.let { border-left-color: var(--syntax-name); }
 
-/* targets the element selected in Elements; the stripe keeps the binding kind */
-.binding-row.on-selection { background: var(--bg-selected); }
+/* targets the element selected in Elements: an accent edge inside the kind stripe, no fill, so it never reads as a selection */
+.binding-row.on-selection { box-shadow: inset var(--space-1) 0 0 var(--accent); }
 
 .binding-row .row-line {
   display: flex;

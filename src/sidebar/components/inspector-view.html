@@ -148,7 +148,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" from-view-fields.bind="fromViewFields"></property-list>
         </div>
       </section>
 
@@ -160,7 +160,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="propertiesOpen" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" injected-fields.bind="injectedFields"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" injected-fields.bind="injectedFields" from-view-fields.bind="fromViewFields"></property-list>
         </div>
       </section>
 
@@ -547,6 +547,7 @@
                   <button type="button"
                           class="binding-head"
                           aria-expanded="${!!expandedBindingIds[binding.id]}"
+                          aria-description.bind="ownBindingIds[binding.id] ? ownBindingTitle : null"
                           title="${expandedBindingIds[binding.id] ? 'Hide binding details' : 'Show binding details'}"
                           click.trigger="toggleBindingExpand(binding)">
                     <span class="disclosure ${expandedBindingIds[binding.id] ? 'open' : ''}" aria-hidden="true"></span>

@@ -3455,18 +3455,21 @@ describe('InspectorView member sources (rendered)', () => {
     await stop(true);
   });
 
-  it('puts the Template rows that bind the Elements selection first, tinted and titled', async () => {
+  it('puts the Template rows that bind the Elements selection first, edged, titled and described', async () => {
     const extra = (id: string, target: string) => ({ id, type: 'property', expression: 'value', target, value: 1, valueType: 'number', mode: 'toView', isBound: true });
     const bindings = [...template.bindings, extra('binding-2', 'title'), extra('binding-3', 'disabled')];
     const { appHost, component, stop } = await render({ getTemplateSnapshot: mock().mockResolvedValue({ ...template, bindings }) });
-    const rows = () => [...appHost.querySelectorAll('.binding-row')].map((row) => [row.getAttribute('data-binding-id'), row.classList.contains('on-selection'), row.querySelector('.binding-target')!.getAttribute('title')]);
-    expect(rows()).toEqual([['binding-0', false, null], ['binding-1', false, null], ['binding-2', false, null], ['binding-3', false, null]]);
+    const rows = () => [...appHost.querySelectorAll('.binding-row')].map((row) => [row.getAttribute('data-binding-id'), row.classList.contains('on-selection'), row.querySelector('.binding-target')!.getAttribute('title'), row.querySelector('.binding-head')!.getAttribute('aria-description')]);
+    expect(rows()).toEqual([['binding-0', false, null, null], ['binding-1', false, null, null], ['binding-2', false, null, null], ['binding-3', false, null, null]]);
 
     component.contextTag = 'button.increment';
     component.own = [{ id: 'binding-2', type: 'property', expression: 'value', target: 'title' }, { type: 'listener', expression: 'save()', target: 'click' }, { id: 'binding-3', type: 'property', expression: 'value', target: 'disabled' }];
     await settle();
     const title = 'Binds button.increment, the selected element';
-    expect(rows()).toEqual([['binding-2', true, title], ['binding-3', true, title], ['binding-0', false, null], ['binding-1', false, null]]);
+    expect(rows()).toEqual([['binding-2', true, title, title], ['binding-3', true, title, title], ['binding-0', false, null, null], ['binding-1', false, null, null]]);
+    const css = await Bun.file('src/sidebar/styles/inspector-internals.css').text();
+    expect(css).toContain('.binding-row.on-selection { box-shadow: inset var(--space-1) 0 0 var(--accent); }');
+    expect(css).not.toMatch(/.binding-row.on-selection[^}]*background/);
 
     component.contextTag = null;
     await settle();
