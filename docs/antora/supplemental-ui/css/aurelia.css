@@ -94,6 +94,25 @@ pre {
   letter-spacing: 0.04em;
 }
 
+.navbar-brand .navbar-item.brand {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 480px) {
+  .navbar-brand .navbar-item.brand {
+    gap: 6px;
+    padding-left: 8px;
+    font-size: 15px;
+  }
+
+  .navbar-brand .brand-unofficial {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+}
+
 .navbar-menu .navbar-end > a.navbar-item:hover {
   color: #665d7d;
   background: transparent;
@@ -2461,5 +2480,26 @@ footer.footer {
     background: #262627;
     border-color: #4a494c;
     color: #fff;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .navbar .navbar-item.search {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .navbar #search-field {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  .navbar .navbar-item.search {
+    display: none;
   }
 }
