@@ -24,9 +24,11 @@ export function deepStack(frames = MAX_FRAMES + 10): string | undefined {
   const v8 = Error as ErrorConstructor & { stackTraceLimit: number };
   const limit = v8.stackTraceLimit;
   v8.stackTraceLimit = frames;
-  const stack = new Error().stack;
-  v8.stackTraceLimit = limit;
-  return stack;
+  try {
+    return new Error().stack;
+  } finally {
+    v8.stackTraceLimit = limit;
+  }
 }
 
 /** The page's frames leading to the current call, without the hook's own. */

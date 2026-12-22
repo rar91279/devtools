@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { createOriginCapture, trimStack } from '@/hook/origins';
+import { createOriginCapture, deepStack, trimStack } from '@/hook/origins';
 
 const frames = (n: number, url = 'http://localhost:4173/src/app.ts') => Array.from({ length: n }, (_, i) => `    at f${i} (${url}:${i + 1}:1)`);
 
@@ -64,6 +64,21 @@ describe('createOriginCapture', () => {
     origins.set(true);
     const limit = Error.stackTraceLimit;
     expect(origins.take()).toHaveProperty('stack');
+    expect(Error.stackTraceLimit).toBe(limit);
+  });
+});
+
+describe('deepStack', () => {
+  it('puts the stack limit back when the page prepareStackTrace throws', () => {
+    const v8 = Error as ErrorConstructor & { prepareStackTrace?: unknown };
+    const limit = Error.stackTraceLimit;
+    const prepare = v8.prepareStackTrace;
+    v8.prepareStackTrace = () => { throw new Error('broken source map support'); };
+    try {
+      expect(() => deepStack(42)).toThrow('broken source map support');
+    } finally {
+      v8.prepareStackTrace = prepare;
+    }
     expect(Error.stackTraceLimit).toBe(limit);
   });
 });
