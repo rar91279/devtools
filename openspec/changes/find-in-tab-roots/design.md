@@ -32,4 +32,13 @@ None.
 
 ## Results
 
-(Filled in by the developer.)
+Verify first, at `bfe44727`:
+1. The three new unit tests (`Find stays in the tab` in `tests/components-tab.spec.ts`, `services-tab.spec.ts`, `resources-tab.spec.ts`) failed before the fix: the `document` listener saw `['f', 'g']`. After D1 it sees `['g']` and the find field has focus.
+2. Inside the Components inspector, `inspector-view.ts` `onInspectorKeydown` already stops Ctrl+F and focuses Filter properties (unchanged). Nothing else in the three tabs stops Ctrl+F; tree rows bubble it to the tab root, so Find component still gets focus from the tree.
+3. `onSearchKeydown` and the tree's own keydown handlers act on Enter, arrows, Escape and letters only; none depends on Ctrl+F reaching the tab root after them.
+
+Built (D1): `event.stopPropagation()` next to the existing `preventDefault()` in `components-tab.ts`, `services-tab.ts` and `resources-tab.ts` `onKeydown`, for the Find shortcut only. 0 bytes in hook.js (panel code only).
+
+E2E written, not run (QA runs them): `inspector-devtools.spec.ts` "Ctrl+F on a Components tree row focuses Find component ..." (Aurelia 2), `services-used-by-devtools.spec.ts` "Ctrl+F in Services focuses Filter services ..." (both fixtures, inside the existing Aurelia 2 / Aurelia 1 loop), `resources-devtools.spec.ts` "<Aurelia 2|Aurelia 1>: Ctrl+F on a Resources row focuses Filter resources ...". Each presses a real Ctrl+F through CDP on the tab's focused tree row and checks with `stable()` that the panel keeps focus on the field (DevTools opening its Find bar would take focus).
+
+Docs: `docs/user-guide.md` and `shortcuts.adoc` now say the tabs (not only Messaging) keep Ctrl+F from DevTools. Copy otherwise unchanged; nothing visible changes.

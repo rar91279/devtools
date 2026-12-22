@@ -3578,8 +3578,9 @@ Every double-click is a shortcut for a visible control and a key:
 Shortcuts work only while focus is inside the panel or pane, and tab-specific
 ones only while their tab is shown (not while Settings covers it). The Router and Messaging tabs' Ctrl/Cmd+F, /,
 Alt+O, Alt+C (and Alt+L in Messaging) work with focus anywhere in the panel,
-including the tab bar. The Messaging tab keeps its shortcuts from DevTools,
-so Ctrl/Cmd+F focuses its filter instead of opening the DevTools Find bar. The
+including the tab bar. The tabs keep their shortcuts from DevTools, so
+Ctrl/Cmd+F focuses the tab's search or filter instead of opening the DevTools
+Find bar. The
 inspector's Alt+E, Alt+O, Alt+Shift+O and Alt+S do nothing while the Components tab is
 hidden.
 
