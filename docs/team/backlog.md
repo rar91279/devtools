@@ -1886,3 +1886,64 @@ Kept open, only their QA task is left: `e2e-flaky-causes` (router under SLOW; th
 | NB1 | Build output | none (a terminal line) | one line per bar | `devex-docs-and-scripts` |
 
 Checked, nothing to cut: Services (no visible change), Inspector (no visible change), Router tab (only if `slow-runner-flakes` finds a product cause; the UX expert reviews it then).
+
+## Round 88
+
+Planned on 2026-12-22 by the Project Owner with the Architect and the UX expert, on HEAD `c494507b`.
+
+Context:
+- The user's request: "start round 88". No new user scope: round 88 finishes the round 87 leftovers, makes room in the hook and picks the most valuable open backlog items.
+- Round 87 QA passed with no product defect. After QA the orchestrator fixed ponytail 1 (`1d9d9903`) and ponytail 2 (`c494507b`, page-load window capped at 60 s); ponytail 3 and 4 are open.
+- QA extra (user): every round 88 touched spec and every previously flaky spec runs once with `HEADED=1` and once with `SLOW=4`, besides the full headless suite.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, and apps inside other extensions' pages. Store publishing is not a gap.
+
+Bytes at HEAD, built with `dist/` current:
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 259,648 | 260,000 (352 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| pre-hook | 3,714 | 4,096 (382 left) |
+
+Round 88 budget for `hook.js`: item 0 at most 0, item 1 at least -3,000, items 2 and 3 0. `hook-plugins.js` and the pre-hook stay unchanged. No bar is raised.
+
+Archived in the planning commit, with `--skip-specs` because their deltas are already in the main specs (checked requirement by requirement, every ADDED and MODIFIED requirement found in `openspec/specs`):
+- devex-docs-and-scripts
+- e2e-flaky-causes (its CI read is task 3.2, left open on purpose until the user pushes; named in the round 88 checklist)
+- fixed-waits-sweep
+- flaky-product-causes
+- round-86-followups
+- slow-runner-flakes
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| Ponytail 3 "Routes reloaded" too early | `router-tab.ts:621-623` announces after any `refresh()`, also an overtaken (`read !== snapshotRead`) or hidden one | 0 | 88/0 `round-87-followups` P3 |
+| Ponytail 4 `placeOf` walks twice | `message-log.ts:161-162` fills again after a hit | at most 0 | 88/0 P4 |
+| `bunx` scripts | `package.json:45-48` and `e2e-tests.yml:38, 47`; `e2e:soak` already `bun x` | 0 | 88/0 |
+| 10 s page-load window in the words | `timeline-recording` "Page load caught live" says "less than 10 s old", no cap; guide and Antora pages name no window (Messaging's "up to 10 seconds" is unrelated); `timeline.adoc` is the user's | 0 | 88/0, new requirement for the 60 s cap |
+| Archive rounds 86 and 87 | six changes complete, deltas in the main specs | 0 | done in the planning commit |
+| Hook headroom | 352 bytes left; `framework-names.ts` 9,492 rendered (463 names, word coding saves about 3,270 characters); `getNodeBindingInfo` read only for `overrideContext`; duplicate `deepStack`, `isFramework`, `isObject` | -3,000 or more | 88/1 `hook-headroom-round-88` |
+| Hook modules to `hook-plugins.js` | 3,293 free there; on-demand modules large enough to matter are 5.5 to 8.9 KB; agent tools must answer without the panel | 0 | not chosen (no fit); a new on-demand file would bypass the bars |
+| Prose strings panel-side | about 5.2 KB of prose in `hook.js`, mostly agent tool descriptions and error texts their readers need | small | only as H4 if H1-H3 fall short |
+| Fixed waits | 129 left: 69 in 36 files under `e2e/tests` (7 with a comment), 60 in `e2e/docs/screenshots.spec.ts` | 0 | 88/2 `fixed-waits-rest` (`e2e/tests`); screenshots deferred |
+| Window shortcut listeners in the bubble phase | `timeline-tab.ts:317`, `profiler-tab.ts:203`, `memory-tab.ts:192`, `inspector-view.ts:632`, `property-list.ts:188`; Router and Messaging moved to capture in round 87 for the same cause | 0 | 88/3 `window-shortcuts-capture` |
+| Market research 2026-12-21 R3, R4, R5, G4-G6 | built in rounds 85 and 86 | 0 | done |
+| Market research: component source location for agents | a page script cannot find a function's file (round 85 G5) | – | not built, reason unchanged |
+| Market research: drawn dependency graph | the user closed #84; round 85 built getter rows instead (noise rule) | – | not offered |
+| Post-RC1 gap 9 Performance track entry to the panel | Chrome offers extensions no reveal hook for a track entry (round 57 note, not re-proven) | – | not picked: needs a Chrome API |
+| Post-RC1 gap 11 SSR | the research table already lists SSR and hydration as built | 0 | stale row, no work |
+| Update causes, per-binding carry | needs `AsyncContext` (Waiting 10) | – | waits for Chrome |
+| `.gitattributes` (D-13) | not added | 0 | deferred, ASK USER 2 of round 86 (the user: stays deferred) |
+| CI sharding | no CI run since round 86 (not pushed) | 0 | deferred: waits for a pushed CI run |
+| Screenshot spec fixed waits | 60 settle waits, only QA runs the docs run, no flakiness reported | 0 | deferred |
+
+### Noise pass (UX expert, 2026-12-22)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NR6 | Router status announcement | one announcement fewer for an overtaken read | screen reader only, no visible change | `round-87-followups` P3 |
+| NK1 | Timeline, Profiler, Memory, inspector, property list shortcuts | none; the same keys, now kept from DevTools | no visible change | `window-shortcuts-capture` |
+
+Checked, nothing to cut: the hook cuts (no visible change, error texts word for word), the fixed waits (tests only), the scripts (terminal only).
