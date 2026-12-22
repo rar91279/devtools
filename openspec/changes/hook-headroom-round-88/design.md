@@ -39,3 +39,23 @@ None. No visible text changes; error texts stay word for word.
 - A minified app whose framework class names are mangled: unchanged, the set holds the same names as before.
 - Third-party scripts calling `getNodeBindingInfo` from the console: undocumented; the method stays and still returns `overrideContext`.
 - Decode at install time: measured by QA (`HOOK_MEASURE` A/B install time and heap).
+
+## Verify results
+
+1. Start: `hook.js` 259,641 after round 87's follow-ups (259,648 at the plan; 6f584959 saved 7).
+2. H1: `tmp/aurelia` is checked out (af62886); the generator reproduces the current list unchanged, so no re-encode switch was needed. The encoder lives in `scripts/framework-names-code.ts`; the plain list is the fixture `tests/fixtures/framework-names.txt`. Front coding (a digit for the prefix shared with the name before) was added to the word coding because the 25 safe code characters alone saved about 2,900 characters.
+3. H2: readers of `getNodeBindingInfo` are `component-info.ts` (`overrideContext` only) and the method-name pin. No reader of `bindings`, `interpolations` or `nearestComponent` in `src/`, `tests/`, `e2e/`, `e2e/docs/`, `docs/` or the agent tools. The result is now `{ overrideContext }`; `nodeType` and `nodeName` went too (no reader).
+4. H3: `deepStack` differed in its frame count (creations 32 + 8, origins 20 + 10): it now takes the count, and creations asks for 32 + 10. `isFramework` and the two wide `isObject` were identical; the narrower `isObject` in `plugins.ts` (no functions) and the two `kebab` stay. Also found equal: `errorOf` (message-log, messaging) and `sizeOf` (memory, messaging); `errorOf` now also replaces the 40 inline `{ error: errorText(e) }` objects.
+5. The decoded set from the built `hook.js` equals the fixture; decoding takes about 0.3 ms (Bun, 100 runs).
+
+## Results
+
+| Step | Commit | hook.js | Saved |
+|------|--------|---------|-------|
+| Start | 6f584959 | 259,641 | |
+| H1 word- and front-coded framework names | a5dcaa42 | 256,059 | -3,582 |
+| H2 `getNodeBindingInfo` keeps `overrideContext` | 1d35ab6b | 255,190 | -869 |
+| H3 shared helpers and `errorOf` | 6eb832ff | 254,595 | -595 |
+| Total against 259,648 | | 254,595 | -5,053 |
+
+H4 was not needed. `hook-plugins.js` 16,707 and the pre-hook 3,714 are unchanged; no bar changed. The delta is synced into `openspec/specs/release-packaging`; archive with `--skip-specs`.

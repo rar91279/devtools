@@ -4,15 +4,15 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-5; write the results and the starting bytes into design.md.
+- [x] 1.1 Design "Verify first" 1-5; write the results and the starting bytes into design.md.
 
 ## 2. Build
 
-- [ ] 2.1 H1 word-coded `FRAMEWORK_NAMES` from the generator (unit first: decoded set equals the current plain list; generator fails on a code character in a name).
-- [ ] 2.2 H2 `getNodeBindingInfo` keeps only what its readers use (unit: the repeat item scope still comes through `component-info`; method name pin green).
-- [ ] 2.3 H3 merge identical helpers (`deepStack`, `isFramework`, `isObject`, others found equal); touched unit specs green.
-- [ ] 2.4 H4 only if 2.1-2.3 total under 3,000: repeated strings and the next `HOOK_SIZES=1` candidates, each with its callers grepped.
-- [ ] 2.5 Results table in design.md: each step, commit, bytes; total against 259,648.
+- [x] 2.1 H1 word-coded `FRAMEWORK_NAMES` from the generator (unit first: decoded set equals the current plain list; generator fails on a code character in a name).
+- [x] 2.2 H2 `getNodeBindingInfo` keeps only what its readers use (unit: the repeat item scope still comes through `component-info`; method name pin green).
+- [x] 2.3 H3 merge identical helpers (`deepStack`, `isFramework`, `isObject`, others found equal); touched unit specs green.
+- [x] 2.4 H4 (not needed: 2.1-2.3 saved 5,053) only if 2.1-2.3 total under 3,000: repeated strings and the next `HOOK_SIZES=1` candidates, each with its callers grepped.
+- [x] 2.5 Results table in design.md: each step, commit, bytes; total against 259,648.
 
 ## 3. QA
 

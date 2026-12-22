@@ -7,7 +7,7 @@ import { CODES, encodeNames, namesExpression } from '../scripts/framework-names-
 const plain = readFileSync(resolve(import.meta.dir, 'fixtures/framework-names.txt'), 'utf8').trim().split(/\s+/);
 
 describe('word-coded framework names', () => {
-  it('decodes to exactly the round 87 list', () => {
+  it('Framework names unchanged: decodes to exactly the round 87 list', () => {
     expect(FRAMEWORK_NAMES.size).toBe(plain.length);
     expect([...FRAMEWORK_NAMES]).toEqual(plain);
   });
