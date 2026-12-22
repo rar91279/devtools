@@ -1,6 +1,6 @@
 # Tasks
 
-Developers run only the unit tests they touch, `bun run lint` and `bun run build`; they write or update e2e specs but never run Playwright (QA does, once). No new dependency, permission or manifest change; no pre-hook change; `e2e/fixtures/aurelia-app/package.json` is never edited, reverted or committed; fixture `bun.lock` files never contain mvn.betterbits.de URLs; no git worktrees. Commit each finished task.
+Developers run only the unit tests they touch, `bun run lint` and `bun run build`; they write or update e2e specs but never run Playwright (QA does, once). No new dependency, permission or manifest change; no pre-hook change; `e2e/fixtures/aurelia-app/package.json` is never edited, reverted or committed; fixture `bun.lock` files never contain private registry URLs; no git worktrees. Commit each finished task.
 
 ## 1. Verify
 

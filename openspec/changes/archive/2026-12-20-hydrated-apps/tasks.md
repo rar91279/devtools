@@ -1,6 +1,6 @@
 # Tasks
 
-Developers run only the unit tests they touch, `bun run lint` and `bun run build`; they write or update e2e specs but never run Playwright or the docs screenshot run (QA does, once). No new dependency, package or permission; `hook.js` stays at or under 249,800 (never raised); `e2e/fixtures/aurelia-app/package.json` is never edited, reverted or committed (the fixture uses the `hydrate()` it already has); fixture `bun.lock` files gain no `mvn.betterbits.de` URL; no git worktrees. Commit each finished task.
+Developers run only the unit tests they touch, `bun run lint` and `bun run build`; they write or update e2e specs but never run Playwright or the docs screenshot run (QA does, once). No new dependency, package or permission; `hook.js` stays at or under 249,800 (never raised); `e2e/fixtures/aurelia-app/package.json` is never edited, reverted or committed (the fixture uses the `hydrate()` it already has); fixture `bun.lock` files gain no private registry URL; no git worktrees. Commit each finished task.
 
 ## 1. Verify
 
