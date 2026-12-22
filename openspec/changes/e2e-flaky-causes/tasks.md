@@ -1,0 +1,20 @@
+# Tasks
+
+Developers run only the unit tests they touch, `bun run lint` and `bun run build`. They write e2e specs but never run Playwright. 0 hook bytes. No dependency, permission or manifest change. Commit each finished task.
+
+## 1. Verify
+
+- [ ] 1.1 Design "Verify first" 1-3. Put the spec list and the causes in the first commit body.
+
+## 2. Build
+
+- [ ] 2.1 E1 `openPanelReady` and `waitForHook` in `e2e/helpers/devtools-cdp.ts`. Switch timeline-export, messaging-owner-and-causes, reload-and-record, store-devtools (wait for `['@init']` first), two-apps, services-edit, class-name-search, failed-activation-row, messaging:224, aurelia1-devtools:459/577/592/605 and csp-devtools:52.
+- [ ] 2.2 Condition waits: update-causes:116 (the row is listed before Caused by), performance-track:150 (poll the flag), toolbar-consistency:106 (poll the toolbar). open-in-editor:194 and site-access:91/107 per Verify 3.
+- [ ] 2.3 E3 `realKey` focus wait and one retry; messaging-devtools:83, :144, :155 and :173 pass an effect check.
+- [ ] 2.4 E2 `SLOW=<rate>`.
+- [ ] 2.5 E4 failure attachments for real-DevTools specs.
+- [ ] 2.6 E5 CI workflow and reporter.
+
+## 3. QA
+
+- [ ] 3.1 QA: the CI-flaky specs with `SLOW=4 --repeat-each=3` on both fixtures, before and after (an A/B run on the parent commit if time allows), then the full suite. Read the next CI run on the branch: duration, failed, flaky.
