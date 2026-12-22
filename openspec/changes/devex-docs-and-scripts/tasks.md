@@ -8,7 +8,7 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 2. Build
 
-- [ ] 2.1 X1 scripts, `reload` note, unit workflow coverage step, X3 bench gating.
+- [ ] 2.1 X1 scripts, `reload` note, unit workflow coverage step (X3 dropped: already gated by `TREE_BENCH`).
 - [ ] 2.2 X2 byte headroom print (unit for the plugin if it is exported, else check the build output).
 - [ ] 2.3 `e2e/README.md`, README Contributing, AGENTS.md pointer, design-constraints.md.
 - [ ] 2.4 User guide and Antora: agent set-up, detection troubleshooting.
