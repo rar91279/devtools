@@ -687,6 +687,8 @@ describe('settings-page components tree group', () => {
 });
 
 describe('settings-page about line', () => {
+  const lines = (about: Element) => [...about.querySelectorAll(':scope > span')].map((s) => s.textContent!.replace(/\s+/g, ' ').trim());
+
   async function renderAbout(version: number | null) {
     const App = class {
       extensionVersion = '2.0.0';
@@ -705,16 +707,28 @@ describe('settings-page about line', () => {
     const { appHost, stop } = await renderAbout(2);
     const about = page(appHost)!.lastElementChild as HTMLElement;
     expect(about.classList.contains('settings-about')).toBe(true);
-    expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0', 'Aurelia 2 on this page']);
-    const link = about.querySelector('a')!;
-    expect([link.textContent!.trim(), link.getAttribute('href'), link.getAttribute('target')]).toEqual(['User guide', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank']);
+    expect(lines(about)).toEqual(['Aurelia DevTools 2.0.0', 'Unofficial fork - original by Aurelia Team', 'Aurelia 2 on this page', 'User guide · Aurelia home page · Aurelia docs']);
+    await stop(true);
+  });
+
+  it('links the original project, the user guide, the Aurelia home page and the docs in a new tab', async () => {
+    const { appHost, stop } = await renderAbout(2);
+    const about = page(appHost)!.querySelector('.settings-about')!;
+    expect([...about.querySelectorAll('a')].map((a) => [a.textContent!.trim(), a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')])).toEqual([
+      ['original by Aurelia Team', 'https://github.com/aurelia/devtools', '_blank', 'noopener noreferrer'],
+      ['User guide', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank', 'noopener noreferrer'],
+      ['Aurelia home page', 'https://aurelia.io', '_blank', 'noopener noreferrer'],
+      ['Aurelia docs', 'https://docs.aurelia.io', '_blank', 'noopener noreferrer'],
+    ]);
+    expect([...about.querySelectorAll('.settings-links > span')].map((s) => s.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+    expect(about.querySelectorAll('button').length).toBe(0);
     await stop(true);
   });
 
   it('leaves out the page line while no Aurelia version is detected', async () => {
     const { appHost, stop } = await renderAbout(null);
     const about = page(appHost)!.querySelector('.settings-about')!;
-    expect([...about.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(['Aurelia DevTools 2.0.0']);
+    expect(lines(about)).toEqual(['Aurelia DevTools 2.0.0', 'Unofficial fork - original by Aurelia Team', 'User guide · Aurelia home page · Aurelia docs']);
     await stop(true);
   });
 });

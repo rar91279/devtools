@@ -105,8 +105,14 @@ test.describe('Performance track in real DevTools (production build)', () => {
     await expect(app.locator('counter').first()).toBeVisible();
 
     const panel = await openSettings(port);
-    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`))
-      .toEqual([`Aurelia DevTools ${builtVersion()}`, 'Aurelia 2 on this page']);
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('.settings-about > span')].map((s) => s.textContent.trim())`))
+      .toEqual([`Aurelia DevTools ${builtVersion()}`, 'Unofficial fork - original by Aurelia Team', 'Aurelia 2 on this page', 'User guide · Aurelia home page · Aurelia docs']);
+    expect(await panel.eval<string[][]>(`[...document.querySelectorAll('.settings-about a')].map((a) => [a.getAttribute('href'), a.target])`)).toEqual([
+      ['https://github.com/aurelia/devtools', '_blank'],
+      ['https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank'],
+      ['https://aurelia.io', '_blank'],
+      ['https://docs.aurelia.io', '_blank'],
+    ]);
     await toggle(panel);
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
     await expect.poll(() => announced(panel)).toBe('Aurelia performance track on');

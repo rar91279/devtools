@@ -519,7 +519,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#settings-page .settings-about')`)).toBe(true);
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about span')].map((s) => s.textContent.trim())`)).toEqual([`Aurelia DevTools ${builtVersion()}`, 'Aurelia 1 on this page']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('.settings-about > span')].map((s) => s.textContent.trim())`)).toEqual([`Aurelia DevTools ${builtVersion()}`, 'Unofficial fork - original by Aurelia Team', 'Aurelia 1 on this page', 'User guide · Aurelia home page · Aurelia docs']);
     expect(errors).toEqual([]);
     panel.close();
   });

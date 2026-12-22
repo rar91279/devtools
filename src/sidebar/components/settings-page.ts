@@ -31,6 +31,9 @@ export const NAME_RULE_ERROR_ID = 'name-rule-error';
 export const INVALID_NAME_RULE = 'Not a valid regular expression';
 const NAME_RULE_DELAY = 300;
 export const USER_GUIDE_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md';
+export const ORIGINAL_URL = 'https://github.com/aurelia/devtools';
+export const AURELIA_HOME_URL = 'https://aurelia.io';
+export const AURELIA_DOCS_URL = 'https://docs.aurelia.io';
 
 const SHORTCUT_GROUPS = [...new Set(SHORTCUTS.map((s) => s.where))].map((where) => ({ where, rows: SHORTCUTS.filter((s) => s.where === where) }));
 
@@ -81,6 +84,9 @@ export class SettingsPage {
   readonly workspaceHint = WORKSPACE_HINT;
   readonly shortcutGroups: { where: string; rows: Shortcut[] }[] = SHORTCUT_GROUPS;
   readonly docsUrl = USER_GUIDE_URL;
+  readonly originalUrl = ORIGINAL_URL;
+  readonly aureliaHomeUrl = AURELIA_HOME_URL;
+  readonly aureliaDocsUrl = AURELIA_DOCS_URL;
   templateInvalid = false;
   readonly searchAgainTitle = SEARCH_AGAIN_TITLE;
   readonly scanningLabel = SCANNING_IDES;
