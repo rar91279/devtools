@@ -147,6 +147,7 @@ function stubHost() {
     stopPropertyWatching: mock(),
     getDetectionState: mock().mockResolvedValue(null),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
+    getPackageVersions: mock().mockResolvedValue({}),
     listFrames: mock().mockResolvedValue([]),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
@@ -689,13 +690,14 @@ describe('settings-page components tree group', () => {
 describe('settings-page about line', () => {
   const lines = (about: Element) => [...about.querySelectorAll(':scope > span')].map((s) => s.textContent!.replace(/\s+/g, ' ').trim());
 
-  async function renderAbout(version: number | null) {
+  async function renderAbout(version: number | null, versions: Record<string, { version: string; url: string }> | null = null) {
     const App = class {
       extensionVersion = '2.0.0';
       aureliaVersion = version;
+      packageVersions = versions;
     };
     const fixture = createFixture(
-      '<settings-page extension-version.bind="extensionVersion" aurelia-version.bind="aureliaVersion"></settings-page>',
+      '<settings-page extension-version.bind="extensionVersion" aurelia-version.bind="aureliaVersion" package-versions.bind="packageVersions"></settings-page>',
       App,
       [PageElement, Registration.instance(IPlatform, PLATFORM)]
     );
@@ -723,6 +725,25 @@ describe('settings-page about line', () => {
     expect([...about.querySelectorAll('.settings-links > span')].map((s) => s.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
     expect(about.querySelectorAll('button').length).toBe(0);
     await stop(true);
+  });
+
+  it('shows the exact Aurelia version a script URL proves, naming the package and the URL', async () => {
+    const url = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
+    const { appHost, stop } = await renderAbout(2, { aurelia: { version: '2.0.0-rc.2', url } });
+    const line = page(appHost)!.querySelectorAll('.settings-about > span')[2];
+    expect(line.textContent!.trim()).toBe('Aurelia 2.0.0-rc.2 on this page');
+    expect(line.getAttribute('title')).toBe(`From aurelia in ${url}`);
+    await stop(true);
+  });
+
+  it('keeps the major version without proof or when the proven major differs', async () => {
+    for (const versions of [{}, { aurelia: { version: '2.0.0-rc.2', url: 'https://unpkg.com/aurelia@2.0.0-rc.2/x.js' } }]) {
+      const { appHost, stop } = await renderAbout(1, versions);
+      const line = page(appHost)!.querySelectorAll('.settings-about > span')[2];
+      expect(line.textContent!.trim()).toBe('Aurelia 1 on this page');
+      expect(line.hasAttribute('title')).toBe(false);
+      await stop(true);
+    }
   });
 
   it('leaves out the page line while no Aurelia version is detected', async () => {

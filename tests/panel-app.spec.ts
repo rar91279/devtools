@@ -87,6 +87,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getTimeline: mock().mockResolvedValue({ rows: [], dropped: 0, config: { recording: false, layers: [], bufferSize: 500 } }),
     clearTimeline: mock().mockResolvedValue(true),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
+    getPackageVersions: mock().mockResolvedValue({}),
     enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
     getUpdateCounts: mock().mockResolvedValue({}),
     getErrorCounts: mock().mockResolvedValue({}),

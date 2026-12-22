@@ -3,6 +3,7 @@ import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, ty
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
 import { nameRulePattern, type TreeHide } from '../preferences';
+import { aureliaPackageVersion, type PackageVersions } from '../../shared/package-versions';
 
 export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
@@ -53,6 +54,8 @@ export class SettingsPage {
   /** Record where actions and messages come from; shown only where bound (the panel, which has Store and Messaging) */
   @bindable recordOrigins: boolean | null = null;
   @bindable aureliaVersion: number | null = null;
+  /** Package versions the page's script URLs prove; the exact Aurelia version shows only from these */
+  @bindable packageVersions: PackageVersions | null = null;
   @bindable extensionVersion = '';
   /** Components tree row filters; the group shows only where a tree is (the panel) */
   @bindable treeHide: TreeHide | null = null;
@@ -237,7 +240,14 @@ export class SettingsPage {
   }
 
   get pageVersionLabel(): string | null {
-    return this.aureliaVersion ? `Aurelia ${this.aureliaVersion} on this page` : null;
+    if (!this.aureliaVersion) return null;
+    const exact = aureliaPackageVersion(this.packageVersions ?? {}, this.aureliaVersion);
+    return `Aurelia ${exact?.version ?? this.aureliaVersion} on this page`;
+  }
+
+  get pageVersionTitle(): string | null {
+    const exact = aureliaPackageVersion(this.packageVersions ?? {}, this.aureliaVersion);
+    return exact ? `From ${exact.name} in ${exact.url}` : null;
   }
 
   get hasRecordOrigins(): boolean {

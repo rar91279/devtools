@@ -56,6 +56,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     evaluateExpression: mock().mockResolvedValue({ success: true, value: 1, type: 'number' }),
     getExpandedValue: mock().mockResolvedValue(null),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
+    getPackageVersions: mock().mockResolvedValue({}),
     ...overrides,
   };
 }
@@ -541,6 +542,17 @@ describe('SidebarApp', () => {
       stop();
       app.onHookEvents([pending] as any, 0);
       expect(listener.mock.calls).toEqual([[[{ componentId: 'aui-3', since: 7 }], [{ componentId: 'aui-4', after: 900 }]]]);
+    });
+
+    it('reads the proven package versions when Settings opens and forgets them when the page changes', async () => {
+      const versions = { aurelia: { version: '2.0.0-rc.2', url: 'https://unpkg.com/aurelia@2.0.0-rc.2/x.js' } };
+      debugHost.getPackageVersions.mockResolvedValue(versions);
+      expect(debugHost.getPackageVersions).not.toHaveBeenCalled();
+      app.openSettings(null);
+      await flush();
+      expect(app.packageVersions).toEqual(versions);
+      app.onInspectedPageNavigated();
+      expect(app.packageVersions).toBeNull();
     });
 
     it('tells page listeners when the inspected page navigates', () => {

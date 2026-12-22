@@ -44,6 +44,7 @@ import { InspectorView, SelectedNodeType, componentKeyOf } from './components/in
 import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
+import type { PackageVersions } from '../shared/package-versions';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -69,6 +70,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   /** Where the Settings page puts focus when it opens: a field id, 'shortcuts', or null for its heading */
   settingsFocus: string | null = null;
   settingsButton: HTMLButtonElement | null = null;
+  /** Package versions the page's script URLs prove; read when Settings opens */
+  packageVersions: PackageVersions | null = null;
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
@@ -651,6 +654,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   onInspectedPageNavigated(): void {
+    this.packageVersions = null;
     void this.refreshStars();
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
@@ -884,6 +888,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.cancelPicker();
     this.scrollBeforeSettings = document.scrollingElement?.scrollTop ?? 0;
     this.settingsOpen = true;
+    void this.debugHost.getPackageVersions().then((versions) => (this.packageVersions = versions));
     this.onSettingsToggled();
     this.announcer.announce('Settings');
   }
