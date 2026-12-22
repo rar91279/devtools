@@ -1817,3 +1817,71 @@ Checked, nothing to cut: Timeline (a state change only), Services (no visible ch
 | H12 "@attached" store row | acceptable behaviour | 0 | drop |
 | `waitForTimeout` outside the flaky specs | about 96 calls | 0 | defer |
 | CI sharding | 3 shards would take about 12 to 15 min | 0 | defer (first see CI without the duplicate runs) |
+
+## Round 87
+
+Planned on 2026-12-22 by the Project Owner with the Architect and the UX expert, on HEAD `55451711`.
+
+Context:
+- The user's request: "start round 87". Round 87 finishes round 86.
+- Round 86 QA did not pass: D2 (split pane first step, headed), D3 (live page load title, `SLOW=4`), three flaky tests under `SLOW=4` or on Aurelia 1, and ponytail points 3 to 5.
+- `devex-docs-and-scripts` was planned in round 86 and not built (round cap 6).
+- QA extra (user): every round 87 touched spec and every previously flaky spec runs once with `HEADED=1` and once with `SLOW=4`, besides the full headless suite.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, and apps inside other extensions' pages. Store publishing is not a gap.
+
+Bytes at HEAD, built with `dist/` current:
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 259,291 | 260,000 (709 left) |
+| `hook-plugins.js` | 16,707 | 20,000 |
+| pre-hook | 3,714 | 4,096 |
+
+Round 87 budget for `hook.js`: at most +140 in total (D3 at most +80, the agent tools at most +60, the message-log rewrite at most 0), so the build stays at or under 259,431. Past 259,900: first delete dead hook code (`HOOK_SIZES=1`), else defer the part (ASK USER, default defer). `hook-plugins.js` and the pre-hook stay unchanged.
+
+Archived in the planning commit, with `--skip-specs` because their deltas are already in the main specs (checked requirement by requirement):
+- binding-direction-and-marks
+- converter-callers (QA ticked 3.1)
+- converter-callers-words
+- not-observed-noise
+- round-85-followups
+
+Kept open, only their QA task is left: `e2e-flaky-causes` (router under SLOW; the CI part waits until the user pushes) and `flaky-product-causes` (D2). They are ticked by round 87 QA through `slow-runner-flakes` and `round-86-followups`, and archived by the round 88 planner.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| D2 split pane first step | `split-pane.ts`: `onKeydown` and `setStart` use `width`/`height` from the last ResizeObserver `contentRect`; QA saw 559 against a 603 px box | 0 | 87/0 `round-86-followups` F1 |
+| D3 live page load title | `timeline.ts:369` live router event sets `pageLoadPushed` and pushes "Navigated to"; `pushPageLoad` needs `pre.pageLoad`, which the pre-hook sets on `detected`, after the first navigation | at most +80 | 87/0 F2; ASK USER 1 for Reload and record |
+| Ponytail 3 late Services answer | `services-tab.ts:667`: `withinTimeout` frees the poll, the old read still writes when it answers | 0 | 87/0 F3 |
+| Ponytail 4 message-log loop | `message-log.ts:157` `fresh = !(own = null)` in the loop header | at most 0 | 87/0 F4 |
+| Ponytail 5 `kindTagged` | `inspector-view.ts:234` deletes `observe` and assigns into `row` of its input | 0 | 87/0 F5 |
+| router:174 (1 of 3, SLOW) | `realKey` focus fix already in 6c9a96f9; cause not known | 0 | 87/0 `slow-runner-flakes` |
+| router:159 (1 of 3, SLOW) | 10 s poll reads "no field": the Router tab on the second app has no Navigate field | 0 or product | 87/0 `slow-runner-flakes` |
+| router:185 (3 of 3, SLOW) | D3 | see D3 | 87/0 F2, re-checked in `slow-runner-flakes` QA |
+| services-first-visit Aurelia 1 c (1 of 3) | ends on `root:0`; maybe a late answer (ponytail 3) | 0 | 87/0 `slow-runner-flakes`, after F3 |
+| DevEx D-6, D-7 scripts | `package.json:46-49` no `HEADED`; `e2e:soak` passes a file path | 0 | 87/1 |
+| DevEx D-8 switches, D-10 AGENTS.md, D-14 README | no `e2e/README.md` | 0 | 87/1 |
+| DevEx D-9 byte headroom | `vite.config.mjs:46` `sizeBar` prints nothing and skips in watch mode | 0 | 87/1 |
+| DevEx D-11 coverage upload | `.github/workflows/unit-tests.yml:33` uploads `coverage/` | 0 | 87/1 |
+| DevEx D-12 `reload` | `open http://reload.extensions/`, macOS only | 0 | 87/1 (documented) |
+| DevEx D-15, D-17 guide | not changed since round 86 | 0 | 87/1 |
+| DevEx D-16 agent tools | `agent-tools.ts:186` iframe wording | at most +60 | 87/1 |
+| DevEx D-19 bench specs | already `describe.skipIf(!process.env.TREE_BENCH)` (4bd39b73) | 0 | drop, done |
+| UX U14 theme override | `design-constraints.md:146` still lists "theme override (auto/light/dark)" | 0 | 87/1 |
+| `waitForTimeout` outside the flaky specs (D-2 rest) | 154 calls; top files sidebar 16, plugins-devtools 6, aurelia1-devtools 6, console-references 5 | 0 | 87/2 `fixed-waits-sweep` (top four files) |
+| QA unchecked: 3 s install wait on a frame without hook.js | prehook in all frames, hook.js only in `activeFrames()`; highlight uses the key's frame | 0 | 87/2, verify first, fix only at a cause |
+| QA unchecked: Map, Set, Date previews and the class pattern | `CLASS_PREVIEW` needs `Name {`; previews read `Map(2) {` and `Set(1) {` | 0 | done, no work |
+| `.gitattributes` (D-13) | not added | 0 | defer, ASK USER 2 (unanswered from round 86) |
+| CI sharding | no CI run since round 86 (not pushed) | 0 | defer: first see CI without the duplicate runs |
+
+### Noise pass (UX expert, 2026-12-22)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NT1 | Timeline page load row | none; a title only, and one row fewer (no "Navigated to" twin) | same words as Router History | `round-86-followups` F2 |
+| NS1 | Split pane | none; step size only | | `round-86-followups` F1 |
+| NB1 | Build output | none (a terminal line) | one line per bar | `devex-docs-and-scripts` |
+
+Checked, nothing to cut: Services (no visible change), Inspector (no visible change), Router tab (only if `slow-runner-flakes` finds a product cause; the UX expert reviews it then).
