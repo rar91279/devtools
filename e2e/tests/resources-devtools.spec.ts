@@ -164,7 +164,7 @@ test.describe('Resources tab in real DevTools', () => {
     const app = await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'probeLocale,');
     expect(await panel.eval<boolean>(`(${ITEM('probeLocale,')}.click(), !!document.querySelector('#panel-resources .resources-calls'))`)).toBe(false);
-    expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-used-in .section-header').title`)).toMatch(/Record the Timeline to see which bindings call it\.$/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-resources .resources-used-in .section-header')?.title ?? ''`)).toMatch(/Record the Timeline to see which bindings call it\.$/);
     await recordConverterCall(app);
     await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
     await expectConverterCalls(panel, /^home-page · msg\|probeLocale → text · \d+ calls?$/,'Bindings that called probeLocale while the Timeline recorded.');
