@@ -2038,6 +2038,7 @@ Archived in the planning commit, with `--skip-specs` because their deltas are in
 | `.gitattributes` | not added | 0 | deferred (user) |
 | CI sharding, CI read of `e2e-flaky-causes` 3.2 | no push | 0 | waits for the user's push |
 | Screenshot spec fixed waits | 60 settle waits | 0 | out of this round (user) |
+| Other external link colour | only `.settings-about a` uses `--accent-text` (`settings-page.css:178`); the inspector's "Why?" (`inspector-view.html:96`) and the state notice's "Troubleshooting" (`state-notice.html:12`) keep the browser link colour (`:root.dark` sets `color-scheme: dark`, so it stays readable) | 0 | deferred: seen while building `settings-footer-links`, outside its scope; a later round may share one link rule after a UX review |
 
 ### Noise pass (UX expert, 2026-12-22)
 
