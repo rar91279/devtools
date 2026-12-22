@@ -57,7 +57,7 @@ describe('agent tools', () => {
 
   it('rejects an element input that is not a page element', () => {
     const { run } = discover({ nearest: () => null, name: () => '' });
-    for (const args of [{ element: 'button' }, {}, undefined]) expect(run('aurelia_component_for_element', args as any)).toEqual({ error: 'element must be a page element.' });
+    for (const args of [{ element: 'button' }, {}, undefined]) expect(run('aurelia_component_for_element', args as any)).toEqual({ error: 'element is in an iframe or not an element; use an element of the top page' });
   });
 
   it('says when no Aurelia component owns the element', () => {
@@ -441,6 +441,20 @@ describe('aurelia_profiler', () => {
     expect(state.recording).toBe(true);
   });
 
+  it('answers an error for an unknown action and leaves the Profiler as it was', () => {
+    const { state, started, stopped, run } = profiler();
+    expect(run('end')).toEqual({ error: 'action must be start, stop or status' });
+    expect(run(undefined as any)).toEqual({ error: 'action must be start, stop or status' });
+    expect(started).not.toHaveBeenCalled();
+    expect(stopped).not.toHaveBeenCalled();
+    expect(state.recording).toBe(false);
+  });
+
+  it('names start, stop and status in the recording tool descriptions', () => {
+    const { group } = discover({});
+    for (const name of ['aurelia_profiler', 'aurelia_timeline']) expect(['start', 'stop', 'status'].filter((action) => !group.tools.find((t: any) => t.name === name).description.includes(action))).toEqual([]);
+  });
+
   it('takes the action as a scalar enum', () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
@@ -469,6 +483,13 @@ describe('aurelia_timeline', () => {
     expect(run('stop').recording).toBe(false);
     expect(config.recording).toBe(false);
     expect(run('stop').error).toContain('Aurelia panel');
+  });
+
+  it('answers an error for an unknown action and leaves the Timeline as it was', () => {
+    const { config, configure, run } = timeline();
+    expect(run('end')).toEqual({ error: 'action must be start, stop or status' });
+    expect(configure).not.toHaveBeenCalled();
+    expect(config.recording).toBe(false);
   });
 
   it('leaves a panel recording alone', () => {

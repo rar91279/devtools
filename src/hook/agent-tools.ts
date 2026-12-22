@@ -33,6 +33,8 @@ const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, raw: (
 
 interface Own { on?: boolean; tl?: boolean; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
+const BAD_ACTION = { error: 'action must be start, stop or status' };
+const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
 const span = (s: { start: number; end: number }) => s.end - s.start;
 type From = { componentId?: string; componentName?: string };
 
@@ -104,9 +106,9 @@ function componentTree(deps: AgentToolDeps, name: unknown) {
         break;
       }
       count++;
-      if (find && node.name.toLowerCase().includes(find)) matches.push({ id: node.componentId, name: node.name, kind: node.kind });
-      out.push({ id: node.componentId, name: node.name, kind: node.kind, children: [] });
-      out[out.length - 1].children = trim(node.children);
+      const item = { id: node.componentId, name: node.name, kind: node.kind };
+      if (find && node.name.toLowerCase().includes(find)) matches.push(item);
+      out.push({ ...item, children: trim(node.children) });
     }
     return out;
   };
@@ -185,19 +187,15 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
 
 // shortcut: an element from a same-origin iframe fails instanceof here; agents address frames separately
 function owner(deps: AgentToolDeps, element: unknown) {
-  if (!(element instanceof Element)) return { error: 'element must be a page element.' };
+  if (!(element instanceof Element)) return { error: 'element is in an iframe or not an element; use an element of the top page' };
   const found = deps.nearest(element);
   return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
 }
 
 function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: Own) {
   const { startProfiling, getProfilingStatus } = deps.hooks;
-  if (action === 'start') {
-    const status = getProfilingStatus();
-    if (status.recording) return { ...status, note: 'Already recording' };
-    return startProfiling(true);
-  }
-  if (action !== 'stop') return getProfilingStatus();
+  if (action === 'start') return already(getProfilingStatus()) || startProfiling(true);
+  if (action != 'stop') return action == 'status' ? getProfilingStatus() : BAD_ACTION;
   if (!own.on) return NOT_OWN;
   const profile = own.stop();
   if (profile.error) return profile;
@@ -214,11 +212,11 @@ function record(deps: AgentToolDeps, action: string, own: Own) {
   const { configureTimeline, getTimeline } = deps.hooks;
   const config = getTimeline(Infinity).config;
   if (action === 'start') {
-    if (config.recording) return { ...config, note: 'Already recording' };
+    if (config.recording) return already(config);
     own.tl = true;
     return configureTimeline({ recording: true });
   }
-  if (action !== 'stop') return config;
+  if (action != 'stop') return action == 'status' ? config : BAD_ACTION;
   return own.tl ? configureTimeline({ recording: false }) : NOT_OWN;
 }
 
@@ -283,13 +281,13 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       },
       {
         name: 'aurelia_profiler',
-        description: 'Measure where time goes: start, do the action, stop. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
+        description: 'Time an action: start, do it, stop; status reads it. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
         inputSchema: actions,
         execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
       },
       {
         name: 'aurelia_timeline',
-        description: 'Record what happens: start, do the action, stop, then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
+        description: 'Record what happens: start, do it, stop (status reads it), then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
         inputSchema: actions,
         execute: (args: { action?: unknown }) => safely(() => record(deps, String(args?.action), own)),
       },

@@ -170,7 +170,7 @@ test.describe('Agent tools in real DevTools', () => {
       expect(ids).toContain(owner.found.id);
       const state = await runTool(app, 'aurelia_component_state', { id: owner.found.id });
       expect([...state.bindables, ...state.properties].some((row: { name: string }) => row.name === 'value')).toBe(true);
-      expect(owner.text).toEqual({ error: 'element must be a page element.' });
+      expect(owner.text).toEqual({ error: 'element is in an iframe or not an element; use an element of the top page' });
       expect(owner.outside).toEqual({ error: 'No Aurelia component owns this element.' });
     });
 
@@ -193,6 +193,7 @@ test.describe('Agent tools in real DevTools', () => {
       expect(profile.activities.some((activity: { slowest?: { kind: string; ms: number } }) => !!activity.slowest?.kind && activity.slowest.ms >= 0)).toBe(true);
       expect(profile.activities.some((activity: { components?: Array<{ name: string; ms: number }> }) => activity.components?.some((c) => c.name === 'counter' && c.ms >= 0))).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
+      expect(await runTool(app, 'aurelia_profiler', { action: 'end' })).toEqual({ error: 'action must be start, stop or status' });
       // a tab that mounted after the agent's start shows the recording until its next status poll
       await expect.poll(() => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`), { timeout: 5000 }).toBeNull();
       expect((await runTool(app, 'aurelia_profiler', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
@@ -221,6 +222,7 @@ test.describe('Agent tools in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'components', true)`);
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
       expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
+      expect(await runTool(app, 'aurelia_timeline', { action: 'end' })).toEqual({ error: 'action must be start, stop or status' });
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       await expect.poll(pressed).toBe('false');
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
