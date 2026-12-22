@@ -1137,6 +1137,7 @@ and 2).
 - The tab re-reads the selected container every 2 seconds while it is visible.
   If it found no container yet, for example right after the page loaded, it
   reads the container list again instead, so the tree shows without Refresh.
+  A read that gets no answer for 4 seconds is given up, and the next one runs.
   A value field or a row's More actions menu you have open stays open
   through these reads; a value that changed meanwhile shows once the field
   closes.
@@ -3415,9 +3416,8 @@ The tools:
   `aurelia_profiler`: `start` starts a [Timeline](#timeline-tab) recording
   with the layers chosen in the panel (all of them until you change the
   chips); when one already runs it starts nothing and answers the status with
-  the note "Already recording". The Timeline tab shows the recording (Record
-  pressed) once its rows come in or when you open the tab, and shows the stop
-  within about two seconds. `stop` ends only a recording an agent
+  the note "Already recording". The Timeline tab shows an agent's start and
+  stop (Record pressed or released) as soon as they happen. `stop` ends only a recording an agent
   started; a recording started in the panel returns an error saying to stop
   it in the Aurelia panel, and a Stop in the panel ends the agent's recording
   for good. `status` returns `recording`, `layers` and `bufferSize`. An

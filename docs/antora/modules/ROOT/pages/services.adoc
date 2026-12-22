@@ -42,6 +42,7 @@ Services has no category for resources, so it lists that one row anyway, with th
 * Registration, Origin and Created can be resized and hidden from the *Columns* button or a right-click on the header; see xref:timeline.adoc#columns[Columns].
 * The tab re-reads the selected container every 2 seconds while it is visible.
 If it found no container yet, for example right after the page loaded, it reads the container list again instead, so the tree shows without Refresh.
+A read that gets no answer for 4 seconds is given up, and the next one runs.
 A value field or a row's More actions menu you have open stays open through these reads; a value that changed meanwhile shows once the field closes.
 * Select a created singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].

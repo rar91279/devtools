@@ -77,3 +77,11 @@ Before the split knows its size, its start pane SHALL use the stacked start size
 #### Scenario: Stacked start before measure [unit]
 - **WHEN** a split with a minimum start of 160px and a stacked start of 60px has not been measured yet
 - **THEN** `--split-start` is 60px
+
+### Requirement: Key steps start from the rendered size
+An arrow-key step SHALL start from the start pane's rendered size, so every step, the first included, changes it by exactly 16px (64px with Shift) unless clamped, also with classic scrollbars.
+
+#### Scenario: First step after a measured size [unit]
+- **GIVEN** the start pane renders at 171px while its stored ratio gives 178px
+- **WHEN** the user presses ArrowDown once
+- **THEN** the start pane is 187px

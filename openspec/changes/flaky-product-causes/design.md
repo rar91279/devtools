@@ -23,10 +23,12 @@ HEAD `9cb18d86`, `build/hook.js` 259,145 of 260,000. The review's line numbers w
 **F1 Wait for the install.** In `evalHook`, the eval returns a marker (`'installing'`) when the global exists but the method does not. The host then retries every 100 ms for at most 3 s, then answers as today. No change for a page without Aurelia: there is no global, so the answer is immediate.
 
 **F2 Services poll.** `poll` wraps its read in `withinTimeout`. A timeout clears `pollPending`, and the next poll tries again.
+Built: the limit is two poll intervals (4 s), so a slow read still skips a tick instead of overlapping the next one; `withinTimeout` takes the limit as an optional argument.
 
 **F3 Child aggregators.** On a miss, set `own = null` once, and read the list again before adding the aggregator to `misses`. A second miss stays a miss until `treeChanged`. At most +70 bytes.
 
 **F4 Sources pane.** On the visibility event, if the page is paused (asked through the host), read the paused component once.
+Built: the pane cannot ask DevTools whether the page is paused, so its first show reads once (`pausedWhileHidden` starts true); a read while not paused shows the last selection, which costs one eval. The e2e pauses through its own CDP connection, so the pause helpers also wait until DevTools has the pause and a selected call frame.
 
 **F5 Recording change event.** `configure` emits `timeline-config` with `{ recording }` when the flag changes. The Timeline tab sets its recording state from it and cancels a pending follow read. At most +80 bytes. The quiet-window follow stays for rows.
 

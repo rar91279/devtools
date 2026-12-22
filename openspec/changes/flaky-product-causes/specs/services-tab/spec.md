@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Services poll never sticks
-A Services read that gets no answer within the store call timeout SHALL end that poll, so the next poll reads the containers or registrations again.
+A Services read that gets no answer within two poll intervals (4 s) SHALL end that poll, so the next poll reads the containers or registrations again.
 
 #### Scenario: Read without an answer [unit]
 - **GIVEN** the first `listContainers` call never resolves

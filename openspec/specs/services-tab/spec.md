@@ -427,3 +427,11 @@ For a name registered in more than one container, the Registration section SHALL
 #### Scenario: Section while loading [unit]
 - **WHEN** a class-key singleton registered in two containers is selected and the second container's `listRegistrations` has not answered yet
 - **THEN** the Registration region is shown and the header text has no key kind
+
+### Requirement: Services poll never sticks
+A Services read that gets no answer within two poll intervals (4 s) SHALL end that poll, so the next poll reads the containers or registrations again.
+
+#### Scenario: Read without an answer [unit]
+- **GIVEN** the first `listContainers` call never resolves
+- **WHEN** the timeout passes and the next poll runs
+- **THEN** `listContainers` is called again, and its answer fills the list
