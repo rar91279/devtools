@@ -1482,10 +1482,29 @@ nav.pagination .next::before {
 }
 
 .doc .page-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 24px;
   margin: 24px 0 0;
   color: #646268;
   font-size: 14px;
   line-height: 20px;
+}
+
+.doc .page-footer p {
+  margin: 0;
+}
+
+.doc .page-footer-legal {
+  flex: 1 1 320px;
+  max-width: 60ch;
+}
+
+.doc .page-footer .page-footer-built {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .doc .page-footer a {
