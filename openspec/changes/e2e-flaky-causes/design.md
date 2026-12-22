@@ -23,7 +23,7 @@ HEAD `9cb18d86`. `src/devtools/devtools.ts:458`: `panel.onShown` calls `installH
 - `on.push.paths-ignore` and `on.pull_request.paths-ignore`: `['docs/**', 'openspec/**', '**/*.md']`.
 - `concurrency: { group: e2e-${{ github.ref }}, cancel-in-progress: true }`.
 - `timeout-minutes: 60`.
-- `reporter`: `process.env.CI ? [['github'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/results.json' }]] : 'html'`.
+- `reporter`: `process.env.CI ? [['github'], ['html', { open: 'never' }], ['json', { outputFile: '../test-results/results.json' }]] : 'html'`. The json path is resolved against the config folder `e2e/`, so it climbs to the root `test-results/` the workflow uploads.
 - Both uploads run `if: ${{ !cancelled() }}`.
 - Sharding is deferred.
 

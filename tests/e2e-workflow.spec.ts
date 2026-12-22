@@ -31,7 +31,7 @@ describe('E2E workflow', () => {
 
 describe('e2e reporter', () => {
   it('writes the github annotations, the html report and a json file on CI', () => {
-    expect(e2eReporter(true)).toEqual([['github'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/results.json' }]]);
+    expect(e2eReporter(true)).toEqual([['github'], ['html', { open: 'never' }], ['json', { outputFile: '../test-results/results.json' }]]);
   });
 
   it('keeps the html report locally', () => {
