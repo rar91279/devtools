@@ -40,4 +40,12 @@ Release checks to name for QA and the user: `docs/team/release-checks.md` (five 
 
 ## Results
 
-(Filled in by the developer.)
+Built 2026-12-22 on `54d4b84e`.
+
+- Verify 1: `git log 82b13585..HEAD` has 876 commits, 313 of them feat or fix. Test, docs-process, refactor and byte-trim commits were dropped; each changelog line uses the user guide's words. The changelog has a Removed line (the Chrome 128 gate for the Performance panel track), so "Nothing removed." was not needed.
+- `tests/release-files.spec.ts` got a "relationship and rights note" check for `README.md`, `docs/user-guide.md` and `index.adoc` (red for the guide first, then the note was added).
+- Commits: `7876873c` docs(release) (changelog, release notes with 13 lines, listing title, README line, footer examples, guide note, unit check), `cbe4eb66` build(release) (`package.json` 2.0.0-rc.3, `manifest.json` version 2.0.0 and version_name 2.0.0-rc.3).
+- Verify 2: rc.2 is left only in the rc.2 changelog section and release notes, `docs/deployment.md` (a tag example), the `@aurelia/*` and `aurelia` framework ranges and code comments about the framework, and the fixture files.
+- Verify 3: `bun test tests/release-files.spec.ts tests/set-version.spec.ts tests/open-in-sources-wording.spec.ts` 20 pass. `bun run lint` clean. `bun run build`: `dist/manifest.json` version_name 2.0.0-rc.3; hook.js 254,598, hook-plugins.js 16,707, pre-hook 3,714 bytes.
+- No tag (`git tag -l v2.0.0-rc.3` is empty), no push, no zip, no workflow; `scripts/prepare-release.sh` was read, not run.
+- Seen, not changed: `manifest.json` `author` is "Aurelia Team" and the package is `@aurelia/devtools` in the `aurelia/devtools` repository; whether that fits the relationship note is the maintainer's call.
