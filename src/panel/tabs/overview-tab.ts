@@ -2,6 +2,7 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
+import { aureliaPackageVersion, type PackageVersions } from '../../shared/package-versions';
 import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
@@ -29,6 +30,8 @@ export interface AppCard {
   hydrated: boolean;
   label: string;
   version: string;
+  /** The package and URL that prove an exact version */
+  versionTitle: string | null;
   rootId: string | null;
   path: string | null;
   routes: string | null;
@@ -78,7 +81,7 @@ function tally(node: ComponentNode | undefined, errors: Record<string, number>, 
 
 const routeCount = (node: RouteNodeInfo): number => node.children.reduce((n, child) => n + 1 + routeCount(child), 0);
 
-export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>, inFrame = false): AppCard[] {
+export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>, inFrame = false, versions: PackageVersions = {}): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
   const showVersion = inFrame || apps.some((app) => app.version !== apps[0].version);
   return apps.map((app, i) => {
@@ -87,13 +90,15 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
     const stores = app.stores ?? [];
     const name = root?.name ?? (app.host ? `<${app.host}>` : 'App');
     const facts = i === routerAt ? router : null;
+    const exact = aureliaPackageVersion(versions, app.version);
     return {
       name,
       hostTag: root && app.host && app.host !== root.name ? `<${app.host}>` : null,
       notStarted: !root,
       hydrated: !!app.hydrated,
       label: `${name} app`,
-      version: showVersion ? `Aurelia ${app.version}` : '',
+      version: exact || showVersion ? `Aurelia ${exact?.version ?? app.version}` : '',
+      versionTitle: exact ? `From ${exact.name} in ${exact.url}` : null,
       rootId: root?.componentId ?? null,
       path: facts ? `/${facts.path}` : null,
       routes: facts ? plural(facts.routes, 'route') : null,
@@ -193,7 +198,7 @@ export class OverviewTab {
   async load(): Promise<void> {
     this.stale = false;
     const load = ++this.loads;
-    const [apps, tree, counts] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts()]);
+    const [apps, tree, counts, versions] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts(), this.debugHost.getPackageVersions()]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
@@ -205,7 +210,7 @@ export class OverviewTab {
     const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? '', routes: routeCount(snapshot.tree) } : null;
     const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
-    this.cards = appCards(apps, roots, router, errors, (this.shell?.selectedFrame ?? null) !== null);
+    this.cards = appCards(apps, roots, router, errors, (this.shell?.selectedFrame ?? null) !== null, versions);
     this.loaded = true;
   }
 

@@ -35,6 +35,7 @@ function makeHost(apps: unknown = APPS) {
     getApps: mock(async () => apps),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: ROOTS, generatedAt: 0 })),
     getErrorCounts: mock(async (): Promise<Record<string, number>> => ({})),
+    getPackageVersions: mock(async (): Promise<Record<string, { version: string; url: string }>> => ({})),
     getRouterSnapshot: mock(async () => ({ status: 'ok', current: { path: 'users', url: 'users', title: null }, isNavigating: false, tree: route('root', [route('a'), route('b', [route('c')])]) })),
   };
 }
@@ -98,6 +99,15 @@ describe('appCards', () => {
     expect(appCards(APPS, ROOTS, null, {}, true).map((card) => card.version)).toEqual(['Aurelia 2', 'Aurelia 2']);
   });
 
+  it('shows the exact version a script URL proves for apps of that major, with the source in the title', () => {
+    const url = 'https://ga.jspm.io/npm:aurelia-framework@1.4.1/dist/native-modules/aurelia-framework.js';
+    const versions = { 'aurelia-framework': { version: '1.4.1', url } };
+    const [v2, v1] = appCards([APPS[0], { ...APPS[1], version: 1 }], ROOTS, null, {}, false, versions);
+    expect([v1.version, v1.versionTitle]).toEqual(['Aurelia 1.4.1', `From aurelia-framework in ${url}`]);
+    expect([v2.version, v2.versionTitle]).toEqual(['Aurelia 2', null]);
+    expect(appCards([APPS[0]], ROOTS, null, {}, false, versions)[0].version).toBe('');
+  });
+
   it('shows the route only on the app the router snapshot belongs to', () => {
     const apps = [{ ...APPS[0] }, { ...APPS[1], router: true }];
     const [first, second] = appCards(apps, ROOTS, ROUTER, {});
@@ -143,6 +153,16 @@ describe('OverviewTab', () => {
     expect(text(cards(appHost)[0])).toContain('Route /users 3 routes');
     expect(text(cards(appHost)[1])).not.toContain('No router');
     expect(text(appHost)).not.toMatch(/App 1|None|Version/);
+    await stop(true);
+  });
+
+  it('reads the proven Aurelia version into the app headers', async () => {
+    const host = makeHost();
+    const url = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
+    host.getPackageVersions.mockImplementation(async () => ({ aurelia: { version: '2.0.0-rc.2', url } }));
+    const { appHost, stop } = await render(host);
+    const versions = cards(appHost).map((card) => card.querySelector('.overview-header .overview-muted'));
+    expect(versions.map((span) => [span?.textContent, span?.getAttribute('title')])).toEqual([['Aurelia 2.0.0-rc.2', `From aurelia in ${url}`], ['Aurelia 2.0.0-rc.2', `From aurelia in ${url}`]]);
     await stop(true);
   });
 
