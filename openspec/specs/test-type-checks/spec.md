@@ -19,3 +19,10 @@ The e2e code SHALL have its own `e2e/tsconfig.json` built only on installed type
 #### Scenario: e2e type check [unit]
 - **WHEN** `bun x tsc -p e2e --noEmit` runs
 - **THEN** it reports no error, and `bun run typecheck` includes the same check
+
+### Requirement: Repeatable unit suite
+The full unit suite (`bun test`) SHALL pass in five full runs in a row on the same commit. A unit test SHALL NOT depend on the order of test files, on state another file left behind (running fixtures, listeners on `window` or `document`, fake timers, changed `chrome.*` mocks) or on garbage collection timing; it SHALL NOT be hidden by a retry.
+
+#### Scenario: Five full runs [unit]
+- **WHEN** `bun test` runs five times in a row on one commit
+- **THEN** every run reports 0 failures

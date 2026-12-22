@@ -31,4 +31,15 @@ None.
 
 ## Results
 
-(Filled in by the developer.)
+Six full `bun test` runs on `8adc0b88` (bun 1.4.2, Windows), each saved to its own file and searched for `(fail)`:
+
+| Run | Pass | Skip | Fail | Time |
+| --- | --- | --- | --- | --- |
+| 1 | 4,646 | 3 | 0 | 56.1 s |
+| 2 | 4,646 | 3 | 0 | 56.1 s |
+| 3 | 4,646 | 3 | 0 | 56.8 s |
+| 4 | 4,646 | 3 | 0 | 55.7 s |
+| 5 | 4,646 | 3 | 0 | 57.7 s |
+| 6 | 4,646 | 3 | 0 | 62.0 s |
+
+4,649 tests in 178 files per run. The round 88 failure did not come back, so no test is named and, per D2, no change is made. Round 88 QA saw it once in four full runs and not in its three reruns; round 89 QA's three full runs are the next look (Risks).
