@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Template rows of the selected element
-When the inspector shows a component because an element inside it was selected in the Elements panel, the Template section's binding rows that target that element SHALL come first in their relative order with an accent edge, no selection fill (the kind stripe stays), with the title "Binds <label>, the selected element" on the target. Other selections SHALL leave the section as before. Elements pane and panel; Aurelia 1 and 2.
+When the inspector shows a component because an element inside it was selected in the Elements panel, the Template section's binding rows that target that element SHALL come first, keep their relative order, and carry an accent edge with no selection fill (the binding-kind stripe stays), with the title "Binds <label>, the selected element" on the target. Other selections SHALL show the Template section as before. Elements pane and panel; Aurelia 1 and 2.
 
 #### Scenario: Marked rows first [unit]
 - **GIVEN** `counter`'s Template lists four bindings and the selection result names `binding-2` and `binding-3`
@@ -20,8 +20,8 @@ When the inspector shows a component because an element inside it was selected i
 ## ADDED Requirements
 
 ### Requirement: Selected element rows are announced
-A Template row marked for the selected element SHALL carry "Binds <label>, the selected element" as its binding head's accessible description.
+A Template row marked for the selected element SHALL carry "Binds <label>, the selected element" as its binding head's accessible description (`aria-description`).
 
 #### Scenario: Description [unit]
-- **WHEN** `binding-2` is marked for the selected `button`
-- **THEN** its `.binding-head` has `aria-description` "Binds button, the selected element"
+- **WHEN** `binding-2` is marked for the selected `button.increment`
+- **THEN** its `.binding-head` has `aria-description` "Binds button.increment, the selected element"

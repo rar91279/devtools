@@ -732,7 +732,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), **Server HTML** (in an app started with `Aurelia.hydrate()` only: Adopted when the element took over the HTML the server sent, Rendered in the browser when it was created after hydration, for example by an `if` that turned true; not shown for other apps or on Aurelia 1), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
-| Internals › Template | The template's bindings (kind: `property`, `attribute`, `text`, `event`, `ref` or `let`; target, mode and expression; click a row for its value, and **Bound no** when the binding is not bound). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`; a listener shows no mode, since its kind already says `event`; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in Sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items); on Aurelia 2 an `if`, `else`, `switch` or `case` row shows its expression, for example `if isEditing active` (an `else` shows the expression of its `if`). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. After an Elements selection inside the component, the rows that bind the selected element come first, tinted, with the tooltip "Binds &lt;element&gt;, the selected element". |
+| Internals › Template | The template's bindings (kind: `property`, `attribute`, `text`, `event`, `ref` or `let`; target, mode and expression; click a row for its value, and **Bound no** when the binding is not bound). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`; a listener shows no mode, since its kind already says `event`; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in Sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items); on Aurelia 2 an `if`, `else`, `switch` or `case` row shows its expression, for example `if isEditing active` (an `else` shows the expression of its `if`). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. After an Elements selection inside the component, the rows that bind the selected element come first, with an accent edge on the left and the tooltip "Binds &lt;element&gt;, the selected element", which screen readers also announce. |
 | Evaluate | Run a JavaScript expression with the component as `this`, for example `this.items.length`. Enter or **Run** evaluates; earlier expressions are listed below for reuse until you inspect a page of another origin. Selecting another component clears the result and the expression. When a name the component has as a property is used without `this.`, the error says so, for example "value is not defined. Did you mean this.value?". Typing `this.`, or a path such as `this.user.`, lists the members at that level (fields and methods), and so does Ctrl+Space, which puts `this.` before a bare word; Up and Down pick one, Tab or Enter inserts it, Escape closes the list. Reading the path runs its getters, as Run would. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, **Log to console** logs the value to the Console (see [Console references](#console-references)). |
 
 If one section cannot be read, only that section shows "Could not read
@@ -742,7 +742,7 @@ If one section cannot be read, only that section shows "Could not read
 
 A Bindables, Properties or Computed name with a dotted underline tells you why
 the view does not update, or how it updates; hover it for the reason and the
-fix. Three cases:
+fix. Four cases:
 
 - **Not observed**: the view does not follow it. No binding, `@watch` or
   getter of the component reads the property, so changing it does not update
@@ -750,6 +750,11 @@ fix. Three cases:
   method, as in `${getTotal()}`. Bind it directly, make it `@observable`,
   or `@watch` it. On Aurelia 1, which has no `@watch`: bind it directly or
   make it `@observable` (or use `BindingEngine.propertyObserver`).
+- **Written by the view**: its only bindings are `fromView`, such as
+  counter's `parity` with `<counter-badge parity.from-view="parity">`. The
+  child writes it; changing it in code updates nothing. The Properties or
+  Bindables row says so once Internals › Reactivity has loaded; until then it
+  reads Not observed.
 - **Not read by this component's view**: the view does not follow it either.
   A bindable or `@observable` field nothing in the view reads. Changing it
   still runs its change callback, such as `configChanged()`, but updates
@@ -815,7 +820,12 @@ An open row has three groups:
   a bindable, the next line shows where it comes from, up to 8 levels, then
   "and n more". A hop's mode is shown only when it differs from the row's own
   mode; hovering the hop shows it. A literal or an expression ends the chain. A bindable with no
-  binding reads "not bound (default value or a plain attribute)".
+  binding reads "not bound (default value or a plain attribute)". A
+  `fromView` binding in this component's own template is listed here first,
+  as "<child> · <property>" with `fromView`, since the child writes the
+  value: for counter's `<counter-badge parity.from-view="parity">`, `parity`
+  comes from `counter-badge · parity`. In the collapsed summary it reads
+  "Comes from counter-badge · parity".
 
   Inside a `repeat` or a `with`, the chain goes through it. For the second
   `<user-card repeat.for="user of users" name.bind="user.name">`, `name`
@@ -833,7 +843,9 @@ An open row has three groups:
   as `get doubled`. Each opens in Sources, except a getter that has its own
   row: **get doubled** then goes to the `doubled` row ("Show the doubled
   row"). When nothing reacts, the group is left out.
-- **Goes to**: the bindings in this component's template that read the value:
+- **Goes to**: the bindings in this component's template that read the value
+  (a `fromView` binding is under Comes from instead, unless it sits in a
+  `repeat`, `with` or `if` view):
   a child component as "<child> · <property>" with its mode and what reacts
   there ("reacts: countChanged()"; nothing when nothing reacts), or an element as
   "<element> · <target>" (for example `span · text`); left out when no binding reads it. A binding
@@ -2823,7 +2835,7 @@ The pane always says what it shows for the selected element:
   inside the app, or pick one on the page."
 
 When the element has bindings of its own, the line names them as written, at most three, for example "Showing counter, the component that contains button.increment. Its bindings: click.trigger="increment()"." (then "and 2 more" past three). They are the bindings on the element, on a text node inside it, on its `style` and on a custom attribute it carries, also inside a shown `if` or `repeat` view (Aurelia 1 and 2). Bindings a parent component puts on the element through a slot are not named: select the parent for those.
-In Internals › Template those bindings come first (the ones inside an `if` or `repeat` view are not Template rows, so they are only named), with a tinted background and the tooltip "Binds button.increment, the selected element"; the Aurelia panel marks them the same way while it follows the Elements selection.
+In Internals › Template those bindings come first (the ones inside an `if` or `repeat` view are not Template rows, so they are only named), with an accent edge on the left and the tooltip "Binds button.increment, the selected element", which screen readers also announce; the Aurelia panel marks them the same way while it follows the Elements selection.
 
 When the pane finds no app and the page has iframes, its notice says "App in
 an iframe? Select an element inside it in Elements."
