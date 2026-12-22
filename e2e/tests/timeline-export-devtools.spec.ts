@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 
 // Record clicks, Save the Timeline (the panel's blob link is caught), Load the file through the file input:
 // the loaded rows match, Caused by selects a loaded row, and Back to live shows the live rows again
@@ -49,7 +49,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const panel = await openPanelReady(port, app, ['configureTimeline']);
 
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       await expect.poll(() => panel.eval<boolean>(`!${TOOLBAR_BUTTON('Save')}`)).toBe(true);

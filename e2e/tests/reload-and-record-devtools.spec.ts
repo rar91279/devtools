@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // inspectedWindow.reload({ injectedScript }) only exists in real DevTools, so this cannot run on the bridged panel.
 
@@ -29,8 +29,7 @@ test.describe('Reload and record in real DevTools', () => {
   async function openTimeline(url: string): Promise<Cdp> {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(url);
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await showTab(panel, 'Timeline');
     await expect.poll(() => recordPressed(panel)).toBe('false');
     return panel;
@@ -68,8 +67,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 2: Reload and profile records the app start in the first activity', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
@@ -91,8 +89,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 2: Ranked adds up the user-card instances of the app start and filters by name', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
@@ -119,8 +116,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 1: Reload and profile records the app start in the first activity', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(V1_URL);
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
@@ -154,8 +150,7 @@ test.describe('Reload and record in real DevTools', () => {
   test('Aurelia 1: Reload and profile shows the start page router hook', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}?starthook`);
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
     await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);

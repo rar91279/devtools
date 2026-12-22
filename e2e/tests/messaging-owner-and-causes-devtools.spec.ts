@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, SOURCES_SELECTION, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Round 68 messaging-owner-and-causes: a Received by row names the component that subscribed and opens the
 // subscribe line; a Profiler activity started by a recorded click says what caused it
@@ -21,6 +21,7 @@ async function openApp(context: BrowserContext, url: string): Promise<Page> {
 }
 
 const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+const messageLogRecording = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording as boolean);
 
 test.describe('Messaging owner and causes in real DevTools', () => {
   let context: BrowserContext;
@@ -37,12 +38,12 @@ test.describe('Messaging owner and causes in real DevTools', () => {
   for (const { label, url, owner, file } of FIXTURES) {
     test(`Received by owner in Chrome on ${label}: the row selects ${owner} and opens the subscribe line`, async () => {
       const app = await openApp(context, url);
-      const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      const panel: Cdp = await openPanelReady(port, app, ['getMessageLog']);
       // subscribed in attached after the hook is on the page, so the lifecycle owner is known
       await app.locator('a.nav-about').click();
       await expect(app.locator('p.about-page')).toBeVisible();
       await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+      await expect.poll(() => messageLogRecording(app), { timeout: 10000 }).toBe(true);
       await clickIncrement(app);
       await expect.poll(() => panel.eval<boolean>(`!!${MESSAGE}`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${MESSAGE}.click(), true)`);
@@ -68,8 +69,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
 
     test(`Activity cause in Chrome on ${label}: the increment click's activity says Caused by click and links to its Timeline row`, async () => {
       const app = await openApp(context, url);
-      const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      const panel: Cdp = await openPanelReady(port, app, ['configureTimeline', 'getProfilingStatus']);
       await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
       await panel.eval(`(${VM}.activeTab = 'profiler', document.querySelector('#panel-profiler .record-btn').click(), true)`);

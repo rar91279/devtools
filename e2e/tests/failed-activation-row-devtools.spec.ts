@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 
 // A component whose activation throws, shown after the panel opened, gets its row in every fresh panel (round 23 defect 1)
 
@@ -22,9 +22,7 @@ for (const { version, url, ready, component, panels, show } of CASES) {
         const app = context.pages()[0] ?? (await context.newPage());
         await app.goto(url);
         await expect(app.locator(ready).first()).toBeVisible();
-        const panel = await showPanel(port, 'Aurelia', '/panel.html');
-        // shown as soon as the panel app runs, as the editor hook test does: its first tree read can race the component
-        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+        const panel = await openPanelReady(port, app, ['getComponentTreeV2']);
         await panel.eval(`(window.__treeChanges = 0, ${VM}.onTreeChanged(() => window.__treeChanges++), true)`);
         await show(app);
         await expect.poll(() => panel.eval<boolean>(`!!${ROW(ready)}`), { timeout: 10000 }).toBe(true);

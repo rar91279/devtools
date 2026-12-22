@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const js = JSON.stringify;
@@ -106,14 +106,16 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
     test('toolbars show borderless buttons with an icon, and Record and Clear still work', async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      const panel = await openPanelReady(port, app);
 
       const toolbars: [string, string][] = [['components', '.components-toolbar'], ['messaging', '.messaging-log-toolbar'], ['timeline', '.timeline-toolbar'], ['profiler', '.profiler-toolbar'], ['store', '.store-toolbar']];
       for (const [tab, toolbar] of toolbars) {
         await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
-        await expect.poll(() => panel.eval<{ count: number; off: string[] }>(ACTION_LOOK(tab, toolbar)), { timeout: 10000 }).toMatchObject({ off: [] });
-        expect((await panel.eval<{ count: number }>(ACTION_LOOK(tab, toolbar))).count).toBeGreaterThan(0);
+        // an empty toolbar has no buttons out of line either, so the poll waits until it has rendered some
+        await expect.poll(async () => {
+          const look = await panel.eval<{ count: number; off: string[] }>(ACTION_LOOK(tab, toolbar));
+          return look.count > 0 ? look.off : null;
+        }, { timeout: 10000 }).toEqual([]);
       }
 
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);

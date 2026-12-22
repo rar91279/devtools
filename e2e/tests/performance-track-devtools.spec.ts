@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { stable } from '../helpers/stable';
 import { blockIdePorts, builtVersion, connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path: only devtools.ts re-installs the hook after a reload and applies the stored setting to it,
@@ -165,8 +166,8 @@ test.describe('Performance track in real DevTools (production build)', () => {
     await expect.poll(() => trackState(app)).toEqual({ enabled: true, version: 2 });
     await expect.poll(sidebarChecked).toBe(true);
     // The panel sends on toggle and devtools.ts applies the storage change; the sidebar only follows and sends nothing
-    await app.waitForTimeout(500);
-    expect(await applies(app)).toEqual(['{"enabled":true}', '{"enabled":true}']);
+    await expect.poll(() => applies(app), { timeout: 10000 }).toEqual(['{"enabled":true}', '{"enabled":true}']);
+    expect(await stable(() => applies(app), { settle: 500 })).toEqual(['{"enabled":true}', '{"enabled":true}']);
 
     await toggle(sidebar);
     await expect.poll(() => trackState(app)).toEqual({ enabled: false, version: 2 });
@@ -180,9 +181,9 @@ test.describe('Performance track in real DevTools (production build)', () => {
     await app.reload();
     await expect(app.locator('counter').first()).toBeVisible();
     await expect.poll(() => trackState(app), { timeout: 10000 }).toEqual({ enabled: true, version: 2 });
-    await app.waitForTimeout(1000);
     // Navigation and a reconnecting surface may both re-apply the stored value; headless Chrome often sees both
-    const afterReload = await applies(app);
+    await expect.poll(async () => (await applies(app)).length, { timeout: 10000 }).toBeGreaterThan(0);
+    const afterReload = await stable(() => applies(app), { settle: 1000 });
     expect(afterReload.length).toBeGreaterThan(0);
     expect(new Set(afterReload)).toEqual(new Set(['{"enabled":true}']));
     expect(await sidebarChecked()).toBe(true);

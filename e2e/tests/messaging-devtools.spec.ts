@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
 // and router events reach the panel through the content-script relay.
@@ -17,11 +17,10 @@ async function openApp(context: BrowserContext, path: string): Promise<Page> {
   return app;
 }
 
-async function openMessaging(port: string, waitFor = 'counter:changed'): Promise<Cdp> {
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+async function openMessaging(port: string, app: Page, waitFor = 'counter:changed'): Promise<Cdp> {
+  const panel = await openPanelReady(port, app, ['getMessageLog']);
   // the app page opened after DevTools can hold window focus on the CI runner; the key tests need a focused panel
   await panel.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${ROW(waitFor)}`), { timeout: 10000 }).toBe(true);
   return panel;
@@ -34,12 +33,15 @@ async function selectFirstSubscriber(panel: Cdp, name: string): Promise<void> {
   await expect.poll(() => panel.eval<boolean>(`!!${OPEN} && ${OPEN}.getAttribute('aria-disabled') !== 'true'`)).toBe(true);
 }
 
+const TAB = `document.querySelector('#tab-messaging')`;
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 const FILTER = `document.querySelector('#panel-messaging input[aria-label="Filter channels and signals"]')`;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
 
 const COUNTER_MESSAGES = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].filter((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed').length`;
 const clickIncrement = (app: Page) => app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+/** The Messages view turns recording on with a page eval of its own; a click before that lands is not logged */
+const messageLogRecording = (app: Page) => expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording as boolean), { timeout: 10000 }).toBe(true);
 
 const countOf = (panel: Cdp, name: string) => panel.eval<string>(`${ROW(name)}?.getAttribute('aria-label') ?? ''`);
 
@@ -56,8 +58,8 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   test('Open in Sources on the counter:changed subscriber switches DevTools to Sources', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port, app);
     await selectFirstSubscriber(panel, 'counter:changed');
     await panel.eval(`(${OPEN}.click(), true)`);
 
@@ -69,8 +71,8 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   test('the subscriber actions are the Components inspector Sources and Editor buttons', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port, app);
     await selectFirstSubscriber(panel, 'counter:changed');
     const look = `[...document.querySelectorAll('#panel-messaging .messaging-actions .open-actions button')].map((b) => [b.className, b.textContent.trim(), getComputedStyle(b).borderTopWidth, b.getAttribute('aria-label')])`;
     expect(await panel.eval<string[][]>(look)).toEqual([
@@ -81,13 +83,11 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   test('Alt+O opens the selected subscriber in Sources', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port, app);
     await selectFirstSubscriber(panel, 'counter:changed');
-    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
-    await realKey(panel, 'KeyO', 'o', 1);
-
     const devtools = await frontend(port);
+    await realKey(panel, 'KeyO', 'o', 1, { target: TAB, effect: async () => (await devtools.eval<string>(SELECTED_PANEL)) === 'sources' });
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
     await expectAppSource(devtools, /about-page\.ts .*onCounterChanged/);
     devtools.close();
@@ -96,7 +96,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('a Timeline event bus row opens Messaging filtered to its channel', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
     await panel.eval(`([...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Start recording').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!![...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Stop recording')`)).toBe(true);
@@ -116,7 +116,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('navigating in the page refreshes the visible tab without Refresh', async () => {
     const app = await openApp(context, '/');
-    const panel = await openMessaging(port, 'refresh');
+    const panel = await openMessaging(port, app, 'refresh');
     for (let round = 0; round < 2; round++) {
       await app.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
       await expect(app.locator('p.about-page')).toBeVisible();
@@ -130,7 +130,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('a full page reload refreshes the visible tab without Refresh', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await expect.poll(() => countOf(panel, 'counter:changed')).toMatch(/^counter:changed, 1 subscriber(,|$)/);
     await app.goto(`${PROD_URL}/`);
     await expect(app.locator('p.home-page')).toBeVisible();
@@ -142,10 +142,9 @@ test.describe('Messaging tab in real DevTools', () => {
   });
 
   test('Ctrl+F focuses the filter and DevTools does not take focus for its own Find bar', async () => {
-    await openApp(context, '/about');
-    const panel = await openMessaging(port);
-    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
-    await realKey(panel, 'KeyF', 'f', 2);
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port, app);
+    await realKey(panel, 'KeyF', 'f', 2, { target: TAB, effect: () => panel.eval<boolean>(`document.activeElement === ${FILTER}`) });
     await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${FILTER}`)).toBe(true);
     await settle();
     expect(await panel.eval<boolean>(`document.hasFocus() && document.activeElement === ${FILTER}`)).toBe(true);
@@ -158,10 +157,9 @@ test.describe('Messaging tab in real DevTools', () => {
     app.on('console', (message) => {
       if (message.text().includes('[Aurelia DevTools]')) logs.push(message);
     });
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await selectFirstSubscriber(panel, 'counter:changed');
-    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
-    await realKey(panel, 'KeyL', 'l', 1);
+    await realKey(panel, 'KeyL', 'l', 1, { target: TAB, effect: async () => logs.length > 0 });
     await expect.poll(() => logs.length, { timeout: 5000 }).toBeGreaterThan(0);
     expect(logs[0].text()).toContain('counter:changed');
     const args = logs[0].args();
@@ -172,7 +170,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('Dispatch updates the page and Alt+C from the tab bar selects the owner', async () => {
     const app = await openApp(context, '/');
-    const panel = await openMessaging(port, 'refresh');
+    const panel = await openMessaging(port, app, 'refresh');
     await panel.eval(`(${ROW('refresh')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${FIRST_LISTENER}`)).toBe(true);
     const before = await app.locator('.signal-tick').textContent();
@@ -181,8 +179,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await expect.poll(() => app.locator('.signal-tick').textContent()).not.toBe(before);
 
     await expect.poll(() => panel.eval<string>(`(${FIRST_LISTENER}.click(), ${FIRST_LISTENER}.getAttribute('aria-selected'))`)).toBe('true');
-    await panel.eval(`(document.querySelector('#tab-messaging').focus(), true)`);
-    await realKey(panel, 'KeyC', 'c', 1);
+    await realKey(panel, 'KeyC', 'c', 1, { target: TAB, effect: async () => (await panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)) === 'true' });
     await expect.poll(() => panel.eval<string>(`document.querySelector('#tab-components').getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^home-page/);
     panel.close();
@@ -190,7 +187,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('Open in Sources on a subscribeOnce subscriber reveals the app callback, not @aurelia/kernel', async () => {
     const app = await openApp(context, '/');
-    const panel = await openMessaging(port, 'refresh');
+    const panel = await openMessaging(port, app, 'refresh');
     await app.evaluate(() => (document.querySelector('a.nav-about') as HTMLElement).click());
     await expect(app.locator('p.about-page')).toBeVisible();
     await panel.eval(`(${VM}.messagingTab.refresh(), true)`);
@@ -208,8 +205,8 @@ test.describe('Messaging tab in real DevTools', () => {
 
   // The pre-hook records subscribeOnce from page start, before the panel's hook is injected
   test('Open in Sources on the startup subscribeOnce lands on the fixture app file', async () => {
-    await openApp(context, '/');
-    const panel = await openMessaging(port, 'wizard:step');
+    const app = await openApp(context, '/');
+    const panel = await openMessaging(port, app, 'wizard:step');
     await selectFirstSubscriber(panel, 'wizard:step');
     expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once$/);
     await panel.eval(`(${OPEN}.click(), true)`);
@@ -223,7 +220,7 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('Subscribers counts publishes while recording, without Refresh', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     expect(await countOf(panel, 'counter:changed')).not.toContain('published');
     for (let i = 0; i < 3; i++) await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
     await expect.poll(() => countOf(panel, 'counter:changed'), { timeout: 10000 }).toContain('3 published');
@@ -236,8 +233,9 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('Messages records a counter publish with the named subscriber while the panel is open', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await messageLogRecording(app);
     await clickIncrement(app);
     const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
     await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 1000, intervals: [50] }).toBe(true);
@@ -249,8 +247,9 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('Messages keeps listing counter publishes after a full page reload, each within a second', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await messageLogRecording(app);
     await clickIncrement(app);
     await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 1000, intervals: [50] }).toBe(1);
     await app.reload();
@@ -267,8 +266,9 @@ test.describe('Messaging tab in real DevTools', () => {
 
   test('with Record where actions and messages come from on, the counter message is published from counter.ts', async () => {
     const app = await openApp(context, '/about');
-    const panel = await openMessaging(port);
+    const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.messagingTab.subTab = 'messages', true)`);
+    await messageLogRecording(app);
     await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
     const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
     await expect.poll(() => panel.eval<boolean>(`!!${message}`), { timeout: 10000 }).toBe(true);

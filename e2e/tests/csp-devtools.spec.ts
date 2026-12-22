@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 
 // A page whose Content Security Policy blocks eval: the hook still reads the tree and records,
 // and Evaluate and Log to console still run, because DevTools evaluates with eval allowed.
@@ -35,7 +35,7 @@ test.describe('Strict CSP page in real DevTools', () => {
     const pageEval = await app.evaluate(() => new Promise((resolve) => setTimeout(() => { try { resolve(typeof new Function('return 1')); } catch (error) { resolve((error as Error).name); } })));
     expect(pageEval).toBe('EvalError');
 
-    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const panel = await openPanelReady(port, app, ['configureTimeline']);
     await expect.poll(() => panel.eval<string[]>(NAMES), { timeout: 15000 }).toContain('user-card');
 
     await panel.eval(`(${ROW('app')}.click(), true)`);

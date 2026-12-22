@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor in real DevTools: the panel finds the page code through getResources and the fixture's
@@ -89,8 +89,7 @@ async function openPanel(context: BrowserContext, port: string, url: string, rea
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(url);
   await ready(app);
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  const panel = await openPanelReady(port, app);
   await countTreeChanges(panel);
   return panel;
 }
@@ -193,6 +192,7 @@ test.describe('Open in editor in real DevTools', () => {
 
   test('settings entered in the dialog open user-card.ts through the source map', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await originKnown(panel);
     await panel.eval(`(document.querySelector('panel-app button[aria-label="Settings"]').click(), true)`);
     const field = (label: string) => `[...document.querySelectorAll('#settings-page fieldset label')].find((l) => l.textContent.trim().startsWith(${js(label)})).querySelector('input, select')`;
     const change = (label: string, value: string) => panel.eval(`(() => { const f = ${field(label)}; f.value = ${js(value)}; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);

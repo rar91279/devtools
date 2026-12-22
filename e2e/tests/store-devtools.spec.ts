@@ -3,12 +3,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { stable } from '../helpers/stable';
-import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Unlike the bridged specs, this drives the real chrome.devtools path: devtools.ts injects the hook and
 // toggles streaming, and pushed batches travel through the content script and runtime messaging.
-
-const showAureliaPanel = (port: string) => showPanel(port, 'Aurelia', '/panel.html');
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const labels = (panel: Cdp) =>
@@ -30,8 +28,7 @@ test.describe('Store tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
     await expect(app.locator('.store-count')).toHaveText('0');
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
 
@@ -50,9 +47,9 @@ test.describe('Store tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
     await expect(app.locator('.store-count')).toHaveText('0');
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
     const filter = `document.querySelector('#panel-store input[aria-label="Filter actions"]')`;
@@ -69,8 +66,7 @@ test.describe('Store tab in real DevTools', () => {
   test('with Record where actions and messages come from on, a dispatch from code lists its store-panel.ts frame, which opens Sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
 
@@ -89,8 +85,7 @@ test.describe('Store tab in real DevTools', () => {
   test('Record origins in the Dispatched from section turns the setting on, and the next dispatch lists its store-panel.ts frame', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
     const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
@@ -114,8 +109,7 @@ test.describe('Store tab in real DevTools', () => {
   test('editing count on the current row sets the page state, and Jump to the previous row undoes it', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
@@ -137,8 +131,7 @@ test.describe('Store tab in real DevTools', () => {
   test('Export downloads the state from the DevTools panel', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
     await app.locator('.store-increment-btn').click();
@@ -169,8 +162,7 @@ test.describe('Store tab in real DevTools', () => {
     test(`Find in state leaves the ${key} row and the status bar counts the actions (${fixture})`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
-      const panel = await showAureliaPanel(port);
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
       expect(await panel.eval<string[]>(`[...document.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent.trim())`)).toEqual(['0 actions']);
@@ -186,8 +178,7 @@ test.describe('Store tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/?bigstate`);
     await expect(app.locator('.store-big-btn')).toBeVisible();
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     // The hook attaches to the store on the Store tab's first read, so dispatches before it would show as one @attached row
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
@@ -209,8 +200,7 @@ test.describe('Store tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/?bigstate`);
     await expect(app.locator('.store-big-list-btn')).toBeVisible();
-    const panel = await showAureliaPanel(port);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+    const panel = await openPanelReady(port, app);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
     await app.locator('.store-big-list-btn').click();
@@ -245,8 +235,7 @@ test.describe('Store tab in real DevTools', () => {
     test(`Pause skips actions until Resume (${fixture})`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
-      const panel = await showAureliaPanel(port);
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+      const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
       await panel.eval(`(${PAUSE}.click(), true)`);

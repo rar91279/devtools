@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { stable } from '../helpers/stable';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
-import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, openPanelReady, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -63,8 +63,9 @@ async function openV1(context: BrowserContext): Promise<Page> {
   return app;
 }
 
-async function openPanel(port: string): Promise<Cdp> {
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
+/** With `app`, also waits for the hook `methods` the test calls in the page and for the panel to detect the app */
+async function openPanel(port: string, app?: Page, methods?: string[]): Promise<Cdp> {
+  const panel = app ? await openPanelReady(port, app, methods) : await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await countTreeChanges(panel);
   await waitForRow(panel, 'counter');
@@ -446,7 +447,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
-    const panel = await openPanel(port);
+    const panel = await openPanel(port, app, ['configureTimeline', 'getTimeline']);
 
     await showTab(panel, 'Timeline');
     const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
@@ -571,7 +572,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
   test('Timeline lists the aurelia-logging warning of Warn twice as one row naming app', async () => {
     const app = await openV1(context);
-    const panel = await openPanel(port);
+    const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
@@ -586,7 +587,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
   test('Timeline lists the attached throw of Throw in attached as one Errors row naming failing-panel', async () => {
     const app = await openV1(context);
-    const panel = await openPanel(port);
+    const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
@@ -599,7 +600,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
   test('Timeline and Router History give a link click and Back their trigger', async () => {
     const app = await openV1(context);
-    const panel = await openPanel(port);
+    const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);

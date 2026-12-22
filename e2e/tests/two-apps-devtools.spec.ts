@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Two Aurelia apps in one document (?twoApps, both fixtures): the second app starts after the first, has no router and no store
 
@@ -15,12 +15,6 @@ async function openApp(context: BrowserContext, base: string, query: string): Pr
   await expect(app.locator('p.home-page')).toBeVisible();
   if (query) await expect(app.locator('.second-note')).toBeVisible();
   return app;
-}
-
-async function openPanel(port: string): Promise<Cdp> {
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
-  return panel;
 }
 
 const INSPECTOR = '#panel-components inspector-view';
@@ -58,8 +52,8 @@ test.describe('Two apps in one document in real DevTools', () => {
 
   for (const [label, base] of FIXTURES) {
     test(`Two apps (${label}): Components shows two top-level app roots`, async () => {
-      await openApp(context, base, '?twoApps');
-      const panel = await openPanel(port);
+      const app = await openApp(context, base, '?twoApps');
+      const panel = await openPanelReady(port, app);
       const top = () => panel.eval<string[]>(`${ROWS('components')}.filter((r) => r.startsWith('1 '))`);
       await expect.poll(top, { timeout: 15000 }).toEqual(['1 app', '1 second-app']);
       await expect.poll(async () => subtree(await panel.eval<string[]>(ROWS('components')), 'second-app'), { timeout: 10000 }).toContain('2 second-note');
@@ -68,8 +62,8 @@ test.describe('Two apps in one document in real DevTools', () => {
     });
 
     test(`Two apps (${label}): Messaging shows one top level per app and second:ping under App 2`, async () => {
-      await openApp(context, base, '?twoApps');
-      const panel = await openPanel(port);
+      const app = await openApp(context, base, '?twoApps');
+      const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
       const rows = () => panel.eval<string[]>(ROWS('messaging'));
       await expect.poll(async () => (await rows()).filter((r) => r.startsWith('1 ')), { timeout: 15000 }).toEqual(['1 App 1', '1 App 2']);
@@ -81,7 +75,7 @@ test.describe('Two apps in one document in real DevTools', () => {
     test(`Two apps (${label}): Services lists one root container per app`, async () => {
       const app = await openApp(context, base, '?twoApps');
       const name = await app.evaluate(() => ((window as any).__fixtureServiceNames?.SecondService ?? 'SecondService') as string);
-      const panel = await openPanel(port);
+      const panel = await openPanelReady(port, app);
       await panel.eval(`(document.getElementById('tab-services').click(), true)`);
       const rows = () => panel.eval<string[]>(ROWS('services'));
       await expect.poll(async () => (await rows()).filter((r) => / Root container/.test(r)), { timeout: 15000 }).toEqual(['1 Root container', '1 Root container (app 2)']);
@@ -97,7 +91,7 @@ test.describe('Two apps in one document in real DevTools', () => {
       const service = await app.evaluate(() => ((window as any).__fixtureServiceNames?.SecondService ?? 'SecondService') as string);
       const ea = label === 'Aurelia 2' ? 'IEventAggregator' : 'EventAggregator';
       const eaKind = label === 'Aurelia 2' ? 'interface' : 'class';
-      const panel = await openPanel(port);
+      const panel = await openPanelReady(port, app);
       const header = `document.querySelector('${INSPECTOR} [data-section="dependencies"]')`;
 
       await selectComponent(panel, 'second-note');
@@ -127,8 +121,8 @@ test.describe('Two apps in one document in real DevTools', () => {
 
     test(`Two apps (${label}): Router shows the first app routes although the second app has no router`, async () => {
       const routes = async (query: string) => {
-        await openApp(context, base, query);
-        const panel = await openPanel(port);
+        const app = await openApp(context, base, query);
+        const panel = await openPanelReady(port, app);
         await panel.eval(`(${VM}.activeTab = 'router', true)`);
         const rows = () => panel.eval<string[]>(ROWS('router'));
         await expect.poll(async () => (await rows()).length, { timeout: 15000 }).toBeGreaterThan(1);

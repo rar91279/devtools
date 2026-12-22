@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 const type = (selector: string, text: string) => `(() => {
   const input = document.querySelector(${JSON.stringify(selector)});
@@ -24,7 +24,7 @@ for (const { name, url } of [
       await app.goto(url);
       await expect(app.locator('user-card').first()).toBeVisible();
 
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const panel = await openPanelReady(port, app);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components [role=treeitem]')`), { timeout: 15000 }).toBe(true);
       await panel.eval(type('#panel-components input[aria-label="Find component"]', 'UserCard'));
       await expect.poll(() => panel.eval<string[]>(MARKS), { timeout: 10000 }).toContain('user-card');

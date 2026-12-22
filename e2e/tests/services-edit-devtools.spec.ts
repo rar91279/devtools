@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Services State in real DevTools: the 2 s poll and the read after a write keep the rows, so an open field or menu stays (round 51 item 5)
 
@@ -25,9 +25,7 @@ async function openAuthState(context: BrowserContext, port: string, url: string)
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(url);
   await app.locator('.login-btn').click();
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
-  await expect.poll(() => app.evaluate(() => !!(window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.setServiceProperty)).toBe(true);
+  const panel = await openPanelReady(port, app, ['setServiceProperty', 'getServiceState']);
   const name = await authName(app);
   await app.evaluate((service) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setServiceProperty('root:0', service, 'user', 'Ana'), name);
   await panel.eval(`(document.getElementById('tab-services').click(), true)`);

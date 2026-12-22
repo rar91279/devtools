@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openInternals, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // The fixtures reached as aurelia.test, a host outside host_permissions with no optional permission granted:
@@ -44,10 +44,11 @@ async function openPanel(context: BrowserContext, port: string, url: string, rea
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(url);
   await ready(app);
-  const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
+  const panel = await openPanelReady(port, app);
   await countTreeChanges(panel);
   expect(await panel.eval<boolean>(GRANTED)).toBe(false);
+  // the editor setting is saved per site: saved before the panel knows the origin, the site's own setting replaces it
+  await expect.poll(() => panel.eval<boolean>(`${VM}.editor.origin !== null`), { timeout: 10000 }).toBe(true);
   await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(template)} }), true)`);
   return panel;
 }

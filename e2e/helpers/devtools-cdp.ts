@@ -1,4 +1,4 @@
-import { expect, chromium } from '@playwright/test';
+import { expect, chromium, test, type BrowserContext, type Page } from '@playwright/test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -15,7 +15,30 @@ export type Cdp = {
   session: (sessionId: string) => Cdp;
 };
 
+/** `SLOW=<rate>` throttles the CPU of the app page and every DevTools page target by that rate, to reproduce a slow CI runner locally; unset, runs are unchanged. */
+export const slowRate = (value = process.env.SLOW): number => (Number(value) > 1 ? Number(value) : 0);
+
+async function throttle(cdp: Pick<Cdp, 'send'>): Promise<void> {
+  const rate = slowRate();
+  if (rate) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
+async function throttlePage(context: BrowserContext, page: Page): Promise<void> {
+  const rate = slowRate();
+  try {
+    await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+  } catch {
+    /* the page closed before the session attached */
+  }
+}
+
 export async function connect(url: string): Promise<Cdp> {
+  const cdp = await open(url);
+  if (url.includes('/devtools/page/')) await throttle(cdp);
+  return cdp;
+}
+
+async function open(url: string): Promise<Cdp> {
   const ws = new WebSocket(url);
   await new Promise((resolve, reject) => {
     ws.onopen = resolve;
@@ -91,9 +114,16 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
       ...(process.env.HEADED ? [] : ['--headless=new']),
     ],
   });
+  const port = await readActivePort(userDataDir);
+  panelErrors.length = 0;
+  if (slowRate()) {
+    context.on('page', (page) => void throttlePage(context, page));
+    await Promise.all(context.pages().map((page) => throttlePage(context, page)));
+  }
   // Each profile is ~12 MB; without this every run leaves one behind in the temp folder
   const close = context.close.bind(context);
   context.close = async (options) => {
+    await attachOnFailure(port).catch(() => undefined);
     await close(options);
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -101,7 +131,47 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
       /* Chrome may still hold a file; the OS temp cleanup gets it later */
     }
   };
-  return { context, port: await readActivePort(userDataDir) };
+  return { context, port };
+}
+
+const panelErrors: string[] = [];
+
+function collectPanelErrors(panel: Cdp): Promise<unknown> {
+  panel.on('Runtime.exceptionThrown', ({ exceptionDetails }) => panelErrors.push(exceptionDetails.exception?.description ?? exceptionDetails.text));
+  panel.on('Runtime.consoleAPICalled', ({ type, args }) => {
+    if (type === 'error') panelErrors.push(args.map((arg: { value?: unknown; description?: string }) => arg.value ?? arg.description).join(' '));
+  });
+  return panel.send('Runtime.enable');
+}
+
+const within = <T>(work: Promise<T>, ms = 5000): Promise<T | undefined> =>
+  Promise.race([work.catch(() => undefined), new Promise<undefined>((resolve) => setTimeout(resolve, ms))]);
+
+/** Runs as the context closes: a failed test gets a screenshot of the DevTools window, the panel's text and its console errors. */
+async function attachOnFailure(port: string): Promise<void> {
+  let info: ReturnType<typeof test.info>;
+  try {
+    info = test.info();
+  } catch {
+    return;
+  }
+  if (info.status === info.expectedStatus) return;
+  const list = await within(targets(port));
+  const devtools = list?.find((t) => t.url.startsWith('devtools://'));
+  const panel = list?.find((t) => t.url.endsWith('/panel.html'));
+  if (devtools) {
+    const cdp = await within(open(devtools.webSocketDebuggerUrl));
+    const shot = cdp && (await within(cdp.send('Page.captureScreenshot', { format: 'png' })));
+    cdp?.close();
+    if (shot?.result?.data) await info.attach('devtools-window', { body: Buffer.from(shot.result.data, 'base64'), contentType: 'image/png' });
+  }
+  if (panel) {
+    const cdp = await within(open(panel.webSocketDebuggerUrl));
+    const text = cdp && (await within(cdp.eval<string>('document.body.innerText.slice(0, 20000)')));
+    cdp?.close();
+    if (text) await info.attach('panel-text', { body: text, contentType: 'text/plain' });
+  }
+  if (panelErrors.length) await info.attach('panel-console-errors', { body: panelErrors.join('\n'), contentType: 'text/plain' });
 }
 
 export async function frontend(port: string): Promise<Cdp> {
@@ -117,7 +187,9 @@ export async function devtoolsPage(port: string): Promise<Cdp> {
   let target: { targetId: string } | undefined;
   await expect.poll(async () => (target = (await browser.send('Target.getTargets', { filter: [{}] })).result.targetInfos.find((t: { url: string }) => t.url.endsWith('/devtools/devtools.html')))).toBeTruthy();
   const { sessionId } = (await browser.send('Target.attachToTarget', { targetId: target!.targetId, flatten: true })).result;
-  return browser.session(sessionId);
+  const session = browser.session(sessionId);
+  await throttle(session);
+  return session;
 }
 
 /** Expression that expands the inspector's collapsed Internals group (Controller, hooks, computed, reactivity, DI, definition, template) */
@@ -172,14 +244,45 @@ export async function showPanel(port: string, suffix: string, page: string, opti
   devtools.close();
   let target: { webSocketDebuggerUrl: string } | undefined;
   await expect.poll(async () => (target = (await targets(port)).find((t) => t.url.endsWith(page)))).toBeTruthy();
-  return blockIdePorts(await connect(target!.webSocketDebuggerUrl));
+  const cdp = await connect(target!.webSocketDebuggerUrl);
+  if (page === '/panel.html') await collectPanelErrors(cdp);
+  return blockIdePorts(cdp);
 }
 
-/** A trusted key press on the target; `modifiers` is the CDP bit mask (1 Alt, 2 Ctrl, 4 Meta, 8 Shift). */
-export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1) {
+export const PANEL_VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+
+/** Waits until the full hook (hook.js, not the pre-hook's stub) has installed the named methods in the page. */
+export async function waitForHook(app: Page, methods: string[] = ['getComponentTree']): Promise<void> {
+  await expect
+    .poll(() => app.evaluate((names) => names.every((name) => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.[name] === 'function'), methods), { timeout: 15000 })
+    .toBe(true);
+}
+
+/** Shows the Aurelia panel and returns once it is mounted, the page has the hook methods the test calls, and the panel reports the app as detected. */
+export async function openPanelReady(port: string, app: Page, methods: string[] = ['getComponentTree'], options: { tab?: string | null } = {}): Promise<Cdp> {
+  const panel = await showPanel(port, 'Aurelia', '/panel.html', options);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 10000 }).toBe(true);
+  await waitForHook(app, methods);
+  await expect.poll(() => panel.eval<string>(`${PANEL_VM}.status.state`), { timeout: 15000 }).toBe('detected');
+  return panel;
+}
+
+/**
+ * A trusted key press on the focused element; `modifiers` is the CDP bit mask (1 Alt, 2 Ctrl, 4 Meta, 8 Shift).
+ * With `options.target` (an expression for the element that should have focus) it focuses that element and waits until the panel frame has focus there;
+ * with `options.effect` (resolves true once the key worked) it sends the key once more if DevTools swallowed the first press.
+ */
+export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1, options: { target?: string; effect?: () => Promise<boolean> } = {}) {
   const keyCode = key.toUpperCase().charCodeAt(0);
-  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
+  const press = async () => {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
+  };
+  if (options.target) await expect.poll(() => cdp.eval<boolean>(`(${options.target}.focus(), document.hasFocus() && document.activeElement === ${options.target})`), { timeout: 2000 }).toBe(true);
+  await press();
+  if (!options.effect) return;
+  for (let waited = 0; waited < 1000 && !(await options.effect()); waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
+  if (!(await options.effect())) await press();
 }
 
 // The open file in Sources and the text of the line its cursor is on
