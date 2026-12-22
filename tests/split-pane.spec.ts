@@ -42,6 +42,25 @@ describe('split-pane view model', () => {
     expect(pane.startSize).toBe(430);
   });
 
+  it('First step after a measured size: a key step starts from the rendered start pane', () => {
+    const host = document.createElement('div');
+    const pane = DI.createContainer().register(Registration.instance(INode, host)).get(SplitPane) as any;
+    pane.storageKey = 'components';
+    pane.minStart = 100;
+    pane.binding();
+    pane.resize(640, 445);
+    expect(pane.startSize).toBe(178);
+    const start = document.createElement('div');
+    start.id = pane.startId;
+    start.getBoundingClientRect = () => ({ width: 640, height: 171 }) as DOMRect;
+    host.appendChild(start);
+    pane.onKeydown(key('ArrowDown'));
+    expect(pane.startSize).toBe(187);
+    start.getBoundingClientRect = () => ({ width: 640, height: 187 }) as DOMRect;
+    pane.onKeydown(key('ArrowUp'));
+    expect(pane.startSize).toBe(171);
+  });
+
   it('clamps to the minimum sizes with Home and End', () => {
     const pane = createPane();
     pane.onKeydown(key('Home'));

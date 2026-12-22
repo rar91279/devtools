@@ -99,12 +99,19 @@ export class SplitPane {
 
   onKeydown(event: KeyboardEvent): void {
     const direction = KEYS[this.orientation][event.key];
-    if (direction) this.setStart(this.startSize + direction * (event.shiftKey ? SHIFT_STEP_PX : STEP_PX));
+    if (direction) this.setStart(this.renderedStart + direction * (event.shiftKey ? SHIFT_STEP_PX : STEP_PX));
     else if (event.key === 'Home') this.setStart(this.minNow);
     else if (event.key === 'End') this.setStart(this.maxStart);
     else if (event.key === 'Enter') this.reset();
     else return;
     event.preventDefault();
+  }
+
+  // The pane can render a few px off the stored ratio (classic scrollbars), so a key step starts from what shows
+  private get renderedStart(): number {
+    const rect = this.host.querySelector(`#${this.startId}`)?.getBoundingClientRect();
+    const px = rect && Math.round(this.orientation === 'vertical' ? rect.width : rect.height);
+    return px ? this.clamp(px) : this.startSize;
   }
 
   reset(): void {
