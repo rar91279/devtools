@@ -180,8 +180,13 @@ export class ResourcesTab {
     return (this.calls?.calls ?? []).map(({ componentId, componentName, expression, target, mode, count }) => ({
       componentId,
       componentName,
-      text: `· ${expression}${target ? ` → ${target}` : ''} · ${mode === 'fromView' ? 'from view ' : ''}×${count}`,
+      text: `${componentId ? '· ' : ''}${expression}${target ? ` → ${target}` : ''}${mode === 'fromView' ? ' · fromView' : ''} · ${count} ${count === 1 ? 'call' : 'calls'}`,
     }));
+  }
+
+  get usedInTitle(): string {
+    const title = 'Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.';
+    return this.selected?.kind === 'value-converter' ? `${title} Record the Timeline to see which bindings call it.` : title;
   }
 
   get callsTitle(): string {

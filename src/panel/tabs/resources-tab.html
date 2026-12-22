@@ -64,7 +64,7 @@
             <template if.bind="aliasesText"><dt>Aliases</dt><dd>${aliasesText}</dd></template>
           </dl>
           <section class="section resources-used-in" role="region" aria-label="Used in">
-            <button type="button" class="section-header" aria-expanded="${usedInOpen}" title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted." click.trigger="usedInExpanded = !usedInExpanded">
+            <button type="button" class="section-header" aria-expanded="${usedInOpen}" title.bind="usedInTitle" click.trigger="usedInExpanded = !usedInExpanded">
               <span class="disclosure ${usedInOpen ? 'open' : ''}"></span>
               <span class="section-title">Used in</span>
               <span if.bind="usedInCount" class="section-count">${usedInCount}</span>
@@ -80,10 +80,10 @@
               </ul>
             </div>
           </section>
-          <section if.bind="callsShown" class="section resources-calls" role="region" aria-label="Calls while recording">
+          <section if.bind="callsShown" class="section resources-calls" role="region" aria-label="Called by">
             <button type="button" class="section-header" aria-expanded="${callsExpanded}" title.bind="callsTitle" click.trigger="callsExpanded = !callsExpanded">
               <span class="disclosure ${callsExpanded ? 'open' : ''}"></span>
-              <span class="section-title">Calls while recording</span>
+              <span class="section-title">Called by</span>
               <span class="section-count">${callsCount}</span>
             </button>
             <div if.bind="callsExpanded" class="section-body">

@@ -307,7 +307,10 @@ describe('ResourcesTab', () => {
     const html = readFileSync('src/panel/tabs/resources-tab.html', 'utf8');
     expect(html).not.toContain('Not used in what is rendered now.');
     expect(html).toContain('class="section resources-used-in"');
-    expect(html).toContain('title="Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted."');
+    expect(html).toContain('title.bind="usedInTitle"');
+    expect(tab.usedInTitle).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted. Record the Timeline to see which bindings call it.');
+    tab.select('element:user-card@root:0');
+    expect(tab.usedInTitle).toBe('Counts cover what is rendered now. Hidden branches (if false, other routes) are not counted.');
     expect(html).not.toContain('resources-used-note');
     expect(JSON.stringify(labels(tab)) + html).not.toMatch(/unused/i);
   });
@@ -329,7 +332,7 @@ describe('ResourcesTab', () => {
     expect(host.getResourceUsage).toHaveBeenCalledTimes(3);
   });
 
-  it('has no Calls while recording section when the converter has no counted calls', async () => {
+  it('has no Called by section when the converter has no counted calls', async () => {
     await start();
     tab.select('value-converter:money@root:0');
     await flush();
@@ -340,7 +343,7 @@ describe('ResourcesTab', () => {
     expect(host.getConverterCalls).toHaveBeenCalledTimes(1);
   });
 
-  it('lists the bindings that called a converter while recording, with the target, direction and count', async () => {
+  it('lists the bindings that called a converter while recording, with the target, fromView and the count in words', async () => {
     host.getConverterCalls.mockResolvedValue({
       recording: false,
       calls: [
@@ -355,8 +358,8 @@ describe('ResourcesTab', () => {
     expect(tab.callsShown).toBe(true);
     expect(tab.callsCount).toBe('4');
     expect(tab.callItems.map((c) => [c.componentId, c.componentName, c.text])).toEqual([
-      ['aui-7', 'user-card', '· born | money → text · ×4'],
-      ['aui-1', 'app', '· price | money → value · from view ×1'],
+      ['aui-7', 'user-card', '· born | money → text · 4 calls'],
+      ['aui-1', 'app', '· price | money → value · fromView · 1 call'],
     ]);
     expect(tab.callsTitle).toBe('Bindings that called money while the Timeline recorded.');
   });
@@ -367,7 +370,7 @@ describe('ResourcesTab', () => {
     await start();
     tab.select('value-converter:money@root:0');
     await flush();
-    expect(tab.callItems[0].text).toBe('· msg | money · ×1');
+    expect(tab.callItems[0].text).toBe('· msg | money · 1 call');
     expect(tab.callsTitle).toEndWith('so the target is not known.');
     expect(tab.callsTitle).toBe('Bindings that called money while the Timeline recorded. Aurelia 1 does not pass the binding to a converter, so the target is not known.');
   });
@@ -510,17 +513,24 @@ describe('ResourcesTab rendering', () => {
     return { fixture, root, view: shell.resourcesTab! };
   }
 
-  it('shows Calls while recording after Used in, with links to the calling components', async () => {
+  it('shows Called by after Used in, with links to the calling components and no separator without one', async () => {
     const host = makeHost();
-    host.getConverterCalls.mockResolvedValue({ recording: false, calls: [{ componentId: 'aui-7', componentName: 'user-card', expression: 'born | money', target: 'text', mode: 'toView', count: 2 }], more: 0 });
+    host.getConverterCalls.mockResolvedValue({
+      recording: false,
+      calls: [
+        { componentId: 'aui-7', componentName: 'user-card', expression: 'born | money', target: 'text', mode: 'toView', count: 2 },
+        { expression: 'value | money', mode: 'fromView', count: 1 },
+      ],
+      more: 0,
+    });
     const { fixture, root, view } = await renderTab(host);
     view.select('value-converter:money@root:0');
     await settle();
     await settle();
-    expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used in', 'Calls while recording']);
+    expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used in', 'Called by']);
     const header = root.querySelector<HTMLButtonElement>('.resources-calls .section-header')!;
-    expect([header.textContent!.replace(/\s+/g, ' ').trim(), header.title]).toEqual(['Calls while recording 1', 'Bindings that called money while the Timeline recorded.']);
-    expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money → text · ×2']);
+    expect([header.textContent!.replace(/\s+/g, ' ').trim(), header.title]).toEqual(['Called by 2', 'Bindings that called money while the Timeline recorded.']);
+    expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money → text · 2 calls', 'value | money · fromView · 1 call']);
     root.querySelector<HTMLButtonElement>('.resources-calls .resources-used-link')!.click();
     expect((view.shell as any).selectComponent.mock.calls).toEqual([['aui-7']]);
     host.getConverterCalls.mockResolvedValue({ recording: true, calls: [], more: 0 });
