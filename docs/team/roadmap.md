@@ -258,22 +258,25 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-22 (after round 88 QA): the orchestrator fixed the ponytail finding in 9202a050 (deepStack restores Error.stackTraceLimit when a page prepareStackTrace throws; hook.js 254,598) and, on the user's request, added the relationship and rights note to the README (f900d7f5) and the Antora footer (776f2ae2). Round 89 planning: the four round 88 changes archived with --skip-specs (deltas already in the main specs): round-87-followups, hook-headroom-round-88, fixed-waits-rest and window-shortcuts-capture. The unnamed unit failure is round 89 item 0.
 
 - **round 89**: round-88-followups, find-in-tab-roots, release-candidate-3. Covers: the round 88 carry-over (the unnamed unit flake); Ctrl+F kept from DevTools in Components, Services and Resources; release candidate 2.0.0-rc.3 (local only). The narrow Profiler list item was dropped: fixed in a0e313de. Planned 2026-12-22, see "Next: round 89". Status 2026-12-22 (round 89 QA): PASSED, no product defects; 2.0.0-rc.3 release candidate gate passed on cbe4eb66 and later (local only: no tag, no push, no zip). bun test three full runs 4,652 pass, 3 skip, 0 fail each (the round 88 unit flake did not come back in 3 QA runs plus 6 developer runs); lint clean; `openspec validate --all --strict` 60 of 60; full Playwright suite 1,012 headless: 971 passed, 41 skipped, 0 failed (33.2 min); round 89 touched and earlier flaky set (56 filters, 573 tests): HEADED=1 560 passed, 13 skipped, 0 failed (21.4 min), SLOW=4 559 passed, 13 skipped, 1 failed (30.3 min), test-side and fixed in e7393487 (messaging-owner-and-causes:70 Aurelia 1: Stop clicked before the panel showed Stop, and the cause link clicked before the Timeline held the click row), then 8 of 8 on SLOW=4 --repeat-each=4, 12 of 12 headless --repeat-each=3 and 4 of 4 HEADED=1; Aurelia 1 specs three times 771: 723 passed, 48 skipped, 0 failed; EDGE=1 2 of 2; soak 10 minutes on both fixtures passed (0 stale rows, buffers at 500); `HOOK_MEASURE` A/B against the round 88 QA hook d9ab7598 (3 interleaved runs, run because 9202a050 changed hook.js by 3 bytes after round 88 QA) within noise: install Aurelia 2 22.9-23.3 against 23.1-23.3 ms, Aurelia 1 23.5-24.5 against 23.1-24.2 ms, heap 4.98 and 4.46 MB on both, recording and Reload and profile within noise; `build/hook.js` 254,598 of 260,000, `hook-plugins.js` 16,707, pre-hook 3,714; docs screenshots 48 passed, 6 skipped, settings.png shows 2.0.0-rc.3 (31964c45), every other change anti-aliasing noise and reverted; manifest only `version_name`, package.json only the version, lockfiles clean, no theme setting, dist/ has no test or fixture files. The three QA tasks 3.1 are ticked; the changes wait for archive. Open for the user or maintainer: manifest.json `"author": "Aurelia Team"` next to the no-relationship note. Ponytail review: see the QA report.
+  Follow-up 2026-12-22 (after round 89 QA): on the user's request the orchestrator committed cf184259 (manifest author "Unofficial - Original by Aurelia Team"), 79c86eb4 and a56caa41 (unofficial-fork wording in the README, user guide, docs start page and footer, store long description, manifest and package descriptions; Unofficial badge in the docs header). Round 90 planning: the three round 89 changes archived with --skip-specs (deltas already in the main specs): round-88-followups, find-in-tab-roots and release-candidate-3. The Profiler double Record and the copied Ctrl+F focus check are round 90 item 0.
 
-## Next: round 89
+- **round 90**: round-89-followups, settings-footer-links, aurelia-package-versions. Covers: the round 89 carry-over (Profiler Record twice, one Ctrl+F e2e helper); the unofficial fork line and the Aurelia home page and docs links in the Settings footer, and the "Aurelia" link in the docs header; exact Aurelia and plugin versions where a loaded URL proves them (research: no built package states its version; bundled apps stay unknown; agent tools deferred). Planned 2026-12-22, see "Next: round 90".
 
-Decided on 2026-12-22 by the Project Owner, with the Architect and the UX expert, on HEAD `776f2ae2`.
+## Next: round 90
+
+Decided on 2026-12-22 by the Project Owner, with the Architect and the UX expert, on HEAD `a56caa41`.
 
 Inputs:
-- The user's request (2026-12-22): "A and prepare to the next release Candidate". Option A: the round 88 carry-over, Ctrl+F in the remaining tabs, the narrow Profiler list. Then release candidate 2.0.0-rc.3, last.
-- The round 88 QA result: passed, no product defect; one unnamed unit failure in one of four full runs.
-- `docs/team/backlog.md` ("Round 89"), each item checked at HEAD.
+- The user's request (2026-12-22): "plan round 90 with unofficial in settings footer, also add links to aurelia home page and docs, consider publishing exactly version of aurelia used by application (deriving from build version of aurelia core libs) and plugin versions into plugins tab".
+- The round 89 QA result: passed, no product defect; one observation (Profiler Record twice) and one ponytail nit (copied Ctrl+F focus check).
+- `docs/team/backlog.md` ("Round 90"), each item checked at HEAD.
 
 Three OpenSpec changes in three items, validated strict (`openspec validate --all --strict`: 60 of 60):
-- `round-88-followups` (new)
-- `find-in-tab-roots` (new)
-- `release-candidate-3` (new)
+- `round-89-followups` (new)
+- `settings-footer-links` (new)
+- `aurelia-package-versions` (new)
 
-Four round 88 changes were archived in the planning commit (`--skip-specs`, their deltas are already in the main specs): round-87-followups, hook-headroom-round-88, fixed-waits-rest and window-shortcuts-capture.
+Three round 89 changes were archived in the planning commit (`--skip-specs`, their deltas are already in the main specs): round-88-followups, find-in-tab-roots and release-candidate-3.
 
 Bytes at HEAD (built, `dist/` current for `src/`):
 
@@ -283,36 +286,38 @@ Bytes at HEAD (built, `dist/` current for `src/`):
 | `hook-plugins.js` | 16,707 | 20,000 |
 | pre-hook | 3,714 | 4,096 |
 
-Hook budget: 0 bytes for every item. No bar is raised.
+Hook budget: 0 bytes for items 0 and 1, at most +100 for item 2. No bar is raised.
 
-Noise pass (UX expert, backlog "Round 89"): NK2, Ctrl+F in three more tabs kept from the DevTools forwarder (no visible change); NV1, the Settings footer reads 2.0.0-rc.3 in its existing line. The UX expert still reviews item 1 before its commit.
+Noise pass (UX expert, backlog "Round 90"): NF1, NF2, NV2, NV3, NP6. The UX expert reviews items 1 and 2 before their commits.
 
 ### Build order
 
-**0. Round 88 carry-over.** `round-88-followups`, S, 0 bytes.
-- At least five full `bun test` runs, each saved with per-test failure output; name the failing test.
-- Find the cause (fixture or listener left behind, fake timers, file order, wall clock, GC) and fix it in the test, or in the code with a failing test first. No retries added.
-- If it never comes back in five runs: record the runs and counts in the design Results and stop.
+**0. Round 89 carry-over.** `round-89-followups`, S, 0 bytes.
+- Profiler: a private `starting` flag around `start()` and `reloadAndProfile()` (cleared in `finally`); `toggleRecording()` returns while it is set. Unit first: two clicks, two Ctrl+E, Reload and profile during a pending start each make one `startProfiling` call; a failed start clears the flag.
+- E2E: one Ctrl+F focus helper in `e2e/helpers/devtools-cdp.ts`, used by the three tests (`inspector-devtools.spec.ts:301`, `resources-devtools.spec.ts:115`, `services-used-by-devtools.spec.ts:66`).
 
-**1. Ctrl+F in Components, Services and Resources.** `find-in-tab-roots`, S, 0 bytes.
-- Each tab's `onKeydown` calls `stopPropagation()` next to `preventDefault()` for the Find shortcut only. The tab root runs before the forwarder on `document`, so no window or capture listener is needed.
-- Unit first, per tab: a `document` listener does not see Ctrl+F and does see Ctrl+G; the find field has focus.
-- E2E (written, QA runs): real-DevTools Ctrl+F focus tests in `inspector-devtools.spec.ts` (Find component), `services-used-by-devtools.spec.ts` (Filter services) and `resources-devtools.spec.ts` (Filter resources), following `router-devtools.spec.ts:174`.
-- Mark the backlog row built.
+**1. Settings footer and docs header.** `settings-footer-links`, S, 0 bytes.
+- Footer lines: "Aurelia DevTools <version>"; "Unofficial fork - original by Aurelia Team" ("original by Aurelia Team" links to https://github.com/aurelia/devtools); "Aurelia N on this page" (if detected); "User guide · Aurelia home page · Aurelia docs" (https://aurelia.io, https://docs.aurelia.io). All `target="_blank" rel="noopener noreferrer"`; URLs as constants; muted, no buttons. Shared component, so the panel and the Elements pane; the Sources pane has no Settings.
+- Unit first in `tests/settings-page.spec.ts` (compare `href`, `target`, text); update e2e footer text checks; one e2e asserts the links.
+- Antora header: `<a class="navbar-item" href="https://aurelia.io">Aurelia</a>` before "Aurelia docs"; nothing else in `supplemental-ui`.
+- `docs/user-guide.md` (Settings footer paragraph) and `settings.adoc:81`. QA regenerates the settings screenshot.
 
-**2. Release candidate 2.0.0-rc.3.** `release-candidate-3`, M, 0 bytes. Built after items 0 and 1.
-- `CHANGELOG.md` `[2.0.0-rc.3] - <date>`: user-visible changes since 2.0.0-rc.2 (`git log 82b13585..HEAD`, roadmap rounds 60 to 89), Added, Changed, Fixed, Removed grouped by surface like rc.2, no change ids; one Changed line for the relationship and rights note (README, user guide, documentation site).
-- `docs/store/release-notes-2.0.0-rc.3.md`, at most 20 lines from Added.
-- README "Release candidate: 2.0.0-rc.3.", `docs/store/listing.md` title, the Settings footer example in `docs/user-guide.md` and `settings.adoc`; the relationship and rights note at the top of `docs/user-guide.md` (unit check in `tests/release-files.spec.ts`). Framework `@aurelia/*` rc.2 mentions stay.
-- `bun scripts/set-version.mjs 2.0.0-rc.3` (`package.json` and `manifest.json` `version_name`; `version` stays `2.0.0`).
-- Two commits like rc.2: `docs(release): write the 2.0.0-rc.3 changelog and release notes`, `build(release): set the version to 2.0.0-rc.3`; then `bun run build`.
-- Never run `scripts/prepare-release.sh`; no tag, no push, no zip for a store, no release workflow.
+**2. Exact Aurelia and plugin versions.** `aurelia-package-versions`, M, at most +100 bytes.
+- Planning research: no built Aurelia package states its version (no literal, banner or versioned source map, Aurelia 1 and 2, core and plugins). Proof only in URLs DevTools lists (`script` and `sm-script`): CDN, jspm, pnpm or bun isolated installs. Bundled apps, both fixtures included, stay unknown.
+- `src/shared/package-versions.ts` parser on a fixed package list; a package seen with two versions is dropped (unit first with real URL samples and negatives).
+- `SidebarDebugHost.getPackageVersions()` through `getResources` (URLs only, no content, no fetch), read when Overview, Plugins or Settings is shown, cached per document.
+- Settings footer "Aurelia 2.0.0-rc.2 on this page" and Overview app header "Aurelia 2.0.0-rc.2" when the core package is proven and its major matches; title names the package and URL. Panel and pane headers unchanged.
+- Plugins tab detail header: "<package> <version>" for Dialogs, i18n and Validation when proven; a plugin's own registration `version` (string, at most 32 characters, hook `plugins.ts` passes it) as "<version>, reported by the plugin".
+- E2E: both fixtures as built show no exact version; with `context.route` serving the fixture's entry script at a versioned path (version read from the fixture's own `node_modules` package.json), the footer and the Overview show it (Aurelia 1 and 2). No fixture change.
+- Agent tools not built (page side cannot read the DevTools resource list): backlog row.
+- Docs: user guide (Settings, Overview, Plugins, Plugin API), `settings.adoc`, Overview, Plugins and plugin API Antora pages.
 
 ### Dropped or deferred
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Narrow Profiler list (round 69 note) | dropped | fixed in a0e313de (2026-12-19): the CSS cap is gone, `split-pane` `stacked-start` gives the 3-row default and clamps itself, so dragging and the aria values agree |
+| Exact version for bundled apps | not buildable | the built code never states its version; showing one would be a guess |
+| Exact version in `aurelia_read apps` | defer | the page cannot read the DevTools resource list; page-side `performance` entries cost hook bytes and miss source-mapped originals |
 | `.gitattributes` (D-13) | defer | the user: stays deferred |
 | CI sharding, CI read of `e2e-flaky-causes` 3.2 | defer | needs a pushed CI run |
 | `e2e/docs/screenshots.spec.ts` fixed waits (60) | out | the user |
@@ -321,15 +326,15 @@ Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, st
 
 ### Testing rule (user, 2026-12-18)
 
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`; item 0's own work is the full unit suite, run repeatedly. They write or update e2e specs but never run Playwright or the screenshot run.
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
 
-QA alone (user, 2026-12-22, real-window runs), the release candidate gate of `release-packaging` on the rc.3 commit:
-- `bun test` in full at least three times (0 failures; the item 0 test, if named, ten times in its file); `bun run lint`; `openspec validate --all --strict`;
+QA alone (user, 2026-12-22, real-window runs):
+- `bun test` in full; `bun run lint`; `openspec validate --all --strict`;
 - both fixture builds; the full Playwright suite once headless;
-- every round 89 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`, reported both: inspector-devtools, services-used-by-devtools, resources-devtools, router-devtools, timeline-navigation-devtools, profiler-devtools, memory-devtools, messaging-devtools, child-event-aggregators-devtools, services-first-visit-devtools, aurelia1-devtools, and the round 86 and 88 flaky files;
-- the Aurelia 1 specs x3; EDGE=1; the soak check; no `HOOK_MEASURE` (the hook does not change; if `git diff --stat 776f2ae2..HEAD -- src/hook src/hook-plugins src/prehook` is not empty, run it against `776f2ae2`);
-- the docs screenshot run once (part of the gate); keep only real changes; the Settings shot may now read 2.0.0-rc.3;
-- `dist/` has no test or fixture files; `dist/manifest.json` `version_name` is `2.0.0-rc.3`; `git tag` has no `v2.0.0-rc.3`;
+- every round 90 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`, reported both: profiler-devtools, inspector-devtools, services-used-by-devtools, resources-devtools, panel, aurelia1-devtools, detection-states-devtools, the Overview and Plugins specs, and the round 86 to 89 flaky files;
+- the Aurelia 1 specs x3; EDGE=1; the soak check; `HOOK_MEASURE` against `a56caa41` only if `git diff --stat a56caa41..HEAD -- src/hook src/hook-plugins src/prehook` is not empty;
+- the docs screenshot run once; keep only real changes; the Settings shot shows the new footer;
+- the Antora preview (antora-tools watch in the background, stopped afterwards): the Unofficial badge, the header links "Aurelia", "Aurelia docs", "GitHub" and the footer in light and dark mode and at a narrow width;
 - the three byte numbers (hook.js at most 260,000, `hook-plugins.js` at most 20,000, pre-hook at most 4,096);
 - the ponytail review on the round's commits;
 - ends with `bun run build`.
@@ -338,24 +343,19 @@ QA alone (user, 2026-12-22, real-window runs), the release candidate gate of `re
 
 Real Chrome, light and dark. Reload `dist/` first.
 
-1. Components, Services and Resources: click into the tab, press Ctrl+F: Find component, Filter services or Filter resources gets focus and the DevTools Find bar does not open.
-2. Settings: the footer reads "Aurelia DevTools 2.0.0-rc.3"; `chrome://extensions` shows 2.0.0-rc.3.
-3. `CHANGELOG.md` and `docs/store/release-notes-2.0.0-rc.3.md`: read the rc.3 section; the relationship and rights note is in the README, the user guide and the Antora start page.
-4. Release checks of `docs/team/release-checks.md`, once for rc.3:
-   - Pause when `counter.value` changes, click +, press Shift+F11: the paused frame is the fixture code that assigned `value`.
-   - W and B switch on AZERTY and QWERTZ layouts (the printed letter counts).
-   - A screen reader reads "logs changes, pauses on change" for a row with both on.
-   - Forced colours: active toggles use ButtonText, inactive ones GrayText, and filled and outline shapes stay distinguishable.
-   - Light and dark themes: the active toggle colour (`--accent`) is readable on a plain and on a selected row.
-5. Tagging, pushing and any store step for rc.3 are yours; nothing was tagged or pushed.
-6. After your next push: read the CI run (the open task 3.2 of the archived `e2e-flaky-causes`).
-7. `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` are your work in progress, not touched by agents.
+1. Profiler: double-click Record quickly: one recording starts, the button reads Stop, Stop ends it.
+2. Settings (panel and Elements pane): the footer reads "Aurelia DevTools 2.0.0-rc.3", "Unofficial fork - original by Aurelia Team", "Aurelia 2 on this page", then "User guide · Aurelia home page · Aurelia docs"; each link opens a new browser tab; the narrow Elements pane wraps the link line without overflow.
+3. On an app that loads Aurelia from a CDN or a pnpm dev server: Settings reads "Aurelia <x.y.z> on this page" and the Overview header shows the same, with the source URL in the tooltip; on a bundled app both stay as before.
+4. Plugins tab on such an app: i18n, Validation or Dialogs show their package version in the detail header.
+5. Docs site: the header shows "Aurelia", "Aurelia docs" and "GitHub" next to the Unofficial badge.
+6. `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` (apart from the header link) are your work, not touched by agents.
 
 ### ASK USER
 
-No new question. Defaults built:
+Defaults built:
 
-1. The rc.3 changelog is dated with the day of the version commit (2026-12-22 if built today), not a tag date.
-2. The user guide gets the same relationship and rights note as the README and the Antora start page (the guide had none).
+1. Where the exact version shows: the Settings footer and the Overview app header (also on a single-app page, where no version showed before), only when proven; the panel and pane headers keep "Aurelia N". Alternative: also in the headers' tooltip.
+2. The footer's "User guide" link still points at `https://github.com/aurelia/devtools/blob/main/docs/user-guide.md` in the original repository, which may not carry this fork's guide. Default: unchanged; say if it should point at the fork or the documentation site.
+3. Plugins tab: a third-party plugin may report its own `version` in its registration, shown as "reported by the plugin". Default: built (a small, optional plugin API field).
 
 Still open with its default: `.gitattributes` stays deferred (the user).
