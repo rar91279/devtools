@@ -59,9 +59,10 @@ describe('build byte headroom', () => {
     expect(run(260001, 260000, false).errors.length).toBe(1);
   });
 
-  it('warns instead of staying silent when a watch build is over the bar', () => {
+  it('says nothing on an unminified watch build, even over the bar', () => {
     const result = run(260001, 260000, true);
-    expect(result.warnings.length).toBe(1);
+    expect(result.lines).toEqual([]);
+    expect(result.warnings.length).toBe(0);
     expect(result.errors.length).toBe(0);
   });
 });

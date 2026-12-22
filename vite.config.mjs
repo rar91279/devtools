@@ -42,7 +42,7 @@ function wrapHook() {
   };
 }
 
-// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096); watch builds are unminified, so they only warn. HOOK_SIZES=1 lists the largest modules
+// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096); watch builds are unminified, so they skip the bars. HOOK_SIZES=1 lists the largest modules
 export function sizeBar(file, max) {
   return {
     name: 'aurelia-devtools:size-bar',
@@ -50,12 +50,8 @@ export function sizeBar(file, max) {
       const chunk = bundle[file];
       if (process.env.HOOK_SIZES) for (const [id, m] of Object.entries(chunk.modules).sort((a, b) => b[1].renderedLength - a[1].renderedLength).slice(0, 15)) console.log(m.renderedLength, id);
       const size = Buffer.byteLength(chunk.code);
-      const over = `${file} is ${size} bytes, over the ${max}-byte bar`;
-      if (process.argv.includes('--watch')) {
-        if (size > max) this.warn(`${over} (unminified watch build)`);
-        return;
-      }
-      if (size > max) this.error(over);
+      if (process.argv.includes('--watch')) return;
+      if (size > max) this.error(`${file} is ${size} bytes, over the ${max}-byte bar`);
       console.log(`${file} ${size.toLocaleString('en-US')} / ${max.toLocaleString('en-US')} bytes (${(max - size).toLocaleString('en-US')} left)`);
     }
   };

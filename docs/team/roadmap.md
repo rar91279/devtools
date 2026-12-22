@@ -305,7 +305,7 @@ Noise pass (UX expert, backlog "Round 87"): NT1, the live page load row uses the
 
 **2. DevEx and docs.** `devex-docs-and-scripts`, S-M, at most +60.
 - Headed and debug scripts set `HEADED=1`; soak uses a name filter; `reload` documented; unit coverage step removed.
-- Byte headroom printed on every build; watch builds warn.
+- Byte headroom printed on every production build; watch builds stay silent (unminified).
 - `e2e/README.md` with the switches (`TREE_BENCH` included); README Contributing; AGENTS.md pointer; design-constraints theme line.
 - Guide: agent set-up split into Chrome and MCP flags; detection troubleshooting.
 - Agent tools: `status` named, a wrong action answers an error, clearer iframe error.

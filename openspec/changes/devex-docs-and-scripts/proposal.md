@@ -16,7 +16,7 @@ The DevEx review of round 86 (D-6 to D-12, D-14 to D-17, D-19) and UX U14 found 
   - `e2e:soak` uses the name filter `soak`.
   - `reload` is documented as macOS plus the Extensions Reloader extension.
   - The unit workflow drops its coverage upload.
-- Build: every production build prints "hook.js <size> / 260,000 bytes (<n> left)" for the three bars. A watch build warns over a bar instead of staying silent.
+- Build: every production build prints "hook.js <size> / 260,000 bytes (<n> left)" for the three bars. A watch build is unminified and stays silent.
 - Docs:
   - `e2e/README.md` with one table of the opt-in switches (what each measures, its bar, how long it takes), the fixture ports and `HEADED`.
   - A README "Contributing" section of about 10 lines that points at CLAUDE.md and that file.

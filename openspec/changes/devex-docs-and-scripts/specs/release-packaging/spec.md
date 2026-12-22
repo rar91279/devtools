@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Build prints byte headroom
-A production build SHALL print the size, the bar and the bytes left for `hook.js`, `hook-plugins.js` and the pre-hook. A watch build SHALL warn when a file is over its bar.
+A production build SHALL print the size, the bar and the bytes left for `hook.js`, `hook-plugins.js` and the pre-hook. A watch build is unminified, so it SHALL neither check nor print the bars.
 
 #### Scenario: Production build [unit]
 - **WHEN** `bun run build` finishes
