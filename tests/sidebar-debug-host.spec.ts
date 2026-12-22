@@ -1015,8 +1015,62 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('package versions', () => {
+    const devtools = () => (global as any).chrome.devtools;
+    const CDN = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
+    const MAPPED = 'http://localhost:5173/node_modules/.pnpm/@aurelia+i18n@2.0.0-rc.2/node_modules/@aurelia/i18n/dist/esm/index.mjs';
+    let resources: Array<{ url: string; type: string; getContent: ReturnType<typeof mock> }>;
+    let getResources: ReturnType<typeof mock>;
+
+    beforeEach(() => {
+      resources = [
+        { url: 'https://unpkg.com/aurelia@1.0.0/', type: 'document', getContent: mock() },
+        { url: 'https://unpkg.com/@aurelia/kernel@2.0.0/x.css', type: 'stylesheet', getContent: mock() },
+        { url: CDN, type: 'script', getContent: mock() },
+        { url: MAPPED, type: 'sm-script', getContent: mock() },
+      ];
+      getResources = mock((cb: (list: unknown[]) => void) => cb(resources));
+      devtools().inspectedWindow.getResources = getResources;
+    });
+
+    afterEach(() => {
+      delete devtools().inspectedWindow.getResources;
+    });
+
+    it('reads script and source-mapped URLs only, never their content', async () => {
+      expect(await host.getPackageVersions()).toEqual({ aurelia: { version: '2.0.0-rc.2', url: CDN }, '@aurelia/i18n': { version: '2.0.0-rc.2', url: MAPPED } });
+      expect(resources.every((resource) => resource.getContent.mock.calls.length === 0)).toBe(true);
+    });
+
+    it('keeps a found answer until the page changes', async () => {
+      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
+        if (typeof callback === 'function') callback(expression === 'performance.timeOrigin' ? undefined : null);
+      });
+      host.attach(consumer);
+      await host.getPackageVersions();
+      await host.getPackageVersions();
+      expect(getResources).toHaveBeenCalledTimes(1);
+      ChromeTest.triggerNavigated();
+      resources = [];
+      expect(await host.getPackageVersions()).toEqual({});
+      expect(getResources).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads again while nothing is proven, since source maps load later', async () => {
+      resources = [{ url: 'https://example.com/assets/index-4f2a.js', type: 'script', getContent: mock() }];
+      expect(await host.getPackageVersions()).toEqual({});
+      resources.push({ url: CDN, type: 'script', getContent: mock() });
+      expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia']);
+    });
+
+    it('answers empty without the resource API', async () => {
+      delete devtools().inspectedWindow.getResources;
+      expect(await host.getPackageVersions()).toEqual({});
+    });
+  });
+
   describe('open in editor', () => {
-    const B = 'http://app.test/assets/index.js';
+    const B ='http://app.test/assets/index.js';
     const MAP = JSON.stringify({ version: 3, sources: ['../src/components/user-card.ts', '../src/pages/user-card.ts'], mappings: 'AAAA;EAWE' });
     const BUNDLE = 'var a=1;\n  class UserCard { x = 1 }\n//# sourceMappingURL=index.js.map';
     const JETBRAINS = { root: 'C:\\dev\\app', preset: 'jetbrains', template: '' } as const;

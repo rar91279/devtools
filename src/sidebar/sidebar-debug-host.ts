@@ -88,7 +88,8 @@ import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type 
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
 import { nameMatcher } from './text-match';
-import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, scriptUrls } from '../shared/open-resource';
+import { packageVersions, type PackageVersions } from '../shared/package-versions';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -308,6 +309,7 @@ export class SidebarDebugHost {
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
   private readonly workspaceRoots = createWorkspaceRoots();
+  private packageVersions: PackageVersions | null = null;
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   /** Iframes the panel's tree reads besides its selected frame; the top frame is always read */
@@ -953,6 +955,7 @@ export class SidebarDebugHost {
   private onNavigated(): void {
     this.locator.clear();
     this.workspaceRoots.clear();
+    this.packageVersions = null;
     this.selectedFrame = null;
     this.selectedFrameId = null;
     this.readFrameURLs = [];
@@ -1458,6 +1461,14 @@ export class SidebarDebugHost {
 
   stopProfiling(): Promise<ProfileSnapshotV3 | HookCallError> {
     return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable);
+  }
+
+  /** Exact package versions the listed script URLs prove; kept per document once found, read again while none is (source maps load later) */
+  async getPackageVersions(): Promise<PackageVersions> {
+    if (this.packageVersions) return this.packageVersions;
+    const found = packageVersions(await scriptUrls());
+    if (Object.keys(found).length) this.packageVersions = found;
+    return found;
   }
 
   async getPageUrl(): Promise<string> {

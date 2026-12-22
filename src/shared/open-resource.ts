@@ -29,6 +29,15 @@ export function mappedOriginals(): Promise<string[]> {
   });
 }
 
+/** URLs of the served scripts and their source-mapped originals; no content is read */
+export function scriptUrls(): Promise<string[]> {
+  return new Promise((resolve) => {
+    const getResources = chrome?.devtools?.inspectedWindow?.getResources;
+    if (typeof getResources !== 'function') return resolve([]);
+    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'sm-script').map((resource) => resource.url)));
+  });
+}
+
 /** The texts DevTools holds for the resources of any type at `url` (a served script and a source-mapped original can share it) */
 export function resourceContents(url: string): Promise<string[]> {
   return new Promise((resolve) => {
