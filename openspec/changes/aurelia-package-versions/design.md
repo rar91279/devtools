@@ -48,3 +48,22 @@ Built packages in `e2e/fixtures/aurelia-app/node_modules` (2.0.0-rc.2) and `e2e/
 
 - Coverage is narrow: most production apps are bundled and stay unknown. That is the honest answer, written in the guide.
 - A URL that names a version but serves other code (a renamed file) would mislead; only package-shaped paths on the known list count.
+
+## Verify results (2026-12-22, developer)
+
+1. Parser, failing first (the module did not exist): `tests/package-versions.spec.ts` 29 pass with every URL shape from "Verify first" 1, the negatives, the two-versions rule, the major check and the plugin mapping. Two extra negatives: a version without a patch (`aurelia@2.0`) and a name that only ends in aurelia (`myaurelia@2.0.0`).
+2. Vite dev server with prebundled deps (the user's server on 5173, read only): `/src/main.ts` imports `/node_modules/.vite/deps/aurelia_development.js?v=69558d12`; the dep entry maps are empty and the shared chunk maps list `../../@aurelia/kernel/src/utilities.ts` and the like, so Chrome lists flat `node_modules/@aurelia/kernel/src/...` originals without a version. A flat install (npm, Yarn, bun hoisted) therefore shows no exact version on a Vite dev server; a pnpm install resolves real paths under `node_modules/.pnpm/<name>@<version>/`, which the parser reads. The guide says so.
+3. Read cost: parsing 1,001 URLs takes 0.2 to 0.9 ms (bun, three runs); the unit test bounds it at 50 ms. One `getResources` call per read, URLs only, never `getContent`. No install time and no hook code for the read. `hook.js` 254,598 to 254,698 bytes (+100, the cap) for the plugin `version` pass-through; `hook-plugins.js` 16,707 and pre-hook 3,714 unchanged.
+
+Built as designed, with two decisions made while building:
+- Cache: a found answer is kept until the page changes (cleared with the other per-document state in `onNavigated`); an empty answer is not kept, so source maps that attach after the first read still count. The cost of a repeated empty read is one `getResources` call.
+- Reported version beats package version in the Plugins header, since only third-party plugins report one and built-in rows never do. An empty or blank `version` is left out like any other invalid value.
+
+E2E (written, not run; QA runs it): `e2e/tests/package-versions-devtools.spec.ts`, both fixtures. As built: no Overview version, footer "Aurelia N on this page" without a title. Routed: the document's entry `src` is rewritten to `/cdn/npm/aurelia@<node_modules/aurelia version>/assets/...` (v2) or `/jspm_packages/npm/aurelia-framework@<its version>/app.js` (v1) and that prefix is served from the real files, so the URL names the version of the code it serves; the Overview header and the footer show "Aurelia <version>" with "From <package> in <url>" in the title. The Plugins version is unit only (the routed entry names only the core package).
+
+## UX review (developer, against docs/team/design-constraints.md)
+
+No separate UX expert could be started in this session; QA should look again in light, dark and the narrow Elements pane.
+- Settings footer: the same muted line, only its text changes when proven; the tooltip says where the version comes from. No new line, button or badge.
+- Overview: the version shows in the existing muted slot; with one app on a page it now shows when proven (it shows nothing otherwise), which answers "which Aurelia is this" without a click. Panel and pane headers stay "Aurelia N".
+- Plugins: the version is muted text right after the bold title in the detail toolbar, cut with an ellipsis when narrow; the list rows do not change; nothing shows when nothing is known (empty means hidden).

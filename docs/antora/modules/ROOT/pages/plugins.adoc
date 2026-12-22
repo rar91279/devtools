@@ -18,6 +18,8 @@ A call over 50 ms shows "Took <n> ms", and content over the limits ends with "So
 A panel with no content says "Cart has nothing to show yet." with *Refresh*.
 * i18n and Validation have their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) and stay listed here: their detail reads "Validation has its own tab." with *Open Validation tab*.
 Only these two well-known plugins get a tab of their own.
+* The detail header shows a version, muted after the panel name, when one is known: for Dialogs, i18n and Validation the package version a script URL proves (`@aurelia/i18n 2.0.0-rc.2`, the URL in the tooltip; see xref:settings.adoc#exact-versions[Exact versions]), and for a plugin that registers a `version` that text with ", reported by the plugin".
+The list rows do not change.
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
 When the Plugins tab is open and the last panel goes, the panel switches to Overview and says "Plugins tab closed: no plugin panels on this page" (the Router, Store, i18n and Validation tabs do the same).
 After a reload the tab follows the new page.
@@ -87,6 +89,7 @@ interface PluginRegistration {
   label: string;
   api: 2;
   order?: number;
+  version?: string;
   panel?: () => PluginContent | null;
   inspector?: (context: PluginContext) => PluginContent | null;
   onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
@@ -104,6 +107,9 @@ interface PluginAction { id: string; label: string; choices?: string[]; value?: 
 Registering the same id again replaces the plugin.
 Without the extension the event has no listener, so the code is safe to ship.
 
+* `version` is the plugin's own version, a string of at most 32 characters.
+The Plugins tab shows it as "1.2.0, reported by the plugin"; any other value is left out.
+The older `aurelia-devtools-panel-data` events may carry it too.
 * `panel()` returns the plugin panel's content.
 `inspector(context)` returns a section for the selected component; `context` has `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2).
 Return `null` for nothing.

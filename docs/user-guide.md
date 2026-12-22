@@ -393,7 +393,10 @@ There is no setting for it; clearing the extension's storage shows it again.
 Each app has its own section, in the order the apps started, headed by its
 root component's name (with its host tag when it differs, `app <div>`), and
 "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the
-app is in an iframe. Under the header only the facts that exist:
+app is in an iframe. When a loaded script URL proves the exact version (see
+[Exact versions](#exact-versions)), the header shows it for every app of that
+major version, for example "Aurelia 2.0.0-rc.2", with its source in the
+tooltip. Under the header only the facts that exist:
 
 | Row | What it says |
 | --- | --- |
@@ -2673,6 +2676,12 @@ action.
 - i18n and Validation have their own tabs and stay listed here: their detail
   reads "Validation has its own tab." with **Open Validation tab**. Only these
   two well-known plugins get a tab of their own.
+- The detail header shows a version, muted after the panel name, when one is
+  known: for Dialogs, i18n and Validation the package version a script URL
+  proves (`@aurelia/i18n 2.0.0-rc.2`, the URL in the tooltip; see
+  [Exact versions](#exact-versions)), and for a plugin that registers a
+  `version` that text with ", reported by the plugin". The list rows do not
+  change.
 - Plugins with an inspector part get a section after the built-in ones in
   the inspector, in the panel and in the Elements pane. It starts collapsed
   and remembers whether it is open. An open section
@@ -2743,6 +2752,7 @@ interface PluginRegistration {
   label: string;
   api: 2;
   order?: number;
+  version?: string;
   panel?: () => PluginContent | null;
   inspector?: (context: PluginContext) => PluginContent | null;
   onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
@@ -2759,6 +2769,9 @@ interface PluginAction { id: string; label: string; choices?: string[]; value?: 
 
 Registering the same id again replaces the plugin. Without the extension the event has no listener, so the code is safe to ship.
 
+- `version` is the plugin's own version, a string of at most 32 characters.
+  The Plugins tab shows it as "1.2.0, reported by the plugin"; any other value
+  is left out. The older `aurelia-devtools-panel-data` events may carry it too.
 - `panel()` returns the content of the plugin's panel; `inspector(context)`
   returns a section for the selected component, where `context` has
   `componentId`, `name`, `viewModel`, `host` and `version` (1 or 2). Return
@@ -3064,9 +3077,33 @@ The page ends with muted lines: the extension version, for example
 "Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name);
 "Unofficial fork - original by Aurelia Team", where "original by Aurelia Team"
 links to the original project on GitHub; "Aurelia 2 on this page" (or 1) once
-Aurelia is detected; and the links **User guide** (this guide), **Aurelia home
+Aurelia is detected, or the exact version such as "Aurelia 2.0.0-rc.2 on this
+page" when a script URL proves it (the tooltip names the package and the URL,
+see [Exact versions](#exact-versions)); and the links **User guide** (this guide), **Aurelia home
 page** (aurelia.io) and **Aurelia docs** (docs.aurelia.io). Each link opens in a
 new browser tab.
+
+### Exact versions
+
+DevTools shows the exact Aurelia version only when a loaded script URL names it,
+for example a CDN or jspm path or a pnpm dev server. A bundled app shows the
+major version only.
+
+No Aurelia package states its version in its built code, so the only proof is
+a script DevTools lists (or a source-mapped original) at a path that names the
+package with its version: `cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/...`,
+`unpkg.com`, `esm.sh`, `ga.jspm.io/npm:aurelia-framework@1.4.1/...`, a
+`jspm_packages` folder, or the `node_modules/.pnpm/@aurelia+kernel@2.0.0-rc.2/`
+and `node_modules/.bun/` folders of an isolated install as a dev server or its
+source maps show them. A Vite dev server with a flat install (npm, Yarn, bun
+hoisted) and every production bundle have no such path. The app's version
+comes from `@aurelia/runtime-html`, `@aurelia/kernel`, `aurelia` or
+`@aurelia/runtime` (Aurelia 2) or `aurelia-framework` (Aurelia 1), and only
+when its major version is the one detected. A package that loads in two
+versions shows none. DevTools reads only the URLs it already has, never the
+scripts or anything from the page's server, when Overview, Plugins or
+Settings is shown. Agent tools do not return the exact version, because the
+page cannot see the DevTools resource list.
 
 ### Track updates
 
