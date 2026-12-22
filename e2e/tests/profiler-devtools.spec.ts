@@ -281,7 +281,8 @@ test.describe('Profiler tab in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
     await realKey(panel, 'KeyE', 'e', 2, { target: RECORD });
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
-    await app.locator('counter button.increment').first().click();
+    // a real click would move window focus to the app page, and the panel could not take it back for the next Ctrl+E
+    await app.evaluate(() => (document.querySelector('counter button.increment') as HTMLElement).click());
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
     await realKey(panel, 'KeyE', 'e', 2, { target: RECORD });
     await expect.poll(() => panel.eval<string>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('false');
