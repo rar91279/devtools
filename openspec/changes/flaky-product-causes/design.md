@@ -7,7 +7,7 @@ HEAD `9cb18d86`, `build/hook.js` 259,145 of 260,000. The review's line numbers w
 - `sources-app.ts:11-24`, which already re-reads after a pause that happened while the pane was hidden
 - `timeline-tab.ts:902` `followWhenQuiet` with `QUIET_MS` 2000
 - `agent-tools.ts:312` `configureTimeline`
-- `split-pane.ts:78-80` `startSize`: the ratio times the size, rounded and clamped
+- `split-pane.ts:78-80` `startSize`: the ratio times the size, rounded and clamped; `splitStyle` writes it as `--split-start`, a fixed px grid track in both orientations
 
 ## Verify first
 
@@ -32,7 +32,7 @@ Built: the pane cannot ask DevTools whether the page is paused, so its first sho
 
 **F5 Recording change event.** `configure` emits `timeline-config` with `{ recording }` when the flag changes. The Timeline tab sets its recording state from it and cancels a pending follow read. At most +80 bytes. The quiet-window follow stays for rows.
 
-**F6 Split pane.** `onKey` takes its base from the start pane's rendered size (measured, then clamped), not from `startSize`. Pointer drags are unchanged. The UX expert checks that each step reads as 16 px in a visible window.
+**F6 Split pane: no product change.** The start pane is a fixed px track (`var(--split-start)`, written from `startSize`), so once the style binding has flushed its rendered size is `startSize`. The binding flushes on Aurelia's task queue right after the change, before the next key event, and before the first measure no step runs (`setStart` needs a size). So a key step from the measured size equals a step from `startSize`, and a systematic offset there is impossible. The first build (a5f1b5e3) measured the start pane anyway; it changed nothing reachable, cost a forced layout per key, and its unit test mocked a state the browser cannot reach, so it was reverted. The 7 px in profiler:380 comes from what the test measures (the listbox inside the start pane, before the first step), not from the step base. QA, in a visible window: compare `.split-start` height with `aria-valuenow` and `--split-start`, and the listbox height with `.split-start`, before and after each ArrowDown.
 
 ## Bytes
 
