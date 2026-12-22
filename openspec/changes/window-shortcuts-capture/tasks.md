@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; results in design.md.
+- [x] 1.1 Design "Verify first" 1-3; results in design.md.
 
 ## 2. Build
 
-- [ ] 2.1 Timeline, Profiler and Memory window listeners in the capture phase, stopping only handled keys (unit: a `document` listener does not see a handled shortcut and does see an unhandled one).
-- [ ] 2.2 Inspector and property list the same, both surfaces (unit: the log shortcut on a focused row logs the row once and not the component).
-- [ ] 2.3 E2E: Ctrl+F and Ctrl+E focus tests in the Timeline, Profiler and Memory real-DevTools specs.
+- [x] 2.1 Timeline, Profiler and Memory window listeners in the capture phase, stopping only handled keys (unit: a `document` listener does not see a handled shortcut and does see an unhandled one).
+- [x] 2.2 Inspector and property list the same, both surfaces (unit: the log shortcut on a focused row logs the row once and not the component).
+- [x] 2.3 E2E: Ctrl+F and Ctrl+E focus tests in the Timeline, Profiler and Memory real-DevTools specs.
 
 ## 3. QA
 
