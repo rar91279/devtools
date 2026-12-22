@@ -3,7 +3,7 @@ import { originalOf } from './vm-hooks';
 import { framesOf, scopeOf, whereIs } from './scope-chain';
 import { elementOf, viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
-import { componentNotFound, errorText } from './error-text';
+import { componentNotFound, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
 import { getProto, isArray, ownDesc } from './natives';
 
@@ -675,7 +675,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     }
     return version === 1 ? { chains, v1Note: true } : { chains };
   } catch (error) {
-    return { error: errorText(error) };
+    return errorOf(error);
   }
 }
 

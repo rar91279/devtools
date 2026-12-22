@@ -14,7 +14,7 @@ import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 import { isArray } from './natives';
 
 type Controller = any;
@@ -641,7 +641,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording });
         return { ...config, layers: [...config.layers] };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     get(sinceSeq) {
@@ -649,7 +649,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const since = Number(sinceSeq) || 0;
         return { rows: [...rows.values()].filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     clear() {
@@ -679,7 +679,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         }
         return { enabled: track.on, version };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     target(rowId) {

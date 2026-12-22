@@ -3,7 +3,7 @@ import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { Activity, ComponentNode, ComponentTreeSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
-import { errorText } from './error-text';
+import { errorOf } from './error-text';
 import { unionLength } from '../shared/profile';
 
 export interface AgentToolDeps {
@@ -87,7 +87,7 @@ function safely<T>(read: () => T) {
   try {
     return read();
   } catch (error) {
-    return { error: errorText(error) };
+    return errorOf(error);
   }
 }
 

@@ -9,7 +9,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
-import { errorText } from './error-text';
+import { errorOf } from './error-text';
 import { isArray } from './natives';
 
 export interface MessageLogDeps {
@@ -45,9 +45,8 @@ export const PRE_ATTACH_ONCE = 'subscribeOnce (made before recording started)';
 export const PRE_ATTACH_REASON = 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.';
 export const BOUND_REASON = 'Source unknown: bound function';
 
-const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
+export const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const GONE = 'The payload is no longer in memory';
-const errorOf = (error: unknown): HookCallError => ({ error: errorText(error) });
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
 export function siteFromStack(stack: string | undefined, ownUrl?: string): SourceSite | undefined {

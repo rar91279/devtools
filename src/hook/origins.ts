@@ -20,10 +20,10 @@ export function trimStack(stack: string | undefined, ownUrl?: string, maxFrames 
 }
 
 // V8 keeps 10 frames by default; the hook's own frames come first, so take a few more than are kept
-function deepStack(): string | undefined {
+export function deepStack(frames = MAX_FRAMES + 10): string | undefined {
   const v8 = Error as ErrorConstructor & { stackTraceLimit: number };
   const limit = v8.stackTraceLimit;
-  v8.stackTraceLimit = MAX_FRAMES + 10;
+  v8.stackTraceLimit = frames;
   const stack = new Error().stack;
   v8.stackTraceLimit = limit;
   return stack;

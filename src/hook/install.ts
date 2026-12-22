@@ -53,7 +53,7 @@ import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 import { getProto, isArray, ownDesc } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
@@ -611,7 +611,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         return updates.enable(!!on, outline !== false);
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     getUpdateCounts: updates.counts,
@@ -656,7 +656,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         return router.getRouteSource(appRecords(), routerDeps, routeId, target);
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     routerLoad: (path: unknown) => router.routerLoad(appRecords(), path),
@@ -763,7 +763,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         if ('apps' in tree) markForced(tree.apps, forceBranches.forcedIds());
         return tree;
       } catch (e) {
-        return { error: errorText(e) };
+        return errorOf(e);
       }
     },
     getCustomElementInfo: (element, traverse = true) => {
@@ -972,7 +972,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         }
         return { overrideContext: null };
       } catch (e) {
-        return { error: errorText(e) };
+        return errorOf(e);
       }
     },
 
@@ -1026,7 +1026,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         if (!controller) return { error: `Unknown component ${componentId}` };
         return buildDataFlow(controller, dataFlowDeps);
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     getScopeChain: (target: ScopeChainTarget) => {
@@ -1038,7 +1038,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const id = getInstanceId(controller);
         return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),

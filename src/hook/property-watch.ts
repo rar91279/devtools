@@ -1,7 +1,7 @@
 import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
-import { errorText } from './error-text';
+import { errorOf } from './error-text';
 import { isArray } from './natives';
 
 export interface PropertyWatchOptions {
@@ -125,7 +125,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
       entry.break = next.break;
       return next;
     } catch (error) {
-      return { error: errorText(error) };
+      return errorOf(error);
     }
   }
 

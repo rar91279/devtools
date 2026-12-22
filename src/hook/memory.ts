@@ -4,7 +4,8 @@ import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
 import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records } from './v1';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
+import { sizeOf } from './natives';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -15,7 +16,6 @@ export interface MemoryDeps {
 
 type Listeners = { window?: PageListeners; document?: PageListeners };
 
-const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 
 type Tree = { components: number; views: number; bindings: number; names: Record<string, number> };
 
@@ -162,7 +162,7 @@ export function createMemory(deps: MemoryDeps) {
         pageMemory: isolated() ? (page ?? measurePageMemory()) : { state: 'not-isolated' },
       };
     } catch (error) {
-      return { error: errorText(error) };
+      return errorOf(error);
     }
   }
 

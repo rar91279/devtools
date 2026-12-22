@@ -6,7 +6,7 @@ import { v1Instance } from './v1';
 import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 import { isArray, ownDesc } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
@@ -298,7 +298,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       if (!entry.connection) return { error: 'time-travel-unavailable' };
       return run(entry, entry.connection.listeners[0]);
     } catch (error) {
-      return { error: errorText(error) };
+      return errorOf(error);
     }
   }
 
@@ -336,7 +336,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
         };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     getStoreState(name, index) {
@@ -387,7 +387,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         if (typeof result?.catch === 'function') result.catch(() => undefined);
         return { ok: true };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
     storeImport(name, json) {

@@ -6,7 +6,7 @@ import { createInteractions, type InteractionPage, type OwnerOf } from './intera
 import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -657,7 +657,7 @@ export function createProfiler(deps: ProfilerDeps) {
         requests?.uninstall();
         slow?.stop();
         patches.restore();
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
 
@@ -676,7 +676,7 @@ export function createProfiler(deps: ProfilerDeps) {
           ...(interactions ? { interactions } : {}),
         };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       } finally {
         reset();
       }

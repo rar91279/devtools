@@ -2,7 +2,7 @@ import type { CreationKind, CreationRecording, CreationStack } from '../shared/t
 import { parseStack } from '../shared/stack';
 import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
-import { trimStack } from './origins';
+import { deepStack, trimStack } from './origins';
 import { methodOwner } from './patch';
 import { eventAggregatorOf, v1Instance, v1Records } from './v1';
 import { createPatches } from './vm-hooks';
@@ -18,23 +18,11 @@ export interface CreationDeps {
   stack?: () => string | undefined;
 }
 
-// the hook's own frames come first and are trimmed, so V8 is asked for a few more than are kept
-function deepStack(): string | undefined {
-  const v8 = Error as ErrorConstructor & { stackTraceLimit: number };
-  const limit = v8.stackTraceLimit;
-  v8.stackTraceLimit = MAX_FRAMES + 8;
-  try {
-    return new Error().stack;
-  } finally {
-    v8.stackTraceLimit = limit;
-  }
-}
-
 const isV1Locator = (value: any): boolean => typeof value.getObserver === 'function' && typeof value.getArrayObserver === 'function';
 
 /** Where Aurelia creates components, views, bindings and subscriptions: every creation counted and kept with its stack while recording, up to the limits. */
 export function createCreations(deps: CreationDeps) {
-  const stackOf = deps.stack ?? deepStack;
+  const stackOf = deps.stack ?? (() => deepStack(MAX_FRAMES + 10));
   const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   const patches = createPatches();
   let on = false;

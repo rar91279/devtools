@@ -1,7 +1,7 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
-import { errorText } from './error-text';
-import { getProto, isArray, ownDesc } from './natives';
+import { errorOf } from './error-text';
+import { getProto, isArray, isObject, ownDesc } from './natives';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
@@ -18,7 +18,6 @@ const MAX_TIME = 8.64e15;
 const label = (path: ConsolePathSegment[]) =>
   path.map((key, i) => (typeof key === 'object' ? `[${key.entry}]` : typeof key === 'number' ? `[${key}]` : i ? `.${key}` : key)).join('');
 const missing = (path: ConsolePathSegment[]) => ({ error: `The value at ${label(path)} is no longer there` });
-const isObject = (value: unknown): value is Record<PropertyKey, any> => value !== null && (typeof value === 'object' || typeof value === 'function');
 const isCollection = (value: unknown): value is Map<unknown, unknown> | Set<unknown> => value instanceof Map || value instanceof Set;
 
 class MapEntry {
@@ -74,7 +73,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
       return change(target);
     } catch (error) {
-      return { error: errorText(error) };
+      return errorOf(error);
     }
   }
 

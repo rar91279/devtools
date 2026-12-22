@@ -6,7 +6,7 @@ import { methodOwner } from './patch';
 import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
-import { componentNotFound, errorText } from './error-text';
+import { componentNotFound, errorOf } from './error-text';
 import { isArray, ownDesc } from './natives';
 
 type Controller = any;
@@ -476,7 +476,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         return status();
       } catch (error) {
         end();
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
 
@@ -504,7 +504,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       try {
         return classify(!!gc, countsOrNull(listeners), selected);
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       } finally {
         end();
       }

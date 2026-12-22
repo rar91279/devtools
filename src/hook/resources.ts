@@ -5,7 +5,7 @@ import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
-import { errorText } from './error-text';
+import { errorOf } from './error-text';
 import { isArray } from './natives';
 
 type Controller = any;
@@ -221,7 +221,7 @@ export function createResources(deps: ResourcesDeps) {
         });
         return { rows: rows.sort(byKindThenName), version };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
 
@@ -249,7 +249,7 @@ export function createResources(deps: ResourcesDeps) {
         const components = [...owners].slice(0, MAX_USED_IN).map(([owner, count]) => ({ componentId: deps.getInstanceId(owner), name: componentName(owner), count }));
         return { key, components, total, more: Math.max(0, owners.size - MAX_USED_IN) };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
   };

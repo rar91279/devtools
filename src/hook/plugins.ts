@@ -1,6 +1,6 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 import { isArray } from './natives';
 
 export const MAX_SECTIONS = 20;
@@ -128,7 +128,7 @@ export function createPlugins(deps: PluginDeps) {
       sync(p, name, run(p, componentId ? deps.context(componentId) : null));
       return { ok: true };
     } catch (error) {
-      return { error: errorText(error) };
+      return errorOf(error);
     }
   }
 

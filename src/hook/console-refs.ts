@@ -1,7 +1,7 @@
 import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlots, HookCallError } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
-import { errorText } from './error-text';
+import { errorOf, errorText } from './error-text';
 import { ownDesc } from './natives';
 
 export interface ConsoleRefsDeps {
@@ -115,7 +115,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
         pageLog(String(label), found ? value : undefined);
         return { ok: true, found };
       } catch (error) {
-        return { error: errorText(error) };
+        return errorOf(error);
       }
     },
   };

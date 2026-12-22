@@ -1,12 +1,12 @@
 import type { DispatchSignalResult, HookCallError, MessagingAggregator, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, SourceSite } from '../shared/types';
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
-import type { MessageLog } from './message-log';
+import { isFramework, type MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
-import { errorText } from './error-text';
-import { isArray } from './natives';
+import { errorOf } from './error-text';
+import { isArray, sizeOf } from './natives';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -23,10 +23,8 @@ export interface MessagingDeps {
 type Obj = Record<string, any>;
 type ListResult = { root: unknown[]; opaque: boolean } | HookCallError;
 
-const errorOf = (error: unknown): HookCallError => ({ error: errorText(error) });
 const byName = (a: MessagingName, b: MessagingName) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 // Aurelia 1's router publishes router:navigation:*; the extension's own router tap subscribes to it, as to au:router:* on v2
-const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const isOpaque = (name: string) => name.startsWith('au:router:') || name.startsWith('router:navigation:');
 const typeName = (type: any): string => type?.name || 'anonymous';
 
@@ -46,7 +44,6 @@ function withStats<T extends MessagingName>(items: T[], stats: Stats, group: 'ch
 // Classes are renamed in production builds; only the DI interface names and public fields are stable
 const eventAggregatorOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findEventAggregator(record, deps.getByName);
 const signalerOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findSignaler(record, deps.getByName);
-const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 
 function part<T>(read: () => T[] | null | 'unavailable'): MessagingPart<T> {
   try {
