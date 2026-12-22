@@ -3365,14 +3365,37 @@ component property and record the Profiler or the Timeline with nine tools in an
 "Aurelia DevTools" group. Each tool's description tells the agent when to call
 it and what to call next.
 
-Set up: load the extension in your Chrome; attach chrome-devtools-mcp to that
-Chrome (Chrome started with `--remote-debugging-port=9222` and
-`--browserUrl=http://127.0.0.1:9222`, or on Chrome 144 or later remote
-debugging turned on at `chrome://inspect/#remote-debugging` and
-`--autoConnect`); add `--categoryExperimentalThirdParty=true`; open DevTools
-once on the Aurelia tab. No Aurelia tools means the flag is missing,
-chrome-devtools-mcp started its own Chrome without the extension, or DevTools is
-not open on that tab. The Agent tools page of the illustrated docs has short
+Set up has two parts: the Chrome the agent attaches to, and
+chrome-devtools-mcp.
+
+**Chrome.** Start Chrome with
+`--remote-debugging-port=9222 --user-data-dir=<folder>`. Since Chrome 136
+the remote debugging port is ignored on your default profile, so
+`--user-data-dir` must name a folder of its own. Load the extension in that
+profile once (Load unpacked, see [Install](#install)); it stays there for the
+next start. On Chrome 144 or later you can instead turn on remote debugging
+at `chrome://inspect/#remote-debugging` in the Chrome you use, which already
+has the extension.
+
+**chrome-devtools-mcp.** Attach it to that Chrome with
+`--browserUrl=http://127.0.0.1:9222` (or `--autoConnect` for the
+`chrome://inspect` way) and turn on the extension's tools with
+`--categoryExperimentalThirdParty=true`. In an MCP config:
+
+```json
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@latest", "--browserUrl=http://127.0.0.1:9222", "--categoryExperimentalThirdParty=true"]
+    }
+  }
+}
+```
+
+Then open DevTools once on the Aurelia tab. No Aurelia tools means the flag is
+missing, chrome-devtools-mcp started its own Chrome without the extension, or
+DevTools is not open on that tab. The Agent tools page of the illustrated docs has short
 recipes (before and after with `aurelia_profiler`, follow a flow with
 `aurelia_timeline`, check a route).
 
@@ -3444,8 +3467,9 @@ The tools:
   stop (Record pressed or released) as soon as they happen. `stop` ends only a recording an agent
   started; a recording started in the panel returns an error saying to stop
   it in the Aurelia panel, and a Stop in the panel ends the agent's recording
-  for good. `status` returns `recording`, `layers` and `bufferSize`. An
-  agent cannot choose layers or reload and record.
+  for good. `status` returns `recording`, `layers` and `bufferSize`. Any
+  other action returns the error "action must be start, stop or status" and
+  changes nothing. An agent cannot choose layers or reload and record.
 - `aurelia_set_property` with an `id`, a property `name` and a JSON `value`:
   sets one bindable or property the way the inspector's inline edit does, on
   Aurelia 1 and 2, and returns `{ ok: true }`. It only sets a name that
@@ -3466,12 +3490,15 @@ The tools:
   200 ms or more happened, it also returns `interactions` with each one's
   `type`, `target`, `componentId`, `componentName` and `ms`. A recording started in the panel returns an
   error saying to stop it in the Aurelia panel. `status` returns whether the
-  Profiler records and its activity and span counts.
+  Profiler records and its activity and span counts. Any other action returns
+  the error "action must be start, stop or status".
 - `aurelia_component_for_element` with an `element` from the agent's page
   snapshot, on Aurelia 1 and 2: the `id` and `name` of the component that owns
   it, the same one Inspect selects (inside an `if` or `repeat` view, that
-  template controller). Use the id with `aurelia_component_state`. Anything
-  but a page element, and an element no component owns, return an error.
+  template controller). Use the id with `aurelia_component_state`. An element
+  in an iframe or anything that is not an element returns the error "element
+  is in an iframe or not an element; use an element of the top page"; an
+  element no component owns returns an error too.
 
 With [Show Aurelia in the Performance panel](#show-aurelia-in-the-performance-panel)
 on, an agent can also read the Aurelia track: record a trace with
@@ -3627,6 +3654,16 @@ DevTools. The panel may be behind the `>>` overflow in the DevTools tab strip.
 
 **"No Aurelia application detected" with a Reload page button.** The page was
 loaded before the extension was active. Reload the page.
+
+**A production build is not detected.** The popup says "Production build? Some
+builds remove what DevTools needs to find the app." Detection needs, on
+Aurelia 2, the `$au` property Aurelia puts on the app's host element when the
+app starts; on Aurelia 1, a host element with the `aurelia-app` attribute or
+`window.aurelia`. Check two things: an [opt-out](#opting-out) flag such as
+`window.__AURELIA_DEVTOOLS_DISABLED__` left on in the production
+configuration, and a custom bootstrap that starts the app without a host
+element (Aurelia 1: no `aurelia-app` attribute and no `window.aurelia`).
+Then reload the page.
 
 **"No Aurelia app on this page yet".** No app has started
 yet. If the app starts later it is picked up. The notice also appears after

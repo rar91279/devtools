@@ -11,6 +11,12 @@ The panel may be behind the `>>` overflow in the DevTools tab strip.
 The page was loaded before the extension was active.
 Reload the page.
 
+A production build is not detected::
+The popup says "Production build? Some builds remove what DevTools needs to find the app."
+Detection needs, on Aurelia 2, the `$au` property Aurelia puts on the app's host element when the app starts; on Aurelia 1, a host element with the `aurelia-app` attribute or `window.aurelia`.
+Check two things: an xref:index.adoc#opting-out[opt-out] flag such as `window.__AURELIA_DEVTOOLS_DISABLED__` left on in the production configuration, and a custom bootstrap that starts the app without a host element (Aurelia 1: no `aurelia-app` attribute and no `window.aurelia`).
+Then reload the page.
+
 "No Aurelia app on this page yet"::
 No app has started yet.
 If the app starts later it is picked up.

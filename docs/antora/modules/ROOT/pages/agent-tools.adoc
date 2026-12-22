@@ -6,10 +6,36 @@ Each tool's description tells the agent when to call it and what to call first o
 
 == Set up
 
-. Load the extension in the Chrome you use, the same profile.
-. Let chrome-devtools-mcp attach to that Chrome instead of starting its own: start Chrome with `--remote-debugging-port=9222` and pass `--browserUrl=http://127.0.0.1:9222`, or, on Chrome 144 or later, turn on remote debugging at `chrome://inspect/#remote-debugging` and pass `--autoConnect`.
-. Add `--categoryExperimentalThirdParty=true`, for example `npx chrome-devtools-mcp@latest --autoConnect --categoryExperimentalThirdParty=true`.
-. Open the Aurelia page and open DevTools on that tab once. The tools stay while DevTools is open on the tab, also after the page reloads.
+Set up has two parts: the Chrome the agent attaches to, and chrome-devtools-mcp.
+
+=== Chrome
+
+. Start Chrome with `--remote-debugging-port=9222 --user-data-dir=<folder>`.
+Since Chrome 136 the remote debugging port is ignored on your default profile, so `--user-data-dir` must name a folder of its own.
+. Load the extension in that profile once (Load unpacked); it stays there for the next start.
+
+On Chrome 144 or later you can instead turn on remote debugging at `chrome://inspect/#remote-debugging` in the Chrome you use, which already has the extension.
+
+=== chrome-devtools-mcp
+
+. Attach it to that Chrome with `--browserUrl=http://127.0.0.1:9222` (or `--autoConnect` for the `chrome://inspect` way), so it does not start its own Chrome.
+. Turn on the extension's tools with `--categoryExperimentalThirdParty=true`.
+
+In an MCP config:
+
+[source,json]
+----
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@latest", "--browserUrl=http://127.0.0.1:9222", "--categoryExperimentalThirdParty=true"]
+    }
+  }
+}
+----
+
+Then open the Aurelia page and open DevTools on that tab once. The tools stay while DevTools is open on the tab, also after the page reloads.
 
 == Tools do not show
 
@@ -55,6 +81,7 @@ Takes an `action`, on Aurelia 1 and 2, like `aurelia_profiler`.
 The Timeline tab shows an agent's start and stop (Record pressed or released) as soon as they happen.
 `stop` ends only a recording an agent started; a recording started in the panel returns an error saying to stop it in the Aurelia panel, and a Stop in the panel ends the agent's recording for good.
 `status` returns `recording`, `layers` and `bufferSize`.
+Any other action returns the error "action must be start, stop or status" and changes nothing.
 An agent cannot choose layers or reload and record.
 
 `aurelia_set_property`::
@@ -70,11 +97,12 @@ When the Profiler has them, an activity also has `cause` (what started an update
 When interactions of 200 ms or more happened, it also returns `interactions` with each one's `type`, `target`, `componentId`, `componentName` and `ms`.
 A recording started in the panel returns an error saying to stop it in the Aurelia panel.
 `status` returns whether the Profiler records and its activity and span counts.
+Any other action returns the error "action must be start, stop or status".
 
 `aurelia_component_for_element`::
 Takes an `element` from the agent's page snapshot, on Aurelia 1 and 2, and returns the `id` and `name` of the component that owns it, the same one Inspect selects (inside an `if` or `repeat` view, that template controller).
 Use the id with `aurelia_component_state`.
-Anything but a page element, and an element no component owns, return an error.
+An element in an iframe or anything that is not an element returns the error "element is in an iframe or not an element; use an element of the top page"; an element no component owns returns an error too.
 
 With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, an agent can also read the Aurelia track: record a trace with `performance_start_trace` and `performance_stop_trace`, then call `performance_analyze_custom_track` with `trackGroup` "Aurelia" and a `trackName` such as "Components".
 
