@@ -183,6 +183,7 @@ export class ServicesTab {
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollPending = false;
+  private containersLoad: Promise<void> = Promise.resolve();
   /** Each read takes the next number; an answer whose number is no longer the latest is dropped */
   private readonly reads = { containers: 0, registrations: 0, state: 0 };
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -585,11 +586,16 @@ export class ServicesTab {
     await this.loadRegistrations();
   }
 
-  async loadContainers(): Promise<void> {
+  // A read overtaken by a newer one waits for that one, so callers always go on with the newest list
+  loadContainers(): Promise<void> {
+    return (this.containersLoad = this.readContainers());
+  }
+
+  private async readContainers(): Promise<void> {
     const read = ++this.reads.containers;
     this.busy = true;
     const result = await this.debugHost.listContainers();
-    if (read !== this.reads.containers) return;
+    if (read !== this.reads.containers) return this.containersLoad;
     this.busy = false;
     this.loaded = true;
     this.loadingShown = false;

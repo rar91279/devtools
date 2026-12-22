@@ -381,6 +381,22 @@ describe('ServicesTab view model', () => {
     expect(tab.selectedContainerId).toBe('aui-3');
   });
 
+  it('A container read overtaken by a newer one waits for the newer list, so Show in Services never acts on an old list', async () => {
+    await start();
+    let answerFirst: (value: unknown) => void = () => {};
+    let answerSecond: (value: unknown) => void = () => {};
+    host.listContainers.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve))).mockImplementationOnce(() => new Promise((resolve) => (answerSecond = resolve)));
+    let done = false;
+    const first = tab.loadContainers().then(() => (done = true));
+    void tab.loadContainers();
+    answerFirst([]);
+    await flush();
+    expect(done).toBe(false);
+    answerSecond(CONTAINERS);
+    await first;
+    expect(tab.containers.map((c) => c.containerId)).toEqual(['root:0', 'aui-3']);
+  });
+
   it('Timed-out read answers late: an older registration list does not replace the newer one', async () => {
     await start();
     let answerLate: (value: unknown) => void = () => {};
