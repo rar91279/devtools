@@ -4,16 +4,16 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3. Put the spec list and the causes in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3. Put the spec list and the causes in the first commit body.
 
 ## 2. Build
 
-- [ ] 2.1 E1 `openPanelReady` and `waitForHook` in `e2e/helpers/devtools-cdp.ts`. Switch timeline-export, messaging-owner-and-causes, reload-and-record, store-devtools (wait for `['@init']` first), two-apps, services-edit, class-name-search, failed-activation-row, messaging:224, aurelia1-devtools:459/577/592/605 and csp-devtools:52.
-- [ ] 2.2 Condition waits: update-causes:116 (the row is listed before Caused by), performance-track:150 (poll the flag), toolbar-consistency:106 (poll the toolbar). open-in-editor:194 and site-access:91/107 per Verify 3.
-- [ ] 2.3 E3 `realKey` focus wait and one retry; messaging-devtools:83, :144, :155 and :173 pass an effect check.
-- [ ] 2.4 E2 `SLOW=<rate>`.
-- [ ] 2.5 E4 failure attachments for real-DevTools specs.
-- [ ] 2.6 E5 CI workflow and reporter.
+- [x] 2.1 E1 `openPanelReady` and `waitForHook` in `e2e/helpers/devtools-cdp.ts`. Switch timeline-export, messaging-owner-and-causes, reload-and-record, store-devtools (wait for `['@init']` first), two-apps, services-edit, class-name-search, failed-activation-row, messaging:224, aurelia1-devtools:459/577/592/605 and csp-devtools:52.
+- [x] 2.2 Condition waits: update-causes:116 (the row is listed before Caused by), performance-track:150 (poll the flag), toolbar-consistency:106 (poll the toolbar). open-in-editor:194 and site-access:91/107 per Verify 3.
+- [x] 2.3 E3 `realKey` focus wait and one retry; messaging-devtools:83, :144, :155 and :173 pass an effect check.
+- [x] 2.4 E2 `SLOW=<rate>`.
+- [x] 2.5 E4 failure attachments for real-DevTools specs.
+- [x] 2.6 E5 CI workflow and reporter.
 
 ## 3. QA
 
