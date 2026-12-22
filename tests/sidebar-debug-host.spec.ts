@@ -1384,6 +1384,43 @@ describe('SidebarDebugHost', () => {
       expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'SyntaxError: x' });
     });
 
+    it('a call made while hook.js installs waits for the install and then runs', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1 };
+      const call = host.configureTimeline({ recording: true });
+      await Promise.resolve();
+      jest.advanceTimersByTime(300);
+      Object.assign(w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__, { __au_devtools_installed__: 'b', configureTimeline: (config: object) => ({ ...config, layers: [] }) });
+      for (let i = 0; i < 5; i++) {
+        jest.advanceTimersByTime(100);
+        await Promise.resolve();
+      }
+      expect(await call).toEqual({ recording: true, layers: [] } as any);
+    });
+
+    it('a call to a page without the hook global answers at once', async () => {
+      const calls = () => w.chrome.devtools.inspectedWindow.eval.mock.calls.length;
+      const before = calls();
+      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'DevTools hook not available' });
+      expect(calls() - before).toBe(1);
+    });
+
+    it('a call during an install that never ends answers after at most 3 s', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1 };
+      let answer: unknown;
+      void host.configureTimeline({ recording: true }).then((r: unknown) => { answer = r; });
+      for (let i = 0; i < 40 && answer === undefined; i++) {
+        jest.advanceTimersByTime(100);
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+      expect(answer).toEqual({ error: 'DevTools hook not available' });
+    });
+
+    it('an installed hook without the method answers at once', async () => {
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: 'b' };
+      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'DevTools hook not available' });
+    });
+
     it('getExpandedValue: null without a hook or on a throw, else the value', async () => {
       expect(await host.getExpandedValue(3)).toBeNull();
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getExpandedDebugValueForId: () => { throw new Error('boom'); } };

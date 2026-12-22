@@ -156,6 +156,9 @@ const exceptionMessage = ({ value, description, details }: chrome.devtools.inspe
 const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
 
 const STORE_CALL_TIMEOUT_MS = 2000;
+const HOOK_INSTALLING = '__au_installing__';
+const INSTALL_WAIT_MS = 3000;
+const INSTALL_POLL_MS = 100;
 
 const PLUGIN_SCRIPT_PRESENT = '!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__';
 
@@ -1791,32 +1794,37 @@ export class SidebarDebugHost {
     return this.evalHookAt<T>(this.selectedFrame, method, ...args);
   }
 
+  // The prehook global exists before hook.js is evaluated; a call in between waits for the install
   private evalHookAt<T>(frame: string | null, method: string, ...args: unknown[]): Promise<T | HookCallError | null> {
-    return this.evalCode<T>(`
+    const expression = `
         (function() {
           try {
             const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-            if (!hook || typeof hook.${method} !== 'function') return null;
+            if (!hook || typeof hook.${method} !== 'function') return hook && !hook.__au_devtools_installed__ ? '${HOOK_INSTALLING}' : null;
             return hook.${method}(${args.map(argumentSource).join(', ')});
           } catch (e) { return { error: String(e) }; }
         })();
-      `, frame);
+      `;
+    return this.evalCode<T>(expression, frame, INSTALL_WAIT_MS / INSTALL_POLL_MS);
   }
 
-  private evalCode<T>(expr: string, frame = this.selectedFrame): Promise<T | HookCallError | null> {
+  private evalCode<T>(expr: string, frame = this.selectedFrame, installRetries = 0): Promise<T | HookCallError | null> {
     return new Promise(resolve => {
       if (!chrome?.devtools) {
         resolve(null);
         return;
       }
 
-      this.evalIn<T | HookCallError | null>(expr, (result, exception) => {
+      const run = (retriesLeft: number) => this.evalIn<T | HookCallError | null>(expr, (result, exception) => {
         if (exception && (exception.isException || exception.isError)) {
           resolve({ error: exceptionMessage(exception) });
           return;
         }
-        resolve(result ?? null);
+        if (result !== HOOK_INSTALLING) resolve(result ?? null);
+        else if (retriesLeft > 0) setTimeout(() => run(retriesLeft - 1), INSTALL_POLL_MS);
+        else resolve(null);
       }, frame);
+      run(installRetries);
     });
   }
 }
