@@ -251,14 +251,14 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
-    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
     // the panel turns the rows on right after it evaluates the script
-    await app.waitForTimeout(300);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => (window as any).__fixtureI18n.setLocale('de'));
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
     await app.evaluate(() => (window as any).__fixtureI18n.setLocale('en'));
+    // a check that no row is added after Stop: nothing to wait for, so give a late row time to show
     await app.waitForTimeout(300);
     expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
     panel.close();
@@ -273,9 +273,8 @@ test.describe('Plugins tab in real DevTools', () => {
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
-    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
     // the panel turns the rows on right after it evaluates the script
-    await app.waitForTimeout(300);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.locator('.forms-validate').click();
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
     await panel.eval(`(document.querySelector('#panel-timeline [role=option].layer-plugins').click(), true)`);
@@ -283,6 +282,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
     await app.locator('.forms-validate').click();
+    // a check that no row is added after Stop: nothing to wait for, so give a late row time to show
     await app.waitForTimeout(300);
     expect(await panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
     panel.close();
@@ -295,9 +295,8 @@ test.describe('Plugins tab in real DevTools', () => {
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
-    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
     // the panel turns the rows on right after it evaluates the script
-    await app.waitForTimeout(300);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     // an in-app navigation, so the forms page and its controller are created while recording
     await app.evaluate(() => {
       history.pushState(null, '', '/forms?plugins');
@@ -319,9 +318,8 @@ test.describe('Plugins tab in real DevTools', () => {
     await showTab(panel, 'Timeline');
     await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
-    await expect.poll(() => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginTimeline === 'function')).toBe(true);
     // the panel turns the rows on right after it evaluates the script
-    await app.waitForTimeout(300);
+    await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => {
       (document.querySelector('forms-page') as any).$au['au:resource:custom-element'].viewModel.validation.validator.validate = () => Promise.reject(new Error('rule crashed'));
     });

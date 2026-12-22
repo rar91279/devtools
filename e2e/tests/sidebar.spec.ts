@@ -27,13 +27,12 @@ test.describe('Sidebar Panel', () => {
     await page.goto(`chrome-extension://${extensionId}/sidebar.html`);
 
     await page.waitForSelector('sidebar-app', { timeout: 10000 });
-    await page.waitForTimeout(1000);
-
-    const checkingState = await page.locator('text=Looking for Aurelia').count();
-    const notFoundState = await page.locator('.notice-title', { hasText: /No Aurelia app/ }).count();
-    const detectedContent = await page.locator('.sidebar-content').count();
-
-    expect(checkingState + notFoundState + detectedContent).toBeGreaterThan(0);
+    await expect.poll(async () => {
+      const checkingState = await page.locator('text=Looking for Aurelia').count();
+      const notFoundState = await page.locator('.notice-title', { hasText: /No Aurelia app/ }).count();
+      const detectedContent = await page.locator('.sidebar-content').count();
+      return checkingState + notFoundState + detectedContent;
+    }).toBeGreaterThan(0);
 
     await page.close();
   });
@@ -52,8 +51,6 @@ test.describe('Sidebar Panel', () => {
         app.aureliaDetected = true;
       }
     });
-
-    await page.waitForTimeout(500);
 
     const toolbar = page.locator('.toolbar');
     await expect(toolbar).toBeVisible();
@@ -75,8 +72,6 @@ test.describe('Sidebar Panel', () => {
         app.aureliaDetected = true;
       }
     });
-
-    await page.waitForTimeout(500);
 
     const searchInput = page.locator('.search-input');
     await expect(searchInput).toBeVisible();
@@ -149,8 +144,6 @@ test.describe('Sidebar Panel', () => {
       }
     });
 
-    await page.waitForTimeout(500);
-
     const emptyState = page.locator('.empty');
     await expect(emptyState).toBeVisible();
 
@@ -186,8 +179,6 @@ test.describe('Sidebar Panel', () => {
       }
     }, mockComponent);
 
-    await page.waitForTimeout(500);
-
     const componentName = page.locator('.component-name');
     await expect(componentName).toHaveText('my-component');
 
@@ -218,16 +209,15 @@ test.describe('Sidebar Panel', () => {
       }
     }, mockComponent);
 
-    await page.waitForTimeout(500);
-
     const bindablesSection = page.locator('.section-header:has-text("Bindables")');
     await expect(bindablesSection).toBeVisible();
 
+    const expanded = await bindablesSection.getAttribute('aria-expanded');
     await bindablesSection.click();
-    await page.waitForTimeout(200);
+    await expect(bindablesSection).not.toHaveAttribute('aria-expanded', expanded!);
 
     await bindablesSection.click();
-    await page.waitForTimeout(200);
+    await expect(bindablesSection).toHaveAttribute('aria-expanded', expanded!);
 
     await page.close();
   });
@@ -259,8 +249,6 @@ test.describe('Sidebar Panel', () => {
         app.selectedNodeType = 'custom-element';
       }
     }, mockComponent);
-
-    await page.waitForTimeout(500);
 
     const stringProperty = page.locator('.property-name:has-text("stringVal")');
     await expect(stringProperty).toBeVisible();
@@ -300,8 +288,6 @@ test.describe('Sidebar Panel', () => {
       }
     }, mockComponent);
 
-    await page.waitForTimeout(500);
-
     const bindingContextLabel = page.locator('.context-note');
     await expect(bindingContextLabel).toBeVisible();
 
@@ -324,8 +310,6 @@ test.describe('Sidebar Panel', () => {
         app.status.invalidated = true;
       }
     });
-
-    await page.waitForTimeout(500);
 
     const invalidatedMessage = page.locator('.notice-error');
     await expect(invalidatedMessage).toBeVisible();
@@ -351,8 +335,6 @@ test.describe('Sidebar Panel', () => {
       }
     });
 
-    await page.waitForTimeout(500);
-
     const pickerButton = page.locator('.tool-btn').first();
     await expect(pickerButton).toBeVisible();
 
@@ -374,10 +356,7 @@ test.describe('Sidebar Panel', () => {
       }
     });
 
-    await page.waitForTimeout(500);
-
-    const toolButtons = await page.locator('.tool-btn').count();
-    expect(toolButtons).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => page.locator('.tool-btn').count()).toBeGreaterThanOrEqual(2);
 
     await page.close();
   });
@@ -407,8 +386,6 @@ test.describe('Sidebar Expression Evaluator', () => {
         app.selectedNodeType = 'custom-element';
       }
     }, mockComponent);
-
-    await page.waitForTimeout(500);
 
     const evaluateSection = page.locator('.section-header:has-text("Evaluate")');
     await expect(evaluateSection).toBeVisible();
@@ -440,7 +417,6 @@ test.describe('Sidebar Expression Evaluator', () => {
       }
     }, mockComponent);
 
-    await page.waitForTimeout(500);
     await page.locator('.section-header:has-text("Evaluate")').click();
 
     const expressionInput = page.locator('.expression-input');
@@ -564,7 +540,7 @@ test.describe('Sidebar quick inspector', () => {
       app.selectedElement = component;
       app.selectedNodeType = 'custom-element';
     }, longComponent);
-    await page.waitForTimeout(300);
+    await page.locator('.property-name', { hasText: 'selectedItem' }).waitFor();
   }
 
   test('shows the inspector without a tree or timeline', async ({ context, extensionId }) => {

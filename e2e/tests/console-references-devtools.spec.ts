@@ -91,6 +91,7 @@ test.describe('Console references in real DevTools', () => {
       await panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${JSON.stringify(tab)}).focus(), true)`);
       await realKey(panel, 'KeyL', 'l');
     }
+    // a check that the tab shortcuts log nothing: give a late log time to show
     await app.waitForTimeout(500);
     expect(logs).toHaveLength(3);
     panel.close();
@@ -160,6 +161,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => app.evaluate(() => (window as any).$au0)).toBeUndefined();
     expect(await viewModelIs(app, '$au1', ids['store-panel'])).toBe(true);
     expect(await viewModelIs(app, '$au3', ids['plain-note'])).toBe(true);
+    // a check that nothing is logged: give a late log time to show
     await app.waitForTimeout(300);
     expect(logs).toHaveLength(0);
     panel.close();
@@ -200,6 +202,7 @@ test.describe('Console references in real DevTools', () => {
     await realKey(panel, 'KeyL', 'l', 9);
     await panel.eval(`(document.querySelector('${C} .tree-search').focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
+    // a check that the guarded keys log nothing: give a late log time to show
     await app.waitForTimeout(500);
     expect(logs).toHaveLength(1);
     await panel.eval(`(${row(C, 'value')}.focus(), true)`);
@@ -236,6 +239,8 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${option}?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/, created$/);
     await panel.eval(`(${option}.click(), true)`);
     await waitRow('#panel-services', 'user');
+    // the panel has focus before the log, so the Console drawer taking it shows that the forwarded Show Console key landed
+    await expect.poll(() => panel.eval<boolean>(`(() => { const r = ${row('#panel-services', 'user')}; r.focus(); return document.hasFocus() && document.activeElement === r; })()`)).toBe(true);
     await logRow('#panel-services', 'user');
     await expect.poll(() => logs.length).toBe(6);
     expect(logs[5].text()).toContain(`[Aurelia DevTools]%c Services › ${auth}.user`);
@@ -243,7 +248,7 @@ test.describe('Console references in real DevTools', () => {
     // The log opens the Console drawer after the page has printed, which takes focus from the panel
     await expect.poll(live).toBe('Logged user to console');
     // The status shows before the forwarded Show Console key lands; let it take focus before giving it back
-    await app.waitForTimeout(500);
+    await expect.poll(() => panel.eval<boolean>('document.hasFocus()')).toBe(false);
     await expect.poll(() => panel.eval<boolean>(`(() => { const r = ${row('#panel-services', 'loggedIn')}; r.focus(); return document.hasFocus() && document.activeElement === r; })()`)).toBe(true);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(7);
@@ -285,6 +290,7 @@ test.describe('Console references in real DevTools', () => {
     })()`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view').textContent`))
       .toContain('Component is no longer attached. Select it again.');
+    // a check that nothing is logged: give a late log time to show
     await app.waitForTimeout(300);
     expect(logs).toHaveLength(0);
     panel.close();
