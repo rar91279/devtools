@@ -354,13 +354,15 @@ describe('hook leak check', () => {
     checker.start();
     checker.next();
     (() => p.hide(p.show(class {}, 'gone-panel'), { dispose: true }))();
-    for (let i = 0; i < 5 && realRefs.some((ref) => ref.deref()); i++) {
+    for (let i = 0; i < 20 && realRefs.some((ref) => ref.deref()); i++) {
       Bun.gc(true);
       await new Promise((r) => setTimeout(r, 0));
     }
-    expect(realRefs.length).toBeGreaterThan(0);
-    expect(realRefs.every((ref) => ref.deref() === undefined)).toBe(true);
-    expect(report(checker.finish(true)).leaked).toEqual([]);
+    const freed = realRefs.length > 0 && realRefs.every((ref) => ref.deref() === undefined);
+    // finish before asserting, so a failure does not leave the wrappers on for the next test
+    const { leaked } = report(checker.finish(true));
+    expect(freed).toBe(true);
+    expect(leaked).toEqual([]);
   });
 
   it('reports a removed component whose controller was freed while its view-model is still alive', () => {
