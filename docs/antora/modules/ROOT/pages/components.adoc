@@ -214,7 +214,7 @@ Shown only when there are errors, always first.
 
 |Bindables
 |The component's bindable properties. A bindable set by a binding in the parent shows its mode after the name (`fromView`, `twoWay` or `oneTime`); `toView`, the default, is not shown, and hovering the name says it.
-A name with a dotted underline is one Aurelia does not observe, see <<why-the-view-does-not-update>>.
+A name with a dotted underline is one the view does not follow, or follows by polling, see <<why-the-view-does-not-update>>.
 
 |Properties
 |Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under *Internals* › Controller and *Internals* › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs. For a built-in template controller (`if`, `repeat`, `promise`, …) the section starts closed each time you select one; opening it there does not change how it starts for other components.
@@ -284,7 +284,7 @@ A getter with a setter shows its value when Aurelia already runs that getter (`@
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
 A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
 Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
-A dotted underline on a name marks a getter Aurelia does not observe or polls, see <<why-the-view-does-not-update>>.
+A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-does-not-update>>.
 
 image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
 
@@ -311,19 +311,24 @@ Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
 
 [#why-the-view-does-not-update]
-== Why the view does not update
+== Names with a dotted underline
 
-A Bindables, Properties or Computed name with a dotted underline is one the view will not follow; hover it for the reason and the fix.
+A Bindables, Properties or Computed name with a dotted underline tells you why the view does not update, or how it updates; hover it for the reason and the fix.
 
-Not observed:: No binding, `@watch` or getter of the component reads the property, so changing it does not update the view.
+Not observed:: The view does not follow it.
+No binding, `@watch` or getter of the component reads the property, so changing it does not update the view.
 The usual cause is a field the template reads only inside a method, as in `${getTotal()}`.
 Bind it directly, make it `@observable`, or `@watch` it.
-Not read by this component's view:: A bindable or `@observable` field nothing in the view reads.
+On Aurelia 1, which has no `@watch`: bind it directly or make it `@observable` (or use `BindingEngine.propertyObserver`).
+Not read by this component's view:: The view does not follow it either.
+A bindable or `@observable` field nothing in the view reads.
 Changing it still runs its change callback, such as `configChanged()`, but updates nothing in this component.
-Dirty-checked:: A getter Aurelia cannot observe, so it re-reads it on a timer.
+Dirty-checked:: The view follows by polling, which costs time.
+Aurelia cannot observe the getter, so it re-reads it on a timer.
 On Aurelia 1 that is a getter without `@computedFrom` (every 120 ms; add `@computedFrom('a', 'b')` with the properties it reads).
 On Aurelia 2 it is a getter that is not configurable.
 
+Getters and setters, functions, DOM nodes, class instances (such as a `LruCache`) and injected services (the fields Internals › Dependencies lists) are never marked Not observed: nobody expects them to update the view.
 The Reactivity rows mark their names the same way.
 The marks come from the observers Aurelia already made; selecting a component creates none and runs no getter.
 Names that start with `$` or `_`, and the rows inside an expanded value, are never marked. Aurelia 1 and 2.

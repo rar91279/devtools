@@ -37,3 +37,9 @@ The UX expert reviews before the commit.
 ## Not done
 
 - U13 (the reason on keyboard focus): the suggested place is a context menu, which the user ruled out.
+
+## As built
+
+- N2: `property-list` takes `injected-fields` (the Properties list binds the inspector's `injectedFields`, the `field` of each injected service). A class instance is an `object` row whose preview starts with a class name and ` {`; plain objects (`{…}`), arrays, Maps, Sets and dates stay marked.
+- N4: `nav-action` gained a `description` bindable for `aria-description`; the inspector's `computedSourcesDescription` gives it the title only when the row has no Read button.
+- The UX review before the commit was not possible inside the developer step; the UX expert checks it with QA.

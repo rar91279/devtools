@@ -4,15 +4,15 @@ TDD. Developers run only the unit tests they touch, `bun run lint` and `bun run 
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3. Put the outcome in the first commit body.
+- [x] 1.1 Design "Verify first" 1-3. Put the outcome in the first commit body.
 
 ## 2. Build
 
-- [ ] 2.1 N1 no `none` mark on getter rows (Computed and Reactivity).
-- [ ] 2.2 N2 no `none` mark on functions, DOM nodes, class instances and injected fields.
-- [ ] 2.3 N3 Aurelia 1 advice.
-- [ ] 2.4 N4 accessible description on getter-only Computed rows.
-- [ ] 2.5 N5 guide and Antora `components.adoc`; specs in sync.
+- [x] 2.1 N1 no `none` mark on getter rows (Computed and Reactivity).
+- [x] 2.2 N2 no `none` mark on functions, DOM nodes, class instances and injected fields.
+- [x] 2.3 N3 Aurelia 1 advice.
+- [x] 2.4 N4 accessible description on getter-only Computed rows.
+- [x] 2.5 N5 guide and Antora `components.adoc`; specs in sync.
 
 ## 3. QA
 

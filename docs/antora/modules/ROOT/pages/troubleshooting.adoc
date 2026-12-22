@@ -28,7 +28,7 @@ The page stayed open while the extension was updated.
 Use *Reload page*; the extension does not replace the old inspector itself.
 
 My view does not update::
-Select the component and hover the property's name: a dotted underline says Aurelia does not observe it or polls it, and what to do (see xref:components.adoc#why-the-view-does-not-update[Why the view does not update]).
+Select the component and hover the property's name: a dotted underline says Aurelia does not observe it or polls it, and what to do (see xref:components.adoc#why-the-view-does-not-update[Names with a dotted underline]).
 Without the mark, Internals › Reactivity shows what reads the property.
 
 "Extension was reloaded"::

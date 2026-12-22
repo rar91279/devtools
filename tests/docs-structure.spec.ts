@@ -40,6 +40,16 @@ describe('docs structure', () => {
     expect(read(`${ROOT}/pages/troubleshooting.adoc`)).toContain('It broke after a Chrome update.::');
   });
 
+  it('explains dotted names in the guide and on the Antora components page', () => {
+    const section = guide.split('### Names with a dotted underline')[1]?.split('\n### ')[0] ?? '';
+    const page = read(`${ROOT}/pages/components.adoc`).split('== Names with a dotted underline')[1]?.split('\n== ')[0] ?? '';
+    for (const text of [section, page]) {
+      expect(text).toContain('follows by polling');
+      expect(text).toContain('BindingEngine.propertyObserver');
+      expect(text).toContain('injected services');
+    }
+  });
+
   it('lists the panel tabs in the nav in the order of the panel', () => {
     expect(navTitles.filter((t) => panelTabs.includes(t))).toEqual(panelTabs);
   });
