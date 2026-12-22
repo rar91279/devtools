@@ -249,114 +249,81 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-22 (round 86 planning): six changes archived: round-84-followups, not-observed-marks, reactivity-getter-rows, element-own-bindings, agent-tools-owners-and-reports and reliability-measure-and-errors. Each was a plain move with its QA tasks ticked and its specs already in sync; its only open item is the user's manual check, named in the round 85 checklist. converter-callers stays open with 3.1 until D1 passes. After QA, the hook-leaks unit flake was fixed in 9cb18d86 and ponytail 2 in ac14edd0. D1, the detection time and ponytail 3 are round 86 item 1 (`round-85-followups`), after the flaky tests (item 0).
 
 - **round 86**: e2e-flaky-causes, flaky-product-causes, round-85-followups, not-observed-noise, binding-direction-and-marks, converter-callers-words, devex-docs-and-scripts. Covers: flaky tests first (headed run H2-H11, DevEx D-1 to D-5); the round 85 carry-over (D1, the detection time, ponytail 3); UX U1-U12 and U14; DevEx D-6 to D-17 and D-19; noise pass NI9-NI11, NR5, NB1. Planned 2026-12-22, see "Next: round 86". Status 2026-12-22 (round 86 QA): NOT PASSED, one open product defect and one SLOW-only product finding. D2: in a visible window the Profiler split pane first ArrowDown moves 22 px instead of 16 (profiler.spec:380, 54-55 against 48 px): the first step turns the px start into a ratio against a stale measured size (aria-valuenow 11 with 60 px of 603), so F6 was real and its revert 8a2440a4 does not hold. D3 (SLOW=4 only, 3 of 3): a full page load that the hook catches live is titled "Navigated to /users/1 (redirected from /old-users)" in the Timeline instead of "Page loaded at /old-users → /users/1" (router-devtools:185), while Router History says Page loaded. Fixed: D1 (resources-devtools:163 and sources-pane-devtools:181 pass on both fixtures), Aurelia 2 late-start detection 385 ms (bar 1,000; Aurelia 1 82 ms), ponytail 3. Built: items 0 to 4; item 5 `devex-docs-and-scripts` not built. bun test 4,598 pass, 3 skip; lint clean; `openspec validate --all --strict` 65 of 65; full Playwright suite 1,004: 961 passed, 41 skipped, 2 failed (the converter Used in title still expected the old text; fixed in 277c0133, 13 of 13 on rerun); `SLOW=4 --repeat-each=3` on 22 flaky spec files 576: 557 passed, 6 skipped, 13 failed, of which child-event-aggregators (sub-tab set before detection), router:48 and :174 (focus before the tabs remount), sources-pane:158 (root name read before the tree) and timeline-export:48 (late batch after Clear) were fixed test-side in 6c9a96f9 (16 of 16 and 8 of 8 under SLOW); still failing under SLOW: router:185 (D3), router:174 1 of 3, router:159 1 of 3; Aurelia 1 specs three times 765: 716 passed, 48 skipped, 1 failed (services-first-visit Aurelia 1 scenario c, 1 of 3, new flake); EDGE=1 2 of 2; soak 10 minutes on both fixtures passed (0 stale rows, buffers at 500); `HOOK_MEASURE` A/B against 9cb18d86 (3 interleaved runs) within noise: install Aurelia 2 22.7-23.3 against 22.1-23.0 ms, Aurelia 1 22.3-23.2 against 22.6-23.0 ms, heap 4.99 and 4.47 MB; `RELIABILITY_MEASURE=1` idle per minute panel 2.4/2.0, pane 2.7/6.5, hook 0.6/0.8 ms, heap growth 0 (Aurelia 2/1); `build/hook.js` 259,291 of 260,000 (+146), `hook-plugins.js` 16,707, pre-hook 3,714; docs screenshots 48 passed, 6 skipped, 8 images kept (eaf507ca); manifest, package.json and lockfiles unchanged, no theme setting. No CI run to read: the round is not pushed. Ponytail review: see the QA report.
+  Follow-up 2026-12-22 (round 87 planning): five changes archived with --skip-specs (deltas already in the main specs): binding-direction-and-marks, converter-callers (QA ticked its 3.1), converter-callers-words, not-observed-noise and round-85-followups. e2e-flaky-causes and flaky-product-causes stay open with only their QA task; round 87 QA ticks it through slow-runner-flakes and round-86-followups. devex-docs-and-scripts moves to round 87, refreshed to HEAD (D-19 dropped, already done in 4bd39b73).
 
-## Next: round 86
+- **round 87**: round-86-followups, slow-runner-flakes, devex-docs-and-scripts, fixed-waits-sweep. Covers: the round 86 carry-over (D2 split pane first step, D3 live page load title, ponytail 3 to 5; router:174, router:159, services-first-visit Aurelia 1 scenario c); DevEx D-6 to D-17 and UX U14 from round 86; the D-2 rest in the four busiest specs and the highlight frame install wait. Planned 2026-12-22, see "Next: round 87".
 
-Decided on 2026-12-22 by the Project Owner, with the Architect and the UX expert, on HEAD `db804916` (product code as at `9cb18d86`).
+## Next: round 87
+
+Decided on 2026-12-22 by the Project Owner, with the Architect and the UX expert, on HEAD `55451711`.
 
 Inputs:
-- The user's request: "rerun e2e in real chrome browser (no headless) as well as ux/devex review, accumulate findings and plan / run next round, flaky tests first".
-- The findings, deduplicated: `docs/team/review-round-86-2026-12-22.md`.
-- The round 85 QA result: D1 open, and Aurelia 2 detection at 1,572 ms against a 1,000 ms bar.
+- The user's request: "start round 87". Round 87 finishes round 86.
+- The round 86 QA result: D2 and D3 open, three flaky tests under `SLOW=4` or on Aurelia 1, ponytail points 3 to 5, and `devex-docs-and-scripts` not built.
+- The round 86 findings with their picks: `docs/team/review-round-86-2026-12-22.md`.
 
-Every pick was checked against HEAD (backlog "Round 86"). Seven OpenSpec changes in six items, validated strict (`openspec validate --all --strict`: 65 of 65):
-- `e2e-flaky-causes`
-- `flaky-product-causes`
-- `round-85-followups`
-- `not-observed-noise`
-- `binding-direction-and-marks`
-- `converter-callers-words`
-- `devex-docs-and-scripts`
+Every pick was checked against HEAD (backlog "Round 87"). Four OpenSpec changes in four items, validated strict (`openspec validate --all --strict`: 63 of 63):
+- `round-86-followups` (new)
+- `slow-runner-flakes` (new)
+- `devex-docs-and-scripts` (from round 86, refreshed to HEAD)
+- `fixed-waits-sweep` (new)
 
-Six round 85 changes were archived in the planning commit. `converter-callers` stays open until QA passes D1.
+Five round 86 changes were archived in the planning commit (`--skip-specs`, their deltas are already in the main specs): binding-direction-and-marks, converter-callers, converter-callers-words, not-observed-noise and round-85-followups. `e2e-flaky-causes` and `flaky-product-causes` stay open; only their QA task is left, and round 87 QA ticks it.
 
 Bytes at HEAD (built, `dist/` current):
 
 | File | Size | Bar |
 |---|---|---|
-| `build/hook.js` | 259,145 | 260,000 (855 left) |
+| `build/hook.js` | 259,291 | 260,000 (709 left) |
 | `hook-plugins.js` | 16,707 | 20,000 |
 | pre-hook | 3,714 | 4,096 |
 
-Hook budget, at most +400 in total:
+Hook budget, at most +140 in total:
 
 | Item | At most |
 |---|---|
-| Item 0 (F3 +70, F5 +80) | +150 |
-| Item 1 (R1) | +150 |
-| Item 3 | +40, only if a hop lacks its mode |
-| Item 5 | +60 |
+| Item 0, D3 (F2) | +80 |
+| Item 0, message-log rewrite (F4) | 0 |
+| Item 2, agent tools (X4) | +60 |
 
 Past 259,900, first delete dead hook code (`HOOK_SIZES=1`). If that is not enough, defer the part (ASK USER, default defer). No bar is raised. Each hook commit body gives the bytes.
 
-Noise pass (UX expert, backlog "Round 86"):
-- NI9: fewer dotted marks.
-- NI10: fromView hops move to the existing Comes from group.
-- NI11: an accent edge in place of the fill.
-- NR5: the recording hint goes into the existing "Used in" title only.
-- NB1: one build line per bar.
-
-The UX expert reviews every changed UI before its commit.
+Noise pass (UX expert, backlog "Round 87"): NT1, the live page load row uses the Router History words and replaces its "Navigated to" twin; NS1, the split pane changes only its step; NB1, one build line per bar. The UX expert reviews every changed UI before its commit.
 
 ### Build order
 
-Flaky tests first, then the round 85 defects, then the review findings.
+**0. Round 86 product carry-over.** `round-86-followups`, S, hook at most +80.
+- F1 (D2): the split pane key step measures the host once and takes the step base and the stored ratio from that one size. Unit test with a stale observer size first.
+- F2 (D3): a router navigation recorded before the app has started, while no page load row exists, becomes the page load row ("Page loaded at /old-users → /users/1"), with no "Navigated to" twin. Aurelia 1 and Aurelia 2. Verify first which signal tells "not started yet" in both. Reload and record then also reads "Page loaded at /users/2" (ASK USER 1). Grep `e2e/` and `e2e/docs/` for the old title; do not touch `timeline.adoc`.
+- F3 (ponytail 3): Services reads carry a number; a late answer is dropped.
+- F4 (ponytail 4): `placeOf` retry in plain code, hook.js not larger.
+- F5 (ponytail 5): `kindTagged` returns a copy.
 
-**0. Flaky tests at their cause.** Two changes, S-M, hook at most +150.
-- `e2e-flaky-causes`, test side and CI:
-  - `openPanelReady` and `waitForHook` in `e2e/helpers/devtools-cdp.ts`, adopted by the CI-flaky specs; store-devtools waits for `@init` before its click.
-  - Condition waits replace fixed reads in update-causes, performance-track and toolbar-consistency.
-  - `realKey` waits for focus and retries once when the effect does not show.
-  - An opt-in `SLOW=<rate>` CPU throttle.
-  - Panel screenshot, text and console errors attached on failure.
-  - CI: `paths-ignore` for docs, openspec and Markdown; `concurrency` with cancel; `timeout-minutes: 60`; html and json reporters; uploads unless cancelled.
-- `flaky-product-causes`, product causes that real users meet too:
-  - A hook call made during the install waits for it (at most 3 s).
-  - The Services poll runs inside `withinTimeout`.
-  - Message log: on a miss, the child aggregator list is read fresh once (+70).
-  - The Sources pane reads the paused component when it is shown during a pause (verify first).
-  - A `timeline-config` event on a recording change, which the Timeline tab follows at once (+80).
-  - Split pane key steps start from the rendered size (profiler:380 in a visible window).
-- open-in-editor:194 and site-access:91 and :107 are changed only at a visible cause. Otherwise they are listed for QA's `SLOW=4` run. No timeout is raised as the only fix.
+**1. Slow-runner flakes at their cause.** `slow-runner-flakes`, S, 0 bytes planned, built after item 0 (F3 first).
+- router:174 (Ctrl+F), router:159 (Navigate field on the second app), services-first-visit Aurelia 1 scenario c (`root:0`).
+- Causes found by reading the code and written into the design; a product cause gets a unit test. No timeout raised as the only fix.
 
-**1. Round 85 carry-over.** `round-85-followups`, S, at most +150.
-- R1: D1. On an index miss, the Timeline `ownerOf` falls back to the binding's own controller (constructor match, as in `binding-owners.ts`), then climbs to the custom element.
-- R2: detection refreshes on `app-started` instead of waiting for the 2 s poll (`DETECTION_POLL_MS`). 0 hook bytes. The bar stays at 1,000 ms.
-- R3: the Aurelia 1 converter owner index is built on the first miss after a tree change.
-
-**2. Not observed noise.** `not-observed-noise`, S, 0 bytes.
-- No `none` mark on getters, functions, DOM nodes, class instances and injected fields (ASK USER 1).
-- Aurelia 1 advice without `@watch`.
-- `aria-description` on getter-only Computed rows.
-- Guide: "Names with a dotted underline".
-
-**3. Binding direction and marks.** `binding-direction-and-marks`, S, 0 to +40.
-- fromView hops under Comes from, with a "Written by the view" title.
-- The selected element's Template rows get an accent edge and `aria-description`.
-
-**4. Converter caller and page-load words.** `converter-callers-words`, S, 0 bytes, built after item 1.
-- Resources "Called by", with "3 calls" and `fromView`; no leading separator.
-- The "Used in" title points at recording.
-- Router History Details "Page loaded".
-
-**5. DevEx and docs.** `devex-docs-and-scripts`, S-M, at most +60.
-- Headed and debug scripts set `HEADED=1`; soak uses a name filter.
-- `reload` documented; unit coverage step removed; bench specs behind `BENCH=1`.
+**2. DevEx and docs.** `devex-docs-and-scripts`, S-M, at most +60.
+- Headed and debug scripts set `HEADED=1`; soak uses a name filter; `reload` documented; unit coverage step removed.
 - Byte headroom printed on every build; watch builds warn.
-- `e2e/README.md` with the switches; README Contributing; AGENTS.md pointer; design-constraints theme line.
+- `e2e/README.md` with the switches (`TREE_BENCH` included); README Contributing; AGENTS.md pointer; design-constraints theme line.
 - Guide: agent set-up split into Chrome and MCP flags; detection troubleshooting.
-- Agent tools: `status` named, wrong actions answer an error, clearer iframe error.
+- Agent tools: `status` named, a wrong action answers an error, clearer iframe error.
+- D-19 dropped: the bench specs already skip without `TREE_BENCH`.
+
+**3. Fixed waits in the busiest specs.** `fixed-waits-sweep`, S, 0 bytes, only if the items before are done.
+- Condition waits in `sidebar.spec.ts`, `plugins-devtools.spec.ts`, `aurelia1-devtools.spec.ts` and `console-references-devtools.spec.ts`.
+- Verify the 3 s install wait on a highlight frame without hook.js; fix panel-side only at a shown cause.
 
 ### Dropped or deferred
 
 | Finding | Decision | Reason |
 |---|---|---|
-| `.gitattributes` (D-13) | defer, ASK USER 2 | it changes 266 checked-out files, the user's work in progress included |
-| CI sharding | defer | first see CI without the duplicate runs |
-| `waitForTimeout` outside the flaky specs | defer | |
-| U13, the reason on keyboard focus | drop | needs a context menu, which the user ruled out |
-| H12 "@attached" store row | drop | acceptable behaviour |
-| D-18, the orchestrator context and CLAUDE.md | drop for agents | the user's files. Facts: the prehook bar is 4,096, e2e uses port 4192, and CLAUDE.md's Build Output lacks `hook-plugins.js` |
+| D-19 bench gating | drop | done in 4bd39b73 (`TREE_BENCH`) |
+| Map, Set and Date previews vs the class pattern | drop | checked: `Map(2) {` and `Set(1) {` never match `Name {` |
+| `.gitattributes` (D-13) | defer, ASK USER 2 | unanswered from round 86; it changes about 266 checked-out files, the user's work in progress included |
+| CI sharding | defer | the branch is not pushed, so there is no CI run without the duplicate runs to compare |
+| `waitForTimeout` in the other specs | defer | item 3 covers the four busiest files |
 
 Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps in other extensions' pages. Store publishing is not a gap.
 
@@ -364,13 +331,13 @@ Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, st
 
 Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. A developer who renames a shown word greps the old text's shape in `e2e/` and `e2e/docs/` in the same commit.
 
-QA alone:
-- runs the CI-flaky specs with `SLOW=4 --repeat-each=3` on both fixtures;
-- runs the full Playwright suite on both fixtures, plus profiler:380 once headed (the user's request; `HEADED=1` only for QA);
-- runs EDGE=1, HOOK_MEASURE A/B against `9cb18d86`, and the repeat x3 and soak checks (items 0, 1 and 5 change the hook);
-- runs `RELIABILITY_MEASURE=1` on both fixtures (Aurelia 2 at most 1,000 ms);
-- runs the docs screenshot run once: `computed.png`, `sources-pane.png`, `reactivity.png`, `router-history.png`, `resources.png` if it shows the section, and the four timeline shots taken before cb8a4c28;
-- reads the next CI run on the branch (duration, failed, flaky);
+QA alone (user, 2026-12-22, real-window runs):
+- runs the full Playwright suite once headless on both fixtures;
+- runs every round 87 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`, and reports both: profiler, router-devtools, reload-and-record-devtools, services-first-visit-devtools, services-tab specs, message-log and child-event-aggregators, inspector computed specs, agent-tools, the four item 3 files, and the 22 flaky files of round 86;
+- runs services-first-visit on Aurelia 1 x3;
+- runs HOOK_MEASURE A/B against `55451711` and the soak check (items 0 and 2 change the hook);
+- runs the docs screenshot run once, only for shots that show a changed Timeline page load row (`timeline*.png` taken after a typed URL) if any;
+- ticks 3.1 of `flaky-product-causes` and `e2e-flaky-causes` (its CI part stays open until the user pushes);
 - runs the ponytail review on the round's commits;
 - records the three byte numbers;
 - ends with `bun run build`.
@@ -379,28 +346,18 @@ QA alone:
 
 Real Chrome, light and dark. Reload `dist/` first.
 
-1. Open the Aurelia panel and press Record at once: recording starts with no "hook not available" message.
-2. Services fills on a slow reload.
-3. Profiler, narrow at 360 px: each ArrowDown on the separator moves 16 px, the first one included.
-4. Have an agent stop the Timeline: Record shows unpressed at once.
-5. Inspector:
-   - `ea`, `container`, a `ref` element and getters such as `displayName` have no dotted name.
-   - An unbound plain field still has one.
-   - On Aurelia 1 its title does not name `@watch`.
-6. Reactivity on `counter`: `parity` lists "counter-badge · parity fromView" under Comes from, with the "Written by the view" title.
-7. Elements pane, button inside `counter`: the Template row has an accent edge, not a fill.
-8. Resources: record, use the home page, stop, open `probeLocale`. "Called by" reads "home-page · msg|probeLocale → text · N calls", and its link selects `home-page` (Aurelia 2 under au-viewport).
-9. Sources pane: paused in `probeLocale`, it reads "Called by home-page".
-10. A late-starting app (`?delayStart=5000`) shows its tree within about a second.
-11. Router History Details read "Page loaded".
-12. `bun run build` prints the three byte lines.
-13. `docs/antora/modules/ROOT/pages/timeline.adoc` still says "page load /users/1". It is your work in progress, not touched by agents; the Timeline now says "Page loaded at".
-
-Still open from round 85 (whole list in git: `git show 2a050734:docs/team/roadmap.md`, "Next: round 85" manual checklist).
+1. Profiler, narrow at 360 px: each ArrowDown on the separator moves 16 px, the first one included.
+2. Record the Timeline, then type `/old-users` in the address bar on a slow machine (or with DevTools CPU throttling 4x): the Timeline row reads "Page loaded at /old-users → /users/1", and there is no "Navigated to /users/1" row for it.
+3. Reload and record on `/users/2`: the first row reads "Page loaded at /users/2" (if ASK USER 1 keeps its default).
+4. Click About after the page load: the row reads "Navigated to /about".
+5. Services on a slow reload: the list and the selection do not jump back to an older state.
+6. Router tab: move the tab from the Aurelia 2 app to the Aurelia 1 app; the Navigate field is there and empty.
+7. `bun run build` prints the three byte lines; `bun run test:e2e:headed` shows a browser window.
+8. `docs/antora/modules/ROOT/pages/timeline.adoc` is your work in progress, not touched by agents.
 
 ### ASK USER
 
 Each question has a default, and the default is what gets built.
 
-1. Not observed mark: leave it out on injected services, DOM `ref` targets, functions and class instances (this replaces round 85's "every unobserved row")? Default: leave it out. Plain fields keep the mark, Dirty-checked stays everywhere, and getters lose the `none` mark in every case.
-2. Add a `.gitattributes` (`* text=auto eol=lf`) so checkouts stop turning files into CRLF? This rewrites the line endings of about 266 checked-out files on the next checkout. Default: defer.
+1. Reload and record on Aurelia 2 shows the first navigation as "Navigated to /users/2" today, while Router History and Aurelia 1 say "Page loaded". With the D3 fix, should it read "Page loaded at /users/2" too? Default: yes, the same words everywhere.
+2. Still open from round 86: add a `.gitattributes` (`* text=auto eol=lf`)? It rewrites the line endings of about 266 checked-out files on the next checkout. Default: defer.
