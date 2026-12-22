@@ -17,4 +17,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; touched e2e specs headless, `HEADED=1` and `SLOW=4`; Aurelia 1 specs; bytes; ponytail review.
+- [x] 3.1 QA: unit, lint, build; touched e2e specs headless, `HEADED=1` and `SLOW=4`; Aurelia 1 specs; bytes; ponytail review.
