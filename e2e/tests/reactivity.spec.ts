@@ -219,17 +219,19 @@ test.describe('Reactivity section (panel, production build)', () => {
     await panel.close();
   });
 
-  test("the second user-card's name comes from app's users, item 2 of 2, and the hop selects app with users focused", async ({ context, extensionId }) => {
+  test("the second user-card's name comes from users[1] in one step, and the hop selects app with users focused", async ({ context, extensionId }) => {
     const { app, panel } = await openPanelOn(context, extensionId);
     await panel.locator('#panel-components [role="treeitem"][aria-label^="user-card"]').nth(1).click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('user-card');
     await expandReactivity(panel);
     const head = flowRow(panel, 'name').locator('.flow-head');
     if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-    const hop = group(panel, 'name', 'Comes from').locator('.flow-hop').nth(1);
-    await expect(hop.locator('.flow-link')).toHaveText('app · users');
-    await expect(hop.locator('.flow-binding')).toHaveText('repeat.for="user of users"');
-    await expect(hop.locator('.flow-note-item')).toHaveText('item 2 of 2');
+    const hop = group(panel, 'name', 'Comes from').locator('.flow-hop');
+    await expect(hop).toHaveCount(1);
+    await expect(hop.locator('.flow-link')).toHaveText('app · users[1].name');
+    await expect(hop.locator('.flow-link')).toHaveAccessibleName('app · users[1].name, repeat.for="user of users", item 2 of 2');
+    await expect(hop.locator('.flow-binding')).toHaveText('name.bind="user.name"');
+    await expect(hop.locator('.flow-note-item')).toHaveCount(0);
     await hop.locator('.flow-link').click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('app');
     await expect(flowRow(panel, 'users').locator('.flow-head')).toBeFocused();

@@ -203,7 +203,7 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       const head = `document.querySelector('sources-app [data-flow-property="value"] .flow-head')`;
       await expect.poll(() => pane.eval<boolean>(`!!${head}`), { timeout: 10000 }).toBe(true);
       await pane.eval(`(${head}.getAttribute('aria-expanded') !== 'true' && ${head}.click(), true)`);
-      await expect.poll(() => pane.eval<string>(`document.querySelector('sources-app [data-flow-property="value"] .flow-reacts li li .flow-target')?.textContent.trim()`)).toBe('span · title');
+      await expect.poll(() => pane.eval<string>(`document.querySelector('sources-app [data-flow-property="value"] .flow-reacts li li .flow-target')?.textContent.trim()`)).toBe('<span class="counter-value"> title');
       expect(await pane.eval<string>(`document.querySelector('sources-app [data-section="internals"]').getAttribute('aria-expanded')`)).toBe('false');
 
       await page.send('Debugger.resume');
