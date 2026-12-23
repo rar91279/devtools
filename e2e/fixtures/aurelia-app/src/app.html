@@ -103,8 +103,9 @@
   </section>
   <section if.bind="flow" class="flow card">
     <h2>Data flow</h2>
-    <p class="hint"><code>?flow</code>: <code>flow-card</code> shows <code>user.name</code> inside an <code>if</code> on <code>open</code>. Data flow on its <code>user</code> goes to the <code>if</code> and one step in to the text.</p>
+    <p class="hint"><code>?flow</code>: <code>flow-card</code> shows <code>user.name</code> inside an <code>if</code> on <code>open</code>. Data flow on its <code>user</code> goes to the <code>if</code> and one step in to the text. <code>flow-chain</code> gets its <code>name</code> one-time, writes it from its own input and reads it through six getters.</p>
     <flow-card user.bind="users[0]"></flow-card>
+    <flow-chain name.one-time="users[0].name"></flow-chain>
   </section>
 
   <section if.bind="values" class="values card">

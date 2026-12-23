@@ -19,6 +19,8 @@ const STEPS = (property: string, group: string) => `[...${ROW(property)}.querySe
   for (let list = hop.closest('.flow-steps'); list; list = list.parentElement.closest('.flow-steps')) level++;
   return [level, hop.textContent.replace(/\\s+/g, ' ').trim()];
 })`;
+/** The row's own reasons, which stand above the groups */
+const OWN_REASONS = (property: string) => `[...${ROW(property)}.querySelectorAll('.flow-groups > .flow-reason')].map((p) => p.textContent.trim())`;
 const OPEN_ROW = (property: string) => `(${HEAD(property)}.getAttribute('aria-expanded') !== 'true' && ${HEAD(property)}.click(), true)`;
 
 async function altEnter(panel: Cdp) {
@@ -87,7 +89,8 @@ test.describe('Reactivity section in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${HEAD('parity')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(() => { const h = ${HEAD('parity')}; if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     const written = 'Written by the view (fromView); changing it in code updates nothing.';
-    await expect.poll(() => panel.eval<string[]>(GROUP_TEXTS('parity'))).toEqual([`Comes from ${written} counter-badge · parity fromView`]);
+    await expect.poll(() => panel.eval<string[]>(GROUP_TEXTS('parity'))).toEqual(['Comes from counter-badge · parity fromView']);
+    expect(await panel.eval<string[]>(OWN_REASONS('parity'))).toEqual([written]);
     expect(await panel.eval<string>(`${HEAD('parity')}.querySelector('.flow-name').title`)).toBe(written);
     const propertyTitle = `[...document.querySelectorAll('#panel-components inspector-view .property-row .property-name')].find((n) => n.textContent.trim() === 'parity')?.title ?? null`;
     await expect.poll(() => panel.eval<string | null>(propertyTitle)).toBe(written);
@@ -128,7 +131,7 @@ test.describe('Reactivity section in real DevTools', () => {
     expect(await panel.eval<string[]>(`[${HEAD('doubled')}.getAttribute('aria-expanded'), ${HEAD('doubled')}.querySelector('.flow-kind').textContent.trim()]`)).toEqual(['true', 'getter']);
 
     expect(await panel.eval<[number, string][]>(STEPS('doubled', 'from'))).toEqual([
-      [0, 'reads value'],
+      [0, expect.stringMatching(/^reads value -?\d+$/)],
       [1, 'app · counter value.two-way="counter" twoWay'],
     ]);
     const readsLink = `[...${ROW('doubled')}.querySelectorAll('.flow-from .flow-link')].find((b) => b.textContent.trim() === 'reads value')`;
@@ -151,6 +154,50 @@ test.describe('Reactivity section in real DevTools', () => {
       [1, 'p · text'],
     ]);
     panel.close();
+  });
+
+  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`flow-chain's name says it is one-time, names its own input as a writer and shows its value on the reads step on ${fixture}`, async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${url}?flow`);
+    await expect(app.locator('.flow-chain-line')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await openCounterReactivity(panel, 'flow-chain');
+    await expect.poll(() => panel.eval<boolean>(`!!${HEAD('name')}`), { timeout: 10000 }).toBe(true);
+    await panel.eval(OPEN_ROW('name'));
+    await expect.poll(() => panel.eval<string[]>(OWN_REASONS('name'))).toEqual(['One time: later changes in the parent do not arrive.']);
+    expect(await panel.eval<[number, string][]>(STEPS('name', 'from'))).toEqual([
+      [0, 'app · users[0].name name.one-time="users[0].name"'],
+      [0, 'input · value twoWay'],
+    ]);
+    expect(await panel.eval<[number, string][]>(STEPS('name', 'to'))).toEqual([[0, 'input · value twoWay']]);
+
+    await panel.eval(OPEN_ROW('upper'));
+    const value = `${ROW('upper')}.querySelector('.flow-from .flow-value')?.textContent.trim()`;
+    await expect.poll(() => panel.eval<string>(value)).toBe(js(await app.locator('.flow-chain-name').inputValue()));
+    const nested = await panel.eval<[number, string][]>(STEPS('upper', 'from'));
+    expect(nested[1]).toEqual([1, 'app · users[0].name name.one-time="users[0].name" oneTime One time: later changes in the parent do not arrive.']);
+    await app.locator('.flow-chain-name').fill('Grace');
+    await expect.poll(() => panel.eval<string>(value), { timeout: 10000 }).toBe('"Grace"');
+    panel.close();
+  });
+
+  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`every nested level starts further right in the Elements pane at 280 px on ${fixture}`, async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${url}?flow`);
+    await expect(app.locator('.flow-chain-line')).toBeVisible();
+    const devtools = await inspectInElements(port, 'flow-chain');
+    const pane = await connectSidebar(port);
+    await expect.poll(() => pane.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 15000 }).toBe('flow-chain');
+    await pane.eval(`(document.body.style.width = '280px', true)`);
+    await pane.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+    await expect.poll(() => pane.eval<boolean>(`!!${HEAD('name')}`), { timeout: 10000 }).toBe(true);
+    await pane.eval(OPEN_ROW('name'));
+    await expect.poll(() => pane.eval<[number, string][]>(STEPS('name', 'reacts'))).toHaveLength(7);
+    const lefts = await pane.eval<number[]>(`[...${ROW('name')}.querySelectorAll('.flow-reacts .flow-hop')].map((hop) => hop.getBoundingClientRect().left)`);
+    for (let i = 1; i < lefts.length; i++) expect(lefts[i]).toBeGreaterThan(lefts[i - 1]);
+    expect(await pane.eval<boolean>(`(() => { const s = document.querySelector('section.reactivity'); return s.clientWidth <= 280 && s.scrollWidth <= s.clientWidth && [...s.querySelectorAll('.flow-hop > *')].every((el) => el.getBoundingClientRect().right <= s.getBoundingClientRect().right + 1); })()`)).toBe(true);
+    pane.close();
+    devtools.close();
   });
 
   for (const [fixture, url, property, outer] of [['Aurelia 1', `${V1_URL}?stress`, 'stressOn', 'if · stress toView'], ['Aurelia 2', PROD_URL, 'showSlow', 'if · (!many) toView']]) test(`app lists ${property}, read only inside an if view, and it goes to the inner if on ${fixture}`, async () => {
