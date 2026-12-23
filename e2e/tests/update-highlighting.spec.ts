@@ -64,6 +64,32 @@ test.describe('Update highlighting', () => {
     await app.close();
   });
 
+  test('a modal dialog that opens later gets the flashes above it', async ({ context }) => {
+    const app = await openApp(context);
+    await hook(app, 'enableUpdateHighlight', true);
+    await clickInPage(app, PLUS);
+    await expect.poll(async () => (await flashes(app)).length).toBeGreaterThan(0);
+    await app.evaluate(() => {
+      const w = window as any;
+      w.__shown = 0;
+      document.querySelector('au-devtools-updates')!.addEventListener('beforetoggle', (event) => {
+        if ((event as ToggleEvent).newState === 'open') w.__shown++;
+      });
+      document.body.appendChild(document.createElement('dialog')).showModal();
+    });
+    const shown = () => app.evaluate(() => (window as any).__shown as number);
+    await clickInPage(app, PLUS);
+    await expect.poll(shown).toBe(1);
+    await clickInPage(app, PLUS);
+    await nextFrame(app);
+    expect(await shown()).toBe(1);
+    expect(await app.evaluate(() => {
+      const host = document.querySelector('au-devtools-updates')!;
+      return [host.parentElement!.localName, host.matches(':popover-open')];
+    })).toEqual(['html', true]);
+    await app.close();
+  });
+
   test('works on the production (mangled) build', async ({ context }) => {
     const app = await openApp(context, PROD_URL);
     await expectCounterFlash(app);

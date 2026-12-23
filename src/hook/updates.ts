@@ -1,6 +1,6 @@
 import type { HookCallError, RecentUpdate, UpdateCause, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
 import type { BindingOwners } from './binding-owners';
-import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect } from './overlay';
+import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect, openModals, raise } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
@@ -160,6 +160,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   let sweepTimer: unknown = null;
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
+  // modal dialogs open at the last draw
+  let below = new WeakSet<Element>();
 
   function componentToCount(binding: object): Controller | null {
     if (v1) {
@@ -242,6 +244,13 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     return root;
   }
 
+  function raiseOverModals(): void {
+    if (!host) return;
+    const modals = openModals(host, doc());
+    if (!host.popover || modals.some((modal) => !below.has(modal))) raise(host);
+    below = new WeakSet(modals);
+  }
+
   function visible(rect: DOMRect | null): rect is DOMRect {
     if (!rect || rect.width <= 0 || rect.height <= 0) return false;
     const win = doc().defaultView;
@@ -293,6 +302,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
         const rect = rectOf(component);
         if (visible(rect)) drawBox(id, component, rect, counts.get(id) ?? 0);
       }
+      raiseOverModals();
       scheduleSweep();
     }
     if (deps.track?.on) trackUpdates(deps.track, changed);

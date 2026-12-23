@@ -1,4 +1,4 @@
-import { describe, it, expect, mock, afterEach, spyOn } from 'bun:test';
+import { describe, it, expect, mock, beforeEach, afterEach, spyOn } from 'bun:test';
 import { createUpdateHighlighter } from '@/hook/updates';
 import { createBindingOwners } from '@/hook/binding-owners';
 import { walkControllers } from '@/hook/tree';
@@ -132,6 +132,57 @@ afterEach(() => {
 });
 
 describe('update highlighter', () => {
+  describe('over a modal dialog', () => {
+    const proto = HTMLElement.prototype as any;
+    let shows: number;
+    let modals: Element[];
+
+    beforeEach(() => {
+      shows = 0;
+      modals = [];
+      proto.showPopover = () => shows++;
+      proto.hidePopover = () => {};
+      const queryAll = document.querySelectorAll;
+      (document as any).querySelectorAll = (selector: string) => (selector === 'dialog:modal' ? modals : queryAll.call(document, selector));
+    });
+
+    afterEach(() => {
+      delete (document as any).querySelectorAll;
+      delete proto.showPopover;
+      delete proto.hidePopover;
+    });
+
+    const update = (s: ReturnType<typeof setup>) => {
+      s.counterBinding.updateTarget(1);
+      s.c.frame();
+      return shows;
+    };
+
+    it('shows the host again once per newly opened dialog and leaves it under html', () => {
+      const s = setup();
+      s.hl.enable(true);
+      expect([update(s), update(s)]).toEqual([1, 1]);
+      modals = [document.createElement('dialog')];
+      expect([update(s), update(s)]).toEqual([2, 2]);
+      modals = [...modals, document.createElement('dialog')];
+      expect(update(s)).toBe(3);
+      modals = [modals[0]];
+      expect(update(s)).toBe(3);
+      expect(hostEl()!.parentElement!.localName).toBe('html');
+      s.hl.enable(false);
+    });
+
+    it('draws as before on a page without popovers', () => {
+      delete proto.showPopover;
+      const s = setup();
+      s.hl.enable(true);
+      update(s);
+      expect(s.hl.flashes().length).toBe(1);
+      expect([shows, hostEl()!.hasAttribute('popover')]).toEqual([0, false]);
+      s.hl.enable(false);
+    });
+  });
+
   it('does only a flag check while off', () => {
     const s = setup();
     s.hl.enable(true);
