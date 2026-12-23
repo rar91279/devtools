@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-2; results in design.md.
+- [x] 1.1 Design "Verify first" 1-2; results in design.md.
 
 ## 2. Build
 
-- [ ] 2.1 Unit first, then one shared link rule in `base.css` and the Settings rule removed (D1).
-- [ ] 2.2 E2E: the dark-mode colour check in the existing not-found or ui-states spec.
-- [ ] 2.3 UX expert review recorded in design.md.
+- [x] 2.1 Unit first, then one shared link rule in `base.css` and the Settings rule removed (D1).
+- [x] 2.2 E2E: the dark-mode colour check in the existing not-found or ui-states spec.
+- [x] 2.3 UX expert review recorded in design.md.
 
 ## 3. QA
 

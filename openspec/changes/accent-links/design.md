@@ -22,3 +22,12 @@ None.
 ## Risks
 
 - `:visited` styling: an explicit `color` covers visited links too, so a visited "Troubleshooting" stays magenta (intended, as in the footer).
+
+## Verify results
+
+1. `tests/styles.spec.ts` "Text links": one rule in `base.css` with `.notice a[href]` and `.settings-about a` sets `color: var(--accent-text)`, and `settings-page.css` has no `.settings-about a` rule. Both tests failed before the change.
+2. Backgrounds: no stylesheet gives `.notice` a background (the `--bg-selected` lines at `base.css:124-125` belong to `.picker-strip`, not a notice), so both links sit on `--bg` or the section body (`--bg`/`--bg-inset`), already covered by the token contrast test. `tests/tokens.spec.ts` also asserts `--accent-text` on `--bg-selected` at least 4.5:1 in both themes, so even a notice on the selected background would pass. No UX stop needed.
+
+## UX review (2026-12-23)
+
+Approve, checked against `docs/team/design-constraints.md` and the noise rule: no new text, token, button or underline change; the links now match the Settings footer links and `.link-btn`. "Why?" sits inside the red error title and turns magenta, which marks it as the one clickable part of that line. Done by the developer against the constraints; no separate UX expert agent ran in this session.
