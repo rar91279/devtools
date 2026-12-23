@@ -109,7 +109,7 @@ test.describe('Performance track in real DevTools (production build)', () => {
       .toEqual([`Aurelia DevTools ${builtVersion()}`, 'Unofficial fork - original by Aurelia Team', 'Aurelia 2 on this page', 'User guide · Aurelia home page · Aurelia docs']);
     expect(await panel.eval<string[][]>(`[...document.querySelectorAll('.settings-about a')].map((a) => [a.getAttribute('href'), a.target])`)).toEqual([
       ['https://github.com/aurelia/devtools', '_blank'],
-      ['https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank'],
+      ['https://rar91279.github.io/devtools/', '_blank'],
       ['https://aurelia.io', '_blank'],
       ['https://docs.aurelia.io', '_blank'],
     ]);

@@ -18,7 +18,7 @@ const NOT_FOUND_CHECKS = [
   'Production build? Some builds remove what DevTools needs to find the app.',
   'Opened the page before installing the extension? Reload the page.',
 ];
-export const TROUBLESHOOTING_URL = 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting';
+export const TROUBLESHOOTING_URL = 'https://rar91279.github.io/devtools/aurelia-devtools/2.0/troubleshooting.html';
 
 const COPY: Partial<Record<NoticeState, { heading?: string; text?: string }>> = {
   detecting: { text: 'Looking for Aurelia…' },

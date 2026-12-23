@@ -1587,7 +1587,7 @@ describe('InspectorView source navigation (rendered)', () => {
     const notice = () => appHost.querySelector('.notice-error[role="alert"]');
     expect(notice()!.textContent).toContain('Could not open the component class in Sources. Reload the page with DevTools open and try again.');
     const why = notice()!.querySelector('a')!;
-    expect([why.textContent!.trim(), why.getAttribute('href'), why.getAttribute('target')]).toEqual(['Why?', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting', '_blank']);
+    expect([why.textContent!.trim(), why.getAttribute('href'), why.getAttribute('target')]).toEqual(['Why?', 'https://rar91279.github.io/devtools/aurelia-devtools/2.0/troubleshooting.html', '_blank']);
     reveal.click();
     await settle();
     expect(notice()!.textContent).toContain('Could not reveal the component in Elements: boom');

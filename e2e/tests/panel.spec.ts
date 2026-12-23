@@ -565,7 +565,7 @@ test.describe('Aurelia panel states', () => {
       'Production build? Some builds remove what DevTools needs to find the app.',
       'Opened the page before installing the extension? Reload the page.',
     ]);
-    await expect(page.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute('href', /user-guide.md#troubleshooting$/);
+    await expect(page.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute('href', 'https://rar91279.github.io/devtools/aurelia-devtools/2.0/troubleshooting.html');
     await page.close();
   });
 

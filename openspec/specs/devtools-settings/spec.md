@@ -84,11 +84,11 @@ The Settings page SHALL end with a muted `.settings-about` footer showing "Aurel
 - **THEN** the footer shows "Aurelia DevTools 2.0.0", the unofficial fork line and the links, and no "on this page" line
 
 ### Requirement: About line links
-In the unofficial fork line, "original by Aurelia Team" SHALL link to https://github.com/aurelia/devtools. The footer SHALL end with the links "User guide" (the user guide), "Aurelia home page" (https://aurelia.io) and "Aurelia docs" (https://docs.aurelia.io). Every footer link SHALL open in a new tab (`target="_blank"`, `rel="noopener noreferrer"`); the footer SHALL hold no buttons and look the same in the panel and the Elements pane.
+In the unofficial fork line, "original by Aurelia Team" SHALL link to https://github.com/aurelia/devtools. The footer SHALL end with the links "User guide" (https://rar91279.github.io/devtools/), "Aurelia home page" (https://aurelia.io) and "Aurelia docs" (https://docs.aurelia.io). Every footer link SHALL open in a new tab (`target="_blank"`, `rel="noopener noreferrer"`); the footer SHALL hold no buttons and look the same in the panel and the Elements pane.
 
 #### Scenario: Links [unit]
 - **WHEN** the Settings page is open
-- **THEN** the footer links "original by Aurelia Team" to https://github.com/aurelia/devtools, "Aurelia home page" to https://aurelia.io and "Aurelia docs" to https://docs.aurelia.io, each with `target="_blank"` and `rel="noopener noreferrer"`
+- **THEN** the footer links "original by Aurelia Team" to https://github.com/aurelia/devtools, "User guide" to https://rar91279.github.io/devtools/, "Aurelia home page" to https://aurelia.io and "Aurelia docs" to https://docs.aurelia.io, each with `target="_blank"` and `rel="noopener noreferrer"`
 
 ### Requirement: Settings apply immediately
 Each control SHALL take effect when changed, without a Save button, and the change SHALL be announced in the live region.
@@ -440,4 +440,3 @@ A script URL SHALL prove a version only when the app's own frame lists it (a `do
 #### Scenario: Source map on a page with an iframe [unit]
 - **WHEN** the only proof is `webpack:///node_modules/.pnpm/@aurelia+kernel@2.0.0/node_modules/@aurelia/kernel/dist/esm/index.mjs` and DevTools lists two documents
 - **THEN** the footer reads "Aurelia 2 on this page"
-

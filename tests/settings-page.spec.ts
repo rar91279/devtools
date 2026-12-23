@@ -718,7 +718,7 @@ describe('settings-page about line', () => {
     const about = page(appHost)!.querySelector('.settings-about')!;
     expect([...about.querySelectorAll('a')].map((a) => [a.textContent!.trim(), a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')])).toEqual([
       ['original by Aurelia Team', 'https://github.com/aurelia/devtools', '_blank', 'noopener noreferrer'],
-      ['User guide', 'https://github.com/aurelia/devtools/blob/main/docs/user-guide.md', '_blank', 'noopener noreferrer'],
+      ['User guide', 'https://rar91279.github.io/devtools/', '_blank', 'noopener noreferrer'],
       ['Aurelia home page', 'https://aurelia.io', '_blank', 'noopener noreferrer'],
       ['Aurelia docs', 'https://docs.aurelia.io', '_blank', 'noopener noreferrer'],
     ]);

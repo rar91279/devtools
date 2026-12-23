@@ -55,11 +55,15 @@ Scroll into view SHALL follow the same in-flight, unavailable (detached) and err
 - **THEN** the hook returns `false` and the inspector shows "This component has nothing rendered to scroll to."
 
 ### Requirement: Navigation errors
-A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the user guide's Troubleshooting section. The notice SHALL clear on the next selection.
+A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Open or Scroll SHALL render an inline `.notice-error` (`role=alert`) under the inspector header with a sentence that names the reason and one next step, followed by a "Why?" link to the published Troubleshooting page, the same target as the not-found notice. The notice SHALL clear on the next selection.
 
 #### Scenario: Cleared on the next selection
 - **WHEN** a navigation error notice is shown and the user selects another component
 - **THEN** the notice is gone
+
+#### Scenario: Why target [unit]
+- **WHEN** a navigation error notice is shown
+- **THEN** "Why?" links to the not-found notice's Troubleshooting target in a new tab
 
 ### Requirement: Navigation error texts
 The texts for `false` SHALL be: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.".

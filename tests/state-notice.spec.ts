@@ -1,9 +1,10 @@
 import { describe, it, expect, mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { StateNotice } from '@/sidebar/components/state-notice';
+import { StateNotice, TROUBLESHOOTING_URL } from '@/sidebar/components/state-notice';
 import { defineElement } from './helpers';
 
 const StateNoticeElement = await defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html');
@@ -22,6 +23,11 @@ async function render(markup: string, state: Record<string, unknown>) {
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
 describe('state-notice', () => {
+  it('links the Troubleshooting page of the docs version in antora.yml', () => {
+    const version = /^version: '([^']+)'/m.exec(readFileSync('docs/antora/antora.yml', 'utf8'))![1];
+    expect(TROUBLESHOOTING_URL).toContain(`/aurelia-devtools/${version}/troubleshooting.html`);
+  });
+
   it('renders the detecting copy', async () => {
     const { appHost, stop } = await render('<state-notice state="detecting"></state-notice>', {});
     expect(appHost.querySelector('.notice')!.textContent).toContain('Looking for Aurelia…');
@@ -39,7 +45,7 @@ describe('state-notice', () => {
     ]);
     const link = appHost.querySelector('a')!;
     expect(link.textContent).toBe('Troubleshooting');
-    expect(link.getAttribute('href')).toBe('https://github.com/aurelia/devtools/blob/main/docs/user-guide.md#troubleshooting');
+    expect(link.getAttribute('href')).toBe('https://rar91279.github.io/devtools/aurelia-devtools/2.0/troubleshooting.html');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(appHost.querySelector('button')).toBeNull();
     await stop(true);
