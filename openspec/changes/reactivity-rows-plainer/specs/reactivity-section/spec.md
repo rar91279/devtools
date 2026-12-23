@@ -100,7 +100,11 @@ A "reads <name>" step SHALL show the current value when the inspector already ho
 ## ADDED Requirements
 
 ### Requirement: One line through a repeat
-A source read through a repeat over an array SHALL be one line with the path from the owner to the item and the zero-based index, "<owner> · <list>[<index>]<rest>", without an item note. Nested repeats SHALL join into one path. Optional chaining SHALL stay in the path (`state?.users[0].email`). The `repeat.for` text and "item <n> of <count>" SHALL be in the line's title and in the link's accessible name, outermost repeat first. The link SHALL select the owner and focus the row of the list. Nested steps and the closed summary SHALL show the same line.
+A source read through a repeat over an array SHALL be one line with the path from the owner to the item and the zero-based index, "<owner> · <list>[<index>]<rest>", without an item note. Nested repeats SHALL join into one path. The `repeat.for` text and "item <n> of <count>" SHALL be in the line's title and in the link's accessible name, outermost repeat first. The link SHALL select the owner and focus the row of the list. Nested steps and the closed summary SHALL show the same line.
+
+#### Scenario: Optional path [unit]
+- **WHEN** the repeat is `repeat.for="user of state?.users"`
+- **THEN** the line reads "app · state?.users[0].email"
 
 #### Scenario: Item property [e2e]
 - **WHEN** the first `user-card`'s `email` row is expanded on each fixture
