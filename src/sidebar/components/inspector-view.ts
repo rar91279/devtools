@@ -12,7 +12,7 @@ import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
-import { FlowChains, fromViewOnly, type FlowGroups, type FlowRow, type FlowStep } from '../flow-chains';
+import { FlowChains, fromViewOnly, type FlowStep } from '../flow-chains';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -1007,10 +1007,6 @@ export class InspectorView {
 
   get showReactivity(): boolean {
     return !!this.component;
-  }
-
-  flowGroups(row: FlowRow): FlowGroups {
-    return this.flow.groups(row);
   }
 
   get reactivityCount(): number | null {

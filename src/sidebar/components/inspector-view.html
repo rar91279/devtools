@@ -317,7 +317,7 @@
                 <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
               </button>
               <dl if.bind="flowExpanded[row.property]" class="flow-groups">
-                <let groups.bind="flowGroups(row)"></let>
+                <let groups.bind="flow.groups(row)"></let>
                 <div if.bind="groups.showFrom" class="flow-group flow-from">
                   <dt>Comes from</dt>
                   <dd if.bind="groups.reason" class="flow-reason" title.bind="row.observeTitle">${groups.reason}</dd>

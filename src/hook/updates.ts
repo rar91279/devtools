@@ -245,7 +245,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   }
 
   function raiseOverModals(): void {
-    if (!host) return;
+    if (!host?.isConnected) return;
     const modals = openModals(host, doc());
     if (!host.popover || modals.some((modal) => !below.has(modal))) raise(host);
     below = new WeakSet(modals);

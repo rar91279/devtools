@@ -172,6 +172,18 @@ describe('update highlighter', () => {
       s.hl.enable(false);
     });
 
+    it('leaves a host the page removed alone until the next box', () => {
+      let rect: DOMRect | null = RECT;
+      const s = setup({ rectOf: () => rect });
+      s.hl.enable(true);
+      update(s);
+      hostEl()!.remove();
+      modals = [document.createElement('dialog')];
+      rect = null;
+      expect(update(s)).toBe(1);
+      s.hl.enable(false);
+    });
+
     it('draws as before on a page without popovers', () => {
       delete proto.showPopover;
       const s = setup();
