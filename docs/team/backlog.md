@@ -2049,3 +2049,54 @@ Archived in the planning commit, with `--skip-specs` because their deltas are in
 | NV2 | Settings footer, Overview header | the version text grows; Overview shows a version where it showed none | kept only when proven; panel and pane headers stay "Aurelia N" | `aurelia-package-versions` |
 | NV3 | Plugins tab | a version per selected row | detail header only, muted, empty means hidden; list rows unchanged | `aurelia-package-versions` |
 | NP6 | Profiler Record | none; a second start is ignored, no "Starting…" text | no visible change | `round-89-followups` |
+
+## Round 91
+
+Planned on 2026-12-23 by the Project Owner with the Architect and the UX expert, on HEAD `0ecfd033`.
+
+Context:
+- The user's request (2026-12-23): "start round 91", on the open list after round 90.
+- Round 90 QA passed with no product defect. Ponytail: should fix 1 (an exact version proven by a URL of another frame or copy of Aurelia), nice to have 2 (`settings-page.ts` version lookup twice). The orchestrator's CI fix 0ecfd033 (profiler Ctrl+E e2e, DOM click) needs a local QA run.
+- After the user's push, GitHub Actions on `0ecfd033` (read-only): main run 51187185057, 975 passed, 0 flaky, 36.1 min; old branch run 51187175765, 971 passed, 4 flaky.
+- QA extra (user, 2026-12-22): the full suite once headless; every round 91 touched spec and every earlier flaky spec (the 4 CI flakes included) once `HEADED=1` and once `SLOW=4`.
+- Rules kept: `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` are the user's. Never tag or push.
+- Out of this round, by the user: Firefox, a standalone or Vite-hosted mode, any context menu, Copy as Markdown or copy context for AI, stepping into binding expressions, apps in other extensions' pages, the 60 screenshot-spec waits, the PDF page-18 table, exact versions for bundled apps, removing the DevTools tab when the extension is disabled. Store publishing is not a gap. `.gitattributes` stays deferred. The extension name stays AureliaDevTools.
+
+Bytes at HEAD (`dist/` built 2026-12-22 22:32, after the last `src/` commit `73892857`):
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 254,698 | 260,000 (5,302 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| pre-hook | 3,714 | 4,096 (382 left) |
+
+Round 91 budget: 0 hook bytes for every item. No bar is raised.
+
+Nothing to archive in the planning commit: the round 90 changes (settings-footer-links, round-89-followups, aurelia-package-versions) were archived by the orchestrator in add28bce.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Bytes | Pick |
+|---|---|---|---|
+| Exact version from another frame or copy | still true: `getPackageVersions()` (`sidebar-debug-host.ts:1467`) parses every `script` and `sm-script` URL `getResources` lists, subframes included (the API gives no frame per resource); `aureliaPackageVersion` applies it to every app of that major (`overview-tab.ts:93`, `settings-page.ts:244/249`, `plugins-tab.ts:93`) | 0 | 91/0 `round-90-followups`: a script URL counts only when the app's frame lists it (DevTools-side eval in that frame: `document.scripts` or resource timing), a source-mapped URL only on a one-document page; and only when that frame has one app of that major |
+| `settings-page.ts` lookup twice | still true (`:244`, `:249`) | 0 | 91/0: one `exactVersion` getter |
+| Local run of 0ecfd033 | not run locally | 0 | 91/0 QA task: headless, `HEADED=1`, `SLOW=4` |
+| `e2e-flaky-causes` task 3.2 | open in the archive (`2026-12-22-e2e-flaky-causes/tasks.md:21`) | 0 | 91/1 `e2e-ci-flakes`: ticked with the CI numbers |
+| CI flake `agent-tools-devtools:155` (Aurelia 1) | CI: `runTool` at `:160` threw "reading 'tools'" for the whole 10 s poll (nothing answered `devtoolstooldiscovery`) | 0 | 91/1: cause to prove (hook install timing on Aurelia 1); fix only if proven, else recorded |
+| CI flake `aurelia1-devtools:675` | CI: URL stayed `/` 5 s after Go `/users/1`; Routes tree present at failure time | 0 | 91/1: likely Go before the tab read the router; fix only if proven |
+| CI flake `performance-track-devtools:102` | CI: `announced` read "0 actions"; the helper (`:28`) reads the first `[role=status]` of the panel | 0 | 91/1: proven, scope the helper to the Settings status line |
+| CI flake `table-columns-devtools:152` (Aurelia 1) | CI: `kept('#panel-history')` "" at `:208`; `:207` and `:208` read once after reopening | 0 | 91/1: proven, poll both |
+| CI e2e 36 min in one job | one job, `workers: 1`, `fullyParallel: false` | 0 | 91/2 `e2e-ci-shards`: 4 shards, blob reports, a merge job; checked by the YAML unit test and `--list --shard=i/4`; the real check is the user's next push |
+| Expand click target (Discord item 7) | only the arrow and a non-editable value toggle (`property-list.html:13-22`, `property-list.ts:302`) | 0 | 91/3 `property-name-expands`: a click on the name of an expandable row toggles it |
+| Accent colour for "Why?" and "Troubleshooting" | browser link colour (`inspector-view.html:96`, `state-notice.html:12`); only `.settings-about a` uses `--accent-text` | 0 | 91/4 `accent-links`: one shared rule, no new token |
+| Settings footer "User guide" URL | points at `github.com/aurelia/devtools/blob/main/docs/user-guide.md` | 0 | open question for the user (recommended `https://rar91279.github.io/devtools/`); not built |
+| Exact version in `aurelia_read apps` | unchanged | 0 | deferred (round 90): the page cannot read the DevTools resource list |
+
+### Noise pass (UX expert, 2026-12-23)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NV4 | Settings footer, Overview header, Plugins detail | fewer exact versions on pages with iframes or two apps | kept: never guess; the major shows as before round 90 | `round-90-followups` |
+| NE1 | Property list (every surface) | pointer cursor on expandable names | kept: no new text, colour, underline or button; arrow and keys unchanged | `property-name-expands` |
+| NL1 | Inspector error notice, not-found notice | link colour changes | kept: matches the footer links and `.link-btn`; no new token | `accent-links` |
+| NC1 | CI | none in the UI | not a UI change | `e2e-ci-flakes`, `e2e-ci-shards` |
