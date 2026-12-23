@@ -1400,7 +1400,7 @@ function renderDetails() {
     const n = far.filter((item) => kinds.includes(item.kind)).length;
     return n ? `${n} ${n === 1 ? one : many}` : '';
   };
-  const reaches = [total(['getter'], 'getter'), total(['callback', 'watcher'], 'callback'), total(['page', 'controller'], 'page part'), total(['child'], 'child property', 'child properties')].filter(Boolean).join(', ');
+  const leadsTo = [total(['getter'], 'getter'), total(['callback', 'watcher'], 'callback'), total(['page', 'controller'], 'page part'), total(['child'], 'child property', 'child properties')].filter(Boolean).join(', ');
   const links = (title, ids, mode) => ids.length ? [h('h4', {}, title), h('ul', {}, ids.map((id) => h('li', {},
     h('button', { type: 'button', class: 'link-btn', onclick: () => go(id) }, nodeOf(id).name),
     mode(id) && h('span', { class: 'binding-mode', title: Rows.modeTitle(mode(id)) }, mode(id)))))] : [];
@@ -1420,7 +1420,7 @@ function renderDetails() {
     ...(node.component ? [action('select', `Select ${node.component}`, () => extensionOnly(`closes the graph and selects ${node.component}`))] : []),
     ...links('Comes from', joined.from.get(node.id), (id) => modeOf(id, node.id)),
     ...links('Goes to', joined.to.get(node.id), (id) => modeOf(node.id, id)),
-    reaches ? h('p', { class: 'muted' }, `A change reaches ${reaches}.`) : '',
+    leadsTo ? h('p', { class: 'muted' }, `Leads to ${leadsTo}.`) : '',
   );
 }
 
