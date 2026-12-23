@@ -86,7 +86,7 @@ interface SourceHop extends DataFlowHop {
 
 /** `path` read from the owner of the repeat instead of from its item; null when that is no path */
 function itemPath(path: string, { index, binding, expression }: DataFlowHop): string | null {
-  if (index == null || / [&|] /.test(path) || !/^(?!\$(parent|host)\b)[\w$]+(\.[\w$]+)*$/.test(expression)) return null;
+  if (index == null || / [&|] /.test(path) || !/^(?!\$(parent|host)\b)[\w$]+(\??\.[\w$]+)*$/.test(expression)) return null;
   const local = binding?.match(/\.for="([\w$]+) of /)?.[1];
   if (!local || path.match(/^[\w$]+/)?.[0] !== local) return null;
   return `${expression}[${index}]${path.slice(local.length)}`;

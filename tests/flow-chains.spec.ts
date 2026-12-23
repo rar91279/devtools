@@ -144,6 +144,8 @@ describe('Reactivity steps', () => {
       expect(texts(read("user['name']"), items('user', 'users', 2))).toEqual(["app · users[2]['name']"]);
       const [owned] = steps(read('user.email'), items('user', 'state.users', 0));
       expect([owned.text, owned.property]).toEqual(['app · state.users[0].email', 'state']);
+      const [optional] = steps(read('user?.email'), items('user', 'state?.users', 0));
+      expect([optional.text, optional.property]).toEqual(['app · state?.users[0]?.email', 'state']);
     });
 
     it('goes on above the repeat, and shortens only the part that is a path', () => {
