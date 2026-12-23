@@ -15,4 +15,4 @@ No product code. Developers do not run Playwright tests; a one-off headless scri
 
 ## 3. QA
 
-- [ ] 3.1 QA opens the page in a browser: light, dark, both placements, keyboard only, zoom, pan, fit, Escape and focus return, no network request, no console error. Screenshots into `.playwright-mcp/` (gitignored).
+- [x] 3.1 QA opens the page in a browser: light, dark, both placements, keyboard only, zoom, pan, fit, Escape and focus return, no network request, no console error. Screenshots into `.playwright-mcp/` (gitignored).

@@ -12,4 +12,4 @@
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; existing scope-chain and reactivity e2e as regression; `scope-chain-devtools` now also expects a `$previous` row for the second user-card. Screenshots that show Repeat context of a second or later item get that row.
+- [x] 3.1 QA: unit, lint, build; existing scope-chain and reactivity e2e as regression; `scope-chain-devtools` now also expects a `$previous` row for the second user-card. Screenshots that show Repeat context of a second or later item get that row.

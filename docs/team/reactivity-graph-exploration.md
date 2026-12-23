@@ -109,5 +109,6 @@ The snapshot has the same shape, so the same view would work. Getters have arrow
 ## Review
 
 - Developer check (2026-12-23, headless Chromium through a one-off script, not the e2e suite): light and dark; all three panel sizes with the view over the panel; the split in the full window and docked below. No overlapping boxes, every box reachable with the arrow keys, focus returns to the button that opened the graph, no console error, and no request besides the file itself.
+- QA (2026-12-23, headless Chromium): both themes, both placements and all panel sizes; zoom, pan, Fit, keyboard and focus return work. One defect: after a click on plain text of the view (the title or the details), the focus is lost and Escape no longer closes it until a control or box has the focus again.
 - UX and DevEx review: open.
 - The user's decision: open.

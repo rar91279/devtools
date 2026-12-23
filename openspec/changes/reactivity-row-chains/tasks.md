@@ -18,4 +18,4 @@ Developers run only unit tests, `bun run lint` and `bun run build`; never Playwr
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the touched e2e headless, `HEADED=1` and `SLOW=4`; new reactivity screenshots; ponytail review.
+- [x] 3.1 QA: unit, lint, build; the touched e2e headless, `HEADED=1` and `SLOW=4`; new reactivity screenshots; ponytail review.

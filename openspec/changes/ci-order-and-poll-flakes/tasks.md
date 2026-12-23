@@ -15,4 +15,4 @@ Developers run only unit tests, `bun run lint` and `bun run build`; never Playwr
 
 ## 3. QA
 
-- [ ] 3.1 QA: the unit suite in CI order; the three specs headless `--repeat-each=3`, `HEADED=1` and `SLOW=4`; ponytail review.
+- [x] 3.1 QA: the unit suite in CI order; the three specs headless `--repeat-each=3`, `HEADED=1` and `SLOW=4`; ponytail review.

@@ -12,4 +12,4 @@
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the two e2e specs headless, `HEADED=1` and `SLOW=4`; open each link once.
+- [x] 3.1 QA: unit, lint, build; the two e2e specs headless, `HEADED=1` and `SLOW=4`; open each link once.
