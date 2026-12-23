@@ -204,8 +204,8 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
       const kept = (scope: string) => panel.eval<string>(`(() => { const el = document.querySelector(${js(scope)}); return el ? el.getAttribute('style') + ' ' + el.className : ''; })()`);
       await expect.poll(() => kept('#panel-messages')).toMatch(/--col-time: \d+px.*col-hidden-delivered/);
-      expect(await kept('#panel-messaging .messaging-subscriber-detail')).toMatch(/--col-kind: \d+px.*col-hidden-owner/);
-      expect(await kept('#panel-history')).toMatch(/--col-time: \d+px.*col-hidden-extra/);
+      await expect.poll(() => kept('#panel-messaging .messaging-subscriber-detail')).toMatch(/--col-kind: \d+px.*col-hidden-owner/);
+      await expect.poll(() => kept('#panel-history')).toMatch(/--col-time: \d+px.*col-hidden-extra/);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-store .store-columns')`), { timeout: 10000 }).toBe(true);
       expect(await kept('#panel-store .store-pane')).toMatch(/--col-time: \d+px.*col-hidden-changes/);
