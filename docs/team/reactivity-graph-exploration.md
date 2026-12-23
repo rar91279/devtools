@@ -1,8 +1,10 @@
 # Reactivity graph in a big view: exploration
 
+> **Decided: built.** On 2026-12-23 the user wrote "build graph as prototype shows", against the recommendation below. Round 93 built it (OpenSpec change `reactivity-graph`, code in `src/panel/reactivity-graph/`) and deleted the prototype. The rest of this note is the state of round 92.
+
 Round 92, OpenSpec change `reactivity-graph-prototype`, 2026-12-23. No product code.
 
-Try it: open `docs/team/prototypes/reactivity-graph.html` in Chrome. It is one file and loads nothing from the network. Pick a component on the left, then "Show graph" in the Reactivity header or inside an open row. Placement, panel size and theme are at the top.
+Try it: `git show d4eeac95:docs/team/prototypes/reactivity-graph.html > graph.html`, then open the file in Chrome. It is one file and loads nothing from the network. Pick a component on the left, then "Show graph" in the Reactivity header or inside an open row. Placement, panel size and theme are at the top.
 
 ## Recommendation
 
@@ -111,4 +113,4 @@ The snapshot has the same shape, so the same view would work. Getters have arrow
 - Developer check (2026-12-23, headless Chromium through a one-off script, not the e2e suite): light and dark; all three panel sizes with the view over the panel; the split in the full window and docked below. No overlapping boxes, every box reachable with the arrow keys, focus returns to the button that opened the graph, no console error, and no request besides the file itself.
 - QA (2026-12-23, headless Chromium): both themes, both placements and all panel sizes; zoom, pan, Fit, keyboard and focus return work. One defect, fixed afterwards: after a click on plain text of the view (the title or the details), the focus is lost and Escape no longer closes it until a control or box has the focus again.
 - UX and DevEx review (2026-12-23, headless): agrees with the recommendation, do not build it yet. For merging getters it beats the rows, the test components rarely need that. If it is built: only the chain of one property, no header button and no whole component; open at 100 % centred on the property (75 % makes the text 8 to 9 px); a native `<dialog>`; kinds by word and shape, not by five colours; details column only after a click.
-- The user's decision: open.
+- The user's decision (2026-12-23): build it as the prototype shows. Where this review differs from the prototype, the prototype won.
