@@ -2158,3 +2158,65 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | Picker over a modal dialog inside a shadow root | limit | the dialog is not found from the document; recorded in the design |
 | `package.json` `repository` URL | reported | names the original repository; not a help link or install step |
 | Reactivity rows: reason line for `oneTime`, reasons above the groups, two-way inputs under Comes from, indentation from the fifth level at 280 px; nice to have: current values on reads steps | next round, item 0 | UX review after QA; visible text needs its own QA run |
+
+## Round 93
+
+Planned on 2026-12-24 by the Project Owner with the Architect and the UX expert, on HEAD `b7022fac`.
+
+Context:
+- The user's decisions: "1 build graph as prototype shows" (2026-12-23), and to take the graph together with the rest into round 93. The research items P5 to P12 of `docs/team/market-research-2026-12-23.md` are in scope as relayed by the coordinator.
+- Round 92 QA passed with no defects; its six changes are archived (b7022fac). Nothing to archive. The UX review left findings on the Reactivity rows: item 0.
+- Rules kept: `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` are the user's. Never tag or push; `v2.0.0-rc.3` stays.
+
+Bytes at HEAD (`dist/build`):
+
+| File | Size | Bar |
+|---|---|---|
+| `hook.js` | 255,647 | 260,000 (4,353 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| `prehook.js` | 3,714 | 4,096 (382 left) |
+| `panel.js` / `panel.css` | 484,518 / 105,622 | none, reported |
+| shared chunk (`devtools-shell-*.js`) | 520,231 | none, reported |
+
+Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150), which leaves about 800. Minified size sketches measured 637, 848 and 1,246 for P5, P7 and P6; they were measured for size only, not run. P12 was not sketched. P11 is planned with 0 and may ask for at most 300. No bar is raised.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Hook bytes | Pick |
+|---|---|---|---|
+| Reactivity rows, UX findings | true: `writesBack` covers only `fromView`; no `oneTime` text; the own reason stands under Comes from; `reactivity.css` sets the fifth level's padding to 0 up to 319.98 px | 0 | 93/0 `reactivity-row-reasons` |
+| P10 one guide | true: `user-guide.md` 3,941 lines, about 44,000 words, next to about 46,000 words of pages. No reference from `src/` | 0 | 93/1 `one-guide` |
+| Graph | not in the product; the prototype's layout computes 300 boxes in 4 to 8 ms (Bun), drawing not measured | 0 | 93/2 to 93/4 `reactivity-graph` |
+| Graph from the Elements pane | blocked: Chrome never switches from a pane to a panel, so "Open in Aurelia panel" was removed (5e9de9cc), and `elements-sidebar` "No panel bar in the Elements pane" forbids it. The note's claim that such a message exists is out of date | 0 | dropped, ASK USER 1 |
+| P8 checkbox for booleans | true: one text field in `property-list.html:47-56`; blur commits, so the click on the checkbox needs care | 0 | 93/5 `small-ui-round-93` |
+| P9 Save and Load icons | true: reversed against Chrome's `import.svg` (up, load) and `download.svg` (down, save) | 0 | 93/5 |
+| P12 host tag on attribute rows | true: the label is the attribute name; the tree data has no host tag for attributes, and the parent row is wrong for plain elements | up to 150 | 93/5 |
+| P5 update causes without the Timeline | true: causes come only from recorded layers | up to 900 | 93/6 `update-causes-without-timeline` |
+| P7 unregistered elements | true: nothing reports them | up to 1,000 | 93/7 `unregistered-elements` |
+| P11 watches after a reload | true: they end with the document. Can be done in the devtools page, which lives as long as DevTools | 0 planned | 93/8 `watches-survive-reload` |
+| P6 agent tools | true: no path, no root or depth, no updates or reactivity | up to 1,500 | 93/9 `agent-tools-paths` |
+
+### Noise pass (UX expert, 2026-12-24)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NR1 | Open Reactivity rows | more lines | only where a reason or a writer exists; closed rows unchanged | `reactivity-row-reasons` |
+| NR2 | "Show graph" in the header and in open rows | two new buttons | approved by the user; none in the panes | `reactivity-graph` |
+| NR3 | Boolean editor | a checkbox | only in the open editor | `small-ui-round-93` |
+| NR4 | Attribute rows | a few more letters per row | kept: it is what the template says | `small-ui-round-93` |
+| NR5 | Recent updates | none, the hint goes | better than before | `update-causes-without-timeline` |
+| NR6 | Overview | a new item in "This page" | hidden when empty; no badge | `unregistered-elements` |
+| NR7 | Watches after a reload | a pause nobody expects | the row and "N watched" show it; no message | `watches-survive-reload` |
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Show graph in the Elements pane | dropped | see the table above |
+| Show graph in the Sources pane, a keyboard shortcut for the graph | out | not wanted; the palette has an entry |
+| UX suggestions that differ from the prototype | reported to the user | the prototype wins |
+| Setting nested values with an agent tool | out | not asked |
+| Smaller findings under the research report's table | open | not in the authorization |
+| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| Copy for AI | ruled out | until the user says otherwise |
+| `CLAUDE.md` line on the docs | reported | the file holds the user's instructions, and its line stays true |
