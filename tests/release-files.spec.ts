@@ -130,3 +130,26 @@ describe('Package check', () => {
     expect(read('bun.lock')).not.toMatch(/https?:\/\//);
   });
 });
+
+describe('design prototypes', () => {
+  const folder = path.join(root, 'docs/team/prototypes');
+  const files = fs.readdirSync(folder);
+
+  it('are one HTML file each that names no address to load from', () => {
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      expect(file).toMatch(/\.html$/);
+      const page = read(`docs/team/prototypes/${file}`);
+      expect(page.match(/https?:\/\/(?!www\.w3\.org\/)[^\s"']+/g) ?? []).toEqual([]);
+      expect([...page.matchAll(/<(?:script|img|iframe|link)\b[^>]*\b(?:src|href)="([^"]*)"/g)].map((m) => m[1]).filter((url) => !url.startsWith('data:'))).toEqual([]);
+      expect(page).not.toMatch(/@import|\bfetch\(|XMLHttpRequest|\bimport\(/);
+    }
+  });
+
+  it('are not copied into the build', () => {
+    expect(read('vite.config.mjs')).not.toMatch(/docs|prototypes/);
+    const dist = path.join(root, 'dist');
+    const built = fs.existsSync(dist) ? fs.readdirSync(dist, { recursive: true }).map((file) => path.basename(String(file))) : [];
+    for (const file of files) expect(built).not.toContain(file);
+  });
+});
