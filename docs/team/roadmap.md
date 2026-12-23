@@ -261,101 +261,84 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-22 (after round 89 QA): on the user's request the orchestrator committed cf184259 (manifest author "Unofficial - Original by Aurelia Team"), 79c86eb4 and a56caa41 (unofficial-fork wording in the README, user guide, docs start page and footer, store long description, manifest and package descriptions; Unofficial badge in the docs header). Round 90 planning: the three round 89 changes archived with --skip-specs (deltas already in the main specs): round-88-followups, find-in-tab-roots and release-candidate-3. The Profiler double Record and the copied Ctrl+F focus check are round 90 item 0.
 
 - **round 90**: round-89-followups, settings-footer-links, aurelia-package-versions. Covers: the round 89 carry-over (Profiler Record twice, one Ctrl+F e2e helper); the unofficial fork line and the Aurelia home page and docs links in the Settings footer, and the "Aurelia" link in the docs header; exact Aurelia and plugin versions where a loaded URL proves them (research: no built package states its version; bundled apps stay unknown; agent tools deferred). Planned 2026-12-22, see "Next: round 90". Status 2026-12-22 (round 90 QA): PASSED, no product defects. Built and verified: items 0 to 2 and ASK USER 1 to 3 with their defaults. bun test 4,699 pass, 3 skip, 0 fail; lint clean; `openspec validate --all --strict` 60 of 60; full Playwright suite 1,016 headless: 975 passed, 41 skipped, 0 failed (34.8 min); round 90 touched and earlier flaky set (21 filters, 32 files, 314 tests): HEADED=1 300 passed, 9 skipped, 5 failed (12.1 min), all five passed 14 of 14 on a HEADED=1 --repeat-each=2 rerun (aurelia1-devtools:739 page.goto aborted, aurelia1-devtools:1231, child-event-aggregators-devtools:90, profiler-devtools:274 and services-used-by-devtools:58 real-key focus; visible-window focus or load, not reproduced), SLOW=4 305 passed, 9 skipped, 0 failed (16.3 min); Aurelia 1 specs three times 777: 729 passed, 48 skipped, 0 failed; EDGE=1 2 of 2; soak 10 minutes on both fixtures passed (0 stale rows, buffers at 500); `HOOK_MEASURE` A/B against the round 89 QA hook f72732b1 (3 interleaved runs, run because src/hook/plugins.ts changed) within noise: install Aurelia 2 22.5-23.0 against 22.3-22.6 ms, Aurelia 1 22.6-22.9 against 22.9-23.3 ms, heap 4.98 and 4.46 MB on both, recording and Reload and profile within noise; `build/hook.js` 254,698 of 260,000 (+100), `hook-plugins.js` 16,707, pre-hook 3,714; docs screenshots 48 passed, 6 skipped, settings.png (new footer) and plugins.png (Cart 1.2.0, reported by the plugin) kept in 47167c4d, the rest byte noise and reverted; Antora preview: the Unofficial badge and the header links Aurelia, Aurelia docs and GitHub show in light and dark mode and in the narrow burger menu, but at 480 px and narrower the brand wraps (badge below the name, logo cut at the top; from the badge in a56caa41, not round 90); manifest, package.json dependencies and lockfiles unchanged, no theme setting. The three QA tasks 3.1 are ticked; the changes wait for archive. Ponytail review: see the QA report.
+  Follow-up 2026-12-22 (after round 90 QA): the orchestrator archived settings-footer-links, round-89-followups and aurelia-package-versions (add28bce), added round 90 to the rc.3 notes (fe567b69), made the release workflow write and check the docs PDF (12c1e6de), kept the profiler sample URL as plain text (bc1643d5), kept the docs header on one row at phone widths (7abc347e) and fixed the profiler Ctrl+E e2e test that failed 3 of 3 on CI (0ecfd033, a DOM click). CI after the push: main 975 passed, 0 flaky (36.1 min); the old branch 971 passed, 4 flaky. The ponytail findings, the CI flakes and CI sharding are round 91.
 
-## Next: round 90
+- **round 91**: round-90-followups, e2e-ci-flakes, e2e-ci-shards, property-name-expands, accent-links. Covers: the round 90 carry-over (exact version only when proven for the app's frame and one app of that major; one version getter; local run of 0ecfd033); closing `e2e-flaky-causes` 3.2 with the CI read and the four CI flakes; 4 CI shards with a merged report; a click on a property name toggles an expandable row (Discord item 7); accent colour for the "Why?" and "Troubleshooting" links. Planned 2026-12-23, see "Next: round 91".
 
-Decided on 2026-12-22 by the Project Owner, with the Architect and the UX expert, on HEAD `a56caa41`.
+## Next: round 91
+
+Decided on 2026-12-23 by the Project Owner, with the Architect and the UX expert, on HEAD `0ecfd033`.
 
 Inputs:
-- The user's request (2026-12-22): "plan round 90 with unofficial in settings footer, also add links to aurelia home page and docs, consider publishing exactly version of aurelia used by application (deriving from build version of aurelia core libs) and plugin versions into plugins tab".
-- The round 89 QA result: passed, no product defect; one observation (Profiler Record twice) and one ponytail nit (copied Ctrl+F focus check).
-- `docs/team/backlog.md` ("Round 90"), each item checked at HEAD.
+- The user's request (2026-12-23): "start round 91", on the open list after round 90.
+- The round 90 QA result: passed, no product defect; ponytail should fix 1 and nice to have 2; the orchestrator's CI fix 0ecfd033 for a local run.
+- GitHub Actions after the user's push (read-only): main 975 passed, 0 flaky, 36.1 min; old branch 971 passed, 4 flaky.
+- `docs/team/backlog.md` ("Round 91"), each item checked at HEAD.
 
-Three OpenSpec changes in three items, validated strict (`openspec validate --all --strict`: 60 of 60):
-- `round-89-followups` (new)
-- `settings-footer-links` (new)
-- `aurelia-package-versions` (new)
+Five OpenSpec changes in five items, validated strict (`openspec validate --all --strict`: 62 of 62):
+- `round-90-followups` (new)
+- `e2e-ci-flakes` (new)
+- `e2e-ci-shards` (new)
+- `property-name-expands` (new)
+- `accent-links` (new)
 
-Three round 89 changes were archived in the planning commit (`--skip-specs`, their deltas are already in the main specs): round-88-followups, find-in-tab-roots and release-candidate-3.
+Nothing archived in the planning commit: the round 90 changes were archived in add28bce.
 
 Bytes at HEAD (built, `dist/` current for `src/`):
 
 | File | Size | Bar |
 |---|---|---|
-| `build/hook.js` | 254,598 | 260,000 (5,402 left) |
+| `build/hook.js` | 254,698 | 260,000 (5,302 left) |
 | `hook-plugins.js` | 16,707 | 20,000 |
 | pre-hook | 3,714 | 4,096 |
 
-Hook budget: 0 bytes for items 0 and 1, at most +100 for item 2. No bar is raised.
+Hook budget: 0 bytes for every item. No bar is raised.
 
-Noise pass (UX expert, backlog "Round 90"): NF1, NF2, NV2, NV3, NP6. The UX expert reviews items 1 and 2 before their commits.
+Noise pass (UX expert, backlog "Round 91"): NV4, NE1, NL1, NC1. The UX expert reviews items 3 and 4 before their commits.
 
 ### Build order
 
-**0. Round 89 carry-over.** `round-89-followups`, S, 0 bytes.
-- Profiler: a private `starting` flag around `start()` and `reloadAndProfile()` (cleared in `finally`); `toggleRecording()` returns while it is set. Unit first: two clicks, two Ctrl+E, Reload and profile during a pending start each make one `startProfiling` call; a failed start clears the flag.
-- E2E: one Ctrl+F focus helper in `e2e/helpers/devtools-cdp.ts`, used by the three tests (`inspector-devtools.spec.ts:301`, `resources-devtools.spec.ts:115`, `services-used-by-devtools.spec.ts:66`).
+**0. Round 90 carry-over.** `round-90-followups`, M, 0 bytes.
+- Unit first with two apps: a bundled Aurelia 2 app in the top frame and an iframe loading `aurelia@2.0.0-beta.25` from a CDN; the top app shows "Aurelia 2", the iframe (selected) the exact version. Then one frame with two Aurelia 2 apps: major only.
+- `getPackageVersions(frameURL)`: a `script` URL counts only when the app's frame lists it (one DevTools-side `inspectedWindow.eval` in that frame: `document.scripts` source or `performance.getEntriesByName`); an `sm-script` URL only when `getResources` lists one document and no frame is selected; cache per frame. Exact version only when that frame has one app of that major. Overview, Settings footer and Plugins detail follow it. No hook code.
+- `settings-page.ts`: one `exactVersion` getter for the label and the title.
+- Docs: user guide, `settings.adoc`, Overview page (one sentence).
+- QA runs the 0ecfd033 fix (`profiler-devtools` Ctrl+E, `:274`) headless, `HEADED=1` and `SLOW=4`.
 
-**1. Settings footer and docs header.** `settings-footer-links`, S, 0 bytes.
-- Footer lines: "Aurelia DevTools <version>"; "Unofficial fork - original by Aurelia Team" ("original by Aurelia Team" links to https://github.com/aurelia/devtools); "Aurelia N on this page" (if detected); "User guide · Aurelia home page · Aurelia docs" (https://aurelia.io, https://docs.aurelia.io). All `target="_blank" rel="noopener noreferrer"`; URLs as constants; muted, no buttons. Shared component, so the panel and the Elements pane; the Sources pane has no Settings.
-- Unit first in `tests/settings-page.spec.ts` (compare `href`, `target`, text); update e2e footer text checks; one e2e asserts the links.
-- Antora header: `<a class="navbar-item" href="https://aurelia.io">Aurelia</a>` before "Aurelia docs"; nothing else in `supplemental-ui`.
-- `docs/user-guide.md` (Settings footer paragraph) and `settings.adoc:81`. QA regenerates the settings screenshot.
+**1. CI flake close-out.** `e2e-ci-flakes`, S, 0 bytes, tests only unless a product cause is proven.
+- Tick `e2e-flaky-causes` 3.2 in its archive with the CI numbers.
+- Proven: `performance-track-devtools:28` `announced` reads the first `[role=status]` (the Store's "0 actions" in CI): read the Settings dialog's own status line. `table-columns-devtools:207-208` read once after reopening: poll.
+- To prove first: `agent-tools-devtools:155` (Aurelia 1, no `devtoolstooldiscovery` answer for 10 s) and `aurelia1-devtools:675` (Go before the Router tab read the router?). Fix only a proven cause; else a backlog row with the CI message.
 
-**2. Exact Aurelia and plugin versions.** `aurelia-package-versions`, M, at most +100 bytes.
-- Planning research: no built Aurelia package states its version (no literal, banner or versioned source map, Aurelia 1 and 2, core and plugins). Proof only in URLs DevTools lists (`script` and `sm-script`): CDN, jspm, pnpm or bun isolated installs. Bundled apps, both fixtures included, stay unknown.
-- `src/shared/package-versions.ts` parser on a fixed package list; a package seen with two versions is dropped (unit first with real URL samples and negatives).
-- `SidebarDebugHost.getPackageVersions()` through `getResources` (URLs only, no content, no fetch), read when Overview, Plugins or Settings is shown, cached per document.
-- Settings footer "Aurelia 2.0.0-rc.2 on this page" and Overview app header "Aurelia 2.0.0-rc.2" when the core package is proven and its major matches; title names the package and URL. Panel and pane headers unchanged.
-- Plugins tab detail header: "<package> <version>" for Dialogs, i18n and Validation when proven; a plugin's own registration `version` (string, at most 32 characters, hook `plugins.ts` passes it) as "<version>, reported by the plugin".
-- E2E: both fixtures as built show no exact version; with `context.route` serving the fixture's entry script at a versioned path (version read from the fixture's own `node_modules` package.json), the footer and the Overview show it (Aurelia 1 and 2). No fixture change.
-- Agent tools not built (page side cannot read the DevTools resource list): backlog row.
-- Docs: user guide (Settings, Overview, Plugins, Plugin API), `settings.adoc`, Overview, Plugins and plugin API Antora pages.
+**2. CI sharding.** `e2e-ci-shards`, S, 0 bytes.
+- `.github/workflows/e2e-tests.yml`: matrix of 4 shards, `fail-fast: false`, `--shard=${{ matrix.shard }}/${{ strategy.job-total }}`, per-shard blob report and traces; a merge job (`needs: e2e`, `!cancelled()`) with `bun x playwright merge-reports --reporter=html,json`. `e2e/reporter.ts`: `github` + `blob` with a shard. `workers: 1` and `fullyParallel: false` stay (whole files per shard). No new dependency.
+- Checked by `tests/e2e-workflow.spec.ts` and `bun x playwright test --list --shard=i/4` (no test run). The real check is the user's next push.
+
+**3. Bigger expand click target.** `property-name-expands`, S, 0 bytes.
+- Property list: a click on the name of an expandable row (object, array, Map, Set, group) toggles it like the arrow; not when the click ends a text selection; editable value click still edits; keys unchanged; pointer cursor on expandable names. Shared component, so every surface.
+- Unit first with `createFixture` (compare `aria-expanded`, never elements); one e2e in the panel Components tab; user guide and the Antora inspector page. UX expert reviews.
+
+**4. Accent links.** `accent-links`, XS, 0 bytes.
+- "Why?" (`inspector-view.html:96`) and "Troubleshooting" (`state-notice.html:12`) use `--accent-text` through one shared rule in `base.css` together with the Settings footer links; no new token. Contrast checked where a notice sits on `--bg-selected`. UX expert reviews light and dark.
+
+### ASK USER (default built)
+
+1. Two Aurelia apps of the same major in one frame, with a CDN URL proving a version: show the exact version? Default: no, major only (two roots may be two copies; never guess).
+2. Number of CI shards: default 4 (fixture servers per runner, about 10-12 minutes each including setup).
+3. Still open from the orchestrator, not built: the Settings footer "User guide" link (recommended `https://rar91279.github.io/devtools/`).
 
 ### Dropped or deferred
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Exact version for bundled apps | not buildable | the built code never states its version; showing one would be a guess |
-| Exact version in `aurelia_read apps` | defer | the page cannot read the DevTools resource list; page-side `performance` entries cost hook bytes and miss source-mapped originals |
-| `.gitattributes` (D-13) | defer | the user: stays deferred |
-| CI sharding, CI read of `e2e-flaky-causes` 3.2 | defer | needs a pushed CI run |
-| `e2e/docs/screenshots.spec.ts` fixed waits (60) | out | the user |
+| Settings footer "User guide" URL | wait | the user decides |
+| Exact version in `aurelia_read apps` | defer | the page cannot read the DevTools resource list |
+| `.gitattributes` (D-13) | defer | the user |
+| `e2e/docs/screenshots.spec.ts` fixed waits (60), PDF page-18 table | out | the user |
+| Unproven CI flakes (if Verify finds no cause) | record | no fix without a proven cause; QA runs them three times |
 
-Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps in other extensions' pages. Store publishing is not a gap.
+Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, Copy as Markdown or copy context for AI, stepping into binding expressions, apps in other extensions' pages, exact versions for bundled apps, removing the DevTools tab when the extension is disabled. Store publishing is not a gap.
 
 ### Testing rule (user, 2026-12-18)
 
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
-
-QA alone (user, 2026-12-22, real-window runs):
-- `bun test` in full; `bun run lint`; `openspec validate --all --strict`;
-- both fixture builds; the full Playwright suite once headless;
-- every round 90 touched spec and every previously flaky spec once with `HEADED=1` and once with `SLOW=4`, reported both: profiler-devtools, inspector-devtools, services-used-by-devtools, resources-devtools, panel, aurelia1-devtools, detection-states-devtools, the Overview and Plugins specs, and the round 86 to 89 flaky files;
-- the Aurelia 1 specs x3; EDGE=1; the soak check; `HOOK_MEASURE` against `a56caa41` only if `git diff --stat a56caa41..HEAD -- src/hook src/hook-plugins src/prehook` is not empty;
-- the docs screenshot run once; keep only real changes; the Settings shot shows the new footer;
-- the Antora preview (antora-tools watch in the background, stopped afterwards): the Unofficial badge, the header links "Aurelia", "Aurelia docs", "GitHub" and the footer in light and dark mode and at a narrow width;
-- the three byte numbers (hook.js at most 260,000, `hook-plugins.js` at most 20,000, pre-hook at most 4,096);
-- the ponytail review on the round's commits;
-- ends with `bun run build`.
-
-### Manual checklist for the user
-
-Real Chrome, light and dark. Reload `dist/` first.
-
-1. Profiler: double-click Record quickly: one recording starts, the button reads Stop, Stop ends it.
-2. Settings (panel and Elements pane): the footer reads "Aurelia DevTools 2.0.0-rc.3", "Unofficial fork - original by Aurelia Team", "Aurelia 2 on this page", then "User guide · Aurelia home page · Aurelia docs"; each link opens a new browser tab; the narrow Elements pane wraps the link line without overflow.
-3. On an app that loads Aurelia from a CDN or a pnpm dev server: Settings reads "Aurelia <x.y.z> on this page" and the Overview header shows the same, with the source URL in the tooltip; on a bundled app both stay as before.
-4. Plugins tab on such an app: i18n, Validation or Dialogs show their package version in the detail header.
-5. Docs site: the header shows "Aurelia", "Aurelia docs" and "GitHub" next to the Unofficial badge.
-6. `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` (apart from the header link) are your work, not touched by agents.
-
-### ASK USER
-
-Defaults built:
-
-1. Where the exact version shows: the Settings footer and the Overview app header (also on a single-app page, where no version showed before), only when proven; the panel and pane headers keep "Aurelia N". Alternative: also in the headers' tooltip.
-2. The footer's "User guide" link still points at `https://github.com/aurelia/devtools/blob/main/docs/user-guide.md` in the original repository, which may not carry this fork's guide. Default: unchanged; say if it should point at the fork or the documentation site.
-3. Plugins tab: a third-party plugin may report its own `version` in its registration, shown as "reported by the plugin". Default: built (a small, optional plugin API field).
-
-Still open with its default: `.gitattributes` stays deferred (the user).
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless and every round 91 touched spec and every earlier flaky spec (the 4 CI flakes included) once `HEADED=1` and once `SLOW=4`.
