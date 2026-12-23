@@ -46,6 +46,8 @@ const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−',
 
 export interface StoreShell {
   status: { version: number | null; hasPreHook: boolean };
+  activeTab?: string;
+  settingsOpen?: boolean;
   timelineBufferSize: number;
   reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
@@ -214,7 +216,7 @@ export class StoreTab {
   showFind = false;
   private readonly fetched = new Map<string, Promise<void>>();
   private visible = true;
-  /** Mounted on its first selection; the shell says when another tab is selected */
+  /** The shell says when another tab or Settings is shown */
   private active = true;
   private retry: (() => Promise<void>) | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -233,6 +235,7 @@ export class StoreTab {
   activate(shell: StoreShell): void {
     this.shell = shell;
     shell.storeTab = this;
+    this.active = (shell.activeTab ?? 'store') === 'store' && !shell.settingsOpen;
   }
 
   onTabActive(active: boolean): void {

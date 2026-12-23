@@ -158,6 +158,29 @@ describe('StoreTab view model', () => {
       expect(announcer.message).toBe('3 actions');
     });
 
+    it('announces nothing when it mounts while another tab is selected', async () => {
+      tab.detaching();
+      host = makeHost();
+      shell = Object.assign(makeShell(), { activeTab: 'components' });
+      tab = DI.createContainer().register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)).get(StoreTab);
+      tab.activate(shell);
+      announcer.announce('Aurelia performance track on');
+      await start();
+      expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
+      expect(announcer.message).toBe('Aurelia performance track on');
+    });
+
+    it('announces nothing when it mounts behind the open Settings page', async () => {
+      tab.detaching();
+      host = makeHost();
+      shell = Object.assign(makeShell(), { activeTab: 'store', settingsOpen: true });
+      tab = DI.createContainer().register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)).get(StoreTab);
+      tab.activate(shell);
+      announcer.announce('Aurelia performance track on');
+      await start();
+      expect(announcer.message).toBe('Aurelia performance track on');
+    });
+
     it('reads one snapshot and announces nothing when the panel is shown with another tab selected', async () => {
       await start();
       announcer.announce('Track updates off');
