@@ -1,0 +1,100 @@
+## ADDED Requirements
+
+### Requirement: Graph model
+The graph SHALL be built from the same `DataFlowSnapshot` as the Reactivity rows, with one box per source, bindable, property, getter, callback, watcher, page part and child component property, and one arrow per read, binding or call in the snapshot. A template controller SHALL NOT get an arrow to what it contains. Left-out hops SHALL be one box "and <n> more".
+
+#### Scenario: Shared property [unit]
+- **WHEN** two getters read `items`
+- **THEN** `items` is one box with an arrow to each getter
+
+#### Scenario: If with steps inside [unit]
+- **WHEN** an `if` depends on `open` and contains a part that reads `name`
+- **THEN** there is no arrow between the `if` and the part
+
+#### Scenario: Left-out hops [unit]
+- **WHEN** a chain says that 4 more hops exist
+- **THEN** a box reads "and 4 more" and is not a link
+
+### Requirement: Graph layout
+The layout SHALL place boxes in columns from source to effect. No two boxes SHALL overlap and no arrow SHALL run through a box other than its ends. The same model SHALL give the same layout.
+
+#### Scenario: Fixture snapshots [unit]
+- **WHEN** the snapshots of `app`, `counter` and `user-card` are laid out
+- **THEN** no boxes overlap and no route crosses a foreign box
+
+#### Scenario: Generated models [unit]
+- **WHEN** models with 50, 150 and 300 boxes, among them cycles and unconnected boxes, are laid out
+- **THEN** the same holds and every edge has a route
+
+### Requirement: Opening the graph
+In the Aurelia panel the Reactivity header SHALL have a "Show graph" button that opens the whole component, and an open row SHALL have a "Show graph" button that opens the chain of that property. The Elements and Sources panes SHALL have neither. The view SHALL cover the whole panel. Escape and Close SHALL close it and return focus to the control that opened it.
+
+#### Scenario: From a row [e2e]
+- **WHEN** the user opens the `value` row of `counter` and activates "Show graph", on both fixtures
+- **THEN** the view shows the chain of `value`, and Escape returns focus to the button
+
+#### Scenario: Panes [unit]
+- **WHEN** the inspector renders without the `show-graph` callback
+- **THEN** no "Show graph" button exists
+
+### Requirement: Boxes and arrows
+Each box SHALL show its kind, its name, its current value when known, and its reason when it is not observed, dirty-checked or one time. Kinds SHALL differ in shape and colour, in light, dark and forced colours. An arrow SHALL name a binding mode that differs from the default as the rows do. A value hidden by the Hide values pattern SHALL be hidden in the box, the details and the accessible name.
+
+#### Scenario: Hidden value [unit]
+- **WHEN** the component has `password` and the default pattern is on
+- **THEN** its box, details and accessible name hold no part of the value
+
+#### Scenario: Reason [unit]
+- **WHEN** a getter is dirty-checked
+- **THEN** its box says so in words
+
+### Requirement: Highlight and details
+Hover and focus on a box SHALL highlight everything it comes from and everything it leads to and dim the rest. A details column SHALL show the box with "Comes from", "Goes to" and "Leads to", and "Show row", which closes the view and focuses the row. A choice in the header SHALL switch between the whole component and the chain of one property.
+
+#### Scenario: Highlight [unit]
+- **WHEN** a getter box gets focus
+- **THEN** its direct and indirect sources and effects are highlighted and other boxes are not
+
+#### Scenario: Show row [e2e]
+- **WHEN** the user activates "Show row" for `doubled`
+- **THEN** the view closes and the `doubled` row has focus
+
+### Requirement: Zoom, pan and keyboard
+The view SHALL offer zoom in, zoom out and Fit, pan by dragging and scrolling, and zoom with Ctrl and the wheel. One box SHALL be the tab stop; arrow keys SHALL move between boxes and bring the focused box into view. Each box SHALL have an accessible name with kind, name, value and reason. Movement SHALL not be animated under `prefers-reduced-motion`.
+
+#### Scenario: Arrow keys [e2e]
+- **WHEN** a box has focus and the user presses Right
+- **THEN** a box in the next column has focus and is in view
+
+### Requirement: Live refresh of the graph
+The open graph SHALL follow the snapshot of the Reactivity section and SHALL make no page call of its own. A snapshot with the same boxes and arrows SHALL change only texts: no layout and no new SVG nodes. A changed snapshot SHALL reuse the nodes of boxes that stay and keep focus, zoom and position. No refresh SHALL run while the view is closed and the section is collapsed.
+
+#### Scenario: Unchanged structure [unit]
+- **WHEN** a snapshot arrives with the same structure and a new value
+- **THEN** the box elements are the same nodes, the layout ran once in total and the value text is new
+
+#### Scenario: Focus and camera [e2e]
+- **WHEN** a value changes while a box has focus and the graph is zoomed
+- **THEN** focus, zoom and position are unchanged
+
+### Requirement: Selection, reload and detach while open
+When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "Component was detached" and stop refreshing.
+
+#### Scenario: Detached [unit]
+- **WHEN** the shown component is removed
+- **THEN** the view says "Component was detached" and the boxes stay
+
+#### Scenario: Reload [e2e]
+- **WHEN** the page reloads while the graph is open
+- **THEN** the graph shows the same component again or says that it is gone, without an error
+
+### Requirement: Large graphs
+The whole component SHALL be drawn only up to 300 boxes. Above that the view SHALL say how many boxes there are and offer the chain of one property. Opening a graph of 300 boxes SHALL NOT block the panel for more than 200 ms on the development machine.
+
+#### Scenario: Above the limit [unit]
+- **WHEN** the model of a component has 301 boxes
+- **THEN** the view draws no whole graph and offers the choice of a property
+
+#### Scenario: At the limit [manual]
+- **WHEN** QA opens a generated component with 300 boxes
+- **THEN** the time to the first drawing is at most 200 ms and is reported

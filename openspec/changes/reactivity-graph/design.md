@@ -1,0 +1,33 @@
+## Context
+Material: prototype lines 783 to 1084 (`buildModel`, `neighbours`, `reach`, `chainOf`, `layoutPiece`, `route`, `layoutModel`), 1086 to 1604 (measuring, drawing, highlight, details, camera, keyboard) and the CSS in lines 238 to 385. Data: `DataFlowSnapshot` in `src/shared/types.ts:330-415`, read by `SidebarDebugHost` as for the rows. architecture.md section 4: no contract changes and no new `types.ts` type; the graph types stay in the graph module. Sizes at HEAD: `panel.js` 484,518, `panel.css` 105,622, shared chunk 520,231.
+
+Layout time of the prototype code, measured with Bun on generated models (second run): 150 boxes 2 to 5 ms, 300 boxes 4 to 8 ms, 600 boxes 11 to 20 ms. Drawing was not measured. At 300 boxes and three reads per getter the layout counts 4,380 crossings on a surface of 2,820 x 8,779, so such a graph is slow to read before it is slow to compute.
+
+## Verify first
+- Move the layout with tests before any view: no two boxes overlap, no arrow crosses a box that is not its end, every edge has a route, same input gives the same output.
+- Time layout plus drawing for 150 and 300 boxes in the panel. Lower the limit when opening takes more than 200 ms.
+- Check the free tokens in light, dark and forced colours, and that `branch`, `fit`, zoom icons exist in `base.css`.
+- Try a dynamic `import()` of the view once. Keep it only when the build needs no manualChunks and `file` names stay stable; otherwise the code is part of `panel.js`.
+
+## Decisions
+- The prototype is the reference. Where the UX review of round 92 differs, the prototype wins (user decision); the differences are listed for the user in the roadmap.
+- Three build items: (a) pure module, (b) view, (c) opening paths, refresh, limits, docs, removal of the prototype.
+- Native `<dialog>` with `showModal()`: focus trap, Escape and inert background come from the browser. It covers the panel (`100%` of the document), not a card.
+- `inspector-view` is shared, so it only gets a bindable callback `show-graph` like `show-timeline-row`. It is null in the panes, and without it no button renders. The view is registered only in `src/panel/main.ts` with its own css.
+- The graph takes the snapshot the inspector loaded and follows its reloads. It makes no page call of its own. While it is open the section counts as expanded, so refresh keeps working.
+- Refresh: compare a structure key (box ids, labels, edges). Same key: only value texts change, no layout and no new nodes. Changed key: new layout, nodes reused by box id, the focused box and the camera stay; a removed focused box hands focus to the nearest box.
+- Open on: start zoom `max(0.75, fit)`, zoom range 0.2 to 3, as the prototype.
+- Limit: the whole component is drawn up to 300 boxes. Above it the view opens with the chain of one property and says "This component has <n> boxes. Pick a property to see its chain." A chain over 300 boxes is cut at the farthest boxes with "and <n> more".
+- `hop.more` and `chain.more` become one box "and <n> more" that is not a link.
+- Template controllers with steps inside: an arrow only where the snapshot has the read, never from an `if` to what it contains.
+- Hidden values show `[hidden]` as in the rows; box, details and accessible name take the same text.
+- Another component selected, reload, component gone: the graph follows the selection; during a reload it dims with the busy bar; when the component is gone it keeps the last graph, says "Component was detached" and stops refreshing.
+- Colours per kind as the prototype: source `--wf-request`, bindable and property `--text-muted`, getter `--wf-template`, callback and watcher `--wf-router`, page part `--wf-navigation`, child component `--wf-component`. The shape and the kind word carry the same information, so colour is never the only sign.
+
+## Noise review
+Header button and row button are approved by the user. The row button stands only in an open row. No count, badge or legend outside the view. Suggestions that differ from the prototype are not built.
+
+## Risks
+- Components-tab layout and `<dialog>`: the picker overlay and the palette must stay below or be unavailable while the dialog is open.
+- Panel closed while the graph is open: the dialog dies with the document, no hook state exists.
+- Bytes: `panel.js` may grow by about 25,000. No bar exists for it; the number is reported.
