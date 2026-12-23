@@ -153,10 +153,12 @@ describe('hook app events', () => {
 
   it('installs no Aurelia 1 start-up trap without the profile flag', () => {
     w[RECORD_ON_START_KEY] = { layers: ['lifecycle'] };
-    install({}, { apps: [] });
+    const { hooks } = install({}, { apps: [] });
     try {
       expect(Object.getOwnPropertyDescriptor(Node.prototype, 'aurelia')).toBeUndefined();
     } finally {
+      hooks.configureTimeline({ recording: false });
+      hooks.configureMessageLog({ recording: false });
       delete w[RECORD_ON_START_KEY];
     }
   });

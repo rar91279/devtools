@@ -87,6 +87,8 @@ describe('hook overlay', () => {
     overlay.stopPicker();
     overlay.highlight({ componentId: null });
     mock.restore();
+    // a restored spy stays on document as an own property, and the leak check patches the owner of the method
+    delete (document as any).addEventListener;
   });
 
   const style = () => overlayHost()!.style;

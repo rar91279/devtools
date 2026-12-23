@@ -275,9 +275,13 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
   it('answers a stale instance id without scanning the page', () => {
     v2Card(new Card());
     const scan = spyOn(document, 'querySelectorAll');
-    expect(hooks.getComputedProperties('aui-999')).toEqual([]);
-    expect(scan).not.toHaveBeenCalled();
-    scan.mockRestore();
+    try {
+      expect(hooks.getComputedProperties('aui-999')).toEqual([]);
+      expect(scan).not.toHaveBeenCalled();
+    } finally {
+      scan.mockRestore();
+      delete (document as any).querySelectorAll;
+    }
   });
 
   it('keeps the debug lookup bounded over repeated reads', () => {

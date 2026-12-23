@@ -1,8 +1,10 @@
-import { describe, it, expect, type Mock } from 'bun:test';
+import { describe, it, expect, afterAll, type Mock } from 'bun:test';
 import { importFresh } from './helpers';
-import './setup';
+import { ChromeTest } from './setup';
 
 describe('contentscript utilities', () => {
+  afterAll(() => ChromeTest.reset());
+
   describe('event forwarding', () => {
     it('does not forward the removed interaction, property-change and tree-change events', async () => {
       await importFresh('@/contentscript/contentscript.ts');
