@@ -138,7 +138,7 @@
 |Dispatch the action, or apply the imported state
 |===
 
-The Settings page lists the same table: press kbd:[?] or open Settings with the gear.
+The Settings page lists the same table: press kbd:[?], or open Settings with the gear and choose *Keyboard shortcuts*.
 
 The Alt shortcuts of the shell and the inspector (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+S]) do nothing while focus is in a text field, so a character typed with Option on a Mac reaches the field.
 

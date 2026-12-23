@@ -44,13 +44,14 @@ When the tree pane is narrow, the `$auN` row hint hides; the inspector header st
 The value is read in the page when you log it, not copied from the panel.
 If the component was removed, the inspector shows "Component is no longer attached. Select it again." and nothing is logged.
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
+DevTools stays on the current panel.
 
 TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_log_changes_and_pause_on_change[Log changes to console] output.
 
 == From the Console to the panel
 
 `inspectAurelia(target)` brings the Aurelia panel to the front and selects the component in Components.
-`target` can be an element (the nearest component is used), a component view-model or a controller.
+`target` can be an element (the nearest component is used, so `inspectAurelia($0)` works for any element inside a component), a component view-model or a controller.
 
 [source,js]
 ----

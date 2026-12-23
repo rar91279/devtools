@@ -52,6 +52,8 @@ A row whose component is not known starts with the expression.
 The header counts the callers; after 50 the list ends with "and n more".
 Hover the header for "Bindings that called dateFormat while the Timeline recorded."
 Without recorded calls the section is hidden, and a new recording clears the counts.
+The calls get no Timeline rows of their own, since a converter runs on every update of every binding that uses it.
+While the page is paused in a converter, the xref:sources-pane.adoc[Sources pane] names the caller.
 
 Aurelia 1 does not pass the binding to a converter, so its rows name the component and the converter part of the expression (`msg|probeLocale`, without the binding behaviors after it) and no target; the header title says so.
 

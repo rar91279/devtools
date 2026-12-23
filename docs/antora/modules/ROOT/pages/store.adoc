@@ -75,11 +75,11 @@ When the filter hides every action, `@init` stays and the log says `No actions m
 * A long log (more than 300 rows) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use *Filter actions* to find any row.
 * *Dispatch…* opens an editor for an action: on `@aurelia/state` the action as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action and its arguments as a JSON array (`["Buy milk"]`).
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
+The action appears in the log like any other.
 * *Pause* (after Dispatch…) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
 The button then reads *Resume*.
 Closing DevTools stops recording; opening the tab again resumes it unless you paused.
 A page load records again.
-The action appears in the log like any other.
 * The state pane's toolbar has *Jump to state* and *Show in Timeline*; *More actions* (the "…" button) holds *Export*, *Copy as test* and *Import…*.
 * *Export* downloads the shown state as `<store>-state.json`, with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] (by default `token`, `password` and similar) written as `"[hidden]"`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.

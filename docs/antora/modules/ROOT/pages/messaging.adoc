@@ -57,7 +57,7 @@ image::messaging-subscribers.png["Subscribers view: Channels, Message types and 
 A channel published while nobody listens is listed too, with a ⚠.
 With several apps on the page each app gets its own top level.
 * The Channels and Message types groups are the app's root event aggregator (the Channels group's tooltip says "Root container only", the Message types group's "Messages published and subscribed by class").
-* An event aggregator registered in a component's own container gets its own group after them, "Channels in <component>", with its channels and message types.
+* An event aggregator registered in a component's own container, such as a feature that gives itself its own aggregator, gets its own group after them, "Channels in <component>", with its channels and message types.
 Its subscribers have the same actions as the root's.
 Only aggregators that already exist are listed: the extension never creates one.
 On Aurelia 2, register it in the component's container before resolving it; a registration in `static dependencies` is added after the constructor ran, so constructor injection still gets the root aggregator.

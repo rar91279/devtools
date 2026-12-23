@@ -12,7 +12,7 @@ image::memory.png["Memory tab with Take snapshot, Collect garbage, Clear, Check 
 * The toolbar reads *Record creations* (kbd:[Ctrl+E]), *Clear* (kbd:[Ctrl+L], clears the snapshots and the creation graph), *Take snapshot*, *Collect garbage* and *Check for leaks*. It is hidden while Check for leaks is open. Check for leaks is off while creations record; its tooltip says "Stop recording creations first".
 * *Take snapshot*, use the app, then *Take snapshot* again.
 Each snapshot adds a column; the tab keeps the last 10.
-* *Change* compares the last two snapshots: `+1`, `−3`, or `–` when the values are equal or a value is unknown. Rows with `–` are greyed out.
+* *Change* compares the last two snapshots: `+1`, `−3`, or `–` when the values are equal or a value is unknown. Rows with `–` are greyed out, so the rows that changed stand out.
 * *Clear* removes all snapshots. It is off while a snapshot is being taken.
 * *Measure* can be made wider and *Change* hidden from the *Columns* button at the right end of the header row; see xref:timeline.adoc#columns[Columns].
 * A line above the table says it in words. After the first snapshot it says what is on the page, for example "On the page: 32 components, 212 bindings. Most used: user-card (3 instances), counter (2 instances), …"; a name used once shows without a count.
@@ -82,7 +82,7 @@ Press *Next*.
 
 *Cancel* ends the check at any step.
 Check first makes Chrome collect garbage: it allocates short-lived memory in the page for a few hundred milliseconds, because the DevTools command `queryObjects` alone leaves removed components in memory.
-Then it runs `queryObjects` and lists each component the second round trip removed that is still in memory, with the reasons it found:
+Then it runs `queryObjects` (the Console may show an empty list) and lists each component the second round trip removed that is still in memory, for example "leaky-panel" ("leaky-panel (2 instances)" for more than one), with the reasons it found:
 
 * Still listening on window for "resize" (added in attached())
 * Message subscription to "user:changed" was not disposed (added in binding())
@@ -100,14 +100,14 @@ Without any reason the row says how to find the holder in Chrome's *Memory* pane
 .The leaky panel of the test app, found after two round trips
 image::memory-leak-check.png["Check for leaks result: 1 removed component is still in memory; leaky-panel still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip"]
 
-Under the rows, the counts that grew on the second round trip are listed, except one a reason above already explains: Components while a leak is listed, listeners for "Still listening on", message subscribers for a subscription, signal subscribers for a signal and bindings for "bindings are still bound". Views and DOM nodes always show.
+Under the rows, the counts that grew on the second round trip are listed, for example "Message subscribers: 9 → 10 on the second round trip.", except one a reason above already explains: Components while a leak is listed, listeners for "Still listening on", message subscribers for a subscription, signal subscribers for a signal and bindings for "bindings are still bound". Views and DOM nodes always show.
 *Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views; they are not leaks.
-Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element.
+Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element, so they can show up as leaks.
 The extension itself keeps no removed component: the Messages log holds message payloads weakly, so a router navigation message does not keep its pages, and the values you inspected or expanded of a removed component are let go when the check collects garbage. During the second round trip the extension does not read a removed component, so one you still have selected shows as no longer on the page until you press *Check* or *Cancel*.
 `@aurelia/fetch-client` keeps the container of the first component that resolved `IHttpClient`, so that one component always shows as still in memory; this is how the framework works, not a leak in your app.
 On Aurelia 1 and Aurelia 2, Chrome sometimes keeps a removed component past the check's garbage collection although nothing holds it, so it shows with "No reason the extension can see". Press *Start again* and repeat the round trips to confirm.
 
-Where the extension cannot collect garbage, step 3 asks you to press *Collect garbage* in Chrome's Memory panel first, and rows say how long after removal the component is still in memory.
+Where the extension cannot collect garbage, step 3 asks you to press *Collect garbage* in Chrome's Memory panel first, and rows say how long after removal the component is still in memory, for example "still in memory 12 s after removal".
 *Start again* runs a new check; *Close* brings the table back.
 
 == Where objects are created
@@ -119,8 +119,8 @@ The section folds away from its header; *Record creations* opens it again.
 .Three added users recorded, App.addUser selected
 image::memory-creations.png["Memory tab after Record creations: 3 components, 3 views, 24 bindings and 39 subscriptions created; the kind buttons All 69 (picked), Components 3, Views 3, Bindings 24, Subscriptions 39, and Hide framework frames checked; App.addUser selected, 69 created (100%), created by App.addUser(), with Sources and Editor buttons at the right; a flame graph with App.addUser across the full width and two narrow cells below it, get is… and get in…"]
 
-* While it records, the status bar counts every creation per kind and the hook keeps the JavaScript stack of every creation, which slows the page until Stop. At 2000 different stacks or 20 000 creations it stops keeping stacks; the totals keep counting.
-* Stop draws those stacks as a flame graph. The outermost frame is on top; a frame's width is the share of recorded creations that went through it, and its colour shows the kind most of them were.
+* While it records, the status bar counts every creation per kind ("Recording… 3 components, 3 views, 24 bindings and 39 subscriptions created.") and the hook keeps the JavaScript stack of every creation, which slows the page until Stop. At 2000 different stacks or 20 000 creations it stops keeping stacks; the totals keep counting and add, for example, "…, 20,000 with stacks".
+* Stop draws those stacks as a flame graph. The outermost frame is on top, and each row below is a call it made; a frame's width is the share of recorded creations that went through it, and its colour shows the kind most of them were.
 * *All*, *Components*, *Views*, *Bindings* and *Subscriptions* count only that kind, and each says how many were created ("Views 4"), or how many kept a stack of how many were created once the limit was hit ("Views 1 of 4"). A kind with no stack says "No views created while recording." or, at the limit, "4 views created, no stacks kept: recording hit its limit." A kind whose creation point was not found in this app is greyed with the title "Not found in this app".
 * *Hide framework frames* (on by default) leaves out frames from Aurelia's packages and `node_modules`. After Stop the extension reads the page's source maps once, so it also finds Aurelia's frames inside a production bundle or a Vite dependency chunk, and frames of an Aurelia checkout linked from `…/aurelia…/packages/<name>/`. Without a source map, a bundle's frames count as your code.
 * A stack with no frame of your code is drawn as one cell *Framework (templating)* (or router, binding, DI), named after the innermost frame whose package is known; plain *Framework* when no frame names a known package.
@@ -138,5 +138,5 @@ Aurelia 1 renders a `repeat` change in a microtask, so its stacks start in the f
 == Aurelia 1 and narrow layouts
 
 * On Aurelia 1 the tab shows the same rows and *Check for leaks*. Signal subscribers count 0 until a `& signal` binding has created the `BindingSignaler`.
-* On Aurelia 1 the leak check counts a component as removed once it is unbound. Reasons name the hooks `bind`, `attached`, `detached` and `unbind` ("added in bind()"); something added in a router hook (`canActivate`, `activate`, `canDeactivate`, `deactivate`) is named after that hook ("added in activate()"), also when the hook ran before the component was created. Components of a view that a bound `if` or `else` caches are kept for reuse.
+* On Aurelia 1 the leak check counts a component as removed once it is unbound. Reasons name the hooks `bind`, `attached`, `detached` and `unbind` ("added in bind()"); something added in a router hook (`canActivate`, `activate`, `canDeactivate`, `deactivate`) is named after that hook ("added in activate()"), also when the hook ran before the component was created. Components of a view that a bound `if` or `else` caches (`cache` on, the default) are kept for reuse.
 * Below 480px the table shows only the last two snapshots and *Change*, and the toolbar wraps.
