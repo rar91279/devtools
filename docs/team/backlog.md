@@ -2100,3 +2100,60 @@ Nothing to archive in the planning commit: the round 90 changes (settings-footer
 | NE1 | Property list (every surface) | pointer cursor on expandable names | kept: no new text, colour, underline or button; arrow and keys unchanged | `property-name-expands` |
 | NL1 | Inspector error notice, not-found notice | link colour changes | kept: matches the footer links and `.link-btn`; no new token | `accent-links` |
 | NC1 | CI | none in the UI | not a UI change | `e2e-ci-flakes`, `e2e-ci-shards` |
+
+## Round 92
+
+Planned on 2026-12-23 by the Project Owner with the Architect and the UX expert, on HEAD `68446a5e`.
+
+Context:
+- The user's words (2026-12-23), answering the graph question and the help link question: "1 do intended rows, try to be as infomative as possible, explore button showing graph on click in bigger view with svg. as a can remember prev version of graph was pretty small and implemented with pseudo graph (text with arrows) 2 yes modify links" ("intended" means indented).
+- Background: `docs/team/market-research-2026-12-23.md`.
+- Round 91 QA passed with no defects; its five changes are archived (41979008). Nothing to archive.
+- CI on `41979008` (read-only): e2e run 51288474099, 975 passed, 3 flaky, 0 failed, 12.2 min in 4 shards; unit run 51288474202 failed.
+- Rules kept: `docs/antora/modules/ROOT/pages/timeline.adoc` and `docs/antora/supplemental-ui/*` are the user's; neither has a link or text this round changes. Never tag or push; `v2.0.0-rc.3` stays.
+
+Bytes at HEAD (`dist/` built after the last `src/` commit `1730c3ad`):
+
+| File | Size | Bar |
+|---|---|---|
+| `build/hook.js` | 254,698 | 260,000 (5,302 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| pre-hook | 3,714 | 4,096 (382 left) |
+
+Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; minified sketches of the added code measured 516 and 346). 0 for every other item. No bar is raised.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Hook bytes | Pick |
+|---|---|---|---|
+| Picker and highlight over a modal dialog | true: hosts under `<html>` (`overlay.ts` `ensureHost`, `updates.ts` `ensureHost`). Options tried in Chromium on a stub page: a popover alone paints on top but gets no events; `window` capture misses disabled buttons and a `closedby="any"` dialog still closes; the host as popover inside the open dialog works | up to 900 | 92/0 `overlay-over-modal-dialogs` |
+| CI unit failure | reproduced locally with the CI file order. Seven tests fail in both runs, not one, from two leaks: an armed start in `hook-app-events` never stops recording; `spyOn(document, 'addEventListener')` in `hook-overlay` leaves an own property, which breaks six leak check tests | 0 | 92/1 `ci-order-and-poll-flakes` |
+| CI flake `agent-tools-devtools:113` | proven: `expect.poll` does not retry when its callback throws, and the hook was not there yet. Also explains `:155` of round 91 | 0 | 92/1 |
+| CI flake `exclude-rules-devtools:47` (Aurelia 1) | found in the code: after a reload the panel resumes recording, and the spec's click on Record stops it | 0 | 92/1 |
+| CI flake `open-template-devtools:81` | likely: first load of a cold Vite dev server takes over 5 s | 0 | 92/1: fixed if confirmed, else recorded |
+| Help links and install steps | true: `settings-page.ts:34`, `state-notice.ts:21`, `README.md:67`, `user-guide.md:126`, `index.adoc:33`; both new URLs answer 200. Troubleshooting has no entry for two notices that link to it | 0 | 92/2 `help-links` |
+| virtual-repeat and `$previous` | true, read in the npm packages: the v2 view-model has no `forOf`, its binding no `targetProperty`, `views` holds only rendered rows, so the item number must come from `$index`. `$previous` always exists and is `undefined` unless turned on | up to 500 | 92/3 `virtual-repeat-context` |
+| Indented Reactivity rows, own section | all data is in `DataFlowSnapshot`; real snapshots: app 21 rows, counter 4, user-card 5 | 0 | 92/4 `reactivity-row-chains` |
+| Graph in a big view | removed in 3d8bfc26; layout code can be reused | 0 | 92/5 `reactivity-graph-prototype`: prototype and note only |
+
+### Noise pass (UX expert, 2026-12-23)
+
+| # | Surface | Noise risk | Result | Built in |
+|---|---|---|---|---|
+| NR1 | Closed Reactivity rows | longer summary | kept: ", n more through getters" only above zero | `reactivity-row-chains` |
+| NR2 | Open Reactivity rows | many more lines | wanted by the user inside an opened row; "shown above", 8 levels and 20 steps per list bound it | `reactivity-row-chains` |
+| NR3 | Inspector | one more top-level header | kept: collapsed, and Internals loses one | `reactivity-row-chains` |
+| NR4 | Repeat context | a `$previous` row | only when the repeat turned it on | `virtual-repeat-context` |
+| NR5 | Footer, notices | none, only link targets | kept | `help-links` |
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Checkbox for booleans, swapping the Save and Load icons, agent tool improvements, update causes without the Timeline, unregistered element warnings, one guide instead of two | open | proposed to the user, not answered |
+| Copy for AI | ruled out | until the user says otherwise |
+| Product code for the graph | wait | the user decides after trying the prototype |
+| A fixture with the real `@aurelia/ui-virtualization` | wait | new dependency, the user's decision |
+| `virtual-repeat` in the Template section's controller list | later | not asked; needs its own item reads |
+| Picker over a modal dialog inside a shadow root | limit | the dialog is not found from the document; recorded in the design |
+| `package.json` `repository` URL | reported | names the original repository; not a help link or install step |
