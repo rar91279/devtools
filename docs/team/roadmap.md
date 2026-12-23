@@ -267,56 +267,71 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-23 (after round 91 QA): the orchestrator fixed the ponytail nice to have (e7e06222, the apps are read once per Overview refresh), archived the five round 91 changes (41979008) and added the market research and UX comparison (68446a5e). CI after the user's push: e2e in 4 shards 12.2 min (shards 11.7, 8.0, 9.5 and 9.6 min), 975 passed, 3 flaky, 0 failed; the unit run failed on state left between spec files. Both are round 92.
 
 - **round 92**: overlay-over-modal-dialogs, ci-order-and-poll-flakes, help-links, virtual-repeat-context, reactivity-row-chains, reactivity-graph-prototype. Covers: picker and highlight over a modal dialog; the CI unit failure and three e2e flakes; working help links and the fork in the install steps; virtual-repeat and `$previous`; indented Reactivity rows in their own section; a graph prototype without product code. Planned 2026-12-23, see "Next: round 92". Status 2026-12-23 (round 92 QA): PASSED, no product defects. Built and verified: items 0 to 5. bun test 4,761 pass, 3 skip, 0 fail, the same in CI file order; lint clean; `openspec validate --all` 63 of 63; full Playwright suite headless 986 passed, 41 skipped, 0 failed; the three CI flake specs x3 78 passed; the touched specs `HEADED=1` 208 passed and `SLOW=4` 208 passed (2 measure-only tests skipped); Edge 2 of 2; Aurelia 1 specs x3 738 passed; soak 2 of 2; hook measurements equal to round 91. hook.js 255,634, hook-plugins.js 16,707, prehook.js 3,714. Open: the cause of the CI flake open-template-devtools:81; the UX and DevEx reviews of the Reactivity rows and of the graph prototype; in the prototype Escape does nothing after a click on plain text of the view; the user decision on the graph.
+  Follow-up 2026-12-23 (after round 92 QA): the orchestrator fixed a throw when an outline host is removed by the page (40b0ba91, not yet covered by e2e), recorded the UX review of the rows and the graph (d4eeac95) and archived the six round 92 changes (b7022fac). The user then decided to build the graph.
 
-## Next: round 92
+- **round 93**: reactivity-row-reasons, one-guide, reactivity-graph, small-ui-round-93, update-causes-without-timeline, unregistered-elements, watches-survive-reload, agent-tools-paths. Covers: the UX findings on the Reactivity rows; one full guide; the graph in a big view as the prototype shows; checkbox for booleans, Save and Load icons, host tag on attribute rows; update causes without a recording; unregistered elements in the Overview; watches after a reload; paths, tree parts and two areas for the agent tools. Planned 2026-12-24, see "Next: round 93".
 
-Decided on 2026-12-23 by the Project Owner, with the Architect and the UX expert, on HEAD `68446a5e`.
+## Next: round 93
+
+Decided on 2026-12-24 by the Project Owner, with the Architect and the UX expert, on HEAD `b7022fac`.
 
 Inputs:
-- The user's answer (2026-12-23): indented rows, as informative as possible; explore a button that opens a graph in a bigger view with SVG; change the links.
-- Defects found by the market research (`market-research-2026-12-23.md`) and by CI on `41979008`.
-- `docs/team/backlog.md` ("Round 92"), each item checked at HEAD.
+- The user's decisions: build the graph as the prototype shows (2026-12-23), and take it together with the rest into round 93.
+- Research items P5 to P12 (`market-research-2026-12-23.md`) and the UX findings on the Reactivity rows, each checked at HEAD (`docs/team/backlog.md`, "Round 93").
 
-Six OpenSpec changes in six items, validated strict (`openspec validate --all --strict`: 63 of 63), all new. Nothing archived in the planning commit: round 91 was archived in 41979008.
+Eight OpenSpec changes in ten items, validated strict (`openspec validate --all --strict`: 65 of 65), all new. Nothing to archive: round 92 was archived in b7022fac.
 
-Bytes at HEAD: `build/hook.js` 254,698 of 260,000 (5,302 left), `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. Round budget: 1,400 hook bytes (900 and 500). No bar is raised.
+Bytes at HEAD: `build/hook.js` 255,647 of 260,000 (4,353 left), `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. Round budget: 3,550 hook bytes. An item that goes over its own budget stops and reports. No bar is raised. The graph adds about 25,000 UI bytes (estimate).
 
-Noise pass (UX expert, backlog "Round 92"): NR1 to NR5. The UX expert reviews item 4 before its commits; UX and DevEx review item 5.
+Noise pass (UX expert, backlog "Round 93"): NR1 to NR7. The UX expert reviews every UI change before its commit.
 
 ### Build order
 
-**0. Picker and highlight over a modal dialog.** `overlay-over-modal-dialogs`, S/M, up to 900 hook bytes.
-- The overlay host is a manual popover, shown again when the highlighted component changes. While picking it sits inside the open modal dialog, which is the only tested place that gets every event. One capture `pointermove` on `window` while picking handles a dialog that opens or goes away later.
-- Outline updates: popover on `<html>`, shown again when a new modal is open.
-- Unit with stubs (happy-dom has no popovers); e2e with the forms page's real `@aurelia/dialog`.
+If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task.
 
-**1. CI: unit order and e2e polls.** `ci-order-and-poll-flakes`, S, 0 bytes, tests only.
-- Stop the recordings an armed start began (`hook-app-events`); leave no own `addEventListener` on `document` (`hook-overlay`). Run the suite in default, CI and reversed order.
-- `agent-tools-devtools`: `waitForHook` before the first tool call. `exclude-rules-devtools`: wait for the resumed recording, no second click. `open-template-devtools`: warm the dev server if the cold start is confirmed.
+**0. Reactivity rows: reasons and writers.** `reactivity-row-reasons`, S, 0 hook bytes.
+- `oneTime` reason, own reason above the groups, own two-way and from-view parts under Comes from, an indent on every level at 280 px; then known values on reads steps and expressions in titles.
 
-**2. Help links.** `help-links`, S, 0 bytes.
-- Two constants, three install steps, a test that ties the link to the version in `antora.yml`, and the two missing Troubleshooting entries.
+**1. One guide.** `one-guide`, M/L, 0 bytes, docs and tests only.
+- Compare section by section first, then move, then cut, in separate commits. `timeline.adoc` is never touched; Timeline facts missing there stay in `docs/user-guide.md`. Later items write their docs only in the Antora pages.
 
-**3. virtual-repeat and `$previous`.** `virtual-repeat-context`, S, up to 500 hook bytes.
-- Item number from `$index` and `$length`, declaration from the parent's binding, Aurelia 1 lookup as well. Unit stubs with the shape read from the packages; no new dependency. Before item 4, because both touch what Reactivity shows.
+**2. Graph: model and layout.** `reactivity-graph` tasks 1 and 2, M, 0 hook bytes.
+- Pure typed module from the prototype. Tests first: no overlap, no arrow through a box, cycles, 50, 150 and 300 boxes.
 
-**4. Reactivity rows.** `reactivity-row-chains`, M/L, 0 hook bytes.
-- A pure step tree built for open rows only, then one recursive `flow-steps` element with nested lists for all three groups, then reasons in words and the summary, then the move to its own section under Updates, then e2e and docs.
-- Never claim that an `if` reads the value or what a callback writes. "shown above", 8 levels, 20 steps per list.
+**3. Graph: the view.** `reactivity-graph` tasks 3, L, 0 hook bytes.
+- Native `<dialog>` over the whole panel, SVG boxes, highlight, details, zoom, pan, Fit, arrow keys. Registered only in `src/panel/main.ts`, own css. The prototype is the reference.
 
-**5. Graph exploration.** `reactivity-graph-prototype`, M, 0 bytes, no product code.
-- `docs/team/prototypes/reactivity-graph.html` with real snapshots and one made-up larger example, two placements, and `docs/team/reactivity-graph-exploration.md` with costs and a recommendation. After item 4, so its inspector row looks like the new rows.
+**4. Graph: opening, refresh, limits, docs.** `reactivity-graph` tasks 4, M, 0 hook bytes.
+- Header and row buttons through one callback bindable, a palette entry, keyed refresh, reload and detach, a limit of 300 boxes for the whole component. e2e for both fixtures. Then delete the prototype and its test.
+
+**5. Small ones.** `small-ui-round-93`, S/M, up to 150 hook bytes.
+- Checkbox in the open boolean editor, Save and Load icons as in Chrome, `a[load]` for attribute rows.
+
+**6. Update causes without the Timeline.** `update-causes-without-timeline`, M, up to 900 hook bytes.
+- A flag opens the event, message and navigation gates while Track updates is on, without rows. The hint goes. Unit benchmark before and after.
+
+**7. Unregistered elements.** `unregistered-elements`, M, up to 1,000 hook bytes.
+- One on-demand call, shown in "This page" of the Overview, hidden when empty. Both unchanged fixtures must give nothing.
+
+**8. Watches after a reload.** `watches-survive-reload`, M, 0 hook bytes planned.
+- The devtools page keeps the record in memory and sets the watches again by name path within 5 seconds. Another origin or closing DevTools ends them.
+
+**9. Agent tools.** `agent-tools-paths`, M, up to 1,500 hook bytes.
+- `path`, `rootId` and `depth`, areas `updates` and `reactivity`. Hidden-key tests first. After item 6, because updates carry causes.
 
 ### ASK USER (default built)
 
-1. A chain that reaches a child component's property: load the child's rows too and go on? Default: stop there with a link to the child's row, since the snapshot covers one component.
-2. Someone who had Reactivity open inside a closed Internals now sees it open. Default: yes, the stored state is kept.
-3. The graph: build it after the prototype? Default: nothing is built until the user has tried it.
+1. A "Show graph" button in the Elements pane? Chrome cannot switch from there to the Aurelia panel, so it could only prepare the graph for the moment the user clicks the Aurelia tab. Default: no button; the rows are there.
+2. Whole component only up to 300 boxes, above that the chain of one property? Default: yes.
+3. A pause watch comes back after a reload and can pause the page while it starts. Default: yes, as asked; the row shows it and closing DevTools ends it.
+4. `CLAUDE.md` calls `docs/user-guide.md` the user guide. Default: the line is not changed; QA reports a better wording after item 1.
+
+Suggestions of the UX review that differ from the prototype and are not built: no header button, only the chain of one property, fewer colours, open at 100 %, details only after a click.
 
 ### Dropped or deferred
 
-See the backlog, "Round 92", "Not in this round". Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps in other extensions' pages, the 60 screenshot-spec waits, the PDF page-18 table, Copy for AI. Store publishing is not a gap.
+See the backlog, "Round 93", "Not in this round". Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, the 60 screenshot-spec waits, the PDF page-18 table, Copy for AI. Store publishing is not a gap.
 
 ### Testing rule (user, 2026-12-18)
 
-Developers and fixers run only the unit tests they touched (item 1: the whole unit suite), `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 92 touched spec and the 3 CI flakes once `HEADED=1` and once `SLOW=4`; it regenerates the reactivity screenshots and opens the prototype in a browser.
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 93 touched spec once `HEADED=1` and once `SLOW=4`; that run also covers 40b0ba91, which came after the round 92 QA. QA regenerates the screenshots once, runs `HOOK_MEASURE` alone, compares the graph side by side with the prototype (`.playwright-mcp/r93-graph-*.png`), runs ponytail-review on the round's commits and hands over a manual checklist.
