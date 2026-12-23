@@ -8,6 +8,12 @@ HEAD `0ecfd033`. `.github/workflows/e2e-tests.yml`: one `e2e` job (ubuntu-latest
 2. Estimate the time per shard from the round 90 QA per-file times if available (or test counts); if one shard holds clearly more than a third of the time (for example `aurelia1-devtools.spec.ts` alone), say so here; do not reorder or split spec files in this change.
 3. Check that `actions/upload-artifact@v4` needs a distinct name per shard and that `actions/download-artifact@v4` with `pattern` and `merge-multiple: true` collects them.
 
+## Verify results
+
+1. `--list` (5 s, no global setup, no web server, no browser): full list 1,016 tests in 146 files. `--shard=i/4`: shard 1 260 tests in 42 files (biggest `aurelia1-devtools.spec.ts` 48), shard 2 248 in 34 (`panel.spec.ts` 45), shard 3 254 in 29 (`router-tab.spec.ts` 25), shard 4 254 in 41 (`store.spec.ts` 28). Sorted union equals the full list (1,016 lines, no test twice), and no spec file is in two shards. With `CI=1 SHARD=1` the blob reporter writes `blob-report/report-1.zip` (shard-named, so `merge-multiple` does not overwrite), and `merge-reports --reporter=html,json` on listed blobs writes the html report to the root `playwright-report/` (the folder of the repo's package.json) and the json to `PLAYWRIGHT_JSON_OUTPUT_NAME`.
+2. No per-file times from round 90 (no local results.json). By test count the shards are even (24-26 % each). Real-DevTools tests (`*-devtools.spec.ts`, the slow kind) split 202 / 132 / 126 / 140, so shard 1 holds about 34 % of them, just over a third; it will likely be the slowest shard (estimate 11-13 min of the 36 min run plus about 3 min setup). Not rebalanced here, as decided.
+3. `actions/upload-artifact@v4` artifacts are immutable and a second upload with the same name in one run fails, so each shard uses `blob-report-<n>` and `test-traces-<n>`. `actions/download-artifact@v4` takes `pattern` and `merge-multiple: true` and extracts all matching artifacts into one `path`.
+
 ## Decisions
 
 **D1 Four shards.** `strategy: { fail-fast: false, matrix: { shard: [1, 2, 3, 4] } }`; the run step adds `--shard=${{ matrix.shard }}/${{ strategy.job-total }}`. `timeout-minutes: 60` stays per shard job. Each shard installs and builds itself (no cross-job build artifact: simpler, about 2 minutes each).

@@ -4,13 +4,13 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-3; results (per-shard counts) in design.md.
+- [x] 1.1 Design "Verify first" 1-3; results (per-shard counts) in design.md.
 
 ## 2. Build
 
-- [ ] 2.1 Unit first (`tests/e2e-workflow.spec.ts`, D4), then `e2e/reporter.ts` (blob with a shard).
-- [ ] 2.2 `.github/workflows/e2e-tests.yml`: shard matrix, per-shard uploads, merge job (D1, D2).
-- [ ] 2.3 Note in `docs/team/` where the CI job is described (if anywhere): 4 shards and the merged report.
+- [x] 2.1 Unit first (`tests/e2e-workflow.spec.ts`, D4), then `e2e/reporter.ts` (blob with a shard).
+- [x] 2.2 `.github/workflows/e2e-tests.yml`: shard matrix, per-shard uploads, merge job (D1, D2).
+- [x] 2.3 Note in `docs/team/` where the CI job is described (if anywhere): 4 shards and the merged report. Done in `e2e/README.md` (no `docs/team/` page describes the CI job).
 
 ## 3. QA
 

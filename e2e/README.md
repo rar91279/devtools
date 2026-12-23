@@ -8,6 +8,8 @@ bun x playwright test --config=e2e/playwright.config.ts router-devtools services
 
 Select specs by name (a part of the file name), not by file path: a path finds no tests on Windows. One worker, no retries locally, two on CI.
 
+On GitHub Actions the e2e job runs in 4 shards (`--shard=n/4`, whole spec files per shard). Each shard uploads a blob report (`blob-report-n`) and its traces (`test-traces-n`); the `merge-reports` job joins the blob reports into one html report (`playwright-report`) and `results.json` (`results`). Check the split with `bun x playwright test --config=e2e/playwright.config.ts --list --shard=1/4`.
+
 ## Fixtures and ports
 
 | Port | App | Started by |
@@ -26,6 +28,7 @@ Outside CI Playwright reuses a server that already answers on a port, so rebuild
 | `HEADED=1` | Chrome in a visible window instead of `--headless=new` (`bun run test:e2e:headed` and `test:e2e:debug` set it) |
 | `SLOW=<rate>` | throttles the CPU of the app page and every DevTools page by that rate (4 is a slow CI runner) |
 | `CI` | set by CI: retries, `forbidOnly`, no server reuse |
+| `SHARD=<n>` | set by the CI shard jobs: a blob report instead of the html and json reports |
 
 ## Opt-in measurements and checks
 
