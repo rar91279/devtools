@@ -3083,7 +3083,8 @@ The page ends with muted lines: the extension version, for example
 links to the original project on GitHub; "Aurelia 2 on this page" (or 1) once
 Aurelia is detected, or the exact version such as "Aurelia 2.0.0-rc.2 on this
 page" when a script URL proves it (the tooltip names the package and the URL,
-see [Exact versions](#exact-versions)); and the links **User guide** (this guide), **Aurelia home
+see [Exact versions](#exact-versions)); and the links **User guide** (the documentation
+site, rar91279.github.io/devtools), **Aurelia home
 page** (aurelia.io) and **Aurelia docs** (docs.aurelia.io). Each link opens in a
 new browser tab.
 
