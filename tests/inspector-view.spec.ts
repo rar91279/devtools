@@ -1302,11 +1302,11 @@ describe('InspectorView (rendered)', () => {
 
     it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
       const { appHost, internals, stop } = await renderFull(null);
-      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Internals', 'Evaluate']);
+      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Reactivity', 'Internals', 'Evaluate']);
       expect(appHost.querySelector('[data-section="dependencies"]')!.getAttribute('aria-expanded')).toBe('true');
       expect(internals().getAttribute('aria-expanded')).toBe('false');
       expect(internals().querySelector('.section-subtitle')).toBeNull();
-      expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template');
+      expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, computed, scope chain, definition, template');
       await stop(true);
     });
 
@@ -1345,7 +1345,7 @@ describe('InspectorView (rendered)', () => {
       internals().click();
       await settle();
       expect(internals().getAttribute('aria-expanded')).toBe('true');
-      expect(headers(appHost).slice(10)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Reactivity', 'Definition', 'Template', 'Evaluate']);
+      expect(headers(appHost).slice(11)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Definition', 'Template', 'Evaluate']);
       expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).internals).toBe(true);
       await stop(true);
     });

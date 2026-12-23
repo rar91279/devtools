@@ -297,6 +297,48 @@
         </div>
       </section>
 
+      <section if.bind="showReactivity" class="section extra reactivity">
+        <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+          <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
+          <span class="section-title">Reactivity</span>
+          <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
+        </button>
+        <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
+        <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
+          <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
+          <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
+          <ul if.bind="flow.rows.length" class="flow-list" aria-label="Data flow">
+            <li repeat.for="row of flow.rows; key: key" class="flow-row" data-flow-property="${row.property}">
+              <button type="button" class="flow-head" aria-description.bind="row.observeTitle" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
+                <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
+                <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
+                <span class="flow-kind">${row.kind}</span>
+                <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
+                <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
+              </button>
+              <dl if.bind="flowExpanded[row.property]" class="flow-groups">
+                <let groups.bind="flowGroups(row)"></let>
+                <div if.bind="groups.showFrom" class="flow-group flow-from">
+                  <dt>Comes from</dt>
+                  <dd if.bind="groups.reason" class="flow-reason" title.bind="row.observeTitle">${groups.reason}</dd>
+                  <dd if.bind="row.notBound" class="flow-none">not bound (default value or a plain attribute)</dd>
+                  <dd if.bind="groups.from"><flow-steps list.bind="groups.from" activate.bind="activateFlowStep"></flow-steps></dd>
+                </div>
+                <div if.bind="groups.reacts" class="flow-group flow-reacts">
+                  <dt>Reacts here</dt>
+                  <dd><flow-steps list.bind="groups.reacts" activate.bind="activateFlowStep"></flow-steps></dd>
+                </div>
+                <div if.bind="groups.to" class="flow-group flow-to">
+                  <dt>Goes to</dt>
+                  <dd><flow-steps list.bind="groups.to" activate.bind="activateFlowStep"></flow-steps></dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+          <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
+        </div>
+      </section>
+
       <section repeat.for="plugin of pluginSections" class="section extra plugin-section">
         <button type="button" class="section-header" data-section="plugin:${plugin.id}" aria-expanded="${expandedPlugins[plugin.id]}" click.trigger="togglePlugin(plugin.id)">
           <span class="disclosure ${expandedPlugins[plugin.id] ? 'open' : ''}"></span>
@@ -315,7 +357,7 @@
       </section>
 
       <section class="section internals">
-        <button type="button" class="section-header" data-section="internals" title="Controller, lifecycle hooks, computed, reactivity, scope chain, definition, template" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
+        <button type="button" class="section-header" data-section="internals" title="Controller, lifecycle hooks, computed, scope chain, definition, template" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
           <span class="disclosure ${internalsOpen ? 'open' : ''}"></span>
           <span class="section-title">Internals</span>
         </button>
@@ -401,68 +443,6 @@
                 <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" tip="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
               </span>
             </div>
-          </div>
-        </section>
-
-        <section if.bind="showReactivity" class="section extra reactivity">
-          <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
-            <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
-            <span class="section-title">Reactivity</span>
-            <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
-          </button>
-          <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
-          <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
-            <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-            <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
-            <ul if.bind="flowRows.length" class="flow-list" aria-label="Data flow">
-              <li repeat.for="row of flowRows" class="flow-row" data-flow-property="${row.property}">
-                <button type="button" class="flow-head" aria-description.bind="row.observeTitle" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
-                  <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
-                  <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
-                  <span class="flow-kind">${row.kind}</span>
-                  <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
-                  <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
-                </button>
-                <dl if.bind="flowExpanded[row.property]" class="flow-groups">
-                  <div if.bind="row.showFrom" class="flow-group flow-from">
-                    <dt>Comes from</dt>
-                    <dd if.bind="row.notBound" class="flow-none">not bound (default value or a plain attribute)</dd>
-                    <dd repeat.for="hop of row.from" class="flow-hop" title.bind="hop.title">
-                      <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
-                      <span else class="flow-target">${hop.text}</span>
-                      <code if.bind="hop.detail" class="flow-binding">${hop.detail}</code>
-                      <span if.bind="hop.mode" class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
-                      <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
-                    </dd>
-                    <dd repeat.for="read of row.reads" class="flow-hop">
-                      <button if.bind="read.linked" type="button" class="link-btn flow-link" click.trigger="showFlowRow(read.name)">reads ${read.name}</button>
-                      <span else class="flow-target">reads ${read.name}</span>
-                    </dd>
-                    <dd if.bind="row.more" class="flow-none">${row.more}</dd>
-                  </div>
-                  <div if.bind="row.reacts.length" class="flow-group flow-reacts">
-                    <dt>Reacts here</dt>
-                    <dd class="flow-hop">
-                      <button repeat.for="listener of row.reacts" type="button" class="link-btn flow-listener" aria-label.bind="listener.title" title.bind="listener.title" click.trigger="activateListener(listener)">${listener.label}</button>
-                    </dd>
-                  </div>
-                  <div if.bind="row.to.length" class="flow-group flow-to">
-                    <dt>Goes to</dt>
-                    <dd repeat.for="hop of row.to" class="flow-hop" style="--depth: ${hop.depth}" title.bind="hop.title">
-                      <span if.bind="hop.more" class="flow-none">${hop.more}</span>
-                      <template else>
-                        <button if.bind="hop.componentId" type="button" class="link-btn flow-link" click.trigger="goToHop(hop)">${hop.text}</button>
-                        <span else class="flow-target">${hop.text}</span>
-                        <span if.bind="hop.mode" class="binding-mode" title.bind="hop.modeTitle">${hop.mode}</span>
-                        <span if.bind="hop.note" class="flow-note-item">${hop.note}</span>
-                        <span if.bind="hop.reacts" class="flow-reacts-note">${hop.reacts}</span>
-                      </template>
-                    </dd>
-                  </div>
-                </dl>
-              </li>
-            </ul>
-            <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
           </div>
         </section>
 

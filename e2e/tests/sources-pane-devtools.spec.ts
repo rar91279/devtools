@@ -189,6 +189,30 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     });
   }
 
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4192/']]) {
+    test(`Reactivity shows the nested steps at a pause with Internals collapsed on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'counter');
+      const page = await pageConnection(port, url);
+      await pauseInPlainFunction(page, port);
+
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('counter');
+      await pane.eval(`(() => { const h = document.querySelector('sources-app [data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+      const head = `document.querySelector('sources-app [data-flow-property="value"] .flow-head')`;
+      await expect.poll(() => pane.eval<boolean>(`!!${head}`), { timeout: 10000 }).toBe(true);
+      await pane.eval(`(${head}.getAttribute('aria-expanded') !== 'true' && ${head}.click(), true)`);
+      await expect.poll(() => pane.eval<string>(`document.querySelector('sources-app [data-flow-property="value"] .flow-reacts li li .flow-target')?.textContent.trim()`)).toBe('span · title');
+      expect(await pane.eval<string>(`document.querySelector('sources-app [data-section="internals"]').getAttribute('aria-expanded')`)).toBe('false');
+
+      await page.send('Debugger.resume');
+      page.close();
+      pane.close();
+      panel.close();
+    });
+  }
+
   // probeLocale's toView, called again by home-page's binding when the locale signal is dispatched
   const PROBE_TO_VIEW = `(() => {
     const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;

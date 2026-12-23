@@ -1,0 +1,16 @@
+<ul class="flow-steps" role="list">
+  <li repeat.for="step of list.steps; key: key">
+    <div class="flow-hop" title.bind="step.lineTitle">
+      <button if.bind="step.link" type="button" class="link-btn ${step.listener ? 'flow-listener' : 'flow-link'} ${step.notObserved ? 'not-observed' : ''}" aria-label.bind="step.label" title.bind="step.title" click.trigger="activate(step)">${step.text}</button>
+      <span else class="flow-target">${step.text}</span>
+      <code if.bind="step.binding" class="flow-binding">${step.binding}</code>
+      <span if.bind="step.mode" class="binding-mode" title.bind="step.modeTitle">${step.mode}</span>
+      <span if.bind="step.note" class="flow-note-item">${step.note}</span>
+      <span if.bind="step.reacts" class="flow-reacts-note">${step.reacts}</span>
+      <span if.bind="step.end" class="flow-none flow-end">${step.end}</span>
+      <span if.bind="step.reason" class="flow-reason" title.bind="step.title">${step.reason}</span>
+    </div>
+    <flow-steps if.bind="step.list" list.bind="step.list" activate.bind="activate"></flow-steps>
+  </li>
+  <li if.bind="list.more" class="flow-none flow-more">${list.more}</li>
+</ul>

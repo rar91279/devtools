@@ -312,6 +312,7 @@ test.describe('Components inspector in real DevTools', () => {
     await select(panel, 'user-card');
     expect(await panel.eval<string>(`${internals}.getAttribute('aria-expanded')`)).toBe('false');
     expect(await panel.eval<string[]>(titles)).not.toContain('Lifecycle hooks');
+    expect(await panel.eval<string>(`document.querySelector(${js(`${INSPECTOR} [data-section="reactivity"]`)}).getAttribute('aria-expanded')`)).toBe('false');
     expect((await panel.eval<string[]>(titles)).at(-1)).toBe('Evaluate');
     await panel.eval(`(${internals}.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(titles)).toContain('Lifecycle hooks');

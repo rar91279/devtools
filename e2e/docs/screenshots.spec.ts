@@ -158,8 +158,6 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
       w.__vm.debugHost.getDataFlow = (id: string) => w.__hookCall('getDataFlow', [id]);
     });
     await selectComponent(panel, 'counter');
-    const internals = panel.locator('#panel-components [data-section="internals"]');
-    if ((await internals.getAttribute('aria-expanded')) !== 'true') await internals.click();
     const section = panel.locator('#panel-components section.reactivity');
     const header = section.locator('[data-section="reactivity"]');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();

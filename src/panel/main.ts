@@ -4,6 +4,7 @@ import { PropertyList } from '../sidebar/components/property-list';
 import { PluginContent } from '../sidebar/components/plugin-content';
 import { StateNotice } from '../sidebar/components/state-notice';
 import { InspectorView } from '../sidebar/components/inspector-view';
+import { FlowSteps } from '../sidebar/components/flow-steps';
 import { TreeView } from '../sidebar/components/tree-view';
 import { TabBar } from '../sidebar/components/tab-bar';
 import { SplitPane } from '../sidebar/components/split-pane';
@@ -35,6 +36,6 @@ import { CommandPalette } from './command-palette';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ColumnHandle, ColumnMenu, CommandPalette)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ColumnHandle, ColumnMenu, CommandPalette)
   .app(PanelApp)
   .start();

@@ -168,20 +168,18 @@ async function select(panel: Page, name: string) {
 }
 
 async function expandReactivity(panel: Page) {
-  await openInternals(panel);
   const header = panel.locator('[data-section="reactivity"]');
   if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
 }
 
 test.describe('Reactivity section (panel, production build)', () => {
-  test('sits after Computed, loads only once expanded and shows the empty text', async ({ context, extensionId }) => {
+  test('sits after Updates, loads only once expanded and shows the empty text', async ({ context, extensionId }) => {
     const { app, panel, calls } = await openPanelOn(context, extensionId);
     await select(panel, 'counter');
-    await openInternals(panel);
     const header = panel.locator('[data-section="reactivity"]');
     await expect(header).toHaveAttribute('title', 'As of the last change');
     const order = await panel.locator('inspector-view .section-header[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
-    expect(order.indexOf('computed')).toBe(order.indexOf('reactivity') - 1);
+    expect(order.indexOf('reactivity')).toBe(order.indexOf('updates') + 1);
     // a check that a collapsed section loads nothing: give a late read time to happen
     await panel.waitForTimeout(400);
     expect(await calls()).toBe(0);
@@ -209,7 +207,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(flowRow(panel, 'value').locator('dt')).toHaveText(['Comes from', 'Reacts here', 'Goes to']);
     await expect(group(panel, 'value', 'Comes from').locator('.flow-link')).toHaveText('app · counter');
     await expect(group(panel, 'value', 'Reacts here').locator('button')).toHaveText(['valueChanged()', '@watch logValue()', 'get doubled']);
-    const badge = group(panel, 'value', 'Goes to').locator('dd', { hasText: 'counter-badge · count' });
+    const badge = group(panel, 'value', 'Goes to').locator('.flow-hop', { hasText: 'counter-badge · count' });
     await expect(badge.locator('.binding-mode')).toHaveText('toView');
     await expect(badge.locator('.flow-reacts-note')).toHaveText('reacts: countChanged()');
 
@@ -228,7 +226,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expandReactivity(panel);
     const head = flowRow(panel, 'name').locator('.flow-head');
     if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-    const hop = group(panel, 'name', 'Comes from').locator('dd').nth(1);
+    const hop = group(panel, 'name', 'Comes from').locator('.flow-hop').nth(1);
     await expect(hop.locator('.flow-link')).toHaveText('app · users');
     await expect(hop.locator('.flow-binding')).toHaveText('repeat.for="user of users"');
     await expect(hop.locator('.flow-note-item')).toHaveText('item 2 of 2');
@@ -246,10 +244,10 @@ test.describe('Reactivity section (panel, production build)', () => {
     const head = flowRow(panel, 'users').locator('.flow-head');
     if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
     const goesTo = group(panel, 'users', 'Goes to');
-    const repeat = goesTo.locator('dd').first();
+    const repeat = goesTo.locator('.flow-hop').first();
     await expect(repeat.locator('.flow-target')).toHaveText('repeat · user of users');
     await expect(repeat.locator('button')).toHaveCount(0);
-    const name = goesTo.locator('dd', { hasText: 'user-card · name' });
+    const name = goesTo.locator('.flow-hop', { hasText: 'user-card · name' });
     await expect(name.locator('.flow-note-item')).toHaveText('in each of 2 items');
     await expect(name.locator('.flow-reacts-note')).toHaveText(/^reacts: /);
     const [outer, inner] = await Promise.all([repeat.boundingBox(), name.boundingBox()]);
@@ -326,7 +324,6 @@ test.describe('Reactivity section (narrow sidebar)', () => {
       vm.status.state = 'detected';
       vm.onElementPicked({ customElementInfo: await w.__hookCall('getComponentByKey', [componentId]), customAttributesInfo: [] });
     }, id);
-    await openInternals(sidebar);
     await sidebar.locator('[data-section="reactivity"]').click();
     const from = group(sidebar, 'value', 'Comes from');
     await expect(from.locator('.flow-link')).toHaveText('app · counter');

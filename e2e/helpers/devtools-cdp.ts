@@ -193,7 +193,7 @@ export async function devtoolsPage(port: string): Promise<Cdp> {
   return session;
 }
 
-/** Expression that expands the inspector's collapsed Internals group (Controller, hooks, computed, reactivity, DI, definition, template) */
+/** Expression that expands the inspector's collapsed Internals group (Controller, hooks, computed, scope chain, definition, template) */
 export const openInternals = (scope = 'inspector-view') => `(() => {
   const header = document.querySelector(${JSON.stringify(`${scope} [data-section="internals"]`)});
   if (header?.getAttribute('aria-expanded') === 'false') header.click();

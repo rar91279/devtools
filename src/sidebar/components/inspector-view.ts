@@ -12,6 +12,7 @@ import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import { FlowChains, fromViewOnly, type FlowGroups, type FlowRow, type FlowStep } from '../flow-chains';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -35,9 +36,6 @@ import {
   TemplateSnapshot,
   Property,
   SetPropertyResult,
-  DataFlowChain,
-  DataFlowHop,
-  DataFlowListener,
   DataFlowSnapshot,
   RecentUpdate,
   type ScopeChain,
@@ -352,104 +350,6 @@ const FLOW_COLLAPSE_ABOVE = 8;
 const REPEAT_FLAGS = ['$first', '$last', '$middle', '$even', '$odd'];
 const contextRank = (name: string) => (name === '$index' ? 1 : name === '$length' ? 2 : name.startsWith('$') ? 3 : 0);
 
-export interface FlowHopView {
-  key: string;
-  componentId: string | null;
-  property: string;
-  text: string;
-  detail: string;
-  note: string;
-  /** Empty when it equals the row's own mode; the title then carries the mode */
-  mode: string;
-  modeTitle: string;
-  title: string | null;
-  reacts: string | null;
-  depth: number;
-  /** "and <n> more" in place of a hop for views past the read cap */
-  more: string | null;
-}
-
-export interface FlowRowView {
-  property: string;
-  bindable: boolean;
-  kind: 'bindable' | 'property' | 'getter';
-  /** Why the view does not follow the property; null when Aurelia observes it */
-  observeTitle: string | null;
-  mode: string | null;
-  modeTitle: string;
-  summary: string;
-  showFrom: boolean;
-  notBound: boolean;
-  from: FlowHopView[];
-  /** A getter's reads; linked when the section has that row */
-  reads: Array<{ name: string; linked: boolean }>;
-  more: string | null;
-  reacts: FlowListenerView[];
-  to: FlowHopView[];
-}
-
-export interface FlowListenerView extends DataFlowListener {
-  /** A getter with its own row: the button goes to that row instead of Sources */
-  toRow: boolean;
-  title: string;
-}
-
-const count = (n: number) => (n ? String(n) : 'none');
-
-function hopView(hop: DataFlowHop, index: number, downstream: boolean, rowMode: string | null): FlowHopView {
-  const reacts = downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : null;
-  const modeTitleText = modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element');
-  const sameMode = hop.mode === rowMode;
-  return {
-    key: `${index}:${hop.componentId ?? hop.componentName}:${hop.property}`,
-    componentId: hop.componentId,
-    property: hop.property,
-    text: [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · '),
-    detail: hop.binding ?? '',
-    note: hop.note ?? '',
-    mode: sameMode ? '' : hop.mode,
-    modeTitle: modeTitleText,
-    title: sameMode ? modeTitleText : null,
-    reacts,
-    depth: hop.depth ?? 0,
-    more: hop.more ? `and ${hop.more} more` : null,
-  };
-}
-
-/** A fromView binding in the component's own template: the child writes the property, so the value comes from there */
-const writesBack = (hop: DataFlowHop) => hop.mode === 'fromView' && !hop.depth && !hop.controller;
-const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every(writesBack);
-
-function flowRows(snapshot: DataFlowSnapshot | null): FlowRowView[] {
-  const chains = snapshot?.chains ?? [];
-  const rows = new Set(chains.map((chain) => chain.property));
-  return chains.map((chain) => {
-    const from = [...chain.to.filter(writesBack), ...chain.from].map((hop, i) => hopView(hop, i, false, chain.mode));
-    const to = chain.to.filter((hop) => !writesBack(hop));
-    const parts = [`Reacts here: ${count(chain.reacts.length)}`, `Goes to: ${count(to.filter((hop) => !hop.controller && !hop.more).length)}`];
-    if (chain.bindable || from.length) parts.unshift(from.length ? `Comes from ${from[0].text}` : 'not bound');
-    return {
-      property: chain.property,
-      bindable: chain.bindable,
-      kind: chain.bindable ? 'bindable' : chain.getter ? 'getter' : 'property',
-      observeTitle: chain.getter && chain.observe === 'none' ? null : observeTitle(chain.property, chain.observe, snapshot?.v1Note ? 1 : 2, fromViewOnly(chain)),
-      mode: chain.mode,
-      modeTitle: modeTitle(chain.mode),
-      summary: parts.join('; '),
-      showFrom: chain.bindable || from.length > 0 || !!chain.reads?.length,
-      notBound: chain.bindable && !from.length,
-      from,
-      reads: (chain.reads ?? []).map((name) => ({ name, linked: rows.has(name) })),
-      more: chain.more ? `and ${chain.more} more` : null,
-      reacts: chain.reacts.map((listener) => {
-        const toRow = listener.kind === 'getter' && rows.has(listener.member);
-        return { ...listener, toRow, title: toRow ? `Show the ${listener.member} row` : `Open ${listener.member} in Sources` };
-      }),
-      to: to.map((hop, i) => hopView(hop, i, true, chain.mode)),
-    };
-  });
-}
-
 export class InspectorView {
   @bindable component: IControllerInfo | null = null;
   @bindable attributes: IControllerInfo[] = [];
@@ -520,6 +420,7 @@ export class InspectorView {
   templateFile: LocatedFile | null = null;
   private templateKey: string | null = null;
   dataFlow: DataFlowSnapshot | null = null;
+  flow = new FlowChains(null);
   scopeChain: ScopeChain | null = null;
   scopeExpanded: Record<number, boolean> = {};
   flowExpanded: Record<string, boolean> = {};
@@ -605,6 +506,7 @@ export class InspectorView {
     this.clearReactivityTimer();
     this.clearPluginTimer();
     this.dataFlow = null;
+    this.flow = new FlowChains(null);
     this.flowExpanded = {};
     this.sectionErrors.reactivity = null;
     this.loadSections();
@@ -745,7 +647,7 @@ export class InspectorView {
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();
     if (id === 'definition') void this.loadTemplateFile();
-    if (id !== 'reactivity' && id !== 'internals') return;
+    if (id !== 'reactivity') return;
     if (this.canLoadReactivity) void this.loadReactivity();
     else this.clearReactivityTimer();
   }
@@ -851,6 +753,7 @@ export class InspectorView {
         break;
       case 'reactivity':
         this.dataFlow = data as DataFlowSnapshot | null;
+        this.flow = new FlowChains(this.dataFlow);
         this.syncFlowExpansion();
         break;
       case 'definition':
@@ -866,7 +769,7 @@ export class InspectorView {
   // Reactivity: loaded only while expanded, refreshed after property changes of the selected component
 
   private get canLoadReactivity(): boolean {
-    return !!this.componentKey && this.internalsOpen && this.expandedSections.reactivity && !this.readonly;
+    return !!this.componentKey && this.expandedSections.reactivity && !this.readonly;
   }
 
   private async loadReactivity(): Promise<void> {
@@ -1106,8 +1009,8 @@ export class InspectorView {
     return !!this.component;
   }
 
-  get flowRows(): FlowRowView[] {
-    return flowRows(this.dataFlow);
+  flowGroups(row: FlowRow): FlowGroups {
+    return this.flow.groups(row);
   }
 
   get reactivityCount(): number | null {
@@ -1130,7 +1033,7 @@ export class InspectorView {
   private syncFlowExpansion(): void {
     const chains = this.dataFlow?.chains ?? [];
     const open = chains.length <= FLOW_COLLAPSE_ABOVE;
-    for (const chain of chains) if (!(chain.property in this.flowExpanded)) this.flowExpanded[chain.property] = open;
+    for (const chain of chains) this.flowExpanded[chain.property] ??= open;
     const pending = this.pendingFlowFocus;
     if (!pending || pending.componentId !== this.componentKey) return;
     this.pendingFlowFocus = null;
@@ -1149,23 +1052,24 @@ export class InspectorView {
     });
   }
 
-  /** Selects the hop's component; in the panel its row for the property opens and takes focus */
-  goToHop(hop: FlowHopView): void {
-    if (!hop.componentId || this.readonly) return;
-    this.pendingFlowFocus = this.selectComponent && hop.property ? { componentId: hop.componentId, property: hop.property } : null;
-    this.selectComponent?.(hop.componentId);
+  activateFlowStep = (step: FlowStep): void => {
+    if (step.link === 'component') this.goToHop(step);
+    else if (step.link === 'row') this.showFlowRow(step.property);
+    else if (step.link === 'sources') void this.openFlowMember(step.property);
+  };
+
+  /** Selects the step's component; in the panel its row for the property opens and takes focus */
+  private goToHop({ componentId, property }: FlowStep): void {
+    if (!componentId || this.readonly) return;
+    this.pendingFlowFocus = this.selectComponent && property ? { componentId, property } : null;
+    this.selectComponent?.(componentId);
   }
 
-  activateListener(listener: FlowListenerView): void {
-    if (listener.toRow) this.showFlowRow(listener.member);
-    else void this.openListener(listener);
-  }
-
-  async openListener(listener: DataFlowListener): Promise<void> {
+  private async openFlowMember(member: string): Promise<void> {
     const id = this.componentKey;
     if (!id || this.readonly) return;
-    const result = await this.debugHost.openMemberSource(id, listener.member);
-    if (result !== true) this.announcer.announce(`Could not open ${listener.member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
+    const result = await this.debugHost.openMemberSource(id, member);
+    if (result !== true) this.announcer.announce(`Could not open ${member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {

@@ -84,7 +84,7 @@ const settle = async () => {
 
 async function render(options: { host?: ReturnType<typeof stubDebugHost>; expanded?: boolean; version?: number; readonly?: boolean; panel?: boolean } = {}) {
   localStorage.clear();
-  localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: true, computed: true, reactivity: options.expanded ?? false }));
+  localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: false, reactivity: options.expanded ?? false }));
   const host = options.host ?? stubDebugHost();
   const announcer = new Announcer();
   const App = class {
@@ -117,17 +117,24 @@ const head = (root: Element, property: string) => row(root, property).querySelec
 const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 const group = (root: Element, property: string, name: string) =>
   [...row(root, property).querySelectorAll('.flow-group')].find((g) => text(g.querySelector('dt')) === name) ?? null;
-const lines = (g: Element | null) => [...(g?.querySelectorAll('dd') ?? [])].map(text);
+const lines = (g: Element | null) => [...(g?.querySelectorAll('.flow-hop, li.flow-more, dd.flow-none, dd.flow-reason') ?? [])].map(text);
+/** The steps with one "> " per nesting level of the list structure */
+const tree = (g: Element | null) =>
+  [...(g?.querySelectorAll('.flow-hop, li.flow-more') ?? [])].map((el) => {
+    let level = 0;
+    for (let ul = el.closest('ul.flow-steps')?.parentElement?.closest('ul.flow-steps'); ul; ul = ul.parentElement?.closest('ul.flow-steps')) level++;
+    return '> '.repeat(level) + text(el);
+  });
 
 describe('Reactivity section (rendered)', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });
 
-  it('sits after Computed with the title "As of the last change" and loads only when expanded', async () => {
+  it('sits right after Updates with the title "As of the last change" and loads only when expanded', async () => {
     const { appHost, host, stop } = await render();
     const order = [...appHost.querySelectorAll('[data-section]')].map((h) => h.getAttribute('data-section'));
-    expect(order.indexOf('reactivity')).toBe(order.indexOf('computed') + 1);
+    expect(order.indexOf('reactivity')).toBe(order.indexOf('updates') + 1);
     expect(header(appHost).getAttribute('title')).toBe('As of the last change');
     expect(host.getDataFlow).not.toHaveBeenCalled();
     header(appHost).click();
@@ -157,7 +164,7 @@ describe('Reactivity section (rendered)', () => {
     expect(lines(group(appHost, 'value', 'Comes from'))).toEqual(['app · counter value.two-way="counter"']);
     expect([...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')].map(text)).toEqual(['valueChanged()', '@watch logValue()', 'get doubled']);
     expect(lines(group(appHost, 'value', 'Goes to'))).toEqual(['counter-badge · count toView reacts: countChanged()', 'input · value']);
-    const element = group(appHost, 'value', 'Goes to')!.querySelectorAll('dd')[1];
+    const element = group(appHost, 'value', 'Goes to')!.querySelectorAll('.flow-hop')[1];
     expect(element.querySelector('.binding-mode')).toBeNull();
     expect(element.getAttribute('title')).toBe('twoWay: parent ⇄ element');
     expect(lines(group(appHost, 'label', 'Comes from'))).toEqual(['not bound (default value or a plain attribute)']);
@@ -263,14 +270,14 @@ describe('Reactivity section (rendered)', () => {
     const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : flow)) });
     const { appHost, app, stop } = await render({ expanded: true, host });
     expect([...row(appHost, 'parity').querySelectorAll('dt')].map(text)).toEqual(['Comes from']);
-    expect(lines(group(appHost, 'parity', 'Comes from'))).toEqual(['counter-badge · parity fromView']);
-    const hop = group(appHost, 'parity', 'Comes from')!.querySelector('dd')!;
+    expect(lines(group(appHost, 'parity', 'Comes from'))).toEqual(['Written by the view (fromView); changing it in code updates nothing.', 'counter-badge · parity fromView']);
+    const hop = group(appHost, 'parity', 'Comes from')!.querySelector('.flow-hop')!;
     expect(hop.querySelector('.binding-mode')!.getAttribute('title')).toBe('fromView: component → parent');
     expect(hop.querySelector('.flow-link')).not.toBeNull();
     const name = head(appHost, 'parity').querySelector('.flow-name')!;
     expect(name.classList.contains('not-observed')).toBe(true);
     expect(name.getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
-    expect(lines(group(appHost, 'mixed', 'Comes from'))).toEqual(['counter-badge · mixed fromView']);
+    expect(lines(group(appHost, 'mixed', 'Comes from'))).toEqual(['Not observed: changing mixed does not update the view.', 'counter-badge · mixed fromView']);
     expect(lines(group(appHost, 'mixed', 'Goes to'))).toEqual(['span · text toView']);
     expect(head(appHost, 'mixed').querySelector('.flow-name')!.getAttribute('title')).toStartWith('Not observed: changing mixed');
     expect(app.inspector.fromViewFields).toEqual(['parity']);
@@ -362,9 +369,9 @@ describe('Reactivity section (rendered)', () => {
       'repeat · 5 repeat.for="i of 5" toView item 3 of 5',
       'row.label label.bind="row.label" toView',
     ]);
-    const note = comesFrom.querySelectorAll('dd')[1].querySelector('.flow-note-item')!;
+    const note = comesFrom.querySelectorAll('.flow-hop')[1].querySelector('.flow-note-item')!;
     expect(note.previousElementSibling!.classList.contains('binding-mode')).toBe(true);
-    expect(comesFrom.querySelectorAll('dd')[2].querySelector('button')).toBeNull();
+    expect(comesFrom.querySelectorAll('.flow-hop')[2].querySelector('button')).toBeNull();
     comesFrom.querySelectorAll<HTMLButtonElement>('button.flow-link')[1].click();
     await settle();
     expect(app.component?.instanceId).toBe('aui-1');
@@ -395,15 +402,14 @@ describe('Reactivity section (rendered)', () => {
     const host = stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : viewsFlow())) });
     const { appHost, stop } = await render({ expanded: true, host });
     const goesTo = group(appHost, 'value', 'Goes to')!;
-    expect(lines(goesTo)).toEqual([
+    expect(tree(goesTo)).toEqual([
       'repeat · team of value toView',
-      'repeat · u of team.members toView in each of 2 items',
-      'user-card · name toView in each of 4 items',
-      'and 37 more',
+      '> repeat · u of team.members toView in each of 2 items',
+      '> > user-card · name toView in each of 4 items',
+      '> and 37 more',
       'span · text toView',
     ]);
-    const hops = [...goesTo.querySelectorAll<HTMLElement>('dd')];
-    expect(hops.map((dd) => dd.style.getPropertyValue('--depth'))).toEqual(['0', '1', '2', '1', '0']);
+    const hops = [...goesTo.querySelectorAll<HTMLElement>('.flow-hop')];
     expect(hops[0].querySelector('button')).toBeNull();
     expect(hops[1].querySelector('button')).toBeNull();
     expect(hops[2].querySelector('.flow-note-item')!.previousElementSibling!.classList.contains('binding-mode')).toBe(true);
@@ -418,7 +424,7 @@ describe('Reactivity section (rendered)', () => {
       chains: [{ property: 'value', bindable: true, mode: 'toView', expression: 'v', from: [{ componentId: 'aui-1', componentName: 'app', property: 'v', expression: 'v', mode: 'toView', listeners: [] }], reacts: [], to: [] }],
     });
     const { appHost, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock((id: string) => Promise.resolve(id === 'aui-1' ? appFlow() : flow())) }) });
-    const hop = group(appHost, 'value', 'Comes from')!.querySelector('dd')!;
+    const hop = group(appHost, 'value', 'Comes from')!.querySelector('.flow-hop')!;
     expect(hop.querySelector('.binding-mode')).toBeNull();
     expect(hop.getAttribute('title')).toBe('toView: parent → component');
     expect(text(head(appHost, 'value').querySelector('.binding-mode'))).toBe('toView');
@@ -438,8 +444,8 @@ describe('Reactivity section (rendered)', () => {
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue(flow) });
     const { appHost, announcer, stop } = await render({ expanded: true, host });
     expect(text(head(appHost, 'doubled').querySelector('.flow-kind'))).toBe('getter');
-    expect(lines(group(appHost, 'doubled', 'Comes from'))).toEqual(['reads value', 'reads gone']);
-    expect(group(appHost, 'doubled', 'Comes from')!.querySelectorAll('button')).toHaveLength(1);
+    expect(tree(group(appHost, 'doubled', 'Comes from'))).toEqual(['reads gone', 'reads value', '> app · counter value.two-way="counter" twoWay']);
+    expect(group(appHost, 'doubled', 'Comes from')!.querySelectorAll('button')).toHaveLength(2);
     expect(group(appHost, 'state', 'Comes from')).toBeNull();
     expect(text(head(appHost, 'state').querySelector('.flow-kind'))).toBe('getter');
 
@@ -467,6 +473,64 @@ describe('Reactivity section (rendered)', () => {
     expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement === head(appHost, 'value')).toBe(true);
     expect(announcer.message).toBe('Showing value');
+    await stop(true);
+  });
+
+  const doubledFlow = (observe?: DataFlowChain['observe']): DataFlowSnapshot => {
+    const flow = counterFlow();
+    flow.chains.push(
+      { property: 'doubled', bindable: false, getter: true, reads: ['value'], mode: null, expression: null, from: [], reacts: [], to: [{ componentId: null, componentName: 'span', property: 'title', expression: 'doubled', mode: 'toView', listeners: [] }], ...(observe ? { observe } : {}) },
+      { property: 'text', bindable: false, getter: true, reads: ['doubled'], mode: null, expression: null, from: [], reacts: [], to: [] },
+    );
+    return flow;
+  };
+
+  it('nests what a getter leads to in its list item, and its sources down to the parent', async () => {
+    const { appHost, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(doubledFlow()) }) });
+    const reacts = group(appHost, 'value', 'Reacts here')!;
+    expect(tree(reacts)).toEqual(['valueChanged()', '@watch logValue()', 'get doubled', '> span · title toView']);
+    const item = [...reacts.querySelectorAll('li')].find((li) => text(li.querySelector('.flow-hop')) === 'get doubled')!;
+    expect(text(item.querySelector('li'))).toBe('span · title toView');
+    expect(tree(group(appHost, 'text', 'Comes from'))).toEqual(['reads doubled', '> reads value', '> > app · counter value.two-way="counter" twoWay']);
+    await stop(true);
+  });
+
+  it('says why in an open row only', async () => {
+    const { appHost, stop } = await render({ expanded: true, version: 1, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ ...doubledFlow('dirty'), v1Note: true }) }) });
+    const step = group(appHost, 'text', 'Comes from')!.querySelector('.flow-hop')!;
+    expect(text(step.querySelector('.flow-reason'))).toBe('Dirty-checked: Aurelia re-reads doubled every 120 ms.');
+    expect(step.querySelector('button')!.getAttribute('title')).toContain('Add @computedFrom');
+    expect(step.querySelector('button')!.classList.contains('not-observed')).toBe(true);
+    expect(text(group(appHost, 'doubled', 'Comes from')!.querySelector('dd.flow-reason'))).toStartWith('Dirty-checked:');
+    for (const name of ['value', 'doubled', 'text']) head(appHost, name).click();
+    await settle();
+    expect(text(section(appHost))).not.toContain('Dirty-checked:');
+    await stop(true);
+  });
+
+  it('keeps the steps and the focus when the same chains load again, and updates what changed', async () => {
+    const flow = doubledFlow();
+    const { appHost, app, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock(() => Promise.resolve(structuredClone(flow))) }) });
+    const getter = [...group(appHost, 'value', 'Reacts here')!.querySelectorAll('button')].find((b) => text(b) === 'get doubled')!;
+    getter.focus();
+    getter.dataset.kept = 'yes';
+    flow.chains.find((c) => c.property === 'doubled')!.to[0].mode = 'oneTime';
+    await app.inspector.retry('reactivity');
+    header(appHost).blur();
+    getter.focus();
+    await (app.inspector as any).loadReactivity();
+    await settle();
+    expect((document.activeElement as HTMLElement).dataset.kept).toBe('yes');
+    expect(document.activeElement!.getAttribute('title')).toBe('Show the doubled row');
+    expect(tree(group(appHost, 'value', 'Reacts here'))[3]).toBe('> span · title oneTime');
+    await stop(true);
+  });
+
+  it('loads with Internals collapsed when it was left open', async () => {
+    const { appHost, host, stop } = await render({ expanded: true });
+    expect(header(appHost).getAttribute('aria-expanded')).toBe('true');
+    expect(appHost.querySelector('[data-section="internals"]')!.getAttribute('aria-expanded')).toBe('false');
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
     await stop(true);
   });
 
@@ -509,7 +573,6 @@ describe('Reactivity refresh on property changes', () => {
     view.component = card();
     view.aureliaVersion = 2;
     view.expandedSections.reactivity = true;
-    view.expandedSections.internals = true;
   });
 
   afterEach(() => {
