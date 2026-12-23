@@ -21,4 +21,4 @@ bun x playwright test --config=e2e/docs/playwright.config.ts
 
 The spec `e2e/docs/screenshots.spec.ts` is not part of the default e2e run. It uses the bridged panel on an unminified build of the v2 fixture (port 4176), and real DevTools for the Elements pane and the Aurelia 1 fixture (port 4175).
 
-Keep these pages and `docs/user-guide.md` in sync with behaviour changes.
+These pages are the only full user guide: update them with every behaviour change. `docs/user-guide.md` is a short start with links to each page on the published site; add a line there when a page is added to `nav.adoc`. The release PDF is built from these pages.

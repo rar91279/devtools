@@ -18,28 +18,28 @@ Release candidate: 2.0.0-rc.3. Not yet on the Chrome Web Store; install it from 
 
 A browser extension for debugging Aurelia 1 and 2 applications. It adds a top-level **Aurelia** panel to Chrome DevTools, a quick inspector pane in the Elements panel and a read-only pane in the Sources panel.
 
-New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-introduction) (with screenshots: [quick-start.adoc](docs/antora/modules/ROOT/pages/quick-start.adoc)).
+New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-introduction) ([with screenshots](https://rar91279.github.io/devtools/aurelia-devtools/2.0/quick-start.html)).
 
 ## Features
 
-- **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins (the last five only when the page uses them); the [user guide](docs/user-guide.md) describes each tab
+- **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins (the last five only when the page uses them); the [user guide](https://rar91279.github.io/devtools/) describes each tab
 - **Elements pane**: the same inspector for the element selected in Elements
 - **Sources pane**: at a debugger pause, the component the paused code belongs to, or else the last selected one
 - **Performance panel track**: an Aurelia track group in Chrome Performance recordings
 - **Console references**: `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
-- **Agent tools (experimental)**: nine `aurelia_*` tools for AI agents that drive Chrome through chrome-devtools-mcp; see [Agent tools](docs/user-guide.md#agent-tools-experimental)
-- **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences)
+- **Agent tools (experimental)**: nine `aurelia_*` tools for AI agents that drive Chrome through chrome-devtools-mcp; see [Agent tools](https://rar91279.github.io/devtools/aurelia-devtools/2.0/agent-tools.html)
+- **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](https://rar91279.github.io/devtools/aurelia-devtools/2.0/aurelia-1.html)
 
 The extension follows the DevTools light or dark theme.
 
 ## Usage
 
-The [user guide](docs/user-guide.md) covers every tab, setting and shortcut. The same guide with screenshots is an Antora site in [docs/antora](docs/antora); preview it with `antora-tools watch docs/antora/antora-playbook.yml` (see [docs/antora/README.md](docs/antora/README.md)). In short:
+The [user guide](https://rar91279.github.io/devtools/) covers every tab, setting and shortcut, with screenshots; [docs/user-guide.md](docs/user-guide.md) is the short start. The guide is an Antora site in [docs/antora](docs/antora); preview it with `antora-tools watch docs/antora/antora-playbook.yml` (see [docs/antora/README.md](docs/antora/README.md)). In short:
 
 Open Chrome DevTools on a page that runs Aurelia. The extension gives you three surfaces that share one inspector:
 
 - **Aurelia panel** (top-level DevTools tab): the tabs above. Alt+[ and Alt+] switch tabs (Alt+Ü and Alt++ on a German keyboard); ? lists every shortcut.
-- **Elements pane** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle. **Open in Aurelia panel** at the bottom switches to the panel and selects the same component.
+- **Elements pane** ("Aurelia" pane next to Styles): a quick inspector for the selected element (`$0`) with the picker, search and the follow-selection toggle.
 - **Sources pane** ("Aurelia" pane in the Sources sidebar): at each debugger pause, the component whose method is paused ("Paused in <name>"), or else the last selected one ("Last selected"); read only.
 
 The panel and the Elements pane have a settings gear. Settings are stored per browser profile and stay in sync between the panel and the pane.
@@ -103,7 +103,7 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 
 ### Plugin API
 
-Plugins and apps add panels to the Plugins tab and sections to the inspector with the `aurelia-devtools-plugin-register` window event; the older `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` events still show static panels. See [Plugin API (experimental)](docs/user-guide.md#plugin-api-experimental).
+Plugins and apps add panels to the Plugins tab and sections to the inspector with the `aurelia-devtools-plugin-register` window event; the older `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` events still show static panels. See [Plugin API (experimental)](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html#_plugin_api_experimental).
 
 ### Troubleshooting Development Issues
 - If you encounter "File not found" errors:
@@ -167,7 +167,7 @@ src/
 
 ## Current Limitations
 
-See [Known limitations](docs/user-guide.md#known-limitations) and [Aurelia 1 differences](docs/user-guide.md#aurelia-1-differences) in the user guide.
+See [Known limitations](https://rar91279.github.io/devtools/aurelia-devtools/2.0/troubleshooting.html#_known_limitations) and [Aurelia 1 differences](https://rar91279.github.io/devtools/aurelia-devtools/2.0/aurelia-1.html) in the user guide.
 
 ## Release Process
 
@@ -250,7 +250,7 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
 2. Read [CLAUDE.md](CLAUDE.md) first: layout, conventions and commands for people and coding agents alike ([AGENTS.md](AGENTS.md) points there too).
 3. Before you commit: `bun test`, `bun run lint` (zero warnings, typecheck included) and `bun run build`. The build prints the bytes left under the size bars of `hook.js`, `hook-plugins.js` and `prehook.js` and fails over one.
 4. End-to-end tests, their fixture apps and ports and the opt-in measure switches are described in [e2e/README.md](e2e/README.md).
-5. UI changes follow [docs/team/design-constraints.md](docs/team/design-constraints.md); user-visible changes update [docs/user-guide.md](docs/user-guide.md) and the Antora pages in `docs/antora`.
+5. UI changes follow [docs/team/design-constraints.md](docs/team/design-constraints.md); user-visible changes update the Antora pages in `docs/antora`, the only full guide.
 6. Commits use Conventional Commits: `type(scope): lowercase imperative summary`.
 
 ## Credits

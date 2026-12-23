@@ -8,7 +8,7 @@ Verification per requirement:
 - **unit** means `bun test`.
 - **e2e-bridge** means Playwright through `e2e/helpers/panel-bridge.ts` or `injectHook(page)`.
 - **e2e-devtools** means Playwright driving the real DevTools path over CDP (the `e2e/tests/store-devtools.spec.ts` pattern) on a `--mode production` fixture build. It is required wherever the page console, the debugger or DevTools key handling is involved.
-- **manual** means a checklist item in `docs/user-guide.md`.
+- **manual** means a checklist item in `docs/team/release-checks.md`.
 
 | Requirement | unit | e2e-bridge | e2e-devtools | manual |
 |---|---|---|---|---|

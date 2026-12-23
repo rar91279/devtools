@@ -6,8 +6,12 @@ const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
 const nav = read(`${ROOT}/nav.adoc`);
 const guide = read('docs/user-guide.md').replace(/```[\s\S]*?```/g, '');
 
+const SITE = 'https://rar91279.github.io/devtools/aurelia-devtools/2.0/';
+const troubleshooting = read(`${ROOT}/pages/troubleshooting.adoc`);
+
+const navPages = [...nav.matchAll(/^\*+ xref:([^[#]+)\.adoc\[/gm)].map((m) => m[1]);
 const navTitles = [...nav.matchAll(/^\*+ xref:[^[]+\[([^\]]+)\]/gm)].map((m) => m[1]);
-const guideHeadings = [...guide.matchAll(/^## (.+)$/gm)].map((m) => m[1]).filter((h) => h !== 'Contents');
+const guideHeadings = [...guide.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
 const panelTabs = [...read('src/panel/panel-app.ts').split('export const PANEL_TABS')[1].split('];')[0].matchAll(/label: '([^']+)'/g)].map((m) => m[1]);
 
 const adocId = (title: string) =>
@@ -35,28 +39,25 @@ const ghSlug = (heading: string) =>
     .replace(/\s/g, '-');
 
 describe('docs structure', () => {
-  it('has the Chrome update note in the guide and the Antora troubleshooting page', () => {
-    expect(guide).toContain('**It broke after a Chrome update.**');
-    expect(read(`${ROOT}/pages/troubleshooting.adoc`)).toContain('It broke after a Chrome update.::');
+  it('has the Chrome update note on the troubleshooting page', () => {
+    expect(troubleshooting).toContain('It broke after a Chrome update.::');
   });
 
   it('explains every inspector notice that links to Troubleshooting', () => {
-    const texts = [guide.split('### Troubleshooting')[1].split('\n### ')[0], read(`${ROOT}/pages/troubleshooting.adoc`)];
-    for (const text of texts.map((t) => t.replace(/\s+/g, ' '))) {
-      for (const notice of [
-        'No Aurelia app on this page yet',
-        'This component is no longer on the page.',
-        'Its parent is no longer on the page either.',
-        'This component has nothing rendered to scroll to.',
-        'Could not open the component class in Sources',
-        'Could not open the template in Sources',
-        'Could not open the component class in your editor',
-        'Could not open the template in your editor',
-        'Could not reveal the component in Elements',
-        'Could not scroll the component into view',
-        'Several files are named',
-      ]) expect(text).toContain(notice);
-    }
+    const text = troubleshooting.replace(/\s+/g, ' ');
+    for (const notice of [
+      'No Aurelia app on this page yet',
+      'This component is no longer on the page.',
+      'Its parent is no longer on the page either.',
+      'This component has nothing rendered to scroll to.',
+      'Could not open the component class in Sources',
+      'Could not open the template in Sources',
+      'Could not open the component class in your editor',
+      'Could not open the template in your editor',
+      'Could not reveal the component in Elements',
+      'Could not scroll the component into view',
+      'Several files are named',
+    ]) expect(text).toContain(notice);
   });
 
   it('clones the fork in the install steps and still credits the original project', () => {
@@ -67,28 +68,35 @@ describe('docs structure', () => {
     }
   });
 
-  it('explains dotted names in the guide and on the Antora components page', () => {
-    const section = guide.split('### Names with a dotted underline')[1]?.split('\n### ')[0] ?? '';
+  it('explains dotted names on the components page', () => {
     const page = read(`${ROOT}/pages/components.adoc`).split('== Names with a dotted underline')[1]?.split('\n== ')[0] ?? '';
-    for (const text of [section, page]) {
-      expect(text).toContain('follows by polling');
-      expect(text).toContain('BindingEngine.propertyObserver');
-      expect(text).toContain('injected services');
-    }
+    expect(page).toContain('follows by polling');
+    expect(page).toContain('BindingEngine.propertyObserver');
+    expect(page).toContain('injected services');
   });
 
   it('lists the panel tabs in the nav in the order of the panel', () => {
     expect(navTitles.filter((t) => panelTabs.includes(t))).toEqual(panelTabs);
   });
 
-  it('gives the guide the same top-level sections as the nav, in the same order', () => {
-    expect(guideHeadings.map((h) => h.replace(/ tab$/, ''))).toEqual(navTitles);
+  it('links every nav page from the short guide, in the order of the nav', () => {
+    const list = guide.split('## The full guide')[1]?.split('\n## ')[0] ?? '';
+    const links = [...list.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)/gm)].map((m) => `${m[1]} ${m[2]}`);
+    expect(links).toEqual(navPages.map((page, i) => `${navTitles[i]} ${SITE}${page}.html`));
   });
 
-  it('lists the guide top-level sections in its Contents list', () => {
-    const contents = guide.split('## Contents')[1].split('\n## ')[0];
-    const top = [...contents.matchAll(/^- \[([^\]]+)\]/gm)].map((m) => m[1]);
-    expect(top).toEqual(guideHeadings);
+  it('keeps the short guide to the introduction, the install steps, the links and the Timeline leftovers', () => {
+    expect(guideHeadings.filter((h) => h !== 'Timeline: more details')).toEqual(['5-minute introduction', 'Install and open', 'The full guide']);
+  });
+
+  it('links the published site only at pages and sections that exist', () => {
+    const texts = ['README.md', 'CHANGELOG.md', 'docs/user-guide.md'].map(read).join('\n');
+    const links = [...texts.matchAll(/https:\/\/rar91279\.github\.io\/devtools\/([^\s)#]*)(?:#([\w-]+))?/g)].filter((m) => m[1]);
+    const broken = links.filter(([url, path, id]) => {
+      const page = path.replace('aurelia-devtools/2.0/', '').replace('.html', '.adoc');
+      return !url.startsWith(SITE) || !existsSync(`${ROOT}/pages/${page}`) || (id && !adocIds(page).has(id));
+    });
+    expect(broken.map((m) => m[0])).toEqual([]);
   });
 
   it('has no guide link to a missing heading', () => {
@@ -112,7 +120,7 @@ describe('docs structure', () => {
     expect(broken).toEqual([]);
   });
 
-  it('puts the 5-minute introduction first in the nav and the guide', () => {
+  it('puts the 5-minute introduction first in the nav and before the install steps of the guide', () => {
     expect(navTitles[0]).toBe('5-minute introduction');
     expect(guideHeadings[0]).toBe('5-minute introduction');
     const page = read(`${ROOT}/pages/quick-start.adoc`);
@@ -131,18 +139,14 @@ describe('docs structure', () => {
     expect(index.includes('xref:panel-basics.adoc[')).toBe(true);
     expect(index.includes('xref:sources-pane.adoc[')).toBe(true);
     expect(index.includes('status bar')).toBe(false);
-    expect(guide.includes('First minute')).toBe(true);
-    expect(guide.includes('## Panel basics')).toBe(true);
   });
 
   it('gives the Plugin API types, the replace and the ship sentences, and no badge', () => {
     const page = read(`${ROOT}/pages/plugins.adoc`);
     expect(/\[source,ts\]\n----\n[^]*?interface /.test(page)).toBe(true);
-    for (const text of [page, guide]) {
-      expect(text.includes('Registering the same id again replaces the plugin')).toBe(true);
-      expect(text.includes('so the code is safe to ship')).toBe(true);
-      expect(text.includes('badge, starts collapsed')).toBe(false);
-    }
+    expect(page.includes('Registering the same id again replaces the plugin')).toBe(true);
+    expect(page.includes('so the code is safe to ship')).toBe(true);
+    expect(page.includes('badge, starts collapsed')).toBe(false);
   });
 
   it('keeps fixture how-tos out of the user docs', () => {

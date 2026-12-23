@@ -100,10 +100,10 @@ describe('docs for contributors', () => {
   });
 });
 
-describe('agent set-up and detection in the guide', () => {
-  const guide = read('docs/user-guide.md');
-  const agents = guide.split('## Agent tools (experimental)')[1]?.split('\nThe tools:')[0] ?? '';
-  const [chrome, mcp] = agents.split('**chrome-devtools-mcp.**');
+describe('agent set-up and detection in the docs', () => {
+  const page = (name: string) => read(`docs/antora/modules/ROOT/pages/${name}.adoc`);
+  const agents = page('agent-tools').split('\n== Set up')[1]?.split('\n== ')[0] ?? '';
+  const [chrome, mcp] = agents.split('\n=== chrome-devtools-mcp');
 
   it('keeps the Chrome flags apart from the MCP flags', () => {
     expect(['--user-data-dir', '--remote-debugging-port=9222'].filter((flag) => !chrome.includes(flag))).toEqual([]);
@@ -113,7 +113,7 @@ describe('agent set-up and detection in the guide', () => {
   });
 
   it('says what detection needs under the production build entry', () => {
-    const entry = guide.split('**A production build is not detected.**')[1]?.split('\n\n**')[0] ?? '';
+    const entry = page('troubleshooting').split('A production build is not detected::')[1]?.split('\n\n')[0] ?? '';
     expect(['$au', 'aurelia-app'].filter((word) => !entry.includes(word))).toEqual([]);
   });
 });

@@ -69,7 +69,7 @@ Activating a plugin action SHALL call `runPluginAction` with the plugin id, acti
 - **THEN** "Action failed: nope" is shown and the content is still re-pulled
 
 ### Requirement: Plugins tab only with plugin panels
-The Plugins tab SHALL exist only while the page has at least one plugin panel, `au:i18n` or `au:validation`. The plugin register example and the "Plugin API documentation" link SHALL live in the user guide's Plugin API section, not in the panel. After a new document loads (a reload or a full page load), the panel SHALL read the plugin list again once the app is detected, so the tab follows the new page.
+The Plugins tab SHALL exist only while the page has at least one plugin panel, `au:i18n` or `au:validation`. The plugin register example and the "Plugin API documentation" link SHALL live in the Plugin API section of the Plugins page of the docs, not in the panel. After a new document loads (a reload or a full page load), the panel SHALL read the plugin list again once the app is detected, so the tab follows the new page.
 
 #### Scenario: No plugin panels [unit]
 - **WHEN** `getPluginPanels()` returns no panels and `getPlugins()` lists neither `au:i18n` nor `au:validation`
