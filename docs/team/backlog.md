@@ -2185,6 +2185,7 @@ Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150),
 | Item | State at HEAD | Hook bytes | Pick |
 |---|---|---|---|
 | Reactivity rows, UX findings | true: `writesBack` covers only `fromView`; no `oneTime` text; the own reason stands under Comes from; `reactivity.css` sets the fifth level's padding to 0 up to 319.98 px | 0 | 93/0 `reactivity-row-reasons` |
+| Reactivity rows in plainer words (user, 2026-12-24) | true: a value read through a repeat takes two rows, and "div · text" does not say that it is an element of the own template | 110 | 93/0b `reactivity-rows-plainer` |
 | P10 one guide | true: `user-guide.md` 3,941 lines, about 44,000 words, next to about 46,000 words of pages. No reference from `src/` | 0 | 93/1 `one-guide` |
 | Graph | not in the product; the prototype's layout computes 300 boxes in 4 to 8 ms (Bun), drawing not measured | 0 | 93/2 to 93/4 `reactivity-graph` |
 | Graph from the Elements pane | blocked: Chrome never switches from a pane to a panel, so "Open in Aurelia panel" was removed (5e9de9cc), and `elements-sidebar` "No panel bar in the Elements pane" forbids it. The note's claim that such a message exists is out of date | 0 | dropped, ASK USER 1 |
@@ -2201,6 +2202,7 @@ Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150),
 | # | Surface | Noise risk | Result | Built in |
 |---|---|---|---|---|
 | NR1 | Open Reactivity rows | more lines | only where a reason or a writer exists; closed rows unchanged | `reactivity-row-reasons` |
+| NR1b | Open Reactivity rows | longer element names | id or first class only, at most 24 characters; a repeat takes one line less, its item number is in the tooltip | `reactivity-rows-plainer` |
 | NR2 | "Show graph" in the header and in open rows | two new buttons | approved by the user; none in the panes | `reactivity-graph` |
 | NR3 | Boolean editor | a checkbox | only in the open editor | `small-ui-round-93` |
 | NR4 | Attribute rows | a few more letters per row | kept: it is what the template says | `small-ui-round-93` |

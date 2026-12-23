@@ -841,20 +841,25 @@ row answers "what changes if I edit this" and "why does this not update":
 
   A two-way binding of this template on the property itself is listed after
   the parent, since it writes the value too: for
-  `<input value.two-way="name">`, `name` comes from `input · value` and goes
+  `<input value.two-way="name">`, `name` comes from `<input> value` and goes
   to it.
 
-  Inside a `repeat` or a `with`, the chain goes through it. For the second
-  `<user-card repeat.for="user of users" name.bind="user.name">`, `name`
-  comes from `app · user.name`, then `app · users`
-  `repeat.for="user of users"` `toView` with the note "item 2 of 2", and
-  goes on from where `users` comes from. The note names the item by its
+  Through a `repeat` over an array, one line shows the path to the item. For
+  the second `<user-card repeat.for="user of users" name.bind="user.name">`,
+  `name` comes from `app · users[1].name`, with the index starting at 0 as in
+  code, and goes on from where `users` comes from. Hover the line for the
+  `repeat.for` and "item 2 of 2"; the link opens app's `users` row. Nested
+  repeats give one path too, such as `app · groups[1].users[0].email`.
+
+  When there is no such path (a Map, a Set, a number, a method call or value
+  converter in the `repeat.for`, a destructured name), the repeat has its own
+  line: `app · roles` `repeat.for="[role, n] of roles"` with a note. The note names the item by its
   position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when
   the key is read, "name of item 2 of 4" for a destructured name. A `with`
   hop reads "read through with: selected.name". `$index` and the other
   contextual values end the chain ("$index of item 3 of 50"), and so does a
-  literal list, shown as plain text (`repeat · 5`). Nested repeats are
-  followed one after another. A `virtual-repeat` is followed like a `repeat`.
+  literal list, shown as plain text (`repeat · 5`). A `with` has
+  its own line as well, and a `virtual-repeat` is followed like a `repeat`.
 - **Reacts here**: what runs in this component when the value changes:
   `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such
   as `get doubled`. Each opens in Sources, except a getter that has its own
@@ -865,15 +870,19 @@ row answers "what changes if I edit this" and "why does this not update":
   chain: the callbacks and watchers that react to it, the page parts, template
   controllers and child component properties its value goes to, and the getters
   that read it, with their own steps. For counter's `value`, `get doubled` holds
-  `span · title`. The chain ends at a child component's property; its link shows
+  `<span class="counter-value"> title`. The chain ends at a child component's property; its link shows
   how it goes on there. What a callback writes is not known, so nothing is
   listed below one.
 - **Goes to**: the bindings in this component's template that read the value
   (a `fromView` binding is under Comes from instead, unless it sits in a
   `repeat`, `with` or `if` view):
   a child component as "<child> · <property>" with its mode and what reacts
-  there ("reacts: countChanged()"; nothing when nothing reacts), or an element as
-  "<element> · <target>" (for example `span · text`); left out when no binding reads it. A binding
+  there ("reacts: countChanged()"; nothing when nothing reacts), or an element of
+  the template with what is set on it (for example
+  `<div class="user-avatar"> text`); left out when no binding reads it. An
+  element is named by its tag and its id or first class, shortened when long;
+  hover the line for the whole name and what happens there ("The text of this
+  element shows the value."). A binding
   into `repeat`, `with` or `if` shows as plain text (`repeat · user
   of users`) and continues into its rendered views, one step in: for app's
   `users`, `user-card · name` with "in each of 2 items". Identical bindings are
@@ -882,8 +891,8 @@ row answers "what changes if I edit this" and "why does this not update":
   not the whole list. A `repeat`, `with` or `if` whose own binding does not
   read the value is listed too when a binding in its views reads it: for
   `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and,
-  one step in, `p · text`. When two parts in a list look the same, such as two
-  `span · text`, hovering one shows its expression.
+  one step in, `<p> text`. When two parts in a list look the same, such as two
+  `<span> text`, hovering one shows its expression.
 
 A getter row reads `getter`. Its Comes from lists what the getter reads, one
 "reads <name>" per property (from Aurelia 2's own observer of the getter, or

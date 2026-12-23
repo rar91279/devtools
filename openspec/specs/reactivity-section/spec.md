@@ -48,7 +48,7 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 - **THEN** there is no "Goes to" group
 
 ### Requirement: Comes from group
-"Comes from" SHALL list the binding into the component and continue up through parents while the source is a bindable of the parent, or through the repeat or `with` that supplies the name, shown as "<owner> · <property>" with the binding as written and the item note (for example "app · users  repeat.for="user of users"  toView  item 2 of 4"), at most 8 hops, then "and <n> more". A bindable without a parent binding SHALL read "not bound (default value or a plain attribute)".
+"Comes from" SHALL list the binding into the component and continue up through parents while the source is a bindable of the parent, or through the repeat or `with` that supplies the name, shown as "<owner> · <property>" with the binding as written and the item note (for a repeat over an array see "One line through a repeat"), at most 8 hops, then "and <n> more". A bindable without a parent binding SHALL read "not bound (default value or a plain attribute)".
 
 #### Scenario: Not bound [unit]
 - **WHEN** a bindable has no binding from the parent
@@ -56,11 +56,11 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 
 #### Scenario: Repeat hop [e2e]
 - **WHEN** the second user-card's `name` row is expanded on the v2 fixture (default and production builds)
-- **THEN** Comes from shows "app · users" with "item 2 of 2" (the fixture has two users), and activating it selects app with the `users` row focused
+- **THEN** Comes from shows one line "app · users[1].name" (the fixture has two users), and activating it selects app with the `users` row focused
 
 #### Scenario: Map and with chips [e2e]
 - **WHEN** a role-chip in the teams repeat and the role-chip in the `with` are inspected
-- **THEN** the first shows a `key "…"` note and a `teams` hop, the second "read through with"
+- **THEN** the first shows a `key "…"` note on "app · teams[1].roleCounts", the second "read through with"
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** `getDataFlow` is called for the second user-card on the v1 fixture
@@ -75,14 +75,14 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 
 #### Scenario: Getter with its page part [e2e]
 - **WHEN** `counter`'s `value` row is expanded on the v2 and the v1 fixture
-- **THEN** "get doubled" holds a nested list with "span · title"
+- **THEN** "get doubled" holds a nested list with `<span class="counter-value"> title`
 
 ### Requirement: Goes to group
 "Goes to" SHALL list each binding in the component's template that reads the property, with the target component and property (or element and attribute) and its mode, and for child components "reacts: <names>" or "reacts: none". A `fromView` binding in the component's own template SHALL NOT be listed under Goes to (see "fromView hops come from the child"); one inside a template controller's view SHALL stay under Goes to with its controller.
 
 #### Scenario: DOM target [unit]
 - **WHEN** the template has `<span>${value}</span>`
-- **THEN** Goes to lists "span · text" with "toView"
+- **THEN** Goes to lists `<span> text` with "toView"
 
 #### Scenario: fromView binding [unit]
 - **WHEN** the template has `<counter-badge parity.from-view="parity">`
@@ -110,8 +110,8 @@ Each "<component> · <property>" hop SHALL be a button that selects that compone
 Binding modes SHALL read `oneTime`, `toView`, `fromView` or `twoWay`, with the titles "oneTime: set once from the parent", "toView: parent → component", "fromView: component → parent" and "twoWay: parent ⇄ component" ("element" instead of "component" for DOM targets).
 
 #### Scenario: DOM target [unit]
-- **WHEN** a Goes to line targets `input · value` with `twoWay`
-- **THEN** its mode title is "twoWay: parent ⇄ element"
+- **WHEN** a Goes to line targets `<input> value` with `twoWay`
+- **THEN** its title ends with "twoWay: parent ⇄ element"
 
 ### Requirement: Data flow states
 Loading SHALL dim the previous rows with the busy bar; an error SHALL show a `state-notice` with Retry; a component with no rows SHALL show "This component has no bound or observed properties."; a stale component SHALL keep its last rows. The header title SHALL be "As of the last change".
@@ -208,7 +208,7 @@ A property whose only bindings are `fromView` hops of the component's own templa
 The steps below a getter SHALL follow the chain to its end: the callbacks and watchers that react to it, the page parts, template controllers and child component properties its value goes to, then the getters that read it, last because their own steps would part the others from the getter they belong to. A callback SHALL have no nested steps, and nothing SHALL say what it writes. A template controller step SHALL NOT claim that the controller itself reads the value.
 
 #### Scenario: Chain of getters [unit]
-- **GIVEN** `items` read by `get subtotal`, read by `get total`, which goes to `span · text` and `pay-button · amount`
+- **GIVEN** `items` read by `get subtotal`, read by `get total`, which goes to `<span> text` and `pay-button · amount`
 - **WHEN** the `items` row is expanded
 - **THEN** "get total" is nested in "get subtotal", and both hops are nested in "get total"
 
@@ -276,7 +276,7 @@ At a pane width of 280 px the nested steps SHALL wrap instead of scrolling sidew
 
 #### Scenario: Elements pane [e2e]
 - **WHEN** `counter`'s `value` row is expanded in the Elements pane at 280 px
-- **THEN** the section has no horizontal scroll and "span · title" is inside the list item of "get doubled"
+- **THEN** the section has no horizontal scroll and the span's title is inside the list item of "get doubled"
 
 #### Scenario: Deep level at 280 px [e2e]
 - **WHEN** a chain with at least five levels is expanded at 280 px
@@ -287,11 +287,11 @@ At a pane width of 280 px the nested steps SHALL wrap instead of scrolling sidew
 
 #### Scenario: Own input writes the property [unit]
 - **WHEN** the component's template has `<input value.two-way="name">` and the `name` row is expanded
-- **THEN** Comes from lists "input · value", and Goes to lists it too
+- **THEN** Comes from lists `<input> value`, and Goes to lists it too
 
 #### Scenario: Two fixtures [e2e]
 - **WHEN** `flow-chain` (`?flow`) is selected on each fixture and its `name` row is expanded
-- **THEN** Comes from lists the one-time parent hop, then "input · value" with "twoWay"
+- **THEN** Comes from lists the one-time parent hop, then `<input class="flow-chain-name"> value` with "twoWay"
 
 ### Requirement: One time bindings say so
 A `oneTime` binding in an expanded row SHALL carry the line "One time: later changes in the parent do not arrive.", also on a nested step. For the row's own binding the line SHALL stand once, above the groups, and not again on that hop.
@@ -308,5 +308,37 @@ A "reads <name>" step SHALL show the current value when the inspector already ho
 - **THEN** the step "reads value" shows 3 and no additional host call is made
 
 #### Scenario: Two equal parts [unit]
-- **WHEN** a property goes to two `span · text` parts with different expressions
+- **WHEN** a property goes to two `<span> text` parts with different expressions
 - **THEN** their titles differ and each names its expression
+
+### Requirement: One line through a repeat
+A source read through a repeat over an array SHALL be one line with the path from the owner to the item and the zero-based index, "<owner> · <list>[<index>]<rest>", without an item note. Nested repeats SHALL join into one path. The `repeat.for` text and "item <n> of <count>" SHALL be in the line's title and in the link's accessible name, outermost repeat first. The link SHALL select the owner and focus the row of the list. Nested steps and the closed summary SHALL show the same line.
+
+#### Scenario: Item property [e2e]
+- **WHEN** the first `user-card`'s `email` row is expanded on each fixture
+- **THEN** Comes from has one line, "app · users[0].email" with `email.bind="user.email"`, whose title and accessible name hold `repeat.for="user of users", item 1 of 2`
+
+#### Scenario: Nested repeats and a bare item [unit]
+- **WHEN** `user.email` is read in `user of group.users` inside `group of groups`, and `user` in `user of users`
+- **THEN** the lines read "app · groups[1].users[0].email" and "app · users[0]"
+
+### Requirement: Repeats that give no path stay apart
+The binding and the repeat SHALL stay two lines when the joined text is no path: the iterable is not a plain property path (a call, value converter, binding behavior, literal or `$parent`), its value is not an Array (Map, Set, number), or the name read is a contextual value, a destructured name or not the repeat's own local. A `with` SHALL stay a line of its own. Aurelia 1, Aurelia 2 and `virtual-repeat` (index from `$index`).
+
+#### Scenario: No path [unit]
+- **WHEN** the iterable is a Map, a Set, a number, a call or `users | sort`, or the binding reads `$index` or a destructured name
+- **THEN** the binding and the repeat are two lines as before, the repeat with its item note
+
+### Requirement: Element names leave out what is not the element's own
+The classes `au` and `au-target` SHALL NOT name an element, and a line that stands for the same binding in several views SHALL name only an id or class they share.
+
+#### Scenario: Repeated elements with different classes [unit]
+- **WHEN** a repeat renders `<li>` elements with different first classes for one binding
+- **THEN** the line reads `<li> text` with "in each of 4 items"
+
+### Requirement: Page parts in plain words
+An element of the component's own template SHALL be named by its tag with its id, or else its first class, and then what is set on it: `<div class="user-avatar"> text`, `<span> title`. A name over 24 characters SHALL be shortened with "…". The line's title SHALL say in a sentence what happens there, for example "The text of this element shows the value.", after the whole tag when it was shortened. A child component property SHALL stay "<component> · <property>".
+
+#### Scenario: Text of an element [e2e]
+- **WHEN** `user-card`'s `email` row is expanded on each fixture
+- **THEN** Goes to shows `<p class="user-email"> text` with a title that holds "The text of this element shows the value."

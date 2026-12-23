@@ -373,20 +373,24 @@ A hop's mode is shown only when it differs from the row's own mode; hovering the
 A literal or an expression ends the chain.
 A bindable with no binding reads "not bound (default value or a plain attribute)".
 A `fromView` binding in this component's own template is listed here first, as "<child> · <property>" with `fromView`, since the child writes the value: for counter's `<counter-badge parity.from-view="parity">`, `parity` comes from `counter-badge · parity`.
-A two-way binding of this template on the property itself is listed after the parent, since it writes the value too: for `<input value.two-way="name">`, `name` comes from `input · value` and goes to it.
-Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
+A two-way binding of this template on the property itself is listed after the parent, since it writes the value too: for `<input value.two-way="name">`, `name` comes from `<input> value` and goes to it.
+Through a `repeat` over an array, one line shows the path to the item: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · users[1].name`, with the index starting at 0 as in code, and goes on from where `users` comes from.
+Hover the line for the `repeat.for` and "item 2 of 2"; the link opens app's `users` row.
+Nested repeats give one path too, such as `app · groups[1].users[0].email`.
+When there is no such path (a Map, a Set, a number, a method call or value converter in the `repeat.for`, a destructured name), the repeat has its own line: `app · roles` `repeat.for="[role, n] of roles"` with a note.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
-A `virtual-repeat` is followed like a `repeat`.
+A `with` has its own line as well, and a `virtual-repeat` is followed like a `repeat`.
 *Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources, except a getter that has its own row: *get doubled* then goes to the `doubled` row ("Show the doubled row"). When nothing reacts, the group is left out.
 Below a getter, indented, is everything it leads to, down to the end of the chain: the callbacks and watchers that react to it, the page parts, template controllers and child component properties its value goes to, and the getters that read it, with their own steps.
-For counter's `value`, `get doubled` holds `span · title`.
-*Goes to*:: The bindings in this component's template that read the value (a `fromView` binding is under Comes from instead, unless it sits in a `repeat`, `with` or `if` view): a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`); left out when no binding reads it.
+For counter's `value`, `get doubled` holds `<span class="counter-value"> title`.
+*Goes to*:: The bindings in this component's template that read the value (a `fromView` binding is under Comes from instead, unless it sits in a `repeat`, `with` or `if` view): a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element of the template with what is set on it (for example `<div class="user-avatar"> text`); left out when no binding reads it.
+An element is named by its tag and its id or first class, shortened when long; hover the line for the whole name and what happens there ("The text of this element shows the value.").
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
 For a `virtual-repeat` that counts the rows on the page now, not the whole list.
-When two parts in a list look the same, such as two `span · text`, hovering one shows its expression.
-A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
+When two parts in a list look the same, such as two `<span> text`, hovering one shows its expression.
+A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `<p> text`.
 
 A getter row reads `getter`.
 Its Comes from lists what the getter reads, one "reads <name>" per property (from Aurelia 2's own observer of the getter, or from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that property's row ("Showing <name>" is announced), so you can walk from `value` to `get doubled` and back.

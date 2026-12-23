@@ -214,6 +214,7 @@ const json = (value: unknown): string => {
 interface Through {
   tc: Obj;
   note: string;
+  index?: number;
   /** `with`: the path read inside it, for "read through with" */
   withPath?: string;
   ends?: boolean;
@@ -227,13 +228,12 @@ const positionOf = (declaration: Obj, name: string): number => {
   return leaf ? leaf.source?.key?.value : ((declaration.elements ?? []) as Obj[]).findIndex((e) => e?.name === name);
 };
 
-function repeatNote(vm: Obj, index: number, count: number, name: string, local: { isKey: boolean | null; item: unknown }): Pick<Through, 'note' | 'ends'> {
+function repeatNote(vm: Obj, index: number, count: number, name: string, local: { isKey: boolean | null; item: unknown }): Pick<Through, 'note' | 'index' | 'ends'> {
   const item = `item ${index + 1} of ${count}`;
   if (CONTEXTUAL.has(name)) return { note: `${name} of ${item}`, ends: true };
   if (vm.items instanceof Map) return { note: local.isKey ? `key of ${item}` : `${item}, key ${json([...vm.items.keys()][index])}` };
   if (local.isKey !== null) return { note: `${name} of ${item}` };
-  if (typeof vm.key === 'string') return { note: `${item}, key ${json((local.item as Obj)?.[vm.key])}` };
-  return { note: item };
+  return { note: typeof vm.key === 'string' ? `${item}, key ${json((local.item as Obj)?.[vm.key])}` : item, index: isArray(vm.items) ? index : undefined };
 }
 
 function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner: Obj): Resolved {
@@ -301,7 +301,10 @@ function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: Dat
         binding: inRepeat ? `${tcName}.for="${declaration}"` : `${tcName ?? kebab(property)}.${COMMANDS[mode]}="${expression}"`,
         listeners: [],
       };
-      if (through) hop.note = through.withPath !== undefined ? `read through with: ${expression}.${through.withPath}` : through.note;
+      if (through) {
+        hop.note = through.withPath !== undefined ? `read through with: ${expression}.${through.withPath}` : through.note;
+        hop.index = through.index;
+      }
       from.push(hop);
     }
     if (through?.ends || literal || !link.owner || root === null) break;
@@ -322,9 +325,9 @@ function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: Dat
   return { from, more };
 }
 
-function elementName(target: Obj): string {
-  const element = target?.nodeType === 3 ? target.parentElement : target;
-  return element?.localName ?? 'element';
+function elementPart(target: Obj): Pick<DataFlowHop, 'componentName' | 'mark'> {
+  const element = isTextNode(target) ? target.parentElement : target;
+  return { componentName: element?.localName ?? 'element', mark: element?.id ? `#${element.id}` : element?.classList?.[0] };
 }
 
 /** `frames`: inside template-controller views, the scope frames the followed controllers added; null at the component's own level */
@@ -463,7 +466,7 @@ function hopsIn(controller: Obj, bindings: Obj[], v1Controllers: Obj[] | null, f
     const mode = modeName(binding.mode, version) ?? 'toView';
     const expression = flow.deps.unparse(ast) ?? '';
     if (child && child !== controller) out.push(leaf(childHop(child, binding, expression, mode, flow.deps)));
-    else out.push(leaf({ componentId: null, componentName: elementName(binding.target), property: binding.target?.nodeType === 3 ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] }));
+    else out.push(leaf({ componentId: null, ...elementPart(binding.target), property: isTextNode(binding.target) ? 'text' : bindingTarget(binding, type), expression, mode, listeners: [] }));
   }
   // Aurelia 1 keeps the bindings into template controllers and children on their controllers (boundProperties)
   for (const child of v1Controllers ?? []) {
@@ -504,6 +507,8 @@ function merge(into: Map<string, FlowNode>, node: FlowNode, counted?: Set<string
   }
   if (!counted?.has(key)) found.count += node.count;
   counted?.add(key);
+  // One line stands for all of them, so it names only what they share
+  if (found.hop.mark !== node.hop.mark) found.hop.mark = '';
   found.more += node.more;
   if (node.children) for (const child of node.children.values()) merge((found.children ??= new Map()), child);
 }

@@ -8,6 +8,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.
 - Nested Reactivity steps keep an indent on every level in a narrow Elements pane, and page parts that look the same show their expression on hover.
+- **Reactivity** shows a value read through a `repeat` as one line with its path, such as `app · users[1].name`, and names an element of your template as you wrote it, such as `<div class="user-avatar"> text`.
 
 ## [2.0.0-rc.3] - 2026-12-22
 

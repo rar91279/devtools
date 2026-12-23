@@ -18,6 +18,7 @@ Layout time of the prototype code, measured with Bun on generated models (second
 - Refresh: compare a structure key (box ids, labels, edges). Same key: only value texts change, no layout and no new nodes. Changed key: new layout, nodes reused by box id, the focused box and the camera stay; a removed focused box hands focus to the nearest box.
 - Open on: start zoom `max(0.75, fit)`, zoom range 0.2 to 3, as the prototype.
 - Limit: the whole component is drawn up to 300 boxes. Above it the view opens with the chain of one property and says "This component has <n> boxes. Pick a property to see its chain." A chain over 300 boxes is cut at the farthest boxes with "and <n> more".
+- Source boxes and page parts take their names from `flow-chains.ts` (`foldRepeats`, `hopText`, `partTitle`, change `reactivity-rows-plainer`): one box "app · users[0].email" for a value read through a repeat, `<div class="user-avatar"> text` for an element.
 - `hop.more` and `chain.more` become one box "and <n> more" that is not a link.
 - Template controllers with steps inside: an arrow only where the snapshot has the read, never from an `if` to what it contains.
 - Hidden values show `[hidden]` as in the rows; box, details and accessible name take the same text.

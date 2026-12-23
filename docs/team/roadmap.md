@@ -292,6 +292,9 @@ If the round runs short, finished items stay complete and the rest is reported a
 **0. Reactivity rows: reasons and writers.** `reactivity-row-reasons`, S, 0 hook bytes.
 - `oneTime` reason, own reason above the groups, own two-way and from-view parts under Comes from, an indent on every level at 280 px; then known values on reads steps and expressions in titles.
 
+**0b. Reactivity rows in plainer words.** `reactivity-rows-plainer`, S, 110 hook bytes (user request, 2026-12-24).
+- One line through a repeat ("app · users[0].email") and elements as written (`<div class="user-avatar"> text`). The graph boxes use the same names.
+
 **1. One guide.** `one-guide`, M/L, 0 bytes, docs and tests only.
 - Compare section by section first, then move, then cut, in separate commits. `timeline.adoc` is never touched; Timeline facts missing there stay in `docs/user-guide.md`. Later items write their docs only in the Antora pages.
 

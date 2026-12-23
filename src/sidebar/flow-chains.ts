@@ -17,7 +17,7 @@ export interface FlowStep {
   property: string;
   /** A "reads" step: the property whose value stands behind the name when the inspector has it; else empty */
   reads: string;
-  /** Accessible name of a callback, watcher or getter button */
+  /** Accessible name when the text alone does not say enough: a callback, watcher or getter button, a source read through a repeat */
   label: string | null;
   title: string | null;
   notObserved: boolean;
@@ -76,15 +76,75 @@ interface Pending {
 const andMore = (n: number) => (n ? `and ${n} more` : null);
 const count = (n: number) => (n ? String(n) : 'none');
 
+/** A hop into the component, with the repeats over an Array it reads through folded into `path` */
+interface SourceHop extends DataFlowHop {
+  /** From the owner to the item, e.g. `users[0].email` */
+  path?: string;
+  /** The folded repeats, outermost first */
+  repeats?: string[];
+}
+
+/** `path` read from the owner of the repeat instead of from its item; null when that is no path */
+function itemPath(path: string, { index, binding, expression }: DataFlowHop): string | null {
+  if (index == null || / [&|] /.test(path) || !/^(?!\$(parent|host)\b)[\w$]+(\.[\w$]+)*$/.test(expression)) return null;
+  const local = binding?.match(/\.for="([\w$]+) of /)?.[1];
+  if (!local || path.match(/^[\w$]+/)?.[0] !== local) return null;
+  return `${expression}[${index}]${path.slice(local.length)}`;
+}
+
+function foldRepeats(hops: DataFlowHop[]): SourceHop[] {
+  const out: SourceHop[] = [];
+  for (const hop of hops) {
+    const inner = out[out.length - 1];
+    const path = inner && itemPath(inner.path ?? inner.expression, hop);
+    if (!path) out.push(hop);
+    else out[out.length - 1] = { ...inner, property: hop.property || path.match(/^[\w$]+/)![0], path, repeats: [`${hop.binding}, ${hop.note}`, ...(inner.repeats ?? [])] };
+  }
+  return out;
+}
+
 /** A fromView binding in the component's own template: the child writes the property, so the value comes from there */
 const writesBack = (hop: DataFlowHop) => hop.mode === 'fromView' && !hop.depth && !hop.controller;
 export const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every(writesBack);
-const sourceHops = (chain: DataFlowChain) => [...chain.to.filter(writesBack), ...chain.from];
+const sourceHops = (chain: DataFlowChain): SourceHop[] => [...chain.to.filter(writesBack), ...foldRepeats(chain.from)];
 const targetHops = (chain: DataFlowChain) => chain.to.filter((hop) => !writesBack(hop));
 /** A two-way binding of the component's own template on the property itself, not on a member of it; it writes the property as well as reading it */
 const writesProperty = (hop: DataFlowHop, property: string) =>
   hop.mode === 'twoWay' && !hop.controller && !hop.more && hop.expression.split(/ [&|] /)[0].replace(/^\$?this\./, '') === property;
-const hopText = (hop: DataFlowHop) => [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · ');
+
+/** An element of the component's own template; hops from the parent always carry their binding */
+const isPagePart = (hop: DataFlowHop) => !hop.componentId && !hop.controller && hop.binding === undefined;
+const MARK_LENGTH = 24;
+/** Classes the frameworks add to elements with bindings */
+const FRAMEWORK_CLASSES = new Set(['au', 'au-target']);
+
+/** The element as in the template: its tag with the id or first class */
+function tagText({ componentName, mark }: DataFlowHop, max = Infinity): string {
+  if (componentName === 'element') return componentName;
+  if (!mark || FRAMEWORK_CLASSES.has(mark)) return `<${componentName}>`;
+  const isId = mark.startsWith('#');
+  const name = isId ? mark.slice(1) : mark;
+  return `<${componentName} ${isId ? 'id' : 'class'}="${name.length > max ? `${name.slice(0, max - 1)}…` : name}">`;
+}
+
+function hopText(hop: SourceHop): string {
+  if (isPagePart(hop)) return `${tagText(hop, MARK_LENGTH)} ${hop.property}`;
+  return [hop.componentName, hop.path ?? (hop.property || hop.expression)].filter(Boolean).join(' · ');
+}
+
+/** What a page part does with the value, in a sentence; its whole tag first when the line shortens it */
+function partTitle(hop: DataFlowHop): string {
+  const [name, detail] = hop.property.split(/\.(.*)/);
+  const what = `${detail ? `${name} "${detail}"` : name} of this element`;
+  const says = {
+    oneTime: `The ${what} is set once from the value.`,
+    toView: `The ${what} ${name === 'text' ? 'shows' : 'follows'} the value.`,
+    twoWay: `The ${what} follows the property, and a change there sets the property.`,
+    fromView: `A change of the ${what} sets the property.`,
+  }[hop.mode];
+  const tag = tagText(hop);
+  return tag === tagText(hop, MARK_LENGTH) ? says : `${tag}\n${says}`;
+}
 
 const ONE_TIME = 'One time: later changes in the parent do not arrive.';
 const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME : null);
@@ -192,7 +252,7 @@ export class FlowChains {
 
   private sources(chain: DataFlowChain, rowMode: string | null, own = false): Pending[] {
     const written = chain.to.filter(writesBack).map((hop) => ownWriter(hop, rowMode));
-    const hops = chain.from.map((hop) => ({ step: hopStep(hop, false, rowMode) }));
+    const hops = foldRepeats(chain.from).map((hop) => ({ step: hopStep(hop, false, rowMode) }));
     // The row's mode is that of its first hop, so the row's own line says it already
     if (own && hops.length) hops[0].step.reason = null;
     const parts = chain.to.filter((hop) => writesProperty(hop, chain.property)).map((hop) => ownWriter(hop, rowMode));
@@ -305,7 +365,7 @@ function ends(chain: DataFlowChain): Set<string> {
 /** A part of the component's own template as a source: what reacts to it there belongs to Goes to */
 const ownWriter = (hop: DataFlowHop, rowMode: string | null): Pending => ({ step: { ...hopStep(hop, true, rowMode), reacts: null }, expression: hop.expression });
 
-function hopStep(hop: DataFlowHop, downstream: boolean, rowMode: string | null): FlowStep {
+function hopStep(hop: SourceHop, downstream: boolean, rowMode: string | null): FlowStep {
   const mode = modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element');
   const sameMode = hop.mode === rowMode;
   const text = hopText(hop);
@@ -319,7 +379,8 @@ function hopStep(hop: DataFlowHop, downstream: boolean, rowMode: string | null):
     reason: oneTime(hop.mode),
     mode: sameMode ? '' : hop.mode,
     modeTitle: mode,
-    lineTitle: sameMode ? mode : null,
+    label: hop.repeats ? [text, ...hop.repeats].join(', ') : null,
+    lineTitle: [...(hop.repeats ?? []), isPagePart(hop) && partTitle(hop), sameMode && mode].filter(Boolean).join('\n') || null,
     reacts: downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : null,
   };
 }

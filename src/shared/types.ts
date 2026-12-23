@@ -351,6 +351,10 @@ export interface DataFlowHop {
   binding?: string;
   /** Upstream repeat or `with` hops: which item supplied the name, e.g. `item 2 of 4` */
   note?: string;
+  /** Upstream repeat hops over an Array: the zero-based index of that item */
+  index?: number;
+  /** Downstream elements only: `#<id>` or the first class, to tell equal tags apart */
+  mark?: string;
   /** Downstream components only: what reacts to the property there */
   listeners: string[];
   /** Downstream: a template controller; the hops after it with a greater depth sit in its views */

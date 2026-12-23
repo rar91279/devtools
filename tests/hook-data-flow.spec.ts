@@ -211,6 +211,19 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(note.to.map((h) => [h.componentName, h.property, h.mode])).toEqual([['input', 'value', 'fromView']]);
   });
 
+  it('marks an element part with its id or first class', () => {
+    const card = ce('card', { name: '' });
+    const at = (html: string) => {
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      return host.firstElementChild!;
+    };
+    const text = at('<div class="user-avatar big"> </div>').firstChild!;
+    const targets = [text, at('<input id="nick" class="field">'), at('<b></b>'), { nodeType: undefined }];
+    card.bindings = targets.map((target) => ({ ast: scope('name'), target, targetProperty: 'title', mode: 2 }));
+    expect(build(card).chains[0].to.map((h) => [h.componentName, h.property, h.mark])).toEqual([['div', 'text', 'user-avatar'], ['input', 'title', '#nick'], ['b', 'title', undefined], ['element', 'title', undefined]]);
+  });
+
   it('names the mode of own parts that write the property on both versions', () => {
     class AccessScope {
       constructor(public name: string, public ancestor = 0) {}
@@ -418,6 +431,7 @@ describe('buildDataFlow on Aurelia 1', () => {
       const { cards } = tree('repeat', users, users.map((user) => ({ user })));
       cards[1].bind('name', new AccessMember(new AccessScope('user'), 'name'));
       expect(from(cards[1]).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 4']);
+      expect(from(cards[1]).map((hop) => hop.index)).toEqual([undefined, 1]);
     });
 
     it('goes through a virtual-repeat both ways, numbering the row by its $index', () => {
@@ -425,6 +439,7 @@ describe('buildDataFlow on Aurelia 1', () => {
       const { app, cards } = tree('virtual-repeat', users, users.slice(40, 43).map((user) => ({ user })), {}, 40);
       cards.forEach((c: any) => c.bind('name', new AccessMember(new AccessScope('user'), 'name')));
       expect(from(cards[1]).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  virtual-repeat.for="user of users"  item 42 of 1000']);
+      expect(from(cards[1])[1].index).toBe(41);
       const to = (buildDataFlow(app, flowDeps) as DataFlowSnapshot).chains.find((c) => c.property === 'users')!.to;
       expect(to.map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note ?? null])).toEqual([
         [0, 'virtual-repeat · user of users', null],
@@ -439,6 +454,7 @@ describe('buildDataFlow on Aurelia 1', () => {
       cards[1].bind('count', new AccessScope('value'));
       expect(from(cards[1])[1]).toMatchObject({ binding: 'repeat.for="[key, value] of users"', note: 'key of item 2 of 2' });
       expect(from(cards[1], 'count')[1].note).toBe('item 2 of 2, key "admin"');
+      expect(from(cards[1], 'count')[1].index).toBeUndefined();
     });
 
     it('reads through a with', () => {
@@ -596,7 +612,8 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
     const child = card(r.viewModel.views[1], { name: member(scope('user'), 'name') });
     const from = hops(child);
     expect(from.map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 4']);
-    expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView' });
+    expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView', index: 1 });
+    expect(from[0].index).toBeUndefined();
     expect(JSON.parse(JSON.stringify(from))).toEqual(from);
   });
 
@@ -639,18 +656,23 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
     const keyed = card(map.viewModel.views[1], { name: scope('k'), count: scope('v') });
     expect(hops(keyed, 'name')[1]).toMatchObject({ binding: 'repeat.for="[k, v] of roles"', note: 'key of item 2 of 4' });
     expect(hops(keyed, 'count')[1].note).toBe('item 2 of 4, key "admin"');
+    expect(hops(keyed, 'count')[1].index).toBeUndefined();
 
     const entries = repeat(root, forOf(ident('entry'), scope('roles')), roles, [...roles].map((entry) => ({ entry })));
-    expect(hops(card(entries.viewModel.views[3], { name: scope('entry') }))[1].note).toBe('item 4 of 4, key "owner"');
+    const entry = hops(card(entries.viewModel.views[3], { name: scope('entry') }))[1];
+    expect([entry.note, entry.index]).toEqual(['item 4 of 4, key "owner"', undefined]);
 
     const set = repeat(root, forOf(ident('tag'), scope('tags')), root.viewModel.tags, ['a', 'b'].map((tag) => ({ tag })));
-    expect(hops(card(set.viewModel.views[1], { name: scope('tag') }))[1].note).toBe('item 2 of 2');
+    const tag = hops(card(set.viewModel.views[1], { name: scope('tag') }))[1];
+    expect([tag.note, tag.index]).toEqual(['item 2 of 2', undefined]);
 
     const numbers = repeat(root, forOf(ident('i'), scope('count')), 5, [0, 1, 2, 3, 4].map((i) => ({ i })));
-    expect(hops(card(numbers.viewModel.views[2], { name: scope('i') }))[1].note).toBe('item 3 of 5');
+    const number = hops(card(numbers.viewModel.views[2], { name: scope('i') }))[1];
+    expect([number.note, number.index]).toEqual(['item 3 of 5', undefined]);
 
     const byId = repeat(root, forOf(ident('p'), scope('people')), root.viewModel.people, root.viewModel.people.map((p: any) => ({ p })), { key: 'id' });
-    expect(hops(card(byId.viewModel.views[1], { name: member(scope('p'), 'name') }))[1].note).toBe('item 2 of 4, key 6');
+    const person = hops(card(byId.viewModel.views[1], { name: member(scope('p'), 'name') }))[1];
+    expect([person.note, person.index]).toEqual(['item 2 of 4, key 6', 1]);
 
     const pattern = { $kind: 'ObjectBindingPattern', keys: ['name'], values: [scope('name')] };
     const destructured = repeat(root, forOf(pattern, scope('people')), root.viewModel.people, root.viewModel.people.map((p: any) => ({ name: p.name })));
@@ -671,7 +693,7 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
     const r = repeat(root, forOf(ident('item'), scope('items')), items, items.map((item) => ({ item })), { contextual: false });
     const from = hops(card(r.viewModel.views[2], { name: scope('$index') }));
     expect(from).toHaveLength(2);
-    expect(from[1]).toMatchObject({ property: 'items', note: '$index of item 3 of 50' });
+    expect(from[1]).toMatchObject({ property: 'items', note: '$index of item 3 of 50', index: undefined });
   });
 
   it('ends at $previous like at the other contextual values', () => {
@@ -702,7 +724,7 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
       bindInto(ce('main', { list: many }), root, 'users', scope('list'));
       const from = hops(card(views[1], { name: member(scope('user'), 'name') }));
       expect(from.map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  virtual-repeat.for="user of users"  item 42 of 1000', 'main · list  users.bind="list"']);
-      expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView' });
+      expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView', index: 41 });
       expect(hops(card(views[2], { name: scope('$index') }))[1].note).toBe('$index of item 43 of 1000');
     });
 
@@ -793,6 +815,21 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
       const elseView = branch('else-card', true);
       tc('if', root, scope('open'), { value: false, ifView, elseView, view: elseView });
       expect(goes(root, 'open')).toEqual(['if · open', '  else-card · open']);
+    });
+
+    it('marks grouped parts only with what they share', () => {
+      const rows = (marks: string[]) => {
+        const root = app({ users });
+        const r = repeat(root, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+        r.viewModel.views.forEach((view: any, i: number) => {
+          const li = document.createElement('li');
+          li.className = marks[i];
+          view.bindings.push({ ast: member(scope('user'), 'name'), target: li.appendChild(document.createTextNode('')), _scope: view.scope });
+        });
+        return flow(root).find((c) => c.property === 'users')!.to.slice(1).map((h) => [h.componentName, h.mark || null, h.note]);
+      };
+      expect(rows(['row', 'row odd', 'row', 'row'])).toEqual([['li', 'row', 'in each of 4 items']]);
+      expect(rows(['one', 'two', 'two', 'one'])).toEqual([['li', null, 'in each of 4 items']]);
     });
 
     it('counts a repeat local that shadows an owner property for the list, not for the property', () => {
