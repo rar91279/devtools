@@ -123,7 +123,7 @@ unpacked. You need Chrome 151 or newer, [Bun](https://bun.sh) 1.4 or newer and
 Node.js 22.12 or newer.
 
 ```bash
-git clone https://github.com/aurelia/devtools.git
+git clone https://github.com/rar91279/devtools.git
 cd devtools
 bun install
 bun run build
@@ -3754,6 +3754,20 @@ the page was loaded before the extension was active: reload the page.
 **"This component is no longer on the page."** The component left the page,
 for example under an `if` that turned false. Use **Select parent** to go to
 the nearest ancestor that is still there, or select a component on the page.
+"Its parent is no longer on the page either." means no ancestor is left:
+select a component on the page.
+
+**"This component has nothing rendered to scroll to."** The component has no
+element on the page right now. This happens for a template controller that
+shows nothing, such as an `if` that is false or an empty `repeat`, and for a
+containerless component that renders only text. Make it render something, or
+select its parent and use **Scroll into view** there.
+
+**"Could not reveal the component in Elements" or "Could not scroll the
+component into view".** The page did not carry out the request; the text after
+the colon says why. "DevTools hook not available" means the page is still
+loading or the extension is not attached to it. Wait until the page has
+loaded and try again, then reload the page if it still fails.
 
 **"Several files are named <name>. Pick one:"** Open in editor found several
 files with the component's name and cannot tell which one is meant. Pick one,
@@ -3797,6 +3811,16 @@ readable names, or use `DI.createInterface` keys, which keep their name.
 DevTools' "Show Console" shortcut (Ctrl+`). If you rebound it in DevTools'
 settings, press Esc to show the Console drawer.
 
+**"Could not open the component class in Sources".** The page could not hand
+the component's class to DevTools, for example because the component was
+removed in the meantime. Reload the page with DevTools open, select the
+component again and use Open in Sources once more. Compiled code instead of
+your file is a different case, see the next entry.
+
+**"Could not open the template in Sources".** DevTools has not loaded the
+template file named in the message. Reload the page with DevTools open and try
+again.
+
 **Open in Sources shows compiled code.** Open in Sources tries, in order: the
 file on disk from Sources > Workspace (when the folder is connected), the
 original file from the source map, then the compiled bundle line. The message
@@ -3824,6 +3848,15 @@ settings. Check that the project
 root in the settings is the folder your source paths start from (the one with
 `src`). Without a saved root the folder from your dev server is used; the
 Editor group in the settings shows which one.
+
+**"Could not open the component class in your editor" or "Could not open the
+template in your editor".** The text after the colon names the reason. "No
+source map for …" and "Could not find this code in the page's scripts": turn
+on source maps in the build and reload the page with DevTools open. "… is
+outside the project folder …": correct the project root in the settings. "No
+JetBrains IDE answers on port …" or "Your editor did not answer": start the
+editor, or choose another one in the settings. When the message ends with "The
+path is copied.", you can paste the path into the editor's open-file dialog.
 
 **Open in editor opens the settings instead of the file.** No project root
 is saved and the dev server publishes none. Type the folder in **Project

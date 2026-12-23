@@ -30,7 +30,7 @@ You need Chrome 151 or newer, https://bun.sh[Bun] 1.4 or newer and Node.js 22.12
 
 [source,bash]
 ----
-git clone https://github.com/aurelia/devtools.git
+git clone https://github.com/rar91279/devtools.git
 cd devtools
 bun install
 bun run build

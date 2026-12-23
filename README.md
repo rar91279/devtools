@@ -64,7 +64,7 @@ Not yet: the release candidate is installed from a local build.
 ### Manual Installation (Development)
 Requires Chrome 151 or newer.
 
-1. Clone this repository: `git clone https://github.com/aurelia/devtools.git`
+1. Clone this repository: `git clone https://github.com/rar91279/devtools.git`
 2. Run `bun install` to install dependencies
 3. Run `bun run build` to build the extension
 4. Follow [Chrome's extension loading guide](https://developer.chrome.com/docs/extensions/mv3/getstarted/#manifest):

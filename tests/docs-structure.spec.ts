@@ -40,6 +40,33 @@ describe('docs structure', () => {
     expect(read(`${ROOT}/pages/troubleshooting.adoc`)).toContain('It broke after a Chrome update.::');
   });
 
+  it('explains every inspector notice that links to Troubleshooting', () => {
+    const texts = [guide.split('### Troubleshooting')[1].split('\n### ')[0], read(`${ROOT}/pages/troubleshooting.adoc`)];
+    for (const text of texts.map((t) => t.replace(/\s+/g, ' '))) {
+      for (const notice of [
+        'No Aurelia app on this page yet',
+        'This component is no longer on the page.',
+        'Its parent is no longer on the page either.',
+        'This component has nothing rendered to scroll to.',
+        'Could not open the component class in Sources',
+        'Could not open the template in Sources',
+        'Could not open the component class in your editor',
+        'Could not open the template in your editor',
+        'Could not reveal the component in Elements',
+        'Could not scroll the component into view',
+        'Several files are named',
+      ]) expect(text).toContain(notice);
+    }
+  });
+
+  it('clones the fork in the install steps and still credits the original project', () => {
+    for (const file of ['README.md', 'docs/user-guide.md', `${ROOT}/pages/index.adoc`]) {
+      const text = read(file);
+      expect([...text.matchAll(/git clone (https:[^\s`]+)/g)].map((m) => m[1])).toEqual(['https://github.com/rar91279/devtools.git']);
+      expect(/https:\/\/github\.com\/aurelia\/devtools[)[]/.test(text)).toBe(true);
+    }
+  });
+
   it('explains dotted names in the guide and on the Antora components page', () => {
     const section = guide.split('### Names with a dotted underline')[1]?.split('\n### ')[0] ?? '';
     const page = read(`${ROOT}/pages/components.adoc`).split('== Names with a dotted underline')[1]?.split('\n== ')[0] ?? '';

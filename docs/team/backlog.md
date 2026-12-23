@@ -2089,7 +2089,7 @@ Nothing to archive in the planning commit: the round 90 changes (settings-footer
 | CI e2e 36 min in one job | one job, `workers: 1`, `fullyParallel: false` | 0 | 91/2 `e2e-ci-shards`: 4 shards, blob reports, a merge job; checked by the YAML unit test and `--list --shard=i/4`; the real check is the user's next push. Built (a1809a05): shards of 260 / 248 / 254 / 254 tests; shard 1 holds 202 of the 600 real-DevTools tests, so it is likely the slowest. Not rebalanced |
 | Expand click target (Discord item 7) | only the arrow and a non-editable value toggle (`property-list.html:13-22`, `property-list.ts:302`) | 0 | 91/3 `property-name-expands`: a click on the name of an expandable row toggles it. Built (a1f5df93) |
 | Accent colour for "Why?" and "Troubleshooting" | browser link colour (`inspector-view.html:96`, `state-notice.html:12`); only `.settings-about a` uses `--accent-text` | 0 | 91/4 `accent-links`: one shared rule, no new token. Built |
-| Settings footer "User guide" URL | points at `github.com/aurelia/devtools/blob/main/docs/user-guide.md` | 0 | open question for the user (recommended `https://rar91279.github.io/devtools/`); not built |
+| Settings footer "User guide" URL | points at `github.com/aurelia/devtools/blob/main/docs/user-guide.md` | 0 | the user said yes on 2026-12-23. Built in round 92 item `help-links`, together with "Troubleshooting", "Why?" and the install steps |
 | Exact version in `aurelia_read apps` | unchanged | 0 | deferred (round 90): the page cannot read the DevTools resource list |
 
 ### Noise pass (UX expert, 2026-12-23)
