@@ -55,6 +55,10 @@ Each box SHALL show its kind, its name, its current value when known, and its re
 - **WHEN** the component has `password` and the default pattern is on
 - **THEN** its box, details and accessible name hold no part of the value
 
+#### Scenario: Hidden key inside an object [unit]
+- **WHEN** `login` is an object with the key `token`
+- **THEN** its value reads "[hidden]" for that key and shows the other keys
+
 #### Scenario: Reason [unit]
 - **WHEN** a getter is dirty-checked
 - **THEN** its box says so in words
@@ -76,6 +80,10 @@ The view SHALL offer zoom in, zoom out and Fit, pan by dragging and scrolling, a
 #### Scenario: Arrow keys [e2e]
 - **WHEN** a box has focus and the user presses Right
 - **THEN** a box in the next column has focus and is in view
+
+#### Scenario: Every box by keyboard [unit]
+- **WHEN** the user moves with the arrow keys from the first box
+- **THEN** every box can be reached, and one box at a time is the tab stop
 
 ### Requirement: Live refresh of the graph
 The open graph SHALL follow the snapshot of the Reactivity section and SHALL make no page call of its own. A snapshot with the same boxes and arrows SHALL change only texts: no layout and no new SVG nodes. A changed snapshot SHALL reuse the nodes of boxes that stay and keep focus, zoom and position. No refresh SHALL run while the view is closed and the section is collapsed.

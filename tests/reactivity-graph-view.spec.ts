@@ -1,0 +1,333 @@
+import { afterEach, beforeEach, describe, it, expect } from 'bun:test';
+import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import type { DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
+import { FlowChains } from '@/sidebar/flow-chains';
+import { ReactivityGraph } from '@/panel/reactivity-graph/reactivity-graph';
+import { defineElement } from './helpers';
+import snapshots from './fixtures/data-flow.json';
+
+const template = `<reactivity-graph if.bind="open" component.bind="component" rows.bind="rows" property.bind="property" close.bind="close" show-row.bind="showRow" select-component.bind="selectComponent"></reactivity-graph>`;
+
+const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
+const part = (expression: string, rest: Partial<DataFlowHop> = {}): DataFlowHop => ({ componentId: null, componentName: 'span', property: 'text', expression, mode: 'toView', listeners: [], ...rest });
+const value = (name: string, content: unknown, type: string = typeof content): Property => ({ name, value: content, type }) as Property;
+
+const CANVAS = { left: 0, top: 0, width: 900, height: 600 };
+const originals = { getContext: HTMLCanvasElement.prototype.getContext, rect: Element.prototype.getBoundingClientRect };
+
+interface Options {
+  name?: string;
+  property?: string;
+  values?: Property[];
+}
+
+async function render(snapshot: DataFlowSnapshot, { name = 'counter', property = '', values = [] }: Options = {}) {
+  const element = await defineElement('reactivity-graph', ReactivityGraph, 'src/panel/reactivity-graph/reactivity-graph.html');
+  const calls: string[] = [];
+  const app = class {
+    open = false;
+    component = { name, key: name, aliases: [], bindables: [], properties: values };
+    rows = new FlowChains(snapshot).rows;
+    property = property;
+    close = () => {
+      calls.push('close');
+      this.open = false;
+    };
+    showRow = (row: string) => calls.push(`row ${row}`);
+    selectComponent = (id: string) => calls.push(`component ${id}`);
+  };
+  const fixture = createFixture(template, app, [element, Registration.instance(IPlatform, PLATFORM)]);
+  await fixture.startPromise;
+  const { appHost } = fixture;
+  fixture.component.open = true;
+  await tasksSettled();
+
+  const one = <T extends Element = HTMLElement>(selector: string) => appHost.querySelector<T>(selector)!;
+  const boxes = () => [...appHost.querySelectorAll<SVGGElement>('.graph-box')];
+  const nameOf = (box: Element) => box.querySelector('.graph-name')!.textContent!;
+  const box = (text: string) => boxes().find((item) => nameOf(item) === text)!;
+  const lit = () => boxes().filter((item) => !item.classList.contains('dim')).map(nameOf);
+  const texts = (selector: string) => [...appHost.querySelectorAll(selector)].map((item) => item.textContent!.replace(/\s+/g, ' ').trim());
+  const button = (text: string) => [...appHost.querySelectorAll('button')].find((item) => (item.getAttribute('aria-label') ?? item.textContent!.trim()) === text);
+  const settle = async <T>(run: () => T) => {
+    run();
+    await tasksSettled();
+  };
+  const click = (item: Element) => settle(() => item.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+  const press = (key: string, init: KeyboardEventInit = {}, target: Element = document.activeElement!) => settle(() => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })));
+  const focused = () => (document.activeElement?.matches('.graph-box') ? nameOf(document.activeElement) : document.activeElement?.id || document.activeElement?.getAttribute('class'));
+  const camera = () => one('.graph-canvas > g').getAttribute('transform')!.match(/-?[\d.]+/g)!.map(Number);
+  return Object.assign(fixture, { calls, one, boxes, box, lit, texts, button, click, press, focused, camera, nameOf });
+}
+
+const v2 = snapshots.v2 as Record<string, unknown> as Record<string, DataFlowSnapshot>;
+const order = snapshots.madeUp['order-editor'] as unknown as DataFlowSnapshot;
+
+describe('reactivity-graph', () => {
+  let view: Awaited<ReturnType<typeof render>>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (text: string) => ({ width: text.length * 6.6 }) })) as never;
+    Element.prototype.getBoundingClientRect = () => ({ ...CANVAS }) as DOMRect;
+  });
+  afterEach(async () => {
+    await view?.stop(true);
+    HTMLCanvasElement.prototype.getContext = originals.getContext;
+    Element.prototype.getBoundingClientRect = originals.rect;
+  });
+
+  it('opens the whole component as a modal dialog with the focus on the graph', async () => {
+    view = await render(v2.counter);
+    const dialog = view.one<HTMLDialogElement>('dialog');
+    expect(dialog.open).toBe(true);
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe('Reactivity of counter');
+    expect(view.boxes()).toHaveLength(12);
+    expect(view.appHost.querySelectorAll('.graph-edge')).toHaveLength(9);
+    expect(view.focused()).toBe('graph-canvas');
+    expect(view.one('.graph-canvas').getAttribute('aria-label')).toBe('Reactivity graph of counter');
+    expect(view.boxes().filter((box) => box.getAttribute('tabindex') === '0')).toHaveLength(1);
+    expect(view.texts('.graph-details p')[0]).toStartWith('Click a box for its details.');
+  });
+
+  it('opens on the chain of one property with its box focused and described', async () => {
+    view = await render(v2.counter, { property: 'value' });
+    expect(view.focused()).toBe('value');
+    expect(view.boxes().map(view.nameOf).sort()).toEqual(['<span class="counter-value"> text', '<span class="counter-value"> title', 'app · counter', 'counter-badge · count', 'doubled', 'logValue()', 'value', 'valueChanged()'].map((name) => (name.length > 31 ? `${name.slice(0, 30)}…` : name)).sort());
+    expect(view.one('.graph-canvas').getAttribute('aria-label')).toBe('Chain of value');
+    expect(view.one<HTMLSelectElement>('select').value).toBe('value');
+    expect(view.one('h3').textContent).toBe('value');
+    expect(view.lit()).toHaveLength(8);
+  });
+
+  it('gives each kind its own class and shape, and says kind, name, value and reason in the accessible name', async () => {
+    view = await render({ chains: [chain('note', { observe: 'none' }), chain('sum', { getter: true, observe: 'dirty', reads: ['note'] })] }, { values: [value('note', 'hi')] });
+    const [note, sum] = [view.box('note'), view.box('sum')];
+    expect([note.getAttribute('class'), sum.getAttribute('class')]).toEqual(['graph-box kind-property', 'graph-box kind-getter']);
+    expect(note.querySelector('.graph-shape')!.getAttribute('d')).not.toBe(sum.querySelector('.graph-shape')!.getAttribute('d'));
+    expect(note.getAttribute('aria-label')).toBe('note, property, value "hi", Not observed: changing note does not update the view., goes to sum');
+    expect([...sum.querySelectorAll('.graph-reason')].map((line) => line.textContent).join(' ')).toStartWith('Dirty-checked');
+    expect(note.querySelector('title')!.textContent).toContain('make it @observable');
+  });
+
+  it('draws a shape of its own for the kinds that share a colour or an outline', async () => {
+    view = await render(order);
+    const shape = (kind: string) => {
+      const box = view.one(`.kind-${kind}`);
+      const letters = (selector: string) => box.querySelector(selector)?.getAttribute('d')?.replace(/[\d.,-]+/g, ' ').replace(/\s+/g, '') ?? '';
+      return `${letters('.graph-shape')}|${letters('.graph-inner')}`;
+    };
+    const kinds = ['source', 'property', 'callback', 'page', 'child'];
+    expect(new Set(kinds.map(shape)).size).toBe(kinds.length);
+  });
+
+  it('names the mode of an arrow and gives a two-way arrow two heads', async () => {
+    view = await render(v2.counter);
+    const arrow = [...view.appHost.querySelectorAll('.graph-edge')].find((edge) => edge.querySelector('text')?.textContent === 'twoWay')!;
+    expect(arrow.querySelector('path')!.getAttribute('marker-start')).toBe('url(#graph-arrow)');
+    expect(view.appHost.querySelectorAll('[marker-start]')).toHaveLength(1);
+  });
+
+  it('hides the value of a secret name in the box, the details and the accessible name, also inside an object', async () => {
+    view = await render({ chains: [chain('password', { to: [part('password')] }), chain('login', { to: [part('login.user')] })] }, { property: 'password', values: [value('password', 'hunter2'), value('login', { user: 'ann', token: 'hunter2' }, 'object')] });
+    expect(view.box('password').querySelector('.graph-value')!.textContent).toBe('[hidden]');
+    expect(view.texts('.graph-details code')).toEqual(['[hidden]']);
+    view.one<HTMLSelectElement>('select').value = 'login';
+    view.one('select').dispatchEvent(new Event('change', { bubbles: true }));
+    await tasksSettled();
+    expect(view.texts('.graph-details code')).toEqual(['{"user":"ann","token":"[hidden]"}']);
+    expect(view.appHost.innerHTML).not.toContain('hunter2');
+  });
+
+  it('lights up everything a box comes from and leads to on focus and hover, and dims the rest', async () => {
+    view = await render(order);
+    const all = view.boxes().length;
+    view.box('discount').focus();
+    const lit = view.lit();
+    for (const name of ['lines', 'subtotal', 'discount', 'total']) expect(lit).toContain(name);
+    for (const name of ['taxRate', 'lastSaved']) expect(lit).not.toContain(name);
+    view.box('lastSaved').dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+    expect(view.lit()).toContain('lastSaved');
+    expect(view.lit()).not.toContain('discount');
+    view.box('lastSaved').dispatchEvent(new MouseEvent('pointerout', { bubbles: true }));
+    expect(view.lit()).toEqual(lit);
+    view.one<HTMLElement>('.graph-view').focus();
+    expect(view.lit()).toHaveLength(all);
+  });
+
+  it('describes a clicked box, follows its links and clears on a click beside the boxes', async () => {
+    view = await render(v2.counter);
+    await view.click(view.box('value'));
+    expect(view.box('value').getAttribute('aria-pressed')).toBe('true');
+    expect(view.texts('.graph-details h4')).toEqual(['Comes from', 'Goes to']);
+    expect(view.texts('.graph-from li')).toEqual(['app · counter twoWay']);
+    expect(view.texts('.graph-to li')).toContain('doubled');
+    expect(view.texts('.graph-leads')).toEqual(['Leads to 1 getter, 2 callbacks, 2 page parts, 1 child property.']);
+    await view.click(view.button('doubled')!);
+    expect([view.focused(), view.one('h3').textContent]).toEqual(['doubled', 'doubled']);
+    expect(view.box('value').getAttribute('aria-pressed')).toBe('false');
+    await view.click(view.one('.graph-canvas'));
+    expect(view.appHost.querySelector('h3') === null).toBe(true);
+  });
+
+  it('switches between the whole component and one chain, from the list and from the details', async () => {
+    view = await render(v2.counter);
+    await view.click(view.box('doubled'));
+    await view.click(view.button('Show only this chain')!);
+    expect([view.focused(), view.one<HTMLSelectElement>('select').value, view.boxes().length]).toEqual(['doubled', 'doubled', 4]);
+    expect(view.button('Show only this chain') === undefined).toBe(true);
+    const select = view.one<HTMLSelectElement>('select');
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await tasksSettled();
+    expect(view.boxes()).toHaveLength(12);
+  });
+
+  it('shows the whole component when a link leads out of the chain', async () => {
+    view = await render(v2.counter, { property: 'doubled' });
+    await view.click(view.box('value'));
+    await view.click(view.button('valueChanged()')!);
+    expect([view.boxes().length, view.focused(), view.one('h3').textContent]).toEqual([12, 'valueChanged()', 'valueChanged()']);
+  });
+
+  it('gives left-out hops no link', async () => {
+    view = await render({ chains: [chain('name', { bindable: true, mode: 'toView', from: [part('name', { componentId: 'aui-1', componentName: 'app', property: 'name', binding: 'name.bind="name"' })], more: 4 })] }, { property: 'name' });
+    await view.click(view.box('app · name'));
+    expect(view.texts('.graph-from li')).toEqual(['and 4 more']);
+    expect(view.appHost.querySelectorAll('.graph-from button')).toHaveLength(0);
+  });
+
+  it('zooms with keys, buttons and Ctrl and the wheel, pans and fits', async () => {
+    view = await render(v2.counter);
+    const start = view.camera();
+    expect(view.button('100 %') === undefined).toBe(start[2] !== 1);
+    await view.press('+');
+    expect(view.camera()[2]).toBeCloseTo(start[2] * 1.25);
+    await view.press('ArrowRight');
+    expect(view.camera()[0]).toBeLessThan(start[0]);
+    await view.press('0');
+    expect(view.camera()[2]).toBeLessThanOrEqual(1);
+    const fitted = view.camera();
+    await view.click(view.button('Zoom out')!);
+    expect(view.camera()[2]).toBeCloseTo(fitted[2] * 0.8);
+    await view.click(view.button('Fit')!);
+    expect(view.camera()).toEqual(fitted);
+    const wheel = (init: WheelEventInit) => view.one('.graph-canvas').dispatchEvent(Object.assign(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init }), { ctrlKey: !!init.ctrlKey, clientX: 0, clientY: 0 }));
+    expect(wheel({ deltaY: 40 })).toBe(false);
+    expect(view.camera()[1]).toBeCloseTo(fitted[1] - 40);
+    wheel({ deltaY: -300, ctrlKey: true });
+    expect(view.camera()[2]).toBeCloseTo(Math.min(3, fitted[2] * Math.E));
+  });
+
+  it('fits a graph that needs less than the smallest zoom step, and zooming out from there never zooms in', async () => {
+    Element.prototype.getBoundingClientRect = () => ({ ...CANVAS, width: 120, height: 60 }) as DOMRect;
+    view = await render(order);
+    await view.press('0');
+    const fitted = view.camera()[2];
+    expect(fitted).toBeLessThan(0.2);
+    await view.press('-');
+    expect(view.camera()[2]).toBe(fitted);
+  });
+
+  it('drags with the pointer without selecting the box under it', async () => {
+    view = await render(v2.counter);
+    const canvas = view.one('.graph-canvas');
+    canvas.setPointerCapture = () => {};
+    const [x, y] = view.camera();
+    const send = (type: string, clientX: number, clientY: number) => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY, button: 0, buttons: 1 }), { pointerId: 1 }));
+    send('pointerdown', 10, 10);
+    send('pointermove', 12, 10);
+    expect(view.camera().slice(0, 2)).toEqual([x, y]);
+    send('pointermove', 40, 30);
+    expect(view.camera().slice(0, 2)).toEqual([x + 30, y + 20]);
+    await view.click(view.box('value'));
+    expect(view.appHost.querySelector('h3') === null).toBe(true);
+  });
+
+  it('moves the focus with the arrow keys along the arrows and keeps one tab stop', async () => {
+    view = await render(v2.counter, { property: 'value' });
+    await view.press('ArrowLeft');
+    expect(view.focused()).toBe('app · counter');
+    await view.press('ArrowRight');
+    expect(view.focused()).toBe('value');
+    await view.press('ArrowRight');
+    const next = view.focused()!;
+    expect(next).not.toBe('value');
+    expect(view.boxes().filter((box) => box.getAttribute('tabindex') === '0').map(view.nameOf)).toEqual([next]);
+    await view.press('Home');
+    await view.press('Enter');
+    expect(view.one('h3').textContent).toBe(view.focused()!);
+  });
+
+  it('reaches every box with the arrow keys', async () => {
+    view = await render(order);
+    const reached = new Set<string>();
+    const queue = [view.boxes()[0]];
+    for (const at of queue) {
+      if (reached.has(at.dataset.id!)) continue;
+      reached.add(at.dataset.id!);
+      for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
+        at.focus();
+        at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        queue.push(document.activeElement as unknown as SVGGElement);
+      }
+    }
+    expect(reached.size).toBe(view.boxes().length);
+  });
+
+  it('closes with Escape, Close and the browser, and tells the caller once', async () => {
+    for (const leave of [() => view.press('Escape'), () => view.click(view.button('Close')!), async () => (view.one<HTMLDialogElement>('dialog').close(), await tasksSettled())]) {
+      view = await render(v2.counter);
+      await leave();
+      expect(view.calls).toEqual(['close']);
+      expect(view.appHost.querySelector('dialog') === null).toBe(true);
+      await view.stop(true);
+    }
+    view = await render(v2.counter);
+  });
+
+  it('does not let Escape through to DevTools', async () => {
+    view = await render(v2.counter);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    view.one('.graph-canvas').dispatchEvent(event);
+    await tasksSettled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('closes before it shows the row or selects the component', async () => {
+    view = await render(v2.counter, { property: 'doubled' });
+    await view.click(view.button('Show row')!);
+    expect(view.calls).toEqual(['close', 'row doubled']);
+    await view.stop(true);
+    view = await render(v2.counter);
+    await view.click(view.box('app · counter'));
+    expect(view.button('Show row') === undefined).toBe(true);
+    await view.click(view.button('Select app')!);
+    expect(view.calls).toEqual(['close', 'component aui-1']);
+  });
+
+  it('draws the Aurelia 1 snapshot the same way', async () => {
+    view = await render((snapshots.v1 as unknown as Record<string, DataFlowSnapshot>).counter, { property: 'value' });
+    expect(view.focused()).toBe('value');
+    expect(view.boxes().map(view.nameOf)).toContain('app · counter');
+  });
+});
+
+describe('reactivity-graph styles', () => {
+  const css = readFileSync(resolve(__dirname, '../src/panel/reactivity-graph/reactivity-graph.css'), 'utf8');
+
+  it('animates only without reduced motion and has colours for forced colours', () => {
+    expect(css.split('transition').length).toBe(2);
+    expect(css).toMatch(/prefers-reduced-motion: no-preference\) \{\s*\.graph-box,\s*\.graph-edge \{ transition/);
+    expect(css).toMatch(/forced-colors: active\) \{[\s\S]*--text: CanvasText/);
+  });
+
+  it('belongs to the panel only', () => {
+    for (const entry of ['sidebar', 'sources']) expect(readFileSync(resolve(__dirname, `../src/${entry}/main.ts`), 'utf8')).not.toContain('reactivity-graph');
+  });
+});

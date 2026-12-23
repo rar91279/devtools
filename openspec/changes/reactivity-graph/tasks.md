@@ -1,14 +1,14 @@
 ## 1. Verify
 - [x] 1.1 Real snapshots of `app`, `counter` and `user-card` as test data, for Aurelia 1 and 2
-- [ ] 1.2 Tokens, icons and the dynamic import decision
+- [x] 1.2 Tokens, icons and the dynamic import decision
 ## 2. Model and layout (round item 2)
 - [x] 2.1 Red tests: model, chain of one property, left-out hops, no arrow for containment
 - [x] 2.2 Red tests: no overlap, no arrow through a box, determinism, cycles, 50, 150 and 300 boxes
 - [x] 2.3 Typed pure module, moved from the prototype
 ## 3. View (round item 3)
-- [ ] 3.1 Element with boxes, arrows, kinds, reasons and hidden values
-- [ ] 3.2 Highlight, details column, choice of the whole component or one property
-- [ ] 3.3 Zoom, pan, Fit, arrow keys, accessible names, reduced motion, forced colours
+- [x] 3.1 Element with boxes, arrows, kinds, reasons and hidden values
+- [x] 3.2 Highlight, details column, choice of the whole component or one property
+- [x] 3.3 Zoom, pan, Fit, arrow keys, accessible names, reduced motion, forced colours
 - [ ] 3.4 UX expert compares with the prototype before the commit
 ## 4. Opening, refresh, limits and docs (round item 4)
 - [ ] 4.1 `show-graph` callback, header and row buttons, palette entry, focus return

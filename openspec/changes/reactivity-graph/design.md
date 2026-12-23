@@ -32,6 +32,18 @@ Layout time of the prototype code, measured with Bun on generated models (second
 - Test data: `tests/fixtures/data-flow.json`, read on 2026-12-24 with `dist/build/hook.js` from the built fixtures in happy-dom, plus the prototype's made-up order-editor.
 - Time in Bun: 300 boxes and 345 arrows in a median of 5 to 6 ms. The 200 ms limit with drawing is still to be measured in the panel.
 
+## Built: view
+- `reactivity-graph.ts|html|css` is the element: dialog, header and details column. `graph-canvas.ts` holds the SVG with camera, pointer, wheel and keys, `graph-drawing.ts` measures and draws boxes and arrows. The SVG is plain DOM, not Aurelia bindings, because of 300 boxes.
+- Contract for the opening: `<reactivity-graph if.bind="..." component.bind rows.bind property.bind close.bind show-row.bind select-component.bind>`. `rows` is `FlowChains.rows`, an empty `property` means the whole component. `close` is called once; "Show row" and "Select <component>" call `close` first, then their own callback.
+- It draws what it is given when it opens. Following changes of `rows` and `component`, the limit of 300 boxes and the notices are task group 4.
+- Focus return is the browser's, from `dialog.close()`; happy-dom does not do it, so only the e2e spec can check it.
+- For task group 4: `PanelApp.onKeydown` listens on the window in the capture phase, so Ctrl+K and Alt+[ would still act below the dialog; they need a check for the open graph.
+- Differs from the prototype: a hovered box gets a thicker outline instead of a grey fill (the kind word fell to 4.2:1 on the grey); "It is not known whether it reads the value too" replaces "The snapshot does not say ..."; left-out hops are plain text in the details; the binding is part of the accessible name; mode labels are 11 px instead of 10.5.
+- Hidden values: the property rows on screen do not hide values (only copies do). The graph does, as its spec asks, also for keys inside an object.
+- Forced colours: system colours per kind on the outline, the kind word in `CanvasText`. The icons of the header keep a system colour too.
+- Dynamic import tried once: without manualChunks it gives a chunk of 28,872 bytes and its own css of 4,157. Not kept: it takes 3 % off `panel.js` plus the shared chunk, and opening would need `au-compose`, a waiting state and an error state. The element is registered in `src/panel/main.ts`.
+- Bytes: `panel.js` 513,498 (+28,916), `panel.css` 110,009 (+4,156), shared chunk 523,141 (+72), hook 0.
+
 ## Noise review
 Header button and row button are approved by the user. The row button stands only in an open row. No count, badge or legend outside the view. Suggestions that differ from the prototype are not built.
 

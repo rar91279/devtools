@@ -1,0 +1,66 @@
+<template>
+  <dialog ref="dialog" class="graph-dialog" aria-labelledby="graph-title" keydown.trigger="onKeydown($event)" close.trigger="finish()">
+    <div class="graph-view" tabindex="-1">
+      <div class="graph-bar">
+        <h2 id="graph-title">${title}</h2>
+        <label>Show
+          <select value.bind="scope" change.trigger="show(scope)">
+            <option value="">Whole component</option>
+            <option repeat.for="row of rows" value.bind="row.property">Chain of ${row.property}</option>
+          </select>
+        </label>
+        <span class="graph-spacer"></span>
+        <button type="button" class="text-btn" data-icon="zoom-out" aria-label="Zoom out" title="Zoom out (-)" click.trigger="zoomOut()"></button>
+        <button type="button" class="text-btn graph-zoom" title="Show at 100 %" click.trigger="fullSize()">${zoomText}</button>
+        <button type="button" class="text-btn" data-icon="zoom-in" aria-label="Zoom in" title="Zoom in (+)" click.trigger="zoomIn()"></button>
+        <button type="button" class="text-btn" data-icon="fit" title="Fit the whole graph into the view (0)" click.trigger="fit()">Fit</button>
+        <button type="button" class="text-btn" data-icon="close" title="Close the graph (Escape)" click.trigger="finish()">Close</button>
+      </div>
+      <div class="graph-main">
+        <div class="graph-frame">
+          <svg ref="svg" class="graph-canvas" role="group" tabindex="-1" aria-label.bind="canvasLabel" aria-describedby="graph-keys"></svg>
+        </div>
+        <aside class="graph-details" aria-label="Details">
+          <template if.bind="details">
+            <h3>${details.node.name}</h3>
+            <p if.bind="details.kind" class="graph-muted">${details.kind}</p>
+            <p if.bind="details.node.value"><code>${details.node.value}</code></p>
+            <p if.bind="details.node.binding"><code>${details.node.binding}</code></p>
+            <p if.bind="details.node.advice">${details.node.advice}</p>
+            <p if.bind="details.inside" class="graph-muted">${details.inside}</p>
+            <p if.bind="details.node.note" class="graph-muted">${details.node.note}</p>
+            <div if.bind="details.hasRow"><button type="button" class="text-btn" data-icon="go-to" click.trigger="leaveToRow(details.node.property)">Show row</button></div>
+            <div if.bind="details.canNarrow"><button type="button" class="text-btn" data-icon="branch" click.trigger="narrow(details.node.property)">Show only this chain</button></div>
+            <div if.bind="details.node.componentId"><button type="button" class="text-btn" data-icon="select" click.trigger="leaveToComponent(details.node.componentId)">Select ${details.node.component}</button></div>
+            <template if.bind="details.from.length">
+              <h4>Comes from</h4>
+              <ul class="graph-from" role="list">
+                <li repeat.for="box of details.from">
+                  <button if.bind="box.isLink" type="button" class="link-btn" click.trigger="go(box.id)">${box.name}</button>
+                  <span else>${box.name}</span>
+                  <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
+                </li>
+              </ul>
+            </template>
+            <template if.bind="details.to.length">
+              <h4>Goes to</h4>
+              <ul class="graph-to" role="list">
+                <li repeat.for="box of details.to">
+                  <button if.bind="box.isLink" type="button" class="link-btn" click.trigger="go(box.id)">${box.name}</button>
+                  <span else>${box.name}</span>
+                  <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
+                </li>
+              </ul>
+            </template>
+            <p if.bind="details.leadsTo" class="graph-muted graph-leads">Leads to ${details.leadsTo}.</p>
+          </template>
+          <template else>
+            <p class="graph-muted">Click a box for its details. Point at one to see everything it comes from and reaches.</p>
+            <p class="graph-muted">Drag to move, Ctrl+wheel to zoom. Arrow keys go from box to box, Shift+arrow keys move the graph.</p>
+          </template>
+        </aside>
+      </div>
+      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter shows the details, Escape closes.</p>
+    </div>
+  </dialog>
+</template>

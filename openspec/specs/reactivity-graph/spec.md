@@ -1,7 +1,7 @@
 # reactivity-graph Specification
 
 ## Purpose
-The data flow of a component as a graph: the model and layout behind the graph view of the Reactivity section.
+The data flow of a component as a graph: its model, its layout and the view that draws it over the whole Aurelia panel.
 
 ## Requirements
 ### Requirement: Graph model
@@ -40,3 +40,40 @@ The layout SHALL place boxes in columns from source to effect. No two boxes SHAL
 #### Scenario: Generated models [unit]
 - **WHEN** models with 50, 150 and 300 boxes, among them cycles and unconnected boxes, are laid out
 - **THEN** the same holds and every edge has a route
+
+### Requirement: Boxes and arrows
+Each box SHALL show its kind, its name, its current value when known, and its reason when it is not observed, dirty-checked or one time. Kinds SHALL differ in shape and colour, in light, dark and forced colours. An arrow SHALL name a binding mode that differs from the default as the rows do. A value hidden by the Hide values pattern SHALL be hidden in the box, the details and the accessible name.
+
+#### Scenario: Hidden value [unit]
+- **WHEN** the component has `password` and the default pattern is on
+- **THEN** its box, details and accessible name hold no part of the value
+
+#### Scenario: Hidden key inside an object [unit]
+- **WHEN** `login` is an object with the key `token`
+- **THEN** its value reads "[hidden]" for that key and shows the other keys
+
+#### Scenario: Reason [unit]
+- **WHEN** a getter is dirty-checked
+- **THEN** its box says so in words
+
+### Requirement: Highlight and details
+Hover and focus on a box SHALL highlight everything it comes from and everything it leads to and dim the rest. A details column SHALL show the box with "Comes from", "Goes to" and "Leads to", and "Show row", which closes the view and focuses the row. A choice in the header SHALL switch between the whole component and the chain of one property.
+
+#### Scenario: Highlight [unit]
+- **WHEN** a getter box gets focus
+- **THEN** its direct and indirect sources and effects are highlighted and other boxes are not
+
+#### Scenario: Show row [e2e]
+- **WHEN** the user activates "Show row" for `doubled`
+- **THEN** the view closes and the `doubled` row has focus
+
+### Requirement: Zoom, pan and keyboard
+The view SHALL offer zoom in, zoom out and Fit, pan by dragging and scrolling, and zoom with Ctrl and the wheel. One box SHALL be the tab stop; arrow keys SHALL move between boxes and bring the focused box into view. Each box SHALL have an accessible name with kind, name, value and reason. Movement SHALL not be animated under `prefers-reduced-motion`.
+
+#### Scenario: Arrow keys [e2e]
+- **WHEN** a box has focus and the user presses Right
+- **THEN** a box in the next column has focus and is in view
+
+#### Scenario: Every box by keyboard [unit]
+- **WHEN** the user moves with the arrow keys from the first box
+- **THEN** every box can be reached, and one box at a time is the tab stop
