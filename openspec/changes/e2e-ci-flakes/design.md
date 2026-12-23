@@ -9,6 +9,13 @@ HEAD `0ecfd033`, the same commit both CI runs tested, so the CI line numbers mat
 3. `performance-track-devtools:28`: confirm that the Settings dialog has its own status element and that another `[role=status]` (Store "0 actions") can come first in document order.
 4. `table-columns-devtools:207-208`: confirm both read once after reopening.
 
+### Results (developer, 2026-12-23)
+
+1. Not proven. `installAgentTools` runs in `install()` for every app (`install.ts:1081`), so the listener exists as soon as hook.js ran. The earlier Aurelia 1 tests of the same file (`:38` calls `runTool` right after `showPanel` with no wait) passed in the same CI run, and the failing test polled 10 s, so the full hook was missing for 10 s, not late by a moment. Suspects the code does not prove: an install started before the navigation still in flight when the panel is shown (`devtools.ts` `installs` merges the later install into it), or `install()` throwing once on Aurelia 1. Recorded in `docs/team/backlog.md` "Round 91" with the CI message.
+2. Proven, test-side. The Navigate field and Go exist only when the tab has read the router (`router-tab.html` `if.bind="isReady"`). The CDP `eval` helper (`e2e/helpers/devtools-cdp.ts`) returns `undefined` when the expression throws, so when the tab had not read the router yet, typing and Go were skipped without an error, and the URL stayed `/`. The spec now polls for the field first; the same pattern at `:776` got the same wait.
+3. Corrected. There is no Settings status line: the panel has one shared live region (`panel-app.html:2`), and it is the first `[role=status]`. The "0 actions" came from the Store tab: all tabs mount at once, and a Store tab that mounted after the last `syncShownTabs` kept its default `active = true`, so its first load announced "0 actions" over "Aurelia performance track on" while Settings was open. That breaks the `store-tab` requirement "Load announcement on the selected tab". Fixed in product (D2): the Store tab takes `activeTab` and `settingsOpen` from the shell on activate, as the Timeline and i18n tabs do; unit tests first. The e2e helper stays as it is.
+4. Confirmed: `:207` and `:208` read once; both now poll.
+
 ## Decisions
 
 **D1 Proven fixes only.** 3 and 4 are fixed test-side: `announced` reads the Settings dialog's status line by its own selector; `:207` and `:208` become `expect.poll`. 1 and 2 are fixed only when Verify proves a cause; otherwise they are recorded in `docs/team/backlog.md` "Round 91" with the CI message, and QA runs them `--repeat-each=3` headless, `HEADED=1` and `SLOW=4`.
