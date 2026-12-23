@@ -16,4 +16,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; `package-versions-devtools`, `overview`, `settings` and `plugins` e2e specs headless, `HEADED=1` and `SLOW=4`; the 0ecfd033 fix (`profiler-devtools` Ctrl+E test, around `:274`) headless, `HEADED=1` and `SLOW=4`; ponytail review.
+- [x] 3.1 QA: unit, lint, build; `package-versions-devtools`, `overview`, `settings` and `plugins` e2e specs headless, `HEADED=1` and `SLOW=4`; the 0ecfd033 fix (`profiler-devtools` Ctrl+E test, around `:274`) headless, `HEADED=1` and `SLOW=4`; ponytail review.

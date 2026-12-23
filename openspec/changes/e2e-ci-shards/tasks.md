@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 3. QA
 
-- [ ] 3.1 QA: unit, lint, build; the `--list --shard=i/4` check again; the full suite once headless as usual (config unchanged locally). The CI wall time is read after the user's next push (user's call).
+- [x] 3.1 QA: unit, lint, build; the `--list --shard=i/4` check again; the full suite once headless as usual (config unchanged locally). The CI wall time is read after the user's next push (user's call).
