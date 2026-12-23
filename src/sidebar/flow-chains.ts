@@ -77,7 +77,7 @@ const andMore = (n: number) => (n ? `and ${n} more` : null);
 const count = (n: number) => (n ? String(n) : 'none');
 
 /** A hop into the component, with the repeats over an Array it reads through folded into `path` */
-interface SourceHop extends DataFlowHop {
+export interface SourceHop extends DataFlowHop {
   /** From the owner to the item, e.g. `users[0].email` */
   path?: string;
   /** The folded repeats, outermost first */
@@ -92,7 +92,7 @@ function itemPath(path: string, { index, binding, expression }: DataFlowHop): st
   return `${expression}[${index}]${path.slice(local.length)}`;
 }
 
-function foldRepeats(hops: DataFlowHop[]): SourceHop[] {
+export function foldRepeats(hops: DataFlowHop[]): SourceHop[] {
   const out: SourceHop[] = [];
   for (const hop of hops) {
     const inner = out[out.length - 1];
@@ -109,7 +109,7 @@ export const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && cha
 const sourceHops = (chain: DataFlowChain): SourceHop[] => [...chain.to.filter(writesBack), ...foldRepeats(chain.from)];
 const targetHops = (chain: DataFlowChain) => chain.to.filter((hop) => !writesBack(hop));
 /** A two-way binding of the component's own template on the property itself, not on a member of it; it writes the property as well as reading it */
-const writesProperty = (hop: DataFlowHop, property: string) =>
+export const writesProperty = (hop: DataFlowHop, property: string) =>
   hop.mode === 'twoWay' && !hop.controller && !hop.more && hop.expression.split(/ [&|] /)[0].replace(/^\$?this\./, '') === property;
 
 /** An element of the component's own template; hops from the parent always carry their binding */
@@ -127,13 +127,13 @@ function tagText({ componentName, mark }: DataFlowHop, max = Infinity): string {
   return `<${componentName} ${isId ? 'id' : 'class'}="${name.length > max ? `${name.slice(0, max - 1)}…` : name}">`;
 }
 
-function hopText(hop: SourceHop): string {
+export function hopText(hop: SourceHop): string {
   if (isPagePart(hop)) return `${tagText(hop, MARK_LENGTH)} ${hop.property}`;
   return [hop.componentName, hop.path ?? (hop.property || hop.expression)].filter(Boolean).join(' · ');
 }
 
 /** What a page part does with the value, in a sentence; its whole tag first when the line shortens it */
-function partTitle(hop: DataFlowHop): string {
+export function partTitle(hop: DataFlowHop): string {
   const [name, detail] = hop.property.split(/\.(.*)/);
   const what = `${detail ? `${name} "${detail}"` : name} of this element`;
   const says = {
@@ -147,10 +147,10 @@ function partTitle(hop: DataFlowHop): string {
 }
 
 const ONE_TIME = 'One time: later changes in the parent do not arrive.';
-const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME : null);
+export const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME : null);
 
 /** Only the first sentence: the advice stays in the title */
-const firstSentence = (text: string | null) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text;
+export const firstSentence = (text: string | null) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text;
 
 const emptyStep = (key: string, text: string): FlowStep => ({
   key,

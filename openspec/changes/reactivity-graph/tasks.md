@@ -1,10 +1,10 @@
 ## 1. Verify
-- [ ] 1.1 Real snapshots of `app`, `counter` and `user-card` as test data, for Aurelia 1 and 2
+- [x] 1.1 Real snapshots of `app`, `counter` and `user-card` as test data, for Aurelia 1 and 2
 - [ ] 1.2 Tokens, icons and the dynamic import decision
 ## 2. Model and layout (round item 2)
-- [ ] 2.1 Red tests: model, chain of one property, left-out hops, no arrow for containment
-- [ ] 2.2 Red tests: no overlap, no arrow through a box, determinism, cycles, 50, 150 and 300 boxes
-- [ ] 2.3 Typed pure module, moved from the prototype
+- [x] 2.1 Red tests: model, chain of one property, left-out hops, no arrow for containment
+- [x] 2.2 Red tests: no overlap, no arrow through a box, determinism, cycles, 50, 150 and 300 boxes
+- [x] 2.3 Typed pure module, moved from the prototype
 ## 3. View (round item 3)
 - [ ] 3.1 Element with boxes, arrows, kinds, reasons and hidden values
 - [ ] 3.2 Highlight, details column, choice of the whole component or one property

@@ -15,8 +15,19 @@ The graph SHALL be built from the same `DataFlowSnapshot` as the Reactivity rows
 - **WHEN** a chain says that 4 more hops exist
 - **THEN** a box reads "and 4 more" and is not a link
 
+### Requirement: Graph boxes match the rows
+Boxes SHALL take their names, reasons and tooltip sentences from the rows' code, so a value read through a repeat is one source box with its path. A page part with a two-way binding on the property itself SHALL count both as a source and as a target of that property, as in the rows, and SHALL be drawn as one arrow. Values SHALL come from the caller, which hides them as the rows do.
+
+#### Scenario: Two-way input [unit]
+- **WHEN** an input writes `coupon` and the getter `total` reads `coupon`
+- **THEN** the chain of `total` holds the input among what it comes from, with one arrow between the input and `coupon`
+
+#### Scenario: Repeat item moves [unit]
+- **WHEN** the item that supplies `email` moves from index 0 to 1
+- **THEN** the box reads "app · users[1].email" and keeps its id
+
 ### Requirement: Graph layout
-The layout SHALL place boxes in columns from source to effect. No two boxes SHALL overlap and no arrow SHALL run through a box other than its ends. The same model SHALL give the same layout.
+The layout SHALL place boxes in columns from source to effect. No two boxes SHALL overlap and no arrow SHALL run through a box. An arrow that closes a cycle SHALL run around the boxes, below them and back. The same model SHALL give the same layout.
 
 #### Scenario: Fixture snapshots [unit]
 - **WHEN** the snapshots of `app`, `counter` and `user-card` are laid out

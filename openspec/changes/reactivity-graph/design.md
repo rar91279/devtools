@@ -25,6 +25,13 @@ Layout time of the prototype code, measured with Bun on generated models (second
 - Another component selected, reload, component gone: the graph follows the selection; during a reload it dims with the busy bar; when the component is gone it keeps the last graph, says "Component was detached" and stops refreshing.
 - Colours per kind as the prototype: source `--wf-request`, bindable and property `--text-muted`, getter `--wf-template`, callback and watcher `--wf-router`, page part `--wf-navigation`, child component `--wf-component`. The shape and the kind word carry the same information, so colour is never the only sign.
 
+## Built: model and layout
+- `src/panel/reactivity-graph/graph-model.ts` (`buildGraph(rows, valueOf)`, `neighbours`, `chainOf`) and `graph-layout.ts` (`layoutGraph(model, measure, view)`). No DOM: the view passes its own measuring, and what that returns (such as wrapped lines) stays on the box. The rows come from `FlowChains.rows`, which the inspector already has.
+- Differs from the prototype: arrows that close a cycle run around the boxes (the prototype drew them through); a two-way page part also counts as a source, as the rows do since `reactivity-row-reasons`; "and <n> more" boxes; names from `flow-chains.ts`; one-time reasons; a source with two different bindings shows none on its box.
+- Box ids leave out the item index, so a moved repeat item keeps its box.
+- Test data: `tests/fixtures/data-flow.json`, read on 2026-12-24 with `dist/build/hook.js` from the built fixtures in happy-dom, plus the prototype's made-up order-editor.
+- Time in Bun: 300 boxes and 345 arrows in a median of 5 to 6 ms. The 200 ms limit with drawing is still to be measured in the panel.
+
 ## Noise review
 Header button and row button are approved by the user. The row button stands only in an open row. No count, badge or legend outside the view. Suggestions that differ from the prototype are not built.
 
