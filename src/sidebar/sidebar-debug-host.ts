@@ -88,8 +88,8 @@ import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type 
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
 import { nameMatcher } from './text-match';
-import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, scriptUrls } from '../shared/open-resource';
-import { packageVersions, type PackageVersions } from '../shared/package-versions';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, resourceUrls } from '../shared/open-resource';
+import { packageVersions, provenForApps, type PackageVersions } from '../shared/package-versions';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -309,7 +309,7 @@ export class SidebarDebugHost {
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
   private readonly workspaceRoots = createWorkspaceRoots();
-  private packageVersions: PackageVersions | null = null;
+  private readonly packageVersions = new Map<string | null, PackageVersions>();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   /** Iframes the panel's tree reads besides its selected frame; the top frame is always read */
@@ -955,7 +955,7 @@ export class SidebarDebugHost {
   private onNavigated(): void {
     this.locator.clear();
     this.workspaceRoots.clear();
-    this.packageVersions = null;
+    this.packageVersions.clear();
     this.selectedFrame = null;
     this.selectedFrameId = null;
     this.readFrameURLs = [];
@@ -1463,11 +1463,22 @@ export class SidebarDebugHost {
     return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable);
   }
 
-  /** Exact package versions the listed script URLs prove; kept per document once found, read again while none is (source maps load later) */
+  /** Exact package versions proven for the inspected frame's app; a frame holding two apps of one major proves nothing for that major */
   async getPackageVersions(): Promise<PackageVersions> {
-    if (this.packageVersions) return this.packageVersions;
-    const found = packageVersions(await scriptUrls());
-    if (Object.keys(found).length) this.packageVersions = found;
+    const frame = this.selectedFrame;
+    const [found, apps] = await Promise.all([this.frameVersions(frame), this.getApps()]);
+    return provenForApps(found, isHookCallError(apps) ? [] : apps);
+  }
+
+  /** A script URL proves a version only when the frame lists it itself, a source-mapped one only on a single-document page; kept per frame once found, read again while none is (source maps load later) */
+  private async frameVersions(frame: string | null): Promise<PackageVersions> {
+    const cached = this.packageVersions.get(frame);
+    if (cached) return cached;
+    const { scripts, mapped, documents } = await resourceUrls();
+    const candidates = scripts.filter((url) => Object.keys(packageVersions([url])).length);
+    const loaded = candidates.length ? await new Promise<string[]>((resolve) => this.evalAt<string[]>(frame, `${JSON.stringify(candidates)}.filter((url) => performance.getEntriesByName(url).length > 0 || [...document.scripts].some((script) => script.src === url))`, (result) => resolve(Array.isArray(result) ? result : []), true)) : [];
+    const found = packageVersions([...loaded, ...(documents === 1 && !frame ? mapped : [])]);
+    if (Object.keys(found).length) this.packageVersions.set(frame, found);
     return found;
   }
 

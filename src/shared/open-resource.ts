@@ -29,12 +29,17 @@ export function mappedOriginals(): Promise<string[]> {
   });
 }
 
-/** URLs of the served scripts and their source-mapped originals; no content is read */
-export function scriptUrls(): Promise<string[]> {
+export interface ResourceUrls { scripts: string[]; mapped: string[]; documents: number }
+
+/** URLs of the served scripts and their source-mapped originals, and how many documents the page has; no content is read */
+export function resourceUrls(): Promise<ResourceUrls> {
   return new Promise((resolve) => {
     const getResources = chrome?.devtools?.inspectedWindow?.getResources;
-    if (typeof getResources !== 'function') return resolve([]);
-    getResources((resources: PageResource[]) => resolve(resources.filter((resource) => resource.type === 'script' || resource.type === 'sm-script').map((resource) => resource.url)));
+    if (typeof getResources !== 'function') return resolve({ scripts: [], mapped: [], documents: 0 });
+    getResources((resources: PageResource[]) => {
+      const urls = (type: string) => resources.filter((resource) => resource.type === type).map((resource) => resource.url);
+      resolve({ scripts: urls('script'), mapped: urls('sm-script'), documents: urls('document').length });
+    });
   });
 }
 

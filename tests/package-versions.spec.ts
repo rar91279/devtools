@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { aureliaPackageVersion, packageVersions, pluginPackageVersion } from '@/shared/package-versions';
+import { aureliaPackageVersion, packageVersions, pluginPackageVersion, provenForApps } from '@/shared/package-versions';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
 
@@ -102,5 +102,23 @@ describe('pluginPackageVersion', () => {
     expect(pluginPackageVersion(versions, 'au:validation', 2)).toBeNull();
     expect(pluginPackageVersion(versions, 'cart', 2)).toBeNull();
     expect(pluginPackageVersion(versions, 'au:i18n', null)).toBeNull();
+  });
+});
+
+describe('provenForApps', () => {
+  const versions = packageVersions([
+    'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs',
+    'https://unpkg.com/@aurelia/i18n@2.0.0-rc.2/dist/esm/index.mjs',
+    'https://unpkg.com/aurelia-dialog@2.0.0/dist/native-modules/aurelia-dialog.js',
+  ]);
+
+  it('keeps the packages of a major the frame holds one app of', () => {
+    expect(Object.keys(provenForApps(versions, [{ version: 2 }]))).toEqual(['aurelia', '@aurelia/i18n']);
+    expect(Object.keys(provenForApps(versions, [{ version: 1 }]))).toEqual(['aurelia-dialog']);
+  });
+
+  it('drops a major with two apps or none', () => {
+    expect(provenForApps(versions, [{ version: 2 }, { version: 2 }])).toEqual({});
+    expect(provenForApps(versions, [])).toEqual({});
   });
 });

@@ -3,7 +3,7 @@ import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, ty
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
 import { nameRulePattern, type TreeHide } from '../preferences';
-import { aureliaPackageVersion, type PackageVersions } from '../../shared/package-versions';
+import { aureliaPackageVersion, type NamedVersion, type PackageVersions } from '../../shared/package-versions';
 
 export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
@@ -239,14 +239,17 @@ export class SettingsPage {
     return `Aurelia DevTools ${this.extensionVersion}`.trim();
   }
 
+  get exactVersion(): NamedVersion | null {
+    return aureliaPackageVersion(this.packageVersions ?? {}, this.aureliaVersion);
+  }
+
   get pageVersionLabel(): string | null {
     if (!this.aureliaVersion) return null;
-    const exact = aureliaPackageVersion(this.packageVersions ?? {}, this.aureliaVersion);
-    return `Aurelia ${exact?.version ?? this.aureliaVersion} on this page`;
+    return `Aurelia ${this.exactVersion?.version ?? this.aureliaVersion} on this page`;
   }
 
   get pageVersionTitle(): string | null {
-    const exact = aureliaPackageVersion(this.packageVersions ?? {}, this.aureliaVersion);
+    const exact = this.exactVersion;
     return exact ? `From ${exact.name} in ${exact.url}` : null;
   }
 

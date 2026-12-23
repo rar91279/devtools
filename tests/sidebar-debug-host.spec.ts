@@ -1018,19 +1018,37 @@ describe('SidebarDebugHost', () => {
   describe('package versions', () => {
     const devtools = () => (global as any).chrome.devtools;
     const CDN = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
+    const BETA = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-beta.25/dist/native-modules/index.mjs';
     const MAPPED = 'http://localhost:5173/node_modules/.pnpm/@aurelia+i18n@2.0.0-rc.2/node_modules/@aurelia/i18n/dist/esm/index.mjs';
+    const WEBPACK = 'webpack:///node_modules/.pnpm/@aurelia+kernel@2.0.0/node_modules/@aurelia/kernel/dist/esm/index.mjs';
+    const IFRAME = 'http://localhost:4174/frame.html';
     let resources: Array<{ url: string; type: string; getContent: ReturnType<typeof mock> }>;
     let getResources: ReturnType<typeof mock>;
+    let frameScripts: Record<string, string[]>;
+    let frameApps: Record<string, Array<{ version: 1 | 2 }>>;
+    const res = (url: string, type: string) => ({ url, type, getContent: mock() });
 
     beforeEach(() => {
       resources = [
-        { url: 'https://unpkg.com/aurelia@1.0.0/', type: 'document', getContent: mock() },
-        { url: 'https://unpkg.com/@aurelia/kernel@2.0.0/x.css', type: 'stylesheet', getContent: mock() },
-        { url: CDN, type: 'script', getContent: mock() },
-        { url: MAPPED, type: 'sm-script', getContent: mock() },
+        res('https://unpkg.com/aurelia@1.0.0/', 'document'),
+        res('https://unpkg.com/@aurelia/kernel@2.0.0/x.css', 'stylesheet'),
+        res(CDN, 'script'),
+        res(MAPPED, 'sm-script'),
       ];
+      frameScripts = { top: [CDN] };
+      frameApps = { top: [{ version: 2 }] };
       getResources = mock((cb: (list: unknown[]) => void) => cb(resources));
       devtools().inspectedWindow.getResources = getResources;
+      ChromeTest.setEvalImplementation(((expression: string, a?: unknown, b?: unknown) => {
+        const callback = (typeof a === 'function' ? a : b) as Function;
+        const frame = typeof a === 'object' && a ? (a as { frameURL: string }).frameURL : 'top';
+        if (expression.includes('getEntriesByName')) {
+          const asked: string[] = JSON.parse(expression.slice(expression.indexOf('['), expression.indexOf(']') + 1));
+          return callback(asked.filter((url) => frameScripts[frame]?.includes(url)));
+        }
+        if (expression.includes('hook.getApps')) return callback(frameApps[frame] ?? []);
+        callback(expression === 'performance.timeOrigin' ? undefined : null);
+      }) as any);
     });
 
     afterEach(() => {
@@ -1042,10 +1060,51 @@ describe('SidebarDebugHost', () => {
       expect(resources.every((resource) => resource.getContent.mock.calls.length === 0)).toBe(true);
     });
 
+    it('proves a CDN copy only for the frame that loaded it', async () => {
+      resources = [res('http://localhost:4173/', 'document'), res(IFRAME, 'document'), res('http://localhost:4173/assets/index-4f2a.js', 'script'), res(BETA, 'script')];
+      frameScripts = { top: ['http://localhost:4173/assets/index-4f2a.js'], [IFRAME]: [BETA] };
+      frameApps = { top: [{ version: 2 }], [IFRAME]: [{ version: 2 }] };
+      expect(await host.getPackageVersions()).toEqual({});
+      host.selectedFrame = IFRAME;
+      expect(await host.getPackageVersions()).toEqual({ aurelia: { version: '2.0.0-beta.25', url: BETA } });
+    });
+
+    it('asks the frame only about URLs that name a package', async () => {
+      resources.push(res('http://localhost:4173/assets/index-4f2a.js', 'script'));
+      await host.getPackageVersions();
+      const asked = devtools().inspectedWindow.eval.mock.calls.map((call: unknown[]) => call[0] as string).filter((code: string) => code.includes('getEntriesByName'));
+      expect(asked.length).toBe(1);
+      expect(asked[0]).toContain(CDN);
+      expect(asked[0]).not.toContain('index-4f2a');
+    });
+
+    it('shows no exact version when the frame holds two apps of that major', async () => {
+      frameApps = { top: [{ version: 2 }, { version: 2 }] };
+      expect(await host.getPackageVersions()).toEqual({});
+    });
+
+    it('keeps the Aurelia 1 packages when only the Aurelia 2 major has two apps', async () => {
+      const V1 = 'https://unpkg.com/aurelia-framework@1.4.1/dist/amd/aurelia-framework.js';
+      resources.push(res(V1, 'script'));
+      frameScripts = { top: [CDN, V1] };
+      frameApps = { top: [{ version: 2 }, { version: 2 }, { version: 1 }] };
+      expect(await host.getPackageVersions()).toEqual({ 'aurelia-framework': { version: '1.4.1', url: V1 } });
+    });
+
+    it('drops source-mapped URLs when the page has more than one document', async () => {
+      resources = [res('http://localhost:4173/', 'document'), res(IFRAME, 'document'), res(WEBPACK, 'sm-script')];
+      expect(await host.getPackageVersions()).toEqual({});
+    });
+
+    it('drops source-mapped URLs while a frame is selected', async () => {
+      resources = [res('http://localhost:4173/', 'document'), res(WEBPACK, 'sm-script')];
+      frameApps = { top: [{ version: 2 }], [IFRAME]: [{ version: 2 }] };
+      expect(Object.keys(await host.getPackageVersions())).toEqual(['@aurelia/kernel']);
+      host.selectedFrame = IFRAME;
+      expect(await host.getPackageVersions()).toEqual({});
+    });
+
     it('keeps a found answer until the page changes', async () => {
-      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
-        if (typeof callback === 'function') callback(expression === 'performance.timeOrigin' ? undefined : null);
-      });
       host.attach(consumer);
       await host.getPackageVersions();
       await host.getPackageVersions();
@@ -1057,9 +1116,9 @@ describe('SidebarDebugHost', () => {
     });
 
     it('reads again while nothing is proven, since source maps load later', async () => {
-      resources = [{ url: 'https://example.com/assets/index-4f2a.js', type: 'script', getContent: mock() }];
+      resources = [res('https://example.com/assets/index-4f2a.js', 'script')];
       expect(await host.getPackageVersions()).toEqual({});
-      resources.push({ url: CDN, type: 'script', getContent: mock() });
+      resources.push(res(CDN, 'script'));
       expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia']);
     });
 

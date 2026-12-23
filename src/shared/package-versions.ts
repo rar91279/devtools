@@ -26,6 +26,14 @@ export function packageVersions(urls: string[]): PackageVersions {
   return Object.fromEntries(Object.entries(found).filter((entry): entry is [string, PackageVersion] => entry[1] !== null));
 }
 
+const majorOf = (name: string) => (name.startsWith('aurelia-') ? 1 : 2);
+
+/** The versions that apply to an app: only for a major the frame holds exactly one app of */
+export function provenForApps(versions: PackageVersions, apps: Array<{ version: number }>): PackageVersions {
+  const single = (major: number) => apps.filter((app) => app.version === major).length === 1;
+  return Object.fromEntries(Object.entries(versions).filter(([name]) => single(majorOf(name))));
+}
+
 const CORE: Record<number, string[]> = { 1: ['aurelia-framework'], 2: ['@aurelia/runtime-html', '@aurelia/kernel', 'aurelia', '@aurelia/runtime'] };
 
 const named = (versions: PackageVersions, names: string[], major: number): NamedVersion | null => {
