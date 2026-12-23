@@ -4,7 +4,7 @@ export type SectionIndent = { title: string; disclosure: number; children: Array
 
 export const INDENT_STEP = 12;
 
-/** Expression returning, for each open section (anything with a direct `.section-header`) under `scope`, its disclosure's left edge and the left edge of each child's first visible content; `.open-actions` sit at the right end by design and are not content */
+/** Expression returning, for each open section (anything with a direct `.section-header`, also inside a `.section-header-row`) under `scope`, its disclosure's left edge and the left edge of each child's first visible content; `.open-actions` sit at the right end by design and are not content */
 export const sectionIndents = (scope: string) => `(() => {
   const contentLeft = (el) => {
     let min = Infinity;
@@ -23,11 +23,11 @@ export const sectionIndents = (scope: string) => `(() => {
     }
     return min;
   };
-  return [...document.querySelectorAll(${JSON.stringify(`${scope} :has(> .section-header)`)})].flatMap((section) => {
-    const header = section.querySelector(':scope > .section-header');
+  return [...document.querySelectorAll(${JSON.stringify(`${scope} :has(> .section-header, > .section-header-row > .section-header):not(.section-header-row)`)})].flatMap((section) => {
+    const header = section.querySelector(':scope > .section-header, :scope > .section-header-row > .section-header');
     const disclosure = header?.querySelector('.disclosure');
     if (!disclosure || header.getAttribute('aria-expanded') !== 'true') return [];
-    const parts = [...section.children].filter((c) => c !== header);
+    const parts = [...section.children].filter((c) => !c.contains(header));
     const children = parts.flatMap((c) => [...c.classList].some((k) => k.endsWith('-body')) ? [...c.children] : [c])
       .map((c) => ({ label: (c.className || c.localName) + ': ' + c.textContent.trim().replace(/\\s+/g, ' ').slice(0, 40), left: contentLeft(c) }))
       .filter((c) => Number.isFinite(c.left));

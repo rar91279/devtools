@@ -164,6 +164,10 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(section.locator('[data-flow-property="value"] .flow-from .flow-link')).toHaveText('app · counter');
     await panel.waitForTimeout(300);
     await section.screenshot({ path: path.join(IMAGES, 'reactivity.png') });
+    await section.locator('[data-flow-property="value"]').getByRole('button', { name: 'Show graph of value' }).click();
+    await expect(panel.locator('.graph-box')).toHaveCount(8);
+    await panel.waitForTimeout(300);
+    await shot(panel, 'reactivity-graph');
   });
 
   extensionTest('computed', async ({ context, extensionId }) => {

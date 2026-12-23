@@ -1,0 +1,216 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { PANEL_VM, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
+import { waitForRow } from '../helpers/row-wait';
+
+// The Reactivity graph over the whole Aurelia panel in real DevTools: opening, focus return, keys, live refresh, reload and size.
+
+const js = JSON.stringify;
+const FIXTURES = [{ name: 'Aurelia 2', url: 'http://localhost:4174/' }, { name: 'Aurelia 1', url: 'http://localhost:4175/' }];
+const ROW = (property: string) => `document.querySelector('section.reactivity [data-flow-property=${js(property)}]')`;
+const DIALOG = `document.querySelector('.graph-dialog[open]')`;
+const TITLE = `${DIALOG}?.querySelector('#graph-title').textContent.trim() ?? ''`;
+const NAME = `(box) => box.querySelector('.graph-name').textContent`;
+const BOXES = `[...document.querySelectorAll('.graph-box')].map(${NAME})`;
+const BOX = (property: string) => `document.querySelector('.graph-box[data-id=${js(`own:${property}`)}]')`;
+const FOCUSED = `(document.activeElement?.matches('.graph-box') ? (${NAME})(document.activeElement) : document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim() ?? '')`;
+const FOCUSED_ROW = `document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property') ?? ''`;
+const CAMERA = `document.querySelector('.graph-canvas > g').getAttribute('transform')`;
+const NOTICE = `document.querySelector('.graph-notice')?.textContent.trim() ?? ''`;
+const KEY_CODES: Record<string, number> = { Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13 };
+
+async function press(panel: Cdp, key: string) {
+  for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, code: key, key, windowsVirtualKeyCode: KEY_CODES[key] });
+}
+
+/** Focuses before the click, as a real press on the button does */
+const activate = (panel: Cdp, button: string) => panel.eval(`(() => { const b = ${button}; b.focus(); b.click(); return true; })()`);
+const showGraphOf = (panel: Cdp, property: string) => activate(panel, `${ROW(property)}.querySelector('[data-icon="branch"]')`);
+
+for (const fixture of FIXTURES) {
+  test.describe(`Reactivity graph in real DevTools (${fixture.name})`, () => {
+    let context: BrowserContext;
+    let port: string;
+
+    test.beforeEach(async () => {
+      ({ context, port } = await launchWithDevTools());
+    });
+
+    test.afterEach(async () => {
+      await context.close();
+    });
+
+    async function openCounter(): Promise<{ app: Page; panel: Cdp }> {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(fixture.url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['getDataFlow']);
+      await waitForRow(panel, 'counter');
+      await panel.eval(`([...document.querySelectorAll('[role=treeitem][id^="tree-aui-"] .node-name')].find((n) => n.textContent.trim() === 'counter').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent ?? ''`)).toBe('counter');
+      await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW('value')}?.querySelector('[data-icon="branch"]')`), { timeout: 10000 }).toBe(true);
+      return { app, panel };
+    }
+
+    test('opens the chain of a row over the whole panel, and Escape returns the focus to its button', async () => {
+      const { panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(TITLE)).toBe('Reactivity of counter');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      expect(await panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['app · counter', 'value', 'doubled', 'valueChanged()', 'counter-badge · count']));
+      expect(await panel.eval<string[]>(BOXES)).not.toContain('parity');
+      expect(await panel.eval<boolean>(`(() => { const { width, height } = ${DIALOG}.getBoundingClientRect(); return width === document.documentElement.clientWidth && height === document.documentElement.clientHeight; })()`)).toBe(true);
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Show graph of value');
+      panel.close();
+    });
+
+    test('opens the whole component from the header, and Close returns the focus to its button', async () => {
+      const { panel } = await openCounter();
+      const button = `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`;
+      await activate(panel, button);
+      await expect.poll(() => panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['value', 'label', 'parity']));
+      await activate(panel, `${DIALOG}.querySelector('.graph-bar [data-icon="close"]')`);
+      await expect.poll(() => panel.eval<boolean>(`!${DIALOG} && document.activeElement === ${button}`)).toBe(true);
+      panel.close();
+    });
+
+    test('arrow keys go to a box in the next column that is in view', async () => {
+      const { panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      const left = await panel.eval<number>(`document.activeElement.getBoundingClientRect().left`);
+      await press(panel, 'ArrowRight');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).not.toBe('value');
+      const next = await panel.eval<{ isBox: boolean; left: number; inView: boolean }>(`(() => {
+        const box = document.activeElement.getBoundingClientRect();
+        const view = document.querySelector('.graph-canvas').getBoundingClientRect();
+        return { isBox: document.activeElement.matches('.graph-box'), left: box.left, inView: box.left >= view.left && box.top >= view.top && box.right <= view.right && box.bottom <= view.bottom };
+      })()`);
+      expect(next).toEqual({ isBox: true, left: expect.any(Number), inView: true });
+      expect(next.left).toBeGreaterThan(left);
+      panel.close();
+    });
+
+    test('"Show row" closes the graph and focuses the row', async () => {
+      const { panel } = await openCounter();
+      await showGraphOf(panel, 'doubled');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('.graph-details h3')?.textContent ?? ''`)).toBe('doubled');
+      await activate(panel, `document.querySelector('.graph-details [data-icon="go-to"]')`);
+      await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
+      await expect.poll(() => panel.eval<string>(FOCUSED_ROW)).toBe('doubled');
+      panel.close();
+    });
+
+    test('a changed value shows in the same box and leaves focus, zoom and position alone', async () => {
+      const { app, panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      await panel.eval(`(document.querySelector('.graph-bar [data-icon="zoom-in"]').click(), window.__box = ${BOX('value')}, true)`);
+      const camera = await panel.eval<string>(CAMERA);
+      const shown = `window.__box.querySelector('.graph-value').textContent`;
+      const before = Number(await panel.eval<string>(shown));
+      await app.locator('counter').first().locator('button').last().click();
+      await expect.poll(() => panel.eval<string>(shown), { timeout: 10000 }).toBe(String(before + 1));
+      expect(await panel.eval<boolean>(`window.__box === ${BOX('value')}`)).toBe(true);
+      expect(await panel.eval<string>(FOCUSED)).toBe('value');
+      expect(await panel.eval<string>(CAMERA)).toBe(camera);
+      panel.close();
+    });
+
+    test('shows the component again after a reload', async () => {
+      const { app, panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      await panel.eval(`(window.__dimmed = false, new MutationObserver(() => { if (document.querySelector('.graph-old')) window.__dimmed = true; }).observe(document.querySelector('.graph-main'), { attributes: true }), true)`);
+      await app.reload();
+      await expect.poll(() => panel.eval<boolean>('window.__dimmed'), { timeout: 10000 }).toBe(true);
+      await expect.poll(() => panel.eval<boolean>(`!!${DIALOG} && !document.querySelector('.graph-old')`), { timeout: 15000 }).toBe(true);
+      expect(await panel.eval<string>(TITLE)).toBe('Reactivity of counter');
+      expect(await panel.eval<string>(NOTICE)).toBe('');
+      expect(await panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['value', 'doubled']));
+      panel.close();
+    });
+
+    test('the command palette opens the whole component from another tab', async () => {
+      const { panel } = await openCounter();
+      await panel.eval(`(${PANEL_VM}.activeTab = 'timeline', true)`);
+      await panel.eval(`(window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true })), true)`);
+      const entry = `[...document.querySelectorAll('command-palette [role=option]')].find((o) => o.querySelector('.palette-label').textContent.trim() === 'Show reactivity graph')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${entry}`)).toBe(true);
+      await panel.eval(`(${entry}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(TITLE)).toBe('Reactivity of counter');
+      await expect.poll(() => panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['value', 'label']));
+      panel.close();
+    });
+  });
+}
+
+test.describe('Reactivity graph of a large component', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  test('draws 150 and 300 boxes at once and offers the properties above that', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(FIXTURES[0].url);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await openPanelReady(port, app, ['getDataFlow']);
+    await waitForRow(panel, 'counter');
+    await panel.eval(`([...document.querySelectorAll('[role=treeitem][id^="tree-aui-"] .node-name')].find((n) => n.textContent.trim() === 'counter').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent ?? ''`)).toBe('counter');
+    // Thirds: properties, getters that read three of the properties or getters before them, page parts
+    const load = (boxes: number) => panel.eval(`(async () => {
+      const third = ${boxes} / 3;
+      const chain = (property, rest) => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
+      const chains = [
+        ...Array.from({ length: third }, (_, i) => chain('field' + i)),
+        ...Array.from({ length: third }, (_, i) => chain('getter' + i, {
+          getter: true,
+          reads: [...new Set(['field' + i, 'field' + ((i * 7) % third), i ? 'getter' + ((i * 5) % i) : 'field0'])],
+          to: [{ componentId: null, componentName: 'span', property: 'text', expression: 'getter' + i, mode: 'toView', listeners: [] }],
+        })),
+      ];
+      const vm = ${PANEL_VM};
+      vm.debugHost.getDataFlow = async () => ({ chains });
+      await vm.inspector.retry('reactivity');
+      return true;
+    })()`);
+    const open = () => panel.eval<{ boxes: number; ms: number }>(`(async () => {
+      const tab = ${PANEL_VM}.componentsTab;
+      tab.closeGraph();
+      while (document.querySelector('.graph-dialog')) await new Promise((resolve) => setTimeout(resolve, 10));
+      const start = performance.now();
+      tab.showGraph('');
+      while (!document.querySelector('.graph-box, .graph-message')) await new Promise((resolve) => setTimeout(resolve));
+      document.querySelector('.graph-canvas').getBoundingClientRect();
+      const ms = performance.now() - start;
+      return { boxes: document.querySelectorAll('.graph-box').length, ms };
+    })()`);
+    for (const boxes of [150, 300]) {
+      await load(boxes);
+      const times: number[] = [];
+      for (let run = 0; run < 5; run++) {
+        const opened = await open();
+        expect(opened.boxes).toBe(boxes);
+        times.push(opened.ms);
+      }
+      times.sort((a, b) => a - b);
+      console.log(`graph of ${boxes} boxes: median ${times[2].toFixed(0)} ms, longest ${times[4].toFixed(0)} ms`);
+      // The spec's 200 ms is for the development machine and read from the log; this only catches a frozen panel on a slow one
+      expect(times[2]).toBeLessThan(1000);
+    }
+    await load(303);
+    expect((await open()).boxes).toBe(0);
+    expect(await panel.eval<string>(`document.querySelector('.graph-message').textContent.trim()`)).toBe('This component has 303 boxes. Pick a property to see its chain.');
+    panel.close();
+  });
+});
