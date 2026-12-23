@@ -10,7 +10,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1,
-  reporter: e2eReporter(!!process.env.CI),
+  reporter: e2eReporter(!!process.env.CI, process.env.SHARD),
   timeout: 30000,
   globalSetup: path.join(__dirname, 'global-setup.ts'),
 

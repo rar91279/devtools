@@ -5,6 +5,7 @@
 /coverage
 /playwright-report
 /test-results
+/blob-report
 dist/
 dist/*
 e2e/fixtures/aurelia-app/dist
