@@ -29,3 +29,21 @@ None. The arrow's `aria-label` "Toggle <name>" stays.
 ## Risks
 
 - A user who clicks a name to select it for copy: covered by D1 (a drag selection does not toggle; a double-click selects the word and toggles twice, so the row ends where it started).
+
+## Verify results
+
+1. Done: `tests/property-list.spec.ts` "name click" toggles an object row, `aria-expanded` "true" then "false", no editor. It failed before the change.
+2. Done: a name click on an editable string row opens no editor and adds no row; a value click still opens the editor.
+3. Done: a group row (`[0 … 99]` inside an array) toggles on a name click.
+4. Done: with a real happy-dom range over the name, the click does not toggle; the test fails when the selection check is removed.
+5. No other click handler sits on `.property-name` or on the row (`property-list.html` has `focus`, `mouseenter`, `mouseleave` and `keydown` on the row, `click` only on the arrow and the value). The row stays the focus target as before, since the name has no tabindex. The computed "Read <name>" control lives in `inspector-view.html`, not in the property list, and is untouched.
+
+Note on the Risks line: in Chrome the second click of a double-click finds the word already selected, so it does not toggle; a double-click on a name opens the row once and selects the name. That matches a single click and keeps copying possible.
+
+## UX review
+
+Reviewed against docs/team/design-constraints.md and the noise rule: approve.
+- No new visible text, badge or button; the only visual change is the pointer cursor on expandable names, which tells a mouse user the name is clickable, like the Chrome DevTools Console object tree.
+- No hover colour or underline, so the dotted underline of not-observed names keeps its single meaning.
+- Accessibility tree unchanged: the arrow keeps `aria-label` "Toggle <name>" and `aria-expanded`; keyboard users keep ArrowRight, ArrowLeft and Enter on the row.
+- Same behaviour in every surface through the shared component; Aurelia 1 and 2 alike.

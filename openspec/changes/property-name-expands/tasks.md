@@ -4,14 +4,14 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 1. Verify
 
-- [ ] 1.1 Design "Verify first" 1-5; results in design.md.
+- [x] 1.1 Design "Verify first" 1-5; results in design.md.
 
 ## 2. Build
 
-- [ ] 2.1 Unit first in `tests/property-list.spec.ts`, then the name click (D1) and the cursor (D2).
-- [ ] 2.2 One e2e test (a name click expands an object row in the panel Components tab) in the existing inspector or property e2e spec.
-- [ ] 2.3 Docs: user guide (Inspector: "Click a name or the arrow to open an object") and the Antora inspector page.
-- [ ] 2.4 UX expert review recorded in design.md.
+- [x] 2.1 Unit first in `tests/property-list.spec.ts`, then the name click (D1) and the cursor (D2).
+- [x] 2.2 One e2e test (a name click expands an object row in the panel Components tab) in the existing inspector or property e2e spec. Built in `e2e/tests/inspector-devtools.spec.ts`, both fixtures.
+- [x] 2.3 Docs: user guide (Inspector: "Click a name or the arrow to open an object") and the Antora inspector page.
+- [x] 2.4 UX expert review recorded in design.md.
 
 ## 3. QA
 
