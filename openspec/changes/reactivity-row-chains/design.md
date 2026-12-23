@@ -86,7 +86,17 @@ Closed rows change only by the summary's addition. New visible text exists only 
 - A bindable that nothing binds reads "not bound" on its "reads" step, so the end of the chain is not empty.
 - D8, bun on the developer's machine: 41 open rows with ten chains of four getters 0.9 ms; 40 getters that all read each other's neighbours (3,243 steps) 4.9 ms. Rendering is not measured.
 - 0 hook bytes: hook.js stays 255,634.
-- Look checked by the developer on two still pictures of the built styles (620 px light, 280 px dark): no sideways scroll, reasons wrap on their own line. This is not the UX and DevEx review of task 2.7.
+- Look checked by the developer on two still pictures of the built styles (620 px light, 280 px dark): no sideways scroll, reasons wrap on their own line. The review is below.
+
+## UX and DevEx review, 2026-12-23
+
+Based on the screenshots, the code and the prototype rows (headless, wide and 280 px); not on the running extension, a screen reader or Aurelia 1. Verdict: good, both questions are answered in one row except for `oneTime`. Nested lists with real buttons are the right structure. Carried over to the next round (backlog, Round 92):
+
+1. `oneTime` is only a muted word although it is a reason for not updating: add a reason line, also on nested steps.
+2. Reasons such as Not observed stand under the label Comes from: put them above the groups.
+3. Own-template two-way targets (an input that writes the property) are missing under Comes from.
+4. In the narrow pane the indentation is gone from the fifth level: keep a small step.
+5. Nice to have: the current value after a reads step; the binding expression in the tooltip of page parts that look the same.
 
 ## Risks
 

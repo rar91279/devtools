@@ -11,7 +11,7 @@ No product code. Developers do not run Playwright tests; a one-off headless scri
 - [x] 2.1 Read the real snapshots and values of app, counter and user-card.
 - [x] 2.2 `docs/team/prototypes/reactivity-graph.html` (D1 to D7).
 - [x] 2.3 `docs/team/reactivity-graph-exploration.md` (D8).
-- [ ] 2.4 UX and DevEx review, recorded in the note.
+- [x] 2.4 UX and DevEx review, recorded in the note.
 
 ## 3. QA
 

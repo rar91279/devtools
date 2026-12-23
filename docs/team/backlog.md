@@ -2157,3 +2157,4 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | `virtual-repeat` in the Template section's controller list | later | not asked; needs its own item reads |
 | Picker over a modal dialog inside a shadow root | limit | the dialog is not found from the document; recorded in the design |
 | `package.json` `repository` URL | reported | names the original repository; not a help link or install step |
+| Reactivity rows: reason line for `oneTime`, reasons above the groups, two-way inputs under Comes from, indentation from the fifth level at 280 px; nice to have: current values on reads steps | next round, item 0 | UX review after QA; visible text needs its own QA run |

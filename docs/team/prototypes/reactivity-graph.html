@@ -313,6 +313,7 @@ code { font-family: var(--font-code); font-size: var(--size-code); }
 /* The big view */
 .graph-view { display: flex; flex-direction: column; background: var(--bg); }
 .graph-view[hidden] { display: none; }
+.graph-view:focus { outline: none; }
 .graph-view.over { position: absolute; inset: 0; z-index: 1; }
 .graph-view.split { flex: 1.3 1 0; min-height: 0; border-top: 1px solid var(--divider); }
 .graph-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 26px; padding: var(--space-1) var(--space-3); background: var(--bg-toolbar); border-bottom: 1px solid var(--divider); }
@@ -381,7 +382,7 @@ code { font-family: var(--font-code); font-size: var(--size-code); }
       <ul class="tree" id="tree" aria-label="Components"></ul>
       <section class="inspector" id="inspector" aria-label="Inspector"></section>
     </div>
-    <section class="graph-view" id="graph" hidden>
+    <section class="graph-view" id="graph" tabindex="-1" hidden>
       <div class="graph-bar">
         <h2 id="graph-title"></h2>
         <label>Show <select id="scope"></select></label>

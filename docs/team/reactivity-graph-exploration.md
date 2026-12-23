@@ -109,6 +109,6 @@ The snapshot has the same shape, so the same view would work. Getters have arrow
 ## Review
 
 - Developer check (2026-12-23, headless Chromium through a one-off script, not the e2e suite): light and dark; all three panel sizes with the view over the panel; the split in the full window and docked below. No overlapping boxes, every box reachable with the arrow keys, focus returns to the button that opened the graph, no console error, and no request besides the file itself.
-- QA (2026-12-23, headless Chromium): both themes, both placements and all panel sizes; zoom, pan, Fit, keyboard and focus return work. One defect: after a click on plain text of the view (the title or the details), the focus is lost and Escape no longer closes it until a control or box has the focus again.
-- UX and DevEx review: open.
+- QA (2026-12-23, headless Chromium): both themes, both placements and all panel sizes; zoom, pan, Fit, keyboard and focus return work. One defect, fixed afterwards: after a click on plain text of the view (the title or the details), the focus is lost and Escape no longer closes it until a control or box has the focus again.
+- UX and DevEx review (2026-12-23, headless): agrees with the recommendation, do not build it yet. For merging getters it beats the rows, the test components rarely need that. If it is built: only the chain of one property, no header button and no whole component; open at 100 % centred on the property (75 % makes the text 8 to 9 px); a native `<dialog>`; kinds by word and shape, not by five colours; details column only after a click.
 - The user's decision: open.
