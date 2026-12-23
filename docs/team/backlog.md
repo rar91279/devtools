@@ -2133,7 +2133,7 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | CI flake `open-template-devtools:81` | open, cause not known; the slow cold start is refuted. CI: `locator('user-card').first()` "element(s) not found" after 5 s, but the page load had ended after 403 ms and the DevTools screenshot shows an empty `<app>` and 6 console errors, so the app never started. Not reproduced in 11 cold loads locally. Suspect, not proven: Vite answers 504 "Outdated Optimize Dep" for modules of a dev server that is still optimising | 0 | 92/1: recorded, not fixed. If it fails again, print the page's failed requests and the dev server's output (`stdio: 'ignore'` hides it today) |
 | Help links and install steps | true: `settings-page.ts:34`, `state-notice.ts:21`, `README.md:67`, `user-guide.md:126`, `index.adoc:33`; both new URLs answer 200. Troubleshooting has no entry for two notices that link to it | 0 | 92/2 `help-links` |
 | virtual-repeat and `$previous` | true, read in the npm packages: the v2 view-model has no `forOf`, its binding no `targetProperty`, `views` holds only rendered rows, so the item number must come from `$index`. `$previous` is on by default (`contextual: false` turns it off) and `undefined` for the first item | +313 | 92/3 `virtual-repeat-context`. Built; unit stubs only, no fixture runs the plugin |
-| Indented Reactivity rows, own section | all data is in `DataFlowSnapshot`; real snapshots: app 21 rows, counter 4, user-card 5 | 0 | 92/4 `reactivity-row-chains` |
+| Indented Reactivity rows, own section | all data is in `DataFlowSnapshot`; real snapshots: app 21 rows, counter 4, user-card 5 | 0 | 92/4 `reactivity-row-chains`. Built; steps below a getter list its page parts before the getters that read it |
 | Graph in a big view | removed in 3d8bfc26; layout code can be reused | 0 | 92/5 `reactivity-graph-prototype`: prototype and note only |
 
 ### Noise pass (UX expert, 2026-12-23)
@@ -2141,7 +2141,7 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | # | Surface | Noise risk | Result | Built in |
 |---|---|---|---|---|
 | NR1 | Closed Reactivity rows | longer summary | kept: ", n more through getters" only above zero | `reactivity-row-chains` |
-| NR2 | Open Reactivity rows | many more lines | wanted by the user inside an opened row; "shown above", 8 levels and 20 steps per list bound it | `reactivity-row-chains` |
+| NR2 | Open Reactivity rows | many more lines | wanted by the user inside an opened row; "shown above", 8 levels and 20 steps per nested list bound it | `reactivity-row-chains` |
 | NR3 | Inspector | one more top-level header | kept: collapsed, and Internals loses one | `reactivity-row-chains` |
 | NR4 | Repeat context | a `$previous` row | only when there is a previous item. It is on by default in Aurelia, so every item but the first gets the row | `virtual-repeat-context` |
 | NR5 | Footer, notices | none, only link targets | kept | `help-links` |

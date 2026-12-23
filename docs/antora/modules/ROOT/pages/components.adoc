@@ -188,9 +188,10 @@ In the panel it selects the nearest ancestor still in the tree; in the Elements 
 When that ancestor is gone too: "Its parent is no longer on the page either. Select a component on the page."
 On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can.
 
-The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, plugin sections, *Internals* and Evaluate.
+The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, Reactivity, plugin sections, *Internals* and Evaluate.
 Dependency injection starts expanded when the component injects something; when it injects nothing its header says *none* and it starts collapsed.
-Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Reactivity, Scope chain, Definition and Template (its header's tooltip names them).
+Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Scope chain, Definition and Template (its header's tooltip names them).
+Reactivity and Internals start collapsed.
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
 *Filter* above the sections narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
@@ -288,7 +289,7 @@ A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-do
 
 image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
 
-|Internals › Reactivity
+|Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
 
 |Internals › Scope chain
@@ -322,7 +323,7 @@ Bind it directly, make it `@observable`, or `@watch` it.
 On Aurelia 1, which has no `@watch`: bind it directly or make it `@observable` (or use `BindingEngine.propertyObserver`).
 Written by the view:: Its only bindings are `fromView`, such as counter's `parity` with `<counter-badge parity.from-view="parity">`.
 The child writes it; changing it in code updates nothing.
-The Properties or Bindables row says so once Internals › Reactivity has loaded; until then it reads Not observed.
+The Properties or Bindables row says so once Reactivity has loaded; until then it reads Not observed.
 Not read by this component's view:: The view does not follow it either.
 A bindable or `@observable` field nothing in the view reads.
 Changing it still runs its change callback, such as `configChanged()`, but updates nothing in this component.
@@ -361,9 +362,10 @@ The Reactivity section answers, for each property of the selected component: whe
 Each row is one property: its name, `bindable`, `property` or `getter`, and, when the parent binds it, the binding mode (`toView`, `fromView`, `twoWay` or `oneTime`; hover for the direction).
 Bindables come first, then other properties that a binding, `@watch` or getter of the component reads (bindings inside its rendered `if`, `repeat` and `with` views count too, so `showSlow` of `<slow-panel if.bind="showSlow">` inside another `if` has its row; a `repeat` item or a `let` is no row), then the getters a binding, watcher or other getter reads, then paths into other objects such as an injected service (`counter.count`).
 
-image::reactivity.png["Reactivity section of Main Counter: value comes from app, reacts three times and goes to counter-badge"]
+image::reactivity.png["Reactivity section of Main Counter: value comes from app, reacts three times, reaches the span title through get doubled and goes to counter-badge"]
 
-An open row has three groups:
+An open row has three groups.
+What a step leads to is indented below it, so one row answers "what changes if I edit this" and "why does this not update":
 
 *Comes from*:: The binding in the parent that sets the value, as "<component> · <property>" with the binding as written (for example `value.two-way="counter"`) and its mode.
 When that parent property is itself a bindable, the next line shows where it comes from, up to 8 levels, then "and n more".
@@ -376,6 +378,8 @@ The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
 A `virtual-repeat` is followed like a `repeat`.
 *Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources, except a getter that has its own row: *get doubled* then goes to the `doubled` row ("Show the doubled row"). When nothing reacts, the group is left out.
+Below a getter, indented, is everything it leads to, down to the end of the chain: the callbacks and watchers that react to it, the page parts, template controllers and child component properties its value goes to, and the getters that read it, with their own steps.
+For counter's `value`, `get doubled` holds `span · title`.
 *Goes to*:: The bindings in this component's template that read the value (a `fromView` binding is under Comes from instead, unless it sits in a `repeat`, `with` or `if` view): a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`); left out when no binding reads it.
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
@@ -384,17 +388,29 @@ A `repeat`, `with` or `if` whose own binding does not read the value is listed t
 
 A getter row reads `getter`.
 Its Comes from lists what the getter reads, one "reads <name>" per property (from Aurelia 2's own observer of the getter, or from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that property's row ("Showing <name>" is announced), so you can walk from `value` to `get doubled` and back.
-A getter that reads nothing listed, such as a dirty-checked one, has no Comes from. Open the getter itself from its Computed row.
+A path into another object, such as `reads counter.count`, is listed too (Aurelia 2).
+Below each is where that value comes from, down to the source: `reads value` holds `app · counter`.
+A bindable that nothing binds reads "not bound".
+Open the getter itself from its Computed row.
+
+A step whose property Aurelia does not observe or polls has the dotted underline and says why on the next line ("Not observed: changing rate does not update the view."); hover it for what to do.
+The row's own reason comes first under Comes from.
+
+A getter that is already listed in the same group with its steps reads "shown above" the second time, which also ends a cycle.
+Steps nest up to 8 levels, and a nested list shows up to 20 steps; what is left out reads "and n more".
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
 In the Elements and Sources panes it shows that component in the pane.
-With more than 8 rows, rows start closed and show a one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes to: 2".
+With more than 8 rows, rows start closed and show a one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes to: 2, 1 more through getters".
+The last part counts the page parts, child properties and callbacks that the property reaches only through getters; it is left out when there are none.
 A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
 A component with nothing bound or observed says "This component has no bound or observed properties."
 
 .Limits
+* The chain ends at a child component's property; its link shows how it goes on there.
+* What a callback writes is not known, so nothing is listed below one.
 * `au-slot` projections and `au-compose` end the chain downstream.
 * Getters that nothing has observed yet are not listed (Computed still shows them).
 * A row whose name has a dotted underline is not observed or is dirty-checked, see <<why-the-view-does-not-update>>.

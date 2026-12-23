@@ -44,7 +44,7 @@ A getter chain's row SHALL read "getter" where other rows read "property". Its "
 ## ADDED Requirements
 
 ### Requirement: Effects through getters
-The steps below a getter SHALL follow the chain to its end: the getters, watchers and callbacks that react to it, then the page parts, template controllers and child component properties its value goes to. A callback SHALL have no nested steps, and nothing SHALL say what it writes. A template controller step SHALL NOT claim that the controller itself reads the value.
+The steps below a getter SHALL follow the chain to its end: the callbacks and watchers that react to it, the page parts, template controllers and child component properties its value goes to, then the getters that read it, last because their own steps would part the others from the getter they belong to. A callback SHALL have no nested steps, and nothing SHALL say what it writes. A template controller step SHALL NOT claim that the controller itself reads the value.
 
 #### Scenario: Chain of getters [unit]
 - **GIVEN** `items` read by `get subtotal`, read by `get total`, which goes to `span · text` and `pay-button · amount`
@@ -63,7 +63,7 @@ Below a "reads <name>" step the nested steps SHALL lead down to the source prope
 - **THEN** the `total` row nests "reads items" in "reads subtotal" and "app · cart" in "reads items"
 
 ### Requirement: Limits of nested steps
-A step already shown with its nested steps in the same group SHALL end with "shown above" and have no nested steps, so a cycle ends. Nesting SHALL stop at 8 levels and one list SHALL hold at most 20 steps; what is left out SHALL read "and <n> more".
+A step already shown with its nested steps in the same group SHALL end with "shown above" and have no nested steps, so a cycle ends. Nesting SHALL stop at 8 levels and one nested list SHALL hold at most 20 steps, getters kept first; what is left out SHALL read "and <n> more". A group's own list, which is all the property itself does, SHALL NOT be cut.
 
 #### Scenario: Cycle [unit]
 - **WHEN** `get a` reads `b` and `get b` reads `a`

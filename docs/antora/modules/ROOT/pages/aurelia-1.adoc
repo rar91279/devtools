@@ -14,7 +14,7 @@ Not available: no activating badges and no *Still activating* button.
 Force a branch::
 `if` only; Aurelia 1 has no `switch` or `promise` template controller.
 Reactivity::
-Getters are followed only through `@computedFrom`; the section says "@watch and getter dependencies need Aurelia 2."
+Getters are followed only through `@computedFrom`, and a getter without it ends the chain with its dirty-checked reason; the section says "@watch and getter dependencies need Aurelia 2."
 Router::
 `/` shows the component that configured the router (`app`) and lists the app router's pipeline steps under Hooks.
 See xref:router.adoc#_aurelia_1[Router].

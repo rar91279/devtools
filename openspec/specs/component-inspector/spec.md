@@ -344,15 +344,19 @@ The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" w
 - **THEN** the menu lists exactly "Scroll into view", "Log to console", "Copy as JSON", "Show in Services"
 
 ### Requirement: Inspector section order
-The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Dependency injection, Custom attributes, Context, Route, Slots, Updates, plugin sections, a group "Internals" and Evaluate. "Internals" SHALL be collapsed by default, remembered, name its sections in the header title, not a visible subtitle, and contain those sections in that order. Lists SHALL render through `<property-list>`, Reactivity through `<tree-view>`.
+The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. "Reactivity" and "Internals" SHALL be collapsed by default and remembered. "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Computed, Scope chain, Definition and Template. The order SHALL be the same on every surface.
 
 #### Scenario: Default view [unit]
 - **WHEN** Main Counter is selected for the first time
-- **THEN** no Controller, Lifecycle hooks or Reactivity header is visible, "Internals" has `aria-expanded="false"` and the "Dependency injection" header follows "Properties" and is expanded
+- **THEN** no Controller or Lifecycle hooks header is visible, "Reactivity" follows "Updates" with `aria-expanded="false"`, "Internals" has `aria-expanded="false"` and the "Dependency injection" header follows "Properties" and is expanded
 
 #### Scenario: Internals remembered [e2e]
 - **WHEN** the user expands "Internals" and selects another component
 - **THEN** "Internals" is still expanded
+
+#### Scenario: Reactivity without Internals [unit]
+- **WHEN** the stored sections hold `reactivity: true` and `internals: false`
+- **THEN** Reactivity is expanded and its data flow is loaded, and Internals is collapsed
 
 ### Requirement: Implemented lifecycle hooks only
 The Lifecycle hooks section SHALL list only the hooks the component implements or that a `@lifecycleHooks` class runs for it, with their count in the header, and SHALL say "This component implements no lifecycle hooks." when there are none.
@@ -550,7 +554,7 @@ On Aurelia 1, a custom element's DI rows SHALL offer Show in Services, and the M
 - **THEN** the Services tab selects the `service-scope` container, which lists `ScopedCounter`
 
 ### Requirement: Scope chain section
-Internals SHALL have a "Scope chain" subsection after Reactivity, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with the intro copy of `design.md` ("Bindings on <name> look up names in these scopes, nearest first. …") and show one disclosure per frame at the same level, rows one indent step in, read-only, without a Log action.
+Internals SHALL have a "Scope chain" subsection after Computed, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with the intro copy of `design.md` ("Bindings on <name> look up names in these scopes, nearest first. …") and show one disclosure per frame at the same level, rows one indent step in, read-only, without a Log action.
 
 #### Scenario: Hidden with one frame [unit]
 - **WHEN** the chain has only the component's own frame

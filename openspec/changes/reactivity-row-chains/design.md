@@ -74,6 +74,20 @@ total   getter
 
 Closed rows change only by the summary's addition. New visible text exists only inside a row the user opened. No new button, badge or count. Internals gets shorter; one collapsed header moves up.
 
+## Results
+
+- Verify 1: `tests/flow-chains.spec.ts` holds all the cases. The module is `src/sidebar/flow-chains.ts`.
+- Verify 2: a keyed `repeat.for` keeps the elements and still updates the text of a step that changed; a focused step keeps the focus over a refresh (unit test).
+- Verify 3: only `reactivity-devtools`, `reactivity` and the reactivity screenshot opened the section through Internals on purpose. `aurelia1-devtools` and `inspector-devtools` open Internals for other sections as well and still work; `not-observed-marks-devtools` and `panel` read no Reactivity row.
+- Verify 4: the element finds itself when registered globally; `tests/helpers.ts` leaves an element out of its own dependencies.
+- **Order below a getter, changed while building:** callbacks, then where its value goes, then the getters that read it. With the getters first, their steps stood between a getter and its own page parts, and below four levels in a narrow pane nothing showed which getter a page part belonged to.
+- **The 20 step limit holds for nested lists only.** A group's own list was never cut before, and cutting it would have hidden bindings that no other place lists. When a nested list is cut, page parts go first and getters stay.
+- The row's own property counts as shown, so a cycle ends at the first step back to it.
+- A bindable that nothing binds reads "not bound" on its "reads" step, so the end of the chain is not empty.
+- D8, bun on the developer's machine: 41 open rows with ten chains of four getters 0.9 ms; 40 getters that all read each other's neighbours (3,243 steps) 4.9 ms. Rendering is not measured.
+- 0 hook bytes: hook.js stays 255,634.
+- Look checked by the developer on two still pictures of the built styles (620 px light, 280 px dark): no sideways scroll, reasons wrap on their own line. This is not the UX and DevEx review of task 2.7.
+
 ## Risks
 
 - Long rows on app-like components: rows start closed above 8 rows, and D1 caps the rest.

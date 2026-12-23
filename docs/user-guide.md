@@ -701,11 +701,11 @@ error offers it:
 The sections below the header appear when the component has data for them,
 in this order: Errors (only when there are errors), the component's state
 (Bindables, Properties, Dependency injection, Custom attributes, Repeat
-context, Route, Slots), Updates, plugin sections, **Internals** and Evaluate.
+context, Route, Slots), Updates, Reactivity, plugin sections, **Internals** and Evaluate.
 Dependency injection starts expanded when the component injects something; when it injects nothing its header says **none** and it starts collapsed. Internals is one collapsed group for the
-framework details: Controller, Lifecycle hooks, Computed, Reactivity, Scope
-chain, Definition and Template (its header's tooltip names them). Each
-section and the Internals group can be collapsed, and the open or closed state
+framework details: Controller, Lifecycle hooks, Computed, Scope
+chain, Definition and Template (its header's tooltip names them). Reactivity and
+Internals start collapsed. Each section and the Internals group can be collapsed, and the open or closed state
 is remembered and shared by both surfaces.
 
 **Filter** above the sections narrows the property rows by name or shown value
@@ -738,7 +738,7 @@ another component. When nothing matches, `No properties match "foo".` and a
 | Internals › Controller | Controller details, including its `bindings` (and `instructions` on Aurelia 1). |
 | Internals › Lifecycle hooks | The lifecycle hooks the view-model implements, with their count, and which are async. Router hooks the view-model implements follow, marked "(router)": `canLoad`, `loading`, `loaded`, `canUnload` and `unloading` on Aurelia 2, `canActivate`, `activate`, `canDeactivate` and `deactivate` on Aurelia 1 (where `activate` also runs for a `compose` view-model). "This component implements no lifecycle hooks." when there are none. Each hook has **Open in Sources** and **Open in editor** at the right end of its row, shown while you hover the row or it holds focus; a hook inherited from a base class opens in the base class. On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own **Open in Sources** and **Open in editor**. A class's router hooks are listed only on a component a route renders, since the router calls them on no other. Aurelia 1 and 2. |
 | Internals › Computed | Getters and setters, marked `get` and `set` right after the name or value. Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties. A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns. An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row. A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`. Each row has **Open in Sources** and **Open in editor**, which open the getter (the setter when there is no getter). A dotted underline on a name marks a getter Aurelia polls: see [Names with a dotted underline](#names-with-a-dotted-underline). Aurelia 1 and 2. |
-| Internals › Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
+| Reactivity | Where each property's value comes from, what reacts to it and where it goes: see [Reactivity](#reactivity) below. Loaded only while the section is open. |
 | Internals › Scope chain | The scopes that bindings on the element look up names in, nearest first: see [Scope chain](#scope-chain) below. Shown only when there is more than the component's own view-model. |
 | Internals › Definition | Collapsed by default. The public definition fields: Name, Aliases, Containerless, Shadow DOM (`open`, `closed` or `none`), **Server HTML** (in an app started with `Aurelia.hydrate()` only: Adopted when the element took over the HTML the server sent, Rendered in the browser when it was created after hydration, for example by an `if` that turned true; not shown for other apps or on Aurelia 1), Native &lt;slot&gt; (shadow DOM `<slot>` elements only; `<au-slot>` projections are listed under Slots), Capture, Registered resources (the count of the template resources, not the injected services; hover for the names) and Watches (the count; on Aurelia 2 click it to list each `@watch`: its expression, or "function" for a getter function, and its callback with **Open in Sources** and **Open in editor**). When the template file is found (see Open template in More actions), a **Template** row names it, for example `user-card.html`, with **Open in Sources** and **Open in editor**. On Aurelia 1, Native &lt;slot&gt; is Yes when the element's compiled template keeps a real `<slot>` (a shadow DOM element; Aurelia 1 replaces the `<slot>`s of a light DOM element with its own anchors) and Registered resources are the resources its template `<require>`s (0 when it uses only global ones, an aliased resource counted once, a `<require as>` named as the view uses it with the registered name after it, for example `person-card (user-card)`); Aliases lists a custom attribute's aliases and shows "–" for an element; Capture and Watches show "–". Anything the definition does not have shows "–". |
 | Internals › Template | The template's bindings (kind: `property`, `attribute`, `text`, `event`, `ref` or `let`; target, mode and expression; click a row for its value, and **Bound no** when the binding is not bound). The target is the property, attribute (`class.active`, `style.color`), event, `text` for `${…}` in text, or `ref`. The mode reads the Aurelia way: `toView`, `fromView`, `twoWay` or `oneTime`; a listener shows no mode, since its kind already says `event`; hover it for the direction (for example "twoWay: parent ⇄ component", or "element" for an element target). An event binding that calls a method of the component (`click.trigger="save()"`, `click.delegate` on Aurelia 1) has **Open in Sources** and **Open in editor** for that method; any other expression has none. Template controllers are listed too (condition, cached views, repeat items); on Aurelia 2 an `if`, `else`, `switch` or `case` row shows its expression, for example `if isEditing active` (an `else` shows the expression of its `if`). Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template with tags and no bindings still shows the section. After an Elements selection inside the component, the rows that bind the selected element come first, with an accent edge on the left and the tooltip "Binds &lt;element&gt;, the selected element", which screen readers also announce. |
@@ -762,7 +762,7 @@ fix. Four cases:
 - **Written by the view**: its only bindings are `fromView`, such as
   counter's `parity` with `<counter-badge parity.from-view="parity">`. The
   child writes it; changing it in code updates nothing. The Properties or
-  Bindables row says so once Internals › Reactivity has loaded; until then it
+  Bindables row says so once Reactivity has loaded; until then it
   reads Not observed.
 - **Not read by this component's view**: the view does not follow it either.
   A bindable or `@observable` field nothing in the view reads. Changing it
@@ -823,7 +823,8 @@ other properties that a binding, `@watch` or getter of the component reads
 row; a `repeat` item or a `let` is no row), then the getters a binding,
 watcher or other getter reads, then paths into other objects such as an injected service (`counter.count`).
 
-An open row has three groups:
+An open row has three groups. What a step leads to is indented below it, so one
+row answers "what changes if I edit this" and "why does this not update":
 
 - **Comes from**: the binding in the parent that sets the value, as
   "<component> · <property>" with the binding as written (for example
@@ -854,6 +855,14 @@ An open row has three groups:
   as `get doubled`. Each opens in Sources, except a getter that has its own
   row: **get doubled** then goes to the `doubled` row ("Show the doubled
   row"). When nothing reacts, the group is left out.
+
+  Below a getter, indented, is everything it leads to, down to the end of the
+  chain: the callbacks and watchers that react to it, the page parts, template
+  controllers and child component properties its value goes to, and the getters
+  that read it, with their own steps. For counter's `value`, `get doubled` holds
+  `span · title`. The chain ends at a child component's property; its link shows
+  how it goes on there. What a callback writes is not known, so nothing is
+  listed below one.
 - **Goes to**: the bindings in this component's template that read the value
   (a `fromView` binding is under Comes from instead, unless it sits in a
   `repeat`, `with` or `if` view):
@@ -874,15 +883,28 @@ A getter row reads `getter`. Its Comes from lists what the getter reads, one
 "reads <name>" per property (from Aurelia 2's own observer of the getter, or
 from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that
 property's row ("Showing <name>" is announced), so you can walk from
-`value` to `get doubled` and back. A getter that reads nothing listed, such as a
-dirty-checked one, has no Comes from. Open the getter itself from its Computed row.
+`value` to `get doubled` and back. A path into another object, such as
+`reads counter.count`, is listed too (Aurelia 2). Below each is where that value
+comes from, down to the source: `reads value` holds `app · counter`. A bindable
+that nothing binds reads "not bound". Open the getter itself from its Computed row.
+
+A step whose property Aurelia does not observe or polls has the dotted underline
+and says why on the next line ("Not observed: changing rate does not update the
+view."); hover it for what to do. The row's own reason comes first under Comes
+from.
+
+A getter that is already listed in the same group with its steps reads "shown
+above" the second time, which also ends a cycle. Steps nest up to 8 levels, and
+a nested list shows up to 20 steps; what is left out reads "and n more".
 
 A "<component> · <property>" hop is a button: it selects that component and
 opens and focuses its row for the property ("Showing <property> of
 <component>" is announced). In the Elements and Sources panes it shows that
 component in the pane. With more than 8 rows, rows start closed and show a
 one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes
-to: 2". A row keeps its open or closed state while the section refreshes.
+to: 2, 1 more through getters". The last part counts the page parts, child
+properties and callbacks that the property reaches only through getters; it is
+left out when there are none. A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a
 property of the selected component changes. A component with nothing bound or
@@ -3654,8 +3676,8 @@ They differ from Aurelia 2 only here:
   **Still activating** button.
 - **Force a branch**: `if` only; Aurelia 1 has no `switch` or `promise`
   template controller.
-- **Reactivity**: getters are followed only through `@computedFrom`; the
-  section says "@watch and getter dependencies need Aurelia 2."
+- **Reactivity**: getters are followed only through `@computedFrom`, and a
+  getter without it ends the chain with its dirty-checked reason; the section says "@watch and getter dependencies need Aurelia 2."
 - **Router**: `/` shows the component that configured the router (`app`) and lists the
   app router's pipeline steps under Hooks.
 - **Dialogs**: the "Open dialogs" State column reads only "locked" (Aurelia 1
@@ -3747,7 +3769,10 @@ replace the old inspector itself.
 **My view does not update.** Select the component and hover the property's
 name: a dotted underline says Aurelia does not observe it or polls it, and
 what to do (see [Names with a dotted underline](#names-with-a-dotted-underline)).
-Without the mark, Internals › Reactivity shows what reads the property.
+Without the mark, open the property's row in Reactivity: under Reacts here and
+Goes to it lists everything a change leads to. For a getter, Comes from lists
+what it reads down to the source, and says which of those Aurelia does not
+observe.
 
 **My app runs in an iframe and the panel finds nothing.** Expand the iframe's
 frame row in the Components tree (see [Apps in iframes](#apps-in-iframes)). If
