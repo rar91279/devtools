@@ -2134,7 +2134,7 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | Help links and install steps | true: `settings-page.ts:34`, `state-notice.ts:21`, `README.md:67`, `user-guide.md:126`, `index.adoc:33`; both new URLs answer 200. Troubleshooting has no entry for two notices that link to it | 0 | 92/2 `help-links` |
 | virtual-repeat and `$previous` | true, read in the npm packages: the v2 view-model has no `forOf`, its binding no `targetProperty`, `views` holds only rendered rows, so the item number must come from `$index`. `$previous` is on by default (`contextual: false` turns it off) and `undefined` for the first item | +313 | 92/3 `virtual-repeat-context`. Built; unit stubs only, no fixture runs the plugin |
 | Indented Reactivity rows, own section | all data is in `DataFlowSnapshot`; real snapshots: app 21 rows, counter 4, user-card 5 | 0 | 92/4 `reactivity-row-chains`. Built; steps below a getter list its page parts before the getters that read it |
-| Graph in a big view | removed in 3d8bfc26; layout code can be reused | 0 | 92/5 `reactivity-graph-prototype`: prototype and note only |
+| Graph in a big view | removed in 3d8bfc26; layout code can be reused | 0 | 92/5 `reactivity-graph-prototype`: prototype and note only. Done: `prototypes/reactivity-graph.html`, `reactivity-graph-exploration.md` (about 25,000 UI bytes; recommendation: try the indented rows on real components first). Waits for the user |
 
 ### Noise pass (UX expert, 2026-12-23)
 

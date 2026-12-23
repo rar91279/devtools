@@ -34,3 +34,12 @@ Serve `e2e/fixtures/aurelia-app/dist` with a small static server on a free port,
 ## Risks
 
 A nice prototype can sell a feature that helps on few components. The note must show app (21 rows, mostly separate pieces) as honestly as the merging example.
+
+## Results (2026-12-23)
+
+- Verify 1: the measurements are in `docs/team/reactivity-graph-exploration.md`. The old `layoutGraph` was not reused: its long arrows run through boxes (15 on the large example). The new layout gives each long arrow its own lane and packs separate pieces side by side.
+- Verify 2: `dist/` has no file from `docs/team`; a unit test in `tests/release-files.spec.ts` checks it.
+- D4 and D5: binding modes read `toView` and `twoWay`, the words the rows use. An `if` or `repeat` with steps inside is a line on their boxes; one without is its own box.
+- D5, `fromView`: the arrow points at the property, also for `then` and `catch`, which the rows list under "Goes to".
+- D6: arrow keys move the graph when the canvas itself has the focus, and with Shift from a box. The scope switch is one list: "Whole component" and "Chain of <property>".
+- The graph opens at 75 % or more, because smaller text is hard to read; Fit shows all of it.
