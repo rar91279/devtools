@@ -848,6 +848,7 @@ export class MessagingTab {
     if (this.filter) return [];
     const multi = this.apps.length > 1;
     return this.apps.flatMap((app, i) => {
+      if (!this.inScope(app.appIndex)) return [];
       const prefix = multi ? `App ${i + 1}: ` : '';
       const lines: string[] = [];
       const part = (value: MessagingPart<unknown>, title: string, empty: string | null) => {
@@ -870,7 +871,7 @@ export class MessagingTab {
   get noMatches(): boolean {
     const matcher = this.channelMatcher;
     if (!this.filter || matcher.invalid || !this.snapshot) return false;
-    return ![...this.entries.values()].some((entry) => matcher.test(entry.label) && (this.showFramework || !this.isFrameworkEntry(entry)));
+    return ![...this.entries.values()].some((entry) => this.inScope(entry.appIndex) && matcher.test(entry.label) && (this.showFramework || !this.isFrameworkEntry(entry)));
   }
 
   @computed({ deps: ['snapshot'], flush: 'sync' })

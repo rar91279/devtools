@@ -970,6 +970,21 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('Messaging scoped: gives hints and filter matches for the picked app only', async () => {
+    const shell = Object.assign(makeShell(), { appScope: 0 as number | null });
+    const { root, vm, stop } = await render(makeHost(snap(app(), app({ types: [], signals: null, channels: [{ name: 'second:ping', count: 1, framework: false, opaque: false }] }, 1))), shell);
+    expect(root.textContent).not.toContain('App 2');
+    vm.filter = 'second:ping';
+    await settle();
+    expect(vm.noMatches).toBe(true);
+    vm.filter = '';
+    shell.appScope = 1;
+    await settle();
+    expect(root.textContent).toContain('App 2: No message types yet.');
+    expect(root.textContent).toContain('App 2: No signals yet.');
+    await stop(true);
+  });
+
   it('says no subscribers received a message nobody was subscribed to', async () => {
     const { root, messages, click, stop } = await render(withLog([entry(1, 'user:saved')]));
     await click(messages()[0]);
