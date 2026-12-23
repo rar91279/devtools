@@ -1,6 +1,7 @@
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import type { Page } from '@playwright/test';
+import { clickInPage } from '../helpers/panel-bridge';
+import type { BrowserContext, Page } from '@playwright/test';
 import type { ComponentNode, ComponentTreeSnapshot } from '../../src/shared/types';
 
 async function setup(page: Page) {
@@ -201,6 +202,76 @@ test.describe('Component overlay', () => {
     expect(Math.abs(box.x - host.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(box.width - host.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(box.height - host.height)).toBeLessThanOrEqual(1);
+  });
+
+  test.describe('over a modal @aurelia/dialog', () => {
+    const closeButton = (page: Page) => page.locator('dialog .close-dialog');
+    const placement = (page: Page) =>
+      page.evaluate(() => {
+        const hosts = document.querySelectorAll('au-devtools-overlay');
+        return { count: hosts.length, parent: hosts[0]?.parentElement?.localName, popover: hosts[0]?.matches(':popover-open'), modals: document.querySelectorAll('dialog:modal').length };
+      });
+
+    async function openForms(context: BrowserContext, dialog = true) {
+      const page = await context.newPage();
+      await page.goto('/forms?plugins');
+      await waitForAureliaDetection(page);
+      await injectHook(page);
+      await recordPicks(page);
+      if (dialog) await openDialog(page);
+      return page;
+    }
+
+    async function openDialog(page: Page) {
+      await clickInPage(page, '.open-dialog');
+      await expect(closeButton(page)).toBeVisible();
+    }
+
+    async function pickCloseButton(page: Page): Promise<string> {
+      const at = (await closeButton(page).boundingBox())!;
+      await page.mouse.move(at.x + 5, at.y + 5);
+      await expect(overlay(page)).toHaveAttribute('data-component', 'fixture-dialog');
+      expect(await placement(page)).toEqual({ count: 1, parent: 'dialog', popover: true, modals: 1 });
+      await page.mouse.click(at.x + 5, at.y + 5);
+      const picks = () => page.evaluate(() => (window as any).__picks as string[]);
+      await expect.poll(async () => (await picks()).length).toBe(1);
+      expect(await placement(page)).toEqual({ count: 1, parent: 'html', popover: true, modals: 1 });
+      return (await picks())[0];
+    }
+
+    test('picks the dialog component without closing the dialog, and paints its box above it', async ({ context }) => {
+      const page = await openForms(context);
+      await hook(page, 'startPicker');
+      const id = await pickCloseButton(page);
+
+      await page.mouse.move(1, 1);
+      const dialog = (await page.locator('dialog .fixture-dialog').boundingBox())!;
+      const shot = () => page.screenshot({ clip: dialog });
+      const plain = await shot();
+      expect(await hook(page, 'highlight', { componentId: id })).toBe(true);
+      expect((await shot()).equals(plain)).toBe(false);
+      await hook(page, 'highlight', { componentId: null });
+      await expect.poll(async () => (await shot()).equals(plain)).toBe(true);
+    });
+
+    test('picks in a dialog that opened after the picker started', async ({ context }) => {
+      const page = await openForms(context, false);
+      await hook(page, 'startPicker');
+      await page.mouse.move(2, 2);
+      await openDialog(page);
+      await pickCloseButton(page);
+    });
+
+    test('Escape cancels the picker and the dialog stays open', async ({ context }) => {
+      const page = await openForms(context);
+      await hook(page, 'startPicker');
+      await page.keyboard.press('Escape');
+      expect(await hook(page, 'getPickedComponentId')).toBeNull();
+      expect(await placement(page)).toEqual({ count: 1, parent: 'html', popover: true, modals: 1 });
+      const at = (await closeButton(page).boundingBox())!;
+      await page.mouse.click(at.x + 5, at.y + 5);
+      await expect(closeButton(page)).toHaveCount(0);
+    });
   });
 
   test('resolves hosts for Reveal, including the containerless first element, and null for unknown ids', async ({ context }) => {

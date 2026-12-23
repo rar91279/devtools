@@ -792,6 +792,145 @@ describe('hook overlay', () => {
     });
   });
 
+  describe('over a modal dialog', () => {
+    const proto = HTMLElement.prototype as any;
+    const events: string[] = [];
+    let modals: Element[];
+    let inert: Element[];
+    let queryAll: typeof document.querySelectorAll;
+    let counter: Fake;
+
+    const popovers = () => {
+      proto.showPopover = function () { events.push('show'); };
+      proto.hidePopover = function () { events.push('hide'); };
+    };
+    const openDialog = (id: string) => {
+      const dialog = document.createElement('dialog');
+      dialog.id = id;
+      document.body.appendChild(dialog);
+      inert = [...modals];
+      modals.push(dialog);
+      return dialog;
+    };
+    const parent = () => overlayHost()!.parentElement!.id || overlayHost()!.parentElement!.localName;
+    const catcher = () => overlay.root()!.querySelector('.catcher') as HTMLElement | null;
+    const pointerMoves = (target: EventTarget) => target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, composed: true }));
+
+    beforeEach(() => {
+      events.length = 0;
+      modals = [];
+      inert = [];
+      popovers();
+      queryAll = document.querySelectorAll;
+      (document as any).querySelectorAll = (selector: string) => (selector === 'dialog:modal' ? modals.filter((m) => m.isConnected) : queryAll.call(document, selector));
+      (document as any).elementFromPoint = () => {
+        const parentEl = overlayHost()?.parentElement;
+        const open = modals.filter((m) => m.isConnected);
+        return parentEl && (open.length ? open.includes(parentEl) && !inert.includes(parentEl) : true) ? overlayHost() : document.body;
+      };
+      counter = ce('counter');
+      stubRect(counter.host, rect(0, 0, 100, 40));
+      (document as any).elementsFromPoint = () => [overlayHost(), counter.host];
+    });
+
+    afterEach(() => {
+      overlay.stopPicker();
+      for (const own of ['querySelectorAll', 'elementFromPoint']) delete (document as any)[own];
+      for (const own of ['showPopover', 'hidePopover']) delete proto[own];
+    });
+
+    it('is a manual popover, shown again only when the highlighted component changes', () => {
+      const other = ce('other');
+      overlay.highlight({ componentId: getInstanceId(counter) });
+      expect((overlayHost() as any).popover ?? overlayHost()!.getAttribute('popover')).toBe('manual');
+      expect(events).toEqual(['hide', 'show']);
+      overlay.highlight({ componentId: getInstanceId(counter) });
+      expect(events).toEqual(['hide', 'show']);
+      overlay.highlight({ componentId: getInstanceId(other) });
+      expect(events).toEqual(['hide', 'show', 'hide', 'show']);
+    });
+
+    it('stays under html while only highlighting', () => {
+      openDialog('modal');
+      overlay.highlight({ componentId: getInstanceId(counter) });
+      expect(parent()).toBe('html');
+    });
+
+    it('sits in the dialog while picking and goes back after the pick', () => {
+      openDialog('modal');
+      overlay.startPicker();
+      expect(parent()).toBe('modal');
+      catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+      expect(parent()).toBe('html');
+    });
+
+    it('takes the dialog that gets input when several are open', () => {
+      const first = openDialog('first');
+      openDialog('second');
+      overlay.startPicker();
+      expect(parent()).toBe('second');
+      overlay.stopPicker();
+      inert = [modals[1]];
+      overlay.startPicker();
+      expect(parent()).toBe(first.id);
+    });
+
+    it('follows a dialog that opens while picking, with the same host and catcher', () => {
+      overlay.startPicker();
+      const before = catcher()!;
+      before.id = 'same';
+      expect(parent()).toBe('html');
+      const dialog = openDialog('late');
+      pointerMoves(dialog);
+      expect(parent()).toBe('late');
+      expect(catcher()!.id).toBe('same');
+      const placed = events.length;
+      pointerMoves(overlayHost()!);
+      expect(events.length).toBe(placed);
+    });
+
+    it('comes back with its catcher when the page removes the dialog', () => {
+      const dialog = openDialog('modal');
+      overlay.startPicker();
+      dialog.remove();
+      expect(overlayHost() === null).toBe(true);
+      pointerMoves(document.body);
+      expect(document.querySelectorAll('au-devtools-overlay').length).toBe(1);
+      expect(parent()).toBe('html');
+      catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+    });
+
+    it('Escape goes back to html and cancels the key so the dialog stays open', () => {
+      openDialog('modal');
+      overlay.startPicker();
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      window.dispatchEvent(escape);
+      expect(escape.defaultPrevented).toBe(true);
+      expect(parent()).toBe('html');
+    });
+
+    it('listens to the pointer on the window only while picking', () => {
+      overlay.startPicker();
+      overlay.stopPicker();
+      events.length = 0;
+      pointerMoves(document.body);
+      expect(events).toEqual([]);
+    });
+
+    it('works as before on a page without popovers', () => {
+      for (const own of ['showPopover', 'hidePopover']) delete proto[own];
+      openDialog('modal');
+      expect(overlay.highlight({ componentId: getInstanceId(counter) })).toBe(true);
+      overlay.startPicker();
+      expect(parent()).toBe('html');
+      expect(overlayHost()!.hasAttribute('popover')).toBe(false);
+      catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+    });
+  });
+
   it('lists each iframe with the v2 component that renders it', () => {
     const c = ce('frame-host');
     const frame = document.createElement('iframe');

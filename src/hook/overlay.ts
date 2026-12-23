@@ -110,6 +110,17 @@ export function controllerRect(c: Controller): DOMRect | null {
   return range.getBoundingClientRect();
 }
 
+/** Open modal dialogs; none on a page without popovers, where the host cannot be raised above them anyway */
+export const openModals = (host: HTMLElement, doc: Document): Element[] => ('showPopover' in host ? [...doc.querySelectorAll('dialog:modal')] : []);
+
+/** Shows the host last in the top layer, so it paints above every open modal dialog */
+export function raise(host: HTMLElement): void {
+  if (!('showPopover' in host)) return;
+  host.popover = 'manual';
+  host.hidePopover();
+  host.showPopover();
+}
+
 export function createOverlay({ getController, getStoredController = getController, parentOf = (c) => c.parent ?? null, getInstanceId, emit }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
   let host: HTMLElement | null = null;
@@ -171,7 +182,7 @@ export function createOverlay({ getController, getStoredController = getControll
   }
 
   function ensureHost(): void {
-    if (host?.isConnected) return;
+    if (host) return;
     host = document.createElement('au-devtools-overlay');
     host.setAttribute('aria-hidden', 'true');
     root = host.attachShadow({ mode: 'closed' });
@@ -182,8 +193,29 @@ export function createOverlay({ getController, getStoredController = getControll
     label = document.createElement('div');
     label.className = 'label';
     root.append(style, box, label);
-    document.documentElement.appendChild(host);
   }
+
+  function mount(parent: Element): void {
+    if (host!.parentNode !== parent) parent.appendChild(host!);
+    raise(host!);
+  }
+
+  // Everything outside a modal dialog is inert, popovers too, so the catcher only gets events inside the top dialog.
+  // Document order is not opening order: the hit test tells which dialog takes input
+  function place(): void {
+    if (catcher) {
+      for (const modal of openModals(host!, document)) {
+        mount(modal);
+        if (document.elementFromPoint(0, 0) === host) return;
+      }
+    }
+    mount(document.documentElement);
+  }
+
+  // A dialog opened over the catcher, or was removed together with the host
+  const onPointer = (event: Event) => {
+    if (event.target !== host) place();
+  };
 
   function setHostStyle(r: { left: number; top: number; width: number; height: number } | null): void {
     const geometry = r ? `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;display:block` : 'display:none';
@@ -236,6 +268,7 @@ export function createOverlay({ getController, getStoredController = getControll
       return false;
     }
     ensureHost();
+    if (!host!.isConnected || (!catcher && c !== current)) place();
     current = c;
     const { rect, name, containerless } = target;
     setHostStyle(rect);
@@ -393,6 +426,8 @@ export function createOverlay({ getController, getStoredController = getControll
     addListener(catcher, 'wheel', onWheel, { passive: false });
     root!.appendChild(catcher);
     addListener(window, 'keydown', onKeydown, true);
+    for (const type of ['pointermove', 'pointerover']) addListener(window, type, onPointer, true);
+    place();
     return true;
   }
 
@@ -401,6 +436,8 @@ export function createOverlay({ getController, getStoredController = getControll
     catcher.remove();
     catcher = null;
     window.removeEventListener('keydown', onKeydown, true);
+    for (const type of ['pointermove', 'pointerover']) window.removeEventListener(type, onPointer, true);
+    place();
     lastStart = undefined;
     lastHit = null;
     hide();
