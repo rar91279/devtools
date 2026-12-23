@@ -664,6 +664,82 @@ describe('PropertyList rendering', () => {
     expect(appHost.querySelector('.property-editor')).toBeNull();
     await stop(true);
   });
+
+  describe('name click', () => {
+    const owner = () => prop({ name: 'owner', value: '{…}', type: 'object', canExpand: true, expandedValue: { properties: [prop({ name: 'name', value: 'Ann', type: 'string' })] } });
+    const expanded = (appHost: HTMLElement) => appHost.querySelector('.disclosure')!.getAttribute('aria-expanded');
+    const clickName = async (appHost: HTMLElement, index = 0) => {
+      appHost.querySelectorAll<HTMLElement>('.property-name')[index].click();
+      await tasksSettled();
+    };
+
+    afterEach(() => window.getSelection()?.removeAllRanges());
+
+    it('toggles an object row like the arrow without an editor', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [owner()]);
+      await startPromise;
+
+      await clickName(appHost);
+      expect(expanded(appHost)).toBe('true');
+      expect(appHost.querySelectorAll('.property-row')).toHaveLength(2);
+      expect(appHost.querySelector('.property-editor')).toBeNull();
+      await clickName(appHost);
+      expect(expanded(appHost)).toBe('false');
+      expect(appHost.querySelectorAll('.property-row')).toHaveLength(1);
+      await stop(true);
+    });
+
+    it('does nothing on the name of an editable primitive row and still edits on the value', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'label', value: 'Hi', type: 'string' })]);
+      await startPromise;
+
+      await clickName(appHost);
+      expect(appHost.querySelector('.property-editor')).toBeNull();
+      expect(appHost.querySelectorAll('.property-row')).toHaveLength(1);
+      appHost.querySelector<HTMLElement>('.property-value')!.click();
+      await tasksSettled();
+      expect(appHost.querySelector('.property-editor')).not.toBeNull();
+      await stop(true);
+    });
+
+    it('toggles a group row', async () => {
+      const items = [prop({ name: '0', value: 0 })];
+      const list = prop({
+        name: 'items', type: 'array', value: 'Array(250)', canExpand: true, debugId: 1, isExpanded: true,
+        expandedValue: { properties: [prop({ name: '[0 … 99]', type: 'group', groupOf: 'array', value: '', canExpand: true, canEdit: false, debugId: 2, expandedValue: { properties: items } })] },
+      });
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [list]);
+      await startPromise;
+
+      await clickName(appHost, 1);
+      expect(appHost.querySelectorAll('.disclosure')[1].getAttribute('aria-expanded')).toBe('true');
+      expect(appHost.querySelectorAll('.property-row')).toHaveLength(3);
+      await stop(true);
+    });
+
+    it('does not toggle when the click ends a text selection in the name', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [owner()]);
+      await startPromise;
+
+      const name = appHost.querySelector<HTMLElement>('.property-name')!;
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      window.getSelection()!.addRange(range);
+      await clickName(appHost);
+      expect(expanded(appHost)).toBe('false');
+      await stop(true);
+    });
+
+    it('marks only expandable names', async () => {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [owner(), prop({ name: 'label', value: 'Hi', type: 'string' })]);
+      await startPromise;
+
+      const names = appHost.querySelectorAll('.property-name');
+      expect(names[0].classList.contains('expandable')).toBe(true);
+      expect(names[1].classList.contains('expandable')).toBe(false);
+      await stop(true);
+    });
+  });
 });
 
 describe('PropertyList live state', () => {

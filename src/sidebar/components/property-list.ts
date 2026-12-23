@@ -304,6 +304,11 @@ ${this.readOnlyTitle}` : value;
     else this.toggleExpand(row.property);
   }
 
+  onNameClick(row: PropertyListRow): void {
+    if (window.getSelection()?.isCollapsed === false) return;
+    this.toggleExpand(row.property);
+  }
+
   cancelEdit(property: Property, event?: Event): void {
     property.isEditing = false;
     property.editError = null;

@@ -26,6 +26,10 @@
   color: var(--syntax-name);
 }
 
+.property-name.expandable {
+  cursor: pointer;
+}
+
 /* Aurelia does not observe it or polls it; the title says why */
 .not-observed {
   text-decoration: underline dotted var(--text-muted);

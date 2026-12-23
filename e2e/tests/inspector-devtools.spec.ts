@@ -465,6 +465,25 @@ test.describe('Components inspector in real DevTools', () => {
       panel.close();
     });
 
+    test(`expands and collapses an object row by clicking its name on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.plain-note')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'plain-note');
+
+      const toggle = `${rows('bigList')}[0].querySelector('.disclosure')`;
+      await expect.poll(() => panel.eval<string>(`${toggle}?.getAttribute('aria-expanded')`)).toBe('false');
+      await panel.eval(`(${rows('bigList')}[0].querySelector('.property-name').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${toggle}.getAttribute('aria-expanded')`)).toBe('true');
+      await expect.poll(() => panel.eval<number>(`${rows('[200 … 249]')}.length`)).toBe(1);
+      expect(await panel.eval<number>(`document.querySelectorAll(${js(`${INSPECTOR} .property-editor`)}).length`)).toBe(0);
+
+      await panel.eval(`(${rows('bigList')}[0].querySelector('.property-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(`${rows('[200 … 249]')}.length`)).toBe(0);
+      panel.close();
+    });
+
     test(`reads built-in values and edits a typed array item on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${url}?values`);

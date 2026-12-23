@@ -19,7 +19,7 @@
             click.trigger="toggleExpand(row.property)"></button>
     <span else class="disclosure-spacer"></span>
 
-    <span class="property-name ${row.nameClass}" title.bind="row.nameTitle">${row.markedName.before}<mark if.bind="row.markedName.match">${row.markedName.match}</mark>${row.markedName.after}</span>
+    <span class="property-name ${row.nameClass} ${row.property.canExpand ? 'expandable' : ''}" title.bind="row.nameTitle" click.trigger="onNameClick(row)">${row.markedName.before}<mark if.bind="row.markedName.match">${row.markedName.match}</mark>${row.markedName.after}</span>
     <template if.bind="!row.isGroup">
     <span if.bind="row.modeLabel" class="binding-mode" title.bind="modeTitle(row.modeLabel)">${row.modeLabel}</span>
     <span class="property-colon">:</span>
