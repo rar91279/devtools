@@ -8,11 +8,11 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { previewValue } from '@/shared/value-preview';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
-import { ReactivityGraph } from '@/panel/reactivity-graph/reactivity-graph';
+import { MAX_BOXES, ReactivityGraph, type GraphSource } from '@/panel/reactivity-graph/reactivity-graph';
 import { defineElement } from './helpers';
 import snapshots from './fixtures/data-flow.json';
 
-const template = `<reactivity-graph if.bind="open" component.bind="component" rows.bind="rows" property.bind="property" close.bind="close" show-row.bind="showRow" select-component.bind="selectComponent"></reactivity-graph>`;
+const template = `<reactivity-graph if.bind="open" source.bind="source" notice.bind="notice" loading.bind="loading" live.bind="live" property.bind="property" close.bind="close" show-row.bind="showRow" select-component.bind="selectComponent"></reactivity-graph>`;
 
 const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
 const part = (expression: string, rest: Partial<DataFlowHop> = {}): DataFlowHop => ({ componentId: null, componentName: 'span', property: 'text', expression, mode: 'toView', listeners: [], ...rest });
@@ -21,19 +21,24 @@ const value = (name: string, content: unknown, type: string = typeof content): P
 const CANVAS = { left: 0, top: 0, width: 900, height: 600 };
 const originals = { getContext: HTMLCanvasElement.prototype.getContext, rect: Element.prototype.getBoundingClientRect };
 
+const sourceOf = (snapshot: DataFlowSnapshot, name: string, properties: Property[] = []): GraphSource => ({ component: { name, key: name, aliases: [], bindables: [], properties }, rows: new FlowChains(snapshot).rows });
+
 interface Options {
   name?: string;
   property?: string;
   values?: Property[];
+  loaded?: boolean;
 }
 
-async function render(snapshot: DataFlowSnapshot, { name = 'counter', property = '', values = [] }: Options = {}) {
+async function render(snapshot: DataFlowSnapshot, { name = 'counter', property = '', values = [], loaded = true }: Options = {}) {
   const element = await defineElement('reactivity-graph', ReactivityGraph, 'src/panel/reactivity-graph/reactivity-graph.html');
   const calls: string[] = [];
   const app = class {
     open = false;
-    component = { name, key: name, aliases: [], bindables: [], properties: values };
-    rows = new FlowChains(snapshot).rows;
+    source: GraphSource | null = loaded ? sourceOf(snapshot, name, values) : null;
+    notice: string | null = null;
+    loading = false;
+    live = true;
     property = property;
     close = () => {
       calls.push('close');
@@ -331,6 +336,159 @@ describe('reactivity-graph', () => {
     expect(view.button('Show row') === undefined).toBe(true);
     await view.click(view.button('Select app')!);
     expect(view.calls).toEqual(['close', 'component aui-1']);
+  });
+
+  describe('while it stays open', () => {
+    const copy = (snapshot: DataFlowSnapshot): DataFlowSnapshot => JSON.parse(JSON.stringify(snapshot));
+    const counter = (content: unknown = 1) => sourceOf(copy(v2.counter), 'counter', [value('value', content)]);
+    const elements = () => new Map(view.boxes().map((box) => [box.dataset.id!, box]));
+    const sameNodes = (before: Map<string, Element>) => [...elements()].filter(([id, box]) => before.get(id) === box).length;
+    const update = async (change: (app: typeof view.component) => void) => {
+      change(view.component);
+      await tasksSettled();
+    };
+    const arrow = () => view.one('.graph-edge path');
+
+    it('changes only the text when a snapshot has the same structure', async () => {
+      view = await render(v2.counter, { values: [value('value', 1)] });
+      view.box('value').focus();
+      await view.press('+');
+      const [before, camera, path] = [elements(), view.camera(), arrow()];
+      await update((app) => (app.source = counter(2)));
+      expect(sameNodes(before)).toBe(12);
+      expect(arrow() === path).toBe(true);
+      expect(view.box('value').querySelector('.graph-value')!.textContent).toBe('2');
+      expect(view.box('value').getAttribute('aria-label')).toContain('value 2');
+      expect(view.box('value').querySelector('title')!.textContent).toContain('\n2');
+      expect([view.focused(), view.camera()]).toEqual(['value', camera]);
+    });
+
+    it('shows a pushed value without a new snapshot, in the box and in the details', async () => {
+      view = await render(v2.counter, { property: 'value', values: [value('value', 1)] });
+      const before = elements();
+      await update((app) => (app.source!.component.properties[0].value = 7 as never));
+      expect(view.box('value').querySelector('.graph-value')!.textContent).toBe('7');
+      expect(view.texts('.graph-details code')).toEqual(['7']);
+      expect(sameNodes(before)).toBe(before.size);
+    });
+
+    it('widens a box for a longer value and keeps elements, focus, selection, highlight and position', async () => {
+      view = await render(v2.counter, { values: [value('value', 1)] });
+      await view.click(view.box('doubled'));
+      await view.press('+');
+      const [before, camera, lit] = [elements(), view.camera(), view.lit()];
+      const width = () => Number(view.box('value').querySelector('.graph-ring')!.getAttribute('width'));
+      const narrow = width();
+      await update((app) => (app.source = counter('a longer text')));
+      expect(width()).toBeGreaterThan(narrow);
+      expect(view.box('value').querySelector('.graph-value')!.textContent).toBe('"a longer text"');
+      expect(sameNodes(before)).toBe(12);
+      expect([view.focused(), view.camera(), view.lit(), view.one('h3').textContent]).toEqual(['doubled', camera, lit, 'doubled']);
+      expect(view.box('doubled').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('keeps the boxes that stay when the structure changes, and the focus on them', async () => {
+      view = await render(v2.counter);
+      view.box('value').focus();
+      const [before, camera] = [elements(), view.camera()];
+      const next = copy(v2.counter);
+      next.chains.unshift(chain('extra', { to: [part('extra')] }));
+      await update((app) => (app.source = sourceOf(next, 'counter')));
+      expect(view.boxes()).toHaveLength(14);
+      expect(sameNodes(before)).toBe(12);
+      expect([view.focused(), view.camera()]).toEqual(['value', camera]);
+      expect([...view.one('select').querySelectorAll('option')].map((option) => option.textContent)).toContain('Chain of extra');
+      expect(view.boxes().filter((box) => box.getAttribute('tabindex') === '0')).toHaveLength(1);
+    });
+
+    it('moves the focus to the nearest box when the focused one is gone', async () => {
+      view = await render(v2.counter);
+      await view.click(view.box('doubled'));
+      const next = copy(v2.counter);
+      next.chains = next.chains.filter((item) => item.property !== 'doubled');
+      next.chains[0].reacts = next.chains[0].reacts.filter((item) => item.member !== 'doubled');
+      await update((app) => (app.source = sourceOf(next, 'counter')));
+      expect(document.activeElement!.matches('.graph-box')).toBe(true);
+      expect(view.appHost.querySelector('h3') === null).toBe(true);
+    });
+
+    it('falls back to the whole component when the shown property is gone', async () => {
+      view = await render(v2.counter, { property: 'doubled' });
+      const next = copy(v2.counter);
+      next.chains = next.chains.filter((item) => item.property !== 'doubled');
+      await update((app) => (app.source = sourceOf(next, 'counter')));
+      expect(view.one<HTMLSelectElement>('select').value).toBe('');
+      expect(view.one('.graph-canvas').getAttribute('aria-label')).toBe('Reactivity graph of counter');
+    });
+
+    it('keeps the last graph until the next component has loaded, then shows that one whole', async () => {
+      view = await render(v2.counter, { property: 'value' });
+      await update((app) => (app.source = null));
+      expect(view.boxes()).toHaveLength(8);
+      await update((app) => (app.source = sourceOf(v2['user-card'], 'user-card')));
+      expect(view.one('h2').textContent).toBe('Reactivity of user-card');
+      expect(view.one<HTMLSelectElement>('select').value).toBe('');
+      expect(view.boxes()).toHaveLength(13);
+      expect(view.focused()).toBe('graph-canvas');
+    });
+
+    it('says "Component was detached" and keeps the boxes', async () => {
+      view = await render(v2.counter);
+      expect(view.one('.graph-notice').textContent).toBe('');
+      await update((app) => (app.notice = 'Component was detached'));
+      expect([view.one('[role="status"]').textContent, view.boxes().length]).toEqual(['Component was detached', 12]);
+    });
+
+    it('dims the last graph with the busy bar during a reload and offers no way into the old component', async () => {
+      view = await render(v2.counter, { property: 'value' });
+      expect(view.appHost.querySelectorAll('.loading-bar, .graph-old')).toHaveLength(0);
+      await update((app) => Object.assign(app, { source: null, loading: true, live: false, notice: 'Finding counter on the reloaded page…' }));
+      expect(view.appHost.querySelectorAll('.loading-bar')).toHaveLength(1);
+      expect(view.one('.graph-main').classList.contains('graph-old')).toBe(true);
+      expect(view.button('Show row') === undefined).toBe(true);
+      await update((app) => Object.assign(app, { source: counter(3), loading: false, live: true, notice: null }));
+      expect([view.one<HTMLSelectElement>('select').value, view.box('value').querySelector('.graph-value')!.textContent]).toEqual(['value', '3']);
+      expect(view.appHost.querySelectorAll('.loading-bar, .graph-old')).toHaveLength(0);
+    });
+
+    it('opens before the data is there and starts on the property once it is', async () => {
+      view = await render(v2.counter, { property: 'value', loaded: false });
+      expect([view.one('h2').textContent, view.boxes().length, view.appHost.querySelectorAll('.loading-bar').length]).toEqual(['Reactivity', 0, 1]);
+      await update((app) => (app.source = counter()));
+      expect([view.focused(), view.one('h3').textContent]).toEqual(['value', 'value']);
+    });
+  });
+
+  it('says when a component has nothing to draw', async () => {
+    view = await render({ chains: [] });
+    expect(view.texts('.graph-message')).toEqual(['This component has no bound or observed properties.']);
+    expect(view.appHost.querySelector('.graph-details p') === null).toBe(true);
+  });
+
+  describe('a component above the limit', () => {
+    const wide = (count: number): DataFlowSnapshot => ({ chains: [chain('hub', { to: Array.from({ length: count - 3 }, (_, i) => part(`hub + ${i}`)) }), chain('name', { to: [part('name')] })] });
+
+    it('draws 300 boxes and no whole graph of 301, and offers the properties', async () => {
+      view = await render(wide(MAX_BOXES));
+      expect(view.boxes()).toHaveLength(300);
+      await view.stop(true);
+      view = await render(wide(MAX_BOXES + 1));
+      expect(view.boxes()).toHaveLength(0);
+      expect(view.texts('.graph-message')).toEqual(['This component has 301 boxes. Pick a property to see its chain.']);
+      const select = view.one<HTMLSelectElement>('select');
+      expect(document.activeElement === select).toBe(true);
+      select.value = 'name';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await tasksSettled();
+      expect([view.boxes().length, view.appHost.querySelector('.graph-message') === null]).toEqual([2, true]);
+    });
+
+    it('cuts a chain that is too long itself', async () => {
+      view = await render(wide(400), { property: 'hub' });
+      expect(view.boxes().length).toBeLessThanOrEqual(300);
+      expect(view.boxes().map(view.nameOf)).toContain('and 100 more');
+      expect(view.one('h3').textContent).toBe('hub');
+    });
   });
 
   it('draws the Aurelia 1 snapshot the same way', async () => {

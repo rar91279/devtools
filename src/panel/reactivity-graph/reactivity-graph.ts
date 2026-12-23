@@ -1,11 +1,11 @@
-import { bindable } from 'aurelia';
+import { bindable, watch } from 'aurelia';
 import { HIDDEN } from '../../shared/hide-secrets';
 import type { IControllerInfo, Property } from '../../shared/types';
 import type { FlowRow } from '../../sidebar/flow-chains';
 import { modeTitle, shownValue } from '../../sidebar/format';
 import { readHidePattern } from '../../sidebar/preferences';
 import { GraphCanvas, ZOOM_IN, ZOOM_OUT } from './graph-canvas';
-import { KIND_WORDS, buildGraph, chainOf, isOwn, neighbours, ownId, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
+import { KIND_WORDS, buildGraph, chainOf, cutChain, isOwn, neighbours, ownId, structureOf, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
 
 interface GraphNeighbour {
   id: string;
@@ -33,6 +33,9 @@ const LEADS_TO: Array<{ kinds: GraphNodeKind[]; one: string; many: string }> = [
   { kinds: ['child'], one: 'child property', many: 'child properties' },
 ];
 
+/** A whole component with more is slow to read before it is slow to draw */
+export const MAX_BOXES = 300;
+const NOTHING: GraphModel = { nodes: [], edges: [] };
 const MAX_VALUE = 300;
 const PREVIEW_KEY = /"([^"]*)" => |([^\s{,][^{,]*?)(?:: | => )/g;
 
@@ -45,22 +48,40 @@ function valueText({ name, value, type }: Property, hide: RegExp | null): string
   return holdsSecret ? HIDDEN : text;
 }
 
-/** The Reactivity section of one component as a graph over the whole panel. It draws what it is given when it opens */
+/** The rows of the Reactivity section with the component they belong to */
+export interface GraphSource {
+  component: IControllerInfo;
+  rows: readonly FlowRow[];
+}
+
+/** The Reactivity section of the selected component as a graph over the whole panel */
 export class ReactivityGraph {
-  @bindable component: IControllerInfo | null = null;
-  @bindable rows: readonly FlowRow[] = [];
+  /** Null while there is nothing new to show: the last graph stays */
+  @bindable source: GraphSource | null = null;
   /** Opens the chain of this property; empty for the whole component */
   @bindable property = '';
+  /** What is up with the component: detached, hidden, being found again after a reload */
+  @bindable notice: string | null = null;
+  @bindable loading = false;
+  /** False once no component is selected: the graph is only the last one */
+  @bindable live = true;
   @bindable close: () => void = () => {};
   @bindable showRow: (property: string) => void = () => {};
   @bindable selectComponent: (componentId: string) => void = () => {};
 
   dialog: HTMLDialogElement | null = null;
   svg: SVGSVGElement | null = null;
+  select: HTMLSelectElement | null = null;
+  name = '';
+  properties: string[] = [];
+  /** Stands in for the graph when there is none to draw */
+  message = '';
   scope = '';
   zoomText = '';
   details: GraphDetails | null = null;
-  private model: GraphModel = { nodes: [], edges: [] };
+  private readonly hide = readHidePattern();
+  private structure: string | null = null;
+  private model: GraphModel = NOTHING;
   private joined: Neighbours = neighbours(this.model);
   private canvas: GraphCanvas | null = null;
   private closed = false;
@@ -72,15 +93,51 @@ export class ReactivityGraph {
       (id) => this.describe(id),
       (zoom) => (this.zoomText = `${Math.round(zoom * 100)} %`),
     );
-    const values = new Map([...(this.component?.properties ?? []), ...(this.component?.bindables ?? [])].map((property) => [property.name, property]));
-    const hide = readHidePattern();
-    this.model = buildGraph(this.rows, (name) => {
-      const property = values.get(name);
-      return property ? valueText(property, hide) : '';
-    });
-    this.joined = neighbours(this.model);
-    this.show(this.property);
-    this.canvas.focus(this.property ? ownId(this.property) : null);
+    this.canvas.focus();
+    this.refresh();
+  }
+
+  sourceChanged(): void {
+    this.refresh();
+  }
+
+  /** The texts of all values, so that a pushed value shows at once and without a new snapshot */
+  get values(): Array<[name: string, text: string]> {
+    const { properties = [], bindables = [] } = this.source?.component ?? {};
+    return [...properties, ...bindables].map((property) => [property.name, valueText(property, this.hide)]);
+  }
+
+  @watch((graph: ReactivityGraph) => JSON.stringify(graph.values))
+  refresh(): void {
+    const { canvas, source } = this;
+    if (!canvas || !source) return;
+    const values = new Map(this.values);
+    const model = buildGraph(source.rows, (name) => values.get(name) ?? '');
+    const structure = structureOf(model);
+    const isFirst = this.structure === null;
+    const sameComponent = this.name === source.component.name;
+    const sameStructure = sameComponent && structure === this.structure;
+    this.model = model;
+    if (!sameStructure || !canvas.update(model)) {
+      this.structure = structure;
+      this.name = source.component.name;
+      this.joined = neighbours(model);
+      if (!sameStructure) this.properties = source.rows.map((row) => row.property);
+      if (!sameComponent || !this.canShow(this.scope)) {
+        this.show(isFirst ? this.property : '');
+        if (isFirst) this.focusFirst();
+        return;
+      }
+      this.draw(true);
+    }
+    this.describe(canvas.selection);
+  }
+
+  /** Only when the user has not moved on while the data was loading */
+  private focusFirst(): void {
+    if (document.activeElement !== this.svg) return;
+    if (this.scope) this.canvas!.focus(ownId(this.scope));
+    else if (this.message && this.properties.length) this.select!.focus();
   }
 
   detaching(): void {
@@ -91,19 +148,46 @@ export class ReactivityGraph {
   }
 
   get title(): string {
-    return `Reactivity of ${this.component?.name ?? ''}`;
+    return this.name ? `Reactivity of ${this.name}` : 'Reactivity';
   }
 
   get canvasLabel(): string {
-    return this.scope ? `Chain of ${this.scope}` : `Reactivity graph of ${this.component?.name ?? ''}`;
+    return this.scope ? `Chain of ${this.scope}` : `Reactivity graph of ${this.name}`;
+  }
+
+  get isLoading(): boolean {
+    return this.loading || (!this.name && !this.notice);
+  }
+
+  get isDimmed(): boolean {
+    return this.loading || !this.live;
   }
 
   /** Draws one property's chain, or the whole component for an empty name */
   show(property: string): void {
-    this.scope = this.hasRow(property) ? property : '';
-    const centre = this.scope ? ownId(this.scope) : null;
-    this.canvas?.draw({ model: this.model, joined: this.joined, centre });
-    this.describe(centre);
+    this.scope = this.canShow(property) ? property : '';
+    this.draw();
+    this.describe(this.scope ? ownId(this.scope) : null);
+  }
+
+  private get isTooLarge(): boolean {
+    return this.model.nodes.length > MAX_BOXES;
+  }
+
+  private draw(keep = false): void {
+    const { model, joined, scope } = this;
+    const centre = scope ? ownId(scope) : null;
+    this.message = '';
+    if (!model.nodes.length) this.message = 'This component has no bound or observed properties.';
+    else if (!centre && this.isTooLarge) this.message = `This component has ${model.nodes.length} boxes. Pick a property to see its chain.`;
+    const shown = this.message ? NOTHING : centre ? cutChain(chainOf(model, centre, joined), centre, MAX_BOXES) : model;
+    this.canvas?.draw({ model, joined, centre, shown }, keep);
+  }
+
+  /** A property whose chain holds the box, for a component too large to show whole */
+  private chainWith(id: string): string {
+    const near = chainOf(this.model, id, this.joined).nodes.filter((node) => isOwn(node) && this.hasRow(node.property));
+    return (near.find((node) => node.id === id) ?? near[0])?.property ?? '';
   }
 
   narrow(property: string): void {
@@ -114,9 +198,11 @@ export class ReactivityGraph {
   /** Selects a box that may be outside the shown chain */
   go(id: string): void {
     if (!this.canvas) return;
-    if (!this.canvas.has(id)) this.show('');
-    this.canvas.moveTo(id);
-    this.canvas.select(id);
+    if (!this.canvas.has(id)) this.show(this.isTooLarge ? this.chainWith(id) : '');
+    if (this.canvas.has(id)) {
+      this.canvas.moveTo(id);
+      this.canvas.select(id);
+    }
     this.describe(id);
   }
 
@@ -164,7 +250,12 @@ export class ReactivityGraph {
   }
 
   private hasRow(property: string): boolean {
-    return this.rows.some((row) => row.property === property);
+    return this.properties.includes(property);
+  }
+
+  /** An empty name stands for the whole component */
+  private canShow(property: string): boolean {
+    return !property || this.hasRow(property);
   }
 
   private describe(id: string | null): void {

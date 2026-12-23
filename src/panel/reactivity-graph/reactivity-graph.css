@@ -56,6 +56,30 @@
   flex: 1 1 auto;
 }
 
+.graph-notice {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-toolbar);
+  border-bottom: 1px solid var(--divider);
+}
+
+.graph-notice:empty {
+  padding: 0;
+  border: 0;
+}
+
+.graph-old {
+  opacity: 0.6;
+}
+
+.graph-message {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-4);
+}
+
 .graph-main {
   flex: 1 1 0;
   min-height: 0;

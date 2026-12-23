@@ -17,6 +17,7 @@ Aurelia 1: same graph, from the same `DataFlowSnapshot`; what the Aurelia 1 snap
 - `reactivity-graph`: model, layout, view, opening, refresh and limits.
 ### Modified Capabilities
 - `devtools-panel`: one more palette action.
+- `reactivity-section`: also loads while the graph is open.
 - `release-packaging`: the prototype rule goes.
 
 ## Impact

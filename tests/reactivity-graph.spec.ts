@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
 import { layoutGraph, type GraphLayout, type Size } from '@/panel/reactivity-graph/graph-layout';
-import { KIND_WORDS, buildGraph, chainOf, neighbours, ownId, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
+import { KIND_WORDS, buildGraph, chainOf, cutChain, neighbours, ownId, structureOf, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
 import snapshots from './fixtures/data-flow.json';
 
 const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
@@ -203,6 +203,37 @@ function generated(count: number, seed: number, cycles = true): GraphModel {
   }
   return model;
 }
+
+describe('Reactivity graph limits and refresh', () => {
+  it('cuts a long chain at the farthest boxes, with one box for the rest on each side', () => {
+    const names = Array.from({ length: 21 }, (_, i) => `g${i}`);
+    const model = graph(...names.map((name, i) => getter(name, i ? [names[i - 1]] : [])));
+    const cut = cutChain(chainOf(model, ownId('g10')), ownId('g10'), 9);
+    expect(cut.nodes.map((node) => node.name)).toEqual(['g7', 'g8', 'g9', 'g10', 'g11', 'g12', 'g13', 'and 7 more', 'and 7 more']);
+    expect(arrows(cut)).toEqual(['g7 -> g8', 'g8 -> g9', 'g9 -> g10', 'g10 -> g11', 'g11 -> g12', 'g12 -> g13', 'and 7 more -> g7', 'g13 -> and 7 more']);
+    const whole = chainOf(model, ownId('g10'));
+    expect(cutChain(whole, ownId('g10'), 21) === whole).toBe(true);
+  });
+
+  it('never draws more than the limit, also with cycles', () => {
+    const model = generated(300, 7);
+    for (const node of model.nodes.slice(0, 40)) {
+      const cut = cutChain(chainOf(model, node.id), node.id, 20);
+      expect(cut.nodes.length).toBeLessThanOrEqual(20);
+      expect(cut.nodes.some((box) => box.id === node.id)).toBe(true);
+      const ids = new Set(cut.nodes.map((box) => box.id));
+      expect(cut.edges.every((edge) => ids.has(edge.from) && ids.has(edge.to))).toBe(true);
+      expect(problems(lay(cut))).toEqual([]);
+    }
+  });
+
+  it('has the same structure for other values, and another one for another reason or a first value', () => {
+    const at = (values: Record<string, string>, observe?: 'none') => structureOf(graphOf({ chains: [chain('a', { observe })] }, values));
+    expect(at({ a: '1' })).toBe(at({ a: '2' }));
+    expect(at({ a: '1' })).not.toBe(at({}));
+    expect(at({ a: '1' })).not.toBe(at({ a: '1' }, 'none'));
+  });
+});
 
 describe('Reactivity graph layout', () => {
   it.each(real)('lays out %s without overlaps and without arrows through boxes', (_, snapshot) => {

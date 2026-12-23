@@ -11,6 +11,8 @@ const NAME = CODE.replace('11px', '600 12px');
 /** Room for the slanted or round ends of a shape, left and right */
 const PADDING: Partial<Record<GraphNodeKind, [number, number]>> = { source: [10, 16], getter: [14, 14], callback: [16, 16], watcher: [16, 16], child: [14, 10] };
 
+const paddingOf = ({ kind }: GraphNode) => PADDING[kind] ?? [10, 10];
+
 interface BoxLine {
   className: string;
   text: string;
@@ -30,12 +32,12 @@ function widthOf(text: string, font: string): number {
   return pen.measureText(text).width;
 }
 
-function cut(text: string, font: string): string {
-  if (widthOf(text, font) <= TEXT_WIDTH) return text;
+function cut(text: string, font: string, room = TEXT_WIDTH): string {
+  if (widthOf(text, font) <= room) return text;
   let [fits, tooLong] = [1, text.length];
   while (tooLong - fits > 1) {
     const middle = (fits + tooLong) >> 1;
-    if (widthOf(`${text.slice(0, middle)}…`, font) <= TEXT_WIDTH) fits = middle;
+    if (widthOf(`${text.slice(0, middle)}…`, font) <= room) fits = middle;
     else tooLong = middle;
   }
   return `${text.slice(0, fits)}…`;
@@ -68,7 +70,7 @@ export function measureBox(node: GraphNode): BoxSize {
     widest = Math.max(widest, widthOf(text, font));
     lines.push({ className, text });
   }
-  const [left, right] = PADDING[node.kind] ?? [10, 10];
+  const [left, right] = paddingOf(node);
   return { lines, left, width: Math.ceil(widest) + left + right, height: 24 + lines.length * LINE };
 }
 
@@ -98,17 +100,30 @@ export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Re
 /** The accessible name: everything the box shows, and what its arrows say */
 function spoken(node: GraphNode, { to, from }: Neighbours, nameOf: (id: string) => string): string {
   const list = (words: string, ids: string[]) => ids.length && `${words} ${ids.map(nameOf).join(', ')}`;
-  return [node.name, KIND_WORDS[node.kind], node.value && `value ${node.value}`, node.binding, node.reason, node.inside, node.note, list('comes from', from.get(node.id)!), list('goes to', to.get(node.id)!)].filter(Boolean).join(', ');
+  return [node.name, KIND_WORDS[node.kind], node.value && `value ${node.value}`, node.binding, node.reason, node.inside, node.note, list('comes from', from.get(node.id) ?? []), list('goes to', to.get(node.id) ?? [])].filter(Boolean).join(', ');
+}
+
+const tooltip = (box: GraphNode) => [box.name, box.value, box.binding, box.inside, box.note, box.detail, box.advice].filter(Boolean).join('\n');
+
+const roomOf = (box: Box) => box.width - paddingOf(box).reduce((sum, side) => sum + side);
+
+/** Whether the box can show the value as well as a box measured for it would */
+export const fitsValue = (box: Box, value: string) => roomOf(box) >= TEXT_WIDTH || widthOf(value, CODE) <= roomOf(box);
+
+/** Shows `box.value` in the box that is already drawn */
+export function updateValue(element: SVGGElement, box: Box, joined: Neighbours, nameOf: (id: string) => string): void {
+  element.querySelector('title')!.textContent = tooltip(box);
+  element.querySelector('.graph-value')!.textContent = cut(box.value, CODE, roomOf(box));
+  element.setAttribute('aria-label', spoken(box, joined, nameOf));
 }
 
 export function boxElement(box: Box, joined: Neighbours, nameOf: (id: string) => string): SVGGElement {
   const { id, kind, left, width, height } = box;
-  const title = [box.name, box.value, box.binding, box.inside, box.note, box.detail, box.advice].filter(Boolean).join('\n');
   const inner = innerLine(box);
   return svg(
     'g',
     { class: `graph-box kind-${kind}`, 'data-id': id, role: 'button', tabindex: -1, 'aria-label': spoken(box, joined, nameOf), 'aria-pressed': 'false', transform: `translate(${box.x},${box.y})` },
-    svg('title', {}, title),
+    svg('title', {}, tooltip(box)),
     svg('path', { class: 'graph-shape', d: outline(box) }),
     ...(inner ? [svg('path', { class: 'graph-inner', d: inner })] : []),
     svg('rect', { class: 'graph-ring', x: -4, y: -4, width: width + 8, height: height + 8, rx: 4 }),

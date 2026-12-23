@@ -41,6 +41,25 @@ The layout SHALL place boxes in columns from source to effect. No two boxes SHAL
 - **WHEN** models with 50, 150 and 300 boxes, among them cycles and unconnected boxes, are laid out
 - **THEN** the same holds and every edge has a route
 
+### Requirement: Opening the graph
+In the Aurelia panel the Reactivity header SHALL have a "Show graph" button that opens the whole component, and an open row SHALL have a "Show graph" button that opens the chain of that property. The Elements and Sources panes SHALL have neither. The view SHALL cover the whole panel. Escape and Close SHALL close it and return focus to the control that opened it, or to the Reactivity header when that control is gone.
+
+#### Scenario: From a row [e2e]
+- **WHEN** the user opens the `value` row of `counter` and activates "Show graph", on both fixtures
+- **THEN** the view shows the chain of `value`, and Escape returns focus to the button
+
+#### Scenario: Collapsed or empty section [unit]
+- **WHEN** the Reactivity section is collapsed or has no rows
+- **THEN** its header has no "Show graph" button
+
+#### Scenario: Shortcuts under the graph [unit]
+- **WHEN** the graph is open and the user presses Ctrl+K, Alt+[ or Alt+P
+- **THEN** the panel does nothing
+
+#### Scenario: Panes [unit]
+- **WHEN** the inspector renders without the `show-graph` callback
+- **THEN** no "Show graph" button exists
+
 ### Requirement: Boxes and arrows
 Each box SHALL show its kind, its name, its current value when known, and its reason when it is not observed, dirty-checked or one time. Kinds SHALL differ in shape and colour, in light, dark and forced colours. An arrow SHALL name a binding mode that differs from the default as the rows do. A value hidden by the Hide values pattern SHALL be hidden in the box, the details and the accessible name.
 
@@ -81,3 +100,52 @@ The view SHALL offer zoom in, zoom out and Fit, pan by dragging and scrolling, a
 #### Scenario: Every box by keyboard [unit]
 - **WHEN** the user moves with the arrow keys from the first box
 - **THEN** every box can be reached, and one box at a time is the tab stop
+
+### Requirement: Live refresh of the graph
+The open graph SHALL follow the snapshot of the Reactivity section and SHALL make no page call of its own. A snapshot with the same boxes and arrows, and a value pushed without a snapshot, SHALL change only texts: no layout and no new SVG nodes. Only a value that is wider than its box SHALL cause a new layout. A changed snapshot SHALL reuse the nodes of boxes that stay and keep focus, zoom and position. No refresh SHALL run while the view is closed and the section is collapsed.
+
+#### Scenario: Unchanged structure [unit]
+- **WHEN** a snapshot arrives with the same structure and a new value
+- **THEN** the box elements are the same nodes, the layout ran once in total and the value text is new
+
+#### Scenario: Longer value [unit]
+- **WHEN** `value` changes from 1 to a text that does not fit its box
+- **THEN** the box is wider, every box element is the same node, and focus, selection, zoom and position are unchanged
+
+#### Scenario: Focused box gone [unit]
+- **WHEN** a snapshot no longer holds the focused box
+- **THEN** the nearest box has the focus
+
+#### Scenario: Collapsed section [unit]
+- **WHEN** the graph is open and the section is collapsed
+- **THEN** the data loads and refreshes; after the graph closes it does not
+
+#### Scenario: Focus and camera [e2e]
+- **WHEN** a value changes while a box has focus and the graph is zoomed
+- **THEN** focus, zoom and position are unchanged
+
+### Requirement: Selection, reload and detach while open
+When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "Component was detached" and stop refreshing. With no component selected it SHALL dim the last graph, say so, and offer neither "Show row" nor "Select <component>".
+
+#### Scenario: Detached [unit]
+- **WHEN** the shown component is removed
+- **THEN** the view says "Component was detached" and the boxes stay
+
+#### Scenario: Reload [e2e]
+- **WHEN** the page reloads while the graph is open
+- **THEN** the graph shows the same component again or says that no component is selected, without an error
+
+### Requirement: Large graphs
+The whole component SHALL be drawn only up to 300 boxes. Above that the view SHALL say how many boxes there are and offer the chain of one property. A chain above the limit SHALL be cut at its farthest boxes, with one box "and <n> more" on each side that was cut. Opening a graph of 300 boxes SHALL NOT block the panel for more than 200 ms on the development machine.
+
+#### Scenario: Above the limit [unit]
+- **WHEN** the model of a component has 301 boxes
+- **THEN** the view draws no whole graph and offers the choice of a property
+
+#### Scenario: Long chain [unit]
+- **WHEN** a chain of 21 boxes is cut to 9 around its middle
+- **THEN** the 7 nearest boxes stay and a box "and 7 more" stands at each end
+
+#### Scenario: At the limit [manual]
+- **WHEN** QA opens a generated component with 300 boxes
+- **THEN** the time to the first drawing is at most 200 ms and is reported

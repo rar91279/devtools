@@ -102,6 +102,8 @@
                       origin.bind="shell.starsOrigin"
                       readonly.bind="inspectorReadonly"
                       cached.bind="inspectorCached"
+                      show-graph.bind="showGraph"
+                      graph-open.bind="graph !== null"
                       update-highlight.bind="shell.updateHighlight"
                       turn-on-updates.bind="() => shell.turnOnUpdateHighlight()"
                       select-parent.bind="selectParent"
@@ -110,4 +112,13 @@
                       component.ref="shell.inspector"></inspector-view>
     </div>
   </split-pane>
+  <reactivity-graph if="value.bind: graph !== null; cache.bind: false"
+                    source.bind="graphSource"
+                    property.bind="graph"
+                    notice.bind="graphNotice"
+                    loading.bind="!!findingNote"
+                    live.bind="!!shell.selectedElement"
+                    close.bind="closeGraph"
+                    show-row.bind="showGraphRow"
+                    select-component.bind="shell.selectComponent"></reactivity-graph>
 </template>

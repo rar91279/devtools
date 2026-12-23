@@ -72,6 +72,10 @@
   overflow-wrap: anywhere;
 }
 
+.flow-graph {
+  margin-left: calc(-1 * var(--space-2));
+}
+
 .flow-group + .flow-group {
   margin-top: var(--space-3);
 }

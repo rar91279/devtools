@@ -378,6 +378,10 @@ export class InspectorView {
   @bindable showValidation: ((componentId: string) => void) | null = null;
   /** Panel only: shows the Timeline row that caused an update, or the moment t when the row is gone */
   @bindable showTimelineRow: ((rowId: string, t: number) => void) | null = null;
+  /** Panel only: shows the chain of one property as a graph, or the whole component for an empty name */
+  @bindable showGraph: ((property: string) => void) | null = null;
+  /** The graph takes its data from the Reactivity section, which then loads while collapsed too */
+  @bindable graphOpen = false;
   @bindable updateHighlight = false;
   /** Turns Track updates on, like Alt+U */
   @bindable turnOnUpdates: (() => void) | null = null;
@@ -456,7 +460,7 @@ export class InspectorView {
   private readonly editor = resolve(IEditorOpener);
   // A window capture listener: the Components tab stays attached while another tab is shown, and a handled key never reaches the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
-    if (this.host.closest('[hidden]')) return;
+    if (this.graphOpen || this.host.closest('[hidden]')) return;
     if (!event.altKey || event.ctrlKey || event.metaKey || !this.component || isEditable(document.activeElement)) return;
     if (event.shiftKey) {
       if (event.code !== 'KeyO') return;
@@ -525,6 +529,12 @@ export class InspectorView {
     void this.loadRecentUpdates();
     void this.loadPendingActivation();
     void this.loadPlugins();
+  }
+
+  graphOpenChanged(open: boolean): void {
+    if (this.expandedSections.reactivity) return;
+    if (open) void this.loadReactivity();
+    else this.clearReactivityTimer();
   }
 
   updateHighlightChanged(): void {
@@ -752,8 +762,8 @@ export class InspectorView {
         this.templateSnapshot = data as TemplateSnapshot | null;
         break;
       case 'reactivity':
+        this.flow = new FlowChains(data as DataFlowSnapshot | null);
         this.dataFlow = data as DataFlowSnapshot | null;
-        this.flow = new FlowChains(this.dataFlow);
         this.syncFlowExpansion();
         break;
       case 'definition':
@@ -769,7 +779,7 @@ export class InspectorView {
   // Reactivity: loaded only while expanded, refreshed after property changes of the selected component
 
   private get canLoadReactivity(): boolean {
-    return !!this.componentKey && this.expandedSections.reactivity && !this.readonly;
+    return !!this.componentKey && (this.expandedSections.reactivity || this.graphOpen) && !this.readonly;
   }
 
   private async loadReactivity(): Promise<void> {
@@ -1017,6 +1027,10 @@ export class InspectorView {
     return this.dataFlow?.chains.length === 0;
   }
 
+  get canShowGraph(): boolean {
+    return !!this.showGraph && this.expandedSections.reactivity && this.flow.rows.length > 0;
+  }
+
   get flowV1Note(): boolean {
     return !!this.dataFlow?.v1Note;
   }
@@ -1039,6 +1053,7 @@ export class InspectorView {
 
   /** Opens and focuses a row of this section */
   showFlowRow(property: string, message = `Showing ${property}`): void {
+    if (!this.expandedSections.reactivity) this.toggleSection('reactivity');
     this.flowExpanded[property] = true;
     queueTask(() => {
       const head = this.host.querySelector<HTMLElement>(`[data-flow-property="${CSS.escape(property)}"] .flow-head`);

@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+### Added
+
+- **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details, zoom and arrow keys. It follows the page while it is open. Aurelia 1 and 2.
+
 ### Changed
 
 - The documentation site is the only full user guide; `docs/user-guide.md` keeps the introduction, the install steps and links to every page.

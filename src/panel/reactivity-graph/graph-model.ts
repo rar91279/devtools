@@ -70,6 +70,7 @@ export const isOwn = (node: GraphNode) => node.property !== '';
 const sourceId = (hop: SourceHop) =>
   `source:${hop.componentId ?? hop.componentName}:${hop.path ? `${hop.expression} of ${hop.path.replace(/\[\d+\]/g, '[]')}` : hopText(hop)}`;
 
+const emptyNode = { property: '', componentId: null, component: '', value: '', binding: '', inside: '', note: '', reason: '', advice: '', detail: '' };
 const andMore = (count: number) => `and ${count} more`;
 
 /** One box per source, property, getter, callback and page part. `valueOf` gives the text the rows show, already hidden where they hide it */
@@ -79,7 +80,7 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
 
   const add = (id: string, node: Pick<GraphNode, 'kind' | 'name'> & Partial<GraphNode>): GraphNode => {
     let box = nodes.get(id);
-    if (!box) nodes.set(id, (box = { id, property: '', componentId: null, component: '', value: '', binding: '', inside: '', note: '', reason: '', advice: '', detail: '', ...node }));
+    if (!box) nodes.set(id, (box = { ...emptyNode, id, ...node }));
     return box;
   };
   const link = (from: string, to: string, mode: GraphEdge['mode'] = '', writes = false) => {
@@ -183,6 +184,11 @@ export function neighbours({ nodes, edges }: GraphModel): Neighbours {
   return { to, from };
 }
 
+/** The same for two models that differ in nothing but the values, which need no new layout */
+export function structureOf({ nodes, edges }: GraphModel): string {
+  return JSON.stringify([nodes.map(({ value, ...rest }) => [rest, !!value]), edges]);
+}
+
 function reach(map: Map<string, string[]>, id: string): Set<string> {
   const seen = new Set([id]);
   for (const at of seen) for (const next of map.get(at) ?? []) seen.add(next);
@@ -201,4 +207,30 @@ export function chainOf(model: GraphModel, id: string, { to, from } = neighbours
     up,
     down,
   };
+}
+
+/** The chain's nearest boxes; the others become one "and <n> more" box on each side */
+export function cutChain(chain: GraphChain, id: string, max: number): GraphModel {
+  if (chain.nodes.length <= max) return chain;
+  const { to, from } = neighbours(chain);
+  // A Set keeps growing while it is walked, so this goes outwards from the box, step by step
+  const near = new Set([id]);
+  for (const at of near) for (const next of [...from.get(at)!, ...to.get(at)!]) near.add(next);
+  const kept = new Set([...near].slice(0, max - 2));
+  const nodes = chain.nodes.filter((node) => kept.has(node.id));
+  const edges = chain.edges.filter((edge) => kept.has(edge.from) && kept.has(edge.to));
+  const left = chain.nodes.filter((node) => !kept.has(node.id));
+  for (const [side, ends] of [['from', chain.up], ['to', chain.down]] as const) {
+    const count = left.filter((node) => (side === 'from' ? ends.has(node.id) : ends.has(node.id) && !chain.up.has(node.id))).length;
+    if (!count) continue;
+    const more: GraphNode = { ...emptyNode, id: `more:cut:${side}`, kind: 'more', name: andMore(count) };
+    nodes.push(more);
+    const [outer, inner] = side === 'from' ? (['from', 'to'] as const) : (['to', 'from'] as const);
+    const joins = new Set(chain.edges.filter((edge) => !kept.has(edge[outer]) && ends.has(edge[outer]) && kept.has(edge[inner])).map((edge) => edge[inner]));
+    for (const at of joins) {
+      const [start, end] = side === 'from' ? [more.id, at] : [at, more.id];
+      edges.push({ id: `${start}>${end}`, from: start, to: end, mode: '', writes: false });
+    }
+  }
+  return { nodes, edges };
 }

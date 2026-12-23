@@ -82,7 +82,7 @@ const settle = async () => {
   }
 };
 
-async function render(options: { component?: Partial<IControllerInfo>; host?: ReturnType<typeof stubDebugHost>; expanded?: boolean; version?: number; readonly?: boolean; panel?: boolean } = {}) {
+async function render(options: { component?: Partial<IControllerInfo>; host?: ReturnType<typeof stubDebugHost>; expanded?: boolean; version?: number; readonly?: boolean; panel?: boolean; showGraph?: (property: string) => void } = {}) {
   localStorage.clear();
   localStorage.setItem('au-devtools.sections', JSON.stringify({ internals: false, reactivity: options.expanded ?? false }));
   const host = options.host ?? stubDebugHost();
@@ -92,6 +92,8 @@ async function render(options: { component?: Partial<IControllerInfo>; host?: Re
     version = options.version ?? 2;
     readonly = options.readonly ?? false;
     inspector!: InspectorView;
+    graphOpen = false;
+    showGraph = options.showGraph ?? null;
     select = options.panel
       ? (id: string) => {
           this.component = card(id, id === 'aui-1' ? 'app' : 'counter-badge');
@@ -100,7 +102,7 @@ async function render(options: { component?: Partial<IControllerInfo>; host?: Re
       : null;
   };
   const fixture = createFixture(
-    '<inspector-view component.ref="inspector" component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" select-component.bind="select"></inspector-view>',
+    '<inspector-view component.ref="inspector" component.bind="component" aurelia-version.bind="version" readonly.bind="readonly" select-component.bind="select" show-graph.bind="showGraph" graph-open.bind="graphOpen"></inspector-view>',
     App,
     [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)],
   );
@@ -144,6 +146,50 @@ describe('Reactivity section (rendered)', () => {
     expect(host.getDataFlow.mock.calls).toEqual([['aui-4']]);
     expect(text(header(appHost).querySelector('.section-count'))).toBe('3');
     await stop(true);
+  });
+
+  describe('Show graph', () => {
+    const buttons = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[data-icon="branch"]')];
+
+    it('stands in the open section header and in each open row, and only with the callback of the panel', async () => {
+      const shown: string[] = [];
+      const { appHost, stop } = await render({ expanded: true, showGraph: (property) => shown.push(property) });
+      expect(buttons(appHost).map((button) => button.getAttribute('aria-label') ?? text(button))).toEqual(['Show graph', 'Show graph of value', 'Show graph of label', 'Show graph of note']);
+      buttons(appHost).slice(0, 2).forEach((button) => button.click());
+      expect(shown).toEqual(['', 'value']);
+      head(appHost, 'value').click();
+      await settle();
+      expect(buttons(appHost)).toHaveLength(3);
+      header(appHost).click();
+      await settle();
+      expect(buttons(appHost)).toHaveLength(0);
+      await stop(true);
+
+      const pane = await render({ expanded: true });
+      expect(buttons(pane.appHost)).toHaveLength(0);
+      await pane.stop(true);
+    });
+
+    it('loads and refreshes a collapsed section only while the graph is open, and opens it for Show row', async () => {
+      const { appHost, app, host, stop } = await render({ showGraph: () => {} });
+      expect(host.getDataFlow).not.toHaveBeenCalled();
+      app.graphOpen = true;
+      await settle();
+      expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+      app.inspector.notifyPropertyChanged('aui-4');
+      await new Promise((resolve) => setTimeout(resolve, REACTIVITY_DEBOUNCE_MS + 20));
+      expect(host.getDataFlow).toHaveBeenCalledTimes(2);
+      app.graphOpen = false;
+      await settle();
+      app.inspector.notifyPropertyChanged('aui-4');
+      await new Promise((resolve) => setTimeout(resolve, REACTIVITY_DEBOUNCE_MS + 20));
+      expect(host.getDataFlow).toHaveBeenCalledTimes(2);
+      app.inspector.showFlowRow('label');
+      await settle();
+      expect(header(appHost).getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property')).toBe('label');
+      await stop(true);
+    });
   });
 
   it('shows one row per chain with its kind and the Aurelia mode name', async () => {

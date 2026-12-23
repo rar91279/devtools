@@ -133,6 +133,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly cycleShortcuts = 'Alt+BracketLeft Alt+BracketRight';
 
   private readonly onKeydown = (event: KeyboardEvent) => {
+    if (this.shortcutsOff) return;
     if (isPaletteKey(event) && this.hasTabs && !this.settingsOpen) {
       event.preventDefault();
       event.stopPropagation();
@@ -153,9 +154,19 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.activeTab = tabs[(index + step + tabs.length) % tabs.length].id;
   };
 
+  protected override get shortcutsOff(): boolean {
+    return this.componentsTab?.graph != null;
+  }
+
   readonly closePalette = (): void => {
     this.paletteEntries = null;
   };
+
+  private showReactivityGraph(): void {
+    this.activeTab = 'components';
+    // Once the palette is gone and the focus is back, so that closing the graph returns it there too
+    queueTask(() => this.componentsTab?.showGraph(''));
+  }
 
   private buildPaletteEntries(): PaletteEntry[] {
     const keys = (action: string) => SHORTCUTS.find((shortcut) => shortcut.action === action)?.keys;
@@ -167,6 +178,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       action(this.updateHighlight ? 'Turn off Track updates' : 'Turn on Track updates', () => this.toggleUpdateHighlight(), keys('Toggle Track updates')),
       action('Open Settings', () => this.openSettings(null)),
       action('Show keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS), keys('Show the keyboard shortcuts (not while typing in a text field)')),
+      ...(this.selectedElement && !this.componentsTab?.inspectorReadonly ? [action('Show reactivity graph', () => this.showReactivityGraph())] : []),
       ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),
     ];
   }

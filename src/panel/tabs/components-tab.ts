@@ -16,6 +16,7 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, selectionPath, type PathStep } from './selection-path';
 import { matchesText } from '../status';
+import type { GraphSource } from '../reactivity-graph/reactivity-graph';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -919,6 +920,34 @@ export class ComponentsTab {
 
   get inspectorReadonly(): boolean {
     return this.isStale || !!this.restore || this.inspectorCached;
+  }
+
+  /** The property whose chain the open graph starts with, empty for the whole component; null while closed */
+  graph: string | null = null;
+
+  readonly showGraph = (property: string): void => {
+    this.graph = property;
+  };
+
+  // The dialog returned the focus to its opener; a refresh or another selection may have removed that one
+  readonly closeGraph = (): void => {
+    this.graph = null;
+    queueTask(() => {
+      const focus = document.activeElement;
+      if (!focus || focus === document.body) document.querySelector<HTMLElement>('#panel-components [data-section="reactivity"]')?.focus();
+    });
+  };
+
+  readonly showGraphRow = (property: string): void => this.shell?.inspector?.showFlowRow(property);
+
+  get graphSource(): GraphSource | null {
+    const inspector = this.shell?.inspector;
+    return inspector?.component && inspector.dataFlow ? { component: inspector.component, rows: inspector.flow.rows } : null;
+  }
+
+  get graphNotice(): string | null {
+    if (this.isStale) return 'Component was detached';
+    return this.inspectorNote ?? this.shell?.inspector?.sectionErrors.reactivity ?? (this.shell?.selectedElement ? null : 'No component is selected any more. This is the last graph.');
   }
 
   get findingNote(): string | null {

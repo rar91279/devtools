@@ -435,11 +435,15 @@ The Aurelia panel SHALL hold at most one mounted instance of each tab at any tim
 - **THEN** after every step exactly one `#panel-profiler` exists, and its record button reads "Stop" while the page records
 
 ### Requirement: Command palette
-Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
+Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts, and Show reactivity graph while a component is selected) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
 
 #### Scenario: Go to a tab [unit]
 - **WHEN** the palette is open and the user types "mem" and presses Enter
 - **THEN** the Memory tab is active and the palette is closed
+
+#### Scenario: Show reactivity graph [unit]
+- **WHEN** a component is selected and the user runs "Show reactivity graph"
+- **THEN** the graph of the whole component opens; without a selected component the entry is not listed
 
 ### Requirement: Command palette filter and run
 Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it. Closing SHALL return focus to where it was, unless the entry moves it (a Go to entry focuses its tab, a component entry its tree row).

@@ -75,7 +75,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -163,6 +163,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
   };
   // Capture phase, so Escape cancels the picker before any view's own Escape handling
+  /** While a view covers the surface */
+  protected get shortcutsOff(): boolean {
+    return false;
+  }
+
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && this.isElementPickerActive) {
       event.preventDefault();
@@ -170,6 +175,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.cancelPicker();
       return;
     }
+    if (this.shortcutsOff) return;
     // By key, not code, so Shift+ß on de-DE works too
     if (event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey && !this.settingsOpen && !isTyping(event.target)) {
       event.preventDefault();

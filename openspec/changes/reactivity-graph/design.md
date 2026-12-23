@@ -17,7 +17,7 @@ Layout time of the prototype code, measured with Bun on generated models (second
 - The graph takes the snapshot the inspector loaded and follows its reloads. It makes no page call of its own. While it is open the section counts as expanded, so refresh keeps working.
 - Refresh: compare a structure key (box ids, labels, edges). Same key: only value texts change, no layout and no new nodes. Changed key: new layout, nodes reused by box id, the focused box and the camera stay; a removed focused box hands focus to the nearest box.
 - Open on: start zoom `max(0.75, fit)`, zoom range 0.2 to 3, as the prototype.
-- Limit: the whole component is drawn up to 300 boxes. Above it the view opens with the chain of one property and says "This component has <n> boxes. Pick a property to see its chain." A chain over 300 boxes is cut at the farthest boxes with "and <n> more".
+- Limit: the whole component is drawn up to 300 boxes. Above it the view draws nothing, says "This component has <n> boxes. Pick a property to see its chain." and focuses that choice; a row's button still opens its chain. A chain over 300 boxes is cut at the farthest boxes with "and <n> more".
 - Source boxes and page parts take their names from `flow-chains.ts` (`foldRepeats`, `hopText`, `partTitle`, change `reactivity-rows-plainer`): one box "app · users[0].email" for a value read through a repeat, `<div class="user-avatar"> text` for an element.
 - `hop.more` and `chain.more` become one box "and <n> more" that is not a link.
 - Template controllers with steps inside: an arrow only where the snapshot has the read, never from an `if` to what it contains.
@@ -52,3 +52,14 @@ Header button and row button are approved by the user. The row button stands onl
 - Components-tab layout and `<dialog>`: the picker overlay and the palette must stay below or be unavailable while the dialog is open.
 - Panel closed while the graph is open: the dialog dies with the document, no hook state exists.
 - Bytes: `panel.js` may grow by about 25,000. No bar exists for it; the number is reported.
+
+## Built: opening, refresh, limits
+- `components-tab` owns the open graph (`graph`: the start property, empty for the whole component, null while closed), so it goes when the tab is unmounted, for example on a page without Aurelia. `if` with `cache: false` gives every opening a fresh view.
+- The contract of the view changed: `source` (component and rows in one object, null while nothing new is loaded) replaces `component` and `rows`, so a new component is never drawn with the old rows. New are `notice`, `loading` and `live`.
+- `inspector-view` got `graph-open` next to `show-graph`: a collapsed section then loads and refreshes. The page calls are the ones an open section makes.
+- Values are watched, so a pushed value shows before the next snapshot, as in the rows.
+- Differs from the decision above: a value wider than its box makes a new layout. Cutting it to the old width would have shown "Gr…" for a name typed into an empty field. Boxes only grow this way and shrink with the next change of structure.
+- The header button shows only while the section is open, as in the prototype, and not for a component without rows. The palette entry is left out while the component is detached or hidden by a template controller, because nothing can load then.
+- Panel and inspector shortcuts (`shortcutsOff`, `graphOpen`) do nothing while the view is open. Escape still stops a running picker first.
+- After a reload or a selection of another instance with the same component name, the shown chain stays. Another component starts whole.
+- Drawing time: `e2e/tests/reactivity-graph-devtools.spec.ts` opens 150 and 300 boxes five times in real DevTools and logs the median; QA records it here.

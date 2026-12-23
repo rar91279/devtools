@@ -290,7 +290,7 @@ A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-do
 image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
 
 |Reactivity
-|Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section is open.
+|Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section or its <<reactivity-graph,graph>> is open.
 
 |Internals › Scope chain
 |The scopes that bindings on the element look up names in, nearest first, see <<scope-chain>>. Shown only when there is more than the component's own view-model.
@@ -415,6 +415,63 @@ A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
 A component with nothing bound or observed says "This component has no bound or observed properties."
+
+[#reactivity-graph]
+=== Graph
+
+*Show graph* draws the same data as boxes and arrows over the whole Aurelia panel.
+It helps where several values meet in one getter, which the rows can only show one after the other.
+
+* In an open row it shows that property's chain: everything the property comes from and everything it reaches.
+* In the header of the open Reactivity section it shows the whole component.
+* *Show reactivity graph* in *Run a command* (kbd:[Ctrl+K]) does the same from any tab while a component is selected.
+
+The Elements and Sources panes have the rows only.
+
+image::reactivity-graph.png["Graph of Main Counter's value over the whole panel: app · counter on the left, value in the middle, and doubled, the callbacks, the page parts and counter-badge on the right, with the details of value in the column at the side"]
+
+Arrows run from where a value comes from to what it reaches.
+A box says its kind, name, current value and, when the view does not follow it, the reason.
+Each kind has its own shape: source, bindable, property, getter, callback, watcher, page part, template controller and child component.
+An arrow with two heads is a two-way binding.
+Values of secret names, and objects that hold one, read `[hidden]`.
+
+Point at a box, or move the focus to it, to see everything it comes from and reaches; the rest fades.
+Click it, or press kbd:[Enter], for its details: *Comes from* and *Goes to* with links to the next boxes, what it leads to in total, *Show row* (closes the graph and goes to the row), *Show only this chain*, and *Select <component>* on the box of another component.
+*Show* at the top switches between the whole component and one property's chain.
+
+[cols="2,4"]
+|===
+|Keys |Action
+
+|Arrow keys
+|To the next box in that direction; on the empty canvas, move the graph
+
+|kbd:[Home] / kbd:[End]
+|First / last box
+
+|kbd:[Shift] + arrow keys, drag, wheel
+|Move the graph
+
+|kbd:[{plus}] / kbd:[-], kbd:[Ctrl] + wheel
+|Zoom
+
+|kbd:[0]
+|Fit the whole graph into the view
+
+|kbd:[Esc]
+|Close the graph; the focus goes back to where you opened it
+|===
+
+The other shortcuts of the panel do nothing while the graph is open.
+
+The graph follows the page: values change in place, and the box you are on, the zoom and the position stay.
+It follows the selection too, for example when you click another element in Elements.
+While the page reloads the graph is dimmed until the component is found again.
+When the component is removed, the last graph stays and says "Component was detached".
+
+A component with more than 300 boxes is not drawn whole: "This component has 420 boxes. Pick a property to see its chain."
+A chain longer than that ends in "and n more".
 
 .Limits
 * The chain ends at a child component's property; its link shows how it goes on there.

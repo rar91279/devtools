@@ -11,13 +11,13 @@
 - [x] 3.3 Zoom, pan, Fit, arrow keys, accessible names, reduced motion, forced colours
 - [ ] 3.4 UX expert compares with the prototype before the commit
 ## 4. Opening, refresh, limits and docs (round item 4)
-- [ ] 4.1 `show-graph` callback, header and row buttons, palette entry, focus return
-- [ ] 4.2 Keyed refresh, selection change, reload, detach
-- [ ] 4.3 Limit of 300 boxes; time for 150 and 300 recorded in the design
-- [ ] 4.4 e2e spec for both fixtures (written, not run) and a screenshot step for the Components page
-- [ ] 4.5 Components page, shortcuts page if keys are listed there, store text, CHANGELOG (Unreleased)
-- [ ] 4.6 Delete the prototype and its test in `tests/release-files.spec.ts`; mark the decision in `docs/team/reactivity-graph-exploration.md`
-- [ ] 4.7 Lint, unit tests, build; report the bytes of `panel.js`, `panel.css` and the shared chunk; no graph code in the sidebar and Sources bundles
+- [x] 4.1 `show-graph` callback, header and row buttons, palette entry, focus return
+- [x] 4.2 Keyed refresh, selection change, reload, detach
+- [x] 4.3 Limit of 300 boxes; time for 150 and 300 recorded in the design
+- [x] 4.4 e2e spec for both fixtures (written, not run) and a screenshot step for the Components page
+- [x] 4.5 Components page, shortcuts page if keys are listed there, store text, CHANGELOG (Unreleased)
+- [x] 4.6 Delete the prototype and its test in `tests/release-files.spec.ts`; mark the decision in `docs/team/reactivity-graph-exploration.md`
+- [x] 4.7 Lint, unit tests, build; report the bytes of `panel.js`, `panel.css` and the shared chunk; no graph code in the sidebar and Sources bundles
 ## 5. QA
 - [ ] 5.1 Side by side with the prototype (`git show` gives the file) for counter, user-card and app, light and dark, as `.playwright-mcp/r93-graph-*.png`
 - [ ] 5.2 e2e once headed and once with SLOW=4; screen reader names; keyboard only

@@ -17,6 +17,7 @@ Unofficial - original by Aurelia Team. This extension is an unofficial fork of t
 Aurelia DevTools adds an Aurelia panel and an Elements pane to Chrome DevTools for apps built with Aurelia 1 or Aurelia 2.
 
 - Components: the component tree with search, and an inspector for bindables, properties, custom attributes, lifecycle hooks, computed properties, DI, route, slots, scope chain and template bindings, with live values, inline editing and an Evaluate box.
+- Reactivity: where each property's value comes from and what it reaches, as rows and as a graph.
 - Highlight, pick and reveal: outline a component on the page, pick one with the mouse, Reveal in Elements, Open in Sources and Open in editor.
 - Console references: the last selected components as $au0 to $au4 in the Console, Log to console, Watch and Break on change.
 - Timeline: DOM events, event aggregator messages, lifecycle, navigation, errors and warnings over time.

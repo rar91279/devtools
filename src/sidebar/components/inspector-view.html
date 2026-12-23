@@ -298,11 +298,14 @@
       </section>
 
       <section if.bind="showReactivity" class="section extra reactivity">
-        <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
-          <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
-          <span class="section-title">Reactivity</span>
-          <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
-        </button>
+        <div class="section-header-row">
+          <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+            <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
+            <span class="section-title">Reactivity</span>
+            <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
+          </button>
+          <button if.bind="canShowGraph" type="button" class="text-btn" data-icon="branch" title="Show the reactivity of the whole component as a graph" click.trigger="showGraph('')">Show graph</button>
+        </div>
         <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
         <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
           <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
@@ -335,6 +338,7 @@
                     <dd><flow-steps list.bind="groups.to" component.bind="component" activate.bind="activateFlowStep"></flow-steps></dd>
                   </div>
                 </dl>
+                <button if.bind="showGraph" type="button" class="text-btn flow-graph" data-icon="branch" aria-label="Show graph of ${row.property}" title="Show everything ${row.property} comes from and reaches as a graph" click.trigger="showGraph(row.property)">Show graph</button>
               </div>
             </li>
           </ul>

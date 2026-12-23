@@ -1,6 +1,6 @@
 import { layoutGraph, type GraphLayout, type Size } from './graph-layout';
 import { chainOf, type GraphModel, type Neighbours } from './graph-model';
-import { arrowElements, arrowMarker, boxElement, measureBox, svg, type Box, type BoxSize } from './graph-drawing';
+import { arrowElements, arrowMarker, boxElement, fitsValue, measureBox, svg, updateValue, type Box, type BoxSize } from './graph-drawing';
 
 /** Only Fit goes below it, for a graph that needs it */
 const MIN_ZOOM = 0.2;
@@ -23,9 +23,24 @@ export interface Drawing {
   joined: Neighbours;
   /** The box whose chain is shown; null for the whole component */
   centre: string | null;
+  /** What of the model is drawn */
+  shown: GraphModel;
 }
 
 const centreOf = (box: Box): [number, number] => [box.x + box.width / 2, box.y + box.height / 2];
+
+const namesOf = (model: GraphModel) => {
+  const names = new Map(model.nodes.map((node) => [node.id, node.name]));
+  return (id: string) => names.get(id)!;
+};
+
+/** The element the box had before, now looking like the fresh one */
+function redrawn(old: SVGGElement | undefined, fresh: SVGGElement): SVGGElement {
+  if (!old) return fresh;
+  for (const { name, value } of [...fresh.attributes]) old.setAttribute(name, value);
+  old.replaceChildren(...fresh.childNodes);
+  return old;
+}
 
 /** Left and right follow the arrows, up and down go through the boxes of the same column, then on to the nearest box */
 export function nextBox(boxes: readonly Box[], { to, from }: Neighbours, id: string, key: string): string | null {
@@ -66,6 +81,7 @@ export class GraphCanvas {
   /** The user moved or zoomed, so a new panel size keeps the place */
   private moved = false;
   private selected: string | null = null;
+  private lit: string | null = null;
   private tabStop: string | null = null;
   private drag: { x: number; y: number; far: boolean } | null = null;
 
@@ -107,19 +123,53 @@ export class GraphCanvas {
     this.resizing.disconnect();
   }
 
-  draw(drawing: Drawing): void {
-    const { model, joined, centre } = drawing;
+  /** `keep` is for a refresh: boxes that stay keep their element, and focus, selection, zoom and position stay */
+  draw(drawing: Drawing, keep = false): void {
+    const { model, joined, centre, shown } = drawing;
+    const focused = this.idOf(document.activeElement);
+    const before = this.layout?.nodes.find((box) => box.id === focused);
+    const old = new Map(keep ? this.boxes : []);
     this.drawing = drawing;
     this.readSize();
-    const names = new Map(model.nodes.map((node) => [node.id, node.name]));
-    this.layout = layoutGraph(centre ? chainOf(model, centre, joined) : model, measureBox, this.size);
+    this.layout = layoutGraph(shown, measureBox, this.size);
     this.edges.replaceChildren(...arrowElements(this.layout.edges));
     this.boxes.clear();
-    for (const box of this.layout.nodes) this.boxes.set(box.id, boxElement(box, joined, (id) => names.get(id)!));
-    this.nodes.replaceChildren(...this.boxes.values());
-    this.setTabStop(centre ?? this.layout.nodes[0]?.id ?? null);
-    this.select(centre);
-    this.startView();
+    const nameOf = namesOf(model);
+    for (const box of this.layout.nodes) this.boxes.set(box.id, redrawn(old.get(box.id), boxElement(box, joined, nameOf)));
+    this.placeBoxes();
+    const first = centre ?? this.layout.nodes[0]?.id ?? null;
+    if (!keep) {
+      this.setTabStop(first);
+      this.select(centre);
+      this.startView();
+      if (focused) this.focus(centre);
+      return;
+    }
+    const { lit, selected } = this;
+    this.setTabStop(this.tabStop && this.has(this.tabStop) ? this.tabStop : first);
+    this.select(selected && this.has(selected) ? selected : null);
+    this.highlight(lit && this.has(lit) ? lit : this.resting());
+    this.applyCamera();
+    if (before && !this.has(before.id)) this.focusNear(before);
+  }
+
+  /** Shows the values of a model with the same structure; false when a value needs a wider box */
+  update(model: GraphModel): boolean {
+    if (!this.drawing || !this.layout) return false;
+    const values = new Map(model.nodes.map((node) => [node.id, node.value]));
+    const changed = this.layout.nodes.filter((box) => box.value !== (values.get(box.id) ?? box.value));
+    if (!changed.every((box) => fitsValue(box, values.get(box.id)!))) return false;
+    this.drawing.model = model;
+    const nameOf = namesOf(model);
+    for (const box of changed) {
+      box.value = values.get(box.id)!;
+      updateValue(this.boxes.get(box.id)!, box, this.drawing.joined, nameOf);
+    }
+    return true;
+  }
+
+  get selection(): string | null {
+    return this.selected;
   }
 
   has(id: string): boolean {
@@ -160,6 +210,29 @@ export class GraphCanvas {
     this.lookAt(this.fitted());
   }
 
+  /** Taking the focused box out of the document, even to put it back, would take the focus from it */
+  private placeBoxes(): void {
+    const elements = [...this.boxes.values()];
+    const at = elements.findIndex((element) => element === document.activeElement);
+    if (at < 0) return this.nodes.replaceChildren(...elements);
+    for (const child of [...this.nodes.children]) if (child !== elements[at]) child.remove();
+    elements[at].before(...elements.slice(0, at));
+    elements[at].after(...elements.slice(at + 1));
+  }
+
+  private focusNear(gone: Box): void {
+    const [x, y] = centreOf(gone);
+    let nearest: Box | null = null;
+    let least = Infinity;
+    for (const box of this.layout!.nodes) {
+      const [bx, by] = centreOf(box);
+      const distance = Math.hypot(bx - x, by - y);
+      if (distance < least) [nearest, least] = [box, distance];
+    }
+    if (nearest) this.moveTo(nearest.id);
+    else this.focus();
+  }
+
   private idOf(target: EventTarget | null): string | null {
     return (target as Element | null)?.closest?.<SVGGElement>('.graph-box')?.dataset.id ?? null;
   }
@@ -172,6 +245,7 @@ export class GraphCanvas {
 
   /** Lights up everything the box comes from and everything it reaches */
   private highlight(id: string | null): void {
+    this.lit = id;
     const chain = id && this.drawing && this.boxes.has(id) ? chainOf(this.drawing.model, id, this.drawing.joined) : null;
     const lit = chain && new Set([...chain.nodes, ...chain.edges].map((item) => item.id));
     for (const [boxId, element] of this.boxes) element.classList.toggle('dim', !!lit && !lit.has(boxId));

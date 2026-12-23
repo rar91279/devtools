@@ -7,7 +7,7 @@ Defines the inspector's Reactivity section: per property of the selected compone
 ## Requirements
 
 ### Requirement: Data flow list
-The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable", "property" or "getter" (see "Getter rows"), and the binding mode name when the parent binds it. The section SHALL load only while expanded.
+The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable", "property" or "getter" (see "Getter rows"), and the binding mode name when the parent binds it. The section SHALL load only while expanded or while the graph of it is open.
 
 #### Scenario: Counter value [e2e]
 - **WHEN** `counter` (Main Counter) is selected and Reactivity is expanded

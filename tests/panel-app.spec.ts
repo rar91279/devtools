@@ -16,6 +16,9 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { InspectorView } from '@/sidebar/components/inspector-view';
 import { TreeView } from '@/sidebar/components/tree-view';
+import { FlowSteps } from '@/sidebar/components/flow-steps';
+import { ReactivityGraph } from '@/panel/reactivity-graph/reactivity-graph';
+import snapshots from './fixtures/data-flow.json';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SettingsPage } from '@/sidebar/components/settings-page';
@@ -70,6 +73,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getLifecycleHooks: mock().mockResolvedValue(null),
     getComputedProperties: mock().mockResolvedValue([]),
     getEnhancedDISnapshot: mock().mockResolvedValue(null),
+    getDataFlow: mock((_id: string): Promise<unknown> => Promise.resolve(null)),
     getRouteInfo: mock().mockResolvedValue(null),
     getSlotInfo: mock().mockResolvedValue(null),
     getScopeChain: mock().mockResolvedValue(null),
@@ -600,6 +604,33 @@ describe('PanelApp', () => {
       app.fileOnly = true;
       ctrlK();
       expect(labels().some((label) => label.includes('picker'))).toBe(false);
+    });
+
+    it('lists "Show reactivity graph" only while a live component is selected, and opens it in the Components tab', () => {
+      ctrlK();
+      expect(labels()).not.toContain('Actions: Show reactivity graph');
+      app.closePalette();
+      app.selectedElement = { name: 'counter', instanceId: 'aui-3', bindables: [], properties: [] };
+      app.componentsTab.inspectorReadonly = true;
+      ctrlK();
+      expect(labels()).not.toContain('Actions: Show reactivity graph');
+      app.closePalette();
+      app.componentsTab.inspectorReadonly = false;
+      app.componentsTab.showGraph = mock();
+      ctrlK();
+      run('Show reactivity graph');
+      jest.runOnlyPendingTimers();
+      expect(app.activeTab).toBe('components');
+      return tasksSettled().then(() => expect(app.componentsTab.showGraph).toHaveBeenCalledWith(''));
+    });
+
+    it('leaves the panel shortcuts alone while the graph covers the panel', () => {
+      app.componentsTab.graph = '';
+      app.activeTab = 'components';
+      expect(ctrlK().defaultPrevented).toBe(false);
+      expect(pressOn(document.body, { key: '[', code: 'BracketLeft', altKey: true }).defaultPrevented).toBe(false);
+      expect(pressOn(document.body, { key: 'p', code: 'KeyP', altKey: true }).defaultPrevented).toBe(false);
+      expect([app.activeTab, app.paletteEntries]).toEqual(['components', null]);
     });
 
     it('"Go to Memory" switches the tab; a component entry selects it through the Components tab', () => {
@@ -2078,5 +2109,137 @@ describe('PanelApp app switcher', () => {
       app.pickApp(app.appMenu[2]);
       expect([clear.mock.calls.length, app.messagingTab.selectedKey?.name]).toEqual([1, 'b']);
     });
+  });
+});
+
+describe('Reactivity graph in the panel (rendered)', () => {
+  const originals = { getContext: HTMLCanvasElement.prototype.getContext };
+  const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+  const tree = (...children: any[]) => ({ version: 2, apps: [node('aui-1', 'app', children)], generatedAt: 0 });
+  const flows: Record<string, unknown> = { 'aui-4': snapshots.v2.counter, 'aui-5': snapshots.v2['user-card'] };
+  const info = (instanceId: string, name: string, current: unknown) => ({ name, key: name, instanceId, aliases: [], bindables: [], properties: [{ name: 'value', value: current, type: 'number' }] });
+  let panel: Awaited<ReturnType<typeof mount>>;
+
+  async function mount() {
+    const elements = await Promise.all([
+      defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('flow-steps', FlowSteps, 'src/sidebar/components/flow-steps.html'),
+      defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
+      defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+      defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
+      defineElement('reactivity-graph', ReactivityGraph, 'src/panel/reactivity-graph/reactivity-graph.html'),
+    ]);
+    localStorage.clear();
+    localStorage.setItem('au-devtools.panel.tab', 'components');
+    const host = stubDebugHost({
+      getComponentTreeV2: mock().mockResolvedValue(tree(node('aui-4', 'counter'), node('aui-5', 'user-card'))),
+      getDataFlow: mock((id: string) => Promise.resolve(flows[id])),
+    });
+    const fixture = createFixture('<panel-app></panel-app>', class {}, [...elements, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]);
+    await fixture.startPromise;
+    document.body.appendChild(fixture.appHost);
+    const vm = CustomElement.for(fixture.appHost.querySelector('panel-app')!).viewModel as any;
+    host.selectComponentByKey = mock((id: string) => vm.onElementPicked({ customElementInfo: info(id, id === 'aui-4' ? 'counter' : 'user-card', 1), customAttributesInfo: [] }));
+    vm.status.state = 'detected';
+    await settle();
+    vm.componentsTab.selectTreeNode('aui-4');
+    await settle();
+    const one = <T extends Element = HTMLElement>(selector: string) => fixture.appHost.querySelector<T>(selector)!;
+    const texts = (selector: string) => [...fixture.appHost.querySelectorAll(selector)].map((item) => item.textContent!.replace(/\s+/g, ' ').trim());
+    return Object.assign(fixture, { vm, host, one, texts });
+  }
+  const settle = async () => {
+    for (let i = 0; i < 4; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await tasksSettled();
+    }
+  };
+  const press = async (key: string) => {
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await settle();
+  };
+
+  beforeEach(async () => {
+    HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (text: string) => ({ width: text.length * 6.6 }) })) as never;
+    panel = await mount();
+  });
+  afterEach(async () => {
+    await panel.stop(true);
+    document.body.innerHTML = '';
+    HTMLCanvasElement.prototype.getContext = originals.getContext;
+  });
+
+  it('opens from the header and from a row on the data the rows have, without another page call, and Show row leads back', async () => {
+    const { one, texts, host, vm } = panel;
+    one('[data-section="reactivity"]').click();
+    await settle();
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+    one('.section-header-row [data-icon="branch"]').click();
+    await settle();
+    expect([texts('#graph-title'), panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['Reactivity of counter'], 12]);
+    await press('Escape');
+    expect(panel.appHost.querySelector('.graph-dialog') === null).toBe(true);
+    one('[data-flow-property="doubled"] [data-icon="branch"]').click();
+    await settle();
+    expect(texts('.graph-details h3')).toEqual(['doubled']);
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+    one('.graph-details [data-icon="go-to"]').click();
+    await settle();
+    expect(vm.componentsTab.graph).toBeNull();
+    expect(document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property')).toBe('doubled');
+  });
+
+  it('follows pushed values and another selection, with the section collapsed', async () => {
+    const { vm, texts, one, host } = panel;
+    vm.componentsTab.showGraph('value');
+    await settle();
+    expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+    vm.applyPropertyPush({ componentId: 'aui-4', propertyName: 'value', newValue: 42, newType: 'number' });
+    await settle();
+    expect(texts('.graph-details code')).toEqual(['42']);
+    vm.componentsTab.selectTreeNode('aui-5');
+    await settle();
+    expect(texts('#graph-title')).toEqual(['Reactivity of user-card']);
+    expect(texts('.graph-notice')).toEqual(['']);
+    await press('Escape');
+    expect(document.activeElement === one('[data-section="reactivity"]')).toBe(true);
+  });
+
+  it('says that the component was detached, keeps the graph and reads no more', async () => {
+    const { vm, texts, host } = panel;
+    vm.componentsTab.showGraph('');
+    await settle();
+    host.getComponentTreeV2.mockResolvedValue(tree(node('aui-5', 'user-card')));
+    await vm.componentsTab.loadComponentTree();
+    await settle();
+    expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['Component was detached'], 12]);
+    const reads = host.getDataFlow.mock.calls.length;
+    vm.inspector.notifyPropertyChanged('aui-4');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(host.getDataFlow).toHaveBeenCalledTimes(reads);
+  });
+
+  it('dims during a reload and shows the component again on the new page', async () => {
+    const { vm, texts, host } = panel;
+    vm.componentsTab.showGraph('value');
+    await settle();
+    vm.onInspectedPageNavigated();
+    await tasksSettled();
+    expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-old').length, panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['Finding counter on the reloaded page…'], 1, 8]);
+    host.getComponentTreeV2.mockResolvedValue(tree(node('aui-4', 'counter'), node('aui-5', 'user-card')));
+    await vm.componentsTab.loadComponentTree();
+    await settle();
+    expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-old').length, texts('.graph-details h3')]).toEqual([[''], 0, ['value']]);
+  });
+
+  it('shows a failed read in the graph', async () => {
+    const { vm, texts, host } = panel;
+    host.getDataFlow.mockImplementation(() => Promise.resolve({ error: 'boom' }));
+    vm.componentsTab.showGraph('');
+    await settle();
+    expect(texts('.graph-notice')).toEqual(['boom']);
+    expect(panel.appHost.querySelector('.loading-bar') === null).toBe(true);
   });
 });
