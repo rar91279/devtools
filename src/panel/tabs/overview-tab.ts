@@ -198,7 +198,8 @@ export class OverviewTab {
   async load(): Promise<void> {
     this.stale = false;
     const load = ++this.loads;
-    const [apps, tree, counts, versions] = await Promise.all([this.debugHost.getApps(), this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts(), this.debugHost.getPackageVersions()]);
+    const appsRead = this.debugHost.getApps();
+    const [apps, tree, counts, versions] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts(), this.debugHost.getPackageVersions(appsRead)]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;

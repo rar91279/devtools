@@ -171,6 +171,8 @@ describe('OverviewTab', () => {
     const { appHost, stop } = await render(host);
     const versions = cards(appHost).map((card) => card.querySelector('.overview-header .overview-muted'));
     expect(versions.map((span) => [span?.textContent, span?.getAttribute('title')])).toEqual([['Aurelia 2.0.0-rc.2', `From aurelia in ${url}`], ['Aurelia 2.0.0-rc.2', `From aurelia in ${url}`]]);
+    expect(host.getApps).toHaveBeenCalledTimes(1);
+    expect(host.getPackageVersions).toHaveBeenCalledWith(host.getApps.mock.results[0].value);
     await stop(true);
   });
 

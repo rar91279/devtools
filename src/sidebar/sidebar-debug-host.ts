@@ -1464,9 +1464,9 @@ export class SidebarDebugHost {
   }
 
   /** Exact package versions proven for the inspected frame's app; a frame holding two apps of one major proves nothing for that major */
-  async getPackageVersions(): Promise<PackageVersions> {
+  async getPackageVersions(appsRead: Promise<AppSummary[] | HookCallError> = this.getApps()): Promise<PackageVersions> {
     const frame = this.selectedFrame;
-    const [found, apps] = await Promise.all([this.frameVersions(frame), this.getApps()]);
+    const [found, apps] = await Promise.all([this.frameVersions(frame), appsRead]);
     return provenForApps(found, isHookCallError(apps) ? [] : apps);
   }
 
