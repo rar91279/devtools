@@ -569,6 +569,17 @@ test.describe('Aurelia panel states', () => {
     await page.close();
   });
 
+  test('the Troubleshooting link uses the accent text colour in dark mode', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openPanel(page, extensionId);
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await setPanel(page, { status: { hasPreHook: true, state: 'not-found' } });
+
+    await expect(page.getByRole('link', { name: 'Troubleshooting' })).toHaveCSS('color', 'rgb(240, 154, 201)');
+    await page.close();
+  });
+
   test('extension reload shows an alert', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);

@@ -40,3 +40,22 @@ describe('Computed setter rows', () => {
     document.body.innerHTML = '';
   });
 });
+
+describe('Text links', () => {
+  const rules = (file: string) =>
+    [...readFileSync(resolve(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selectors: m[1].split(',').map((selector) => selector.trim()),
+      body: m[2],
+    }));
+
+  it('colours notice links and the Settings footer links with the accent text colour from one rule', () => {
+    const linkRules = rules('sidebar/styles/base.css').filter((rule) => rule.selectors.includes('.notice a[href]'));
+    expect(linkRules.length).toBe(1);
+    expect(linkRules[0].selectors).toContain('.settings-about a');
+    expect(linkRules[0].body).toMatch(/color:\s*var\(--accent-text\)/);
+  });
+
+  it('keeps no second Settings footer link colour rule', () => {
+    expect(rules('sidebar/styles/settings-page.css').filter((rule) => rule.selectors.includes('.settings-about a'))).toEqual([]);
+  });
+});

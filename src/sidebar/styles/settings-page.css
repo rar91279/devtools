@@ -175,10 +175,6 @@ settings-page {
   color: var(--text-muted);
 }
 
-.settings-about a {
-  color: var(--accent-text);
-}
-
 .setting-group {
   display: grid;
   gap: var(--space-1);
