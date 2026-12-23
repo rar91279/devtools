@@ -264,81 +264,59 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-22 (after round 90 QA): the orchestrator archived settings-footer-links, round-89-followups and aurelia-package-versions (add28bce), added round 90 to the rc.3 notes (fe567b69), made the release workflow write and check the docs PDF (12c1e6de), kept the profiler sample URL as plain text (bc1643d5), kept the docs header on one row at phone widths (7abc347e) and fixed the profiler Ctrl+E e2e test that failed 3 of 3 on CI (0ecfd033, a DOM click). CI after the push: main 975 passed, 0 flaky (36.1 min); the old branch 971 passed, 4 flaky. The ponytail findings, the CI flakes and CI sharding are round 91.
 
 - **round 91**: round-90-followups, e2e-ci-flakes, e2e-ci-shards, property-name-expands, accent-links. Covers: the round 90 carry-over (exact version only when proven for the app's frame and one app of that major; one version getter; local run of 0ecfd033); closing `e2e-flaky-causes` 3.2 with the CI read and the four CI flakes; 4 CI shards with a merged report; a click on a property name toggles an expandable row (Discord item 7); accent colour for the "Why?" and "Troubleshooting" links. Planned 2026-12-23, see "Next: round 91". Status 2026-12-23 (round 91 QA): PASSED, no product defects. Built and verified: items 0 to 4. bun test 4,719 pass, 3 skip, 0 fail; lint clean; `openspec validate --all --strict` 62 of 62; full Playwright suite 1,019 headless: 978 passed, 41 skipped, 0 failed (32.3 min); the four CI flake specs (agent-tools-devtools, aurelia1-devtools, performance-track-devtools, table-columns-devtools) `--repeat-each=3` headless: 243 passed, 0 failed (9.2 min); round 91 touched and earlier flaky set (14 filters, 16 files, 241 tests, with the Ctrl+E profiler test, the name-click and Troubleshooting-colour tests): HEADED=1 241 passed, 0 failed (8.4 min), SLOW=4 241 passed, 0 failed (14.5 min); EDGE=1 2 of 2; `--list --shard=i/4` 262 + 248 + 255 + 254 = 1,019, the union equals the full list with no duplicate; hook untouched (empty `git diff --stat 0ecfd033..HEAD -- src/hook src/hook-plugins src/prehook`, bytes unchanged), so the Aurelia 1 repeat, soak and `HOOK_MEASURE` were skipped; `build/hook.js` 254,698 of 260,000, `hook-plugins.js` 16,707, pre-hook 3,714; docs screenshots 48 passed, 6 skipped, all changes byte or antialias noise and reverted; manifest, package.json dependencies and lockfiles unchanged, no theme setting. The five QA tasks 3.1 are ticked; the changes wait for archive. CI shard wall time waits for the user's next push. Ponytail review: see the QA report.
+  Follow-up 2026-12-23 (after round 91 QA): the orchestrator fixed the ponytail nice to have (e7e06222, the apps are read once per Overview refresh), archived the five round 91 changes (41979008) and added the market research and UX comparison (68446a5e). CI after the user's push: e2e in 4 shards 12.2 min (shards 11.7, 8.0, 9.5 and 9.6 min), 975 passed, 3 flaky, 0 failed; the unit run failed on state left between spec files. Both are round 92.
 
-## Next: round 91
+- **round 92**: overlay-over-modal-dialogs, ci-order-and-poll-flakes, help-links, virtual-repeat-context, reactivity-row-chains, reactivity-graph-prototype. Covers: picker and highlight over a modal dialog; the CI unit failure and three e2e flakes; working help links and the fork in the install steps; virtual-repeat and `$previous`; indented Reactivity rows in their own section; a graph prototype without product code. Planned 2026-12-23, see "Next: round 92".
 
-Decided on 2026-12-23 by the Project Owner, with the Architect and the UX expert, on HEAD `0ecfd033`.
+## Next: round 92
+
+Decided on 2026-12-23 by the Project Owner, with the Architect and the UX expert, on HEAD `68446a5e`.
 
 Inputs:
-- The user's request (2026-12-23): "start round 91", on the open list after round 90.
-- The round 90 QA result: passed, no product defect; ponytail should fix 1 and nice to have 2; the orchestrator's CI fix 0ecfd033 for a local run.
-- GitHub Actions after the user's push (read-only): main 975 passed, 0 flaky, 36.1 min; old branch 971 passed, 4 flaky.
-- `docs/team/backlog.md` ("Round 91"), each item checked at HEAD.
+- The user's answer (2026-12-23): indented rows, as informative as possible; explore a button that opens a graph in a bigger view with SVG; change the links.
+- Defects found by the market research (`market-research-2026-12-23.md`) and by CI on `41979008`.
+- `docs/team/backlog.md` ("Round 92"), each item checked at HEAD.
 
-Five OpenSpec changes in five items, validated strict (`openspec validate --all --strict`: 62 of 62):
-- `round-90-followups` (new)
-- `e2e-ci-flakes` (new)
-- `e2e-ci-shards` (new)
-- `property-name-expands` (new)
-- `accent-links` (new)
+Six OpenSpec changes in six items, validated strict (`openspec validate --all --strict`: 63 of 63), all new. Nothing archived in the planning commit: round 91 was archived in 41979008.
 
-Nothing archived in the planning commit: the round 90 changes were archived in add28bce.
+Bytes at HEAD: `build/hook.js` 254,698 of 260,000 (5,302 left), `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. Round budget: 1,400 hook bytes (900 and 500). No bar is raised.
 
-Bytes at HEAD (built, `dist/` current for `src/`):
-
-| File | Size | Bar |
-|---|---|---|
-| `build/hook.js` | 254,698 | 260,000 (5,302 left) |
-| `hook-plugins.js` | 16,707 | 20,000 |
-| pre-hook | 3,714 | 4,096 |
-
-Hook budget: 0 bytes for every item. No bar is raised.
-
-Noise pass (UX expert, backlog "Round 91"): NV4, NE1, NL1, NC1. The UX expert reviews items 3 and 4 before their commits.
+Noise pass (UX expert, backlog "Round 92"): NR1 to NR5. The UX expert reviews item 4 before its commits; UX and DevEx review item 5.
 
 ### Build order
 
-**0. Round 90 carry-over.** `round-90-followups`, M, 0 bytes.
-- Unit first with two apps: a bundled Aurelia 2 app in the top frame and an iframe loading `aurelia@2.0.0-beta.25` from a CDN; the top app shows "Aurelia 2", the iframe (selected) the exact version. Then one frame with two Aurelia 2 apps: major only.
-- `getPackageVersions(frameURL)`: a `script` URL counts only when the app's frame lists it (one DevTools-side `inspectedWindow.eval` in that frame: `document.scripts` source or `performance.getEntriesByName`); an `sm-script` URL only when `getResources` lists one document and no frame is selected; cache per frame. Exact version only when that frame has one app of that major. Overview, Settings footer and Plugins detail follow it. No hook code.
-- `settings-page.ts`: one `exactVersion` getter for the label and the title.
-- Docs: user guide, `settings.adoc`, Overview page (one sentence).
-- QA runs the 0ecfd033 fix (`profiler-devtools` Ctrl+E, `:274`) headless, `HEADED=1` and `SLOW=4`.
+**0. Picker and highlight over a modal dialog.** `overlay-over-modal-dialogs`, S/M, up to 900 hook bytes.
+- The overlay host is a manual popover, shown again when the highlighted component changes. While picking it sits inside the open modal dialog, which is the only tested place that gets every event. One capture `pointermove` on `window` while picking handles a dialog that opens or goes away later.
+- Outline updates: popover on `<html>`, shown again when a new modal is open.
+- Unit with stubs (happy-dom has no popovers); e2e with the forms page's real `@aurelia/dialog`.
 
-**1. CI flake close-out.** `e2e-ci-flakes`, S, 0 bytes, tests only unless a product cause is proven.
-- Tick `e2e-flaky-causes` 3.2 in its archive with the CI numbers.
-- Proven: `performance-track-devtools:28` `announced` reads the first `[role=status]` (the Store's "0 actions" in CI): read the Settings dialog's own status line. `table-columns-devtools:207-208` read once after reopening: poll.
-- To prove first: `agent-tools-devtools:155` (Aurelia 1, no `devtoolstooldiscovery` answer for 10 s) and `aurelia1-devtools:675` (Go before the Router tab read the router?). Fix only a proven cause; else a backlog row with the CI message.
+**1. CI: unit order and e2e polls.** `ci-order-and-poll-flakes`, S, 0 bytes, tests only.
+- Stop the recordings an armed start began (`hook-app-events`); leave no own `addEventListener` on `document` (`hook-overlay`). Run the suite in default, CI and reversed order.
+- `agent-tools-devtools`: `waitForHook` before the first tool call. `exclude-rules-devtools`: wait for the resumed recording, no second click. `open-template-devtools`: warm the dev server if the cold start is confirmed.
 
-**2. CI sharding.** `e2e-ci-shards`, S, 0 bytes.
-- `.github/workflows/e2e-tests.yml`: matrix of 4 shards, `fail-fast: false`, `--shard=${{ matrix.shard }}/${{ strategy.job-total }}`, per-shard blob report and traces; a merge job (`needs: e2e`, `!cancelled()`) with `bun x playwright merge-reports --reporter=html,json`. `e2e/reporter.ts`: `github` + `blob` with a shard. `workers: 1` and `fullyParallel: false` stay (whole files per shard). No new dependency.
-- Checked by `tests/e2e-workflow.spec.ts` and `bun x playwright test --list --shard=i/4` (no test run). The real check is the user's next push.
+**2. Help links.** `help-links`, S, 0 bytes.
+- Two constants, three install steps, a test that ties the link to the version in `antora.yml`, and the two missing Troubleshooting entries.
 
-**3. Bigger expand click target.** `property-name-expands`, S, 0 bytes.
-- Property list: a click on the name of an expandable row (object, array, Map, Set, group) toggles it like the arrow; not when the click ends a text selection; editable value click still edits; keys unchanged; pointer cursor on expandable names. Shared component, so every surface.
-- Unit first with `createFixture` (compare `aria-expanded`, never elements); one e2e in the panel Components tab; user guide and the Antora inspector page. UX expert reviews.
+**3. virtual-repeat and `$previous`.** `virtual-repeat-context`, S, up to 500 hook bytes.
+- Item number from `$index` and `$length`, declaration from the parent's binding, Aurelia 1 lookup as well. Unit stubs with the shape read from the packages; no new dependency. Before item 4, because both touch what Reactivity shows.
 
-**4. Accent links.** `accent-links`, XS, 0 bytes.
-- "Why?" (`inspector-view.html:96`) and "Troubleshooting" (`state-notice.html:12`) use `--accent-text` through one shared rule in `base.css` together with the Settings footer links; no new token. Contrast checked where a notice sits on `--bg-selected`. UX expert reviews light and dark.
+**4. Reactivity rows.** `reactivity-row-chains`, M/L, 0 hook bytes.
+- A pure step tree built for open rows only, then one recursive `flow-steps` element with nested lists for all three groups, then reasons in words and the summary, then the move to its own section under Updates, then e2e and docs.
+- Never claim that an `if` reads the value or what a callback writes. "shown above", 8 levels, 20 steps per list.
+
+**5. Graph exploration.** `reactivity-graph-prototype`, M, 0 bytes, no product code.
+- `docs/team/prototypes/reactivity-graph.html` with real snapshots and one made-up larger example, two placements, and `docs/team/reactivity-graph-exploration.md` with costs and a recommendation. After item 4, so its inspector row looks like the new rows.
 
 ### ASK USER (default built)
 
-1. Two Aurelia apps of the same major in one frame, with a CDN URL proving a version: show the exact version? Default: no, major only (two roots may be two copies; never guess).
-2. Number of CI shards: default 4 (fixture servers per runner, about 10-12 minutes each including setup).
-3. Still open from the orchestrator, not built: the Settings footer "User guide" link (recommended `https://rar91279.github.io/devtools/`).
+1. A chain that reaches a child component's property: load the child's rows too and go on? Default: stop there with a link to the child's row, since the snapshot covers one component.
+2. Someone who had Reactivity open inside a closed Internals now sees it open. Default: yes, the stored state is kept.
+3. The graph: build it after the prototype? Default: nothing is built until the user has tried it.
 
 ### Dropped or deferred
 
-| Finding | Decision | Reason |
-|---|---|---|
-| Settings footer "User guide" URL | wait | the user decides |
-| Exact version in `aurelia_read apps` | defer | the page cannot read the DevTools resource list |
-| `.gitattributes` (D-13) | defer | the user |
-| `e2e/docs/screenshots.spec.ts` fixed waits (60), PDF page-18 table | out | the user |
-| Unproven CI flakes (if Verify finds no cause) | record | no fix without a proven cause; QA runs them three times |
-
-Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, Copy as Markdown or copy context for AI, stepping into binding expressions, apps in other extensions' pages, exact versions for bundled apps, removing the DevTools tab when the extension is disabled. Store publishing is not a gap.
+See the backlog, "Round 92", "Not in this round". Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, apps in other extensions' pages, the 60 screenshot-spec waits, the PDF page-18 table, Copy for AI. Store publishing is not a gap.
 
 ### Testing rule (user, 2026-12-18)
 
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless and every round 91 touched spec and every earlier flaky spec (the 4 CI flakes included) once `HEADED=1` and once `SLOW=4`.
+Developers and fixers run only the unit tests they touched (item 1: the whole unit suite), `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 92 touched spec and the 3 CI flakes once `HEADED=1` and once `SLOW=4`; it regenerates the reactivity screenshots and opens the prototype in a browser.
