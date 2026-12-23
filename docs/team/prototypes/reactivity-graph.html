@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<!--
+  Prototype of round 92 (openspec change reactivity-graph-prototype): the reactivity graph in a big view.
+  Not product code and not part of dist/. Open this file in Chrome; it loads nothing from the network.
+  Design note: ../reactivity-graph-exploration.md
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<title>Prototype: reactivity graph in a big view</title>
+<style>
+/* Colours and rows copied from src/sidebar/tokens.css and src/sidebar/styles/reactivity.css */
+:root {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-toolbar: #f3f3f3;
+  --bg-inset: #f6f6f6;
+  --bg-hover: rgba(0, 0, 0, 0.06);
+  --bg-active: rgba(0, 0, 0, 0.1);
+  --bg-selected: rgba(182, 48, 127, 0.12);
+
+  --text: #202124;
+  --text-muted: #5f6368;
+  --text-faint: #6b7075;
+  --divider: #cbcdd1;
+  --divider-soft: #e3e4e6;
+
+  --accent: #b6307f;
+  --accent-text: #9a2569;
+  --on-accent: #ffffff;
+  --danger: #c5221f;
+  --ok: #188038;
+  --warn: #b06000;
+
+  --syntax-name: #881391;
+  --syntax-string: #c41a16;
+  --syntax-number: #1c00cf;
+  --syntax-boolean: #0d22aa;
+  --syntax-null: #808080;
+  --syntax-tag: #881280;
+  --syntax-attr: #994500;
+
+
+  /* Profiler waterfall rows: DevTools Performance colours, Aurelia magenta for Aurelia's own work */
+  --wf-navigation: #00796b;
+  --wf-component: #b6307f;
+  --wf-hook: #c2497f;
+  --wf-router: #c5531b;
+  --wf-request: #1a73e8;
+  --wf-template: #8430ce;
+  --wf-update: #946c00;
+
+  --font-ui: system-ui, sans-serif;
+  --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --size-ui: 12px;
+  --size-code: 12px;
+  --size-small: 11px;
+  --size-icon: 14px;
+  --row: 20px;
+  --radius: 2px;
+
+  /* Spacing scale: rows, bar controls, groups, sections and nesting, page margins */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+
+}
+:root.dark {
+  color-scheme: dark;
+
+  --bg: #202124;
+  --bg-toolbar: #292a2d;
+  --bg-inset: #292a2d;
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active: rgba(255, 255, 255, 0.14);
+  --bg-selected: rgba(231, 123, 182, 0.2);
+
+  --text: #e8eaed;
+  --text-muted: #9fa5ab;
+  --text-faint: #8f949a;
+  --divider: #494c50;
+  --divider-soft: #3c4043;
+
+  --accent: #e77bb6;
+  --accent-text: #f09ac9;
+  --on-accent: #202124;
+  --danger: #f28b82;
+  --ok: #81c995;
+  --warn: #fdd663;
+
+  --syntax-name: #e36eec;
+  --syntax-string: #f3948b;
+  --syntax-number: #9980ff;
+  --syntax-boolean: #9980ff;
+  --syntax-null: #9aa0a6;
+  --syntax-tag: #5db0d7;
+  --syntax-attr: #9bbbdc;
+
+  --wf-navigation: #4db6ac;
+  --wf-component: #e77bb6;
+  --wf-hook: #f4a7cf;
+  --wf-router: #ff9e57;
+  --wf-request: #8ab4f8;
+  --wf-template: #c58af9;
+  --wf-update: #fdd663;
+
+}
+
+[data-icon="branch"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 2.5v11M11 2.5V5a3 3 0 0 1-3 3H5' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="close"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="fit"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="zoom-in"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9zM10.2 10.2l3.3 3.3M5 7h4M7 5v4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="zoom-out"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9zM10.2 10.2l3.3 3.3M5 7h4' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="go-to"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 3h4v10H9M2.5 8h7M7 5.5L9.5 8 7 10.5' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-icon="select"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+.reactivity-body {
+  container: reactivity / inline-size;
+  overflow: hidden;
+}
+
+.reactivity-body.busy .flow-list {
+  opacity: 0.6;
+}
+
+.flow-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--row);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-head:hover {
+  background: var(--bg-hover);
+}
+
+.flow-head:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.flow-name {
+  color: var(--syntax-name);
+}
+
+.flow-kind {
+  color: var(--text-muted);
+}
+
+.flow-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.flow-groups {
+  margin: 0 0 var(--space-4);
+  /* head padding + 12px disclosure + gap puts the name at 24px; groups sit one level (space-4) further in */
+  padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2) + var(--space-4));
+}
+
+.flow-group + .flow-group {
+  margin-top: var(--space-3);
+}
+
+.flow-group {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.flow-group dt {
+  grid-column: 1;
+  color: var(--text-muted);
+  line-height: var(--row);
+}
+
+.flow-group dd {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  line-height: var(--row);
+}
+
+flow-steps {
+  display: block;
+}
+
+.flow-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Every step's own steps sit one level further in */
+li > flow-steps {
+  padding-left: var(--space-4);
+}
+
+.flow-hop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: var(--row);
+}
+
+.flow-hop > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flow-hop > .flow-reason {
+  flex-basis: 100%;
+}
+
+.flow-none,
+.flow-reason,
+.flow-reacts-note,
+.flow-note-item {
+  color: var(--text-muted);
+}
+
+.flow-binding {
+  color: var(--syntax-string);
+  overflow-wrap: anywhere;
+}
+
+.flow-note {
+  padding-top: var(--space-2);
+}
+
+@container reactivity (max-width: 319.98px) {
+  .flow-group { grid-template-columns: minmax(0, 1fr); }
+  .flow-group dt,
+  .flow-group dd { grid-column: 1; }
+  .flow-group dd { padding-left: var(--space-3); }
+  /* From the fifth level on (the row is an li too) only the structure nests, or no width would be left */
+  li li li li li > flow-steps { padding-left: 0; }
+}
+
+/* Prototype page */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg-inset); color: var(--text); font: var(--size-ui) / 1.4 var(--font-ui); }
+button, select { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; }
+code { font-family: var(--font-code); font-size: var(--size-code); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.proto-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-3) var(--space-4); }
+.proto-bar h1 { margin: 0; font-size: 13px; font-weight: 600; }
+.proto-bar select, .graph-bar select { height: 20px; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--bg); }
+.proto-bar .status { flex: 1 1 200px; min-height: 17px; color: var(--accent-text); }
+.stage { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-4) var(--space-4); }
+
+/* The mock panel, in the look of the extension */
+.panel { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; max-width: 100%; border: 1px solid var(--divider); background: var(--bg); container: panel / size; }
+.panel.below { width: 1200px; height: 380px; }
+.panel.right { width: 520px; height: 760px; }
+.panel-bar { flex: none; display: flex; align-items: center; height: 26px; padding: 0 var(--space-3); background: var(--bg-toolbar); border-bottom: 1px solid var(--divider); color: var(--text-muted); overflow: hidden; }
+.panel-bar span { padding: var(--space-2) var(--space-3); white-space: nowrap; }
+.panel-bar .active { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.work { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(180px, 30%) minmax(0, 1fr); }
+.tree { margin: 0; padding: var(--space-2) 0; list-style: none; overflow: auto; border-right: 1px solid var(--divider); }
+.tree button { width: 100%; height: var(--row); padding: 0 var(--space-3); text-align: left; font-family: var(--font-code); color: var(--syntax-tag); }
+.tree .child button { padding-left: calc(var(--space-5) + var(--space-3)); }
+.tree button:hover { background: var(--bg-hover); }
+.tree button[aria-current="true"] { background: var(--bg-selected); }
+.tree .label { padding: var(--space-3) var(--space-3) 0; color: var(--text-muted); }
+.inspector { overflow: auto; }
+.inspector h2 { margin: 0; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--divider-soft); font: 600 var(--size-code) / var(--row) var(--font-code); color: var(--syntax-tag); }
+.section-header-row { display: flex; align-items: center; }
+.section-header { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-2); height: 24px; padding: 0 var(--space-3); text-align: left; }
+.section-header:hover { background: var(--bg-hover); }
+.section-title { flex: 1 1 auto; font-weight: 500; }
+.section-count { color: var(--text-faint); }
+.section-header-row > .text-btn { flex: none; margin-right: var(--space-3); }
+.section-body { padding: var(--space-2) 0 var(--space-4) var(--space-4); }
+.disclosure { position: relative; flex: none; width: 12px; height: 12px; color: var(--text-muted); }
+.disclosure::before { content: ""; position: absolute; left: 4px; top: 2.5px; border-left: 5px solid currentColor; border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent; transform-origin: 2.5px 3.5px; }
+.disclosure.open::before { transform: rotate(90deg); }
+.binding-mode { flex: none; color: var(--text-muted); font-size: var(--size-small); }
+.not-observed { text-decoration: underline dotted var(--text-muted); text-underline-offset: 0.2em; }
+.link-btn { color: var(--accent-text); text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+.text-btn { display: inline-flex; align-items: center; gap: var(--space-2); height: 20px; padding: 0 var(--space-3) 0 var(--space-2); border-radius: var(--radius); color: var(--text-muted); white-space: nowrap; }
+.text-btn:hover { background: var(--bg-hover); color: var(--text); }
+[data-icon]::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor; mask: var(--icon) center / 12px no-repeat; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+/* The big view */
+.graph-view { display: flex; flex-direction: column; background: var(--bg); }
+.graph-view[hidden] { display: none; }
+.graph-view.over { position: absolute; inset: 0; z-index: 1; }
+.graph-view.split { flex: 1.3 1 0; min-height: 0; border-top: 1px solid var(--divider); }
+.graph-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 26px; padding: var(--space-1) var(--space-3); background: var(--bg-toolbar); border-bottom: 1px solid var(--divider); }
+.graph-bar h2 { margin: 0; font-size: var(--size-ui); font-weight: 600; }
+.graph-bar .spacer { flex: 1 1 auto; }
+.graph-main { flex: 1 1 0; min-height: 0; display: flex; }
+.canvas-box { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: clip; }
+.canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: clip; cursor: grab; touch-action: none; user-select: none; }
+.canvas.dragging { cursor: grabbing; }
+.canvas:focus { outline: none; }
+.canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.details { flex: none; width: 240px; overflow: auto; padding: var(--space-3) var(--space-4); border-left: 1px solid var(--divider); overflow-wrap: anywhere; }
+.details h3 { margin: 0; font: 600 13px / 1.4 var(--font-code); }
+.details p { margin: var(--space-2) 0; }
+.details .muted { color: var(--text-muted); }
+.details h4 { margin: var(--space-4) 0 0; font-size: var(--size-ui); font-weight: 500; color: var(--text-muted); }
+.details ul { margin: 0; padding: 0; list-style: none; }
+.details li { display: flex; flex-wrap: wrap; column-gap: var(--space-3); min-height: var(--row); align-items: center; }
+.details .text-btn { margin-left: calc(-1 * var(--space-2)); }
+
+.node { cursor: pointer; outline: none; }
+.node .shape { fill: var(--bg); stroke: var(--k); stroke-width: 1.2; }
+.node .bar { fill: none; stroke: var(--k); stroke-width: 1.2; }
+.node:hover .shape { fill: var(--bg-inset); }
+.node[aria-pressed="true"] .shape { stroke: var(--accent); stroke-width: 2.5; }
+.node:focus-visible .ring { stroke: var(--accent); }
+.node .ring { fill: none; stroke: none; stroke-width: 2; stroke-dasharray: 4 2; }
+.node text { fill: var(--text); font-family: var(--font-code); font-size: 11px; }
+.node .kind { fill: var(--k); font-family: var(--font-ui); }
+.node .name { font-size: 12px; font-weight: 600; }
+.node .muted { fill: var(--text-muted); font-family: var(--font-ui); }
+.node .reason { fill: var(--warn); font-family: var(--font-ui); }
+.edge path { fill: none; stroke: var(--text-faint); stroke-width: 1.2; }
+.edge text { fill: var(--text-muted); font-size: 10.5px; text-anchor: end; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.source { --k: var(--wf-request); }
+.bindable, .property { --k: var(--text-muted); }
+.getter { --k: var(--wf-template); }
+.callback, .watcher { --k: var(--wf-router); }
+.page, .controller { --k: var(--wf-navigation); }
+.child { --k: var(--wf-component); }
+.node, .edge { transition: opacity 120ms; }
+.dim { opacity: 0.18; }
+.edge.on path { stroke: var(--text); stroke-width: 1.8; }
+@media (prefers-reduced-motion: reduce) { .node, .edge { transition: none; } }
+@container panel (max-width: 719px) {
+  .work { grid-template-columns: minmax(0, 1fr); grid-template-rows: 35% minmax(0, 1fr); }
+  .tree { border-right: 0; border-bottom: 1px solid var(--divider); }
+  .graph-main { flex-direction: column; }
+  #zoom-full { display: none; }
+  .details { width: auto; height: 30%; border-left: 0; border-top: 1px solid var(--divider); }
+}
+</style>
+</head>
+<body>
+<header class="proto-bar">
+  <h1>Prototype: reactivity graph in a big view</h1>
+  <label>Placement <select id="placement"><option value="over">over the whole panel</option><option value="split">split below the tab</option></select></label>
+  <label>Panel size <select id="panel-size"><option value="">fill the window</option><option value="below">docked below, 1200 × 380</option><option value="right">docked right, 520 × 760</option></select></label>
+  <label>Theme <select id="theme"><option value="system">as the system</option><option value="light">light</option><option value="dark">dark</option></select></label>
+  <span class="status" id="status" role="status"></span>
+</header>
+<main class="stage">
+  <div class="panel" id="panel">
+    <div class="panel-bar" id="panel-bar" aria-hidden="true"><span class="active">Components</span><span>Services</span><span>Resources</span><span>Timeline</span><span>Messaging</span><span>Profiler</span></div>
+    <div class="work" id="work">
+      <ul class="tree" id="tree" aria-label="Components"></ul>
+      <section class="inspector" id="inspector" aria-label="Inspector"></section>
+    </div>
+    <section class="graph-view" id="graph" hidden>
+      <div class="graph-bar">
+        <h2 id="graph-title"></h2>
+        <label>Show <select id="scope"></select></label>
+        <span class="spacer"></span>
+        <button type="button" class="text-btn" data-icon="zoom-out" id="zoom-out" aria-label="Zoom out" title="Zoom out (-)"></button>
+        <button type="button" class="text-btn" id="zoom-full" title="Show at 100 %"></button>
+        <button type="button" class="text-btn" data-icon="zoom-in" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"></button>
+        <button type="button" class="text-btn" data-icon="fit" id="fit" title="Fit the whole graph into the view (0)">Fit</button>
+        <button type="button" class="text-btn" data-icon="close" id="close" title="Close the graph (Escape)">Close</button>
+      </div>
+      <div class="graph-main">
+        <div class="canvas-box">
+          <svg class="canvas" id="canvas" role="group" tabindex="-1" aria-describedby="keys">
+            <defs><marker id="arrow" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.5L8,4L0,7.5z" fill="context-stroke"/></marker></defs>
+            <g id="world"><g id="edges" aria-hidden="true"></g><g id="nodes"></g></g>
+          </svg>
+        </div>
+        <aside class="details" id="details" aria-label="Details"></aside>
+      </div>
+      <p id="keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter shows the details, Escape closes.</p>
+    </section>
+  </div>
+</main>
+
+<!-- The real row code: src/sidebar/flow-chains.ts at e899160b, bundled without changes -->
+<script>
+(() => {
+  // src/shared/value-preview.ts
+  var BUILTIN_KINDS = new Set(["Date", "RegExp", "URL", "Error", "ArrayBuffer", "SharedArrayBuffer", "DataView", "WeakMap", "WeakSet", "WeakRef", "Promise"]);
+
+  // src/sidebar/format.ts
+  var PLAIN_TYPES = new Set(["string", "number", "boolean", "null", "undefined"]);
+  var MODE_DIRECTIONS = {
+    oneTime: "set once from the parent",
+    toView: "parent → component",
+    fromView: "component → parent",
+    twoWay: "parent ⇄ component"
+  };
+  function modeTitle(mode, target = "component") {
+    const direction = mode ? MODE_DIRECTIONS[mode] : undefined;
+    if (!direction)
+      return "";
+    return `${mode}: ${target === "element" ? direction.replace("component", "element") : direction}`;
+  }
+  var FROM_VIEW_TITLE = "Written by the view (fromView); changing it in code updates nothing.";
+  function observeTitle(name, observe, version, fromView = false) {
+    if (observe === "none" && fromView)
+      return FROM_VIEW_TITLE;
+    if (observe === "none") {
+      const fix = version === 1 ? "Bind it directly or make it @observable (or use BindingEngine.propertyObserver)." : "Bind it directly, make it @observable, or @watch it.";
+      return `Not observed: changing ${name} does not update the view. ${fix} Reads inside a method called from the template are not tracked.`;
+    }
+    if (observe === "unread")
+      return `Not read by this component's view: changing ${name} runs its change callback, if it has one, but updates nothing here.`;
+    if (observe !== "dirty")
+      return null;
+    return version === 1 ? `Dirty-checked: Aurelia re-reads ${name} every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.` : `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
+  }
+
+  // src/sidebar/flow-chains.ts
+  var FLOW_MAX_DEPTH = 8;
+  var FLOW_MAX_STEPS = 20;
+  var andMore = (n) => n ? `and ${n} more` : null;
+  var count = (n) => n ? String(n) : "none";
+  var writesBack = (hop) => hop.mode === "fromView" && !hop.depth && !hop.controller;
+  var fromViewOnly = (chain) => chain.to.length > 0 && chain.to.every(writesBack);
+  var sourceHops = (chain) => [...chain.to.filter(writesBack), ...chain.from];
+  var targetHops = (chain) => chain.to.filter((hop) => !writesBack(hop));
+  var hopText = (hop) => [hop.componentName, hop.property || hop.expression].filter(Boolean).join(" · ");
+  var firstSentence = (text) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text;
+  var emptyStep = (key, text) => ({
+    key,
+    text,
+    link: null,
+    listener: false,
+    componentId: null,
+    property: "",
+    label: null,
+    title: null,
+    notObserved: false,
+    reason: null,
+    binding: "",
+    note: "",
+    mode: "",
+    modeTitle: "",
+    lineTitle: null,
+    reacts: null,
+    end: null,
+    list: null
+  });
+
+  class FlowChains {
+    rows;
+    byName = new Map;
+    readBy = new Map;
+    version;
+    constructor(snapshot) {
+      const chains = snapshot?.chains ?? [];
+      this.version = snapshot?.v1Note ? 1 : 2;
+      for (const chain of chains) {
+        if (!this.byName.has(chain.property))
+          this.byName.set(chain.property, chain);
+        for (const { kind, member } of chain.reacts)
+          if (kind === "getter")
+            this.readBy.set(member, [...this.readBy.get(member) ?? [], chain]);
+      }
+      this.rows = chains.map((chain, index) => this.row(chain, index));
+    }
+    groups(row) {
+      const { chain } = row;
+      const reason = firstSentence(row.observeTitle);
+      const from = this.list(this.sources(chain, chain.mode), chain);
+      return {
+        reason,
+        showFrom: !!reason || row.notBound || !!from,
+        from,
+        reacts: this.list(this.listeners(chain, chain.mode), chain),
+        to: this.list(this.targets(chain, chain.mode), chain)
+      };
+    }
+    row(chain, index) {
+      const from = sourceHops(chain);
+      const indirect = this.throughGetters(chain);
+      const parts = [
+        `Reacts here: ${count(chain.reacts.length)}`,
+        `Goes to: ${count(targetHops(chain).filter((hop) => !hop.controller && !hop.more).length)}${indirect ? `, ${indirect} more through getters` : ""}`
+      ];
+      if (chain.bindable || from.length)
+        parts.unshift(from.length ? `Comes from ${hopText(from[0])}` : "not bound");
+      return {
+        key: this.byName.get(chain.property) === chain ? chain.property : `${chain.property}#${index}`,
+        property: chain.property,
+        kind: chain.bindable ? "bindable" : chain.getter ? "getter" : "property",
+        observeTitle: this.observeTitle(chain),
+        mode: chain.mode,
+        modeTitle: modeTitle(chain.mode),
+        summary: parts.join("; "),
+        notBound: chain.bindable && !from.length,
+        chain
+      };
+    }
+    observeTitle(chain) {
+      return chain.getter && chain.observe === "none" ? null : observeTitle(chain.property, chain.observe, this.version, fromViewOnly(chain));
+    }
+    getters(chain) {
+      return chain.reacts.flatMap((listener) => listener.kind === "getter" ? this.byName.get(listener.member) ?? [] : []);
+    }
+    throughGetters(chain) {
+      const visited = new Set([chain]);
+      const direct = ends(chain);
+      const reached = new Set;
+      const queue = this.getters(chain);
+      for (const getter of queue) {
+        if (visited.has(getter))
+          continue;
+        visited.add(getter);
+        for (const end of ends(getter))
+          if (!direct.has(end))
+            reached.add(end);
+        queue.push(...this.getters(getter));
+      }
+      return reached.size;
+    }
+    sources(chain, rowMode) {
+      const hops = sourceHops(chain).map((hop) => ({ step: hopStep(hop, false, rowMode) }));
+      return [...hops, ...chain.more ? [cut(chain.more)] : [], ...this.reads(chain).map((read) => this.readStep(read, rowMode))];
+    }
+    reads(chain) {
+      if (!chain.getter)
+        return [];
+      const own = (chain.reads ?? []).map((name) => this.byName.get(name) ?? name);
+      return [...new Set([...own, ...this.readBy.get(chain.property) ?? []])];
+    }
+    readStep(read, rowMode) {
+      if (typeof read === "string")
+        return { step: emptyStep(read, `reads ${read}`) };
+      const unbound = read.bindable && !sourceHops(read).length;
+      return {
+        step: { ...emptyStep(read.property, `reads ${read.property}`), link: "row", property: read.property, note: unbound ? "not bound" : "", ...this.observed(read) },
+        chain: read,
+        expand: () => this.sources(read, rowMode)
+      };
+    }
+    listeners(chain, rowMode) {
+      return chain.reacts.map((listener) => {
+        const getter = listener.kind === "getter" ? this.byName.get(listener.member) : undefined;
+        const label = getter ? `Show the ${listener.member} row` : `Open ${listener.member} in Sources`;
+        const step = { ...emptyStep(`${listener.kind}:${listener.member}`, listener.label), link: getter ? "row" : "sources", listener: true, property: listener.member, label, title: label };
+        if (!getter)
+          return { step };
+        return {
+          step: { ...step, ...this.observed(getter, label) },
+          chain: getter,
+          expand: () => [...this.listeners(getter, rowMode), ...this.targets(getter, rowMode)]
+        };
+      });
+    }
+    observed(chain, title = null) {
+      const advice = this.observeTitle(chain);
+      return { title: advice ?? title, notObserved: !!advice, reason: firstSentence(advice) };
+    }
+    targets(chain, rowMode) {
+      const top = [];
+      const open = [];
+      for (const hop of targetHops(chain)) {
+        const depth = hop.depth ?? 0;
+        while (open.length && open[open.length - 1].depth >= depth)
+          open.pop();
+        const below = [];
+        const pending = hop.more ? cut(hop.more) : { step: hopStep(hop, true, rowMode), expand: () => below };
+        (open[open.length - 1]?.below ?? top).push(pending);
+        open.push({ depth, below });
+      }
+      return top;
+    }
+    list(pending, owner) {
+      return this.build(pending, 1, new Set([owner]));
+    }
+    build(pending, level, shown) {
+      if (!pending.length)
+        return null;
+      const all = pending.filter((item) => !item.more);
+      const kept = level === 1 ? all : all.slice(0, FLOW_MAX_STEPS);
+      kept.sort((a, b) => Number(!!a.chain) - Number(!!b.chain));
+      const keys = new Map;
+      const steps = kept.map(({ step, chain, expand }) => {
+        const nth = keys.get(step.key) ?? 0;
+        keys.set(step.key, nth + 1);
+        if (nth)
+          step.key = `${step.key}#${nth}`;
+        if (chain && shown.has(chain)) {
+          step.end = "shown above";
+          return step;
+        }
+        const below = expand?.() ?? [];
+        if (!below.length)
+          return step;
+        if (level === FLOW_MAX_DEPTH)
+          step.end = andMore(size(below));
+        else {
+          if (chain)
+            shown.add(chain);
+          step.list = this.build(below, level + 1, shown);
+        }
+        return step;
+      });
+      return { steps, more: andMore(size(pending) - kept.length) };
+    }
+  }
+  var size = (pending) => pending.reduce((sum, item) => sum + (item.more ?? 1), 0);
+  var cut = (more) => ({ step: emptyStep("more", ""), more });
+  function ends(chain) {
+    const found = new Set;
+    const add = (key) => {
+      let nth = 0;
+      while (found.has(`${key}#${nth}`))
+        nth++;
+      found.add(`${key}#${nth}`);
+    };
+    for (const listener of chain.reacts)
+      if (listener.kind !== "getter")
+        add(`${listener.kind}:${listener.member}`);
+    for (const hop of targetHops(chain))
+      if (!hop.controller && !hop.more)
+        add(`${hop.componentId ?? hop.componentName}:${hop.property}:${hop.expression}`);
+    return found;
+  }
+  function hopStep(hop, downstream, rowMode) {
+    const mode = modeTitle(hop.mode, hop.componentId || !downstream ? "component" : "element");
+    const sameMode = hop.mode === rowMode;
+    const text = hopText(hop);
+    return {
+      ...emptyStep(`${hop.componentId ?? hop.componentName}:${hop.property}:${hop.expression}`, text),
+      link: hop.componentId ? "component" : null,
+      componentId: hop.componentId,
+      property: hop.property,
+      binding: hop.binding ?? "",
+      note: hop.note ?? "",
+      mode: sameMode ? "" : hop.mode,
+      modeTitle: mode,
+      lineTitle: sameMode ? mode : null,
+      reacts: downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(", ")}` : null
+    };
+  }
+
+  // src/sidebar/format.ts
+  var PLAIN_TYPES2 = new Set(["string", "number", "boolean", "null", "undefined"]);
+  var MODE_DIRECTIONS2 = {
+    oneTime: "set once from the parent",
+    toView: "parent → component",
+    fromView: "component → parent",
+    twoWay: "parent ⇄ component"
+  };
+  function modeTitle2(mode, target = "component") {
+    const direction = mode ? MODE_DIRECTIONS2[mode] : undefined;
+    if (!direction)
+      return "";
+    return `${mode}: ${target === "element" ? direction.replace("component", "element") : direction}`;
+  }
+  var FROM_VIEW_TITLE2 = "Written by the view (fromView); changing it in code updates nothing.";
+  function observeTitle2(name, observe, version, fromView = false) {
+    if (observe === "none" && fromView)
+      return FROM_VIEW_TITLE2;
+    if (observe === "none") {
+      const fix = version === 1 ? "Bind it directly or make it @observable (or use BindingEngine.propertyObserver)." : "Bind it directly, make it @observable, or @watch it.";
+      return `Not observed: changing ${name} does not update the view. ${fix} Reads inside a method called from the template are not tracked.`;
+    }
+    if (observe === "unread")
+      return `Not read by this component's view: changing ${name} runs its change callback, if it has one, but updates nothing here.`;
+    if (observe !== "dirty")
+      return null;
+    return version === 1 ? `Dirty-checked: Aurelia re-reads ${name} every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.` : `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
+  }
+
+  // flow-entry.ts
+  globalThis.Rows = { FlowChains, fromViewOnly, modeTitle: modeTitle2, observeTitle: observeTitle2 };
+})();
+</script>
+
+<!-- app, counter and user-card: getDataFlow() of e2e/fixtures/aurelia-app read with dist/build/hook.js on 2026-12-23 (hook of f02a412a). order-editor is made up. -->
+<script>
+const COMPONENTS = {
+  "counter": {
+    source: "real",
+    values: {"value":"0","label":"\"Main Counter\"","parity":"\"even\"","doubled":"0"},
+    flow: { chains: [
+      {"property":"value","bindable":true,"mode":"twoWay","expression":"counter","from":[{"componentId":"aui-1","componentName":"app","property":"counter","expression":"counter","mode":"twoWay","binding":"value.two-way=\"counter\"","listeners":[]}],"reacts":[{"kind":"changed","label":"valueChanged()","member":"valueChanged"},{"kind":"watch","label":"@watch logValue()","member":"logValue"},{"kind":"getter","label":"get doubled","member":"doubled"}],"to":[{"componentId":null,"componentName":"span","property":"text","expression":"value","mode":"toView","listeners":[]},{"componentId":"aui-6","componentName":"counter-badge","property":"count","expression":"value","mode":"toView","listeners":["countChanged()"]}]},
+      {"property":"label","bindable":true,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"span","property":"text","expression":"label","mode":"toView","listeners":[]}]},
+      {"property":"parity","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":"aui-6","componentName":"counter-badge","property":"parity","expression":"parity","mode":"fromView","listeners":[]}],"observe":"none"},
+      {"property":"doubled","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"span","property":"title","expression":"Doubled: ${doubled}","mode":"toView","listeners":[]}],"getter":true,"reads":["value"]},
+    ] },
+  },
+  "user-card": {
+    source: "real",
+    values: {"name":"\"John Doe\"","email":"\"john@example.com\"","role":"\"admin\"","initials":"\"JD\"","isAdmin":"true"},
+    flow: { chains: [
+      {"property":"name","bindable":true,"mode":"toView","expression":"user.name","from":[{"componentId":"aui-1","componentName":"app","property":"","expression":"user.name","mode":"toView","binding":"name.bind=\"user.name\"","listeners":[]},{"componentId":"aui-1","componentName":"app","property":"users","expression":"users","mode":"toView","binding":"repeat.for=\"user of users\"","listeners":[],"note":"item 1 of 2"}],"reacts":[{"kind":"getter","label":"get initials","member":"initials"}],"to":[{"componentId":null,"componentName":"h3","property":"text","expression":"name","mode":"toView","listeners":[]}]},
+      {"property":"email","bindable":true,"mode":"toView","expression":"user.email","from":[{"componentId":"aui-1","componentName":"app","property":"","expression":"user.email","mode":"toView","binding":"email.bind=\"user.email\"","listeners":[]},{"componentId":"aui-1","componentName":"app","property":"users","expression":"users","mode":"toView","binding":"repeat.for=\"user of users\"","listeners":[],"note":"item 1 of 2"}],"reacts":[],"to":[{"componentId":null,"componentName":"p","property":"text","expression":"email","mode":"toView","listeners":[]}]},
+      {"property":"role","bindable":true,"mode":"toView","expression":"user.role","from":[{"componentId":"aui-1","componentName":"app","property":"","expression":"user.role","mode":"toView","binding":"role.bind=\"user.role\"","listeners":[]},{"componentId":"aui-1","componentName":"app","property":"users","expression":"users","mode":"toView","binding":"repeat.for=\"user of users\"","listeners":[],"note":"item 1 of 2"}],"reacts":[{"kind":"getter","label":"get isAdmin","member":"isAdmin"}],"to":[{"componentId":null,"componentName":"span","property":"text","expression":"role","mode":"toView","listeners":[]}]},
+      {"property":"initials","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"div","property":"text","expression":"initials","mode":"toView","listeners":[]}],"getter":true,"reads":["name"]},
+      {"property":"isAdmin","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"div","property":"class","expression":"user-card ${(isAdmin?'admin':'')}","mode":"toView","listeners":[]}],"getter":true,"reads":["role"]},
+    ] },
+  },
+  "app": {
+    source: "real",
+    values: {"branches":"false","catch":"undefined","counter":"0","data":"undefined","flow":"false","load":"Promise","loggedIn":"false","many":"0","message":"\"Aurelia 2 E2E Test App\"","pluginsOffHref":"\"/\"","pluginsOn":"false","pluginsOnHref":"\"/?plugins\"","profile":"false","scopes":"false","showBroken":"false","showPanel":"true","showSlow":"false","slots":"false","stress":"false","users":"Array(2) [{…}, {…}]","values":"false"},
+    flow: { chains: [
+      {"property":"branches","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"branches","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"catch","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"(!many)","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"promise","property":"","expression":"load","mode":"toView","listeners":[],"controller":true,"depth":1},{"componentId":null,"componentName":"catch","property":"","expression":"catch","mode":"fromView","listeners":[],"controller":true,"depth":2}],"observe":"none"},
+      {"property":"counter","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":"aui-5","componentName":"counter","property":"value","expression":"counter","mode":"twoWay","listeners":["valueChanged()","@watch logValue()","get doubled"]}]},
+      {"property":"data","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"(!many)","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"promise","property":"","expression":"load","mode":"toView","listeners":[],"controller":true,"depth":1},{"componentId":null,"componentName":"then","property":"","expression":"data","mode":"fromView","listeners":[],"controller":true,"depth":2}],"observe":"none"},
+      {"property":"flow","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"flow","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"load","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"(!many)","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"promise","property":"","expression":"load","mode":"toView","listeners":[],"controller":true,"depth":1}]},
+      {"property":"loggedIn","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"span","property":"text","expression":"(loggedIn?'Logged in':'Logged out')","mode":"toView","listeners":[]}]},
+      {"property":"many","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"(!many)","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"if","property":"","expression":"many","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"message","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"h1","property":"text","expression":"message","mode":"toView","listeners":[]}]},
+      {"property":"pluginsOffHref","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":"aui-4","componentName":"href","property":"value","expression":"pluginsOffHref","mode":"toView","listeners":["valueChanged()"]}]},
+      {"property":"pluginsOn","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"p","property":"hidden","expression":"pluginsOn","mode":"toView","listeners":[]},{"componentId":null,"componentName":"p","property":"hidden","expression":"(!pluginsOn)","mode":"toView","listeners":[]}]},
+      {"property":"pluginsOnHref","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":"aui-2","componentName":"href","property":"value","expression":"pluginsOnHref","mode":"toView","listeners":["valueChanged()"]}]},
+      {"property":"profile","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"profile","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"scopes","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"scopes","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"showBroken","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"input","property":"checked","expression":"showBroken","mode":"twoWay","listeners":[]},{"componentId":null,"componentName":"if","property":"","expression":"showBroken","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"showPanel","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"showPanel","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"showSlow","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"(!many)","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"if","property":"","expression":"showSlow","mode":"toView","listeners":[],"controller":true,"depth":1}]},
+      {"property":"slots","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"slots","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"stress","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"stress","mode":"toView","listeners":[],"controller":true}]},
+      {"property":"users","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"repeat","property":"","expression":"user of users","mode":"toView","listeners":[],"controller":true},{"componentId":"aui-9","componentName":"user-card","property":"name","expression":"user.name","mode":"toView","listeners":["get initials"],"depth":1,"note":"in each of 2 items"},{"componentId":"aui-9","componentName":"user-card","property":"email","expression":"user.email","mode":"toView","listeners":[],"depth":1,"note":"in each of 2 items"},{"componentId":"aui-9","componentName":"user-card","property":"role","expression":"user.role","mode":"toView","listeners":["get isAdmin"],"depth":1,"note":"in each of 2 items"}]},
+      {"property":"values","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"if","property":"","expression":"values","mode":"toView","listeners":[],"controller":true}]},
+    ] },
+  },
+  "order-editor": {
+    source: "made up",
+    values: {"customer":"{name: \"Ada Brandt\", tier: \"gold\"}","lines":"Array(4) [{…}, {…}, {…}, {…}]","taxRate":"0.19","currency":"\"EUR\"","coupon":"\"WINTER10\"","country":"\"DE\"","addressValid":"true","lastSaved":"Date 2026-12-23 09:41","isVip":"true","itemCount":"7","subtotal":"182.5","discount":"27.38","tax":"29.47","shipping":"0","total":"184.59","totalText":"\"184.59 EUR\"","canPay":"true","stockHint":"\"2 items left\""},
+    flow: { chains: [
+      {"property":"customer","bindable":true,"mode":"toView","expression":"customer","from":[{"componentId":"aui-90","componentName":"checkout-page","property":"customer","expression":"customer","mode":"toView","binding":"customer.bind=\"customer\"","listeners":[]}],"reacts":[{"kind":"changed","label":"customerChanged()","member":"customerChanged"},{"kind":"getter","label":"get isVip","member":"isVip"}],"to":[{"componentId":"aui-93","componentName":"customer-badge","property":"customer","expression":"customer","mode":"toView","listeners":[]}]},
+      {"property":"lines","bindable":true,"mode":"twoWay","expression":"order.lines","from":[{"componentId":"aui-90","componentName":"checkout-page","property":"","expression":"order.lines","mode":"twoWay","binding":"lines.two-way=\"order.lines\"","listeners":[]}],"reacts":[{"kind":"getter","label":"get itemCount","member":"itemCount"},{"kind":"getter","label":"get subtotal","member":"subtotal"}],"to":[{"componentId":null,"componentName":"repeat","property":"","expression":"line of lines","mode":"toView","listeners":[],"controller":true},{"componentId":"aui-94","componentName":"order-line","property":"line","expression":"line","mode":"toView","listeners":["lineChanged()"],"depth":1,"note":"in each of 4 items"}]},
+      {"property":"taxRate","bindable":true,"mode":"oneTime","expression":"settings.taxRate","from":[{"componentId":"aui-90","componentName":"checkout-page","property":"","expression":"settings.taxRate","mode":"oneTime","binding":"tax-rate.one-time=\"settings.taxRate\"","listeners":[]}],"reacts":[{"kind":"getter","label":"get tax","member":"tax"}],"to":[]},
+      {"property":"currency","bindable":true,"mode":"toView","expression":"currency","from":[{"componentId":"aui-90","componentName":"checkout-page","property":"currency","expression":"currency","mode":"toView","binding":"currency.bind=\"currency\"","listeners":[]}],"reacts":[{"kind":"getter","label":"get totalText","member":"totalText"}],"to":[]},
+      {"property":"coupon","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"watch","label":"@watch checkCoupon()","member":"checkCoupon"},{"kind":"getter","label":"get discount","member":"discount"}],"to":[{"componentId":null,"componentName":"input","property":"value","expression":"coupon","mode":"twoWay","listeners":[]}]},
+      {"property":"country","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get shipping","member":"shipping"}],"to":[{"componentId":null,"componentName":"select","property":"value","expression":"country","mode":"twoWay","listeners":[]}]},
+      {"property":"addressValid","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get canPay","member":"canPay"}],"to":[{"componentId":"aui-95","componentName":"address-form","property":"valid","expression":"addressValid","mode":"fromView","listeners":[]}]},
+      {"property":"lastSaved","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"small","property":"text","expression":"formatDate(lastSaved)","mode":"toView","listeners":[]}],"observe":"none"},
+      {"property":"isVip","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get discount","member":"discount"}],"to":[{"componentId":null,"componentName":"section","property":"class","expression":"${isVip ? 'vip' : ''}","mode":"toView","listeners":[]}],"getter":true,"reads":["customer"]},
+      {"property":"itemCount","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get shipping","member":"shipping"}],"to":[{"componentId":null,"componentName":"h2","property":"text","expression":"itemCount","mode":"toView","listeners":[]}],"getter":true,"reads":["lines"]},
+      {"property":"subtotal","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get discount","member":"discount"},{"kind":"getter","label":"get tax","member":"tax"},{"kind":"getter","label":"get total","member":"total"}],"to":[{"componentId":null,"componentName":"td","property":"text","expression":"subtotal","mode":"toView","listeners":[]}],"getter":true,"reads":["lines"]},
+      {"property":"discount","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get tax","member":"tax"},{"kind":"getter","label":"get total","member":"total"}],"to":[{"componentId":null,"componentName":"if","property":"","expression":"discount > 0","mode":"toView","listeners":[],"controller":true},{"componentId":null,"componentName":"td","property":"text","expression":"discount","mode":"toView","listeners":[],"depth":1}],"getter":true,"reads":["coupon","subtotal","isVip"]},
+      {"property":"tax","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get total","member":"total"}],"to":[{"componentId":null,"componentName":"td","property":"text","expression":"tax","mode":"toView","listeners":[]}],"getter":true,"reads":["subtotal","discount","taxRate"]},
+      {"property":"shipping","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get total","member":"total"}],"to":[{"componentId":null,"componentName":"td","property":"text","expression":"shipping","mode":"toView","listeners":[]}],"getter":true,"reads":["country","itemCount"]},
+      {"property":"total","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[{"kind":"getter","label":"get totalText","member":"totalText"},{"kind":"getter","label":"get canPay","member":"canPay"}],"to":[{"componentId":"aui-96","componentName":"pay-button","property":"amount","expression":"total","mode":"toView","listeners":["amountChanged()"]}],"getter":true,"reads":["subtotal","discount","tax","shipping"]},
+      {"property":"totalText","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"strong","property":"text","expression":"totalText","mode":"toView","listeners":[]}],"getter":true,"reads":["total","currency"]},
+      {"property":"canPay","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":"aui-96","componentName":"pay-button","property":"enabled","expression":"canPay","mode":"toView","listeners":[]}],"getter":true,"reads":["total","addressValid"]},
+      {"property":"stockHint","bindable":false,"mode":null,"expression":null,"from":[],"reacts":[],"to":[{"componentId":null,"componentName":"p","property":"text","expression":"stockHint","mode":"toView","listeners":[]}],"getter":true,"reads":[],"observe":"dirty"},
+    ] },
+  },
+};
+</script>
+
+<script>
+/* The graph model: one node per property, getter, callback, page part, child property and source; no DOM. */
+
+const KIND_WORDS = { source: 'source', bindable: 'bindable', property: 'property', getter: 'getter', callback: 'callback', watcher: 'watcher', page: 'page part', controller: 'template controller', child: 'child component' };
+
+const firstSentence = (text) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text ?? '';
+const hopName = (hop) => [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · ');
+
+function buildModel(chains, values) {
+  const nodes = new Map();
+  const edges = new Map();
+  const add = (id, node) => {
+    if (!nodes.has(id)) nodes.set(id, { id, value: '', note: '', reason: '', advice: '', inside: '', binding: '', ...node });
+    return id;
+  };
+  const link = (from, to, mode = '') => {
+    const id = `${from}>${to}`;
+    if (!edges.has(id)) edges.set(id, { id, from, to, mode });
+  };
+  const own = (name) => `own:${name}`;
+
+  for (const chain of chains) {
+    const advice = Rows.observeTitle(chain.property, chain.observe, 2, Rows.fromViewOnly(chain)) ?? '';
+    add(own(chain.property), {
+      kind: chain.getter ? 'getter' : chain.bindable ? 'bindable' : 'property',
+      name: chain.property,
+      property: chain.property,
+      value: values[chain.property] ?? '',
+      advice: chain.getter && chain.observe === 'none' ? '' : advice,
+      reason: chain.getter && chain.observe === 'none' ? '' : firstSentence(advice),
+      note: chain.bindable && !chain.from.length ? 'not bound' : '',
+    });
+  }
+
+  for (const chain of chains) {
+    const id = own(chain.property);
+    for (const name of chain.reads ?? []) link(add(own(name), { kind: 'property', name, property: name }), id);
+
+    let next = id;
+    for (const hop of chain.from) {
+      const source = add(`source:${hop.componentId}:${hopName(hop)}`, { kind: 'source', name: hopName(hop), component: hop.componentName, note: hop.note ?? '', binding: hop.binding ?? '' });
+      link(source, next, hop.mode);
+      next = source;
+    }
+
+    for (const { kind, member, label } of chain.reacts) {
+      if (kind === 'getter') link(id, add(own(member), { kind: 'getter', name: member, property: member }));
+      else link(id, add(`${kind}:${member}`, { kind: kind === 'watch' ? 'watcher' : 'callback', name: label.replace('@watch ', '') }));
+    }
+
+    // A controller with hops below it becomes their "inside" line: the data does not say whether it reads the value itself
+    const path = [];
+    const taken = new Map();
+    chain.to.forEach((hop, index) => {
+      const depth = hop.depth ?? 0;
+      path.length = Math.min(path.length, depth);
+      if (hop.more) return;
+      const inside = path.join(' › ');
+      if (hop.controller) path[depth] = `${hop.componentName} ${hop.expression}`;
+      if (hop.controller && (chain.to[index + 1]?.depth ?? 0) > depth) return;
+      const key = `${hop.componentId ?? ''}:${hopName(hop)}:${hop.expression}:${inside}`;
+      const nth = taken.get(key) ?? 0;
+      taken.set(key, nth + 1);
+      const target = add(`to:${key}${nth ? `#${nth}` : ''}`, {
+        kind: hop.controller ? 'controller' : hop.componentId ? 'child' : 'page',
+        name: hopName(hop),
+        component: hop.componentId ? hop.componentName : '',
+        inside: inside && `inside ${inside}`,
+        note: [hop.note, hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : ''].filter(Boolean).join(' · '),
+        binding: !hop.controller && hop.property && hop.expression !== chain.property ? hop.expression : '',
+      });
+      if (hop.mode === 'fromView') link(target, id, hop.mode);
+      else link(id, target, hop.mode);
+    });
+  }
+  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+}
+
+function neighbours(model) {
+  const to = new Map(model.nodes.map((n) => [n.id, []]));
+  const from = new Map(model.nodes.map((n) => [n.id, []]));
+  for (const edge of model.edges) {
+    to.get(edge.from).push(edge.to);
+    from.get(edge.to).push(edge.from);
+  }
+  return { to, from };
+}
+
+function reach(map, id) {
+  const seen = new Set([id]);
+  for (const at of seen) for (const next of map.get(at) ?? []) seen.add(next);
+  seen.delete(id);
+  return seen;
+}
+
+/** Everything `id` comes from and everything it reaches */
+function chainOf(model, id) {
+  const { to, from } = neighbours(model);
+  const down = reach(to, id);
+  const up = reach(from, id);
+  const kept = new Set([id, ...down, ...up]);
+  const within = (set) => (edge) => (set.has(edge.from) || edge.from === id) && (set.has(edge.to) || edge.to === id);
+  return { nodes: model.nodes.filter((n) => kept.has(n.id)), edges: model.edges.filter((e) => within(up)(e) || within(down)(e)), up, down };
+}
+
+const COLUMN_GAP = 84;
+const ROW_GAP = 12;
+const PIECE_GAP = 28;
+const LANE = 10;
+
+/** Layered layout of one connected piece: sources left, readers right, long arrows get their own lane past the boxes between */
+function layoutPiece(nodes, edges, size) {
+  const { to, from } = neighbours({ nodes, edges });
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const column = new Map();
+  const busy = new Set();
+  const upstream = (n) => n.kind === 'source' || !from.get(n.id).length && !isOwn(n);
+  const forward = (id) => {
+    if (column.has(id)) return column.get(id);
+    if (busy.has(id)) return 0;
+    busy.add(id);
+    const before = from.get(id).filter((f) => !upstream(byId.get(f))).map(forward);
+    column.set(id, before.length ? Math.max(...before) + 1 : 0);
+    return column.get(id);
+  };
+  const backward = (id) => {
+    if (column.has(id)) return column.get(id);
+    column.set(id, -1);
+    column.set(id, Math.min(...to.get(id).map((t) => (column.has(t) ? column.get(t) : backward(t)))) - 1);
+    return column.get(id);
+  };
+  for (const n of nodes) if (!upstream(n)) forward(n.id);
+  for (const n of nodes) if (upstream(n)) backward(n.id);
+
+  const least = Math.min(...column.values());
+  const columns = [];
+  const boxes = new Map();
+  const put = (box, at) => {
+    (columns[at] ??= []).push(box);
+    boxes.set(box.id, box);
+    box.column = at;
+    box.next = [];
+    box.previous = [];
+    return box;
+  };
+  for (const n of nodes) put({ ...n, ...size(n) }, column.get(n.id) - least);
+  const routes = edges.map((edge) => {
+    const a = boxes.get(edge.from);
+    const b = boxes.get(edge.to);
+    const stops = [a];
+    for (let at = a.column + 1; at < b.column; at++) stops.push(put({ id: `${edge.id}@${at}`, lane: true, width: 0, height: LANE }, at));
+    stops.push(b);
+    if (b.column > a.column) stops.slice(1).forEach((stop, i) => {
+      stops[i].next.push(stop);
+      stop.previous.push(stops[i]);
+    });
+    return { edge, stops };
+  });
+
+  const index = () => columns.forEach((boxesIn) => boxesIn.forEach((box, i) => (box.order = i)));
+  const crossings = () => {
+    let count = 0;
+    for (const boxesIn of columns) {
+      const lines = boxesIn.flatMap((a) => a.next.map((b) => [a.order, b.order]));
+      for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) if ((lines[i][0] - lines[j][0]) * (lines[i][1] - lines[j][1]) < 0) count++;
+    }
+    return count;
+  };
+  const pairs = (a, b, side) => {
+    let count = 0;
+    for (const p of a[side]) for (const q of b[side]) if (p.order > q.order) count++;
+    return count;
+  };
+  // Two neighbours change places when that removes crossings
+  const swap = () => {
+    for (const boxesIn of columns) {
+      for (let i = 0; i + 1 < boxesIn.length; i++) {
+        const [a, b] = [boxesIn[i], boxesIn[i + 1]];
+        if (pairs(b, a, 'next') + pairs(b, a, 'previous') >= pairs(a, b, 'next') + pairs(a, b, 'previous')) continue;
+        [boxesIn[i], boxesIn[i + 1]] = [b, a];
+        [a.order, b.order] = [b.order, a.order];
+      }
+    }
+  };
+  const mean = (list, of) => list.reduce((sum, item) => sum + of(item), 0) / list.length;
+  index();
+  let best = { count: crossings(), order: columns.map((c) => [...c]) };
+  for (let sweep = 0; sweep < 12 && best.count; sweep++) {
+    const side = sweep % 2 ? 'next' : 'previous';
+    const list = sweep % 2 ? [...columns].reverse() : columns;
+    for (const boxesIn of list) {
+      const weight = new Map(boxesIn.map((box) => [box, box[side].length ? mean(box[side], (b) => b.order) : box.order]));
+      boxesIn.sort((a, b) => weight.get(a) - weight.get(b));
+      boxesIn.forEach((box, i) => (box.order = i));
+    }
+    swap();
+    const count = crossings();
+    if (count < best.count) best = { count, order: columns.map((c) => [...c]) };
+  }
+  best.order.forEach((boxesIn, at) => (columns[at] = boxesIn));
+
+  const middle = (box) => box.y + box.height / 2;
+  for (const boxesIn of columns) {
+    let y = 0;
+    for (const box of boxesIn) {
+      box.y = y;
+      y += box.height + ROW_GAP;
+    }
+  }
+  // Each box moves towards the boxes it is joined to; the mean of a pass down and a pass up keeps the order and the gaps
+  for (let pass = 0; pass < 24; pass++) {
+    for (const boxesIn of pass % 2 ? [...columns].reverse() : columns) {
+      const wish = boxesIn.map((box) => {
+        const joined = [...box.previous, ...box.next];
+        return joined.length ? mean(joined, middle) - box.height / 2 : box.y;
+      });
+      const down = [];
+      const up = [];
+      boxesIn.forEach((box, i) => (down[i] = i ? Math.max(wish[i], down[i - 1] + boxesIn[i - 1].height + ROW_GAP) : wish[i]));
+      for (let i = boxesIn.length - 1; i >= 0; i--) up[i] = i < boxesIn.length - 1 ? Math.min(wish[i], up[i + 1] - boxesIn[i].height - ROW_GAP) : wish[i];
+      boxesIn.forEach((box, i) => (box.y = (down[i] + up[i]) / 2));
+    }
+  }
+  const all = columns.flat();
+  const top = Math.min(...all.map((box) => box.y));
+  let x = 0;
+  for (const boxesIn of columns) {
+    const width = Math.max(...boxesIn.map((box) => box.width));
+    for (const box of boxesIn) {
+      box.x = x;
+      box.y = Math.round(box.y - top);
+      box.edge = x + width;
+      if (box.lane) box.width = width;
+    }
+    x += width + COLUMN_GAP;
+  }
+  // Arrows leave a box side by side, in the order of what they lead to, so a two-way arrow head belongs to one line
+  const leaving = Map.groupBy(routes, (r) => r.edge.from);
+  for (const list of leaving.values()) {
+    const step = Math.min(8, (list[0].stops[0].height - 14) / list.length);
+    list.sort((a, b) => middle(a.stops[1]) - middle(b.stops[1])).forEach((r, i) => (r.offset = (i - (list.length - 1) / 2) * step));
+  }
+  return { nodes: all.filter((box) => !box.lane), routes, crossings: best.count, width: x - COLUMN_GAP, height: Math.max(...all.map((box) => box.y + box.height)) };
+}
+
+const isOwn = (node) => node.id.startsWith('own:');
+
+function route(stops, offset) {
+  const y = (box) => box.y + box.height / 2 + (box === stops[0] ? offset : 0);
+  // Straight to the end of the column first, so no arrow bends behind a wider box above or below
+  let d = `M${stops[0].x + stops[0].width},${y(stops[0])}H${stops[0].edge}`;
+  stops.slice(1).forEach((stop, i) => {
+    const x1 = stops[i].edge;
+    const middle = (x1 + stop.x) / 2;
+    d += ` C${middle},${y(stops[i])} ${middle},${y(stop)} ${stop.x},${y(stop)}`;
+    if (stop.lane) d += ` H${stop.x + stop.width}`;
+  });
+  return d;
+}
+
+/** Lays out every connected piece and packs them into the columns that let the whole graph be shown largest */
+function layoutModel(model, size, view) {
+  const { to, from } = neighbours(model);
+  const left = new Set(model.nodes.map((n) => n.id));
+  const pieces = [];
+  for (const node of model.nodes) {
+    if (!left.has(node.id)) continue;
+    const ids = new Set([node.id]);
+    for (const id of ids) for (const next of [...to.get(id), ...from.get(id)]) ids.add(next);
+    ids.forEach((id) => left.delete(id));
+    pieces.push(layoutPiece(model.nodes.filter((n) => ids.has(n.id)), model.edges.filter((e) => ids.has(e.from)), size));
+  }
+  pieces.sort((a, b) => b.nodes.length - a.nodes.length);
+
+  let best = null;
+  for (let count = 1; count <= Math.min(pieces.length, 8); count++) {
+    const stacks = Array.from({ length: count }, () => ({ height: 0, width: 0, pieces: [] }));
+    for (const piece of pieces) {
+      const stack = stacks.reduce((a, b) => (b.height < a.height ? b : a));
+      stack.pieces.push({ piece, y: stack.height });
+      stack.height += piece.height + PIECE_GAP;
+      stack.width = Math.max(stack.width, piece.width);
+    }
+    const width = stacks.reduce((sum, s) => sum + s.width + COLUMN_GAP, -COLUMN_GAP);
+    const height = Math.max(0, ...stacks.map((s) => s.height)) - PIECE_GAP;
+    const scale = Math.min(view.width / width, view.height / height);
+    if (!best || scale > best.scale) best = { scale, stacks, width, height };
+  }
+  if (!best) return { nodes: [], edges: [], width: 0, height: 0, pieces: 0, crossings: 0 };
+  let x = 0;
+  for (const stack of best.stacks) {
+    for (const { piece, y } of stack.pieces) for (const box of new Set(piece.routes.flatMap((r) => r.stops).concat(piece.nodes))) {
+      box.x += x;
+      box.edge += x;
+      box.y += y;
+    }
+    x += stack.width + COLUMN_GAP;
+  }
+  const edges = pieces.flatMap((piece) => piece.routes.map(({ edge, stops, offset }) => ({ ...edge, d: route(stops, offset), endX: stops[stops.length - 1].x, endY: stops[stops.length - 1].y + stops[stops.length - 1].height / 2 })));
+  return { nodes: pieces.flatMap((p) => p.nodes), edges, width: best.width, height: best.height, pieces: pieces.length, crossings: pieces.reduce((sum, p) => sum + p.crossings, 0) };
+}
+</script>
+
+<script>
+/* The page: a mock inspector with the real rows (Rows.FlowChains) and the big view. */
+
+const $ = (id) => document.getElementById(id);
+const SVG = 'http://www.w3.org/2000/svg';
+const TOKENS = { min: 0.2, max: 3, readable: 0.75, pan: 60, margin: 16, textWidth: 210, line: 14 };
+
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
+    else element.setAttribute(name, value);
+  }
+  element.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false && child !== ''));
+  return element;
+}
+function s(tag, props = {}, ...children) {
+  const element = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(props)) element.setAttribute(name, value);
+  element.append(...children);
+  return element;
+}
+const say = (text) => ($('status').textContent = text);
+const extensionOnly = (text) => say(`In the extension this ${text}.`);
+
+/* ---------- tree and inspector ---------- */
+
+let current = 'counter';
+let sectionOpen = true;
+let openRows = new Set();
+
+function renderTree() {
+  const item = (name, child) => h('li', child ? { class: 'child' } : {}, h('button', { type: 'button', 'aria-current': String(name === current), onclick: () => choose(name) }, `<${name}>`));
+  $('tree').replaceChildren(
+    h('li', { class: 'label' }, 'Real snapshots of the test app'), item('app'), item('counter', true), item('user-card', true),
+    h('li', { class: 'label' }, 'Made-up larger example'), item('order-editor'),
+  );
+}
+
+function choose(name) {
+  current = name;
+  openRows = new Set();
+  renderTree();
+  renderInspector();
+  $('tree').querySelector('[aria-current="true"]').focus();
+  if (!$('graph').hidden) {
+    returnTo = 'section';
+    show('');
+  }
+}
+
+function toggle(property) {
+  if (!openRows.delete(property)) openRows.add(property);
+  renderInspector();
+  rowButton(property).focus();
+}
+
+const rowButton = (property) => $('inspector').querySelector(`[data-row="${CSS.escape(property)}"] .flow-head`);
+
+function openRow(property, focus) {
+  sectionOpen = true;
+  openRows.add(property);
+  renderInspector();
+  const button = rowButton(property);
+  button?.scrollIntoView({ block: 'nearest' });
+  if (focus) button?.focus();
+}
+
+function activate(step) {
+  if (step.link === 'row') openRow(step.property, true);
+  else if (step.link === 'component') extensionOnly(`selects ${step.text.split(' · ')[0]}`);
+  else extensionOnly(`opens ${step.property} in Sources`);
+}
+
+function stepList(list) {
+  return h('ul', { class: 'flow-steps', role: 'list' },
+    list.steps.map((step) => h('li', {},
+      h('div', { class: 'flow-hop', title: step.lineTitle },
+        step.link
+          ? h('button', { type: 'button', class: `link-btn ${step.listener ? 'flow-listener' : 'flow-link'} ${step.notObserved ? 'not-observed' : ''}`, 'aria-label': step.label, title: step.title, onclick: () => activate(step) }, step.text)
+          : h('span', { class: 'flow-target' }, step.text),
+        step.binding && h('code', { class: 'flow-binding' }, step.binding),
+        step.mode && h('span', { class: 'binding-mode', title: step.modeTitle }, step.mode),
+        step.note && h('span', { class: 'flow-note-item' }, step.note),
+        step.reacts && h('span', { class: 'flow-reacts-note' }, step.reacts),
+        step.end && h('span', { class: 'flow-none' }, step.end),
+        step.reason && h('span', { class: 'flow-reason', title: step.title }, step.reason)),
+      step.list && nested(step.list))),
+    list.more && h('li', { class: 'flow-none' }, list.more));
+}
+const nested = (list) => h('flow-steps', {}, stepList(list));
+
+function group(name, ...content) {
+  const filled = content.filter(Boolean);
+  return filled.length ? h('div', { class: 'flow-group' }, h('dt', {}, name), filled) : null;
+}
+
+function rowElement(flow, row) {
+  const open = openRows.has(row.property);
+  const groups = open ? flow.groups(row) : null;
+  return h('li', { 'data-row': row.property },
+    h('button', { type: 'button', class: 'flow-head', 'aria-expanded': String(open), onclick: () => toggle(row.property) },
+      h('span', { class: `disclosure ${open ? 'open' : ''}`, 'aria-hidden': 'true' }),
+      h('code', { class: `flow-name ${row.observeTitle ? 'not-observed' : ''}`, title: row.observeTitle }, row.property),
+      h('span', { class: 'flow-kind' }, row.kind),
+      row.mode && h('span', { class: 'binding-mode', title: row.modeTitle }, row.mode),
+      !open && h('span', { class: 'flow-summary' }, row.summary)),
+    open && h('dl', { class: 'flow-groups' },
+      groups.showFrom && group('Comes from',
+        groups.reason && h('dd', { class: 'flow-reason', title: row.observeTitle }, groups.reason),
+        row.notBound && h('dd', { class: 'flow-none' }, 'not bound (default value or a plain attribute)'),
+        groups.from && h('dd', {}, nested(groups.from))),
+      group('Reacts here', groups.reacts && h('dd', {}, nested(groups.reacts))),
+      group('Goes to', groups.to && h('dd', {}, nested(groups.to))),
+      graphButton(row.property)));
+}
+
+const graphButton = (property) => h('button', {
+  type: 'button', class: 'text-btn', 'data-icon': 'branch', 'data-graph': property || 'section',
+  'aria-label': property ? `Show graph of ${property}` : null,
+  title: property ? `Show everything ${property} comes from and reaches as a graph` : 'Show the reactivity of the whole component as a graph',
+  onclick: () => open(property),
+}, 'Show graph');
+
+function renderInspector() {
+  const { flow } = COMPONENTS[current];
+  const chains = new Rows.FlowChains(flow);
+  $('inspector').replaceChildren(
+    h('h2', {}, `<${current}>`),
+    h('div', { class: 'section-header-row' },
+      h('button', { type: 'button', class: 'section-header', 'aria-expanded': String(sectionOpen), onclick: () => { sectionOpen = !sectionOpen; renderInspector(); $('inspector').querySelector('.section-header').focus(); } },
+        h('span', { class: `disclosure ${sectionOpen ? 'open' : ''}` }), h('span', { class: 'section-title' }, 'Reactivity'), h('span', { class: 'section-count' }, String(chains.rows.length))),
+      sectionOpen && graphButton('')),
+    sectionOpen ? h('div', { class: 'section-body reactivity-body' }, h('ul', { class: 'flow-list', 'aria-label': 'Data flow' }, chains.rows.map((row) => rowElement(chains, row)))) : '');
+}
+
+/* ---------- the big view ---------- */
+
+let model = null;
+let joined = null;
+let layout = null;
+let scope = '';
+let selected = null;
+let tabStop = null;
+let returnTo = 'section';
+let camera = { x: 0, y: 0, k: 1 };
+let moved = false;
+const over = () => $('placement').value === 'over';
+const nodeOf = (id) => model.nodes.find((node) => node.id === id);
+const elementOf = (id) => [...$('nodes').children].find((element) => element.dataset.id === id);
+
+function open(property) {
+  returnTo = property || 'section';
+  $('graph').hidden = false;
+  place();
+  show(property);
+  if (property) elementOf(`own:${property}`).focus({ preventScroll: true });
+  else $('canvas').focus({ preventScroll: true });
+}
+
+function place() {
+  const view = $('graph');
+  const modal = !view.hidden && over();
+  view.className = `graph-view ${over() ? 'over' : 'split'}`;
+  view.setAttribute('role', over() ? 'dialog' : 'region');
+  if (over()) view.setAttribute('aria-modal', 'true');
+  else view.removeAttribute('aria-modal');
+  view.setAttribute('aria-labelledby', 'graph-title');
+  for (const id of ['panel-bar', 'work']) $(id).inert = modal;
+}
+
+function close(focusRow) {
+  $('graph').hidden = true;
+  place();
+  if (focusRow) return openRow(focusRow, true);
+  const button = $('inspector').querySelector(`[data-graph="${CSS.escape(returnTo)}"]`) ?? rowButton(returnTo) ?? $('inspector').querySelector('.section-header');
+  button.focus();
+}
+
+/** `property`: one chain; empty: the whole component */
+function show(property) {
+  const { flow, values, source } = COMPONENTS[current];
+  model = buildModel(flow.chains, values);
+  joined = neighbours(model);
+  scope = property;
+  $('graph-title').textContent = `Reactivity of ${current}${source === 'real' ? '' : ' (made-up example)'}`;
+  $('canvas').setAttribute('aria-label', property ? `Chain of ${property}` : `Reactivity graph of ${current}`);
+  $('scope').replaceChildren(h('option', { value: '' }, 'Whole component'), ...flow.chains.map((chain) => h('option', { value: chain.property }, `Chain of ${chain.property}`)));
+  $('scope').value = property;
+  selected = property ? `own:${property}` : null;
+  draw();
+  startView();
+  highlight(null);
+  renderDetails();
+}
+
+const pen = document.createElement('canvas').getContext('2d');
+function cut(text, font, room = TOKENS.textWidth) {
+  pen.font = font;
+  if (pen.measureText(text).width <= room) return { text, width: pen.measureText(text).width };
+  let end = text.length;
+  while (end > 1 && pen.measureText(`${text.slice(0, end)}…`).width > room) end--;
+  return { text: `${text.slice(0, end)}…`, width: pen.measureText(`${text.slice(0, end)}…`).width };
+}
+
+function wrap(text, font) {
+  const lines = [''];
+  for (const word of text.split(' ').filter(Boolean)) {
+    const longer = `${lines[lines.length - 1]} ${word}`.trim();
+    if (cut(longer, font).text === longer) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+const UI = '11px system-ui, sans-serif';
+const CODE = '11px Menlo, Consolas, "DejaVu Sans Mono", monospace';
+const PAD = { source: [10, 16], getter: [14, 14], callback: [16, 16], watcher: [16, 16], child: [14, 10] };
+
+function measure(node) {
+  const lines = [
+    { cls: 'name', ...cut(node.name, CODE.replace('11px', '600 12px')) },
+    ...[['value', node.value, CODE], ['value', node.binding, CODE], ['muted', node.inside, UI], ['muted', node.note, UI], ...wrap(node.reason, UI).map((text) => ['reason', text, UI])]
+      .filter(([, text]) => text)
+      .map(([cls, text, font]) => ({ cls, ...cut(text, font) })),
+  ];
+  const [left, right] = PAD[node.kind] ?? [10, 10];
+  const widest = Math.max(cut(KIND_WORDS[node.kind], UI).width, ...lines.map((line) => line.width));
+  return { lines, left, width: Math.ceil(widest) + left + right, height: 22 + lines.length * TOKENS.line + 2 };
+}
+
+/** Each kind has its own outline, so colour is never the only difference */
+function outline(kind, w, h) {
+  if (kind === 'source') return `M0,0H${w - 9}L${w},${h / 2}L${w - 9},${h}H0z`;
+  if (kind === 'callback' || kind === 'watcher') return `M9,0H${w - 9}L${w},${h / 2}L${w - 9},${h}H9L0,${h / 2}z`;
+  if (kind === 'page') return `M0,0H${w - 9}L${w},9V${h}H0z`;
+  const r = kind === 'getter' ? 14 : 2;
+  return `M${r},0H${w - r}a${r},${r} 0 0 1 ${r},${r}V${h - r}a${r},${r} 0 0 1 -${r},${r}H${r}a${r},${r} 0 0 1 -${r},-${r}V${r}a${r},${r} 0 0 1 ${r},-${r}z`;
+}
+const inner = { page: (w) => `M${w - 9},0V9H${w}`, child: (w, height) => `M5,0V${height}`, controller: (w, height) => `M5,0V${height}M${w - 5},0V${height}` };
+
+const names = (ids) => [...ids].map((id) => nodeOf(id).name).join(', ');
+function spoken(node) {
+  const before = joined.from.get(node.id);
+  const after = joined.to.get(node.id);
+  return [node.name, KIND_WORDS[node.kind], node.value && `value ${node.value}`, node.reason, node.inside, node.note, before.length && `comes from ${names(before)}`, after.length && `goes to ${names(after)}`].filter(Boolean).join(', ');
+}
+
+function draw() {
+  const shown = scope ? chainOf(model, `own:${scope}`) : model;
+  const box = $('canvas').getBoundingClientRect();
+  layout = layoutModel(shown, measure, { width: box.width || 1000, height: box.height || 600 });
+  tabStop = scope ? `own:${scope}` : layout.nodes[0]?.id;
+
+  const labelled = new Map();
+  $('edges').replaceChildren(...layout.edges.map((edge) => {
+    const group = s('g', { class: 'edge', 'data-from': edge.from, 'data-to': edge.to });
+    const path = s('path', { d: edge.d, 'marker-end': 'url(#arrow)' });
+    if (edge.mode === 'twoWay') path.setAttribute('marker-start', 'url(#arrow)');
+    group.append(path);
+    const modes = labelled.get(edge.to) ?? labelled.set(edge.to, []).get(edge.to);
+    if (edge.mode && !modes.includes(edge.mode)) {
+      group.append(s('text', { x: edge.endX - 11, y: edge.endY - 5 - 12 * modes.length }, edge.mode));
+      modes.push(edge.mode);
+    }
+    return group;
+  }));
+  $('nodes').replaceChildren(...layout.nodes.map((node) => {
+    const group = s('g', { class: `node ${node.kind}`, 'data-id': node.id, role: 'button', tabindex: node.id === tabStop ? 0 : -1, 'aria-label': spoken(node), 'aria-pressed': String(node.id === selected), transform: `translate(${node.x},${node.y})` });
+    const title = s('title');
+    title.textContent = [node.name, node.value, node.binding, node.inside, node.note, node.advice].filter(Boolean).join('\n');
+    group.append(title, s('path', { class: 'shape', d: outline(node.kind, node.width, node.height) }));
+    if (inner[node.kind]) group.append(s('path', { class: 'bar', d: inner[node.kind](node.width, node.height) }));
+    group.append(s('rect', { class: 'ring', x: -4, y: -4, width: node.width + 8, height: node.height + 8, rx: 4 }));
+    group.append(s('text', { class: 'kind', x: node.left, y: 14 }, KIND_WORDS[node.kind]));
+    node.lines.forEach((line, i) => group.append(s('text', { class: line.cls, x: node.left, y: 29 + i * TOKENS.line }, line.text)));
+    return group;
+  }));
+  const parts = `${layout.nodes.length} boxes, ${layout.edges.length} arrows`;
+  say(scope ? `Chain of ${scope}: ${parts}` : `Whole component: ${parts}, ${layout.pieces === 1 ? 'all connected' : `${layout.pieces} separate pieces`}`);
+}
+
+/* Highlight: everything the box comes from and everything it reaches */
+function highlight(id) {
+  const on = id && layout.nodes.some((node) => node.id === id) ? chainOf(model, id) : null;
+  const ids = on && new Set(on.nodes.map((node) => node.id));
+  const lines = on && new Set(on.edges.map((edge) => edge.id));
+  for (const element of $('nodes').children) element.classList.toggle('dim', !!ids && !ids.has(element.dataset.id));
+  for (const element of $('edges').children) {
+    const lit = !!lines && lines.has(`${element.dataset.from}>${element.dataset.to}`);
+    element.classList.toggle('on', lit);
+    element.classList.toggle('dim', !!lines && !lit);
+  }
+}
+const resting = () => $('nodes').querySelector('.node:focus-visible')?.dataset.id ?? (selected === `own:${scope}` ? null : selected);
+
+function select(id) {
+  selected = id;
+  for (const element of $('nodes').children) element.setAttribute('aria-pressed', String(element.dataset.id === id));
+  highlight(id);
+  renderDetails();
+  const node = id && nodeOf(id);
+  if (node?.property && !over() && COMPONENTS[current].flow.chains.some((chain) => chain.property === node.property)) openRow(node.property, false);
+}
+
+function renderDetails() {
+  const node = selected && nodeOf(selected);
+  if (!node) {
+    $('details').replaceChildren(h('p', { class: 'muted' }, 'Click a box for its details. Point at one to see everything it comes from and reaches.'), h('p', { class: 'muted' }, 'Drag to move, Ctrl+wheel to zoom. Arrow keys go from box to box, Shift+arrow keys move the graph.'));
+    return;
+  }
+  const chain = chainOf(model, node.id);
+  const far = [...chain.down].map(nodeOf);
+  const total = (kinds, one, many = `${one}s`) => {
+    const n = far.filter((item) => kinds.includes(item.kind)).length;
+    return n ? `${n} ${n === 1 ? one : many}` : '';
+  };
+  const reaches = [total(['getter'], 'getter'), total(['callback', 'watcher'], 'callback'), total(['page', 'controller'], 'page part'), total(['child'], 'child property', 'child properties')].filter(Boolean).join(', ');
+  const links = (title, ids, mode) => ids.length ? [h('h4', {}, title), h('ul', {}, ids.map((id) => h('li', {},
+    h('button', { type: 'button', class: 'link-btn', onclick: () => go(id) }, nodeOf(id).name),
+    mode(id) && h('span', { class: 'binding-mode', title: Rows.modeTitle(mode(id)) }, mode(id)))))] : [];
+  const modeOf = (from, to) => model.edges.find((edge) => edge.from === from && edge.to === to)?.mode;
+  const action = (icon, text, run) => h('div', {}, h('button', { type: 'button', class: 'text-btn', 'data-icon': icon, onclick: run }, text));
+  const ownRow = COMPONENTS[current].flow.chains.some((item) => item.property === node.property);
+  $('details').replaceChildren(
+    h('h3', {}, node.name),
+    h('p', { class: 'muted' }, KIND_WORDS[node.kind]),
+    node.value ? h('p', {}, h('code', {}, node.value)) : '',
+    node.binding ? h('p', {}, h('code', {}, node.binding)) : '',
+    node.advice ? h('p', {}, node.advice) : '',
+    node.inside ? h('p', { class: 'muted' }, `${node.inside}. The snapshot does not say whether ${node.inside.includes('›') ? 'they read' : 'it reads'} the value too.`) : '',
+    node.note ? h('p', { class: 'muted' }, node.note) : '',
+    ...(ownRow && over() ? [action('go-to', 'Show row', () => close(node.property))] : []),
+    ...(ownRow && scope !== node.property ? [action('branch', 'Show only this chain', () => { show(node.property); elementOf(node.id).focus({ preventScroll: true }); })] : []),
+    ...(node.component ? [action('select', `Select ${node.component}`, () => extensionOnly(`closes the graph and selects ${node.component}`))] : []),
+    ...links('Comes from', joined.from.get(node.id), (id) => modeOf(id, node.id)),
+    ...links('Goes to', joined.to.get(node.id), (id) => modeOf(node.id, id)),
+    reaches ? h('p', { class: 'muted' }, `A change reaches ${reaches}.`) : '',
+  );
+}
+
+/** Selects a box that may be outside the shown chain */
+function go(id) {
+  if (!elementOf(id)) show('');
+  moveTo(id);
+  select(id);
+}
+
+function moveTo(id) {
+  const element = elementOf(id);
+  if (!element) return;
+  for (const other of $('nodes').children) other.setAttribute('tabindex', other === element ? 0 : -1);
+  tabStop = id;
+  element.focus({ preventScroll: true });
+  reveal(id);
+}
+
+/* Camera */
+function apply() {
+  const { width, height } = $('canvas').getBoundingClientRect();
+  const keep = 60;
+  camera.x = Math.min(width - keep, Math.max(keep - layout.width * camera.k, camera.x));
+  camera.y = Math.min(height - keep, Math.max(keep - layout.height * camera.k, camera.y));
+  $('world').setAttribute('transform', `translate(${camera.x},${camera.y}) scale(${camera.k})`);
+  $('zoom-full').textContent = `${Math.round(camera.k * 100)} %`;
+}
+function fitted() {
+  const { width, height } = $('canvas').getBoundingClientRect();
+  return Math.min(1, (width - 2 * TOKENS.margin) / layout.width, (height - 2 * TOKENS.margin) / layout.height);
+}
+function lookAt(k) {
+  const { width, height } = $('canvas').getBoundingClientRect();
+  camera = { k, x: Math.max(TOKENS.margin, (width - layout.width * k) / 2), y: Math.max(TOKENS.margin, (height - layout.height * k) / 2) };
+  apply();
+}
+/** Never smaller than readable at the start: Fit shows the rest */
+function startView() {
+  moved = false;
+  lookAt(Math.max(TOKENS.readable, fitted()));
+  if (scope) reveal(`own:${scope}`);
+}
+function zoom(factor, x, y) {
+  const { width, height } = $('canvas').getBoundingClientRect();
+  const k = Math.min(TOKENS.max, Math.max(TOKENS.min, camera.k * factor));
+  const [px, py] = [x ?? width / 2, y ?? height / 2];
+  camera = { k, x: px - ((px - camera.x) * k) / camera.k, y: py - ((py - camera.y) * k) / camera.k };
+  moved = true;
+  apply();
+}
+function pan(dx, dy) {
+  camera.x += dx;
+  camera.y += dy;
+  moved = true;
+  apply();
+}
+function reveal(id) {
+  const node = layout.nodes.find((item) => item.id === id);
+  const { width, height } = $('canvas').getBoundingClientRect();
+  const [left, top] = [camera.x + node.x * camera.k, camera.y + node.y * camera.k];
+  const [right, bottom] = [left + node.width * camera.k, top + node.height * camera.k];
+  const shift = (low, high, room) => (low < TOKENS.margin ? TOKENS.margin - low : high > room - TOKENS.margin ? room - TOKENS.margin - high : 0);
+  camera.x += shift(left, right, width);
+  camera.y += shift(top, bottom, height);
+  apply();
+}
+
+/* Keyboard: left and right follow the arrows, up and down go through the boxes of the same column, then on to the nearest box */
+function nextNode(id, key) {
+  const at = layout.nodes.find((node) => node.id === id);
+  const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+  const sign = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+  const centre = (node) => [node.x + node.width / 2, node.y + node.height / 2];
+  const [x, y] = centre(at);
+  const linked = horizontal ? (sign > 0 ? joined.to : joined.from).get(id) : [];
+  const ahead = layout.nodes.filter((node) => node !== at && (horizontal ? (centre(node)[0] - x) * sign > 1 && (node.x - at.x) * sign > 0 : (centre(node)[1] - y) * sign > 1));
+  const direct = ahead.filter((node) => linked.includes(node.id));
+  const distance = (node) => {
+    const [nx, ny] = centre(node);
+    return horizontal ? Math.abs(nx - x) + 3 * Math.abs(ny - y) : Math.abs(ny - y) + 3 * (node.x < at.x + at.width && at.x < node.x + node.width ? 0 : Math.abs(nx - x));
+  };
+  return (direct.length ? direct : ahead).sort((a, b) => distance(a) - distance(b))[0]?.id ?? null;
+}
+
+const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+$('graph').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    close();
+  }
+  if (event.key === 'Tab' && over()) {
+    const stops = [...$('graph').querySelectorAll('button, select, [tabindex="0"]')];
+    const last = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== last) return;
+    event.preventDefault();
+    (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus({ preventScroll: true });
+  }
+});
+$('canvas').addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const id = event.target.closest('.node')?.dataset.id;
+  if (ARROWS[event.key]) {
+    if (event.shiftKey || !id) pan(...ARROWS[event.key].map((step) => step * TOKENS.pan));
+    else moveTo(nextNode(id, event.key) ?? id);
+  } else if (event.key === '+' || event.key === '=') zoom(1.25);
+  else if (event.key === '-') zoom(0.8);
+  else if (event.key === '0') fit();
+  else if (id && (event.key === 'Enter' || event.key === ' ')) select(id);
+  else if (id && (event.key === 'Home' || event.key === 'End')) moveTo((event.key === 'Home' ? layout.nodes[0] : layout.nodes[layout.nodes.length - 1]).id);
+  else return;
+  event.preventDefault();
+});
+
+function fit() {
+  moved = false;
+  lookAt(fitted());
+}
+
+$('canvas').addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const box = $('canvas').getBoundingClientRect();
+  if (event.ctrlKey || event.metaKey) zoom(Math.exp(-event.deltaY / 300), event.clientX - box.left, event.clientY - box.top);
+  else pan(event.shiftKey ? -event.deltaY : -event.deltaX, event.shiftKey ? 0 : -event.deltaY);
+}, { passive: false });
+
+let drag = null;
+$('canvas').addEventListener('pointerdown', (event) => {
+  if (event.button === 0) drag = { x: event.clientX, y: event.clientY, far: false };
+});
+$('canvas').addEventListener('pointermove', (event) => {
+  if (!drag) return;
+  if (!event.buttons) return (drag = null);
+  const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
+  if (!drag.far && Math.hypot(dx, dy) < 4) return;
+  if (!drag.far) $('canvas').setPointerCapture(event.pointerId);
+  drag = { x: event.clientX, y: event.clientY, far: true };
+  $('canvas').classList.add('dragging');
+  pan(dx, dy);
+});
+$('canvas').addEventListener('click', (event) => {
+  const dragged = drag?.far;
+  drag = null;
+  $('canvas').classList.remove('dragging');
+  if (dragged) return;
+  const id = event.target.closest('.node')?.dataset.id ?? null;
+  if (id) moveTo(id);
+  select(id);
+});
+$('canvas').addEventListener('lostpointercapture', () => $('canvas').classList.remove('dragging'));
+$('nodes').addEventListener('pointerover', (event) => !drag?.far && highlight(event.target.closest('.node').dataset.id));
+$('nodes').addEventListener('pointerout', (event) => !event.relatedTarget?.closest?.('.node') && highlight(resting()));
+// Not on the SVG: Chrome makes an SVG element with focus listeners a tab stop
+$('canvas').parentElement.addEventListener('focusin', (event) => event.target.matches('.node:focus-visible') && highlight(event.target.dataset.id));
+$('canvas').parentElement.addEventListener('focusout', (event) => !$('nodes').contains(event.relatedTarget) && highlight(resting()));
+
+$('zoom-in').addEventListener('click', () => zoom(1.25));
+$('zoom-out').addEventListener('click', () => zoom(0.8));
+$('zoom-full').addEventListener('click', () => zoom(1 / camera.k));
+$('fit').addEventListener('click', fit);
+$('close').addEventListener('click', () => close());
+$('scope').addEventListener('change', () => show($('scope').value));
+new ResizeObserver(() => !$('graph').hidden && layout && (moved ? apply() : startView())).observe($('canvas'));
+
+/* ---------- controls of the prototype only ---------- */
+
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const paint = () => document.documentElement.classList.toggle('dark', $('theme').value === 'dark' || ($('theme').value === 'system' && dark.matches));
+$('theme').addEventListener('change', paint);
+dark.addEventListener('change', paint);
+$('panel-size').addEventListener('change', () => ($('panel').className = `panel ${$('panel-size').value}`));
+$('placement').addEventListener('change', () => {
+  place();
+  if (!$('graph').hidden) renderDetails();
+});
+
+paint();
+renderTree();
+renderInspector();
+</script>
+</body>
+</html>
