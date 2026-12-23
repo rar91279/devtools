@@ -16,7 +16,7 @@ Reproduce: `bun test ./tests/hook-app-events.spec.ts ./tests/hook-instance-regis
 
 **E2 `exclude-rules-devtools.spec.ts:47`, Aurelia 1: found by reading the code.** After `page.reload()` the panel resumes recording by itself (`timeline-tab.ts` `resumeRecording`). The spec's `record()` reads "not recording" from the new hook, clicks the button, and the panel, which still has `recording = true`, stops the recording. Then the poll waits for `true` for 5 s.
 
-**E3 `open-template-devtools.spec.ts:81`: likely.** `beforeAll` waits until the Vite dev server answers the HTML. On CI there is no `node_modules/.vite` cache, so the first page load optimises the dependencies and `user-card` was not there after 5 s. The retry had the cache.
+**E3 `open-template-devtools.spec.ts:81`: likely (refuted, see Results).** `beforeAll` waits until the Vite dev server answers the HTML. On CI there is no `node_modules/.vite` cache, so the first page load optimises the dependencies and `user-card` was not there after 5 s. The retry had the cache.
 
 ## Verify first
 
@@ -39,3 +39,11 @@ Reproduce: `bun test ./tests/hook-app-events.spec.ts ./tests/hook-instance-regis
 ## Risks
 
 Other order pairs may exist. The CI-order run in step 2 covers the one order that failed; add one reversed run.
+
+## Results (2026-12-23)
+
+- U1 and U2: both pairs failed before (1 and 6 failures) and pass after.
+- **U3, a third leak, found by the reversed run:** `contentscript.spec.ts` left the content script's listener on the `chrome.runtime.onMessage` mock, so `contentscript-events.spec.ts` saw the relay twice. It now resets the mock in `afterAll`.
+- Full unit suite, 179 files, in default, CI and reversed order and two random file orders: 4,730 pass, 3 skip, 0 fail each.
+- D2: the `document.querySelectorAll` spy in `hook-computed-setters.spec.ts` got the same cleanup.
+- **E3: the slow start is refuted, the cause is not known, the spec is unchanged (D5, backlog row).** The CI report of the failed attempt shows a page load of 403 ms and a DevTools screenshot with an empty `<app>` and 6 console errors: the app never started, so a longer wait would not have helped. Local cold cache, headless Chrome: 4 loads showed the card in about 0.6 s, 6 loads with the CPU throttled 8 times in about 2.1 s; one more under full CPU load took 5.3 s and still started. No failed module request in any of them.
