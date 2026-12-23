@@ -3025,7 +3025,8 @@ longer exists". DevTools stays on the current panel.
   changes page elements and never scrolls the page.
 - **Picker**: click the arrow button or press Alt+P, then click a component in
   the page. The page does not receive the click or the mouse press, so a menu
-  that closes on a click outside stays open. The picked component is selected
+  that closes on a click outside stays open. It also works inside an open modal
+  dialog, and Escape then stops the picker, not the dialog. The picked component is selected
   in the tree (or in the Elements pane). Press Escape or **Cancel** to stop.
   The wheel scrolls the list or panel under the pointer, or else the page,
   while picking. In the panel, the

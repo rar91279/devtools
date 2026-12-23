@@ -7,6 +7,7 @@ Components without a host element are marked `no host element`; a component that
 The overlay never changes page elements and never scrolls the page.
 Picker:: Click the arrow button or press kbd:[Alt+P], then click a component in the page.
 The page does not receive the click or the mouse press, so a menu that closes on a click outside stays open.
+It also works inside an open modal dialog, and kbd:[Esc] then stops the picker, not the dialog.
 The picked component is selected in the tree (or in the Elements pane).
 Press kbd:[Esc] or *Cancel* to stop.
 The wheel scrolls the list or panel under the pointer, or else the page, while picking.

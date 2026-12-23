@@ -21,13 +21,24 @@ Option H is built for picking, option B for highlighting and for Outline updates
 3. The tree observer and the mutation-based reads ignore the host when it moves (no "Tree updated").
 4. Inline `all:initial` with `display:block` still wins over the browser's `[popover]` styles (margin, padding, border, background, colour, `overflow`).
 
+### Results (2026-12-23, headless Chromium with the real `overlay.ts` on a stub page, input through the DevTools protocol)
+
+1. As expected; without the stubs all existing overlay tests pass unchanged.
+2. Yes: hover and pick name the button inside the dialog, a disabled one too.
+3. The tree observer diffs component ids after a mutation, so a moved host emits nothing (read in `tree.ts`).
+4. Margin, padding and border are 0, the background is transparent, `overflow` is visible, and the box equals the component's rect.
+
+Also checked: two modals in both opening orders, a dialog opened, closed and removed while picking, a backdrop press on `closedby="any"`, a transformed dialog, Escape. No click reached the app and the dialog stayed open. If a dialog opens under a resting pointer and the click comes at once, before the browser reports the pointer again, that click is swallowed but picks nothing; the next one picks.
+
+`querySelectorAll('dialog:modal')` takes about 0.03 ms on a page with 10,000 elements.
+
 ## Decisions
 
 **D1 One placement function in `overlay.ts`.** Parent: while picking, the open modal dialog that takes input; otherwise `document.documentElement`. Append only when the parent changes, then `popover = 'manual'`, `hidePopover()`, `showPopover()`, all guarded: a page without popovers keeps today's z-index host. It runs when the picker starts and stops and when the highlighted component changes, not on scroll repositioning.
 
 **D2 Which dialog.** `document.querySelectorAll('dialog:modal')`, not `:modal` alone, which also matches a fullscreen element. With more than one, the document order is not the opening order: place the host in each and keep the one where `document.elementFromPoint` returns the host (the others are inert).
 
-**D3 A dialog that opens or closes while picking.** The catcher then gets no events. One capture `pointermove` listener on `window`, on only while picking, places the host again when the event's target is not the host. If the app removed the dialog and the host with it, the same path puts the same host and catcher back; `ensureHost` must not create a second host while a catcher exists.
+**D3 A dialog that opens or closes while picking.** The catcher then gets no events. Capture `pointermove` and `pointerover` listeners on `window` (`pointerover` also fires when a dialog opens under a resting pointer), on only while picking, place the host again when the event's target is not the host. If the app removed the dialog and the host with it, the same path puts the same host and catcher back; `ensureHost` must not create a second host while a catcher exists.
 
 **D4 Escape.** The existing capture `keydown` on `window` with `preventDefault()` keeps the dialog open (verified). No `cancel` listener.
 
