@@ -49,8 +49,12 @@ Each box SHALL show its kind, its name, its current value when known, and its re
 - **THEN** its box, details and accessible name hold no part of the value
 
 #### Scenario: Hidden key inside an object [unit]
-- **WHEN** `login` is an object with the key `token`
-- **THEN** its value reads "[hidden]" for that key and shows the other keys
+- **WHEN** the preview of `login`, an object or a Map, shows the key `token`
+- **THEN** its whole value reads "[hidden]"
+
+#### Scenario: Very long value [unit]
+- **WHEN** a property holds a string of 500,000 characters
+- **THEN** its box, details and accessible name hold at most its first 300 characters and "…"
 
 #### Scenario: Reason [unit]
 - **WHEN** a getter is dirty-checked

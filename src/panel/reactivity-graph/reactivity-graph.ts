@@ -1,5 +1,5 @@
 import { bindable } from 'aurelia';
-import { HIDDEN, stringifyHidden } from '../../shared/hide-secrets';
+import { HIDDEN } from '../../shared/hide-secrets';
 import type { IControllerInfo, Property } from '../../shared/types';
 import type { FlowRow } from '../../sidebar/flow-chains';
 import { modeTitle, shownValue } from '../../sidebar/format';
@@ -33,17 +33,16 @@ const LEADS_TO: Array<{ kinds: GraphNodeKind[]; one: string; many: string }> = [
   { kinds: ['child'], one: 'child property', many: 'child properties' },
 ];
 
-/** The text a property row shows, with the Hide values setting applied at any depth */
+const MAX_VALUE = 300;
+const PREVIEW_KEY = /"([^"]*)" => |([^\s{,][^{,]*?)(?:: | => )/g;
+
+/** The text a property row shows, cut when very long. Objects and Maps arrive as preview text, so one secret key in it hides the whole value */
 function valueText({ name, value, type }: Property, hide: RegExp | null): string {
   if (hide?.test(name)) return HIDDEN;
-  if (value && typeof value === 'object') {
-    try {
-      return stringifyHidden(value, hide, 0);
-    } catch {
-      return String(value);
-    }
-  }
-  return shownValue(value, type);
+  const full = shownValue(value, type);
+  const text = full.length > MAX_VALUE ? `${full.slice(0, MAX_VALUE)}…` : full;
+  const holdsSecret = hide && type !== 'string' && [...text.matchAll(PREVIEW_KEY)].some(([, quoted, plain]) => hide.test(quoted ?? plain));
+  return holdsSecret ? HIDDEN : text;
 }
 
 /** The Reactivity section of one component as a graph over the whole panel. It draws what it is given when it opens */

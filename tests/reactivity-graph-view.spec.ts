@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { previewValue } from '@/shared/value-preview';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
 import { ReactivityGraph } from '@/panel/reactivity-graph/reactivity-graph';
@@ -133,15 +134,36 @@ describe('reactivity-graph', () => {
     expect(view.appHost.querySelectorAll('[marker-start]')).toHaveLength(1);
   });
 
-  it('hides the value of a secret name in the box, the details and the accessible name, also inside an object', async () => {
-    view = await render({ chains: [chain('password', { to: [part('password')] }), chain('login', { to: [part('login.user')] })] }, { property: 'password', values: [value('password', 'hunter2'), value('login', { user: 'ann', token: 'hunter2' }, 'object')] });
+  it('hides the value of a secret name in the box, the details and the accessible name', async () => {
+    view = await render({ chains: [chain('password', { to: [part('password')] })] }, { property: 'password', values: [value('password', 'hunter2')] });
     expect(view.box('password').querySelector('.graph-value')!.textContent).toBe('[hidden]');
     expect(view.texts('.graph-details code')).toEqual(['[hidden]']);
-    view.one<HTMLSelectElement>('select').value = 'login';
-    view.one('select').dispatchEvent(new Event('change', { bubbles: true }));
-    await tasksSettled();
-    expect(view.texts('.graph-details code')).toEqual(['{"user":"ann","token":"[hidden]"}']);
     expect(view.appHost.innerHTML).not.toContain('hunter2');
+  });
+
+  const previews: Array<[string, unknown, string, boolean]> = [
+    ['an object', { user: 'ann', token: 'hunter2' }, 'object', true],
+    ['an object with a spaced key', { user: 'ann', 'access token': 'hunter2' }, 'object', true],
+    ['a Map', new Map([['user', 'ann'], ['token', 'hunter2']]), 'map', true],
+    ['a Map with a comma in the key', new Map([['token, old', 'hunter2']]), 'map', true],
+    ['an object without a secret key', { user: 'ann', note: 'my token' }, 'object', false],
+    ['a Map without a secret key', new Map([['user', 'token']]), 'map', false],
+    ['an array', ['token'], 'array', false],
+  ];
+  for (const [title, content, type, hidden] of previews) {
+    it(`${hidden ? 'hides' : 'shows'} the preview of ${title}`, async () => {
+      const text = previewValue(content);
+      view = await render({ chains: [chain('login', { to: [part('login.user')] })] }, { property: 'login', values: [value('login', text, type)] });
+      expect(view.texts('.graph-details code')).toEqual([hidden ? '[hidden]' : text]);
+      expect(view.appHost.innerHTML).not.toContain('hunter2');
+    });
+  }
+
+  it('cuts a very long value once for the box, the accessible name and the details', async () => {
+    view = await render({ chains: [chain('html', { to: [part('html')] })] }, { property: 'html', values: [value('html', 'x'.repeat(500_000))] });
+    expect(view.one('.graph-details code').textContent).toBe(`"${'x'.repeat(299)}…`);
+    expect(view.box('html').getAttribute('aria-label')!.length).toBeLessThan(500);
+    expect(view.appHost.innerHTML.length).toBeLessThan(20_000);
   });
 
   it('lights up everything a box comes from and leads to on focus and hover, and dims the rest', async () => {
