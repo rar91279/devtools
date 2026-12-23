@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { launchWithDevTools, showPanel, waitForHook } from '../helpers/devtools-cdp';
 
 // Chrome DevTools for agents dispatches devtoolstooldiscovery on the page; a synthetic event checks the contract the hook answers
 
@@ -40,6 +40,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       const before = await runTool(app, 'aurelia_issues');
       expect(before.off).toContain('Warnings: record the Timeline Warnings layer.');
       await fail(app);
@@ -51,6 +52,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'components', true)`);
       await expect.poll(() => panel.eval<number>(`${PANEL_IDS}.length`), { timeout: 10000 }).toBeGreaterThan(0);
 
@@ -89,6 +91,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'components', true)`);
       await expect.poll(() => panel.eval<number>(`${PANEL_IDS}.length`), { timeout: 10000 }).toBeGreaterThan(0);
 
@@ -115,6 +118,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
 
       const root = (await runTool(app, 'aurelia_component_tree')).components[0];
@@ -139,6 +143,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'components', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${ROW('counter')}`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${ROW('counter')}.querySelector('.node-name').click(), true)`);
@@ -157,6 +162,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
 
       const owner = await app.evaluate(() => {
@@ -179,6 +185,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
 
       expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
@@ -204,6 +211,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       const pressed = () => panel.eval<string | null>(`document.querySelector('#panel-timeline .record-btn')?.getAttribute('aria-pressed') ?? null`);
       await expect.poll(pressed).toBe('false');
@@ -233,6 +241,7 @@ test.describe('Agent tools in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       const pressed = () => panel.eval<string | null>(`document.querySelector('#panel-timeline .record-btn')?.getAttribute('aria-pressed') ?? null`);
       await expect.poll(pressed).toBe('false');

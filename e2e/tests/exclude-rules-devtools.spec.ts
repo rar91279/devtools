@@ -67,9 +67,9 @@ test.describe('Exclude rules in real DevTools', () => {
 
       await page.reload();
       await expect(page.locator('counter').first()).toBeVisible();
-      await expect.poll(() => hook(page, '?.configureTimeline?.()?.recording'), { timeout: 15000 }).not.toBeUndefined();
+      // the panel resumes its recording by itself; a click on Record here would stop it
+      await expect.poll(() => hook(page, '?.configureTimeline?.()?.recording'), { timeout: 15000 }).toBe(true);
       await panel.eval(`(${TIMELINE}.clear(), true)`);
-      await record(panel, page);
       await expect.poll(async () => {
         await increment(page);
         return panel.eval<number>(ROWS('counter:changed'));
