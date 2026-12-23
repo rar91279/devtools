@@ -35,11 +35,18 @@ So the item number must come from `$index` and `$length`; the position in `views
 
 **D3** `parentBinding(controller, 'items')` accepts that binding without `targetProperty`; the mode falls back to `toView` as it does today.
 
-**D4** `$previous` joins `REPEAT_GETTERS` and `CONTEXTUAL`. Its row is left out unless `overrideContext.__items__` is set, so no "undefined" row appears on every repeat.
+**D4** `$previous` joins `REPEAT_GETTERS` and `CONTEXTUAL`. Its row is left out unless `overrideContext.__items__` is set, so no "undefined" row appears on every repeat. **Changed while building**, see Results.
 
 **D5** Downstream grouping counts rendered rows ("in each of 12 items"). For virtual-repeat that is the number on the page, not in the list; keep the text and name it in the guide's limits.
 
 **D6** The Template section's list of template controllers is not part of this change.
+
+## Results
+
+- `$previous` is **not** opt-in in 2.0.0-rc.2: `contextual` defaults to true and `setContextualProperties` sets `__items__` on every repeat; only `contextual: false` turns it off. For the first item the getter returns `undefined`, not `null` as the type comment says. So the row is left out when the value is `undefined`, which covers the first item, `contextual: false` and older versions, and reads no `__items__`. Every other item of a repeat gets one more row in Repeat context and Scope chain.
+- The production build of ui-virtualization keeps `views`, `local`, `items`, `ast` and `target`; the binding's scope is `s`, which `scopeOf` reads.
+- Aurelia 1 sets no `$length`, so the count is the length of the attribute's `items`. The Elements selection of a plain node (`v1ViewHolding`) finds virtual-repeat rows too.
+- Bytes: hook.js 255,321 to 255,634 (+313).
 
 ## Risks
 

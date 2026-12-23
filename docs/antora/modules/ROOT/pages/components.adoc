@@ -240,7 +240,7 @@ The container hierarchy follows the page structure.
 |Custom attributes on the element, with their bindables, which can be edited.
 
 |Repeat context
-|The nearest `repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then one muted line with the flags that are true, for example `$last $odd`. The header counts the rows, not the flags. Aurelia 1 and 2.
+|The nearest `repeat` or `virtual-repeat` item or `with` context above the component, or above the element selected in the Elements panel: the item (for example `user`), `$index` and `$length` (Aurelia 2) first, then `$previous` when there is a previous item (Aurelia 2.0.0-beta.27 and later), then one muted line with the flags that are true, for example `$last $odd`. The header counts the rows, not the flags. Aurelia 1 and 2.
 
 |Route
 |The route the component renders and its parameters (read from the router on Aurelia 1 and 2, so any routed page shows it; a `routeConfig` the view-model sets still wins).
@@ -343,7 +343,7 @@ Internals › Scope chain shows where a binding on the selected element finds a 
 It starts with "Bindings on <user-card> look up names in these scopes, nearest first. The component's own template sees only its view-model." and lists one row per scope:
 
 * `user-card view-model` with the tag *this component*: its values are under Properties, so it does not open.
-* A repeat item, for example `repeat.for="user of users" · item 2 of 4`, with the item and `$index`, `$first` and the other repeat values. It starts closed; Repeat context shows the same values. On Aurelia 1 a repeat whose place in the page cannot be found reads `repeat item 2`.
+* A repeat item, for example `repeat.for="user of users" · item 2 of 4`, with the item and `$index`, `$first` and the other repeat values. It starts closed; Repeat context shows the same values. On Aurelia 1 a repeat whose place in the page cannot be found reads `repeat item 2`. A `virtual-repeat` row reads `virtual-repeat.for="item of items" · item 42 of 1000`: its number in the list, also after scrolling reused the row for another item.
 * A `with` context, for example `with.bind="address"`.
 * Another component, for example `app view-model`, with the tag *boundary* and *Select*, which selects it.
 * *Context object* for any other scope.
@@ -374,10 +374,12 @@ A `fromView` binding in this component's own template is listed here first, as "
 Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
+A `virtual-repeat` is followed like a `repeat`.
 *Reacts here*:: What runs in this component when the value changes: `valueChanged()`, `propertyChanged()`, `@watch logValue()` and getters such as `get doubled`. Each opens in Sources, except a getter that has its own row: *get doubled* then goes to the `doubled` row ("Show the doubled row"). When nothing reacts, the group is left out.
 *Goes to*:: The bindings in this component's template that read the value (a `fromView` binding is under Comes from instead, unless it sits in a `repeat`, `with` or `if` view): a child component as "<child> · <property>" with its mode and what reacts there ("reacts: countChanged()"; nothing when nothing reacts), or an element as "<element> · <target>" (for example `span · text`); left out when no binding reads it.
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
+For a `virtual-repeat` that counts the rows on the page now, not the whole list.
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
 
 A getter row reads `getter`.
