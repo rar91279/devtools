@@ -2,6 +2,13 @@
 
 All notable changes to Aurelia DevTools are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the [user guide](docs/user-guide.md) describes every feature named below.
 
+## [Unreleased]
+
+### Changed
+
+- **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.
+- Nested Reactivity steps keep an indent on every level in a narrow Elements pane, and page parts that look the same show their expression on hover.
+
 ## [2.0.0-rc.3] - 2026-12-22
 
 Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.

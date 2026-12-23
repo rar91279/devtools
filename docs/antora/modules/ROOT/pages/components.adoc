@@ -373,6 +373,7 @@ A hop's mode is shown only when it differs from the row's own mode; hovering the
 A literal or an expression ends the chain.
 A bindable with no binding reads "not bound (default value or a plain attribute)".
 A `fromView` binding in this component's own template is listed here first, as "<child> · <property>" with `fromView`, since the child writes the value: for counter's `<counter-badge parity.from-view="parity">`, `parity` comes from `counter-badge · parity`.
+A two-way binding of this template on the property itself is listed after the parent, since it writes the value too: for `<input value.two-way="name">`, `name` comes from `input · value` and goes to it.
 Inside a `repeat` or a `with`, the chain goes through it: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · user.name`, then `app · users` `repeat.for="user of users"` `toView` with the note "item 2 of 2", and goes on from where `users` comes from.
 The note names the item by its position: "item 2 of 4, key "admin"" for a Map, "key of item 2 of 4" when the key is read, "name of item 2 of 4" for a destructured name; a `with` hop reads "read through with: selected.name".
 `$index` and the other contextual values end the chain ("$index of item 3 of 50"), and so does a literal list, shown as plain text (`repeat · 5`).
@@ -384,17 +385,20 @@ For counter's `value`, `get doubled` holds `span · title`.
 A binding into `repeat`, `with` or `if` shows as plain text (`repeat · user of users`) and continues into its rendered views, one step in: for app's `users`, `user-card · name` with "in each of 2 items".
 Identical bindings are grouped ("in each of 4 items"), and at most 200 views are read; the rest show as "and 37 more".
 For a `virtual-repeat` that counts the rows on the page now, not the whole list.
+When two parts in a list look the same, such as two `span · text`, hovering one shows its expression.
 A `repeat`, `with` or `if` whose own binding does not read the value is listed too when a binding in its views reads it: for `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and, one step in, `p · text`.
 
 A getter row reads `getter`.
 Its Comes from lists what the getter reads, one "reads <name>" per property (from Aurelia 2's own observer of the getter, or from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that property's row ("Showing <name>" is announced), so you can walk from `value` to `get doubled` and back.
 A path into another object, such as `reads counter.count`, is listed too (Aurelia 2).
+The step shows the current value when the property is listed under Bindables or Properties.
 Below each is where that value comes from, down to the source: `reads value` holds `app · counter`.
 A bindable that nothing binds reads "not bound".
 Open the getter itself from its Computed row.
 
 A step whose property Aurelia does not observe or polls has the dotted underline and says why on the next line ("Not observed: changing rate does not update the view."); hover it for what to do.
-The row's own reason comes first under Comes from.
+The row's own reason stands above Comes from.
+A `oneTime` binding says "One time: later changes in the parent do not arrive.", above the groups for the row's own binding and on the step for any other.
 
 A getter that is already listed in the same group with its steps reads "shown above" the second time, which also ends a cycle.
 Steps nest up to 8 levels, and a nested list shows up to 20 steps; what is left out reads "and n more".

@@ -29,14 +29,18 @@ At a pane width of 280 px the nested steps SHALL wrap instead of scrolling sidew
 ## ADDED Requirements
 
 ### Requirement: Own template parts under Comes from
-"Comes from" SHALL also list the parts of the component's own template that write the property (a two-way or from-view binding on an element or child component), after the parent hops.
+"Comes from" SHALL also list, after the parent hops, each `twoWay` binding of the component's own template that writes the property itself, on an element or child component and inside rendered template-controller views too. A binding on a member of the property (`user.name` in the `user` row) SHALL NOT be listed. `fromView` hops keep their place (see "fromView hops come from the child"). The collapsed summary SHALL NOT count these parts as a source.
 
 #### Scenario: Own input writes the property [unit]
 - **WHEN** the component's template has `<input value.two-way="name">` and the `name` row is expanded
 - **THEN** Comes from lists "input · value", and Goes to lists it too
 
+#### Scenario: Two fixtures [e2e]
+- **WHEN** `flow-chain` (`?flow`) is selected on each fixture and its `name` row is expanded
+- **THEN** Comes from lists the one-time parent hop, then "input · value" with "twoWay"
+
 ### Requirement: One time bindings say so
-A `oneTime` binding in an expanded row SHALL carry the line "One time: later changes in the parent do not arrive.", also on a nested step.
+A `oneTime` binding in an expanded row SHALL carry the line "One time: later changes in the parent do not arrive.", also on a nested step. For the row's own binding the line SHALL stand once, above the groups, and not again on that hop.
 
 #### Scenario: One time [unit]
 - **WHEN** a bindable is bound with `one-time` and its row is expanded

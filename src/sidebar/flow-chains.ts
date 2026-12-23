@@ -15,6 +15,8 @@ export interface FlowStep {
   componentId: string | null;
   /** The property to show, or the method or getter to open */
   property: string;
+  /** A "reads" step: the property whose value stands behind the name when the inspector has it; else empty */
+  reads: string;
   /** Accessible name of a callback, watcher or getter button */
   label: string | null;
   title: string | null;
@@ -51,7 +53,9 @@ export interface FlowRow {
 }
 
 export interface FlowGroups {
+  /** Why the view does not follow the property; stands above the groups, like `oneTime` */
   reason: string | null;
+  oneTime: string | null;
   showFrom: boolean;
   from: FlowStepList | null;
   reacts: FlowStepList | null;
@@ -60,6 +64,8 @@ export interface FlowGroups {
 
 interface Pending {
   step: FlowStep;
+  /** Page parts: names the step in its title when another in the list has the same text */
+  expression?: string;
   /** The chain whose steps these are: a second time it reads "shown above" */
   chain?: DataFlowChain;
   expand?: () => Pending[];
@@ -75,7 +81,13 @@ const writesBack = (hop: DataFlowHop) => hop.mode === 'fromView' && !hop.depth &
 export const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every(writesBack);
 const sourceHops = (chain: DataFlowChain) => [...chain.to.filter(writesBack), ...chain.from];
 const targetHops = (chain: DataFlowChain) => chain.to.filter((hop) => !writesBack(hop));
+/** A two-way binding of the component's own template on the property itself, not on a member of it; it writes the property as well as reading it */
+const writesProperty = (hop: DataFlowHop, property: string) =>
+  hop.mode === 'twoWay' && !hop.controller && !hop.more && hop.expression.split(/ [&|] /)[0].replace(/^\$?this\./, '') === property;
 const hopText = (hop: DataFlowHop) => [hop.componentName, hop.property || hop.expression].filter(Boolean).join(' · ');
+
+const ONE_TIME = 'One time: later changes in the parent do not arrive.';
+const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME : null);
 
 /** Only the first sentence: the advice stays in the title */
 const firstSentence = (text: string | null) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text;
@@ -87,6 +99,7 @@ const emptyStep = (key: string, text: string): FlowStep => ({
   listener: false,
   componentId: null,
   property: '',
+  reads: '',
   label: null,
   title: null,
   notObserved: false,
@@ -122,11 +135,11 @@ export class FlowChains {
   /** The nested steps of an open row */
   groups(row: FlowRow): FlowGroups {
     const { chain } = row;
-    const reason = firstSentence(row.observeTitle);
-    const from = this.list(this.sources(chain, chain.mode), chain);
+    const from = this.list(this.sources(chain, chain.mode, true), chain);
     return {
-      reason,
-      showFrom: !!reason || row.notBound || !!from,
+      reason: firstSentence(row.observeTitle),
+      oneTime: oneTime(chain.mode),
+      showFrom: row.notBound || !!from,
       from,
       reacts: this.list(this.listeners(chain, chain.mode), chain),
       to: this.list(this.targets(chain, chain.mode), chain),
@@ -177,9 +190,13 @@ export class FlowChains {
     return reached.size;
   }
 
-  private sources(chain: DataFlowChain, rowMode: string | null): Pending[] {
-    const hops = sourceHops(chain).map((hop) => ({ step: hopStep(hop, false, rowMode) }));
-    return [...hops, ...(chain.more ? [cut(chain.more)] : []), ...this.reads(chain).map((read) => this.readStep(read, rowMode))];
+  private sources(chain: DataFlowChain, rowMode: string | null, own = false): Pending[] {
+    const written = chain.to.filter(writesBack).map((hop) => ownWriter(hop, rowMode));
+    const hops = chain.from.map((hop) => ({ step: hopStep(hop, false, rowMode) }));
+    // The row's mode is that of its first hop, so the row's own line says it already
+    if (own && hops.length) hops[0].step.reason = null;
+    const parts = chain.to.filter((hop) => writesProperty(hop, chain.property)).map((hop) => ownWriter(hop, rowMode));
+    return [...written, ...hops, ...(chain.more ? [cut(chain.more)] : []), ...parts, ...this.reads(chain).map((read) => this.readStep(read, rowMode))];
   }
 
   /** What a getter reads: its own properties, then the paths into other objects, which only name the getter in what reacts to them */
@@ -190,10 +207,10 @@ export class FlowChains {
   }
 
   private readStep(read: string | DataFlowChain, rowMode: string | null): Pending {
-    if (typeof read === 'string') return { step: emptyStep(read, `reads ${read}`) };
+    if (typeof read === 'string') return { step: { ...emptyStep(read, `reads ${read}`), reads: read } };
     const unbound = read.bindable && !sourceHops(read).length;
     return {
-      step: { ...emptyStep(read.property, `reads ${read.property}`), link: 'row', property: read.property, note: unbound ? 'not bound' : '', ...this.observed(read) },
+      step: { ...emptyStep(read.property, `reads ${read.property}`), link: 'row', property: read.property, reads: read.property, note: unbound ? 'not bound' : '', ...this.observed(read) },
       chain: read,
       expand: () => this.sources(read, rowMode),
     };
@@ -226,7 +243,7 @@ export class FlowChains {
       const depth = hop.depth ?? 0;
       while (open.length && open[open.length - 1].depth >= depth) open.pop();
       const below: Pending[] = [];
-      const pending = hop.more ? cut(hop.more) : { step: hopStep(hop, true, rowMode), expand: () => below };
+      const pending = hop.more ? cut(hop.more) : { step: hopStep(hop, true, rowMode), expression: hop.property && hop.expression, expand: () => below };
       (open[open.length - 1]?.below ?? top).push(pending);
       open.push({ depth, below });
     }
@@ -244,8 +261,11 @@ export class FlowChains {
     const kept = level === 1 ? all : all.slice(0, FLOW_MAX_STEPS);
     // Getters last: their steps would part the others from the step they belong to
     kept.sort((a, b) => Number(!!a.chain) - Number(!!b.chain));
+    const texts = new Map<string, number>();
+    for (const { step } of kept) texts.set(step.text, (texts.get(step.text) ?? 0) + 1);
     const keys = new Map<string, number>();
-    const steps = kept.map(({ step, chain, expand }) => {
+    const steps = kept.map(({ step, expression, chain, expand }) => {
+      if (expression && texts.get(step.text)! > 1) step.lineTitle = [expression, step.lineTitle].filter(Boolean).join('\n');
       const nth = keys.get(step.key) ?? 0;
       keys.set(step.key, nth + 1);
       if (nth) step.key = `${step.key}#${nth}`;
@@ -282,6 +302,9 @@ function ends(chain: DataFlowChain): Set<string> {
   return found;
 }
 
+/** A part of the component's own template as a source: what reacts to it there belongs to Goes to */
+const ownWriter = (hop: DataFlowHop, rowMode: string | null): Pending => ({ step: { ...hopStep(hop, true, rowMode), reacts: null }, expression: hop.expression });
+
 function hopStep(hop: DataFlowHop, downstream: boolean, rowMode: string | null): FlowStep {
   const mode = modeTitle(hop.mode, hop.componentId || !downstream ? 'component' : 'element');
   const sameMode = hop.mode === rowMode;
@@ -293,6 +316,7 @@ function hopStep(hop: DataFlowHop, downstream: boolean, rowMode: string | null):
     property: hop.property,
     binding: hop.binding ?? '',
     note: hop.note ?? '',
+    reason: oneTime(hop.mode),
     mode: sameMode ? '' : hop.mode,
     modeTitle: mode,
     lineTitle: sameMode ? mode : null,

@@ -839,6 +839,11 @@ row answers "what changes if I edit this" and "why does this not update":
   comes from `counter-badge · parity`. In the collapsed summary it reads
   "Comes from counter-badge · parity".
 
+  A two-way binding of this template on the property itself is listed after
+  the parent, since it writes the value too: for
+  `<input value.two-way="name">`, `name` comes from `input · value` and goes
+  to it.
+
   Inside a `repeat` or a `with`, the chain goes through it. For the second
   `<user-card repeat.for="user of users" name.bind="user.name">`, `name`
   comes from `app · user.name`, then `app · users`
@@ -877,21 +882,25 @@ row answers "what changes if I edit this" and "why does this not update":
   not the whole list. A `repeat`, `with` or `if` whose own binding does not
   read the value is listed too when a binding in its views reads it: for
   `<p if.bind="open">${user.name}</p>`, `user` goes to `if · open` and,
-  one step in, `p · text`.
+  one step in, `p · text`. When two parts in a list look the same, such as two
+  `span · text`, hovering one shows its expression.
 
 A getter row reads `getter`. Its Comes from lists what the getter reads, one
 "reads <name>" per property (from Aurelia 2's own observer of the getter, or
 from `@computedFrom` on Aurelia 1); each is a button that opens and focuses that
 property's row ("Showing <name>" is announced), so you can walk from
 `value` to `get doubled` and back. A path into another object, such as
-`reads counter.count`, is listed too (Aurelia 2). Below each is where that value
+`reads counter.count`, is listed too (Aurelia 2). The step shows the current
+value when the property is listed under Bindables or Properties. Below each is where that value
 comes from, down to the source: `reads value` holds `app · counter`. A bindable
 that nothing binds reads "not bound". Open the getter itself from its Computed row.
 
 A step whose property Aurelia does not observe or polls has the dotted underline
 and says why on the next line ("Not observed: changing rate does not update the
-view."); hover it for what to do. The row's own reason comes first under Comes
-from.
+view."); hover it for what to do. The row's own reason stands above Comes
+from. A `oneTime` binding says "One time: later changes in the parent do not
+arrive.", above the groups for the row's own binding and on the step for any
+other.
 
 A getter that is already listed in the same group with its steps reads "shown
 above" the second time, which also ends a cycle. Steps nest up to 8 levels, and

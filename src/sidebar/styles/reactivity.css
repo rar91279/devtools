@@ -62,6 +62,16 @@
   padding-left: calc(var(--space-3) + var(--space-4) + var(--space-2) + var(--space-4));
 }
 
+.flow-groups dl,
+.flow-groups > .flow-reason {
+  margin: 0;
+}
+
+.flow-groups > .flow-reason {
+  line-height: var(--row);
+  overflow-wrap: anywhere;
+}
+
 .flow-group + .flow-group {
   margin-top: var(--space-3);
 }
@@ -129,6 +139,13 @@ li > flow-steps {
   overflow-wrap: anywhere;
 }
 
+.flow-hop > .flow-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .flow-note {
   padding-top: var(--space-2);
 }
@@ -138,8 +155,8 @@ li > flow-steps {
   .flow-group dt,
   .flow-group dd { grid-column: 1; }
   .flow-group dd { padding-left: var(--space-3); }
-  /* From the fifth level on (the row is an li too) only the structure nests, or no width would be left */
-  li li li li li > flow-steps { padding-left: 0; }
+  /* From the fifth level on (the row is an li too) a smaller step, so eight levels leave room for the text */
+  li li li li li > flow-steps { padding-left: var(--space-2); }
 }
 
 .search .filter-input {

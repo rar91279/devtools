@@ -17,3 +17,12 @@ Only opened rows gain lines, and only where a reason or a writer exists. The exp
 
 ## Risks
 A row with many inputs gets a longer "Comes from"; the group's own list is never cut, as today.
+
+## Results
+- Modes in the snapshot, verified in `tests/hook-data-flow.spec.ts`: an own `value.two-way` gives `twoWay` and `value.from-view` gives `fromView` on both versions (Aurelia 2 enum values 6 and 4, Aurelia 1 values 2 and 3). No version is left out; 0 hook bytes.
+- Only a two-way binding on the property itself counts as a writer. `value.two-way="user.name"` writes the user object, not `user`, so it stays under Goes to alone.
+- `fromView` hops keep their earlier place, first under Comes from, and inside an `if` or `repeat` view under Goes to only, as the main spec says. Two-way parts are listed from inside such views as well.
+- The one-time line of the row's own binding stands above the groups; the first hop under Comes from does not repeat it.
+- The value on a "reads" step is what the property row holds and shows, live and without a page call; getters and paths have no property row, so nothing is shown for them. Hide values covers copies, not what the property rows show, so the step shows the value too.
+- Narrow pane: 4 px per level from the fifth level, 12 px above it.
+- New fixture component `flow-chain` (`?flow`, both versions) for the e2e specs.

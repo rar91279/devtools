@@ -50,6 +50,58 @@ describe('Reactivity steps', () => {
     expect(v1.label).toBe('Show the b row');
   });
 
+  const ONE_TIME = 'One time: later changes in the parent do not arrive.';
+  const oneTimeRate = (): DataFlowChain =>
+    chain('rate', { bindable: true, mode: 'oneTime', from: [{ ...cartHop, property: 'rate', mode: 'oneTime' }, { ...cartHop, componentId: 'aui-0', componentName: 'root', property: 'rate', mode: 'oneTime' }], reacts: get('tax') });
+
+  it('says that a one-time binding brings no later changes, once for the row itself and on nested steps', () => {
+    const chains = [oneTimeRate(), getter('tax', ['rate'], { to: [{ ...part('tax'), mode: 'oneTime' }] })];
+    const own = open(chains, 'rate');
+    expect(own.oneTime).toBe(ONE_TIME);
+    expect(own.from!.steps.map((s) => [s.text, s.reason])).toEqual([['app · rate', null], ['root · rate', ONE_TIME]]);
+    expect(own.reacts!.steps[0].list!.steps[0].reason).toBe(ONE_TIME);
+    const tax = open(chains, 'tax');
+    expect(tax.oneTime).toBeNull();
+    expect(tax.from!.steps[0].list!.steps[0].reason).toBe(ONE_TIME);
+    expect(open(cart(), 'items').from!.steps[0].reason).toBeNull();
+  });
+
+  it('keeps an own reason out of Comes from', () => {
+    const { reason, showFrom } = open(cart(), 'rate');
+    expect(reason).toStartWith('Not observed:');
+    expect(showFrom).toBe(false);
+  });
+
+  it('lists the own template parts that write the property after the parent hops', () => {
+    const input = (expression: string, rest: Partial<DataFlowHop> = {}): DataFlowHop => ({ ...part(expression, 'input', 'value'), mode: 'twoWay', ...rest });
+    const chains = [
+      chain('name', { bindable: true, mode: 'toView', from: [cartHop], to: [part('name'), input('name & validate'), input('name.first'), input('$this.name', { depth: 1 }), { ...input('name'), controller: true }] }),
+      chain('nick', { bindable: true, to: [input('nick')] }),
+      getter('label', ['nick']),
+      chain('service.count', { to: [input('service.count')] }),
+    ];
+    const { from, to } = open(chains, 'name');
+    expect(tree(from)).toEqual(['app · cart', 'input · value', 'input · value']);
+    expect(from!.steps[1].modeTitle).toBe('twoWay: parent ⇄ element');
+    expect(tree(to).filter((line) => line.endsWith('input · value'))).toHaveLength(4);
+    expect(tree(open(chains, 'label').from)).toEqual(['reads nick', '> input · value']);
+    expect(open(chains, 'label').from!.steps[0].note).toBe('not bound');
+    expect(tree(open(chains, 'service.count').from)).toEqual(['input · value']);
+    expect(summary(chains, 'nick')).toBe('not bound; Reacts here: none; Goes to: 1');
+  });
+
+  it('names the property whose value a reads step can show', () => {
+    expect(open(cart(), 'total').from!.steps.map((s) => s.reads)).toEqual(['subtotal', 'rate']);
+    expect(open(cart(), 'items').from!.steps[0].reads).toBe('');
+  });
+
+  it('names the expression of page parts that look the same in one list', () => {
+    const titles = open([chain('a', { to: [part('a.first'), part('a.last'), part('a', 'p')] })], 'a').to!.steps.map((s) => s.lineTitle);
+    expect(titles).toEqual(['a.first', 'a.last', null]);
+    const sameMode = open([chain('a', { bindable: true, mode: 'toView', from: [cartHop], to: [part('a.first'), part('a.last')] })], 'a').to!.steps[0].lineTitle;
+    expect(sameMode).toBe('a.first\ntoView: parent → element');
+  });
+
   it('names a bindable that nothing binds', () => {
     const { from } = open([chain('label', { bindable: true, reacts: get('title') }), getter('title', ['label'])], 'title');
     expect(from!.steps[0].note).toBe('not bound');

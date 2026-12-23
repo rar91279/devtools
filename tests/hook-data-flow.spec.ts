@@ -211,6 +211,24 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(note.to.map((h) => [h.componentName, h.property, h.mode])).toEqual([['input', 'value', 'fromView']]);
   });
 
+  it('names the mode of own parts that write the property on both versions', () => {
+    class AccessScope {
+      constructor(public name: string, public ancestor = 0) {}
+    }
+    const modes = (controller: any) => build(controller).chains.map((r) => [r.property, r.to.map((h) => [h.componentName, h.property, h.expression, h.mode])]);
+    const expected = [
+      ['city', [['input', 'value', 'city', 'fromView']]],
+      ['name', [['input', 'value', 'name', 'twoWay']]],
+    ];
+    const card = ce('card', { name: '', city: '' });
+    card.bindings.push({ ast: scope('name'), target: document.createElement('input'), targetProperty: 'value', mode: 6 });
+    card.bindings.push({ ast: scope('city'), target: document.createElement('input'), targetProperty: 'value', mode: 4 });
+    expect(modes(card)).toEqual(expected);
+
+    const bindings = [['name', 2], ['city', 3]].map(([name, mode]) => ({ sourceExpression: new AccessScope(name as string), target: document.createElement('input'), targetProperty: 'value', mode }));
+    expect(modes({ behavior: { elementName: 'card', properties: [] }, viewModel: { name: '', city: '' }, view: { bindings, controllers: [] }, boundProperties: [] })).toEqual(expected);
+  });
+
   it('orders bindables first, then own properties alphabetically, then foreign paths, skipping getters, methods and locals', () => {
     class Gr { count = 0; }
     const vm: any = { zeta: 1, alpha: 2, label: '', value: 0, go() {} };
