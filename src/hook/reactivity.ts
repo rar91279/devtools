@@ -1,6 +1,6 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, ElementBinding, TemplateBinding } from '../shared/types';
 import { originalOf } from './vm-hooks';
-import { framesOf, scopeOf, whereIs } from './scope-chain';
+import { framesOf, isRepeat, itemPosition, scopeOf, whereIs } from './scope-chain';
 import { elementOf, viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorOf } from './error-text';
@@ -183,12 +183,13 @@ export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps, 
     return binding ? { binding, owner: v1OwnerOf(scopeOf(binding)?.bindingContext, from, deps) } : null;
   }
   const parent = controller.parent;
-  const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && b.targetProperty === key);
+  // virtual-repeat's binding names no target property
+  const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && (b.targetProperty ?? (b.ast?.iterable && 'items')) === key);
   if (!binding) return null;
   return { binding, owner: elementOf(parent) ?? null };
 }
 
-const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length']);
+const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length', '$previous']);
 const PRIMITIVES = new Set(['PrimitiveLiteral', 'LiteralPrimitive', 'LiteralString']);
 const LITERALS = new Set([...PRIMITIVES, 'ArrayLiteral', 'ObjectLiteral', 'LiteralArray', 'LiteralObject']);
 const unwrapItems = (ast: Obj | undefined): Obj | undefined => (ast && (kindOf(ast) === 'BindingBehavior' || kindOf(ast) === 'ValueConverter') ? unwrapItems(ast.expression) : ast);
@@ -243,13 +244,13 @@ function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner:
   for (let view = holder; view && view.vmKind !== 'customElement'; view = view.parent) {
     const tc = view.vmKind === 'synthetic' ? view.parent : null;
     const name = tc?.definition?.name;
-    if (name === 'repeat' && (view.scope === frame || CONTEXTUAL.has(root))) {
+    if (isRepeat(name) && (view.scope === frame || CONTEXTUAL.has(root))) {
       const vm = tc.viewModel;
       const views: Obj[] = vm.views ?? [];
       const declaration = vm.forOf?.declaration;
       const pattern = !!declaration && kindOf(declaration) !== 'BindingIdentifier';
       const local = { isKey: pattern ? positionOf(declaration, root) === 0 : null, item: view.scope?.bindingContext?.[declaration?.name ?? vm.local] };
-      return { tc, ...repeatNote(vm, views.findIndex((v) => v.scope === view.scope), views.length, root, local) };
+      return { tc, ...repeatNote(vm, ...itemPosition(name, vm, views, views.findIndex((v) => v.scope === view.scope)), root, local) };
     }
     if (name === 'with' && hit.context === tc.viewModel?.value) return { tc, note: '', withPath: path };
   }
@@ -266,7 +267,7 @@ function throughV1(binding: Obj, root: string, path: string, owner: Obj, from: N
   if (found.index === -1) return { tc: found.tc, note: '', withPath: path };
   const vm = found.tc.viewModel;
   const local = { isKey: vm.items instanceof Map ? root === vm.key : null, item: found.views[found.index].bindingContext?.[vm.local] };
-  return { tc: found.tc, ...repeatNote({ items: vm.items }, found.index, found.views.length, root, local) };
+  return { tc: found.tc, ...repeatNote({ items: vm.items }, ...itemPosition(nameOf(found.tc), vm, found.views, found.index), root, local) };
 }
 
 function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: DataFlowHop[]; more: number } {
@@ -279,24 +280,25 @@ function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: Dat
     if (!link) break;
     const version = versionOf(current);
     const tcName = through ? nameOf(through.tc) : null;
+    const inRepeat = isRepeat(tcName);
     const written = bindingAst(link.binding);
-    const source = tcName === 'repeat' && version === 2 ? written?.iterable : written;
-    const ast = tcName === 'repeat' ? unwrapItems(source) : unwrap(source);
+    const source = inRepeat && version === 2 ? written?.iterable : written;
+    const ast = inRepeat ? unwrapItems(source) : unwrap(source);
     const path = isPath(ast);
-    const literal = tcName === 'repeat' && LITERALS.has(kindOf(ast ?? {}) ?? '');
+    const literal = inRepeat && LITERALS.has(kindOf(ast ?? {}) ?? '');
     const root = rootOf(ast);
     if (from.length === MAX_HOPS) more++;
     else {
-      const expression = deps.unparse(tcName === 'repeat' ? source : ast) ?? '';
+      const expression = deps.unparse(inRepeat ? source : ast) ?? '';
       const mode = modeName(link.binding.mode, version) ?? 'toView';
-      const declaration = tcName === 'repeat' && version === 1 ? `${v1Declaration(through!.tc.viewModel)} of ${expression}` : deps.unparse(written);
+      const declaration = inRepeat && version === 1 ? `${v1Declaration(through!.tc.viewModel)} of ${expression}` : deps.unparse(written);
       const hop: DataFlowHop = {
         componentId: link.owner && !literal ? deps.idOf(link.owner) : null,
-        componentName: literal ? 'repeat' : link.owner ? nameOf(link.owner) : '',
+        componentName: literal ? tcName! : link.owner ? nameOf(link.owner) : '',
         property: path ? ast.name : '',
         expression,
         mode,
-        binding: tcName === 'repeat' ? `repeat.for="${declaration}"` : `${tcName ?? kebab(property)}.${COMMANDS[mode]}="${expression}"`,
+        binding: inRepeat ? `${tcName}.for="${declaration}"` : `${tcName ?? kebab(property)}.${COMMANDS[mode]}="${expression}"`,
         listeners: [],
       };
       if (through) hop.note = through.withPath !== undefined ? `read through with: ${expression}.${through.withPath}` : through.note;
@@ -314,7 +316,7 @@ function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: Dat
     } else {
       through = next;
       current = next.tc;
-      property = nameOf(next.tc) === 'repeat' ? 'items' : 'value';
+      property = isRepeat(nameOf(next.tc)) ? 'items' : 'value';
     }
   }
   return { from, more };
@@ -329,7 +331,7 @@ function elementName(target: Obj): string {
 type Reads = (binding: Obj, frames: Set<unknown> | null) => boolean;
 
 const VIEW_CAP = 200;
-const CARRIES = new Set(['repeat', 'with']);
+const CARRIES = new Set(['repeat', 'virtual-repeat', 'with']);
 
 interface Flow {
   reads: Reads;
@@ -365,7 +367,7 @@ function readsThrough(binding: Obj, frames: Set<unknown>, vm: unknown, property:
 function renderedViews(tc: Obj): Obj[] {
   if (versionOf(tc) === 2) return [...new Set(viewsOf(tc))].filter((view) => view.isActive !== false);
   const vm = tc.viewModel ?? {};
-  if (nameOf(tc) === 'repeat') return vm.viewSlot?.children ?? [];
+  if (isRepeat(nameOf(tc))) return vm.viewSlot?.children ?? [];
   return vm.view && vm.showing !== false ? [vm.view] : [];
 }
 
@@ -434,7 +436,7 @@ function childHop(child: Obj, binding: Obj, expression: string, mode: BindingMod
 function tcNode(tc: Obj, binding: Obj, read: boolean, frames: Set<unknown> | null, flow: Flow): FlowNode {
   const v1 = versionOf(tc) === 1;
   const expression = flow.deps.unparse(v1 ? bindingAst(binding) : readAst(binding)) ?? '';
-  return controllerNode(tc, binding, v1 && nameOf(tc) === 'repeat' ? `${v1Declaration(tc.viewModel)} of ${expression}` : expression, modeName(binding.mode, v1 ? 1 : 2) ?? 'toView', read, frames, flow);
+  return controllerNode(tc, binding, v1 && isRepeat(nameOf(tc)) ? `${v1Declaration(tc.viewModel)} of ${expression}` : expression, modeName(binding.mode, v1 ? 1 : 2) ?? 'toView', read, frames, flow);
 }
 
 /** The hops of one binding list (a component's own template or one view), in binding order; template controllers that do not read the value are entered last and kept only with an inner hop */

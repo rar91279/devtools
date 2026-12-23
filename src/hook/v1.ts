@@ -206,15 +206,18 @@ export interface V1Item {
   index: number;
 }
 
+const v1RepeatOf = (au: any): any => au?.repeat ?? au?.['virtual-repeat'];
+
 /** Aurelia 1: the repeat or `with` whose view holds `context`, found through the comment anchors after `from` and its ancestors */
 export function v1TemplateController(context: unknown, from: Node | null, refs: (node: Element) => any): V1Item | null {
   for (let node = from; node; node = node.parentNode) {
     for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
       const au = sibling.nodeType === 8 ? refs(sibling as unknown as Element) : undefined;
-      if (au?.repeat) {
-        const views: Obj[] = au.repeat.viewModel?.viewSlot?.children ?? [];
+      const tc = v1RepeatOf(au);
+      if (tc) {
+        const views: Obj[] = tc.viewModel?.viewSlot?.children ?? [];
         const index = views.findIndex((view) => view.bindingContext === context || view.overrideContext === context);
-        if (index !== -1) return { tc: au.repeat, views, index };
+        if (index !== -1) return { tc, views, index };
       }
       if (au?.with && au.with.viewModel?.value === context) return { tc: au.with, views: [], index: -1 };
     }
@@ -241,7 +244,7 @@ export function v1ViewHolding(node: Node, stop: Node, refs: (node: Element) => a
   for (let current: Node | null = node; current && current !== stop; current = current.parentNode) {
     for (let sibling = current.nextSibling; sibling; sibling = sibling.nextSibling) {
       const au = sibling.nodeType === 8 ? refs(sibling as unknown as Element) : undefined;
-      const views: Obj[] = (au?.repeat ?? au?.with)?.viewModel?.viewSlot?.children ?? [];
+      const views: Obj[] = (v1RepeatOf(au) ?? au?.with)?.viewModel?.viewSlot?.children ?? [];
       const view = views.find((v) => viewHolds(v, current!));
       if (view) return view;
     }

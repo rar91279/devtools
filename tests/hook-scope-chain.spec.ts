@@ -3,6 +3,7 @@ import { BindingContext, Scope } from '@aurelia/runtime';
 import { createScopeChain, framesOf, scopeOf, whereIs } from '@/hook/scope-chain';
 import { unparseExpression } from '@/hook/expression';
 import { install } from '@/hook/install';
+import { v1TemplateController, v1ViewHolding } from '@/hook/v1';
 import type { ScopeChain } from '@/shared/types';
 
 class RepeatOverrideContext {
@@ -15,6 +16,7 @@ class RepeatOverrideContext {
   get $middle() { return !this.$first && !this.$last; }
   get $even() { return this.$index % 2 === 0; }
   get $odd() { return !this.$even; }
+  get $previous() { return (this.__items__ as unknown[] | undefined)?.[this.$index - 1]; }
 }
 
 const forOf = { $kind: 'ForOfStatement', declaration: { $kind: 'BindingIdentifier', name: 'user' }, iterable: { $kind: 'AccessScope', name: 'users', ancestor: 0 } };
@@ -31,6 +33,28 @@ function v2Tree(appVm: any = { users: ['a', 'b', 'c'] }) {
   const card: any = { vmKind: 'customElement', definition: { name: 'user-card' }, viewModel: cardVm, scope: Scope.create(cardVm, null, true), parent: repeat.viewModel.views[1] };
   card.scope.parent = repeat.viewModel.views[1].scope;
   return { app, repeat, card };
+}
+
+// The shape of @aurelia/ui-virtualization 2.0.0-rc.2: only rendered rows in views, no forOf, an IterateBinding without targetProperty, own enumerable getters
+function v2Virtual() {
+  const items = Array.from({ length: 1000 }, (_, i) => `row ${i}`);
+  const appVm = { items };
+  const app: any = { vmKind: 'customElement', definition: { name: 'app' }, viewModel: appVm, scope: Scope.create(appVm, null, true), parent: null, bindings: [] };
+  const tc: any = { vmKind: 'customAttribute', definition: { name: 'virtual-repeat', isTemplateController: true }, scope: app.scope, parent: app, viewModel: { local: 'item', items, views: [] } };
+  app.bindings.push({ target: tc.viewModel, s: app.scope, ast: { $kind: 'ForOfStatement', declaration: { $kind: 'BindingIdentifier', name: 'item' }, iterable: { $kind: 'AccessScope', name: 'items', ancestor: 0 } } });
+  tc.viewModel.views = [40, 41, 42].map((index) => {
+    const scope = Scope.fromParent(app.scope, new BindingContext('item', items[index]));
+    Object.defineProperties(Object.assign(scope.overrideContext, { $index: index, $length: 1000 }), {
+      $first: { configurable: true, enumerable: true, get(this: any) { return this.$index === 0; } },
+      $odd: { configurable: true, enumerable: true, get(this: any) { return this.$index % 2 !== 0; } },
+    });
+    return { vmKind: 'synthetic', parent: tc, scope };
+  });
+  const row = tc.viewModel.views[1];
+  const cardVm = { name: '' };
+  const card: any = { vmKind: 'customElement', definition: { name: 'user-card' }, viewModel: cardVm, scope: Scope.create(cardVm, null, true), parent: row };
+  card.scope.parent = row.scope;
+  return { items, row, card };
 }
 
 const deps = {
@@ -130,6 +154,34 @@ describe('getScopeChain', () => {
     expect(names).not.toContain('__items__');
     expect(frames[1].rows.every((r) => r.canEdit === false)).toBe(true);
     expect(frames[1].rows.find((r) => r.name === '$first')?.value).toBe(false);
+  });
+
+  it('lists $previous when the repeat has a previous item, and leaves it out otherwise', () => {
+    const { card, repeat } = v2Tree();
+    const previous = () => chain(card).frames[1].rows.find((r) => r.name === '$previous');
+    const override = repeat.viewModel.views[1].scope.overrideContext;
+    override.__items__ = ['a', 'b', 'c'];
+    expect(previous()?.value).toBe('a');
+    override.$index = 0;
+    expect(previous()).toBeUndefined();
+    override.$index = 1;
+    override.__items__ = undefined;
+    expect(previous()).toBeUndefined();
+  });
+
+  it('names a virtual-repeat row by its $index, also after the row was recycled', () => {
+    const { card, row, items } = v2Virtual();
+    expect(chain(card).frames.map((f) => [f.kind, f.label])).toEqual([
+      ['component', 'user-card view-model'],
+      ['repeat', 'virtual-repeat.for="item of items" · item 42 of 1000'],
+      ['component', 'app view-model'],
+    ]);
+    expect(createScopeChain(deps).itemContextOf(card)).toEqual({ item: 'row 41', $index: 41, $length: 1000, $first: false, $odd: true });
+
+    row.scope.bindingContext.item = items[50];
+    row.scope.overrideContext.$index = 50;
+    expect(chain(card).frames[1].label).toBe('virtual-repeat.for="item of items" · item 51 of 1000');
+    expect(createScopeChain(deps).itemContextOf(card)).toMatchObject({ item: 'row 50', $index: 50 });
   });
 
   it('marks names a nearer frame also has, and frames past the first boundary', () => {
@@ -252,6 +304,31 @@ describe('getScopeChain', () => {
 
   it('returns an error for a controller without a scope', () => {
     expect(createScopeChain(deps).getScopeChain({ vmKind: 'customElement' }, 'x')).toHaveProperty('error');
+  });
+});
+
+describe('Aurelia 1 virtual-repeat', () => {
+  it('finds the row through its comment anchor and names it by its $index', () => {
+    const items = Array.from({ length: 1000 }, (_, i) => `row ${i}`);
+    const appEl = document.createElement('app');
+    const appCtx = { bindingContext: { items }, parentOverrideContext: null };
+    const views = [40, 41].map((index) => {
+      const el = appEl.appendChild(document.createElement('user-card'));
+      const bindingContext = { item: items[index] };
+      return { bindingContext, overrideContext: { bindingContext, parentOverrideContext: appCtx, $index: index }, firstChild: el, lastChild: el };
+    });
+    const anchor = appEl.appendChild(document.createComment('anchor')) as any;
+    const tc = { ...v1Repeat({ local: 'item', items, viewSlot: { children: views } }, new AccessScope('items')), behavior: { attributeName: 'virtual-repeat', liftsContent: true } };
+    anchor.au = { controller: tc, 'virtual-repeat': tc };
+    const refs = (node: any) => node.au;
+    const el = views[1].firstChild;
+    expect(v1ViewHolding(el, appEl, refs) === views[1]).toBe(true);
+
+    const own = { bindingContext: {}, parentOverrideContext: null, __parentOverrideContext: views[1].overrideContext };
+    const card = { behavior: { elementName: 'user-card' }, viewModel: own.bindingContext, view: { overrideContext: own } };
+    const scopeChain = createScopeChain({ ...deps, v1ItemOf: (context) => v1TemplateController(context, el, refs) as any });
+    expect((scopeChain.getScopeChain(card, 'id-user-card') as ScopeChain).frames[1]).toMatchObject({ kind: 'repeat', label: 'virtual-repeat.for="item of items" · item 42 of 1000' });
+    expect(scopeChain.itemContextOf(card)).toEqual({ item: 'row 41', $index: 41 });
   });
 });
 

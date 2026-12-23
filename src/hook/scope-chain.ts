@@ -19,6 +19,14 @@ const v1Context = (start: Frame) => (isObject(start) && 'overrideContext' in sta
 const hasOwn = (target: object, name: PropertyKey) => Object.hasOwn(target, name);
 const v1BoundAst = (tc: any, property: string) => (tc.boundProperties ?? []).find((p: any) => p?.binding?.targetProperty === property)?.binding.sourceExpression;
 
+export const isRepeat = (name: string | null | undefined) => name === 'repeat' || name === 'virtual-repeat';
+
+/** Zero-based position and count of a row. A virtual-repeat renders and recycles only a window of the list, so its row's own `$index` counts, not its place among the views */
+export function itemPosition(name: string | undefined, vm: any, views: any[], index: number): [index: number, count: number] {
+  const row = name === 'virtual-repeat' && (views[index]?.scope ?? views[index])?.overrideContext;
+  return row ? [row.$index, row.$length ?? vm.items?.length] : [index, views.length];
+}
+
 export function scopeOf(binding: any): Frame | null {
   if (!isObject(binding)) return null;
   const b = binding as any;
@@ -76,7 +84,7 @@ export function whereIs(start: Frame, name: PropertyKey, ancestor = 0): ScopeHit
 }
 
 const SKIPPED = new Set(['__items__', 'bindingContext', 'parentOverrideContext', '__parentOverrideContext', '$this']);
-const REPEAT_GETTERS = ['$first', '$last', '$middle', '$even', '$odd'];
+const REPEAT_GETTERS = ['$first', '$last', '$middle', '$even', '$odd', '$previous'];
 
 interface Described {
   kind: ScopeFrameKind;
@@ -109,13 +117,15 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     if (owner?.vmKind === 'customElement') return { kind: 'component', label: `${owner.definition?.name} view-model`, componentId: getInstanceId(owner) };
     const controller = owner?.vmKind === 'synthetic' ? owner.parent : null;
     const name = controller?.definition?.name;
-    if (name === 'repeat') {
-      const views: any[] = controller.viewModel?.views ?? [];
-      const index = views.findIndex((view) => view?.scope === frame);
-      return { kind: 'repeat', label: `repeat.for="${unparse(controller.viewModel?.forOf)}" · item ${index + 1} of ${views.length}` };
+    const vm = controller?.viewModel;
+    const bound = (test: (b: any) => unknown) => (controller.parent?.bindings ?? []).find((b: any) => b?.target === vm && test(b));
+    if (isRepeat(name)) {
+      const views: any[] = vm?.views ?? [];
+      const [index, count] = itemPosition(name, vm, views, views.findIndex((view) => view?.scope === frame));
+      return { kind: 'repeat', label: `${name}.for="${unparse(vm?.forOf ?? bound((b) => b.ast?.iterable)?.ast)}" · item ${index + 1} of ${count}` };
     }
     if (name === 'with') {
-      const binding = (controller.parent?.bindings ?? []).find((b: any) => b?.target === controller.viewModel && b.targetProperty === 'value');
+      const binding = bound((b) => b.targetProperty === 'value');
       return { kind: 'with', label: binding ? `with.bind="${unparse(binding.ast)}"` : 'with' };
     }
     return { kind: 'context', label: 'Context object' };
@@ -125,8 +135,10 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     if (hasOwn(frame, '$index')) {
       const found = v1ItemOf(frame, start);
       if (!found || found.index === -1) return { kind: 'repeat', label: `repeat item ${Number(frame.$index) + 1}` };
-      const declaration = `${v1Declaration(found.tc.viewModel)} of ${unparse(v1BoundAst(found.tc, 'items'))}`;
-      return { kind: 'repeat', label: `repeat.for="${declaration}" · item ${found.index + 1} of ${found.views.length}` };
+      const vm = found.tc.viewModel;
+      const name = found.tc.behavior?.attributeName ?? 'repeat';
+      const [index, count] = itemPosition(name, vm, found.views, found.index);
+      return { kind: 'repeat', label: `${name}.for="${v1Declaration(vm)} of ${unparse(v1BoundAst(found.tc, 'items'))}" · item ${index + 1} of ${count}` };
     }
     const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext, start);
     if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
@@ -149,7 +161,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     };
     add(frame.bindingContext, kind === 'component');
     add(override, false);
-    if (v2 && kind === 'repeat') for (const key of REPEAT_GETTERS) if (has(override, key)) values[key] = override[key];
+    if (v2 && kind === 'repeat') for (const key of REPEAT_GETTERS) if (has(override, key) && override[key] !== undefined) values[key] = override[key];
     return values;
   }
 

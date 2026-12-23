@@ -50,8 +50,9 @@ test.describe('Scope chain in real DevTools', () => {
 
       await expect.poll(() => panel.eval<string>(rowValue('Repeat context', '$index'))).toBe('1');
       expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
-    expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
-    expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
+      expect(await panel.eval<string>(rowValue('Repeat context', '$previous'))).toBeTruthy();
+      expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
+      expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
 
       await expandScopeChain(panel);
       await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);

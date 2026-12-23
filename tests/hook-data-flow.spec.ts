@@ -371,16 +371,16 @@ describe('buildDataFlow on Aurelia 1', () => {
     const say = (hop: any) => [`${hop.componentName} · ${hop.property || hop.expression}`, hop.binding, hop.note].filter(Boolean).join('  ');
     const oc = (bindingContext: any, parentOverrideContext: any = null, extra = {}) => ({ bindingContext, parentOverrideContext, ...extra });
 
-    function tree(kind: 'repeat' | 'with', items: any, contexts: any[], extra: Record<string, unknown> = {}) {
+    function tree(kind: 'repeat' | 'virtual-repeat' | 'with', items: any, contexts: any[], extra: Record<string, unknown> = {}, first = 0) {
       const appEl = document.body.appendChild(document.createElement('app'));
       const appVm: any = { users: items, selected: contexts[0] };
       const app = v1('app', appVm, [], appEl);
       const appOc = oc(appVm);
       const anchor = document.createComment('anchor');
-      const views = contexts.map((context, i) => ({ bindingContext: context, overrideContext: oc(context, appOc, { $index: i }), controllers: [] as any[], bindings: [] as any[] }));
-      const viewModel: any = kind === 'repeat' ? { local: 'user', key: 'key', value: 'value', items, scope: { bindingContext: appVm, overrideContext: appOc }, viewSlot: { children: views }, ...extra } : { value: contexts[0], view: views[0], parentOverrideContext: appOc };
-      const property = kind === 'repeat' ? 'items' : 'value';
-      const tc: any = { behavior: { attributeName: kind, liftsContent: true }, viewModel, boundProperties: [{ binding: { sourceExpression: new AccessScope(kind === 'repeat' ? 'users' : 'selected'), targetProperty: property, mode: 1, source: { bindingContext: appVm, overrideContext: appOc } } }] };
+      const views = contexts.map((context, i) => ({ bindingContext: context, overrideContext: oc(context, appOc, { $index: first + i }), controllers: [] as any[], bindings: [] as any[] }));
+      const viewModel: any = kind !== 'with' ? { local: 'user', key: 'key', value: 'value', items, scope: { bindingContext: appVm, overrideContext: appOc }, viewSlot: { children: views }, ...extra } : { value: contexts[0], view: views[0], parentOverrideContext: appOc };
+      const property = kind !== 'with' ? 'items' : 'value';
+      const tc: any = { behavior: { attributeName: kind, liftsContent: true }, viewModel, boundProperties: [{ binding: { sourceExpression: new AccessScope(kind !== 'with' ? 'users' : 'selected'), targetProperty: property, mode: 1, source: { bindingContext: appVm, overrideContext: appOc } } }] };
       const cards = views.map((view, i) => {
         const el = appEl.appendChild(document.createElement('user-card'));
         const controller = v1('user-card', { name: '', count: 0 }, ['name', 'count'], el);
@@ -400,6 +400,18 @@ describe('buildDataFlow on Aurelia 1', () => {
       const { cards } = tree('repeat', users, users.map((user) => ({ user })));
       cards[1].bind('name', new AccessMember(new AccessScope('user'), 'name'));
       expect(from(cards[1]).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  repeat.for="user of users"  item 2 of 4']);
+    });
+
+    it('goes through a virtual-repeat both ways, numbering the row by its $index', () => {
+      const users = Array.from({ length: 1000 }, (_, i) => ({ name: `n${i}` }));
+      const { app, cards } = tree('virtual-repeat', users, users.slice(40, 43).map((user) => ({ user })), {}, 40);
+      cards.forEach((c: any) => c.bind('name', new AccessMember(new AccessScope('user'), 'name')));
+      expect(from(cards[1]).map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  virtual-repeat.for="user of users"  item 42 of 1000']);
+      const to = (buildDataFlow(app, flowDeps) as DataFlowSnapshot).chains.find((c) => c.property === 'users')!.to;
+      expect(to.map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note ?? null])).toEqual([
+        [0, 'virtual-repeat · user of users', null],
+        [1, 'user-card · name', 'in each of 3 items'],
+      ]);
     });
 
     it('notes Map keys and values', () => {
@@ -642,6 +654,51 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
     const from = hops(card(r.viewModel.views[2], { name: scope('$index') }));
     expect(from).toHaveLength(2);
     expect(from[1]).toMatchObject({ property: 'items', note: '$index of item 3 of 50' });
+  });
+
+  it('ends at $previous like at the other contextual values', () => {
+    const root = app({ users });
+    const r = repeat(root, forOf(ident('user'), scope('users')), users, users.map((user) => ({ user })));
+    r.viewModel.views[2].scope.overrideContext.$previous = users[1];
+    const from = hops(card(r.viewModel.views[2], { name: scope('$previous') }));
+    expect(from.map(say)).toEqual(['app · $previous  name.bind="$previous"', 'app · users  repeat.for="user of users"  $previous of item 3 of 4']);
+  });
+
+  describe('through a virtual-repeat', () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ name: `n${i}` }));
+    // @aurelia/ui-virtualization: no forOf on the view-model, an IterateBinding without targetProperty and mode, only rendered rows in views
+    function virtual(vm: any, statement: any, bindables: string[] = []) {
+      const root = app(vm, bindables);
+      const controller: any = { vmKind: 'customAttribute', definition: { name: 'virtual-repeat', isTemplateController: true }, viewModel: { local: 'user', items: many }, parent: root, scope: root.scope, bindings: [] };
+      Object.defineProperty(controller.viewModel, '$controller', { value: controller, enumerable: false, configurable: true });
+      root.bindings.push({ ast: statement, target: controller.viewModel, s: root.scope });
+      controller.viewModel.views = [40, 41, 42].map((i) => {
+        const bc = new BindingContext('user', many[i]);
+        return { vmKind: 'synthetic', parent: controller, bindings: [], scope: Scope.fromParent(root.scope, bc, { $index: i, $length: 1000 } as any) };
+      });
+      return { root, views: controller.viewModel.views };
+    }
+
+    it('comes from the list, with the item number from $index, and goes on past the owner', () => {
+      const { root, views } = virtual({ users: many }, forOf(ident('user'), scope('users')), ['users']);
+      bindInto(ce('main', { list: many }), root, 'users', scope('list'));
+      const from = hops(card(views[1], { name: member(scope('user'), 'name') }));
+      expect(from.map(say)).toEqual(['app · user.name  name.bind="user.name"', 'app · users  virtual-repeat.for="user of users"  item 42 of 1000', 'main · list  users.bind="list"']);
+      expect(from[1]).toMatchObject({ componentId: 'id-app', property: 'users', expression: 'users', mode: 'toView' });
+      expect(hops(card(views[2], { name: scope('$index') }))[1].note).toBe('$index of item 43 of 1000');
+    });
+
+    it('goes into the rendered rows', () => {
+      const { root, views } = virtual({ users: many }, forOf(ident('user'), scope('users')));
+      views.forEach((view: any) => card(view, { name: member(scope('user'), 'name') }));
+      const to = flow(root).find((c) => c.property === 'users')!.to;
+      expect(to.map((h) => [h.depth ?? 0, `${h.componentName} · ${h.property || h.expression}`, h.note])).toEqual([[0, 'virtual-repeat · user of users', undefined], [1, 'user-card · name', 'in each of 3 items']]);
+    });
+
+    it('ends at a literal list', () => {
+      const { views } = virtual({}, forOf(ident('user'), literal(1000)));
+      expect(hops(card(views[0], { name: scope('user') }))[1]).toMatchObject({ componentId: null, componentName: 'virtual-repeat', note: 'item 41 of 1000' });
+    });
   });
 
   it('reads through a with, also after its value changed', () => {
