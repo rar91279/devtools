@@ -13,6 +13,13 @@ HEAD `0ecfd033`. Checked at HEAD:
 3. Check whether module imports of a CDN entry show up in `performance.getEntriesByType('resource')` of the importing document in Chrome (they do for `<script type=module>` and static imports per the Resource Timing spec) and write the result here; if not, `document.scripts` alone decides and a module-only proof falls back to the major.
 4. Check that `sm-script` URLs (source-mapped originals, for example `webpack:///node_modules/.pnpm/@aurelia+kernel@2.0.0/...`) cannot be tied to a frame through the extension API; write the result here.
 
+### Results (Developer, round 91)
+
+1. Done: `tests/sidebar-debug-host.spec.ts` "proves a CDN copy only for the frame that loaded it" (top frame `{}`, iframe selected `aurelia 2.0.0-beta.25`); the footer and Overview read the same `getPackageVersions()` answer.
+2. Done: "shows no exact version when the frame holds two apps of that major", and `tests/package-versions.spec.ts` `provenForApps`.
+3. Not run in Chrome by the Developer (no e2e for developers). Per the Resource Timing and HTML specs every fetched module script, static import and dynamic import of a document gets a `PerformanceResourceTiming` entry in that document, so `performance.getEntriesByName(url)` finds module-only CDN entries; `document.scripts` covers classic and `type=module` tags. The e2e "served from a versioned path" tests (`package-versions-devtools.spec.ts`) prove the tag path in real Chrome when QA runs them.
+4. Confirmed from the API: a `chrome.devtools.inspectedWindow.Resource` carries only `url`, `type` and `getContent`/`setContent`; nothing names the frame, and an `sm-script` URL (`webpack:///...`) never appears in any frame's `document.scripts` or resource timing. So D2 stands.
+
 ## Decisions
 
 **D1 Proof belongs to the app's frame.** `getPackageVersions(frameURL)` keeps a candidate `script` URL only when the app's frame lists it itself: one `inspectedWindow.eval` in that frame (the same `evalAt` the hook calls use, so `frameURL` for a selected frame) with the candidate URLs inlined as JSON, answering those for which `performance.getEntriesByName(url).length > 0` or a `document.scripts` element has that `src`. The resource-timing buffer (250 entries by default) can be full: then the URL is not found and the major shows. Never guess.
@@ -23,7 +30,7 @@ HEAD `0ecfd033`. Checked at HEAD:
 
 **D4 Cache per frame.** The cache in the debug host is keyed by frame URL (null for the top frame) and reset as today on navigation; a cache entry is kept only once something is proven (source maps load later, as in round 90).
 
-**D5 One shared helper.** `aureliaPackageVersion` and `pluginPackageVersion` take the frame-checked versions and the app count of that major; `settings-page.ts` gets one `exactVersion` getter that `pageVersionLabel` and `pageVersionTitle` read (Aurelia observes the getter chain because both read `packageVersions` and `aureliaVersion` through it).
+**D5 One shared helper (as built).** The debug host applies the whole rule: `getPackageVersions()` returns only the versions proven for the inspected frame, filtered by `provenForApps` (`src/shared/package-versions.ts`) against that frame's `getApps()`, so Overview, the Settings footer and Plugins need no change. The one-app filter runs on every call (not cached), since a second app can start later. Planned: `aureliaPackageVersion` and `pluginPackageVersion` take the frame-checked versions and the app count of that major; `settings-page.ts` gets one `exactVersion` getter that `pageVersionLabel` and `pageVersionTitle` read (Aurelia observes the getter chain because both read `packageVersions` and `aureliaVersion` through it).
 
 **D6 Aurelia 1 parity.** Same rule for `aurelia-framework` and the Aurelia 1 plugin packages.
 

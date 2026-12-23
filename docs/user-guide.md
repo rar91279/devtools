@@ -394,9 +394,9 @@ Each app has its own section, in the order the apps started, headed by its
 root component's name (with its host tag when it differs, `app <div>`), and
 "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the
 app is in an iframe. When a loaded script URL proves the exact version (see
-[Exact versions](#exact-versions)), the header shows it for every app of that
-major version, for example "Aurelia 2.0.0-rc.2", with its source in the
-tooltip. Under the header only the facts that exist:
+[Exact versions](#exact-versions)), the header shows it, for example
+"Aurelia 2.0.0-rc.2", with its source in the tooltip; only when the app's own
+frame loaded that script and holds no other app of that major version. Under the header only the facts that exist:
 
 | Row | What it says |
 | --- | --- |
@@ -3101,9 +3101,13 @@ hoisted) and every production bundle have no such path. The app's version
 comes from `@aurelia/runtime-html`, `@aurelia/kernel`, `aurelia` or
 `@aurelia/runtime` (Aurelia 2) or `aurelia-framework` (Aurelia 1), and only
 when its major version is the one detected. A package that loads in two
-versions shows none. DevTools reads only the URLs it already has, never the
-scripts or anything from the page's server, when Overview, Plugins or
-Settings is shown. Agent tools do not return the exact version, because the
+versions shows none. The exact version shows only when the app's own frame
+(the top frame, or the frame selected in the panel) loaded that script and
+holds no other app of that major version: a CDN copy in an iframe next to a
+bundled app proves nothing for the bundled app. A source-mapped original
+counts only on a page without iframes. DevTools reads only the URLs it
+already has, never the scripts or anything from the page's server, when
+Overview, Plugins or Settings is shown. Agent tools do not return the exact version, because the
 page cannot see the DevTools resource list.
 
 ### Track updates

@@ -90,6 +90,8 @@ No Aurelia package states its version in its built code, so the only proof is a 
 A Vite dev server with a flat install (npm, Yarn, bun hoisted) and every production bundle have no such path.
 The app's version comes from `@aurelia/runtime-html`, `@aurelia/kernel`, `aurelia` or `@aurelia/runtime` (Aurelia 2) or `aurelia-framework` (Aurelia 1), and only when its major version is the one detected.
 A package that loads in two versions shows none.
+The exact version shows only when the app's own frame (the top frame, or the frame selected in the panel) loaded that script and holds no other app of that major version: a CDN copy in an iframe next to a bundled app proves nothing for the bundled app.
+A source-mapped original counts only on a page without iframes.
 DevTools reads only the URLs it already has, never the scripts or anything from the page's server, when Overview, Plugins or Settings is shown.
 Agent tools do not return the exact version, because the page cannot see the DevTools resource list.
 

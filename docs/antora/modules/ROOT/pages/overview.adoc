@@ -3,7 +3,7 @@
 
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
 Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the app is in an iframe.
-When a loaded script URL proves the exact version (see xref:settings.adoc#exact-versions[Exact versions]), the header shows it for every app of that major version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
+When a loaded script URL proves the exact version (see xref:settings.adoc#exact-versions[Exact versions]), the header shows it, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip; only when the app's own frame loaded that script and holds no other app of that major version.
 
 Until you first use them, a line above the apps names the two shortcuts: "Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on macOS).
 It goes for good once the picker starts (in the panel or the Elements pane), the command palette opens, or you press *Dismiss*.

@@ -2078,8 +2078,8 @@ Nothing to archive in the planning commit: the round 90 changes (settings-footer
 
 | Item | State at HEAD | Bytes | Pick |
 |---|---|---|---|
-| Exact version from another frame or copy | still true: `getPackageVersions()` (`sidebar-debug-host.ts:1467`) parses every `script` and `sm-script` URL `getResources` lists, subframes included (the API gives no frame per resource); `aureliaPackageVersion` applies it to every app of that major (`overview-tab.ts:93`, `settings-page.ts:244/249`, `plugins-tab.ts:93`) | 0 | 91/0 `round-90-followups`: a script URL counts only when the app's frame lists it (DevTools-side eval in that frame: `document.scripts` or resource timing), a source-mapped URL only on a one-document page; and only when that frame has one app of that major |
-| `settings-page.ts` lookup twice | still true (`:244`, `:249`) | 0 | 91/0: one `exactVersion` getter |
+| Exact version from another frame or copy | still true: `getPackageVersions()` (`sidebar-debug-host.ts:1467`) parses every `script` and `sm-script` URL `getResources` lists, subframes included (the API gives no frame per resource); `aureliaPackageVersion` applies it to every app of that major (`overview-tab.ts:93`, `settings-page.ts:244/249`, `plugins-tab.ts:93`) | 0 | 91/0 `round-90-followups`: a script URL counts only when the app's frame lists it (DevTools-side eval in that frame: `document.scripts` or resource timing), a source-mapped URL only on a one-document page; and only when that frame has one app of that major. Built (1730c3ad) |
+| `settings-page.ts` lookup twice | still true (`:244`, `:249`) | 0 | 91/0: one `exactVersion` getter. Built (1730c3ad) |
 | Local run of 0ecfd033 | not run locally | 0 | 91/0 QA task: headless, `HEADED=1`, `SLOW=4` |
 | `e2e-flaky-causes` task 3.2 | open in the archive (`2026-12-22-e2e-flaky-causes/tasks.md:21`) | 0 | 91/1 `e2e-ci-flakes`: ticked with the CI numbers |
 | CI flake `agent-tools-devtools:155` (Aurelia 1) | CI: `runTool` at `:160` threw "reading 'tools'" for the whole 10 s poll (nothing answered `devtoolstooldiscovery`) | 0 | 91/1: cause to prove (hook install timing on Aurelia 1); fix only if proven, else recorded |
