@@ -1,8 +1,6 @@
 /** A package version with the URL that proves it: a script DevTools lists, or the package.json a Vite dev server holds (installed) */
 export interface PackageVersion { version: string; url: string; installed?: true }
 export type PackageVersions = Record<string, PackageVersion>;
-/** What the inspected frame loads: the proven versions, and whether a Vite dev server serves it */
-export interface PageVersions { versions: PackageVersions; vite: boolean }
 export interface NamedVersion extends PackageVersion { name: string }
 
 const AURELIA_1 = ['framework', 'binding', 'templating', 'templating-resources', 'templating-binding', 'templating-router', 'router', 'i18n', 'validation', 'store', 'dialog',
@@ -77,37 +75,51 @@ export async function installedVersion(name: string, url: string): Promise<strin
 /** Says where an exact version comes from */
 export const versionTitle = ({ name, version, url, installed }: NamedVersion): string => (installed ? `Installed: ${name} ${version}` : `From ${name} in ${url}`);
 
-export interface Libraries {
-  /** The packages that match Aurelia, or all of them when nothing says they should */
-  text: string;
+export interface Library {
+  name: string;
+  /** Empty when it says nothing new */
+  version: string;
   title: string;
-  /** Aurelia 2 packages of another version than Aurelia; its packages are released together */
-  mixed: MixedLibrary[];
+  /** Of another version than Aurelia 2, whose packages are released together */
+  differs: boolean;
 }
 
-export interface MixedLibrary { text: string; message: string; title: string }
+export interface Libraries {
+  title: string;
+  list: Library[];
+}
 
 // Aurelia 1 versions each package on its own, so only the libraries a developer picks are listed there
 const LIBRARIES_1 = ['aurelia-router', 'aurelia-store', 'aurelia-i18n', 'aurelia-validation', 'aurelia-dialog'];
-const LISTED = 2;
+// They come with every Aurelia 2 app or with the router
+const INTERNAL_2 = ['aurelia', ...['kernel', 'metadata', 'platform', 'platform-browser', 'runtime', 'runtime-html', 'template-compiler', 'expression-parser', 'route-recognizer'].map((name) => `@aurelia/${name}`)];
 
-/** The proven packages of an app besides the one its version comes from */
+interface NamedPackage { name: string; version: string }
+
+const shortName = (name: string) => name.replace(/^@aurelia\/|^aurelia-/, '');
+const mixedMessage = (row: NamedPackage, aurelia: NamedPackage) => `${row.name} is ${row.version}, but Aurelia is ${aurelia.version}`;
+
+const packagesOf = (versions: PackageVersions, major: number, aurelia: NamedVersion | null): NamedPackage[] =>
+  Object.entries(versions)
+    .filter(([name, { version }]) => name !== aurelia?.name && (major === 1 ? LIBRARIES_1.includes(name) : majorOf(name) === major && (!INTERNAL_2.includes(name) || (!!aurelia && version !== aurelia.version))))
+    .map(([name, { version }]) => ({ name, version }))
+    .sort((a, b) => shortName(a.name).localeCompare(shortName(b.name)));
+
+/** The proven packages of an app a developer picks; a version stands beside a name only when it is not that of the title */
 export function libraries(versions: PackageVersions, major: number, aurelia: NamedVersion | null): Libraries | null {
-  const rows = Object.entries(versions)
-    .filter(([name]) => name !== aurelia?.name && (major === 1 ? LIBRARIES_1.includes(name) : majorOf(name) === major))
-    .map(([name, { version }]) => ({ name, version, text: `${name.replace(/^@aurelia\/|^aurelia-/, '')} ${version}` }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const rows = packagesOf(versions, major, aurelia);
   if (!rows.length) return null;
-  const differs = (version: string) => major === 2 && !!aurelia && version !== aurelia.version;
-  const mixed = rows.filter((row) => differs(row.version));
-  const rest = rows.filter((row) => !differs(row.version));
-  const same = rest.length > LISTED && rest.every((row) => row.version === rest[0].version);
+  const common = major === 1 ? null : aurelia?.version ?? (rows.every(({ version }) => version === rows[0].version) ? rows[0].version : null);
   return {
-    text: same ? `${rest.length} packages, ${mixed.length ? '' : 'all '}${rest[0].version}` : rest.map((row) => row.text).join(' · '),
-    title: rest.map((row) => `${row.name} ${row.version}`).join('\n'),
-    mixed: mixed.map((row) => {
-      const message = `${row.name} is ${row.version}, but Aurelia is ${aurelia!.version}`;
-      return { text: `${row.text} differs`, message, title: `${message}. Mixed versions can cause errors.` };
+    title: `Libraries (${rows.length})${common && rows.every(({ version }) => version === common) ? `, all ${common}` : ''}`,
+    list: rows.map((row) => {
+      const differs = major === 2 && !!aurelia && row.version !== aurelia.version;
+      return {
+        name: shortName(row.name),
+        version: row.version === common ? '' : row.version,
+        title: differs ? `${mixedMessage(row, aurelia)}. Mixed versions can cause errors.` : `${row.name} ${row.version}`,
+        differs,
+      };
     }),
   };
 }
@@ -123,8 +135,11 @@ export function aureliaPackageVersion(versions: PackageVersions, major: number |
   return major && CORE[major] ? named(versions, CORE[major], major) : null;
 }
 
-/** The Aurelia 2 packages of another version than Aurelia */
-export const mixedLibraries = (versions: PackageVersions): MixedLibrary[] => libraries(versions, 2, aureliaPackageVersion(versions, 2))?.mixed ?? [];
+/** What is wrong with each Aurelia 2 package of another version than Aurelia */
+export function mixedLibraries(versions: PackageVersions): string[] {
+  const aurelia = aureliaPackageVersion(versions, 2);
+  return aurelia ? packagesOf(versions, 2, aurelia).filter(({ version }) => version !== aurelia.version).map((row) => mixedMessage(row, aurelia)) : [];
+}
 
 const PLUGIN_PACKAGES: Record<string, string> = { 'au:dialog': 'dialog', 'au:i18n': 'i18n', 'au:validation': 'validation' };
 

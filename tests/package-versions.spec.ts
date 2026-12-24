@@ -202,29 +202,39 @@ describe('libraries', () => {
   const set = (versions: Record<string, string>): PackageVersions => Object.fromEntries(Object.entries(versions).map(([name, version]) => [name, { version, url: '' }]));
   const of = (versions: Record<string, string>, major = 2) => libraries(set(versions), major, aureliaPackageVersion(set(versions), major));
 
-  it('counts packages of the same version and names them in the title', () => {
-    expect(of({ aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' })).toEqual({
-      text: '3 packages, all 2.0.0', title: '@aurelia/i18n 2.0.0\n@aurelia/router 2.0.0\n@aurelia/state 2.0.0', mixed: [],
+  const shown = (versions: Record<string, string>, major = 2) => {
+    const found = of(versions, major);
+    return found && [found.title, ...found.list.map(({ name, version, differs }) => [name, version, differs].filter(Boolean).join(' '))];
+  };
+
+  it('names the version once when all have it', () => {
+    expect(shown({ aurelia: '2.0.0', '@aurelia/kernel': '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' })).toEqual(['Libraries (3), all 2.0.0', 'i18n', 'router', 'state']);
+  });
+
+  it('sets a version beside the packages that differ only', () => {
+    expect(of({ aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0-rc.2' })).toEqual({
+      title: 'Libraries (2)',
+      list: [
+        { name: 'router', version: '2.0.0-rc.2', title: '@aurelia/router is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.', differs: true },
+        { name: 'state', version: '', title: '@aurelia/state 2.0.0', differs: false },
+      ],
     });
   });
 
-  it('names one or two packages', () => {
-    expect(of({ aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0' })?.text).toBe('router 2.0.0 · state 2.0.0');
+  it('leaves out what every Aurelia 2 app or the router brings along, unless its version differs', () => {
+    const internal = Object.fromEntries(['kernel', 'metadata', 'platform', 'platform-browser', 'runtime', 'template-compiler', 'expression-parser', 'route-recognizer'].map((name) => [`@aurelia/${name}`, '2.0.0']));
+    expect(of({ ...internal, '@aurelia/runtime-html': '2.0.0', aurelia: '2.0.0' })).toBeNull();
+    expect(shown({ ...internal, '@aurelia/runtime-html': '2.0.0', '@aurelia/kernel': '2.0.0-rc.2', '@aurelia/state': '2.0.0' })).toEqual(['Libraries (2)', 'kernel 2.0.0-rc.2 true', 'state']);
   });
 
-  it('sets a package of another version apart, a core package too', () => {
-    const found = of({ '@aurelia/runtime-html': '2.0.0', '@aurelia/kernel': '2.0.0-rc.2', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' });
-    expect(found?.text).toBe('3 packages, 2.0.0');
-    expect(found?.mixed).toEqual([{ text: 'kernel 2.0.0-rc.2 differs', message: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0', title: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.' }]);
-    expect(of({ aurelia: '2.0.0', '@aurelia/router': '2.0.0-rc.2' })).toMatchObject({ text: '', mixed: [{ text: 'router 2.0.0-rc.2 differs' }] });
+  it('marks nothing while the Aurelia version is unknown', () => {
+    expect(shown({ '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0-rc.2' })).toEqual(['Libraries (2)', 'i18n 2.0.0-rc.2', 'state 2.0.0']);
+    expect(shown({ '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/metadata': '2.0.1' })).toEqual(['Libraries (2), all 2.0.0', 'i18n', 'state']);
   });
 
-  it('lists the packages while the Aurelia version is unknown', () => {
-    expect(of({ '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.1' })).toMatchObject({ text: 'router 2.0.1 · state 2.0.0', mixed: [] });
-  });
-
-  it('lists only the libraries of Aurelia 1, whose packages have their own versions', () => {
-    expect(of({ 'aurelia-framework': '1.4.1', 'aurelia-binding': '2.5.4', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0', '@aurelia/router': '2.0.0' }, 1)).toMatchObject({ text: 'i18n 4.0.4 · store 1.7.0', mixed: [] });
+  it('lists only the libraries of Aurelia 1, always with their own version', () => {
+    expect(shown({ 'aurelia-framework': '1.4.1', 'aurelia-binding': '2.5.4', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0', '@aurelia/router': '2.0.0' }, 1)).toEqual(['Libraries (2)', 'i18n 4.0.4', 'store 1.7.0']);
+    expect(shown({ 'aurelia-framework': '1.4.1', 'aurelia-router': '1.4.1' }, 1)).toEqual(['Libraries (1)', 'router 1.4.1']);
   });
 
   it('has nothing without a further package', () => {

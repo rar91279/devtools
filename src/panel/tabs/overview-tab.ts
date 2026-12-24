@@ -4,7 +4,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
 import { AURELIA_1_DOCS_URL, AURELIA_1_REPO_URL, AURELIA_COMMUNITY_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL, AURELIA_REPO_URL } from '../../shared/docs-url';
-import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PageVersions } from '../../shared/package-versions';
+import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
 import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 import type { ProblemLog } from '../problem-log';
 import type { Problem } from '../problems';
@@ -72,14 +72,9 @@ export interface AureliaLink {
   icon: string;
 }
 
-export interface PageFact {
-  id: string;
-  text: string;
-  title: string;
-}
-
 export interface RouterFacts {
-  path: string;
+  /** null while no route is active */
+  path: string | null;
   routes: number;
 }
 
@@ -125,8 +120,8 @@ function tally(node: ComponentNode | undefined, seen: (id: string) => void, sum:
   return sum;
 }
 
-const tile = (id: string, label: string, count: number, detail: string, title: string, tone: Tile['tone'] = 'plain'): Tile =>
-  ({ id, label, count, detail, title, tone, name: [label, count, detail].filter(Boolean).join(', ') });
+const tile = (id: string, label: string, count: number, detail: string | null, title: string, tone: Tile['tone'] = 'plain'): Tile =>
+  ({ id, label, count, detail: detail ?? '', title, tone, name: [label, count, detail].filter(Boolean).join(', ') });
 
 function problemsTile(problems: Problem[]): Tile {
   const errors = problems.filter(({ severity }) => severity === 'error').length;
@@ -152,6 +147,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
     const name = root?.name ?? (app.host ? `<${app.host}>` : 'App');
     const attributes = sum.attributes ? plural(sum.attributes, 'attribute') : '';
     const routes = i === routerAt ? router : null;
+    const path = routes?.path ?? null;
     return {
       key: app.rootId ?? `app-${i}`,
       name,
@@ -166,17 +162,14 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       plugins: app.plugins ?? [],
       counts: [plural(sum.elements, 'component'), ...(attributes ? [attributes] : [])].join(' · '),
       tiles: [
-        tile('components', 'Components', sum.elements, attributes, 'Show the tree in the Components tab'),
-        tile('router', 'Routes', routes?.routes ?? 0, `/${routes?.path ?? ''}`, 'Show the routes in the Router tab'),
-        tile('store', 'Store', stores.length, stores.join(', '), 'Show the state in the Store tab'),
+        tile('components', 'Components', sum.elements, '', 'Show the tree in the Components tab'),
+        tile('router', 'Routes', routes?.routes ?? 0, path && `at /${path}`, `Show the routes in the Router tab${path === null ? '' : `, now at /${path}`}`),
+        tile('store', 'Store', stores.length, stores.length > 1 ? stores.join(', ') : '', `Show the state in the Store tab: ${stores.join(', ')}`),
       ].filter(({ count }) => count),
       activating: sum.activating ? { count: sum.activating, since: sum.since } : null,
     };
   });
 }
-
-/** Without the query, which can hold a token */
-export const pageAddress = (url: string): string => url.replace(/^https?:\/\/|[?#].*$/g, '').replace(/\/$/, '');
 
 /** Only what is going on: recording tabs and apps in iframes; empty on a quiet page */
 export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
@@ -191,15 +184,12 @@ export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: 
 
 const otherFrameApps = (frames: InspectedFrame[], selected: string | null): number => frames.reduce((n, frame) => n + (frame.url !== selected ? frame.apps : 0), 0);
 
-const NO_VERSIONS: PageVersions = { versions: {}, vite: false };
-
 /** Aurelia, one section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
   cards: AppCard[] = [];
   error: string | null = null;
   loaded = false;
-  url = '';
-  page: PageVersions = NO_VERSIONS;
+  packages: PackageVersions = {};
   now = 0;
 
   private shell: OverviewShell | null = null;
@@ -280,7 +270,7 @@ export class OverviewTab {
     const appsRead = this.debugHost.getApps();
     // On its own: a dev server that stalls holds it back for seconds
     void this.readVersions(appsRead, load);
-    const [apps, tree, url] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2(), this.debugHost.getPageUrl()]);
+    const [apps, tree] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2()]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
@@ -289,10 +279,9 @@ export class OverviewTab {
     const roots = tree && !isHookCallError(tree) ? tree.apps : [];
     const snapshot = apps.some((app) => app.router) ? await this.debugHost.getRouterSnapshot() : null;
     if (load !== this.loads) return;
-    const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? '', routes: routeCount(snapshot.tree) } : null;
+    const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? null, routes: routeCount(snapshot.tree) } : null;
     const owners = new Map<string, number>();
     this.error = null;
-    this.url = url;
     this.cards = appCards(apps, roots, router, owners);
     this.owners = owners;
     this.loaded = true;
@@ -301,10 +290,10 @@ export class OverviewTab {
 
   private async readVersions(apps: Promise<AppSummary[] | HookCallError>, load: number): Promise<void> {
     const page = this.shell?.problems.page ?? 0;
-    if (page !== this.versionsPage) this.page = NO_VERSIONS;
+    if (page !== this.versionsPage) this.packages = {};
     this.versionsPage = page;
-    const read = await this.debugHost.getPageVersions(apps);
-    if (load === this.loads) this.page = read;
+    const read = await this.debugHost.getPackageVersions(apps);
+    if (load === this.loads) this.packages = read;
   }
 
   /** Counts on in the panel while a component activates; its end is pushed */
@@ -324,8 +313,9 @@ export class OverviewTab {
     return this.majors.length > 1;
   }
 
-  get heading(): string {
-    return this.majors.length === 1 ? `Aurelia ${this.majors[0]}` : 'Aurelia';
+  /** With apps of both majors each app's own header has its version */
+  get heading(): Pick<VersionFacts, 'text'> & { title?: string } {
+    return this.majors.length === 1 ? this.versions[this.majors[0]] : { text: 'Aurelia' };
   }
 
   get links(): AureliaLink[] {
@@ -342,23 +332,11 @@ export class OverviewTab {
   /** By major */
   get versions(): Record<number, VersionFacts> {
     // Listing the keys of an observed object adds one to it, so the plain one is read
-    const versions = ProxyObservable.unwrap(this.page.versions);
+    const versions = ProxyObservable.unwrap(this.packages);
     return Object.fromEntries(this.majors.map((major) => {
       const exact = aureliaPackageVersion(versions, major);
       return [major, { text: `Aurelia ${exact?.version ?? major}`, title: exact ? versionTitle(exact) : majorOnlyTitle(this.cards, major), libraries: libraries(versions, major, exact) }];
     }));
-  }
-
-  /** The version box: what is true of the page, whichever app */
-  get pageFacts(): PageFact[] {
-    const { majors } = this;
-    const version = majors.length === 1 ? this.versions[majors[0]] : null;
-    const address = pageAddress(this.url);
-    return [
-      ...(version ? [{ id: 'version', text: version.text, title: version.title }] : []),
-      ...(this.page.vite ? [{ id: 'vite', text: 'Vite dev server', title: 'A Vite dev server serves this page' }] : []),
-      ...(address ? [{ id: 'address', text: address, title: this.url }] : []),
-    ];
   }
 
   /** The problems of each app, last those no listed component stands for; a single app owns them all */

@@ -3,15 +3,12 @@
     <header class="overview-hero">
       <img class="overview-logo" src="images/128.png" alt="" width="56" height="56">
       <div class="overview-intro">
-        <h1 class="overview-heading">${heading}</h1>
+        <h1 class="overview-heading" title.bind="heading.title">${heading.text}</h1>
         <p class="overview-motto">Simple. Powerful. Unobtrusive.</p>
         <nav class="overview-links" aria-label="Aurelia on the web">
           <a repeat.for="link of links; key: text" class="overview-link" data-icon.bind="link.icon" href.bind="link.url" title.bind="link.url" target="_blank" rel="noopener noreferrer">${link.text}</a>
         </nav>
       </div>
-      <ul if.bind="pageFacts.length" class="overview-box" aria-label="About this page">
-        <li repeat.for="fact of pageFacts; key: id" class="overview-box-${fact.id}" title.bind="fact.title">${fact.text}</li>
-      </ul>
     </header>
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="apps" retry.bind="refresh"></state-notice>
     <div if.bind="empty" class="empty">No Aurelia app has started yet. Apps appear here when they start.</div>
@@ -30,30 +27,36 @@
         <span if.bind="card.hydrated" class="overview-muted">Hydrated</span>
         <span if.bind="mixedMajors" class="overview-muted overview-version" title.bind="versions[card.major].title">${versions[card.major].text}</span>
       </div>
-      <div if.bind="tiles[$index].length" class="overview-tiles">
-        <button repeat.for="tile of tiles[$index]; key: id" type="button" class="overview-tile" aria-label.bind="tile.name" title.bind="tile.title" click.trigger="showTab(tile.id)">
-          <span class="overview-tile-label">${tile.label}</span>
-          <span class="overview-tile-count overview-tile-${tile.tone}">${tile.count}</span>
-          <span class="overview-tile-detail">${tile.detail}</span>
-        </button>
+      <div class="overview-body">
+        <div class="overview-main">
+          <div if.bind="tiles[$index].length" class="overview-tiles">
+            <button repeat.for="tile of tiles[$index]; key: id" type="button" class="overview-tile" aria-label.bind="tile.name" title.bind="tile.title" click.trigger="showTab(tile.id)">
+              <span class="overview-tile-label">${tile.label}</span>
+              <span class="overview-tile-count overview-tile-${tile.tone}">${tile.count}</span>
+              <span class="overview-tile-detail">${tile.detail}</span>
+            </button>
+          </div>
+          <dl class="facts">
+            <template if.bind="activating[$index]">
+              <dt>Startup</dt>
+              <dd><button type="button" class="text-btn" data-icon="go-to" title="Find them in Components" click.trigger="search('is:activating')">${activating[$index]}</button></dd>
+            </template>
+            <template if.bind="card.plugins.length">
+              <dt>Plugins</dt>
+              <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
+            </template>
+          </dl>
+        </div>
+        <div if.bind="versions[card.major].libraries" class="overview-libraries">
+          <h3 class="overview-libraries-title">${versions[card.major].libraries.title}</h3>
+          <ul>
+            <li repeat.for="library of versions[card.major].libraries.list; key: name" title.bind="library.title">
+              <span>${library.name}</span>
+              <span if.bind="library.version" class="${library.differs ? 'overview-mixed' : 'overview-muted'}">${library.version}</span>
+            </li>
+          </ul>
+        </div>
       </div>
-      <dl class="facts">
-        <template if.bind="activating[$index]">
-          <dt>Startup</dt>
-          <dd><button type="button" class="text-btn" data-icon="go-to" title="Find them in Components" click.trigger="search('is:activating')">${activating[$index]}</button></dd>
-        </template>
-        <template if.bind="card.plugins.length">
-          <dt>Plugins</dt>
-          <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
-        </template>
-        <template if.bind="versions[card.major].libraries">
-          <dt>Libraries</dt>
-          <dd>
-            <span if.bind="versions[card.major].libraries.text" title.bind="versions[card.major].libraries.title">${versions[card.major].libraries.text}</span>
-            <span repeat.for="library of versions[card.major].libraries.mixed" class="overview-mixed" title.bind="library.title">${library.text}</span>
-          </dd>
-        </template>
-      </dl>
     </section>
     <section if.bind="loaded && !error && pageItems.length" class="overview-section" aria-label="This page">
       <div class="overview-header"><h2 class="overview-title">This page</h2></div>

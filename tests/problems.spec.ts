@@ -35,7 +35,7 @@ describe('problemRows', () => {
       errors: [error(1, { message: 'first', t: T0 }), error(2, { message: 'second', t: T0 })],
       dropped: false,
       unknown: [crad],
-      mixed: [{ text: 'router 2.0.0 differs', message: '@aurelia/router is 2.0.0, but Aurelia is 2.0.1', title: '' }],
+      mixed: ['@aurelia/router is 2.0.0, but Aurelia is 2.0.1'],
       warnings: [warning(5)],
     });
     expect(rows.map(({ severity, message, countText }) => [severity, message, countText])).toEqual([

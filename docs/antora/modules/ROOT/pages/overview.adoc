@@ -3,17 +3,13 @@
 
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
 
-It starts with Aurelia itself: the major version and links to the home page, the docs, the GitHub repository and the community.
+It starts with Aurelia itself: the version and links to the home page, the docs, the GitHub repository and the community.
 Docs and repository are those of the version on the page; when a page has apps of both versions, both docs links show.
 Each link opens in a new browser tab.
 
-The box beside it is about the page:
-
-* the Aurelia version. On a Vite dev server, or when a loaded script URL names it, that is the exact version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
+On a Vite dev server, or when a loaded script URL names it, the heading has the exact version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
 Otherwise it is "Aurelia 1" or "Aurelia 2", and the tooltip says why (see xref:settings.adoc#exact-versions[Exact versions]).
-With apps of both versions, each app shows its own
-* "Vite dev server" when one serves the page
-* the page address without its query; the tooltip has all of it
+With apps of both versions the heading is "Aurelia", and each app shows its own.
 
 The page shows at once; the exact version and the libraries fill in when the dev server has answered.
 
@@ -26,7 +22,7 @@ There is no setting for it; clearing the extension's storage shows it again.
 The screenshot below shows a panel that has been used, so it has no hint.
 
 .Two apps in one document
-image::overview.png["Overview tab: the logo, Aurelia 2 and the links, the version box, then the app section with tiles for 20 components, 5 routes and 1 store, and the second-app section with its Components tile"]
+image::overview.png["Overview tab: the logo, Aurelia 2 and the links, then the app section with tiles for 20 components, 5 routes and 1 store, and the second-app section with its Components tile"]
 
 [#app-switcher]
 == App switcher
@@ -69,13 +65,13 @@ A tile that would show 0 is left out.
 |Tile |What it says
 
 |Components
-|The number of components, counted the way the xref:components.adoc[Components] status bar counts them, and of custom attributes (template controllers such as `if` and `repeat` are not counted)
+|The number of components, counted the way the xref:components.adoc[Components] status bar counts them; the status bar has the number of custom attributes too
 
 |Routes
-|The number of routes and the current path, for the first app with a router; see xref:router.adoc[Router]
+|The number of routes and where the page is, for example "at /users/1", for the first app with a router. On the home route only the tooltip says so; see xref:router.adoc[Router]
 
 |Store
-|The number of stores and their names; an Aurelia 1 store is `default`. See xref:store.adoc[Store]
+|The number of stores, and their names when there are several; the tooltip names a single one. An Aurelia 1 store is `default`. See xref:store.adoc[Store]
 
 |Problems
 |As many as the xref:problems.adoc[Problems] tab lists, with how many are errors and warnings.
@@ -95,12 +91,19 @@ Only the facts that exist are shown.
 
 |Plugins
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
-
-|Libraries
-|The other Aurelia packages whose version is known: "9 packages, all 2.0.0-rc.2" with the list in the tooltip, or their names when there are one or two.
-An Aurelia 2 package of another version than Aurelia stands apart, for example "router 2.0.0-rc.1 differs", because mixed versions are a common cause of errors.
-Aurelia 1 packages have versions of their own, so only router, store, i18n, validation and dialog are listed and none is marked
 |===
+
+[#libraries]
+== Libraries
+
+To the right of the tiles, or below them in a narrow panel, each app lists the Aurelia libraries whose version is known: "Libraries (4), all 2.0.0-rc.2", then their names.
+Without a known library there is no list.
+
+* A library of another version than Aurelia has its version beside its name, for example "router 2.0.0-rc.1", because mixed versions are a common cause of errors; the title then leaves out the version.
+The tooltip names both versions, and xref:problems.adoc[Problems] lists it too.
+* The packages that come with every Aurelia 2 app or with the router, such as `kernel` and `runtime-html`, are listed only when their version differs.
+* While the version of Aurelia itself is not known, libraries of different versions all show their version and none is marked.
+* Aurelia 1 packages have versions of their own, so only router, store, i18n, validation and dialog are listed, always with their version.
 
 == Server-rendered apps
 

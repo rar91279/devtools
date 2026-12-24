@@ -1,5 +1,4 @@
 import { formatTimestamp, siteLabel } from '../sidebar/format';
-import type { MixedLibrary } from '../shared/package-versions';
 import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from '../shared/types';
 
 export type Severity = 'error' | 'warning';
@@ -41,7 +40,7 @@ export interface ProblemSources {
   /** The page has dropped older errors */
   dropped: boolean;
   unknown: UnknownElement[];
-  mixed: MixedLibrary[];
+  mixed: string[];
   warnings: TimelineRow[];
 }
 
@@ -79,7 +78,7 @@ const ofUnknown = ({ tag, componentId, componentName, count }: UnknownElement): 
   advice: `Aurelia knows no component of this name, so it renders nothing. Import or register it, or check the spelling in the template of ${componentName}.`,
 });
 
-const ofMixed = ({ message }: MixedLibrary): Found => ({
+const ofMixed = (message: string): Found => ({
   severity: 'warning',
   kind: 'Mixed versions',
   message,

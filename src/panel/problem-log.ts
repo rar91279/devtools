@@ -1,5 +1,5 @@
 import type { SidebarDebugHost } from '../sidebar/sidebar-debug-host';
-import { mixedLibraries, type MixedLibrary } from '../shared/package-versions';
+import { mixedLibraries } from '../shared/package-versions';
 import { isHookCallError, type AppSummary, type ErrorEntry, type HookCallError, type TimelineRow, type UnknownElement } from '../shared/types';
 import { problemRows, type Problem } from './problems';
 
@@ -17,7 +17,7 @@ export class ProblemLog {
   private errors: ErrorEntry[] = [];
   private dropped = false;
   private unknown: UnknownElement[] = [];
-  private mixed: MixedLibrary[] = [];
+  private mixed: string[] = [];
   private warnings: TimelineRow[] = [];
   /** The newest error known, cleared ones included */
   private lastId = 0;

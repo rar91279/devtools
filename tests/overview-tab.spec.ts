@@ -5,11 +5,11 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { NO_VERSION_PROOF, OverviewTab, TREE_COALESCE_MS, appCards, firstRunHint, pageAddress, pageStatus } from '@/panel/tabs/overview-tab';
+import { NO_VERSION_PROOF, OverviewTab, TREE_COALESCE_MS, appCards, firstRunHint, pageStatus } from '@/panel/tabs/overview-tab';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
-import type { PageVersions } from '@/shared/package-versions';
+import type { PackageVersions } from '@/shared/package-versions';
 import type { Problem } from '@/panel/problems';
 import type { AppSummary, ComponentNode, InspectedFrame } from '@/shared/types';
 import { defineElement } from './helpers';
@@ -38,8 +38,7 @@ function makeHost(apps: unknown = APPS) {
     frameURL: null,
     getApps: mock(async () => apps),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: ROOTS, generatedAt: 0 })),
-    getPageUrl: mock(async () => 'http://localhost:4173/users?token=1'),
-    getPageVersions: mock(async (_apps: unknown): Promise<PageVersions> => ({ versions: {}, vite: false })),
+    getPackageVersions: mock(async (_apps: unknown): Promise<PackageVersions> => ({})),
     getRouterSnapshot: mock(async () => ({ status: 'ok', current: { path: 'users', url: 'users', title: null }, isNavigating: false, tree: route('root', [route('a'), route('b', [route('c')])]) })),
   };
 }
@@ -80,7 +79,7 @@ async function settle() {
 const problem = (key: string, severity: Problem['severity'], componentId: string | null = null) => ({ key, severity, componentId }) as Problem;
 const tiles = (root: Element) => [...root.querySelectorAll('.overview-tile')].map((el) => el.getAttribute('aria-label'));
 const tileOf = (root: Element, id: string) => [...root.querySelectorAll<HTMLButtonElement>('.overview-tile')].find((el) => el.getAttribute('aria-label')!.startsWith(id))!;
-const box = (root: Element) => [...root.querySelectorAll('.overview-box li')].map(text);
+const heading = (root: Element) => ((h1) => [text(h1), h1.getAttribute('title') ?? ''])(root.querySelector('h1')!);
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 const cards = (root: Element) => [...root.querySelectorAll('.overview-app')] as HTMLElement[];
 const button = (root: Element, label: string) => [...root.querySelectorAll('button')].find((b) => text(b) === label) as HTMLButtonElement;
@@ -96,13 +95,20 @@ describe('appCards', () => {
 
   it('names each section by its root and leaves out tiles that would show 0', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER);
-    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['i18n'], ['Components, 3, 1 attribute', 'Routes, 3, /users', 'Store, 1, default']]);
+    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['i18n'], ['Components, 3', 'Routes, 3, at /users', 'Store, 1']]);
     expect([second.name, second.plugins, names(second)]).toEqual(['second-app', [], ['Components, 1']]);
   });
 
   it('counts and names the stores', () => {
     const [card] = appCards([{ ...APPS[0], stores: ['default', 'cart'] }], ROOTS);
     expect([card.stores, names(card).at(-1)]).toEqual(['2 stores · default, cart', 'Store, 2, default, cart']);
+  });
+
+  it('keeps what a tile leaves out in its title: a single store and the home route', () => {
+    const titles = (path: string | null) => appCards([APPS[0]], ROOTS, { path, routes: 3 })[0].tiles.map(({ detail, title }) => [detail, title]);
+    expect(titles('users/1')).toEqual([['', 'Show the tree in the Components tab'], ['at /users/1', 'Show the routes in the Router tab, now at /users/1'], ['', 'Show the state in the Store tab: default']]);
+    expect(titles('')[1]).toEqual(['', 'Show the routes in the Router tab, now at /']);
+    expect(titles(null)[1]).toEqual(['', 'Show the routes in the Router tab']);
   });
 
   it('shows the routes only on the app the router snapshot belongs to', () => {
@@ -127,12 +133,6 @@ describe('appCards', () => {
   it('pairs each app with its own root, not the root at the same index', () => {
     const [pending, started] = appCards([{ ...APPS[0], rootId: undefined }, { ...APPS[1], rootId: 'aui-1' }], [ROOTS[0]]);
     expect([pending.name, pending.notStarted, pending.rootId, started.name, started.hostTag, started.rootId]).toEqual(['<app>', true, null, 'app', '<second-app>', 'aui-1']);
-  });
-});
-
-describe('pageAddress', () => {
-  it('leaves out the protocol, the query and a last slash', () => {
-    expect(['http://localhost:4173/', 'https://shop.example/users/1?token=abc#top', 'file:///C:/app/index.html', ''].map(pageAddress)).toEqual(['localhost:4173', 'shop.example/users/1', 'file:///C:/app/index.html', '']);
   });
 });
 
@@ -161,8 +161,8 @@ describe('OverviewTab', () => {
     const { appHost, stop } = await render();
     expect(cards(appHost).map((card) => text(card.querySelector('.overview-header')!))).toEqual(['app', 'second-app']);
     expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
-    expect(cards(appHost).map(tiles)).toEqual([['Components, 3, 1 attribute', 'Routes, 3, /users', 'Store, 1, default'], ['Components, 1']]);
-    expect(text(appHost)).not.toMatch(/App 1|None|Version|No router|Libraries|activating|Vite/);
+    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Store, 1'], ['Components, 1']]);
+    expect(text(appHost)).not.toMatch(/App 1|None|Version|No router|Libraries|activating|Vite|localhost/);
     await stop(true);
   });
 
@@ -186,74 +186,76 @@ describe('OverviewTab', () => {
     ['no app yet', [], 'Aurelia', [HOME, DOCS, GITHUB, COMMUNITY]],
   ])('heads the page and links to Aurelia for %s', async (_label, apps, heading, links) => {
     const { appHost, stop } = await render(makeHost(apps));
-    expect(text(appHost.querySelector('h1')!)).toBe(heading);
+    const h1 = appHost.querySelector('h1')!;
+    expect(text(h1)).toBe(heading);
+    expect(h1.hasAttribute('title')).toBe(heading !== 'Aurelia');
     const anchors = [...appHost.querySelectorAll<HTMLAnchorElement>('.overview-links a')];
     expect(anchors.map((a) => [text(a), a.getAttribute('href')!])).toEqual(links);
     expect(anchors.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer')).toBe(true);
     await stop(true);
   });
 
-  it('draws the tiles before the versions arrive, then fills in the box', async () => {
+  it('draws the tiles before the versions arrive, then fills in heading and libraries', async () => {
     const host = makeHost([APPS[0]]);
     const url = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
-    let answer!: (read: PageVersions) => void;
-    host.getPageVersions.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    let answer!: (read: PackageVersions) => void;
+    host.getPackageVersions.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     const { appHost, stop } = await render(host);
     expect(tiles(appHost)).toHaveLength(3);
-    expect(box(appHost)).toEqual(['Aurelia 2', 'localhost:4173/users']);
-    expect(appHost.querySelector('.overview-box-version')!.getAttribute('title')).toBe(NO_VERSION_PROOF);
+    expect(heading(appHost)).toEqual(['Aurelia 2', NO_VERSION_PROOF]);
+    expect(appHost.querySelector('.overview-libraries')).toBeNull();
     const tile = tileOf(appHost, 'Routes');
-    answer({ versions: { aurelia: { version: '2.0.0-rc.2', url } }, vite: true });
+    answer({ aurelia: { version: '2.0.0-rc.2', url }, '@aurelia/state': { version: '2.0.0-rc.2', url } });
     await settle();
-    expect(box(appHost)).toEqual(['Aurelia 2.0.0-rc.2', 'Vite dev server', 'localhost:4173/users']);
-    expect(appHost.querySelector('.overview-box-version')!.getAttribute('title')).toBe(`From aurelia in ${url}`);
+    expect(heading(appHost)).toEqual(['Aurelia 2.0.0-rc.2', `From aurelia in ${url}`]);
+    expect(text(appHost.querySelector('.overview-libraries')!)).toBe('Libraries (1), all 2.0.0-rc.2 state');
     expect(tileOf(appHost, 'Routes') === tile).toBe(true);
     expect(host.getApps).toHaveBeenCalledTimes(1);
-    expect(host.getPageVersions).toHaveBeenCalledWith(host.getApps.mock.results[0].value);
+    expect(host.getPackageVersions).toHaveBeenCalledWith(host.getApps.mock.results[0].value);
     await stop(true);
   });
 
   it('forgets the versions of the page before', async () => {
     const host = makeHost([APPS[0]]);
-    host.getPageVersions.mockImplementationOnce(async () => ({ versions: { aurelia: { version: '2.0.0', url: 'x' } }, vite: true }));
+    host.getPackageVersions.mockImplementationOnce(async () => ({ aurelia: { version: '2.0.0', url: 'x' } }));
     const { appHost, shell, stop } = await render(host);
-    expect(box(appHost)[0]).toBe('Aurelia 2.0.0');
-    host.getPageVersions.mockImplementation(() => new Promise(() => {}));
+    expect(heading(appHost)[0]).toBe('Aurelia 2.0.0');
+    host.getPackageVersions.mockImplementation(() => new Promise(() => {}));
     void shell.overviewTab!.load();
     await settle();
-    expect(box(appHost)[0]).toBe('Aurelia 2.0.0');
+    expect(heading(appHost)[0]).toBe('Aurelia 2.0.0');
     shell.problems.page++;
     void shell.overviewTab!.load();
     await settle();
-    expect(box(appHost)).toEqual(['Aurelia 2', 'localhost:4173/users']);
+    expect(heading(appHost)[0]).toBe('Aurelia 2');
     await stop(true);
   });
 
   it('says why two apps of one major have no exact version', async () => {
     const { appHost, stop } = await render();
-    expect(appHost.querySelector('.overview-box-version')!.getAttribute('title')).toBe('This page has more than one Aurelia 2 app, so the exact version of each is not certain.');
+    expect(heading(appHost)[1]).toBe('This page has more than one Aurelia 2 app, so the exact version of each is not certain.');
     await stop(true);
   });
 
   it('shows the version on each app when the majors differ', async () => {
     const host = makeHost([APPS[0], { ...APPS[1], version: 1 }]);
-    host.getPageVersions.mockImplementation(async () => ({ versions: { 'aurelia-framework': { version: '1.4.1', url: 'x' } }, vite: false }));
+    host.getPackageVersions.mockImplementation(async () => ({ 'aurelia-framework': { version: '1.4.1', url: 'x' } }));
     const { appHost, stop } = await render(host);
-    expect(box(appHost)).toEqual(['localhost:4173/users']);
+    expect(heading(appHost)).toEqual(['Aurelia', '']);
     const versions = cards(appHost).map((card) => card.querySelector('.overview-version')!);
     expect(versions.map((el) => [text(el), el.getAttribute('title')])).toEqual([['Aurelia 2', NO_VERSION_PROOF], ['Aurelia 1.4.1', 'From aurelia-framework in x']]);
     await stop(true);
   });
 
-  it('lists the installed libraries and sets a differing version apart in words', async () => {
+  it('lists the installed libraries and marks the one of another version', async () => {
     const host = makeHost([APPS[0]]);
     const installed = (version: string) => ({ version, url: 'http://localhost:5199/x/package.json', installed: true as const });
-    host.getPageVersions.mockImplementation(async () => ({ versions: { aurelia: installed('2.0.0'), '@aurelia/state': installed('2.0.0'), '@aurelia/router': installed('2.0.0-rc.2') }, vite: true }));
+    host.getPackageVersions.mockImplementation(async () => ({ aurelia: installed('2.0.0'), '@aurelia/state': installed('2.0.0'), '@aurelia/router': installed('2.0.0-rc.2') }));
     const { appHost, stop } = await render(host);
     const card = cards(appHost)[0];
-    expect(appHost.querySelector('.overview-box-version')!.getAttribute('title')).toBe('Installed: aurelia 2.0.0');
-    expect(text(card)).toContain('Libraries state 2.0.0 router 2.0.0-rc.2 differs');
-    expect([...card.querySelectorAll('.overview-mixed')].map((el) => el.getAttribute('title'))).toEqual(['@aurelia/router is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.']);
+    expect(heading(appHost)).toEqual(['Aurelia 2.0.0', 'Installed: aurelia 2.0.0']);
+    expect(text(card.querySelector('.overview-libraries')!)).toBe('Libraries (2) router 2.0.0-rc.2 state');
+    expect([...card.querySelectorAll('.overview-mixed')].map((el) => el.parentElement!.getAttribute('title'))).toEqual(['@aurelia/router is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.']);
     await stop(true);
   });
 
@@ -306,7 +308,7 @@ describe('OverviewTab', () => {
     const { appHost, shell, stop } = await render();
     shell.problems.rows = [problem('a', 'error', 'aui-2'), problem('b', 'warning', 'aui-5')];
     await settle();
-    expect(cards(appHost).map(tiles)).toEqual([['Components, 3, 1 attribute', 'Routes, 3, /users', 'Store, 1, default', 'Problems, 2, 1 error, 1 warning'], ['Components, 1']]);
+    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Store, 1', 'Problems, 2, 1 error, 1 warning'], ['Components, 1']]);
     for (const el of cards(appHost)[0].querySelectorAll<HTMLButtonElement>('.overview-tile')) el.click();
     expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['components', 'router', 'store', 'problems']);
     await stop(true);
@@ -473,6 +475,10 @@ describe('Overview look', () => {
     const selectors = [...own.css.matchAll(/([^{}]+)\{/g)].flatMap(([, list]) => list.split(',')).map((selector) => selector.trim()).filter((selector) => !selector.startsWith('@') && !/^[^.:]*\)$/.test(selector));
     expect(selectors.length).toBeGreaterThan(20);
     expect(selectors.filter((selector) => !/^(?::root\.dark )?\.overview-/.test(selector))).toEqual([]);
+  });
+
+  it('keeps the library column free in a wide panel, so late versions move no tile', () => {
+    expect(own.css).toMatch(/\.overview-body \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) var\(--overview-side\);\s*align-items: start;/);
   });
 
   it('shows no gradient in forced colours', () => {

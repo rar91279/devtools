@@ -7,7 +7,9 @@
   --overview-text: 13px;
   --overview-name: 16px;
   --overview-count: 22px;
+  --overview-side: 220px;
   --overview-heading: 24px;
+  --overview-heading-narrow: 18px;
   --overview-tint: 10%;
   --overview-tile: var(--bg);
   --overview-inset: max(var(--space-5), calc((100% - var(--overview-width)) / 2));
@@ -72,36 +74,6 @@
   text-decoration: underline;
 }
 
-.overview-box {
-  display: flex;
-  min-width: 0;
-  max-width: 50%;
-  margin: 0;
-  padding: var(--space-2) 0;
-  border: 1px solid var(--divider-soft);
-  border-radius: var(--overview-corner);
-  background: var(--overview-tile);
-  list-style: none;
-}
-
-.overview-box li {
-  flex: none;
-  padding: var(--space-1) var(--space-4);
-  white-space: nowrap;
-}
-
-.overview-box li + li {
-  border-left: 1px solid var(--divider-soft);
-}
-
-.overview-box .overview-box-address {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-}
-
 .overview-tab .empty {
   max-width: none;
   padding-inline: var(--overview-inset);
@@ -141,6 +113,47 @@
 
 .overview-mixed {
   color: var(--warn);
+}
+
+/* The second column stands free until the libraries are known, so the tiles never move */
+.overview-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--overview-side);
+  align-items: start;
+  column-gap: var(--overview-air);
+}
+
+.overview-main {
+  min-width: 0;
+}
+
+.overview-libraries {
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.overview-libraries-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: inherit;
+  font-weight: normal;
+}
+
+.overview-libraries ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  column-gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-libraries li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: var(--row);
 }
 
 .overview-tiles {
@@ -243,22 +256,20 @@
 
 @container (max-width: 719.98px) {
   .overview-hero {
-    flex-wrap: wrap;
     padding-block: var(--space-5);
   }
 
-  /* leaves room for the logo only, so the box always takes its own line */
-  .overview-intro {
-    flex: 1 1 calc(100% - 100px);
-  }
-
-  .overview-box {
-    flex-wrap: wrap;
-    max-width: 100%;
+  .overview-body {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @container (max-width: 399.98px) {
+  /* an exact version stays on one line, so nothing below moves when it arrives */
+  .overview-heading {
+    font-size: var(--overview-heading-narrow);
+  }
+
   .overview-hero {
     gap: var(--space-4);
   }
@@ -266,10 +277,6 @@
   .overview-logo {
     width: 40px;
     height: 40px;
-  }
-
-  .overview-box li {
-    padding-inline: var(--space-3);
   }
 }
 

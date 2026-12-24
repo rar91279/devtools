@@ -50,8 +50,8 @@ test.describe('Overview tab in real DevTools', () => {
       expect(first).toMatch(/^app( <[a-z-]+>)? Components/);
       expect(second).toMatch(/^second-app( <[a-z-]+>)? Components/);
       const [firstTiles, secondTiles] = await panel.eval<string[][]>(TILES);
-      expect(firstTiles).toEqual([expect.stringMatching(/^Components, \d+(, \d+ attributes?)?$/), expect.stringMatching(/^Routes, \d+, \//), 'Store, 1, default']);
-      expect(secondTiles).toEqual([expect.stringMatching(/^Components, [1-9]/)]);
+      expect(firstTiles).toEqual([expect.stringMatching(/^Components, \d+$/), expect.stringMatching(/^Routes, \d+(, at \/.+)?$/), 'Store, 1']);
+      expect(secondTiles).toEqual([expect.stringMatching(/^Components, [1-9]\d*$/)]);
       expect(second).not.toContain('No router');
       expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Libraries/);
       const links = await panel.eval<string[][]>(`[...document.querySelectorAll('#panel-overview .overview-links a')].map((a) => [a.textContent.trim(), a.getAttribute('href')])`);
@@ -62,8 +62,8 @@ test.describe('Overview tab in real DevTools', () => {
         ['Community', 'https://discourse.aurelia.io'],
       ]);
       expect(await panel.eval<string>(`document.querySelector('#panel-overview h1').textContent.trim()`)).toBe(label);
-      const box = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-overview .overview-box li')].map((li) => li.textContent.trim())`);
-      expect(box).toEqual([label, new URL(base).host]);
+      expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-hero').textContent`)).not.toContain(new URL(base).host);
+      expect(await panel.eval<string>(`${TILE('Store')}.title`)).toBe('Show the state in the Store tab: default');
       expect(await panel.eval<boolean>(`document.querySelector('#panel-overview .overview-logo').naturalWidth > 0`)).toBe(true);
       await expect.poll(() => page(panel)).toBe('');
       expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);

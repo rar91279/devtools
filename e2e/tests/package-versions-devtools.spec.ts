@@ -19,10 +19,11 @@ const FIXTURES = [
 ] as const;
 
 const NO_PROOF = 'No loaded file path or Vite dev server names one exact version.';
-const LIBRARIES = `(() => { const dt = [...document.querySelectorAll('#panel-overview .overview-app dt')].find((d) => d.textContent.trim() === 'Libraries'); return dt ? dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim() : null; })()`;
+const LIBRARIES = `document.querySelector('#panel-overview .overview-libraries')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`;
+const TILE_PLACES = `[...document.querySelectorAll('#panel-overview .overview-tile')].map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(' '); })`;
 
 /** The fixture behind the URLs of a Vite dev server: its client, pre-bundled deps and package.json files; HTML for unknown packages */
-async function viteLike(origin: string, deps: string[], installed: Record<string, string>, client = true) {
+async function viteLike(origin: string, deps: string[], installed: Record<string, string>, client = true, delay = 0) {
   const asked: string[] = [];
   const server = http.createServer(async (request, response) => {
     const url = request.url ?? '/';
@@ -33,6 +34,7 @@ async function viteLike(origin: string, deps: string[], installed: Record<string
     const name = /^\/node_modules\/(.+)\/package\.json$/.exec(url)?.[1];
     if (name) {
       asked.push(name);
+      await new Promise((done) => setTimeout(done, delay));
       response.setHeader('Content-Type', installed[name] ? 'application/json' : 'text/html');
       return response.end(installed[name] ? JSON.stringify({ name, version: installed[name] }) : '<!doctype html>');
     }
@@ -48,7 +50,7 @@ async function viteLike(origin: string, deps: string[], installed: Record<string
   return { url: `http://localhost:${(server.address() as AddressInfo).port}/`, asked, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-const HEADER_VERSIONS = `[...document.querySelectorAll('#panel-overview .overview-box-version')].map((s) => [s.textContent.trim(), s.getAttribute('title')])`;
+const HEADER_VERSIONS = `[...document.querySelectorAll('#panel-overview h1')].map((s) => [s.textContent.trim(), s.getAttribute('title')])`;
 const PAGE_LINE = `(() => { const s = document.querySelectorAll('.settings-about > span')[2]; return s ? [s.textContent.trim(), s.getAttribute('title')] : null; })()`;
 
 test.describe('Exact Aurelia version in real DevTools', () => {
@@ -109,8 +111,8 @@ test.describe('Exact Aurelia version in real DevTools', () => {
   }
 
   for (const { label, origin, deps, installed, asked, version, libraries } of [
-    { label: 'Aurelia 2', origin: 'http://localhost:4192', deps: ['aurelia_development', '@aurelia_state', '@aurelia_router_development', '@aurelia_dialog'], installed: { aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0-rc.2' }, asked: ['@aurelia/dialog', '@aurelia/router', '@aurelia/state', 'aurelia'], version: ['Aurelia 2.0.0', 'Installed: aurelia 2.0.0'], libraries: 'state 2.0.0 router 2.0.0-rc.2 differs' },
-    { label: 'Aurelia 1', origin: 'http://localhost:4175', deps: ['aurelia-i18n', 'aurelia-store'], installed: { 'aurelia-framework': '1.4.1', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0' }, asked: ['aurelia-framework', 'aurelia-i18n', 'aurelia-store'], version: ['Aurelia 1.4.1', 'Installed: aurelia-framework 1.4.1'], libraries: 'i18n 4.0.4 · store 1.7.0' },
+    { label: 'Aurelia 2', origin: 'http://localhost:4192', deps: ['aurelia_development', '@aurelia_state', '@aurelia_router_development', '@aurelia_dialog'], installed: { aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0-rc.2' }, asked: ['@aurelia/dialog', '@aurelia/router', '@aurelia/state', 'aurelia'], version: ['Aurelia 2.0.0', 'Installed: aurelia 2.0.0'], libraries: 'Libraries (2) router 2.0.0-rc.2 state' },
+    { label: 'Aurelia 1', origin: 'http://localhost:4175', deps: ['aurelia-i18n', 'aurelia-store'], installed: { 'aurelia-framework': '1.4.1', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0' }, asked: ['aurelia-framework', 'aurelia-i18n', 'aurelia-store'], version: ['Aurelia 1.4.1', 'Installed: aurelia-framework 1.4.1'], libraries: 'Libraries (2) i18n 4.0.4 store 1.7.0' },
   ] as Array<{ label: string; origin: string; deps: string[]; installed: Record<string, string>; asked: string[]; version: string[]; libraries: string }>) {
     test(`${label} on a Vite dev server: the installed versions show, each asked once`, async () => {
       const server = await viteLike(origin, deps, installed);
@@ -118,12 +120,31 @@ test.describe('Exact Aurelia version in real DevTools', () => {
         const panel = await openOverview(server.url);
         await expect.poll(() => panel.eval<string[][]>(HEADER_VERSIONS), { timeout: 10000 }).toEqual([version]);
         expect(await panel.eval<string | null>(LIBRARIES)).toBe(libraries);
-        expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-box').textContent`)).toContain('Vite dev server');
+        expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-tab').textContent`)).not.toMatch(/Vite|localhost/);
         await openSettings(panel);
         await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`${version[0]} on this page`, version[1]]);
         expect([...server.asked].sort()).toEqual(asked);
         const app = context.pages()[0];
         expect(await app.evaluate(() => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('/package.json')).length)).toBe(0);
+        panel.close();
+      } finally {
+        server.close();
+      }
+    });
+
+    test(`${label}: versions that arrive late move no tile; the libraries stand beside the tiles, below them when narrow`, async () => {
+      const server = await viteLike(origin, deps, installed, true, 1000);
+      try {
+        const panel = await openOverview(server.url);
+        await panel.eval(`(document.querySelector('panel-app').style.width = '900px', true)`);
+        await expect.poll(() => panel.eval<number>(`document.querySelector('#panel-overview .overview-tab').clientWidth`)).toBeGreaterThan(850);
+        const before = await panel.eval<string[]>(TILE_PLACES);
+        await expect.poll(() => panel.eval<string | null>(LIBRARIES), { timeout: 10000 }).toBe(libraries);
+        expect(await panel.eval<string[]>(TILE_PLACES)).toEqual(before);
+        const beside = `(() => { const libraries = document.querySelector('#panel-overview .overview-libraries').getBoundingClientRect(); const main = document.querySelector('#panel-overview .overview-main').getBoundingClientRect(); return [libraries.left >= main.right, libraries.top >= main.bottom]; })()`;
+        expect(await panel.eval<boolean[]>(beside)).toEqual([true, false]);
+        await panel.eval(`(document.querySelector('panel-app').style.width = '500px', true)`);
+        await expect.poll(() => panel.eval<boolean[]>(beside)).toEqual([false, true]);
         panel.close();
       } finally {
         server.close();
