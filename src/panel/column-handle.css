@@ -40,8 +40,8 @@
   background: var(--divider);
 }
 
-/* the next column's handle draws the one line between two table columns */
-th:not(:last-child) > column-handle > .column-handle.end:not(:hover, :focus-visible)::after {
+/* the next column's handle, if it has one, draws the one line between two table columns */
+th:has(+ th > column-handle) > column-handle > .column-handle.end:not(:hover, :focus-visible)::after {
   background: none;
 }
 

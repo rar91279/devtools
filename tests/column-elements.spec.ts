@@ -73,8 +73,8 @@ describe('column spacing', () => {
 });
 
 describe('column divider', () => {
-  it('is one line between two columns of a table: the handle of the next column draws it', () => {
-    expect(css('column-handle.css')).toMatch(/th:not\(:last-child\) > column-handle > \.column-handle\.end:not\(:hover, :focus-visible\)::after \{\s*background: none;/);
+  it('is one line between two columns of a table: the handle of the next column draws it, if it has one', () => {
+    expect(css('column-handle.css')).toMatch(/th:has\(\+ th > column-handle\) > column-handle > \.column-handle\.end:not\(:hover, :focus-visible\)::after \{\s*background: none;/);
   });
 });
 
