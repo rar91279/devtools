@@ -55,7 +55,7 @@ Those section headers SHALL show `n of m`, sections without a match SHALL be hid
 - **THEN** `No properties match "foo".` is shown and "Clear filter" restores every row
 
 ### Requirement: Property filter keys and reset
-Escape in the field SHALL clear it. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
+Escape SHALL clear the field and, when it is empty, move the focus to the first row. Ctrl/Cmd+F while focus is inside the inspector SHALL focus the field and SHALL NOT reach the Components tab's own Ctrl/Cmd+F. Selecting a different component SHALL clear the filter; a refresh of the same component SHALL keep it.
 
 #### Scenario: Reset on a new selection
 - **WHEN** the filter is `val` and another component is selected

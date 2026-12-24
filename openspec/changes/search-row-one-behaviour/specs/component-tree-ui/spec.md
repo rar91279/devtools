@@ -16,7 +16,7 @@ The search rows of Services, Resources, Messaging (Subscribers) and Router SHALL
 - **THEN** the button is still there and acts on the shown rows
 
 ### Requirement: Components only switch
-The panel's Components search row SHALL hold a chip "Components only", below 320 px as an icon (`aria-pressed`, title "Components only: hide template controllers, custom attributes and framework elements"). It SHALL be pressed when all three tree Hide settings are on; pressing or releasing it SHALL switch all three, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
+The panel's Components search row SHALL hold a chip "Components only" (`aria-pressed`, title "Components only: hide template controllers, custom attributes and framework elements"), as an icon below 320 px and, while the search has text, below 480 px. It SHALL be pressed when all three tree Hide settings are on; pressing or releasing it SHALL switch all three, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
 
 #### Scenario: Narrow row [e2e]
 - **WHEN** the search has text in a 280 px wide pane and "Components only" is pressed
@@ -33,3 +33,14 @@ The panel's Components search row SHALL hold a chip "Components only", below 320
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user presses "Components only" on the Aurelia 2 fixture
 - **THEN** no `if`, `repeat` or `au-viewport` row is left
+
+### Requirement: Expand all and Collapse all
+The Components search row SHALL hold one icon button (not while `sort:updates` is on) that is named "Expand all" while any row with children is collapsed, and "Collapse all" otherwise, with the name as its title, like the other trees. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
+
+#### Scenario: Expand all [unit]
+- **WHEN** the user presses "Expand all"
+- **THEN** every row with children has `aria-expanded="true"`, no host method was called and "All rows expanded" is announced
+
+#### Scenario: Collapse all with a deep selection [unit]
+- **WHEN** a `user-card` is selected and the user presses "Collapse all"
+- **THEN** only app root rows are expanded and the app root row is selected

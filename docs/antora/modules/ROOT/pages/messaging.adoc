@@ -21,7 +21,7 @@ Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
 *Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log unless *Preserve log* (after Clear, off by default, remembered) is ticked: then the earlier messages stay below a row "Page reloaded at 14:03:21". The 500 cap counts them too, and Log payload and Copy as JSON on an earlier row say "This message is no longer kept in the page".
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
-Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the *Framework* chip at the right of the view switch; it serves both views and is remembered.
+Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the *Framework* chip at the right end of the filter's row; it serves both views and is remembered.
 When only such messages arrived, the log says "Only framework messages so far." with a *Show framework messages* button.
 When the filter hides every message, the log says `No messages match "zzz".` with a *Clear filter* button.
 * A long log (more than 300 messages) puts only the rows in view on the page, so DevTools' own Find (kbd:[Ctrl+F]) finds only those; use the *Filter* field to find any message.

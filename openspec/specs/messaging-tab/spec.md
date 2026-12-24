@@ -30,7 +30,7 @@ The Messages view SHALL list the messages published on the event aggregator, new
 - **THEN** `counter:changed` is first with `0` in the warning colour, `user:saved` second with `2`, and the count is "2 messages"
 
 ### Requirement: Message log toolbar and empty state
-The Messages view toolbar SHALL show, in this order, Pause, Clear and Preserve log; a search row above the list SHALL hold "Filter messages" (matching channel and preview); the "Framework" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers). With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view toolbar SHALL show, in this order, Pause, Clear and Preserve log; a search row above the list SHALL hold "Filter messages" (matching channel and preview), with the "Framework" chip at its end (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers). With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
 
 #### Scenario: Counter publish (panel e2e and CDP e2e)
 - **WHEN** the user clicks + on the fixture's About page
@@ -126,15 +126,15 @@ When a name's count is higher than in the previous snapshot of the same app in t
 - **THEN** no growth badge is shown
 
 ### Requirement: Aurelia's own messages checkbox
-The Messaging tab SHALL show one chip "Framework" (`layer-chip`, `aria-pressed`, title "Show Aurelia's own messages (router, i18n)"), the word Services and Resources use, at the right end of the sub-tab strip, shared by both views, not pressed by default and remembered, that shows or hides `au:` and `i18n:` messages and the framework channels group.
+The Messaging tab SHALL show one chip "Framework" (`layer-chip`, `aria-pressed`, title "Show Aurelia's own messages (router, i18n)"), the word Services and Resources use, in the search row of both views, with one shared state, not pressed by default and remembered, that shows or hides `au:` and `i18n:` messages and the framework channels group.
 
 #### Scenario: Default hides framework messages [unit]
 - **WHEN** the Subscribers view opens with default settings
 - **THEN** no `au:router:*` row is in the tree, and pressing the chip brings the group back
 
 #### Scenario: Rendered once [unit]
-- **WHEN** the Messaging tab is rendered
-- **THEN** exactly one element is named "Framework" and no checkbox has that name
+- **WHEN** one view of the Messaging tab is shown
+- **THEN** exactly one visible element is named "Framework" and no checkbox has that name
 
 ### Requirement: Pause and Resume in words
 The Messages view SHALL have a text toggle "Pause" / "Resume" (`aria-pressed`) and a "Clear" button named "Clear the message log".

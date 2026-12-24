@@ -1127,7 +1127,7 @@ Owner: Architect with the Project Owner and the UX researcher. Binding for the s
 | Item | Budget |
 |---|---|
 | Inspector expansion | ≤ 100 item rows per `getExpandedDebugValueForId` call (plus `size`) |
-| Find in state | ≤ 200 marked matches; the search runs on input with the 150 ms debounce of the other filters |
+| Filter state | ≤ 200 marked matches; the search runs on input with the 150 ms debounce of the other filters |
 | Track updates on Aurelia 1 | with the setting off, one flag check per `updateTarget`, as on Aurelia 2 |
 
 ### 23.3 Drift checklist additions (§10)

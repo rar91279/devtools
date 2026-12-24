@@ -27,6 +27,7 @@ An interface created without a name (such as Aurelia's own `IModuleLoader`) is n
 * *Filter* filters services by name (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]).
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 When the filter hides every service, the line right under the list header says `No services match "zzz".` with a *Clear filter* button.
+While it has text, containers without a match leave the tree, except the selected one and those above a match.
 * The chip is remembered.
 * The filter is the first row of the list, with the chip at its right end. *Refresh services* is in the status bar.
 

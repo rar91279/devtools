@@ -21,7 +21,9 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 ### Changed
 
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
-- In **Components**, *Components only*, *Expand all* / *Collapse all* and *Clear counts* are icon buttons at the end of the search row, so the tree starts one line higher.
+- **Search** has the same keys everywhere, now also in Store and i18n: Ctrl+F or / to focus it, Esc to clear it, Esc again or ↓ to move to the list. The match is marked in the Timeline, Messaging, Store and i18n lists too.
+- *Filter keys* in **i18n** takes a regular expression and has *Untranslated only* beside it. In **Messaging**, *Framework* is at the end of the filter row, as in Services and Resources. In the **Store**, *Find in state* is named *Filter state*, and `@init` leaves a filtered log unless it matches. **Services** hides containers without a match while you filter.
+- In **Components**, *Components only*, *Expand all* / *Collapse all* and *Clear counts* stand at the end of the search row, so the tree starts one line higher. *Components only* stays in sight at every width.
 - Custom attribute rows in the **Components** tree name the tag they stand on, such as `a[load]`; search still finds them by the attribute name.
 - Column headers keep clear space on both sides of the dividers in every table with resizable columns, and start on the same line as the values under them.
 - The **Resources** column with the counts is named *In use* instead of *On page*.

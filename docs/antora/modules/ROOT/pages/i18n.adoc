@@ -18,7 +18,8 @@ image::i18n.png["i18n tab, Keys view: the key table with one column per locale, 
 * One row per key in the loaded locales, with Key, Namespace (only with two or more namespaces) and one column per locale.
 A cell reads "untranslated" where that locale lacks a key another locale has, and "missing" in every locale for a key the page uses that no locale has; both are red.
 Values are cut at 120 characters.
-* *Filter keys*, the first row of the list, and, in the toolbar, *Namespace* (shown with more than one namespace) and the *Untranslated only* chip (keys the active locale lacks) narrow the list.
+* *Filter keys*, the first row of the list (`.*` for a regular expression; the match is marked), the *Untranslated only* chip at its right end (keys the active locale lacks) and, in the toolbar, *Namespace* (shown with more than one namespace) narrow the list.
+kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter, kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 The page does the filtering, so it also finds keys past the first 5,000.
 * The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
 * At most 5,000 keys are listed; the footer then adds "and N more".

@@ -12,7 +12,7 @@ In every search row Escape SHALL clear the text and, in an empty field, move the
 - **THEN** the text is empty and the drop-down is closed
 
 ### Requirement: Search row at narrow width
-Below 320 px a search row with text SHALL shorten the count to its number, with the full text in the title, and SHALL leave out the word "Regex" and Expand all. A button that changes which rows are shown SHALL NOT be hidden at any width. No invisible control SHALL keep space between two visible ones.
+Below 320 px a search row with text SHALL shorten the count to its number, with the full text in the title, and SHALL leave out the word "Regex", Expand all and Clear counts. A button that changes which rows are shown SHALL NOT be hidden at any width. No invisible control SHALL keep space between two visible ones.
 
 #### Scenario: Framework at 280 px [e2e]
 - **WHEN** Resources is 280 px wide and the filter has text

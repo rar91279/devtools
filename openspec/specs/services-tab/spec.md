@@ -14,7 +14,7 @@ The Services tab of the panel `role=tablist` SHALL replace its placeholder with 
 - **THEN** a tree named "Containers" has a selected item "Root container" and the listbox is named "Registrations in Root container"
 
 ### Requirement: Container tree
-The tree SHALL show the containers from the hook nested by `parentId`, label component containers with the component name, show per row the count of own registrations that match the active categories and the text filter, expand to depth 2, and select the root by default.
+The tree SHALL show the containers from the hook nested by `parentId`, label component containers with the component name, show per row the count of own registrations that match the active categories and the text filter, expand to depth 2, and select the root by default. While the text filter is set, containers without a match SHALL be hidden, except the parents of matches and the selected container.
 
 #### Scenario: Component container appears
 - **WHEN** the fixture's `service-scope` element owns a registration
@@ -34,7 +34,11 @@ The tree SHALL show the containers from the hook nested by `parentId`, label com
 
 #### Scenario: Counts follow the text filter in Chrome [e2e]
 - **WHEN** on the v2 and the v1 fixture the user types `zzz` in Filter services
-- **THEN** every container row reads 0 services and the empty message sits under the list header
+- **THEN** only the selected container row is left, it reads 0 services, and the empty message sits under the list header
+
+#### Scenario: Containers without a match [unit]
+- **WHEN** the text matches rows of one nested container only
+- **THEN** the tree lists that container, its parents and the selected container
 
 ### Requirement: Registration rows
 The list SHALL show the selected container's own registrations, app first, then framework, then resources, each group by name, with columns name, lifetime and origin badge. Singleton rows SHALL show a state marker. Each option's accessible name SHALL spell out name, lifetime, origin and, for singletons, the state.

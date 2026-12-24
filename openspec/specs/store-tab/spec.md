@@ -29,11 +29,11 @@ The Store toolbar SHALL not offer a Reset action, and Shift+R SHALL do nothing. 
 - **THEN** there is no "Reset" button and no `storeReset` call
 
 ### Requirement: Filter shows matching actions
-A "Filter actions" field with the `.*` toggle (remembered as `au-devtools.filter-regex.store`) SHALL show only the rows whose label matches. It SHALL change what is shown, not what is recorded. Row 0 SHALL always stay, an invalid pattern SHALL hide nothing, and keyboard navigation SHALL move over the shown rows only. There SHALL be no "Hide matching" toggle.
+A "Filter actions" field with the `.*` toggle (remembered as `au-devtools.filter-regex.store`) SHALL show only the rows whose label matches. It SHALL change what is shown, not what is recorded. Row 0 (`@init`) SHALL stay only while the filter is empty or matches it, an invalid pattern SHALL hide nothing, and keyboard navigation SHALL move over the shown rows only. There SHALL be no "Hide matching" toggle.
 
 #### Scenario: Show only increments [unit]
 - **WHEN** the log has `increment`, `addItem` and `increment` and the filter is `incr`
-- **THEN** the log shows both `increment` rows and row 0, and no "Hide matching" button exists
+- **THEN** the log shows both `increment` rows, the count reads "2 matches", and no "Hide matching" button exists
 
 ### Requirement: Store select only with several stores
 With two or more stores the tab SHALL show a select labelled "Store"; with one store it SHALL show no store name. The tab SHALL select `default` when present, else the first store.
@@ -384,7 +384,7 @@ The State tree SHALL show an array with more than 100 items as group rows named 
 - **THEN** `[100 … 199]` is still expanded
 
 ### Requirement: Find in state
-Above the State tree a field "Find in state" (title "Find keys and values in this state") SHALL find keys and string, number, boolean and null values that contain its text, case-insensitive. While it has text the tree SHALL show only matching rows and their ancestors, expanded, with the match marked. Escape SHALL clear it and restore the previous expansion.
+Above the State tree a field "Filter state" (title "Find keys and values in this state") SHALL find keys and string, number, boolean and null values that contain its text, case-insensitive. While it has text the tree SHALL show only matching rows and their ancestors, expanded, with the match marked. Escape SHALL clear it and restore the previous expansion.
 
 #### Scenario: Value match [unit]
 - **WHEN** the state is `{ users: [{ name: 'Ada' }, { name: 'Bob' }] }` and the user types `ada`
@@ -399,11 +399,11 @@ Above the State tree a field "Find in state" (title "Find keys and values in thi
 - **THEN** the field is empty, all rows are back and `todos` is collapsed
 
 #### Scenario: In Chrome [e2e]
-- **WHEN** the user types `count` in Find in state on the v2 fixture's store, or `filter` on the v1 fixture's store
+- **WHEN** the user types `count` in Filter state on the v2 fixture's store, or `filter` on the v1 fixture's store
 - **THEN** only that row is shown, the count reads "1 match" and the status bar reads "0 actions"
 
 ### Requirement: Find keeps a key match's children
-In Find in state, a row that matches by key SHALL keep all its children in order: children holding a match expanded down to it, the other children shown collapsed and not marked. Counts and the 200 cap SHALL be unchanged.
+In Filter state, a row that matches by key SHALL keep all its children in order: children holding a match expanded down to it, the other children shown collapsed and not marked. Counts and the 200 cap SHALL be unchanged.
 
 #### Scenario: Key and descendant match [unit]
 - **WHEN** the state is `{ user: { name: 'user1', tags: ['a'] } }` and the user types `user`
@@ -451,7 +451,7 @@ The Store tab SHALL keep the state of the newest 50 actions (and row 0). An olde
 - **THEN** its state and the previous row's state are each read from the page once, and its state and Changes are shown
 
 ### Requirement: State rows built when opened
-The State tree SHALL build rows only for the paths that are open: a closed object, array or array group row SHALL know only whether it can be opened and SHALL build its children when it is opened. Find in state SHALL build rows only for its matches and their ancestors. What the tree shows SHALL NOT change.
+The State tree SHALL build rows only for the paths that are open: a closed object, array or array group row SHALL know only whether it can be opened and SHALL build its children when it is opened. Filter state SHALL build rows only for its matches and their ancestors. What the tree shows SHALL NOT change.
 
 #### Scenario: Large state on selection [unit]
 - **WHEN** a record whose state holds a 50 000-item array is selected
@@ -688,8 +688,8 @@ The state pane SHALL show, in this order, Changes, Action payload (open by defau
 - **THEN** the Action payload lists only `params`
 
 ### Requirement: Origin before the state tree
-The selected action's origin section ("Dispatched from", or the "Origin not recorded" line with Record origins) SHALL come after Changes and before "Find in state" and the state tree, the order Messaging uses.
+The selected action's origin section ("Dispatched from", or the "Origin not recorded" line with Record origins) SHALL come after Changes and before "Filter state" and the state tree, the order Messaging uses.
 
 #### Scenario: Origin before the state tree [unit]
 - **WHEN** an action is selected
-- **THEN** the origin section precedes the "Find in state" field in document order
+- **THEN** the origin section precedes the "Filter state" field in document order

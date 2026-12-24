@@ -11,7 +11,7 @@ The i18n tab toolbar SHALL hold the views Keys (default), Missing and Config and
 
 #### Scenario: Filters beside the views [unit]
 - **WHEN** Keys is shown with two namespaces, then Config
-- **THEN** the toolbar also holds "Namespace" and "Untranslated only" on Keys, and neither on Config
+- **THEN** the toolbar also holds "Namespace" on Keys, and not on Config
 
 #### Scenario: Change locale [e2e]
 - **WHEN** the user picks `de` in "Locale" on the v2 `/forms?plugins` page and on the v1 `/plugin-demo?plugin` page
@@ -41,11 +41,15 @@ The Keys view SHALL list one row per key found in any loaded locale and namespac
 - **THEN** the Keys table has no Namespace column
 
 ### Requirement: Keys view filters
-The Keys view SHALL offer a key filter, a Namespace picker (only with two or more namespaces) and the layer-chip "Untranslated only" (`aria-pressed`; rows untranslated in the active locale). At most 5,000 keys SHALL be listed, then "and N more" in the footer. Below about 520 px of tab width the table SHALL keep Key and the active locale and add "Untranslated in".
+The Keys view SHALL offer a key filter with the regex toggle, the layer-chip "Untranslated only" (`aria-pressed`; rows untranslated in the active locale) in its search row, and in the toolbar beside Locale a Namespace picker (only with two or more namespaces). At most 5,000 keys SHALL be listed, then "and N more" in the footer. Below about 520 px of tab width the table SHALL keep Key and the active locale and add "Untranslated in".
 
 #### Scenario: Untranslated only [unit]
 - **WHEN** the active locale is `de` and the "Untranslated only" chip is pressed
 - **THEN** only keys that `de` lacks and another locale has are listed, and the chip has `aria-pressed="true"`
+
+#### Scenario: Sub-tabs at 280 px [e2e]
+- **WHEN** the i18n tab is 280 px wide
+- **THEN** the selected sub-tab shows its whole word
 
 ### Requirement: Key detail
 Selecting a key SHALL show a header with the key, its value per loaded locale, a line only when another locale or the key itself answers for the active locale ("<active> falls back to <locale>" by the resolved chain, or "<active> shows the key"), and a collapsible "Used on page" section with the usage count in its count slot, whose rows reveal each use. The header SHALL hold no Reveal action, and the detail SHALL NOT repeat the key and namespace as facts.

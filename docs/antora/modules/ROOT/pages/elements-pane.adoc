@@ -15,7 +15,7 @@ Its toolbar has:
 * *Find component*, a search box with a drop-down list of components.
 kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
 Hovering a result highlights it.
-It searches once you stop typing for a moment; the count ("3 matches") and *Clear search* then stand at the right end of the field.
+It searches once you stop typing for a moment; the count ("3 matches") and *Clear text* then stand at the right end of the field, and kbd:[Esc] empties it and closes the list.
 It matches the registered name and the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
 It searches the same tree as the panel (Aurelia 1 and 2), so containerless components and components inside shadow roots are found too; their results carry the `no host element` and `shadow DOM` badges.
 With no match the list says `No component matches "zzz"`.
