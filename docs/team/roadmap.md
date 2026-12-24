@@ -329,7 +329,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 ### ASK USER (default built)
 
-1. The sentence under "Aurelia 2" in the Overview. Default: "The web framework that stays out of your way."
+1. The line under "Aurelia 2" in the Overview. Decided by the user on 2026-12-24: "Simple. Powerful. Unobtrusive.", the headline of aurelia.io.
 2. The Problems tab is hidden until there is a problem. Default: yes.
 3. Overview tiles for Components, Routes, Store and Problems only, none for Services and Resources. Default: yes.
 4. May the framework name lists (about 4,900 bytes) leave `hook.js` and be sent to the page after it? The page would still get them; only the bar would not count them. Default: no.

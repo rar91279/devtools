@@ -7,7 +7,7 @@ The Overview tab: a header for Aurelia with its version and links, then one sect
 ## Requirements
 
 ### Requirement: Overview header
-The Overview SHALL start with the Aurelia logo, a heading with the Aurelia major, one sentence about Aurelia, and links to the home page, the docs, the GitHub repository and the community, each opening in a new browser tab. Docs and repository SHALL be those of the major; with apps of both majors the heading SHALL read "Aurelia" and both docs links SHALL show. Nothing SHALL be loaded from the network.
+The Overview SHALL start with the Aurelia logo, a heading with the Aurelia major, the headline of aurelia.io ("Simple. Powerful. Unobtrusive."), and links to the home page, the docs, the GitHub repository and the community, each opening in a new browser tab. Docs and repository SHALL be those of the major; with apps of both majors the heading SHALL read "Aurelia" and both docs links SHALL show. Nothing SHALL be loaded from the network.
 
 #### Scenario: Aurelia 2 [e2e]
 - **WHEN** the Overview is shown on the Aurelia 2 fixture

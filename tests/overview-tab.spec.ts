@@ -177,7 +177,7 @@ describe('OverviewTab', () => {
     const hero = appHost.querySelector('.overview-tab')!.firstElementChild!;
     const logo = hero.querySelector('img')!;
     expect([hero.className, logo.getAttribute('src'), logo.getAttribute('alt')]).toEqual(['overview-hero', 'images/128.png', '']);
-    expect(text(hero.querySelector('.overview-intro')!)).toStartWith('Aurelia 2 The web framework that stays out of your way.');
+    expect(text(hero.querySelector('.overview-intro')!)).toStartWith('Aurelia 2 Simple. Powerful. Unobtrusive.');
     await stop(true);
   });
 
