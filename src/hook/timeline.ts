@@ -144,8 +144,8 @@ type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; war
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
-  events: rec.events || rec.warnings || !!rec.why || tracking,
-  busOrNav: rec.bus || rec.nav || !!rec.tap || !!rec.why || tracking,
+  events: rec.events || rec.warnings || tracking,
+  busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
   lifecycle: tracking || rec.warnings,
   nav: rec.nav,
 });
@@ -217,7 +217,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let warnings = new Map<string, TimelineRow>();
   const later = (fn: () => void) => deps.setTimeout(fn, 0);
   const causes = createCauses(later);
-  // followed apart from the rows' causes, so Profiler, Store and Messaging see the same with Track updates on or off
+  // followed apart from the rows' causes, which a call open only for these never touches, so Profiler, Store and Messaging see the same with Track updates on or off
   const updateCauses = createCauses(later);
   // the custom element whose lifecycle or recorded handler runs now, for warning rows
   let current: Controller | undefined;
@@ -462,12 +462,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
 
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
-      if (!gate.events && !profiler?.on) return orig.apply(this, arguments as any);
+      const open = gate.events || profiler?.on;
+      if (!open && !rec.why) return orig.apply(this, arguments as any);
       const outerOwner = current;
       let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
-      const outer = causes.enter();
+      const outer = open ? causes.enter() : undefined;
       const outerUpdate = updateCauses.enter();
       let noted = false;
       try {
@@ -522,21 +523,22 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const proto = ea && (deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'publish'));
     if (!proto) return false;
     wrapOnce(proto, 'publish', (orig) => function (this: any, channel: any, message: unknown) {
-      if (!gate.busOrNav && !profiler?.on) return orig.apply(this, arguments as any);
+      const open = gate.busOrNav || profiler?.on;
+      if (!open && !rec.why) return orig.apply(this, arguments as any);
       try {
         publishTap?.(this, channel, message);
       } catch {}
-      const outer = causes.enter();
+      const outer = open ? causes.enter() : undefined;
       const outerUpdate = updateCauses.enter();
       try {
         recordPublish(this, channel, message);
       } catch {}
-      causes.run();
+      if (open) causes.run();
       updateCauses.run();
       try {
         return orig.apply(this, arguments as any);
       } finally {
-        causes.leave(outer);
+        if (open) causes.leave(outer);
         updateCauses.leave(outerUpdate);
       }
     });
@@ -627,16 +629,18 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   });
 
   const ensurePatches = (flags: Gate, version: 1 | 2 | null, added?: Controller[]) => {
+    const events = flags.events || rec.why || profiler?.on;
+    const bus = flags.busOrNav || rec.why || profiler?.on;
     if (version === 2) {
       // Every call: a binding class (click.dispatch) can first appear after the ListenerBinding was patched
-      if (flags.events || profiler?.on) patchEvents(added);
-      if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
+      if (events) patchEvents(added);
+      if (bus && !patched.bus) patched.bus = patchBus();
       if ((flags.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycle();
     } else if (version === 1) {
       if (flags.nav && !patched.nav) patched.nav = v1.patchHistory();
-      if ((flags.events || profiler?.on) && !patched.v1Events) patched.v1Events = v1.patchEvents();
+      if (events && !patched.v1Events) patched.v1Events = v1.patchEvents();
       if ((deps.onError || flags.lifecycle) && !patched.v1Lifecycle) patched.v1Lifecycle = v1.patchLifecycle();
-      if ((flags.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBus();
+      if (bus && !patched.bus) patched.bus = patchBus();
     }
   };
 
@@ -659,7 +663,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     causes(on) {
       rec.why = on;
       updateCauses.drop();
-      Object.assign(gate, gateFor(rec, track.on));
       try {
         if (on) ensurePatches(gate, versionOf());
       } catch {}
@@ -811,7 +814,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     onController(controller) {
       try {
         if ((gate.lifecycle || deps.onError || profiler?.on || pending?.on) && !patched.lifecycle) patched.lifecycle = patchLifecycleOf(controller);
-        if ((gate.busOrNav || profiler?.on) && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
+        if ((gate.busOrNav || rec.why || profiler?.on) && !patched.bus) patched.bus = patchBusOf({ container: controller.container, version: 2 });
       } catch {}
     },
     tapPublish(listener) {

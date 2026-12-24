@@ -926,6 +926,29 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(held(s)[0]).toEqual({ label: 'click button.increment' });
   });
 
+  it('Other tabs unchanged: a layer the Timeline leaves out never clears a recorded cause', () => {
+    const after = (on: boolean, layer: 'events' | 'event-bus') => {
+      const s = setup();
+      s.timeline.causes(on);
+      s.record([layer]);
+      const clicks = () => s.binding.handleEvent(click(s.button));
+      const publishes = () => s.ea.publish('saved');
+      const [recorded, other] = layer === 'events' ? [clicks, publishes] : [publishes, clicks];
+      recorded();
+      const inside: unknown[] = [];
+      s.ea.subscribe('saved', () => inside.push(s.timeline.cause()));
+      s.binding.handler = () => inside.push(s.timeline.cause());
+      other();
+      return [...inside, s.timeline.cause()];
+    };
+    const clicked = { rowId: 'tl-1', label: 'click button.increment' };
+    const published = { rowId: 'tl-1', label: 'publish saved' };
+    expect(after(false, 'events')).toEqual([clicked, clicked]);
+    expect(after(true, 'events')).toEqual([clicked, clicked]);
+    expect(after(false, 'event-bus')).toEqual([published, published]);
+    expect(after(true, 'event-bus')).toEqual([published, published]);
+  });
+
   it('an excluded event, message or component is no cause', () => {
     const exclude = createExcludeRules();
     const s = setup({ exclude });
