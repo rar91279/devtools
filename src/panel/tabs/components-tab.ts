@@ -1051,7 +1051,11 @@ export class ComponentsTab {
   /** Ends the search for the measured component, with the component itself when it started */
   private async selectMeasured(id: string | null): Promise<void> {
     const focused = document.activeElement === this.startupStop;
-    if (id) await this.loadComponentTree();
+    if (id) {
+      await this.loadComponentTree();
+      // Another row was picked or the page was left meanwhile
+      if (!this.startup.running) return;
+    }
     if (id && this.selectedKey !== id) {
       this.treeView?.reveal(id);
       this.selectTreeNode(id);

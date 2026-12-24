@@ -89,11 +89,15 @@ While a startup is measured, the panel SHALL read the component tree of the page
 - **THEN** the measurement ends by itself
 
 ### Requirement: After Stop
-After Stop the progress line SHALL stay, its button disabled, until the page has answered; then the result or the message SHALL take its place. An answer that comes after the page was left or another row was picked SHALL be dropped.
+After Stop the progress line SHALL stay, its button disabled, until the page has answered; then the result or the message SHALL take its place. An answer that comes after the page was left or another row was picked SHALL be dropped and SHALL NOT move the selection.
 
 #### Scenario: Slow answer [unit]
 - **WHEN** Stop is pressed and the page answers after a second
 - **THEN** the progress line is shown until then and no empty moment lies between
+
+#### Scenario: Row picked before the result [unit]
+- **WHEN** another row is picked while the tree is read for the result
+- **THEN** that row stays selected and no result shows
 
 ### Requirement: One bar colour
 All bars of the startup time line SHALL have one colour. Own time, the rest and waiting SHALL be told apart by strength and pattern, and in words in the row's title.

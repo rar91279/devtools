@@ -210,6 +210,34 @@ describe('ComponentsTab keeps the selection on reload', () => {
         expect([tab.startup.running, tab.selectedKey]).toEqual([null, 'b1']);
         expect(debugHost.stopProfiling).toHaveBeenCalledTimes(1);
       });
+
+      const stopWithOpenRead = async () => {
+        await measure(cards('c'));
+        await poll(1);
+        let answer!: (tree: unknown) => void;
+        debugHost.getComponentTreeV2.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+        const stopped = tab.startup.stop();
+        await flush();
+        return async (tree: unknown) => {
+          answer(tree);
+          await stopped;
+        };
+      };
+
+      it('keeps the row picked while the tree is read for the result', async () => {
+        const answer = await stopWithOpenRead();
+        tab.onSelect('c3');
+        await answer(cards('c'));
+        expect([tab.selectedKey, tab.startup.running, tab.startup.measured]).toEqual(['c3', null, null]);
+      });
+
+      it('keeps finding the component when the page was left while the tree is read for the result', async () => {
+        const answer = await stopWithOpenRead();
+        navigated();
+        await answer(snapshot([node('d1', 'app')]));
+        expect(tab.findingNote).toBe(finding);
+        expect([tab.startup.running, tab.startup.measured]).toEqual([null, null]);
+      });
     });
 
     it('takes a startup from the Profiler recording of this page without a reload, and is blocked while that one runs', async () => {
