@@ -1667,6 +1667,70 @@ describe('profiler-tab save and load', () => {
     await f.stop(true);
   });
 
+  const measured = (profile = PROFILE, startedAt = 7) => ({ format: 'aurelia-devtools-profile' as const, version: 1 as const, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/', aureliaVersion: 2 as const }, profile: { ...profile, startedAt } });
+
+  it('shows a measured startup beside a loaded profile, at the activation, and goes back one by one', async () => {
+    const recorded = snapshot([activity(0, 0, 5, 'click → save()', [])]);
+    const f = await shown(recorded);
+    await f.tab.loadFile(saved());
+    await settle();
+    f.tab.showStartup('user-detail', 'aui-2', measured());
+    f.tab.showStartup('user-detail', 'aui-2', measured(PROFILE, 8));
+    await settle();
+    const line = () => f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent;
+    expect(line()).toBe('Startup of user-detail, measured 2026-12-06 14:12.');
+    expect(activities(f.appHost).findIndex((a) => a.getAttribute('aria-selected') === 'true')).toBe(1);
+    expect(detail(f.appHost)[0]).toStartWith('user-detail · activate · ');
+    await click(button(f.appHost, 'Close'));
+    expect(line()).toStartWith(`Loaded from ${NAME} `);
+    await click(button(f.appHost, 'Close'));
+    expect(f.tab.loaded).toBeNull();
+    expect(activities(f.appHost)).toHaveLength(1);
+    await f.stop(true);
+  });
+
+  it('Record closes a measured startup and the loaded profile below it', async () => {
+    const f = await shown(PROFILE);
+    await f.tab.loadFile(saved());
+    f.tab.showStartup('user-detail', 'aui-2', measured());
+    recordBtn(f.appHost).click();
+    await settle();
+    expect([f.tab.loaded, f.tab.recording]).toEqual([null, true]);
+    await f.stop(true);
+  });
+
+  it('shows a startup from its own recording in place', async () => {
+    const f = await shown(PROFILE);
+    expect(f.tab.pageProfile).toMatchObject({ page: { aureliaVersion: 2 }, profile: { startedAt: 0 } });
+    f.tab.showStartup('user-card', 'aui-3', f.tab.pageProfile!);
+    await settle();
+    expect(f.tab.loaded).toBeNull();
+    expect(detail(f.appHost)[0]).toStartWith('user-card · activate · ');
+    await f.stop(true);
+  });
+
+  it('forgets the page recording when the page is left, but keeps showing it', async () => {
+    let left = () => {};
+    const shell = makeShell({ onPageNavigated: (listener: () => void) => ((left = listener), () => {}) });
+    const f = await render({ shell });
+    await f.tab.start();
+    await f.tab.stop();
+    left();
+    expect(f.tab.pageProfile).toBeNull();
+    expect(f.tab.profile).not.toBeNull();
+    await f.stop(true);
+  });
+
+  it('does not record while Components measures a startup', async () => {
+    const f = await render({ shell: makeShell({ measuringStartup: true }) });
+    await f.tab.start();
+    await f.tab.reloadAndProfile();
+    await settle();
+    expect(f.host.startProfiling).not.toHaveBeenCalled();
+    expect(f.appHost.querySelector('.notice-error .notice-title')!.textContent).toBe('Components is measuring a startup. Wait for it or stop it there first.');
+    await f.stop(true);
+  });
+
   it('shows a profile opened without an app with Load, Compare…, Close profile and the filter only', async () => {
     const opened = { name: NAME, saved: { format: 'aurelia-devtools-profile' as const, version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const }, profile: PROFILE } };
     const shell = makeShell({ status: { version: null }, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });

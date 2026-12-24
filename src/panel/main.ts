@@ -38,9 +38,10 @@ import { ColumnHandle } from './column-handle';
 import { ColumnMenu } from './column-menu';
 import { CommandPalette } from './command-palette';
 import { ReactivityGraph } from './reactivity-graph/reactivity-graph';
+import { StartupLine } from './startup-line';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph, StartupLine)
   .app(PanelApp)
   .start();

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:tes
 import './setup';
 import { DI, Registration } from 'aurelia';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { MEASURE_POLL_MS } from '@/panel/startup-measure';
 import { RESTORE_MS } from '@/shared/selection-path';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -160,6 +161,71 @@ describe('ComponentsTab keeps the selection on reload', () => {
       debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
       await tab.loadComponentTree();
       expect([tab.selectedKey, tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual(['c4', false, false, null]);
+    });
+
+    describe('while it measures the startup of the selected component', () => {
+      const measure = async (next: ReturnType<typeof snapshot>) => {
+        debugHost.reloadAndRecord = mock().mockResolvedValue(true);
+        debugHost.getProfilingStatus = mock().mockResolvedValue({ recording: true, activities: 1, spans: 1, truncated: false });
+        debugHost.stopProfiling = mock().mockResolvedValue({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 9, truncated: false, otherRequests: [], activities: [{ index: 0, start: 0, end: 9, trigger: { kind: 'updates', text: '' }, spans: [{ id: 1, parent: null, kind: 'activate', label: 'activate', componentId: 'c4', name: 'user-card', start: 0, end: 9 }] }] });
+        debugHost.getPageUrl = mock().mockResolvedValue('');
+        await start(cards('a'));
+        tab.selectTreeNode('a4');
+        tab.measureStartup();
+        await flush();
+        await reload(next);
+      };
+      const poll = async (times: number) => {
+        for (let i = 0; i < times; i++) {
+          jest.advanceTimersByTime(MEASURE_POLL_MS);
+          for (let n = 0; n < 6; n++) await flush();
+        }
+      };
+
+      it('looks for it without a limit, then selects it and shows its startup', async () => {
+        await measure(snapshot([node('b1', 'app')]));
+        await poll(20);
+        expect([tab.startup.waiting, tab.inspectorNote, tab.restoreNote]).toEqual([true, null, null]);
+        debugHost.getComponentTreeV2.mockResolvedValue(cards('c'));
+        tab.startup.onTreeChanged();
+        await poll(3);
+        expect([tab.selectedKey, tab.startup.running]).toEqual(['c4', null]);
+        expect(tab.shownStartup).toMatchObject({ id: 'c4', startup: { start: 0, end: 9 }, notes: [] });
+        expect(debugHost.reloadAndRecord).toHaveBeenCalledTimes(1);
+      });
+
+      it('Stop selects the closest ancestor, as a reload does', async () => {
+        await measure(snapshot([node('b1', 'app')]));
+        await poll(5);
+        await tab.startup.stop();
+        expect(tab.selectedKey).toBe('b1');
+        expect(tab.startup.error).toBe('user-card did not start while recording.');
+        expect(tab.restoreNote).toContain('user-card is not on the reloaded page.');
+      });
+
+      it('ends when the user picks another row', async () => {
+        await measure(snapshot([node('b1', 'app')]));
+        await poll(5);
+        tab.onSelect('b1');
+        expect([tab.startup.running, tab.selectedKey]).toEqual([null, 'b1']);
+        expect(debugHost.stopProfiling).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it('takes a startup from the Profiler recording of this page without a reload, and is blocked while that one runs', async () => {
+      debugHost.reloadAndRecord = mock();
+      await start(cards('a'));
+      const spans = [{ id: 1, parent: null, kind: 'activate', label: 'activate', componentId: 'a4', name: 'user-card', start: 0, end: 9 }];
+      const profilerTab = { recording: false, pageProfile: { page: { aureliaVersion: 2 }, profile: { activities: [{ spans }] } } };
+      Object.assign(tab.shell!, { profilerTab });
+      tab.selectTreeNode('a4');
+      expect(tab.shownStartup).toMatchObject({ id: 'a4', startup: { end: 9 } });
+      expect(tab.startupBlocked).toBeNull();
+      profilerTab.recording = true;
+      expect(tab.startupBlocked).toBe('Stop the running recording first.');
+      tab.selectTreeNode('a3');
+      expect(tab.shownStartup).toBeNull();
+      expect(debugHost.reloadAndRecord).not.toHaveBeenCalled();
     });
 
     it('drops the note and the old tree choice when the time runs out', async () => {

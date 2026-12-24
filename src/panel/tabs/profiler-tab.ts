@@ -23,6 +23,7 @@ export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recordi
 export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
+export const MEASURING = 'Components is measuring a startup. Wait for it or stop it there first.';
 export const NO_WATERFALL_TITLE = 'Select one activity to see its Waterfall';
 
 export interface OpenedProfile {
@@ -37,6 +38,9 @@ export interface ProfilerShell {
   fileOnly?: boolean;
   openedProfile?: OpenedProfile | null;
   closeFileOnly?(): void;
+  onPageNavigated?(listener: () => void): () => void;
+  /** The Components tab uses the page's one recorder */
+  measuringStartup?: boolean;
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
   showTimelineAt?(t: number): void;
@@ -129,6 +133,13 @@ interface Comparison {
   profile: ProfileSnapshotV3;
 }
 
+interface Covered {
+  profile: ProfileSnapshotV3 | null;
+  page: SavedProfile['page'];
+  loaded: ProfilerTab['loaded'];
+  recorded: Covered | null;
+}
+
 type View = 'waterfall' | 'ranked';
 
 /** The place of "All activities", before the first activity */
@@ -194,7 +205,7 @@ export class ProfilerTab {
   selectedInteraction = 0;
   presentNames: Record<string, string> = {};
   page: SavedProfile['page'] = { url: '', aureliaVersion: null };
-  loaded: { name: string; line: string } | null = null;
+  loaded: { name: string; line: string; startup?: true } | null = null;
   fileError: string | null = null;
   fileInput: HTMLInputElement | null = null;
   comparison: Comparison | null = null;
@@ -209,7 +220,11 @@ export class ProfilerTab {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
   private fileChosenFor: 'load' | 'compare' = 'load';
-  private recorded: { profile: ProfileSnapshotV3 | null; page: SavedProfile['page'] } | null = null;
+  /** What a loaded profile covers, itself perhaps a loaded one */
+  private recorded: Covered | null = null;
+  /** The recording of the page that is open now, null once that page is gone */
+  pageProfile: SavedProfile | null = null;
+  private stopNavigated: (() => void) | null = null;
   private recordingPage: Promise<SavedProfile['page']> | null = null;
   private detached = false;
   // After Reload and profile the old page answers until it unloads; its "not recording" must not stop the new recording
@@ -231,11 +246,13 @@ export class ProfilerTab {
 
   attaching(): void {
     window.addEventListener('keydown', this.onWindowKeydown, true);
+    this.stopNavigated = this.shell?.onPageNavigated?.(() => (this.pageProfile = null)) ?? null;
     if (!this.fileOnly) void this.readRecordingState();
   }
 
   detaching(): void {
     this.detached = true;
+    this.stopNavigated?.();
     window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopPolling();
     if (this.recording) this.shell?.setRecording?.('profiler', false);
@@ -598,8 +615,9 @@ export class ProfilerTab {
 
   async start(): Promise<void> {
     if (this.starting) return;
+    if (this.shell?.measuringStartup) return this.fail(MEASURING, () => this.start());
     this.error = null;
-    this.closeLoaded();
+    this.closeAllLoaded();
     this.closeComparison();
     this.starting = true;
     const result = await this.debugHost.startProfiling().finally(() => (this.starting = false));
@@ -609,7 +627,7 @@ export class ProfilerTab {
       return;
     }
     this.recordingPage = this.readPage();
-    this.profile = null;
+    this.profile = this.pageProfile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
     this.startRecordingState(0);
     this.announcer.announce('Recording started');
@@ -628,7 +646,7 @@ export class ProfilerTab {
   // A tab that mounts while the page records (after Reload and profile or a remount) shows Stop; the seconds count from mount
   private async readRecordingState(): Promise<void> {
     const status = await this.debugHost.getProfilingStatus();
-    if (this.detached || this.recording || isHookCallError(status) || !status.recording) return;
+    if (this.detached || this.recording || this.shell?.measuringStartup || isHookCallError(status) || !status.recording) return;
     this.recordingPage = this.readPage();
     this.startRecordingState(status.activities);
   }
@@ -648,11 +666,13 @@ export class ProfilerTab {
     this.recordingPage = null;
     if (isHookCallError(result)) return this.show({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 0, truncated: false, activities: [], otherRequests: [] });
     this.show(result);
+    this.pageProfile = { format: 'aurelia-devtools-profile', version: 1, savedAt: new Date().toISOString(), page: this.page, profile: result };
     await this.refreshPresent();
   }
 
   async reloadAndProfile(): Promise<void> {
     if (this.starting) return;
+    if (this.shell?.measuringStartup) return this.fail(MEASURING, () => this.reloadAndProfile());
     this.starting = true;
     let page: SavedProfile['page'];
     let reloaded: boolean;
@@ -667,7 +687,7 @@ export class ProfilerTab {
     if (!reloaded) return this.fail('Could not reload the page', () => this.reloadAndProfile());
     this.recordingPage = Promise.resolve(page);
     this.error = null;
-    this.closeLoaded();
+    this.closeAllLoaded();
     this.closeComparison();
     this.profile = null;
     this.selectedSpanId = this.selectedRankedKey = null;
@@ -692,9 +712,9 @@ export class ProfilerTab {
 
   clear(): void {
     if (this.recording) return;
-    this.closeLoaded();
+    this.closeAllLoaded();
     this.closeComparison();
-    this.profile = null;
+    this.profile = this.pageProfile = null;
     this.error = null;
     this.filterText = '';
     this.selectedSpanId = this.selectedRankedKey = null;
@@ -748,10 +768,27 @@ export class ProfilerTab {
     if (parsed) this.showSaved(file.name, parsed);
   }
 
-  private showSaved(name: string, parsed: SavedProfile): void {
-    if (!this.loaded) this.recorded = { profile: this.profile, page: this.page };
+  /** Cross-tab entry point from the inspector: the recording of a startup at the component's activation, beside a profile it does not come from */
+  showStartup(name: string, componentId: string, saved: SavedProfile): void {
+    if (this.recording) return;
+    const shown = this.profile;
+    if (shown?.timeOrigin !== saved.profile.timeOrigin || shown.startedAt !== saved.profile.startedAt) {
+      const title = `Startup of ${name}`;
+      if (!this.loaded?.startup) this.recorded = { profile: this.profile, page: this.page, loaded: this.loaded, recorded: this.recorded };
+      this.showSaved(title, saved, { name: title, startup: true, line: `${title}, measured ${savedAtText(saved.savedAt)}.` });
+    }
+    const isStart = (span: WaterfallSpan) => span.kind === 'activate' && span.componentId === componentId;
+    const index = saved.profile.activities.findIndex((activity) => activity.spans.some(isStart));
+    this.view = 'waterfall';
+    this.filterText = '';
+    this.selectActivity(index);
+    this.selectedSpanId = this.currentSpans.find(isStart)?.id ?? null;
+  }
+
+  private showSaved(name: string, parsed: SavedProfile, loaded: ProfilerTab['loaded'] = { name, line: `Loaded from ${name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` }): void {
+    if (!this.loaded) this.recorded ??= { profile: this.profile, page: this.page, loaded: null, recorded: null };
     this.fileError = this.error = null;
-    this.loaded = { name, line: `Loaded from ${name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).` };
+    this.loaded = loaded;
     this.page = parsed.page;
     this.show(parsed.profile, `Loaded ${name}`);
   }
@@ -764,10 +801,16 @@ export class ProfilerTab {
   closeLoaded(): void {
     const recorded = this.recorded;
     if (!this.loaded || !recorded) return;
-    this.loaded = this.recorded = this.fileError = null;
+    this.fileError = null;
+    this.loaded = recorded.loaded;
+    this.recorded = recorded.recorded;
     this.page = recorded.page;
     if (recorded.profile) this.show(recorded.profile, 'Closed the loaded profile');
     else this.profile = null;
+  }
+
+  private closeAllLoaded(): void {
+    while (this.loaded && this.recorded) this.closeLoaded();
   }
 
   async retry(): Promise<void> {

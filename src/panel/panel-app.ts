@@ -15,7 +15,7 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
-import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type HookCallError, type TimelineRow, isHookCallError } from '../shared/types';
+import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
 import { focusLeavesMenu, menuKeydown } from '../sidebar/components/property-list';
@@ -111,7 +111,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; errorRowId(t: number, message: string): string | null; onTabActive(active: boolean): void; syncPluginRows(): void } | null = null;
-  profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
+  profilerTab: { profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;
   /** The elements of a page are rendered after its first read */
@@ -750,6 +750,17 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.activeTab = 'profiler';
     this.profilerTab?.showMoment(t, navigation);
   };
+
+  /** Cross-tab entry point from the inspector: shows the Profiler with the recording a startup comes from */
+  readonly showStartup = (name: string, componentId: string, saved: SavedProfile): void => {
+    this.showTab('profiler');
+    this.profilerTab?.showStartup(name, componentId, saved);
+  };
+
+  /** Components records the page start for one component; the Profiler's own recording has to wait */
+  get measuringStartup(): boolean {
+    return !!this.componentsTab?.startup.running;
+  }
 
   override applySetting(key: SettingKey, value: SettingValue): void {
     if (key !== 'bufferSize') {

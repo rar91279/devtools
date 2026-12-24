@@ -83,6 +83,11 @@
         <p class="notice-title">Component was detached</p>
         <p><button type="button" class="text-btn" data-icon="select" click.trigger="selectParent()">Select parent</button></p>
       </div>
+      <div if.bind="startup.running" class="inspector-note startup-progress">
+        <span role="status">${startup.progressText}</span>
+        <button type="button" class="text-btn startup-stop" data-icon="stop" ref="startupStop" title="Stop measuring" click.trigger="startup.stop()">Stop</button>
+      </div>
+      <p if.bind="startup.error" class="inspector-note startup-error">${startup.error}</p>
       <p if.bind="inspectorNote" class="inspector-note">${inspectorNote}</p>
       <inspector-view show.bind="!frameRowSelected"
                       component.bind="shell.selectedElement"
@@ -109,7 +114,16 @@
                       select-parent.bind="selectParent"
                       starred.bind="shell.selectedStarred"
                       toggle-star.bind="shell.starToggle"
-                      component.ref="shell.inspector"></inspector-view>
+                      component.ref="shell.inspector">
+        <startup-line if.bind="startupOffered"
+                      au-slot="startup"
+                      name.bind="shell.selectedElement.name"
+                      startup.bind="shownStartup.startup"
+                      notes.bind="shownStartup.notes"
+                      blocked.bind="startupBlocked"
+                      measure.bind="measureStartup"
+                      show.bind="showStartupInProfiler"></startup-line>
+      </inspector-view>
     </div>
   </split-pane>
   <reactivity-graph if="value.bind: graph !== null; cache.bind: false"

@@ -1,0 +1,122 @@
+.startup-title {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) 0;
+  color: var(--text-muted);
+  font-size: var(--size-ui);
+  font-weight: 500;
+}
+
+.startup-rows {
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+}
+
+/* Every width is independent of the text, so the bars of all rows share one axis */
+.startup-row {
+  display: grid;
+  grid-template-columns: minmax(9ch, 20ch) minmax(80px, 1fr) 8ch;
+  grid-template-rows: var(--row);
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: 0 var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.startup-hook { --startup-color: var(--wf-hook); }
+.startup-router { --startup-color: var(--wf-router); }
+.startup-template { --startup-color: var(--wf-template); }
+.startup-component { --startup-color: var(--wf-component); }
+
+.startup-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.startup-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.startup-track {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+}
+
+.startup-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  min-width: 2px;
+}
+
+.startup-own {
+  background: var(--startup-color);
+}
+
+.startup-inner {
+  background: var(--startup-color);
+  opacity: 0.4;
+}
+
+.startup-wait {
+  background: repeating-linear-gradient(45deg, var(--startup-color) 0 2px, transparent 2px 5px);
+}
+
+.startup-time {
+  grid-column: 3;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.startup-failed {
+  color: var(--danger);
+}
+
+.startup-wait-for {
+  grid-column: 1 / -1;
+  padding: 0 0 var(--space-1) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.startup-wait-for, .startup-note {
+  color: var(--text-muted);
+}
+
+.startup-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+}
+
+.startup-total {
+  border-top: 1px solid var(--divider-soft);
+  font-weight: 500;
+}
+
+.startup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+}
+
+.startup-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (forced-colors: active) {
+  .startup-own { background: CanvasText; }
+  .startup-inner { box-sizing: border-box; border: 1px solid CanvasText; background: Canvas; opacity: 1; }
+  .startup-wait { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+}

@@ -1,4 +1,4 @@
-import { observable, queueTask, resolve } from 'aurelia';
+import { computed, observable, queueTask, resolve } from 'aurelia';
 import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -9,7 +9,7 @@ import { nameMatcher } from '../../sidebar/text-match';
 import { valuesText } from '../../sidebar/format';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
-import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type TimelineRow, type UpdateCountsPayload } from '../../shared/types';
+import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type SavedProfile, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type TimelineRow, type UpdateCountsPayload } from '../../shared/types';
 import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { TypingPause } from '../../sidebar/typing-pause';
@@ -18,6 +18,8 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
 import { matchesText } from '../status';
+import { startupOf, type Startup } from '../startup';
+import { StartupMeasure } from '../startup-measure';
 import type { GraphSource, OpenPlace } from '../reactivity-graph/reactivity-graph';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
@@ -80,6 +82,8 @@ export type ComponentsShell = DevtoolsShell & {
   refreshFrames?(): Promise<void>;
   /** The root row of the app the toolbar switcher picked; null shows every app */
   scopeRootId?: string | null;
+  profilerTab?: { recording: boolean; pageProfile: SavedProfile | null } | null;
+  showStartup?(name: string, componentId: string, saved: SavedProfile): void;
 };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
@@ -320,6 +324,14 @@ function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<
   return out;
 }
 
+/** A startup to show with the recording it comes from */
+interface ShownStartup {
+  id: string;
+  startup: Startup;
+  notes: string[];
+  saved: SavedProfile;
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export class ComponentsTab {
@@ -351,6 +363,13 @@ export class ComponentsTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
+  readonly startup = new StartupMeasure({
+    debugHost: this.debugHost,
+    announcer: this.announcer,
+    version: () => this.shell?.status?.version ?? null,
+    select: (id) => this.selectMeasured(id),
+  });
+  startupStop: HTMLButtonElement | null = null;
   private parents = new Map<string, string | null>();
   private topApps: ComponentNode[] = [];
   private readonly frameTrees = new Map<string, ComponentNode[]>();
@@ -427,6 +446,7 @@ export class ComponentsTab {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
         this.shell.onPageNavigated(() => {
+          this.startup.onPageNavigated();
           this.knownParents = new Map();
           this.frameTrees.clear();
           this.expandedFrames.clear();
@@ -458,6 +478,7 @@ export class ComponentsTab {
   }
 
   detaching(): void {
+    this.startup.cancel();
     this.stopTreeListener?.();
     this.stopTreeListener = null;
     this.unsubscribers.forEach((unsubscribe) => unsubscribe());
@@ -495,6 +516,7 @@ export class ComponentsTab {
 
   // Throttled, not debounced: a busy app sends tree changes in every stream batch, so a debounce would never read
   private onTreeChanged(): void {
+    this.startup.onTreeChanged();
     if (!this.active) this.treeStale = true;
     else if (!this.treeTimer) this.scheduleReload();
   }
@@ -644,8 +666,9 @@ export class ComponentsTab {
     this.keptUntil = 0;
     if (!this.selectedPath) return;
     this.restore = { path: this.selectedPath, found: null };
-    this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
-    this.announcer.announce(this.findingNote!);
+    // A component being measured may start much later; its measurement ends the search
+    if (!this.startup.running) this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
+    if (!this.startup.running) this.announcer.announce(this.findingNote!);
   }
 
   /** A row of the previous page's tree was clicked: its id means nothing on the new page, so its path is found in the new tree */
@@ -984,6 +1007,56 @@ export class ComponentsTab {
     return this.inspectorNote ?? this.shell?.inspector?.sectionErrors.reactivity ?? (this.shell?.selectedElement ? null : 'No component is selected any more. This is the last graph.');
   }
 
+  get startupOffered(): boolean {
+    return this.shell?.selectedNodeType === 'custom-element' && !this.isStale;
+  }
+
+  get startupBlocked(): string | null {
+    if (this.shell?.profilerTab?.recording) return 'Stop the running recording first.';
+    if (this.startup.running) return 'A measurement is running.';
+    return this.shell?.selectedFrame ? 'Only works for components of the page itself, not of an iframe' : null;
+  }
+
+  /** From the last measurement or the Profiler's own recording, both of this page; a measured page also holds the startup of its other components */
+  @computed({ deps: ['selectedKey', 'startup.measured', 'shell.profilerTab.pageProfile', 'shell.selectedFrame'] })
+  get shownStartup(): ShownStartup | null {
+    if (!this.selectedKey) return null;
+    const { id } = splitFrameKey(this.selectedKey);
+    const measured = this.shell?.selectedFrame ? null : this.startup.measured;
+    const own = this.shell?.profilerTab?.pageProfile ?? null;
+    for (const from of [measured?.saved, own]) {
+      const saved = from && ProxyObservable.unwrap(from);
+      const startup = saved && startupOf(saved.profile, id, saved.page.aureliaVersion === 1);
+      if (startup) return { id, startup, saved, notes: from === measured?.saved && id === measured.id ? measured.notes : [] };
+    }
+    return null;
+  }
+
+  readonly measureStartup = (): void => {
+    const path = this.selectedPath ?? (this.selectedKey ? selectionPath(this.snapshot?.apps ?? [], this.selectedKey) : null);
+    if (!path) return;
+    this.selectedPath = path;
+    void this.startup.start(path);
+    // The reload takes the pressed button away
+    queueTask(() => this.startupStop?.focus());
+  };
+
+  readonly showStartupInProfiler = (): void => {
+    const shown = this.shownStartup;
+    if (shown) this.shell?.showStartup?.(this.shell.selectedElement?.name ?? '', shown.id, shown.saved);
+  };
+
+  /** Ends the search for the measured component, with the component itself when it started */
+  private async selectMeasured(id: string | null): Promise<void> {
+    const focused = document.activeElement === this.startupStop;
+    if (id) await this.loadComponentTree();
+    if (id && this.selectedKey !== id) {
+      this.treeView?.reveal(id);
+      this.selectTreeNode(id);
+    } else if (this.restore) this.finishRestore();
+    if (focused && this.selectedKey) this.treeView?.focusLater(this.selectedKey);
+  }
+
   get findingNote(): string | null {
     const path = this.restore?.path;
     return path ? `Finding ${path[path.length - 1].name} on the reloaded page…` : null;
@@ -998,6 +1071,7 @@ export class ComponentsTab {
   }
 
   get inspectorNote(): string | null {
+    if (this.startup.running) return null;
     if (this.selectedKey === FRAMES_MORE) return FRAMES_MORE_NOTE;
     return this.frameRowSelected ? FRAME_ROW_NOTE : this.restoreNote ?? this.findingNote ?? this.cachedNote;
   }
@@ -1218,6 +1292,7 @@ export class ComponentsTab {
 
   /** User input on a row: during a navigation the rows still belong to the previous page */
   private pickTreeRow(id: string): void {
+    this.startup.cancel();
     if (this.previousTree && !isFrameRow(id)) this.restoreClicked(id);
     else this.selectTreeNode(id);
   }
@@ -1245,6 +1320,7 @@ export class ComponentsTab {
 
   /** Selects, reveals and focuses the row; the shell's one entry point for cross-tab links. An unknown id waits for one more tree read. */
   selectComponent(id: string): void {
+    this.startup.cancel();
     if (!this.snapshot) {
       this.pendingSelection = id;
       return;
