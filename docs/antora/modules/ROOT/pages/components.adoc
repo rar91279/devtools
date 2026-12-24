@@ -14,6 +14,8 @@ The tree is built from the app's controllers, so it includes custom elements, cu
 With several apps in one page, each app is a top-level row, in the order the apps started.
 Badges after a name say what is special about it in words: `attribute` (custom attribute), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
 Template controllers such as `if` and `repeat` need no badge: their name says it.
+On Aurelia 2 an `if` or `switch` shows what it depends on, muted behind its name, for example `if showPanel`; when it is cut, the tooltip shows more of it (up to 200 characters).
+The search does not look into it.
 Hover a badge for its explanation.
 A red `2 errors` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
 An amber `2 warnings` after it means the Timeline recorded two Aurelia warnings while that component ran (see xref:timeline.adoc#warnings[Warnings]); warnings are recorded only while the Timeline records the Warnings layer, and Timeline *Clear* removes these badges.

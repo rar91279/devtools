@@ -56,6 +56,23 @@ test.describe('Components tree settings in real DevTools', () => {
       panel.close();
     });
 
+    test(`${version === 2 ? 'shows' : 'does not show'} the condition of an if behind its name on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('toggled-panel')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual(['toggled-panel', expect.any(Number)]);
+      const row = await panel.eval<{ name: string; condition: string | null; title: string; label: string }>(`(() => {
+        const rows = [...document.querySelectorAll('#component-tree [role=treeitem]')];
+        const row = rows[rows.findIndex((r) => r.querySelector('.node-name').textContent.trim() === 'toggled-panel') - 1];
+        return { name: row.querySelector('.node-name').textContent.trim(), condition: row.querySelector('.node-condition')?.textContent ?? null, title: row.title, label: row.getAttribute('aria-label') };
+      })()`);
+      expect(row).toEqual(version === 2
+        ? { name: 'if', condition: 'showPanel', title: 'if, showPanel', label: 'if, showPanel' }
+        : { name: 'if', condition: null, title: '', label: 'if' });
+      panel.close();
+    });
+
     test(`Components only, Expand all and Collapse all work in place on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

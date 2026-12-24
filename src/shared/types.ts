@@ -568,6 +568,8 @@ export interface ComponentNode {
   pending?: true;
   /** The rendered branch of a promise template controller */
   branch?: 'pending' | 'resolved' | 'rejected';
+  /** Aurelia 2 if and switch: the bound expression, at most 200 characters */
+  condition?: string;
   /** Kept by a template controller in a hidden, cached view (tree read with the cached option); 'else' when an Aurelia 2 if keeps it in its else view */
   inactive?: true | 'else';
   /** The tag the template wrote when it is not `name` (Aurelia 1 require as, Aurelia 2 aliases) */

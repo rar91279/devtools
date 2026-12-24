@@ -32,6 +32,8 @@ export interface TreeItem {
   label: string;
   /** The name inside the label, for search and type-ahead, when the label says more */
   name?: string;
+  /** Template code behind the name, cut to the row; never matched by search */
+  condition?: string;
   badges?: TreeBadge[];
   children: TreeItem[];
   current?: string;
@@ -52,6 +54,8 @@ export interface TreeRow {
   id: string;
   label: string;
   name: string;
+  nameTitle: string;
+  condition: string | undefined;
   badges: TreeBadge[];
   level: number;
   setsize: number;
@@ -289,10 +293,13 @@ export class TreeView {
         const hit = item.heading ? null : matcher?.find(item.label) ?? null;
         const matches = filtering && !item.heading && (!matcher || !!hit || (!!item.name && matcher.test(item.name)) || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
         const open = !this.isCollapsed(item);
+        const nameTitle = item.condition ? `${item.label}, ${item.condition}` : item.label;
         const row: TreeRow = {
           id: item.id,
           label: item.label,
           name: item.name ?? item.label,
+          nameTitle,
+          condition: item.condition,
           badges: matches && matcher && !hit ? markBadge(badges, matcher) : badges,
           level,
           setsize: items.length,
@@ -305,12 +312,12 @@ export class TreeView {
           matchBefore: hit ? item.label.slice(0, hit.at) : item.label,
           match: hit ? item.label.slice(hit.at, hit.at + hit.length) : '',
           matchAfter: hit ? item.label.slice(hit.at + hit.length) : '',
-          ariaLabel: badges.length ? [item.label, ...badges.map((b) => b.word)].filter(Boolean).join(', ') : item.label,
+          ariaLabel: badges.length ? [nameTitle, ...badges.map((b) => b.word)].filter(Boolean).join(', ') : nameTitle,
           current: item.current,
           describedBy: item.describedBy,
           highlightId: item.highlightId === undefined ? item.id : item.highlightId,
           keyshortcuts: item.keyshortcuts,
-          title: item.title,
+          title: item.title ?? (item.condition && nameTitle),
           className: item.className ?? '',
         };
         rows.push(row);

@@ -83,6 +83,26 @@
   font-weight: 600;
 }
 
+.node-name:has(+ .node-condition) {
+  flex-grow: 0;
+}
+
+/* the row's title holds all of it */
+.node-condition {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-family: var(--font-code);
+  font-size: var(--size-small);
+}
+
+.tree-node.selected .node-condition {
+  color: var(--text);
+}
+
 .node-kind {
   flex: 0 0 auto;
   color: var(--text-faint);

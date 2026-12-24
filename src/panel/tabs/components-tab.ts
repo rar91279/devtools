@@ -164,6 +164,7 @@ export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null
   return nodes.map((node) => {
     const item: TreeItem = { id: node.componentId, label: node.hostTag ? `${node.hostTag}[${node.name}]` : node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings) };
     if (node.hostTag) item.name = node.name;
+    if (node.condition) item.condition = node.condition;
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });

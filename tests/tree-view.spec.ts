@@ -1,5 +1,6 @@
 import { describe, it, expect, mock, jest, afterEach, spyOn } from 'bun:test';
 import './setup';
+import { readFileSync } from 'node:fs';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
@@ -585,6 +586,40 @@ async function viewport(root: Element, height: number) {
   Object.defineProperty(body(root), 'clientHeight', { configurable: true, value: height });
   await scrollTo(root, 0);
 }
+
+describe('condition of if and switch', () => {
+  const nodes = () => [{ ...leaf('i', 'if', [{ text: 'forced', word: 'forced' }]), condition: 'show&&items.length' }, leaf('j', 'if')];
+
+  it('stands between the name and the badges, whole in the title and the accessible name', async () => {
+    const { appHost, stop } = await render(nodes());
+    const el = row(appHost, 'i');
+    expect([...el.querySelectorAll('span[class]')].map((s) => [s.classList[0], s.textContent!.trim()])).toEqual([
+      ['disclosure-spacer', ''],
+      ['node-name', 'if'],
+      ['node-condition', 'show&&items.length'],
+      ['node-kind', 'forced'],
+    ]);
+    expect(el.getAttribute('aria-label')).toBe('if, show&&items.length, forced');
+    expect([el.title, el.querySelector<HTMLElement>('.node-name')!.title, el.querySelector('.node-condition')!.getAttribute('title')]).toEqual(['if, show&&items.length', 'if, show&&items.length', null]);
+    expect(row(appHost, 'j').querySelectorAll('.node-condition').length).toBe(0);
+    expect([row(appHost, 'j').getAttribute('aria-label'), row(appHost, 'j').title, row(appHost, 'j').querySelector<HTMLElement>('.node-name')!.title]).toEqual(['if', '', 'if']);
+    await stop(true);
+  });
+
+  it('is not found by the search', async () => {
+    const { appHost, app, stop } = await render(nodes());
+    app.filter = 'items';
+    await tasksSettled();
+    expect(rows(appHost).filter((r) => !r.hidden).length).toBe(0);
+    await stop(true);
+  });
+
+  it('gives way before the name and the badges', () => {
+    const css = readFileSync('src/sidebar/styles/component-tree.css', 'utf8').replace(/\s+/g, ' ');
+    expect(css).toContain('.node-name:has(+ .node-condition) { flex-grow: 0; }');
+    expect(css).toMatch(/\.node-condition \{ flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis;/);
+  });
+});
 
 describe('attribute rows with their host tag', () => {
   it('are found and reached by the attribute name alone and by the shown text', async () => {

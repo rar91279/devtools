@@ -97,6 +97,22 @@ describe('host tag of an attribute', () => {
   });
 });
 
+describe('condition of if and switch', () => {
+  const [branch, plain] = toTreeItems([
+    node('i', 'if', [], { kind: 'template-controller', condition: 'show&&items.length' }),
+    node('j', 'if', [], { kind: 'template-controller' }),
+  ]);
+
+  it('stands beside the label, which stays the name', () => {
+    expect([branch.label, branch.condition, branch.badges]).toEqual(['if', 'show&&items.length', []]);
+    expect('condition' in plain).toBe(false);
+  });
+
+  it('is not hidden by an excluded word it contains', () => {
+    expect(rowFilterOf(parseTreeQuery('-items'))!(branch)).toBe(true);
+  });
+});
+
 describe('cached rows', () => {
   it('Muted row: a cached node is a muted row with the cached badge last, so its name ends ", cached", and no hover overlay', () => {
     const [item] = toTreeItems([node('p', 'toggled-panel', [], { inactive: true, containerless: true })]);

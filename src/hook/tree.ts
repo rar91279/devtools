@@ -1,6 +1,7 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
 import { componentName, observersOf, observeState, v1HostTag, v2HostTag } from './v1';
 import { errorOf } from './error-text';
+import { unparseExpression } from './expression';
 import { isArray } from './natives';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
@@ -151,6 +152,23 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   const shadowRoots: ShadowRoot[] = [];
   let branches = '';
 
+  // View model -> expression of its value binding, and expression -> text, which every copy of a template shares
+  const values = new Map<unknown, any>();
+  // The binding is in the list of the parent row or of one of its views; a hidden if no longer knows its own parent. Each list is read once, so many ifs in one view stay cheap
+  const conditionOf = (viewModel: object, parent: Controller) => {
+    if (!values.has(parent)) {
+      values.set(parent, 0);
+      for (const b of [parent, ...viewsOf(parent)].flatMap((host) => host.bindings ?? [])) if (b.targetProperty === 'value') values.set(b.target, b.ast);
+    }
+    const ast = values.get(viewModel);
+    if (ast && !values.has(ast)) {
+      const text = unparseExpression(ast);
+      // unparseExpression puts Binary, Unary and Conditional whole in parentheses
+      values.set(ast, (/nary|nal/.test(ast.$kind) ? text?.slice(1, -1) : text)?.slice(0, 200));
+    }
+    return values.get(ast);
+  };
+
   const add = ({ controller, parent, appIndex, inactive }: WalkedController) => {
     const node: ComponentNode = {
       componentId: getId(controller),
@@ -170,6 +188,8 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       node.branch = branch;
       branches += `${node.componentId}:${branch} `;
     }
+    const condition = node.kind === 'template-controller' && /^(if|switch)$/.test(node.name) && conditionOf(controller.viewModel, parent);
+    if (condition) node.condition = condition;
     annotate?.(controller, node);
     nodes.set(controller, node);
     controllers.push(controller);

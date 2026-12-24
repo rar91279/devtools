@@ -38,6 +38,7 @@ test.describe('Hook component tree (getComponentTreeV2)', () => {
     expect(one('plain-note')).toMatchObject({ parent: app.id, containerless: true });
     expect(one('if')).toMatchObject({ parent: app.id, kind: 'template-controller' });
     expect(one('toggled-panel').parent).toBe(one('if').id);
+    expect(first.apps[0].children.find((n) => n.componentId === one('if').id)?.condition).toBe('showPanel');
     expect(one('repeat')).toMatchObject({ parent: app.id, kind: 'template-controller' });
     expect(all.filter((r) => r.name === 'user-card').map((r) => r.parent)).toEqual([one('repeat').id, one('repeat').id]);
     expect(one('shadow-card')).toMatchObject({ parent: app.id, inShadowRoot: false });
