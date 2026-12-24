@@ -42,9 +42,8 @@
   color: var(--accent-text);
 }
 
-/* Gives way before the name does */
 .component-kind {
-  flex: 0 9 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
