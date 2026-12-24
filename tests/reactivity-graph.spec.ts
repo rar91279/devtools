@@ -234,6 +234,7 @@ function problems({ nodes, edges, width, height }: GraphLayout): string[] {
     const [first, last] = [points[0], points[points.length - 1]];
     if (first[0] !== start.x + start.width || first[1] < start.y || first[1] > start.y + start.height) found.push(`${edge.id} does not start at its box`);
     if (last[0] !== end.x || last[1] !== end.y + end.height / 2 || last[0] !== edge.endX || last[1] !== edge.endY) found.push(`${edge.id} does not end at its box`);
+    if (edge.wordX >= end.x || edge.wordX < end.x - 56) found.push(`${edge.id} has its word elsewhere`);
     if (points.some(([x, y]) => x < 0 || y < 0 || x > width || y > height)) found.push(`${edge.id} leaves the surface`);
     for (const node of nodes) if (points.some(([x, y]) => x > node.x && x < node.x + node.width && y > node.y && y < node.y + node.height)) found.push(`${edge.id} runs through ${node.name}`);
   }
@@ -331,6 +332,21 @@ describe('Reactivity graph layout', () => {
     const cycle = lay(graph(getter('a', ['c']), getter('b', ['a']), getter('c', ['b']), getter('self', ['self'])));
     expect(problems(cycle)).toEqual([]);
     expect(new Set(['a', 'b', 'c'].map((name) => at(cycle, name))).size).toBe(3);
+  });
+
+  it('starts the boxes of one column on one line in all parts of a stack', () => {
+    const model = graph(...['a', 'aMuchLongerName', 'b'].map((name) => chain(name, { bindable: true, from: [source(`${name}Source`)], to: [part(name)] })));
+    const { nodes, pieces } = layoutGraph(model, measure, { width: 100, height: 100_000 });
+    expect([pieces, new Set(nodes.map((node) => node.x)).size]).toEqual([3, 3]);
+  });
+
+  it('puts a box and its only follower on one line, all along a chain of getters', () => {
+    const names = Array.from({ length: 8 }, (_, i) => `g${i}`);
+    const model = graph(chain('name', { bindable: true, from: [source('user')], to: [part('name', { componentName: 'input', property: 'value', mode: 'twoWay' })] }), ...names.map((name, i) => getter(name, [i ? names[i - 1] : 'name'], i === 7 ? { to: [part(name)] } : {})));
+    const layout = lay(model);
+    expect(problems(layout)).toEqual([]);
+    const middles = names.map((name) => layout.nodes.find((node) => node.name === name)!).map((node) => node.y + node.height / 2);
+    expect(new Set(middles).size).toBe(1);
   });
 
   it('gives the same layout for the same model and does not change the model', () => {

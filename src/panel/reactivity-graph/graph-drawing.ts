@@ -1,18 +1,28 @@
+import { HIDDEN } from '../../shared/hide-secrets';
+import { typeClass } from '../../sidebar/format';
 import type { GraphLayout, PlacedNode, Size } from './graph-layout';
 import { KIND_WORDS, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const TEXT_WIDTH = 210;
-const MIN_TAG = 50;
-const LINE = 14;
+/** On a grid, so columns line up and a small change of a value moves nothing */
+const WIDTHS = [144, 184, 224, 264];
+const MAX_WIDTH = WIDTHS[WIDTHS.length - 1];
+const PAD = 8;
+const LINE = 16;
+const RADIUS = 6;
+const RING = 3;
+/** The texts stand right of the dot */
+const TEXT_X = PAD + 14;
+const BASELINE = PAD + 12;
+const KIND_GAP = 12;
 /** The fonts of the box texts in reactivity-graph.css: the layout needs the widths before anything is drawn */
 const UI = '11px system-ui, sans-serif';
-const CODE = '11px Menlo, Consolas, "DejaVu Sans Mono", monospace';
-const NAME = CODE.replace('11px', '600 12px');
-/** Room for the slanted or round ends of a shape, left and right */
-const PADDING: Partial<Record<GraphNodeKind, [number, number]>> = { source: [10, 16], getter: [14, 14], callback: [16, 16], watcher: [16, 16], child: [14, 10] };
+const CODE = '12px Menlo, Consolas, "DejaVu Sans Mono", monospace';
+const NAME = `600 ${CODE}`;
 
-const paddingOf = ({ kind }: GraphNode) => PADDING[kind] ?? [10, 10];
+/** Shorter in the box than in the details */
+const BOX_WORDS: Partial<Record<GraphNodeKind, string>> = { controller: 'controller', child: 'child' };
+const wordFor = (kind: GraphNodeKind) => BOX_WORDS[kind] ?? KIND_WORDS[kind];
 
 interface BoxLine {
   className: string;
@@ -20,7 +30,6 @@ interface BoxLine {
 }
 
 export interface BoxSize extends Size {
-  left: number;
   lines: BoxLine[];
 }
 
@@ -33,7 +42,7 @@ function widthOf(text: string, font: string): number {
   return pen.measureText(text).width;
 }
 
-function cut(text: string, font: string, room = TEXT_WIDTH): string {
+function cut(text: string, font: string, room: number): string {
   if (widthOf(text, font) <= room) return text;
   let [fits, tooLong] = [1, text.length];
   while (tooLong - fits > 1) {
@@ -44,58 +53,37 @@ function cut(text: string, font: string, room = TEXT_WIDTH): string {
   return `${text.slice(0, fits)}…`;
 }
 
-/** Two parts of one element differ only in their target, so the tag gives way and the target stays whole */
-function cutName({ name, target }: GraphNode): string {
-  if (!target) return cut(name, NAME);
-  const end = ` ${target}`;
-  return cut(name.slice(0, -end.length), NAME, Math.max(MIN_TAG, TEXT_WIDTH - widthOf(end, NAME))) + end;
+/** The class a property row gives the same value */
+export function valueClass(text: string): string {
+  if (text === HIDDEN) return 'graph-quiet';
+  if (text.startsWith('"')) return typeClass('string');
+  if (/^-?(\d|Infinity$)|^NaN$/.test(text)) return typeClass('number');
+  if (text === 'true' || text === 'false') return typeClass('boolean');
+  return typeClass(text);
 }
 
-function wrap(text: string, font: string): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(' ').filter(Boolean)) {
-    const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-    if (lines.length && widthOf(longer, font) <= TEXT_WIDTH) lines[lines.length - 1] = longer;
-    else lines.push(word);
-  }
-  return lines;
+const valueLine = (value: string): string => `graph-value ${valueClass(value)}`;
+
+/** The second line: a value, what a page part sets and from what, a binding, or what a child does with the value */
+function secondLine(node: GraphNode): BoxLine {
+  if (node.value) return { className: valueLine(node.value), text: node.value };
+  const text = [node.target, node.binding].filter(Boolean).join(' ');
+  return { className: 'graph-quiet', text: text || (node.kind === 'child' ? node.note : '') };
 }
 
 export function measureBox(node: GraphNode): BoxSize {
-  const texts: Array<[className: string, text: string, font: string]> = [
-    ['graph-name', node.name, NAME],
-    ['graph-value', node.value, CODE],
-    ['graph-value', node.binding, CODE],
-    ['graph-quiet', node.inside, UI],
-    ['graph-quiet', node.note, UI],
-    ...wrap(node.reason, UI).map((text): [string, string, string] => ['graph-reason', text, UI]),
-  ];
-  let widest = widthOf(KIND_WORDS[node.kind], UI);
-  const lines: BoxLine[] = [];
-  for (const [className, whole, font] of texts) {
-    if (!whole) continue;
-    const text = className === 'graph-name' ? cutName(node) : cut(whole, font);
-    widest = Math.max(widest, widthOf(text, font));
-    lines.push({ className, text });
-  }
-  const [left, right] = paddingOf(node);
-  return { lines, left, width: Math.ceil(widest) + left + right, height: 24 + lines.length * LINE };
-}
-
-/** Each kind has its own outline, so colour is never the only difference */
-function outline({ kind, width: w, height: h }: Box): string {
-  if (kind === 'source') return `M0,0H${w - 9}L${w},${h / 2}L${w - 9},${h}H0z`;
-  if (kind === 'callback' || kind === 'watcher') return `M9,0H${w - 9}L${w},${h / 2}L${w - 9},${h}H9L0,${h / 2}z`;
-  if (kind === 'page') return `M0,0H${w - 9}L${w},9V${h}H0z`;
-  const r = kind === 'getter' ? 14 : 2;
-  return `M${r},0H${w - r}a${r},${r} 0 0 1 ${r},${r}V${h - r}a${r},${r} 0 0 1 -${r},${r}H${r}a${r},${r} 0 0 1 -${r},-${r}V${r}a${r},${r} 0 0 1 ${r},-${r}z`;
-}
-
-/** The folded corner of a page part and the side bars of a child component or template controller */
-function innerLine({ kind, width: w, height: h }: Box): string {
-  if (kind === 'page') return `M${w - 9},0V9H${w}`;
-  if (kind === 'child') return `M5,0V${h}`;
-  return kind === 'controller' ? `M5,0V${h}M${w - 5},0V${h}` : '';
+  const name = node.target ? node.name.slice(0, -node.target.length - 1) : node.name;
+  const word = wordFor(node.kind);
+  const kindRoom = word && widthOf(word, UI) + KIND_GAP;
+  const texts = [
+    { className: 'graph-name', text: name, font: NAME, beside: Number(kindRoom) },
+    { ...secondLine(node), font: CODE, beside: 0 },
+    { className: 'graph-reason', text: node.reason, font: UI, beside: 0 },
+  ].filter(({ text }) => text);
+  const wanted = TEXT_X + PAD + Math.max(...texts.map(({ text, font, beside }) => widthOf(text, font) + beside));
+  const width = WIDTHS.find((step) => step >= wanted) ?? MAX_WIDTH;
+  const room = width - TEXT_X - PAD;
+  return { width, height: 2 * PAD + texts.length * LINE, lines: texts.map(({ className, text, font, beside }) => ({ className, text: cut(text, font, room - beside) })) };
 }
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number> = {}, ...children: Array<Node | string>): SVGElementTagNameMap[K] {
@@ -113,50 +101,51 @@ function spoken(node: GraphNode, { to, from }: Neighbours, nameOf: (id: string) 
 
 const tooltip = (box: GraphNode) => [box.name, box.value, box.binding, box.inside, box.note, box.detail, box.advice].filter(Boolean).join('\n');
 
-const roomOf = (box: Box) => box.width - paddingOf(box).reduce((sum, side) => sum + side);
+const roomOf = (box: Box) => box.width - TEXT_X - PAD;
 
 /** Whether the box has a line for the value and can show it as well as a box measured for it would */
-export const fitsValue = (box: Box, value: string) => box.lines.some(({ className }) => className === 'graph-value') && (roomOf(box) >= TEXT_WIDTH || widthOf(value, CODE) <= roomOf(box));
+export const fitsValue = (box: Box, value: string) => box.lines.some(({ className }) => className.startsWith('graph-value')) && (box.width === MAX_WIDTH || widthOf(value, CODE) <= roomOf(box));
 
 /** Shows `box.value` in the box that is already drawn */
 export function updateValue(element: SVGGElement, box: Box, joined: Neighbours, nameOf: (id: string) => string): void {
   element.querySelector('title')!.textContent = tooltip(box);
-  element.querySelector('.graph-value')!.textContent = cut(box.value, CODE, roomOf(box));
+  const line = element.querySelector('.graph-value')!;
+  line.textContent = cut(box.value, CODE, roomOf(box));
+  line.setAttribute('class', valueLine(box.value));
   element.setAttribute('aria-label', spoken(box, joined, nameOf));
 }
 
+function lineElement({ target }: Box, { className, text }: BoxLine, index: number): SVGTextElement {
+  const isTarget = !!target && index === 1;
+  const content = isTarget ? [svg('tspan', { class: 'graph-target' }, text.slice(0, target.length)), text.slice(target.length)] : [text];
+  return svg('text', { class: className, x: TEXT_X, y: BASELINE + index * LINE }, ...content);
+}
+
 export function boxElement(box: Box, joined: Neighbours, nameOf: (id: string) => string): SVGGElement {
-  const { id, kind, left, width, height } = box;
-  const inner = innerLine(box);
+  const { id, kind, width, height } = box;
   return svg(
     'g',
     { class: `graph-box kind-${kind}`, 'data-id': id, role: 'button', tabindex: -1, 'aria-label': spoken(box, joined, nameOf), 'aria-pressed': 'false', transform: `translate(${box.x},${box.y})` },
     svg('title', {}, tooltip(box)),
-    svg('path', { class: 'graph-shape', d: outline(box) }),
-    ...(inner ? [svg('path', { class: 'graph-inner', d: inner })] : []),
-    svg('rect', { class: 'graph-ring', x: -4, y: -4, width: width + 8, height: height + 8, rx: 4 }),
-    svg('text', { class: 'graph-kind', x: left, y: 14 }, KIND_WORDS[kind]),
-    ...box.lines.map(({ className, text }, i) => svg('text', { class: className, x: left, y: 29 + i * LINE }, text)),
+    svg('rect', { class: 'graph-ring', x: -RING, y: -RING, width: width + 2 * RING, height: height + 2 * RING, rx: RADIUS + RING }),
+    svg('rect', { class: 'graph-shape', width, height, rx: RADIUS }),
+    svg('circle', { class: 'graph-dot', cx: PAD + 4, cy: PAD + LINE / 2, r: 4 }),
+    svg('text', { class: 'graph-kind', x: width - PAD, y: BASELINE }, wordFor(kind)),
+    ...box.lines.map((line, index) => lineElement(box, line, index)),
   );
 }
 
 export const ARROW_ID = 'graph-arrow';
 
 export function arrowMarker(): SVGMarkerElement {
-  return svg('marker', { id: ARROW_ID, viewBox: '0 0 8 8', refX: 7.5, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0.5L8,4L0,7.5z', fill: 'context-stroke' }));
+  return svg('marker', { id: ARROW_ID, viewBox: '0 0 6 6', refX: 7, refY: 3, markerWidth: 6, markerHeight: 6, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0L6,3L0,6z', fill: 'context-stroke' }));
 }
 
-/** One group per arrow. Arrows into the same box with the same mode name it once */
+/** One group per arrow. The usual mode has its word only while the arrow is lit */
 export function arrowElements(edges: GraphLayout['edges']): SVGGElement[] {
-  const named = new Map<string, string[]>();
-  return edges.map(({ id, to, mode, d, endX, endY }) => {
+  return edges.map(({ id, mode, d, wordX, wordY }) => {
     const group = svg('g', { class: 'graph-edge', 'data-id': id }, svg('path', { d, 'marker-end': `url(#${ARROW_ID})`, ...(mode === 'twoWay' ? { 'marker-start': `url(#${ARROW_ID})` } : {}) }));
-    const modes = named.get(to) ?? [];
-    named.set(to, modes);
-    if (mode && !modes.includes(mode)) {
-      group.append(svg('text', { x: endX - 11, y: endY - 5 - 12 * modes.length }, mode));
-      modes.push(mode);
-    }
+    if (mode) group.append(svg('text', { x: wordX, y: wordY, ...(mode === 'toView' ? { class: 'graph-default' } : {}) }, mode));
     return group;
   });
 }

@@ -56,6 +56,12 @@
   flex: 1 1 auto;
 }
 
+.graph-rule {
+  width: 1px;
+  height: 14px;
+  background: var(--divider);
+}
+
 .graph-notice {
   flex: none;
   margin: 0;
@@ -117,16 +123,24 @@
 
 .graph-details {
   flex: none;
-  width: 240px;
+  box-sizing: border-box;
+  width: 260px;
   overflow: auto;
   padding: var(--space-3) var(--space-4);
   border-left: 1px solid var(--divider);
   overflow-wrap: anywhere;
 }
 
+.graph-details header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
 .graph-details h3 {
+  flex: 1;
   margin: 0;
-  font: 600 var(--size-code) / 1.4 var(--font-code);
+  font: 600 var(--size-code) / var(--row) var(--font-code);
 }
 
 .graph-details p {
@@ -134,27 +148,44 @@
 }
 
 .graph-details h4 {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-4) 0 var(--space-1);
   font-size: var(--size-ui);
-  font-weight: 500;
-  color: var(--text-muted);
+  font-weight: 600;
 }
 
 .graph-details ul {
-  margin: 0;
+  margin: 0 calc(-1 * var(--space-3));
   padding: 0;
   list-style: none;
 }
 
 .graph-details li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-3);
+  gap: var(--space-3);
   min-height: var(--row);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.graph-details li:hover {
+  background: var(--bg-hover);
+}
+
+.graph-details li::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kind);
 }
 
 .graph-details .link-btn {
+  flex: 1;
+  color: var(--text);
   text-align: start;
 }
 
@@ -176,21 +207,23 @@
   color: var(--text-muted);
 }
 
+.graph-warn {
+  color: var(--warn);
+}
+
 .kind-source { --kind: var(--wf-request); }
 
 .kind-bindable,
 .kind-property,
 .kind-more { --kind: var(--text-muted); }
 
-.kind-getter { --kind: var(--wf-template); }
-
+.kind-getter,
 .kind-callback,
-.kind-watcher { --kind: var(--wf-router); }
+.kind-watcher { --kind: var(--wf-template); }
 
 .kind-page,
-.kind-controller { --kind: var(--wf-navigation); }
-
-.kind-child { --kind: var(--wf-component); }
+.kind-controller,
+.kind-child { --kind: var(--wf-navigation); }
 
 .graph-box {
   cursor: pointer;
@@ -202,31 +235,33 @@
 }
 
 .graph-shape {
-  fill: var(--bg);
-  stroke: var(--kind);
-  stroke-width: 1.2;
+  fill: var(--graph-surface);
+  stroke: color-mix(in srgb, var(--kind) 55%, var(--bg));
+  stroke-width: 1;
 }
 
-.graph-inner {
-  fill: none;
+.graph-box.on .graph-shape {
   stroke: var(--kind);
-  stroke-width: 1.2;
+}
+
+.graph-box:hover .graph-shape {
+  stroke: var(--kind);
+  stroke-width: 1.5;
+}
+
+.graph-box[aria-pressed="true"] .graph-shape {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.graph-dot {
+  fill: var(--kind);
 }
 
 .graph-ring {
   fill: none;
   stroke: none;
   stroke-width: 2;
-  stroke-dasharray: 4 2;
-}
-
-.graph-box:hover .graph-shape {
-  stroke-width: 2;
-}
-
-.graph-box[aria-pressed="true"] .graph-shape {
-  stroke: var(--accent);
-  stroke-width: 2.5;
 }
 
 .graph-box:focus-visible .graph-ring {
@@ -235,75 +270,92 @@
 
 /* The fonts are repeated in graph-drawing.ts, which measures the texts */
 .graph-box text {
-  fill: var(--text);
+  fill: currentColor;
   font-family: var(--font-code);
-  font-size: var(--size-small);
+  font-size: var(--size-code);
 }
 
 .graph-box .graph-name {
-  font-size: var(--size-code);
   font-weight: 600;
 }
 
 .graph-box .graph-kind,
-.graph-box .graph-quiet,
 .graph-box .graph-reason {
   font-family: var(--font-ui);
+  font-size: var(--size-small);
 }
 
-.graph-box .graph-kind { fill: var(--kind); }
-.graph-box .graph-quiet { fill: var(--text-muted); }
-.graph-box .graph-reason { fill: var(--warn); }
+.graph-box .graph-kind { text-anchor: end; }
+
+.graph-box .graph-kind,
+.graph-box .graph-quiet,
+.graph-view .type-null { color: var(--text-muted); }
+
+.graph-box .graph-target { fill: var(--text); }
+.graph-box .graph-reason { color: var(--warn); }
 
 .graph-edge path {
   fill: none;
-  stroke: var(--text-faint);
-  stroke-width: 1.2;
+  stroke: color-mix(in srgb, var(--text-faint) 80%, var(--bg));
+  stroke-width: 1.25;
 }
 
 .graph-edge text {
   fill: var(--text-muted);
   font-size: var(--size-small);
-  text-anchor: end;
+  text-anchor: middle;
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
 
+.graph-edge .graph-default {
+  visibility: hidden;
+}
+
+.graph-edge.on .graph-default {
+  visibility: visible;
+}
+
 .graph-edge.on path {
-  stroke: var(--text);
-  stroke-width: 1.8;
+  stroke: var(--accent);
+  stroke-width: 1.5;
 }
 
 .graph-box.dim,
 .graph-edge.dim {
-  opacity: 0.18;
+  opacity: 0.4;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .graph-box,
   .graph-edge { transition: opacity 120ms; }
+
+  .graph-glide { transition: transform 160ms ease-out; }
 }
 
-/* SVG keeps its own colours in forced colours, so the graph takes the system ones; shape and kind word still tell the kinds apart */
+/* SVG keeps its own colours in forced colours, so the graph takes the system ones; the word of its kind tells a box apart */
 @media (forced-colors: active) {
-  .graph-canvas {
+  .graph-canvas,
+  .graph-details li::before {
     --bg: Canvas;
+    --graph-surface: Canvas;
     --text: CanvasText;
     --text-muted: CanvasText;
     --text-faint: CanvasText;
     --warn: CanvasText;
     --accent: Highlight;
-    --wf-request: LinkText;
-    --wf-template: VisitedText;
-    --wf-router: ActiveText;
-    --wf-navigation: ButtonText;
-    --wf-component: Highlight;
+    --syntax-string: CanvasText;
+    --syntax-number: CanvasText;
+    --syntax-boolean: CanvasText;
+    --kind: CanvasText;
   }
 
-  .graph-canvas text { forced-color-adjust: none; }
-  .graph-box .graph-kind { fill: CanvasText; }
+  .graph-canvas .graph-box { --kind: CanvasText; }
+
+  .graph-canvas text,
+  .graph-details li::before { forced-color-adjust: none; }
 
   .graph-view [data-icon]::before {
     background: ButtonText;
@@ -313,12 +365,16 @@
 
 @container reactivity-graph (max-width: 719.98px) {
   .graph-main { flex-direction: column; }
-  .graph-zoom { display: none; }
+  .graph-bar select { max-width: 12em; }
 
   .graph-details {
     width: auto;
-    height: 30%;
+    max-height: 40%;
     border-left: 0;
     border-top: 1px solid var(--divider);
   }
+}
+
+@container reactivity-graph (max-width: 599.98px) {
+  .graph-bar .graph-zoom { display: none; }
 }

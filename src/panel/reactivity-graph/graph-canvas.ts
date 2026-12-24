@@ -5,12 +5,12 @@ import { arrowElements, arrowMarker, boxElement, fitsValue, measureBox, svg, upd
 /** Only Fit goes below it, for a graph that needs it */
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 3;
-/** The graph never opens smaller than this; Fit shows the rest */
-const READABLE_ZOOM = 0.75;
+/** The 11 px texts are 10 px high at this zoom. A graph that needs less opens at full size; Fit shows all of it */
+const READABLE_ZOOM = 10 / 11;
 export const ZOOM_IN = 1.25;
 export const ZOOM_OUT = 0.8;
 const PAN = 60;
-const MARGIN = 16;
+const MARGIN = 24;
 /** So much of the graph always stays in view */
 const KEEP = 60;
 const CLICK_MOVE = 4;
@@ -28,6 +28,9 @@ export interface Drawing {
 }
 
 const centreOf = (box: Box): [number, number] => [box.x + box.width / 2, box.y + box.height / 2];
+
+/** Where a graph of this length starts: at the margin, or so far back that `at` stands at `target` */
+const startOf = (room: number, length: number, at: number, target: number) => Math.min(MARGIN, Math.max(target - at, room - MARGIN - length));
 
 const namesOf = (model: GraphModel) => {
   const names = new Map(model.nodes.map((node) => [node.id, node.name]));
@@ -82,14 +85,21 @@ export class GraphCanvas {
   private camera = { x: 0, y: 0, zoom: 1 };
   /** The user moved or zoomed, so a new panel size keeps the place */
   private moved = false;
+  /** Fit was the last thing the user chose, so a new panel size fits again */
+  private fits = false;
   private selected: string | null = null;
-  private lit: string | null = null;
+  /** Lit and the rest dimmed: the box with the keyboard focus, else the selected one */
+  private pinned: string | null = null;
+  /** Lit while the pointer is on it; dims nothing, or the graph would flash under the pointer */
+  private hovered: string | null = null;
+  /** The clicked box, until the details have taken their room */
+  private chosen: string | null = null;
   private tabStop: string | null = null;
   private drag: { x: number; y: number; far: boolean } | null = null;
 
   constructor(
     private readonly canvas: SVGSVGElement,
-    private readonly onSelect: (id: string | null) => void,
+    private readonly onSelect: (id: string | null, byKey: boolean) => void,
     private readonly onZoom: (zoom: number) => void,
   ) {
     canvas.append(svg('defs', {}, arrowMarker()), this.world);
@@ -100,23 +110,25 @@ export class GraphCanvas {
     canvas.addEventListener('lostpointercapture', () => canvas.classList.remove('dragging'));
     canvas.addEventListener('click', this.onClick);
     this.nodes.addEventListener('pointerover', (event) => {
-      if (!this.drag?.far) this.highlight(this.idOf(event.target));
+      if (!this.drag?.far) this.highlight(this.pinned, this.idOf(event.target));
     });
     this.nodes.addEventListener('pointerout', (event) => {
-      if (!this.idOf(event.relatedTarget)) this.highlight(this.resting());
+      if (!this.idOf(event.relatedTarget)) this.highlight(this.pinned);
     });
     // Not on the SVG: Chrome makes an SVG element with focus listeners a tab stop
     const frame = canvas.parentElement!;
     frame.addEventListener('focusin', (event) => {
-      if ((event.target as Element).matches('.graph-box:focus-visible')) this.highlight(this.idOf(event.target));
+      if ((event.target as Element).matches('.graph-box:focus-visible')) this.highlight(this.idOf(event.target), this.hovered);
     });
     frame.addEventListener('focusout', (event) => {
-      if (!this.idOf(event.relatedTarget)) this.highlight(this.resting());
+      if (!this.idOf(event.relatedTarget)) this.highlight(this.resting(), this.hovered);
     });
     this.resizing = new ResizeObserver(() => {
       this.readSize();
-      if (this.moved) this.applyCamera();
-      else this.startView();
+      if (!this.moved) return this.fits ? this.fit() : this.startView();
+      this.applyCamera();
+      if (this.chosen) this.reveal(this.chosen);
+      this.chosen = null;
     });
     this.resizing.observe(canvas);
   }
@@ -142,16 +154,17 @@ export class GraphCanvas {
     this.placeBoxes();
     const first = centre ?? this.layout.nodes[0]?.id ?? null;
     if (!keep) {
+      this.hovered = null;
       this.setTabStop(first);
       this.select(centre);
       this.startView();
       if (focused) this.focus(centre);
       return;
     }
-    const { lit, selected } = this;
+    const { hovered, selected } = this;
     this.setTabStop(this.tabStop && this.has(this.tabStop) ? this.tabStop : first);
     this.select(selected && this.has(selected) ? selected : null);
-    this.highlight(lit && this.has(lit) ? lit : this.resting());
+    this.highlight(this.resting(), hovered && this.has(hovered) ? hovered : null);
     this.applyCamera();
     if (before && !this.has(before.id)) this.focusNear(before);
   }
@@ -184,7 +197,7 @@ export class GraphCanvas {
     if (this.selected) this.boxes.get(this.selected)?.setAttribute('aria-pressed', 'false');
     this.selected = id;
     if (id) this.boxes.get(id)?.setAttribute('aria-pressed', 'true');
-    this.highlight(id === this.drawing?.centre ? null : id);
+    this.highlight(id === this.drawing?.centre ? null : id, this.hovered);
   }
 
   focus(id: string | null = null): void {
@@ -211,7 +224,10 @@ export class GraphCanvas {
 
   fit(): void {
     this.moved = false;
-    this.lookAt(this.fitted());
+    this.fits = true;
+    const { layout, size } = this;
+    const zoom = this.fitted();
+    if (layout) this.setCamera(Math.max(MARGIN, (size.width - layout.width * zoom) / 2), Math.max(MARGIN, (size.height - layout.height * zoom) / 2), zoom, true);
   }
 
   /** Taking the focused box out of the document, even to put it back, would take the focus from it */
@@ -247,20 +263,27 @@ export class GraphCanvas {
     if (id) this.boxes.get(id)?.setAttribute('tabindex', '0');
   }
 
-  /** Lights up everything the box comes from and everything it reaches */
-  private highlight(id: string | null): void {
-    this.lit = id;
-    const chain = id && this.drawing && this.boxes.has(id) ? chainOf(this.drawing.shown, id, this.links) : null;
-    const lit = chain && new Set([...chain.nodes, ...chain.edges].map((item) => item.id));
-    for (const [boxId, element] of this.boxes) element.classList.toggle('dim', !!lit && !lit.has(boxId));
-    for (const element of this.edges.children as Iterable<SVGGElement>) {
-      const on = !!lit?.has(element.dataset.id!);
+  /** The boxes and arrows the box comes from and reaches */
+  private partsOf(id: string | null): Set<string> | null {
+    if (!id || !this.drawing || !this.boxes.has(id)) return null;
+    const { nodes, edges } = chainOf(this.drawing.shown, id, this.links);
+    return new Set([...nodes, ...edges].map((item) => item.id));
+  }
+
+  private highlight(pinned: string | null, hovered: string | null = null): void {
+    this.pinned = pinned;
+    this.hovered = hovered;
+    const bright = this.partsOf(pinned);
+    const lit = this.partsOf(hovered) ?? bright;
+    for (const element of [...this.boxes.values(), ...(this.edges.children as Iterable<SVGGElement>)]) {
+      const id = element.dataset.id!;
+      const on = !!lit?.has(id);
       element.classList.toggle('on', on);
-      element.classList.toggle('dim', !!lit && !on);
+      element.classList.toggle('dim', !!bright && !on && !bright.has(id));
     }
   }
 
-  /** What stays lit when the pointer leaves: the box with the keyboard focus, else the selected one */
+  /** What stays lit when the pointer leaves */
   private resting(): string | null {
     const focused = this.nodes.querySelector<SVGGElement>('.graph-box:focus-visible')?.dataset.id;
     return focused ?? (this.selected === this.drawing?.centre ? null : this.selected);
@@ -271,17 +294,20 @@ export class GraphCanvas {
     this.size = width && height ? { width, height } : FALLBACK_SIZE;
   }
 
-  private setCamera(x: number, y: number, zoom: number): void {
+  private setCamera(x: number, y: number, zoom: number, glide = false): void {
     this.camera = { x, y, zoom };
-    this.applyCamera();
+    this.chosen = null;
+    this.applyCamera(glide);
   }
 
-  private applyCamera(): void {
+  private applyCamera(glide = false): void {
     const { camera, layout, size } = this;
     if (!layout) return;
-    camera.x = Math.min(size.width - KEEP, Math.max(KEEP - layout.width * camera.zoom, camera.x));
-    camera.y = Math.min(size.height - KEEP, Math.max(KEEP - layout.height * camera.zoom, camera.y));
-    this.world.setAttribute('transform', `translate(${camera.x},${camera.y}) scale(${camera.zoom})`);
+    camera.x = Math.min(size.width - KEEP, Math.max(Math.min(0, KEEP - layout.width * camera.zoom), camera.x));
+    camera.y = Math.min(size.height - KEEP, Math.max(Math.min(0, KEEP - layout.height * camera.zoom), camera.y));
+    this.world.classList.toggle('graph-glide', glide);
+    // As a style, because CSS does not animate the attribute
+    this.world.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`;
     this.onZoom(camera.zoom);
   }
 
@@ -290,21 +316,25 @@ export class GraphCanvas {
     return layout ? Math.min(1, (size.width - 2 * MARGIN) / layout.width, (size.height - 2 * MARGIN) / layout.height) : 1;
   }
 
-  private lookAt(zoom: number): void {
-    const { layout, size } = this;
-    if (layout) this.setCamera(Math.max(MARGIN, (size.width - layout.width * zoom) / 2), Math.max(MARGIN, (size.height - layout.height * zoom) / 2), zoom);
-  }
-
+  /** At the top left; a chain too long for the view has its property at the first third */
   private startView(): void {
     this.moved = false;
-    this.lookAt(Math.max(READABLE_ZOOM, this.fitted()));
-    const centre = this.drawing?.centre;
-    if (centre) this.reveal(centre);
+    this.fits = false;
+    const { layout, size, drawing } = this;
+    if (!layout) return;
+    const fitted = this.fitted();
+    const zoom = fitted < READABLE_ZOOM ? 1 : fitted;
+    const centre = layout.nodes.find((box) => box.id === drawing?.centre);
+    this.setCamera(
+      centre ? startOf(size.width, layout.width * zoom, centre.x * zoom, size.width / 3) : MARGIN,
+      centre ? startOf(size.height, layout.height * zoom, centreOf(centre)[1] * zoom, size.height / 2) : MARGIN,
+      zoom,
+    );
   }
 
-  private pan(dx: number, dy: number): void {
+  private pan(dx: number, dy: number, glide = false): void {
     this.moved = true;
-    this.setCamera(this.camera.x + dx, this.camera.y + dy, this.camera.zoom);
+    this.setCamera(this.camera.x + dx, this.camera.y + dy, this.camera.zoom, glide);
   }
 
   private reveal(id: string): void {
@@ -312,7 +342,7 @@ export class GraphCanvas {
     if (!box) return;
     const { x, y, zoom } = this.camera;
     const shift = (low: number, length: number, room: number) => (low < MARGIN ? MARGIN - low : Math.min(0, room - MARGIN - low - length));
-    this.setCamera(x + shift(x + box.x * zoom, box.width * zoom, this.size.width), y + shift(y + box.y * zoom, box.height * zoom, this.size.height), zoom);
+    this.setCamera(x + shift(x + box.x * zoom, box.width * zoom, this.size.width), y + shift(y + box.y * zoom, box.height * zoom, this.size.height), zoom, true);
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
@@ -321,20 +351,23 @@ export class GraphCanvas {
     const boxes = this.layout.nodes;
     const id = this.idOf(event.target);
     const pan = PAN_KEYS[key];
-    if (pan && (event.shiftKey || !id)) this.pan(pan[0] * PAN, pan[1] * PAN);
+    if (pan && (event.shiftKey || !id)) this.pan(pan[0] * PAN, pan[1] * PAN, true);
     else if (pan) this.moveTo(nextBox(boxes, this.links, id!, key) ?? id!);
     else if (key === '+' || key === '=') this.zoom(ZOOM_IN);
     else if (key === '-') this.zoom(ZOOM_OUT);
     else if (key === '0') this.fit();
-    else if (id && (key === 'Enter' || key === ' ')) this.choose(id);
+    else if (id && (key === 'Enter' || key === ' ')) this.choose(id, true);
     else if (id && (key === 'Home' || key === 'End')) this.moveTo(boxes[key === 'Home' ? 0 : boxes.length - 1].id);
     else return;
     event.preventDefault();
   };
 
-  private choose(id: string | null): void {
+  /** The details take room from the canvas, which must not move the graph */
+  private choose(id: string | null, byKey = false): void {
+    this.moved = true;
+    this.chosen = id;
     this.select(id);
-    this.onSelect(id);
+    this.onSelect(id, byKey);
   }
 
   private readonly onWheel = (event: WheelEvent): void => {

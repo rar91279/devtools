@@ -5,11 +5,15 @@ import { shortReason, type FlowRow } from '../../sidebar/flow-chains';
 import { modeTitle, shownValue } from '../../sidebar/format';
 import { readHidePattern } from '../../sidebar/preferences';
 import { GraphCanvas, ZOOM_IN, ZOOM_OUT } from './graph-canvas';
+import { valueClass } from './graph-drawing';
 import { KIND_WORDS, buildGraph, chainOf, cutChain, isOwn, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
 
 interface GraphNeighbour {
   id: string;
   name: string;
+  kind: GraphNodeKind;
+  /** The kind in words */
+  word: string;
   isLink: boolean;
   mode: string;
   modeTitle: string;
@@ -18,6 +22,7 @@ interface GraphNeighbour {
 interface GraphDetails {
   node: GraphNode;
   kind: string;
+  valueClass: string;
   inside: string;
   hasRow: boolean;
   canNarrow: boolean;
@@ -94,6 +99,8 @@ export class ReactivityGraph {
   message = '';
   scope = '';
   zoomText = '';
+  readonly zoomTitle = 'Show at 100 %\nDrag to move the graph, Ctrl+wheel to zoom. Arrow keys go from box to box, Shift+arrow keys move the graph.';
+  /** Null until the user opens a box */
   details: GraphDetails | null = null;
   openError: string | null = null;
   private readonly hide = readHidePattern();
@@ -107,7 +114,7 @@ export class ReactivityGraph {
     this.dialog!.showModal();
     this.canvas = new GraphCanvas(
       this.svg!,
-      (id) => this.describe(id),
+      (id, byKey) => this.choose(id, byKey),
       (zoom) => (this.zoomText = `${Math.round(zoom * 100)} %`),
     );
     this.canvas.focus();
@@ -155,7 +162,14 @@ export class ReactivityGraph {
       }
       this.draw(true);
     }
-    this.describe(canvas.selection);
+    if (this.details) this.describe(canvas.selection);
+  }
+
+  /** Enter opens the details of a box and closes them again: the keyboard cannot reach the empty canvas */
+  private choose(id: string | null, byKey: boolean): void {
+    const isOpen = byKey && id === this.details?.node.id;
+    if (isOpen) this.canvas!.select(null);
+    this.describe(isOpen ? null : id);
   }
 
   /** Only when the user has not moved on while the data was loading */
@@ -192,7 +206,7 @@ export class ReactivityGraph {
   show(property: string): void {
     this.scope = this.canShow(property) ? property : '';
     this.draw();
-    this.describe(this.scope ? ownId(this.scope) : null);
+    this.describe(null);
   }
 
   private get isTooLarge(): boolean {
@@ -218,6 +232,7 @@ export class ReactivityGraph {
   narrow(property: string): void {
     this.show(property);
     this.canvas?.focus(ownId(property));
+    this.describe(ownId(property));
   }
 
   /** Selects a box that may be outside the shown chain */
@@ -306,13 +321,14 @@ export class ReactivityGraph {
         const [edge, reverse] = edgesOf(other);
         const mode = modes.get(edge) ?? modes.get(reverse) ?? '';
         const { name, kind } = byId.get(other)!;
-        return { id: other, name, isLink: kind !== 'more', mode, modeTitle: modeTitle(mode) };
+        return { id: other, name, kind, word: KIND_WORDS[kind], isLink: kind !== 'more', mode, modeTitle: modeTitle(mode) };
       });
     const down = [...chainOf(this.model, node.id, this.joined).down].map((other) => byId.get(other)!.kind);
     const hasRow = isOwn(node) && this.hasRow(node.property);
     this.details = {
       node,
       kind: KIND_WORDS[node.kind],
+      valueClass: valueClass(node.value),
       inside: node.inside && `${node.inside}. It is not known whether ${node.inside.includes('›') ? 'they read' : 'it reads'} the value too.`,
       hasRow,
       canNarrow: hasRow && this.scope !== node.property,

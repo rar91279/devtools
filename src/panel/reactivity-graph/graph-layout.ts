@@ -12,6 +12,9 @@ export interface PlacedEdge extends GraphEdge {
   d: string;
   endX: number;
   endY: number;
+  /** The middle of the binding mode's word, in the gap before the end */
+  wordX: number;
+  wordY: number;
 }
 
 export interface GraphLayout<S extends Size = Size> extends Size {
@@ -21,10 +24,14 @@ export interface GraphLayout<S extends Size = Size> extends Size {
   pieces: number;
 }
 
-const COLUMN_GAP = 84;
-const ROW_GAP = 12;
-const PIECE_GAP = 28;
+const COLUMN_GAP = 56;
+const ROW_GAP = 16;
+const PIECE_GAP = 32;
 const LANE = 10;
+/** Between two arrows that leave one box */
+const START_GAP = 12;
+/** A follower closer than this to the line of its only predecessor moves onto it */
+const STRAIGHTEN = 20;
 const BEND = 6;
 /** Room left of the first column for arrows that run back to it */
 const BACK_MARGIN = 48;
@@ -55,10 +62,16 @@ interface Route {
   back: number | null;
 }
 
-interface Piece<S extends Size> extends Size {
+interface Piece<S extends Size> {
   boxes: Array<{ node: GraphNode; size: S; slot: Slot }>;
   slots: Slot[];
   routes: Route[];
+  /** The width of each column */
+  widths: number[];
+  /** Room left and right for arrows that run back */
+  lead: number;
+  tail: number;
+  height: number;
   /** Height without the lanes of the arrows that run back */
   floor: number;
 }
@@ -176,6 +189,23 @@ function placeRows(columns: Slot[][]): void {
   }
 }
 
+/** A chain drifts by a few pixels per box, which looks like a mistake */
+function straighten(columns: Slot[][]): void {
+  const moved = new Map<Slot, number>();
+  for (const column of columns) {
+    column.forEach((slot, i) => {
+      if (slot.previous.length !== 1) return;
+      const [before] = slot.previous;
+      if (Math.abs(middle(before) - (moved.get(before) ?? 0) - middle(slot)) >= STRAIGHTEN) return;
+      const y = middle(before) - slot.height / 2;
+      const [above, below] = [column[i - 1], column[i + 1]];
+      if ((above && y < above.y + above.height + ROW_GAP) || (below && y + slot.height + ROW_GAP > below.y)) return;
+      moved.set(slot, y - slot.y);
+      slot.y = y;
+    });
+  }
+}
+
 /** Arrows leave a box side by side, in the order of what they lead to, so a two-way arrow head belongs to one line */
 function spreadStarts(routes: Route[]): void {
   const leaving = new Map<string, Route[]>();
@@ -186,7 +216,7 @@ function spreadStarts(routes: Route[]): void {
   }
   const aim = (route: Route) => (route.back === null ? middle(route.stops[1]) : Infinity);
   for (const list of leaving.values()) {
-    const step = Math.max(0, Math.min(8, (list[0].stops[0].height - 14) / list.length));
+    const step = Math.min(START_GAP, (list[0].stops[0].height - 14) / Math.max(1, list.length - 1));
     list.sort((a, b) => (aim(a) === aim(b) ? 0 : aim(a) - aim(b)));
     list.forEach((route, i) => (route.offset = (i - (list.length - 1) / 2) * step));
   }
@@ -228,24 +258,24 @@ function layoutPiece<S extends Size>(nodes: GraphNode[], edges: GraphEdge[], mea
 
   const ordered = untangle(columns);
   placeRows(ordered);
+  straighten(ordered);
 
   const slots = ordered.flat();
   const top = Math.min(...slots.map((slot) => slot.y));
-  let x = returnsToStart ? BACK_MARGIN : 0;
-  for (const column of ordered) {
-    const width = Math.max(...column.map((slot) => slot.width));
-    for (const slot of column) {
-      slot.x = x;
-      slot.y = Math.round(slot.y - top);
-      slot.edge = x + width;
-      if (slot.isLane) slot.width = width;
-    }
-    x += width + COLUMN_GAP;
-  }
+  for (const slot of slots) slot.y = Math.round(slot.y - top);
   spreadStarts(routes);
   const floor = Math.max(...slots.map((slot) => slot.y + slot.height));
   const hasRightTurn = routes.some((route) => route.back !== null && route.stops[0].column === ordered.length - 1);
-  return { boxes, slots, routes, floor, width: x - COLUMN_GAP + (hasRightTurn ? BACK_MARGIN : 0), height: floor + (backs ? ROW_GAP + backs * LANE : 0) };
+  return {
+    boxes,
+    slots,
+    routes,
+    widths: ordered.map((column) => Math.max(...column.map((slot) => slot.width))),
+    lead: returnsToStart ? BACK_MARGIN : 0,
+    tail: hasRightTurn ? BACK_MARGIN : 0,
+    floor,
+    height: floor + (backs ? ROW_GAP + backs * LANE : 0),
+  };
 }
 
 function pathOf({ stops, offset }: Route): string {
@@ -259,6 +289,14 @@ function pathOf({ stops, offset }: Route): string {
     if (stop.isLane) d += ` H${stop.x + stop.width}`;
   }
   return d;
+}
+
+/** Above a straight arrow, on a bent one */
+function wordOf({ stops, offset, back }: Route): { wordX: number; wordY: number } {
+  const [before, end] = stops.slice(-2);
+  const [from, to] = [middle(before) + (stops.length === 2 ? offset : 0), middle(end)];
+  const isStraight = back !== null || Math.abs(from - to) < 1;
+  return { wordX: end.x - COLUMN_GAP / 2, wordY: isStraight ? to - 6 : (from + to) / 2 + 4 };
 }
 
 /** Around the boxes: down in the gap after its column, back below the piece, up in the gap before the target */
@@ -293,29 +331,50 @@ function piecesOf(model: GraphModel): GraphModel[] {
   return pieces;
 }
 
+/** Pieces one below the other; each column is as wide as its widest box in any of them, so it starts on one line */
+interface Stack {
+  lead: number;
+  tail: number;
+  widths: number[];
+  /** With the gap below the last piece */
+  height: number;
+}
+
+const total = (widths: number[]) => widths.reduce((sum, width) => sum + width + COLUMN_GAP, -COLUMN_GAP);
+const widthOf = ({ lead, tail, widths }: Stack) => lead + total(widths) + tail;
+
 /** Packs the pieces into the number of stacks that lets the whole graph be shown largest, and moves them there */
 function pack<S extends Size>(pieces: Piece<S>[], view: Size): Size {
-  let best: { scale: number; places: Array<{ piece: Piece<S>; stack: number; y: number }>; widths: number[]; size: Size } | null = null;
+  let best: { scale: number; places: Array<{ piece: Piece<S>; stack: Stack; y: number }>; stacks: Stack[]; size: Size } | null = null;
   for (let count = 1; count <= Math.min(pieces.length, MAX_STACKS); count++) {
-    const widths = new Array<number>(count).fill(0);
-    const heights = new Array<number>(count).fill(0);
+    const stacks = Array.from({ length: count }, (): Stack => ({ lead: 0, tail: 0, widths: [], height: 0 }));
     const places = pieces.map((piece) => {
-      const stack = heights.indexOf(Math.min(...heights));
-      const y = heights[stack];
-      heights[stack] += piece.height + PIECE_GAP;
-      widths[stack] = Math.max(widths[stack], piece.width);
+      const stack = stacks.reduce((least, other) => (other.height < least.height ? other : least));
+      const y = stack.height;
+      stack.height += piece.height + PIECE_GAP;
+      stack.lead = Math.max(stack.lead, piece.lead);
+      stack.tail = Math.max(stack.tail, piece.tail);
+      piece.widths.forEach((width, column) => (stack.widths[column] = Math.max(stack.widths[column] ?? 0, width)));
       return { piece, stack, y };
     });
-    const size = { width: widths.reduce((sum, width) => sum + width + COLUMN_GAP, -COLUMN_GAP), height: Math.max(...heights) - PIECE_GAP };
+    const size = { width: total(stacks.map(widthOf)), height: Math.max(...stacks.map((stack) => stack.height)) - PIECE_GAP };
     const scale = Math.min(view.width / size.width, view.height / size.height);
-    if (!best || scale > best.scale) best = { scale, places, widths, size };
+    if (!best || scale > best.scale) best = { scale, places, stacks, size };
   }
   if (!best) return { width: 0, height: 0 };
+  const starts = new Map<Stack, number[]>();
+  let left = 0;
+  for (const stack of best.stacks) {
+    let x = left + stack.lead;
+    starts.set(stack, stack.widths.map((width) => (x += width + COLUMN_GAP) - width - COLUMN_GAP));
+    left += widthOf(stack) + COLUMN_GAP;
+  }
   for (const { piece, stack, y } of best.places) {
-    const x = best.widths.slice(0, stack).reduce((sum, width) => sum + width + COLUMN_GAP, 0);
     for (const slot of piece.slots) {
-      slot.x += x;
-      slot.edge += x;
+      const width = stack.widths[slot.column];
+      slot.x = starts.get(stack)![slot.column];
+      slot.edge = slot.x + width;
+      if (slot.isLane) slot.width = width;
       slot.y += y;
     }
     piece.floor += y;
@@ -343,7 +402,7 @@ export function layoutGraph<S extends Size>(model: GraphModel, measure: (node: G
     edges: pieces.flatMap(({ routes, floor }) =>
       routes.map((route) => {
         const end = route.stops[route.stops.length - 1];
-        return { ...route.edge, d: route.back === null ? pathOf(route) : backPathOf(route, floor), endX: end.x, endY: middle(end) };
+        return { ...route.edge, d: route.back === null ? pathOf(route) : backPathOf(route, floor), endX: end.x, endY: middle(end), ...wordOf(route) };
       }),
     ),
   };

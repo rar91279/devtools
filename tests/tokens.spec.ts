@@ -126,6 +126,19 @@ describe('design tokens', () => {
     });
   }
 
+  const graph = readFileSync(resolvePath(__dirname, '../src/panel/reactivity-graph/reactivity-graph.css'), 'utf8');
+  const arrowShare = Number(graph.match(/\.graph-edge path \{[^}]*color-mix\(in srgb, var\(--text-faint\) (\d+)%, var\(--bg\)\)/)?.[1]) / 100;
+  for (const [name, tokens] of Object.entries(themes)) {
+    it(`${name}: the graph has readable texts, dots and arrows`, () => {
+      const color = (token: string) => parse(tokens[token]);
+      const low = (names: string[], least: number) => names.filter((token) => contrast(color(token), color('--graph-surface')) < least);
+      expect(low(['--text', '--text-muted', '--warn', '--syntax-string', '--syntax-number', '--syntax-boolean'], 4.5)).toEqual([]);
+      expect(low(['--wf-request', '--text-muted', '--wf-template', '--wf-navigation', '--accent'], 3)).toEqual([]);
+      const [r, g, b] = color('--text-faint');
+      expect(contrast(over([r, g, b, arrowShare], color('--bg')), color('--bg'))).toBeGreaterThanOrEqual(3);
+    });
+  }
+
   it('gives every waterfall colour its own dark value', () => {
     const dark = block(':root.dark');
     for (const type of WATERFALL) expect([type, !!dark[`--wf-${type}`] && dark[`--wf-${type}`] !== light[`--wf-${type}`]]).toEqual([type, true]);

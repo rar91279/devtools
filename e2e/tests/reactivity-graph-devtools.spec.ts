@@ -14,7 +14,8 @@ const BOXES = `[...document.querySelectorAll('.graph-box')].map(${NAME})`;
 const BOX = (property: string) => `document.querySelector('.graph-box[data-id=${js(`own:${property}`)}]')`;
 const FOCUSED = `(document.activeElement?.matches('.graph-box') ? (${NAME})(document.activeElement) : document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim() ?? '')`;
 const FOCUSED_ROW = `document.activeElement?.closest('[data-flow-property]')?.getAttribute('data-flow-property') ?? ''`;
-const CAMERA = `document.querySelector('.graph-canvas > g').getAttribute('transform')`;
+const CAMERA = `document.querySelector('.graph-canvas > g').style.transform`;
+const DETAILS = `document.querySelector('.graph-details h3')?.textContent ?? ''`;
 const NOTICE = `document.querySelector('.graph-notice')?.textContent.trim() ?? ''`;
 const KEY_CODES: Record<string, number> = { Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13 };
 
@@ -83,20 +84,23 @@ for (const fixture of FIXTURES) {
       const left = await panel.eval<number>(`document.activeElement.getBoundingClientRect().left`);
       await press(panel, 'ArrowRight');
       await expect.poll(() => panel.eval<string>(FOCUSED)).not.toBe('value');
-      const next = await panel.eval<{ isBox: boolean; left: number; inView: boolean }>(`(() => {
+      const next = () => panel.eval<{ isBox: boolean; left: number; inView: boolean }>(`(() => {
         const box = document.activeElement.getBoundingClientRect();
         const view = document.querySelector('.graph-canvas').getBoundingClientRect();
         return { isBox: document.activeElement.matches('.graph-box'), left: box.left, inView: box.left >= view.left && box.top >= view.top && box.right <= view.right && box.bottom <= view.bottom };
       })()`);
-      expect(next).toEqual({ isBox: true, left: expect.any(Number), inView: true });
-      expect(next.left).toBeGreaterThan(left);
+      // The graph glides to the box
+      await expect.poll(next).toEqual({ isBox: true, left: expect.any(Number), inView: true });
+      expect((await next()).left).toBeGreaterThan(left);
       panel.close();
     });
 
     test('"Show row" closes the graph and focuses the row', async () => {
       const { panel } = await openCounter();
       await showGraphOf(panel, 'doubled');
-      await expect.poll(() => panel.eval<string>(`document.querySelector('.graph-details h3')?.textContent ?? ''`)).toBe('doubled');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('doubled');
+      await press(panel, 'Enter');
+      await expect.poll(() => panel.eval<string>(DETAILS)).toBe('doubled');
       await activate(panel, `document.querySelector('.graph-details [data-icon="go-to"]')`);
       await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
       await expect.poll(() => panel.eval<string>(FOCUSED_ROW)).toBe('doubled');
@@ -123,6 +127,8 @@ for (const fixture of FIXTURES) {
       const { app, panel } = await openCounter();
       await showGraphOf(panel, 'value');
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      await press(panel, 'Enter');
+      await expect.poll(() => panel.eval<string>(DETAILS)).toBe('value');
       for (const side of ['from', 'to']) expect(await panel.eval<string[]>(`[...document.querySelectorAll('.graph-${side} li button')].map((b) => b.textContent.trim())`)).toContain('app · counter');
       const text = (property: string) => `${BOX(property)}?.querySelector('.graph-value')?.textContent ?? ''`;
       const value = Number(await panel.eval<string>(text('value')));
@@ -130,6 +136,41 @@ for (const fixture of FIXTURES) {
       await app.locator('counter').first().locator('button').last().click();
       await expect.poll(() => panel.eval<string>(text('value')), { timeout: 10000 }).toBe(String(value + 1));
       await expect.poll(() => panel.eval<string>(text('doubled'))).toBe('');
+      panel.close();
+    });
+
+    test('opens at 100 % without details; Enter opens and closes them and the graph stays in place', async () => {
+      const { panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      expect(await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`)).toBe('100 %');
+      expect(await panel.eval<boolean>(`!document.querySelector('.graph-details')`)).toBe(true);
+      const left = () => panel.eval<number>(`Math.round(${BOX('value')}.getBoundingClientRect().left)`);
+      const before = await left();
+      await press(panel, 'Enter');
+      await expect.poll(() => panel.eval<string>(DETAILS)).toBe('value');
+      expect(await left()).toBe(before);
+      await press(panel, 'Enter');
+      await expect.poll(() => panel.eval<boolean>(`!document.querySelector('.graph-details')`)).toBe(true);
+      expect(await left()).toBe(before);
+      expect(await panel.eval<string>(FOCUSED)).toBe('value');
+      panel.close();
+    });
+
+    test('in forced colours every box says its kind in the system text colour', async () => {
+      const { panel } = await openCounter();
+      await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      const kinds = await panel.eval<{ words: string[]; colours: string[]; system: string }>(`(() => {
+        const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'color: CanvasText' }));
+        const system = getComputedStyle(probe).color;
+        probe.remove();
+        const words = [...document.querySelectorAll('.graph-box .graph-kind')];
+        return { words: words.map((w) => w.textContent), colours: [...new Set(words.map((w) => getComputedStyle(w).fill))], system };
+      })()`);
+      expect(kinds.words).toEqual(expect.arrayContaining(['source', 'bindable', 'getter', 'callback', 'page part', 'child']));
+      expect(kinds.colours).toEqual([kinds.system]);
       panel.close();
     });
 

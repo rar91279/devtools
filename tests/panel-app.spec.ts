@@ -2281,6 +2281,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     expect(panel.appHost.querySelector('.graph-dialog') === null).toBe(true);
     one('[data-flow-property="doubled"] [data-icon="branch"]').click();
     await settle();
+    await press('Enter');
     expect(texts('.graph-details h3')).toEqual(['doubled']);
     expect(host.getDataFlow).toHaveBeenCalledTimes(1);
     one('.graph-details [data-icon="go-to"]').click();
@@ -2294,6 +2295,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     vm.componentsTab.showGraph('value');
     await settle();
     expect(host.getDataFlow).toHaveBeenCalledTimes(1);
+    await press('Enter');
     vm.applyPropertyPush({ componentId: 'aui-4', propertyName: 'value', newValue: 42, newType: 'number' });
     await settle();
     expect(texts('.graph-details code')).toEqual(['42']);
@@ -2313,6 +2315,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     await vm.inspector.retry('computed');
     vm.componentsTab.showGraph('doubled');
     await settle();
+    await press('Enter');
     expect(texts('.graph-details code')).toEqual(['2']);
     one('.graph-details .nav-sources').click();
     await settle();
@@ -2341,6 +2344,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     const { vm, texts, host } = panel;
     vm.componentsTab.showGraph('value');
     await settle();
+    await press('Enter');
     vm.onInspectedPageNavigated();
     await tasksSettled();
     expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-old').length, panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['Finding counter on the reloaded page…'], 1, 8]);

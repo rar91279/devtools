@@ -11,10 +11,11 @@
         </label>
         <span class="graph-spacer"></span>
         <button type="button" class="text-btn" data-icon="zoom-out" aria-label="Zoom out" title="Zoom out (-)" click.trigger="zoomOut()"></button>
-        <button type="button" class="text-btn graph-zoom" title="Show at 100 %" click.trigger="fullSize()">${zoomText}</button>
+        <button type="button" class="text-btn graph-zoom" title.bind="zoomTitle" click.trigger="fullSize()">${zoomText}</button>
         <button type="button" class="text-btn" data-icon="zoom-in" aria-label="Zoom in" title="Zoom in (+)" click.trigger="zoomIn()"></button>
         <button type="button" class="text-btn" data-icon="fit" title="Fit the whole graph into the view (0)" click.trigger="fit()">Fit</button>
-        <button type="button" class="text-btn" data-icon="close" title="Close the graph (Escape)" click.trigger="finish()">Close</button>
+        <span class="graph-rule"></span>
+        <button type="button" class="text-btn" data-icon="close" aria-label="Close" title="Close the graph (Escape)" click.trigger="finish()"></button>
       </div>
       <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
       <p class="graph-notice" role="status">${notice}</p>
@@ -23,54 +24,50 @@
           <p if.bind="message" class="graph-message">${message}</p>
           <svg ref="svg" class="graph-canvas" role="group" tabindex="-1" aria-label.bind="canvasLabel" aria-describedby="graph-keys"></svg>
         </div>
-        <aside class="graph-details" aria-label="Details">
-          <template if.bind="details">
+        <aside if.bind="details" class="graph-details" aria-label="Details">
+          <header>
             <h3>${details.node.name}</h3>
-            <p if.bind="details.kind" class="graph-muted">${details.kind}</p>
-            <p if.bind="details.node.value"><code>${details.node.value}</code></p>
-            <p if.bind="details.node.binding"><code>${details.node.binding}</code></p>
-            <p if.bind="details.node.advice">${details.node.advice}</p>
-            <p if.bind="details.inside" class="graph-muted">${details.inside}</p>
-            <p if.bind="details.node.note" class="graph-muted">${details.node.note}</p>
-            <div if.bind="details.hasRow && !isDimmed"><button type="button" class="text-btn" data-icon="go-to" click.trigger="leaveToRow(details.node.property)">Show row</button></div>
-            <div if.bind="details.canNarrow"><button type="button" class="text-btn" data-icon="branch" click.trigger="narrow(details.node.property)">Show only this chain</button></div>
-            <div if.bind="details.node.componentId && !isDimmed"><button type="button" class="text-btn" data-icon="select" click.trigger="leaveToComponent(details.node.componentId)">Select ${details.node.component}</button></div>
-            <template if.bind="details.node.member && !isDimmed">
-              <div class="open-actions">
-                <nav-action kind="sources" subject.bind="details.node.member" action.bind="() => open(details.node.member, 'sources')"></nav-action>
-                <nav-action kind="editor" subject.bind="details.node.member" tip.bind="editorReason || ''" action.bind="() => open(details.node.member, 'editor')"></nav-action>
-              </div>
-              <p if.bind="openError" class="graph-open-error" role="alert">${openError}</p>
-            </template>
-            <template if.bind="details.from.length">
-              <h4>Comes from</h4>
-              <ul class="graph-from" role="list">
-                <li repeat.for="box of details.from; key: id">
-                  <button if.bind="box.isLink" type="button" class="link-btn" click.trigger="go(box.id)">${box.name}</button>
-                  <span else>${box.name}</span>
-                  <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
-                </li>
-              </ul>
-            </template>
-            <template if.bind="details.to.length">
-              <h4>Goes to</h4>
-              <ul class="graph-to" role="list">
-                <li repeat.for="box of details.to; key: id">
-                  <button if.bind="box.isLink" type="button" class="link-btn" click.trigger="go(box.id)">${box.name}</button>
-                  <span else>${box.name}</span>
-                  <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
-                </li>
-              </ul>
-            </template>
-            <p if.bind="details.leadsTo" class="graph-muted graph-leads">Leads to ${details.leadsTo}.</p>
+            <span class="graph-muted">${details.kind}</span>
+          </header>
+          <p if.bind="details.node.value"><code class.bind="details.valueClass">${details.node.value}</code></p>
+          <p if.bind="details.node.binding"><code>${details.node.binding}</code></p>
+          <p if.bind="details.node.advice" class="graph-warn">${details.node.advice}</p>
+          <p if.bind="details.inside" class="graph-muted">${details.inside}</p>
+          <p if.bind="details.node.note" class="graph-muted">${details.node.note}</p>
+          <div if.bind="details.hasRow && !isDimmed"><button type="button" class="text-btn" data-icon="go-to" click.trigger="leaveToRow(details.node.property)">Show row</button></div>
+          <div if.bind="details.canNarrow"><button type="button" class="text-btn" data-icon="branch" click.trigger="narrow(details.node.property)">Show only this chain</button></div>
+          <div if.bind="details.node.componentId && !isDimmed"><button type="button" class="text-btn" data-icon="select" click.trigger="leaveToComponent(details.node.componentId)">Select ${details.node.component}</button></div>
+          <template if.bind="details.node.member && !isDimmed">
+            <div class="open-actions">
+              <nav-action kind="sources" subject.bind="details.node.member" action.bind="() => open(details.node.member, 'sources')"></nav-action>
+              <nav-action kind="editor" subject.bind="details.node.member" tip.bind="editorReason || ''" action.bind="() => open(details.node.member, 'editor')"></nav-action>
+            </div>
+            <p if.bind="openError" class="graph-open-error" role="alert">${openError}</p>
           </template>
-          <template if.bind="!details && !message">
-            <p class="graph-muted">Click a box for its details. Point at one to see everything it comes from and reaches.</p>
-            <p class="graph-muted">Drag to move, Ctrl+wheel to zoom. Arrow keys go from box to box, Shift+arrow keys move the graph.</p>
+          <template if.bind="details.from.length">
+            <h4>Comes from</h4>
+            <ul class="graph-from" role="list">
+              <li repeat.for="box of details.from; key: id" class="kind-${box.kind}">
+                <button if.bind="box.isLink" type="button" class="link-btn" title.bind="box.word" click.trigger="go(box.id)">${box.name}</button>
+                <span else>${box.name}</span>
+                <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
+              </li>
+            </ul>
           </template>
+          <template if.bind="details.to.length">
+            <h4>Goes to</h4>
+            <ul class="graph-to" role="list">
+              <li repeat.for="box of details.to; key: id" class="kind-${box.kind}">
+                <button if.bind="box.isLink" type="button" class="link-btn" title.bind="box.word" click.trigger="go(box.id)">${box.name}</button>
+                <span else>${box.name}</span>
+                <span if.bind="box.mode" class="binding-mode" title.bind="box.modeTitle">${box.mode}</span>
+              </li>
+            </ul>
+          </template>
+          <p if.bind="details.leadsTo" class="graph-muted graph-leads">Leads to ${details.leadsTo}.</p>
         </aside>
       </div>
-      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter shows the details, Escape closes.</p>
+      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter opens and closes the details, Escape closes.</p>
     </div>
   </dialog>
 </template>
