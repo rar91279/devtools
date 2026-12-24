@@ -428,7 +428,7 @@ A component with nothing bound or observed says "This component has no bound or 
 *Show graph* draws the same data as boxes and arrows over the whole Aurelia panel.
 It helps where several values meet in one getter, which the rows can only show one after the other.
 
-* In an open row it shows that property's chain: everything the property comes from and everything it reaches.
+* The icon at the right end of a row, visible while you point at the row, shows that property's chain: everything the property comes from and everything it reaches.
 * In the header of the open Reactivity section it shows the whole component.
 * *Show reactivity graph* in *Run a command* (kbd:[Ctrl+K]) does the same from any tab while a component is selected.
 

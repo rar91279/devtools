@@ -306,6 +306,7 @@
           <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
           <ul if.bind="flow.rows.length" class="flow-list" aria-label="Data flow">
             <li repeat.for="row of flow.rows; key: key" class="flow-row" data-flow-property="${row.property}">
+              <div class="flow-line">
               <button type="button" class="flow-head" aria-description.bind="row.observeTitle" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
                 <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
                 <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
@@ -313,6 +314,8 @@
                 <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
                 <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
               </button>
+              <button if.bind="showGraph" type="button" class="row-action" data-icon="branch" aria-label="Show graph of ${row.property}" title="Show everything ${row.property} comes from and reaches as a graph" click.trigger="showGraph(row.property)"></button>
+              </div>
               <div if.bind="flowExpanded[row.property]" class="flow-groups">
                 <let groups.bind="flow.groups(row)"></let>
                 <p if.bind="groups.reason" class="flow-reason" title.bind="row.observeTitle">${groups.reason}</p>
@@ -332,7 +335,6 @@
                     <dd><flow-steps list.bind="groups.to" component.bind="component" activate.bind="activateFlowStep"></flow-steps></dd>
                   </div>
                 </dl>
-                <button if.bind="showGraph" type="button" class="text-btn flow-graph" data-icon="branch" aria-label="Show graph of ${row.property}" title="Show everything ${row.property} comes from and reaches as a graph" click.trigger="showGraph(row.property)">Show graph</button>
               </div>
             </li>
           </ul>

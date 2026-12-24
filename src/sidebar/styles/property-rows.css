@@ -108,6 +108,8 @@
 
 .property-row:hover .row-action,
 .computed-row:hover .row-action,
+.flow-line:hover .row-action,
+.flow-line:focus-within .row-action,
 .row-action:focus-visible,
 .row-action[aria-pressed="true"],
 .row-action.copied,

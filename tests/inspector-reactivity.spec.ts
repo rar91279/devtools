@@ -151,7 +151,7 @@ describe('Reactivity section (rendered)', () => {
   describe('Show graph', () => {
     const buttons = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[data-icon="branch"]')];
 
-    it('stands in the open section header and in each open row, and only with the callback of the panel', async () => {
+    it('stands in the open section header and on the line of each row, open or not, and only with the callback of the panel', async () => {
       const shown: string[] = [];
       const { appHost, stop } = await render({ expanded: true, showGraph: (property) => shown.push(property) });
       expect(buttons(appHost).map((button) => button.getAttribute('aria-label') ?? text(button))).toEqual(['Show graph', 'Show graph of value', 'Show graph of label', 'Show graph of note']);
@@ -159,7 +159,8 @@ describe('Reactivity section (rendered)', () => {
       expect(shown).toEqual(['', 'value']);
       head(appHost, 'value').click();
       await settle();
-      expect(buttons(appHost)).toHaveLength(3);
+      expect(buttons(appHost)).toHaveLength(4);
+      expect(buttons(appHost)[1].closest('.flow-line')!.contains(head(appHost, 'value'))).toBe(true);
       header(appHost).click();
       await settle();
       expect(buttons(appHost)).toHaveLength(0);

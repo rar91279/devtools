@@ -38,10 +38,10 @@ The layout SHALL place boxes in columns from source to effect. No two boxes SHAL
 - **THEN** the same holds and every edge has a route
 
 ### Requirement: Opening the graph
-In the Aurelia panel the Reactivity header SHALL have a "Show graph" button that opens the whole component, and an open row SHALL have a "Show graph" button that opens the chain of that property. The Elements and Sources panes SHALL have neither. The view SHALL cover the whole panel. Escape and Close SHALL close it and return focus to the control that opened it, or to the Reactivity header when that control is gone.
+In the Aurelia panel the Reactivity header SHALL have a "Show graph" button that opens the whole component, and each row SHALL have, at the right end of its first line, an icon button "Show graph of <property>" that opens the chain of that property; the icon SHALL appear on hover and keyboard focus. The Elements and Sources panes SHALL have neither.
 
 #### Scenario: From a row [e2e]
-- **WHEN** the user opens the `value` row of `counter` and activates "Show graph", on both fixtures
+- **WHEN** the user activates "Show graph of value" on the `value` row of `counter`, on both fixtures
 - **THEN** the view shows the chain of `value`, and Escape returns focus to the button
 
 #### Scenario: Collapsed or empty section [unit]
@@ -55,6 +55,13 @@ In the Aurelia panel the Reactivity header SHALL have a "Show graph" button that
 #### Scenario: Panes [unit]
 - **WHEN** the inspector renders without the `show-graph` callback
 - **THEN** no "Show graph" button exists
+
+### Requirement: Closing the graph
+The graph SHALL cover the whole panel. Escape and Close SHALL close it and return focus to the control that opened it, or to the Reactivity header when that control is gone.
+
+#### Scenario: Focus returns [e2e]
+- **WHEN** the user opens the graph from the `value` row and presses Escape
+- **THEN** the graph closes and "Show graph of value" has the focus
 
 ### Requirement: Boxes and arrows
 Each box SHALL show its kind, its name, its current value when known, and its reason when it is not observed, dirty-checked or one time. Kinds SHALL differ in shape and colour, in light, dark and forced colours. An arrow SHALL name a binding mode that differs from the default as the rows do. A value hidden by the Hide values pattern SHALL be hidden in the box, the details and the accessible name.
