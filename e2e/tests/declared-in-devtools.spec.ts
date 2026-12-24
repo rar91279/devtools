@@ -7,7 +7,8 @@ const js = JSON.stringify;
 const INSPECTOR = '#panel-components inspector-view';
 const PANE = 'sidebar-app inspector-view';
 const ROWS = `[...document.querySelectorAll('#panel-components [role=treeitem]')]`;
-const nameOf = (row: string) => `${row}.querySelector('.node-name').textContent.trim()`;
+// The name the inspector shows: an attribute row reads tag[name]
+const nameOf = (row: string) => `${row}.querySelector('.node-name').textContent.trim().replace(/^.*\\[(.+)\\]$/, '$1')`;
 const PROJECTED_CARD = `(() => { const rows = ${ROWS}; const frame = rows.findIndex((r) => ${nameOf('r')} === 'frame-box'); return frame < 0 ? null : rows.slice(frame).find((r) => ${nameOf('r')} === 'user-card'); })()`;
 const ROW = (name: string) => `${ROWS}.find((r) => ${nameOf('r')} === ${js(name)})`;
 const SELECTED_COMPONENT = `document.querySelector('#panel-components [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`;
