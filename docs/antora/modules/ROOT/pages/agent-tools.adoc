@@ -57,16 +57,23 @@ Values of Hide values keys inside the text show `[hidden]`.
 `aurelia_component_tree`::
 The id (`aui-N`), name, kind and children of each component, on Aurelia 1 and 2.
 At most 2000 components; past that the result says `truncated: true`.
-With a `name`, it returns `matches` instead: a flat list of the id, name and kind of each component whose name contains it, ignoring case.
+For a part of a large tree, `rootId` starts at that component and `depth` stops that many levels below the start (0 is the start alone); a component whose children are left out says how many in `more`.
+An unknown `rootId` returns an error that names it.
+With a `name`, it returns `matches` instead: a flat list of the id, name and kind of each component whose name contains it, ignoring case, below `rootId` and down to `depth` when given.
 
 `aurelia_component_state`::
 Takes an `id` from the tree and returns the component's `host` element (DevTools gives the agent its snapshot uid; `null` for a containerless component), bindables and properties, as the inspector shows them, and `owners`, its parents from the app root down as `{ id, name }`.
+With a `path` such as `order.items.0` it returns only the `value` there, as JSON: names step into objects and Maps, numbers into arrays and Sets, and getters run as in the inspector.
+A value of more than 20,000 characters is cut: `value` is then the start of its JSON text, with `truncated: true` and its first 100 `keys`, so the agent can read deeper.
+Hidden keys inside the value show `[hidden]`, and a path with a hidden key returns an error.
+Names starting with `$` or `_` are left out, and an element shows as its tag, such as `<input>`.
+A path that leads nowhere returns an error that names the first missing step.
 An unknown id returns an error that names the id.
 
 `aurelia_read`::
 Takes an `area` and an optional `id` and returns one part of the app, as the panel tab reads it:
-`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` (the store named by the id, else the store named default, or the first), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives) and `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only).
-`route`, `activations`, `dependencies` and `definition` need an id; an unknown id returns an error that names it.
+`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` (the store named by the id, else the store named default, or the first), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while Track updates is off and nothing is collected) and `reactivity` (the data the xref:components.adoc#reactivity[Reactivity section] shows for one component: per property where its value comes from, what reacts to it and where it goes; past 20,000 characters the rest is left out and the result says `truncated: true`).
+`route`, `activations`, `dependencies`, `definition`, `updates` and `reactivity` need an id; an unknown id returns an error that names it.
 Page code cannot read the file and line a class is defined in, so `definition` has no source location: search your sources for `className` or the definition name, or use the inspector's Sources and Editor buttons.
 An unknown area returns an error that lists the areas.
 
@@ -111,7 +118,8 @@ With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, a
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
 They stay while DevTools is open on the tab, also after the page reloads, and go when you close DevTools and reload.
 * Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
-A property whose value holds such a key at any depth shows `[hidden]` as a whole.
+A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
+In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
 * Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
 A Break on change watch does not pause on its writes, as for inspector edits.
@@ -127,6 +135,11 @@ Before and after a change::
 Follow a flow::
 . `aurelia_timeline` `start`, do the flow, `aurelia_timeline` `stop`.
 . `aurelia_timeline_rows`, with a `layer` to narrow it; each row's `componentId` goes to `aurelia_component_state`.
+
+Why a value on the page is wrong::
+. `aurelia_component_for_element` with the element, then `aurelia_read` `reactivity` with that id: where each property comes from.
+. `aurelia_component_state` with the id and a `path` to read inside an object.
+. With Track updates on in the panel, do the action, then `aurelia_read` `updates`: what each binding wrote and what caused it.
 
 Why a link opens the wrong page::
 . `aurelia_read` `route` with the link's path: the matched route, params and query, without navigating.

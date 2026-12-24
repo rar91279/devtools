@@ -1,4 +1,5 @@
 import type { BindingModeName, DataFlowChain, DataFlowHop, DataFlowListener, DataFlowSnapshot, ElementBinding, TemplateBinding } from '../shared/types';
+import { HIDDEN, stringifyHidden } from '../shared/hide-secrets';
 import { originalOf } from './vm-hooks';
 import { framesOf, isRepeat, itemPosition, scopeOf, whereIs } from './scope-chain';
 import { elementOf, viewsOf } from './tree';
@@ -48,6 +49,8 @@ export interface DataFlowDeps {
   idOf: (controller: Obj) => string;
   /** Aurelia 1: the `au` refs of an element */
   refs: (element: Element) => Obj | undefined;
+  /** Agent tools: hides these keys in the key notes of repeats */
+  secret?: RegExp | null;
 }
 
 const MAX_HOPS = 8;
@@ -202,9 +205,9 @@ function rootOf(ast: Obj | undefined): string | null {
   return null;
 }
 
-const json = (value: unknown): string => {
+const json = (value: unknown, secret: RegExp | null = null): string => {
   try {
-    return JSON.stringify(value) ?? String(value);
+    return stringifyHidden(value, secret, 0) ?? String(value);
   } catch {
     return String(value);
   }
@@ -228,15 +231,15 @@ const positionOf = (declaration: Obj, name: string): number => {
   return leaf ? leaf.source?.key?.value : ((declaration.elements ?? []) as Obj[]).findIndex((e) => e?.name === name);
 };
 
-function repeatNote(vm: Obj, index: number, count: number, name: string, local: { isKey: boolean | null; item: unknown }): Pick<Through, 'note' | 'index' | 'ends'> {
+function repeatNote(vm: Obj, index: number, count: number, name: string, local: { isKey: boolean | null; item: unknown }, secret?: RegExp | null): Pick<Through, 'note' | 'index' | 'ends'> {
   const item = `item ${index + 1} of ${count}`;
   if (CONTEXTUAL.has(name)) return { note: `${name} of ${item}`, ends: true };
-  if (vm.items instanceof Map) return { note: local.isKey ? `key of ${item}` : `${item}, key ${json([...vm.items.keys()][index])}` };
+  if (vm.items instanceof Map) return { note: local.isKey ? `key of ${item}` : `${item}, key ${json([...vm.items.keys()][index], secret)}` };
   if (local.isKey !== null) return { note: `${name} of ${item}` };
-  return { note: typeof vm.key === 'string' ? `${item}, key ${json((local.item as Obj)?.[vm.key])}` : item, index: isArray(vm.items) ? index : undefined };
+  return { note: typeof vm.key === 'string' ? `${item}, key ${secret?.test(vm.key) ? HIDDEN : json((local.item as Obj)?.[vm.key], secret)}` : item, index: isArray(vm.items) ? index : undefined };
 }
 
-function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner: Obj): Resolved {
+function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner: Obj, secret?: RegExp | null): Resolved {
   const scope = scopeOf(binding);
   if (!scope) return 'owner';
   const hit = whereIs(scope, root)!;
@@ -250,7 +253,7 @@ function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner:
       const declaration = vm.forOf?.declaration;
       const pattern = !!declaration && kindOf(declaration) !== 'BindingIdentifier';
       const local = { isKey: pattern ? positionOf(declaration, root) === 0 : null, item: view.scope?.bindingContext?.[declaration?.name ?? vm.local] };
-      return { tc, ...repeatNote(vm, ...itemPosition(name, vm, views, views.findIndex((v) => v.scope === view.scope)), root, local) };
+      return { tc, ...repeatNote(vm, ...itemPosition(name, vm, views, views.findIndex((v) => v.scope === view.scope)), root, local, secret) };
     }
     if (name === 'with' && hit.context === tc.viewModel?.value) return { tc, note: '', withPath: path };
   }
@@ -267,7 +270,7 @@ function throughV1(binding: Obj, root: string, path: string, owner: Obj, from: N
   if (found.index === -1) return { tc: found.tc, note: '', withPath: path };
   const vm = found.tc.viewModel;
   const local = { isKey: vm.items instanceof Map ? root === vm.key : null, item: found.views[found.index].bindingContext?.[vm.local] };
-  return { tc: found.tc, ...repeatNote({ items: vm.items }, ...itemPosition(nameOf(found.tc), vm, found.views, found.index), root, local) };
+  return { tc: found.tc, ...repeatNote({ items: vm.items }, ...itemPosition(nameOf(found.tc), vm, found.views, found.index), root, local, deps.secret) };
 }
 
 function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: DataFlowHop[]; more: number } {
@@ -309,7 +312,7 @@ function upstream(controller: Obj, key: string, deps: DataFlowDeps): { from: Dat
     }
     if (through?.ends || literal || !link.owner || root === null) break;
     const pathText = deps.unparse(ast) ?? root;
-    const next = version === 1 ? throughV1(link.binding, root, pathText, link.owner, start, deps) : throughV2(current.parent, link.binding, root, pathText, link.owner);
+    const next = version === 1 ? throughV1(link.binding, root, pathText, link.owner, start, deps) : throughV2(current.parent, link.binding, root, pathText, link.owner, deps.secret);
     if (next === null) break;
     if (next === 'owner') {
       if (!path || !bindablesOf(link.owner).includes(ast.name)) break;

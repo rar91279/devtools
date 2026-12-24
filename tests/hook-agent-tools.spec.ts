@@ -1,6 +1,7 @@
 import { describe, it, expect, mock, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
@@ -9,7 +10,7 @@ const node = (componentId: string, name: string, children: any[] = []) => ({ com
 
 function discover(deps: Partial<AgentToolDeps>) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), raw: () => undefined, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
@@ -37,7 +38,7 @@ describe('agent tools', () => {
     for (const tool of group.tools) expect(tool.description.length).toBeLessThanOrEqual(200);
     for (const name of ['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_for_element']) expect(group.description).toContain(name);
     const read = group.tools.find((t: any) => t.name === 'aurelia_read').description;
-    for (const area of ['route', 'activations', 'dependencies', 'definition']) expect(read).toContain(area);
+    for (const area of ['route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) expect(read).toContain(area);
     expect(read).toContain('need an id');
   });
 
@@ -125,6 +126,19 @@ describe('agent tools', () => {
     expect(value('plain')).toContain('name');
     expect(run('aurelia_set_property', { id: appId, name: 'user', value: {} })).toEqual({ error: 'user is hidden by Hide values.' });
     expect(run('aurelia_set_property', { id: appId, name: 'deep', value: {} })).toEqual({ error: 'deep is hidden by Hide values.' });
+    expect(run('aurelia_component_state', { id: appId, path: 'user' })).toEqual({ value: { name: 'a', token: '[hidden]' } });
+    expect(run('aurelia_component_state', { id: appId, path: 'deep.k.session' })).toEqual({ error: 'deep.k.session is hidden by Hide values.' });
+    expect(run('aurelia_component_state', { id: 'aui-999', path: 'user' }).error).toContain('No component with id aui-999');
+    expect(run('aurelia_read', { area: 'reactivity', id: appId }).chains.map((c: any) => c.property)).toContain('password');
+    for (const area of ['updates', 'reactivity']) expect(run('aurelia_read', { area, id: 'aui-999' }).error).toContain('No component with id aui-999');
+    expect(run('aurelia_read', { area: 'updates', id: appId })).toEqual({ trackUpdates: false, updates: [] });
+    hooks.enableUpdateHighlight(true, false);
+    (fixture.component as any).password = 'n3w';
+    await tasksSettled();
+    const updates = run('aurelia_read', { area: 'updates', id: appId });
+    expect([updates.trackUpdates, updates.updates.length, updates.updates[0].value]).toEqual([true, 1, '[hidden]']);
+    expect(JSON.stringify(updates)).not.toContain('n3w');
+    hooks.enableUpdateHighlight(false);
     expect(run('aurelia_timeline_rows').recording).toBe(false);
     expect(run('aurelia_set_property', { id: appId, name: 'label', value: 'y' })).toEqual({ ok: true });
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('y');
@@ -147,7 +161,7 @@ describe('agent tools', () => {
       properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: { name: 'A', token: 't' }, type: 'object' }],
       timestamp: 0,
     } : null));
-    const { run } = discover({ state: state as any, raw: (_id, name) => (name === 'user' ? { name: 'A', token: 't' } : undefined) });
+    const { run } = discover({ state: state as any, vm: () => ({ user: { name: 'A', token: 't' } }) });
     expect(run('aurelia_component_state', { id: 'aui-3' })).toEqual({
       id: 'aui-3',
       host: null,
@@ -217,10 +231,10 @@ describe('agent tools', () => {
       properties: [{ name: 'password', value: 'p4ss', type: 'string' }, { name: 'user', value: '{name: "a", token: "x"}', type: 'object' }],
       timestamp: 0,
     } : null) as any;
-    const raw = (_id: string, name: string) => (name === 'user' ? { name: 'a', token: 'x' } : undefined);
+    const vm = () => ({ user: { name: 'a', token: 'x' } });
     const setUp = () => {
       const set = mock((_id: string, _name: string, _value: unknown) => ({ ok: true }) as const);
-      return { set, ...discover({ state, set, raw }) };
+      return { set, ...discover({ state, set, vm }) };
     };
 
     it('writes a listed bindable through set', () => {
@@ -246,6 +260,177 @@ describe('agent tools', () => {
       expect(run('aurelia_set_property', { id: 'aui-3', name: 'user', value: {} })).toEqual({ ok: true });
       expect(set).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('aurelia_component_state path', () => {
+  const at = (viewModel: object | undefined, path: string, pattern?: string) => {
+    const { run, setHideKeys } = discover({ vm: () => viewModel });
+    if (pattern !== undefined) setHideKeys(pattern);
+    return run('aurelia_component_state', { id: 'aui-3', path });
+  };
+  const hiddenError = (path: string) => ({ error: `${path} is hidden by Hide values.` });
+
+  it('refuses a hidden key at the start, in the middle and at the end of a path, also when it does not exist', () => {
+    const viewModel = { token: { a: 'x' }, user: { session: { id: 'x' }, token: 'x' }, list: [{ password: 'x' }], map: new Map([['k', { secret: 'x' }]]), set: new Set([{ cookie: 'x' }]) };
+    for (const path of ['token.a', 'user.session.id', 'user.token', 'list.0.password', 'map.k.secret', 'set.0.cookie', 'user.apiKey']) expect(at(viewModel, path)).toEqual(hiddenError(path));
+    expect(at({ email: 'a@b' }, 'email', '^email$')).toEqual(hiddenError('email'));
+  });
+
+  it('hides keys at every depth of the value, in arrays, Maps and Sets', () => {
+    const secrets = () => ({ name: 'a', token: 'x', deep: [{ secret: { list: ['x'] } }], map: new Map<string, unknown>([['k', { cookie: 'x' }], ['apiKey', 'x']]), set: new Set([{ password: 'x' }]) });
+    expect(at({ user: secrets() }, 'user')).toEqual({ value: { name: 'a', token: '[hidden]', deep: [{ secret: '[hidden]' }], map: { k: { cookie: '[hidden]' }, apiKey: '[hidden]' }, set: [{ password: '[hidden]' }] } });
+    expect(at({ user: secrets() }, 'user', '').value.token).toBe('x');
+  });
+
+  it('hides keys in a value that is cut', () => {
+    const result = at({ data: { token: { list: ['leak'] }, text: 'y'.repeat(2_000_000), after: { password: ['leak'] } } }, 'data');
+    expect(result.truncated).toBe(true);
+    expect(JSON.stringify(result)).not.toContain('leak');
+  });
+
+  it('refuses framework and private fields, which can hold a hidden value under another name', () => {
+    const viewModel = { $controller: { bindings: [{ _value: 'leak' }] }, _value: 'leak', nested: { __observers__: { v: 'leak' } } };
+    for (const path of ['$controller.bindings', '_value', 'nested.__observers__.v']) expect(at(viewModel, path).error).toStartWith('Nothing at ');
+  });
+
+  it('leaves out framework and private keys and shows an element as its tag', () => {
+    const element = Object.assign(document.createElement('input'), { $au: { _value: 'leak' }, au: { controller: { currentValue: 'leak' } } });
+    expect(at({ data: { element, _value: 'leak', $observers: { a: 'leak' }, n: 1 } }, 'data')).toEqual({ value: { element: '<input>', n: 1 } });
+    expect(at({ element }, 'element')).toEqual({ value: '<input>' });
+    expect(at({ element }, 'element.au.controller.currentValue')).toEqual({ error: 'Nothing at element.au on aui-3.' });
+  });
+
+  it('reads through objects, arrays, getters, Map keys and Set positions', () => {
+    const viewModel = { order: { items: [{ id: 1 }, { id: 2 }] }, get first() { return this.order.items[0]; }, byId: new Map<unknown, unknown>([['a', { n: 1 }], [7, 'seven']]), tags: new Set(['x', 'y']), none: null, label: 'Hi', missing: undefined, big: 5n };
+    expect(at(viewModel, 'order.items.0')).toEqual({ value: { id: 1 } });
+    expect(at(viewModel, 'order.items.length')).toEqual({ value: 2 });
+    expect(at(viewModel, 'first.id')).toEqual({ value: 1 });
+    expect(at(viewModel, 'byId.a.n')).toEqual({ value: 1 });
+    expect(at(viewModel, 'byId.7')).toEqual({ value: 'seven' });
+    expect(at(viewModel, 'tags.1')).toEqual({ value: 'y' });
+    expect(at(viewModel, 'none')).toEqual({ value: null });
+    expect(at(viewModel, 'label')).toEqual({ value: 'Hi' });
+    expect(at(viewModel, 'missing')).toEqual({ value: 'undefined' });
+    expect(at(viewModel, 'big')).toEqual({ value: '5n' });
+  });
+
+  it('names the first missing step, an unknown id and the text of a throwing getter', () => {
+    const viewModel = { order: { items: [1] }, none: null, map: new Map(), get bad() { throw new Error('boom'); } };
+    expect(at(viewModel, 'order.itemz.0.id')).toEqual({ error: 'Nothing at order.itemz on aui-3.' });
+    expect(at(viewModel, 'order.items.4')).toEqual({ error: 'Nothing at order.items.4 on aui-3.' });
+    expect(at(viewModel, 'none.a')).toEqual({ error: 'Nothing at none.a on aui-3.' });
+    expect(at(viewModel, 'map.size')).toEqual({ error: 'Nothing at map.size on aui-3.' });
+    expect(at(viewModel, 'bad.a')).toEqual({ error: 'boom' });
+    expect(at(undefined, 'a')).toEqual({ error: 'No component with id aui-3. Call aurelia_component_tree for ids.' });
+  });
+
+  it('cuts a value over 20,000 characters and lists its keys', () => {
+    const big = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`k${i}`, 'v'.repeat(100)]));
+    const result = at({ big }, 'big');
+    expect(result.truncated).toBe(true);
+    expect(result.value).toHaveLength(20_000);
+    expect(result.keys).toEqual(Object.keys(big).slice(0, 100));
+    expect(at({ big }, 'big.k299')).toEqual({ value: 'v'.repeat(100) });
+    expect(at({ map: new Map([['a', 'v'.repeat(20_000)]]) }, 'map').keys).toEqual(['a']);
+    expect(at({ text: 'v'.repeat(30_000) }, 'text')).toEqual({ value: `"${'v'.repeat(19_999)}`, truncated: true });
+  });
+
+  it('returns a value under the limit whole, however many entries it has', () => {
+    const list = Array.from({ length: 9_000 }, () => 1);
+    expect(at({ list }, 'list')).toEqual({ value: list });
+  });
+
+  it('stops reading a huge value at the limit', () => {
+    let reads = 0;
+    const node = (): object => ({ get next() { reads++; return node(); } });
+    expect(at({ node: { list: Array.from({ length: 50 }, () => ({ rows: Array.from({ length: 5_000 }, () => ({ get v() { reads++; return 'text'; } })) })) } }, 'node').truncated).toBe(true);
+    expect(reads).toBeLessThan(20_000);
+    expect(node()).toBeDefined();
+  });
+});
+
+describe('aurelia_component_tree part', () => {
+  const row = (id: string) => node(id, 'row', [node(`${id}1`, 'cell'), node(`${id}2`, 'cell'), node(`${id}3`, 'cell')]);
+  const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'list', [row('aui-3'), node('aui-4', 'row')])]), node('aui-5', 'other')], generatedAt: 0 }) as any;
+  const run = (args: Record<string, unknown>) => discover({ tree }).run('aurelia_component_tree', args);
+
+  it('starts at rootId, stops at depth and says how many children it left out', () => {
+    const kind = 'custom-element';
+    expect(run({ rootId: 'aui-2', depth: 1 })).toEqual({ version: 2, components: [{ id: 'aui-2', name: 'list', kind, children: [{ id: 'aui-3', name: 'row', kind, children: [], more: 3 }, { id: 'aui-4', name: 'row', kind, children: [] }] }] });
+    expect(run({ depth: 0 }).components).toEqual([{ id: 'aui-1', name: 'app', kind, children: [], more: 1 }, { id: 'aui-5', name: 'other', kind, children: [] }]);
+    expect(run({ rootId: 'aui-3' }).components[0].children).toHaveLength(3);
+  });
+
+  it('finds by name below rootId', () => {
+    expect(run({ rootId: 'aui-2', name: 'row', depth: 1 }).matches.map((m: any) => m.id)).toEqual(['aui-3', 'aui-4']);
+    expect(run({ rootId: 'aui-5', name: 'row' }).matches).toEqual([]);
+  });
+
+  it('names an unknown rootId', () => {
+    expect(run({ rootId: 'aui-99' })).toEqual({ error: 'No component with id aui-99. Call aurelia_component_tree for ids.' });
+  });
+});
+
+describe('aurelia_read updates and reactivity', () => {
+  const setUp = (hooks: Record<string, unknown>, deps: Partial<AgentToolDeps> = {}) => {
+    const { run, setHideKeys } = discover({ hooks: hooks as any, tracking: () => true, ...deps });
+    return { setHideKeys, read: (area: string, id: string | undefined = 'aui-3') => run('aurelia_read', { area, id }) };
+  };
+  const updates = (...list: object[]) => ({ getRecentUpdates: () => ({ updates: list }) });
+
+  it('hides values when a word of the expression or the target is a hidden key', () => {
+    const list = [{ expression: 'password' }, { expression: 'größe-token' }, { expression: 'user.token | upper' }, { target: 'input.password' }].map((u) => ({ t: 1, expression: 'a', target: 'span.textContent', value: '"new"', previous: '"old"', ...u }));
+    for (const update of setUp(updates(...list)).read('updates').updates) expect([update.value, update.previous]).toEqual(['[hidden]', '[hidden]']);
+    const { read, setHideKeys } = setUp(updates({ t: 1, expression: '(base-code)', target: 'span.textContent', value: '"new"' }));
+    setHideKeys('^code$');
+    expect(read('updates').updates[0].value).toBe('[hidden]');
+  });
+
+  it('hides a preview that shows a hidden key, and a secret in the cause', () => {
+    const { read, setHideKeys } = setUp(updates({ t: 1, expression: 'user', target: 'card.user', value: '{name: "a", token: "x"}', previous: 'Map(1) {"api key, token" => "x"}', cause: { rowId: 'r1', label: 'click a token=abc', parent: 'publish token=abc' } }));
+    expect(read('updates').updates[0]).toMatchObject({ value: '[hidden]', previous: '[hidden]', cause: { rowId: 'r1', label: 'click a token=[hidden]', parent: 'publish token=[hidden]' } });
+    setHideKeys('');
+    expect(read('updates').updates[0].value).toBe('{name: "a", token: "x"}');
+  });
+
+  it('returns recent updates with causes and says whether Track updates is on', () => {
+    const update = { t: 1, expression: 'count', target: 'span.textContent', value: '2', previous: '1', cause: { label: 'click button.add' } };
+    expect(setUp(updates(update)).read('updates')).toEqual({ trackUpdates: true, updates: [update] });
+    expect(setUp(updates(), { tracking: () => false }).read('updates')).toEqual({ trackUpdates: false, updates: [] });
+  });
+
+  const chain = (property: string, hop: object = {}) => ({ property, bindable: true, mode: null, expression: null, from: [{ componentId: 'aui-1', componentName: 'app', property: '', expression: 'users', mode: 'toView', binding: 'repeat.for="user of users"', listeners: [], ...hop }], reacts: [], to: [] });
+
+  it('hides the key note of a repeat over a hidden name and keeps the item number', () => {
+    const chains = [chain('a', { note: 'item 1 of 2, key "leak"', binding: 'repeat.for="t of tokens"' }), chain('b', { note: 'item 1 of 2, key "k1"' })];
+    const result = setUp({ getDataFlow: () => ({ chains }) }).read('reactivity');
+    expect(result.chains[0].from[0].note).toBe('item 1 of 2, key [hidden]');
+    expect(result.chains[1]).toEqual(chains[1]);
+  });
+
+  it('gives the hook the pattern, so a repeat keyed by a hidden property hides its key', () => {
+    const getDataFlow = mock((_id: string, _secret: RegExp | null) => ({ chains: [] }));
+    setUp({ getDataFlow }).read('reactivity');
+    expect(getDataFlow.mock.calls[0][0]).toBe('aui-3');
+    expect(getDataFlow.mock.calls[0][1]!.test('token')).toBe(true);
+  });
+
+  it('cuts many chains at 20,000 characters', () => {
+    const chains = Array.from({ length: 400 }, (_, i) => chain(`p${i}`));
+    const result = setUp({ getDataFlow: () => ({ chains }) }).read('reactivity');
+    expect(result.truncated).toBe(true);
+    expect(JSON.stringify(result.chains).length).toBeLessThanOrEqual(20_000);
+    expect(result.chains.length).toBeGreaterThan(10);
+  });
+
+  it('needs an id and names an unknown one', () => {
+    const { read } = setUp({ getRecentUpdates: () => ({ error: 'gone' }), getDataFlow: () => ({ error: 'Unknown component aui-3' }) });
+    for (const area of ['updates', 'reactivity']) {
+      expect(read(area, '')).toEqual({ error: `${area} needs an id.` });
+      expect(read(area)).toEqual({ error: 'No component with id aui-3. Call aurelia_component_tree for ids.' });
+    }
+    expect(setUp({ getDataFlow: () => ({ error: 'boom' }) }).read('reactivity')).toEqual({ error: 'boom' });
   });
 });
 
@@ -328,7 +513,7 @@ describe('aurelia_read', () => {
   });
 
   it('names the areas for an unknown one', () => {
-    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition.' });
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
   });
 });
 

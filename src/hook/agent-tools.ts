@@ -1,8 +1,8 @@
-import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, secretPattern, stringifyHidden } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, previewHolds, secretPattern, stringifyHidden } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { Activity, ComponentNode, ComponentTreeSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
+import type { Activity, ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
 import { errorOf } from './error-text';
 import { unionLength } from '../shared/profile';
 
@@ -11,25 +11,34 @@ export interface AgentToolDeps {
   state: (id: string) => PropertySnapshot | null;
   timeline: () => TimelineSnapshot | HookCallError;
   set: (id: string, name: string, value: unknown) => SetPropertyResult;
-  raw: (id: string, name: string) => unknown;
+  /** the live view-model of a component */
+  vm: (id: string) => any;
+  /** whether Track updates is on */
+  tracking: () => boolean;
   nearest: (node: Node) => { controller: unknown; id: string } | null;
   name: (controller: unknown) => string;
   /** the page hook's own calls (getErrors, getRouterSnapshot, startProfiling, …) */
   hooks: Record<string, (...args: any[]) => any>;
 }
 
-const AREAS = 'errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition';
-const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition' };
+const BY_ID = 'route, activations, dependencies, definition, updates, reactivity';
+const AREAS = `errors, warnings, router, store, services, resources, apps, ${BY_ID}`;
+const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', store: 'getStoreSnapshot', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition', updates: 'getRecentUpdates', reactivity: 'getDataFlow' };
 
-interface AgentNode { id: string; name: string; kind: string; children: AgentNode[] }
+interface AgentNode { id: string; name: string; kind: string; children: AgentNode[]; more?: number }
 
 const MAX_NODES = 2000;
+const MAX_TEXT = 20_000;
+const MAX_KEYS = 100;
 const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call aurelia_component_tree for ids.` });
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
+const TEXT = { type: 'string' };
+type Args = Record<string, any>;
+const tool = (name: string, description: string, inputSchema: object, run: (args: Args) => unknown) => ({ name: `aurelia_${name}`, description, inputSchema, execute: (args?: Args) => safely(() => run(args ?? {})) });
 const mask = (value: unknown, secret: RegExp | null) => (value === undefined ? undefined : JSON.parse(stringifyHidden(value, secret, 0)));
 // object rows are preview text, so the live value decides whether a hidden key sits inside
-const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && hideInJson(toJson(value), secret).includes(`"${HIDDEN}"`);
-const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, raw: (name: string) => unknown) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(raw(name), secret)) ? HIDDEN : mask(value, secret) }));
+const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && toJson(value, secret).includes(`"${HIDDEN}"`);
+const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
 
 interface Own { on?: boolean; tl?: boolean; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
@@ -43,15 +52,14 @@ const MAX_ISSUES = 50;
 // shortcut: masks only key: value and key=value forms; free text like "token abc123" stays, widen if users report leaks
 const hideText = (text: string, secret: RegExp | null) => (secret ? text.replace(/([\w$-]+)("?\s*[:=]\s*)("[^"]*"|[^\s,;}]+)/g, (all, key: string, sep: string) => (secret.test(key) ? key + sep + HIDDEN : all)) : text);
 const ok = (value: any) => value && !value.error;
-// the parents of id, root first; path is reused while walking
-function ownersOf(nodes: ComponentNode[], id: unknown, path: Array<{ id: string; name: string }> = []): typeof path | undefined {
-  for (const n of nodes) {
-    if (n.componentId === id) return path;
-    path.push({ id: n.componentId, name: n.name });
-    if (ownersOf(n.children, id, path)) return path;
-    path.pop();
+// the nodes from the root down to id
+function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
+  for (const node of nodes) {
+    const below = node.componentId === id ? [] : lineOf(node.children, id);
+    if (below) return [node, ...below];
   }
 }
+const ownersOf = (deps: AgentToolDeps, id: unknown) => lineOf((deps.tree() as ComponentTreeSnapshot).apps ?? [], id)?.slice(0, -1).map((node) => ({ id: node.componentId, name: node.name }));
 
 // ranked by kind, then by weight w: newest error, oldest activation, longest interaction, highest count
 function issues(deps: AgentToolDeps, secret: RegExp | null, own: Own) {
@@ -91,14 +99,16 @@ function safely<T>(read: () => T) {
   }
 }
 
-function componentTree(deps: AgentToolDeps, name: unknown) {
+function componentTree(deps: AgentToolDeps, { name, rootId, depth = Infinity }: { name?: unknown; rootId?: unknown; depth?: any } = {}) {
   const tree = deps.tree();
   if ('error' in tree) return tree;
+  const root = rootId && lineOf(tree.apps, rootId)?.at(-1);
+  if (rootId && !root) return noComponent(rootId);
   const find = name ? String(name).toLowerCase() : '';
   const matches: Omit<AgentNode, 'children'>[] = [];
   let count = 0;
-  let truncated = false;
-  const trim = (nodes: ComponentNode[]): AgentNode[] => {
+  let truncated: true | undefined;
+  const trim = (nodes: ComponentNode[], level = 0): AgentNode[] => {
     const out: AgentNode[] = [];
     for (const node of nodes) {
       if (count >= MAX_NODES) {
@@ -108,13 +118,13 @@ function componentTree(deps: AgentToolDeps, name: unknown) {
       count++;
       const item = { id: node.componentId, name: node.name, kind: node.kind };
       if (find && node.name.toLowerCase().includes(find)) matches.push(item);
-      out.push({ ...item, children: trim(node.children) });
+      const more = level >= depth && node.children.length;
+      out.push(more ? { ...item, children: [], more } : { ...item, children: trim(node.children, level + 1) });
     }
     return out;
   };
-  const components = trim(tree.apps);
-  const result = find ? { version: tree.version, matches } : { version: tree.version, components };
-  return truncated ? { ...result, truncated } : result;
+  const components = trim(root ? [root] : tree.apps);
+  return { version: tree.version, ...(find ? { matches } : { components }), truncated };
 }
 
 // own time: an update span whole, any other span's working part (without its waiting tail) less its own updates and the union of its children but requests
@@ -145,10 +155,32 @@ function report(a: Activity, secret: RegExp | null) {
 }
 
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
-  const snapshot = deps.state(String(id));
+  const snapshot = deps.state(id);
   if (!snapshot) return noComponent(id);
-  const raw = (name: string) => deps.raw(String(id), name);
-  return { id: String(id), host: deps.hooks.getHostElement(String(id)), bindables: rows(snapshot.bindables, secret, raw), properties: rows(snapshot.properties, secret, raw) };
+  const vm = deps.vm(id);
+  return { id, host: deps.hooks.getHostElement(id), bindables: rows(snapshot.bindables, secret, vm), properties: rows(snapshot.properties, secret, vm) };
+}
+
+const entries = (value: any) => (value instanceof Map ? Object.fromEntries(value) : value instanceof Set ? [...value] : value);
+
+// $ and _ names and elements lead to framework state, which holds values under other names than the hidden key
+function valueAt(deps: AgentToolDeps, id: string, path: string, secret: RegExp | null) {
+  let value = deps.vm(id);
+  if (!value) return noComponent(id);
+  const steps = path.split('.');
+  if (secret && steps.some((step) => secret.test(step))) return { error: `${path} is hidden by Hide values.` };
+  for (const [i, step] of steps.entries()) {
+    value = entries(value);
+    if (value?.nodeType || /^[$_]/.test(step) || !(step in Object(value))) return { error: `Nothing at ${steps.slice(0, i + 1).join('.')} on ${id}.` };
+    value = value[step];
+  }
+  const text = toJson(value, secret, MAX_TEXT, 0);
+  if (text.length > MAX_TEXT) return { value: text.slice(0, MAX_TEXT), truncated: true, keys: typeof value === 'object' ? Object.keys(entries(value)).slice(0, MAX_KEYS) : undefined };
+  try {
+    return { value: JSON.parse(text) };
+  } catch {
+    return { value: text };
+  }
 }
 
 function setProperty(deps: AgentToolDeps, id: string, name: string, value: unknown, secret: RegExp | null) {
@@ -166,23 +198,42 @@ function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null
   const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
   const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count).map(({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause }) => mask({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause }, secret));
   const recording = snapshot.config.recording;
-  return recording ? { recording, rows: picked } : { recording, rows: picked, note: 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.' };
+  return { recording, rows: picked, note: recording ? undefined : 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.' };
+}
+
+// tests each name in an expression or target, with and without its hyphens, so an anchored pattern matches it too
+const named = (text: string | undefined, secret: RegExp) => [/[^\p{L}\w$-]+/u, /[^\p{L}\w$]+/u].some((gap) => text?.split(gap).some((name) => secret.test(name)));
+
+function hideUpdate(update: RecentUpdate, secret: RegExp) {
+  const all = named(`${update.expression} ${update.target}`, secret);
+  const shown = (text?: string) => (text && (all || previewHolds(text, secret)) ? HIDDEN : text);
+  const { cause } = update;
+  return { ...update, value: shown(update.value), previous: shown(update.previous), cause: cause && { ...cause, label: hideText(cause.label, secret), parent: cause.parent && hideText(cause.parent, secret) } };
+}
+
+function hideFlow(flow: DataFlowSnapshot, secret: RegExp | null) {
+  let left = MAX_TEXT;
+  const chains = flow.chains.filter((chain) => {
+    if (secret) for (const hop of chain.from) if (named(hop.binding, secret)) hop.note = hop.note?.replace(/, key .*/s, `, key ${HIDDEN}`);
+    return (left -= JSON.stringify(chain).length + 1) > 0;
+  });
+  return { ...flow, chains, truncated: left <= 0 || undefined };
 }
 
 function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null) {
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
-  const byId = 'route activations dependencies definition'.includes(area);
+  const byId = BY_ID.includes(area);
   if (byId && !id) return { error: `${area} needs an id.` };
-  let value = deps.hooks[call](id);
-  if (byId && value === null) return noComponent(id);
+  let value = area === 'reactivity' ? deps.hooks[call](id, secret) : deps.hooks[call](id);
+  if (byId && (value === null || /^(gone$|Unknown c)/.test(value?.error))) return noComponent(id);
+  if (value?.error) return value.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : value;
+  if (area === 'updates') return { trackUpdates: deps.tracking(), updates: secret ? value.updates.map((update: RecentUpdate) => hideUpdate(update, secret)) : value.updates };
+  if (area === 'reactivity') return hideFlow(value, secret);
   if (area === 'dependencies') value = { ...value, availableServices: undefined };
-  if (area === 'definition') {
-    const tree = deps.tree();
-    value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ok(tree) ? ownersOf((tree as ComponentTreeSnapshot).apps, id) : undefined };
-  }
-  return value?.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : mask(value, secret);
+  if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ownersOf(deps, id) };
+  return mask(value, secret);
 }
 
 // shortcut: an element from a same-origin iframe fails instanceof here; agents address frames separately
@@ -203,7 +254,7 @@ function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own
     const s = a.spans.reduce((top, next) => (span(next) > span(top) ? next : top), a.spans[0]);
     return { trigger: a.trigger, ms: span(a), spans: a.spans.length, slowest: s && { kind: s.kind, label: s.label, name: s.name, componentId: s.componentId, ms: span(s) }, ...report(a, secret) };
   });
-  const interactions = profile.interactions?.length ? profile.interactions.map((i: SlowInteraction) => ({ type: i.type, target: i.target, componentId: i.componentId, componentName: i.componentName, ms: i.duration })) : undefined;
+  const interactions = profile.interactions?.length ? profile.interactions.map(({ type, target, componentId, componentName, duration: ms }: SlowInteraction) => ({ type, target, componentId, componentName, ms })) : undefined;
   return mask({ truncated: profile.truncated, activities, interactions }, secret);
 }
 
@@ -238,65 +289,59 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     name: 'Aurelia DevTools',
     description: 'Read and debug the Aurelia app on this page. Start with aurelia_issues. Ids come from aurelia_component_tree or aurelia_component_for_element. Hide values keys show [hidden].',
     tools: [
-      {
-        name: 'aurelia_issues',
-        description: 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.',
-        inputSchema: schema(),
-        execute: () => safely(() => issues(deps, secret, own)),
-      },
-      {
-        name: 'aurelia_component_tree',
-        description: 'Components (id, name, kind, children; at most 2000); name lists the matches flat. The ids feed the other tools.',
-        inputSchema: schema({ name: { type: 'string' } }),
-        execute: (args: { name?: unknown }) => safely(() => componentTree(deps, args?.name)),
-      },
-      {
-        name: 'aurelia_component_state',
-        description: 'Host, bindables, properties and owners (root first) of one component by id. Call it before aurelia_set_property.',
-        inputSchema: schema({ id: { type: 'string', description: 'Component id, for example aui-3' } }, ['id']),
-        execute: (args: { id?: unknown }) =>
-          safely(() => {
-            const state = componentState(deps, String(args?.id), secret);
-            const tree = 'error' in state ? null : deps.tree();
-            return ok(tree) ? { ...state, owners: ownersOf((tree as ComponentTreeSnapshot).apps, String(args?.id)) } : state;
-          }),
-      },
-      {
-        name: 'aurelia_timeline_rows',
-        description: 'The last Timeline rows, with componentId and detail. Record first with aurelia_timeline.',
-        inputSchema: schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, layer: { enum: TIMELINE_LAYERS } }),
-        execute: (args: { limit?: unknown; layer?: string }) => safely(() => timelineRows(deps, args?.limit, secret, args?.layer)),
-      },
-      {
-        name: 'aurelia_set_property',
-        description: 'Set one listed property by id, like an inspector edit; Hide values keys cannot be set. Read it back with aurelia_component_state.',
-        inputSchema: schema({ id: { type: 'string' }, name: { type: 'string' }, value: {} }, ['id', 'name', 'value']),
-        execute: (args: { id?: unknown; name?: unknown; value?: unknown }) => safely(() => setProperty(deps, String(args?.id), String(args?.name), args?.value, secret)),
-      },
-      {
-        name: 'aurelia_read',
-        description: 'One area of the app. route, activations, dependencies, definition need an id: the path for route (nothing navigates), else a component id. Optional id: store name, container, component for errors.',
-        inputSchema: schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string' } }, ['area']),
-        execute: (args: { area?: unknown; id?: unknown }) => safely(() => read(deps, String(args?.area), args?.id as string | undefined, secret)),
-      },
-      {
-        name: 'aurelia_profiler',
-        description: 'Time an action: start, do it, stop; status reads it. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
-        inputSchema: actions,
-        execute: (args: { action?: unknown }) => safely(() => profile(deps, String(args?.action), secret, own)),
-      },
-      {
-        name: 'aurelia_timeline',
-        description: 'Record what happens: start, do it, stop (status reads it), then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
-        inputSchema: actions,
-        execute: (args: { action?: unknown }) => safely(() => record(deps, String(args?.action), own)),
-      },
-      {
-        name: 'aurelia_component_for_element',
-        description: 'The component that owns a page element from the snapshot: id and name for aurelia_component_state.',
-        inputSchema: schema({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } }, ['element']),
-        execute: (args: { element?: unknown }) => safely(() => owner(deps, args?.element)),
-      },
+      tool('issues', 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.', schema(), () => issues(deps, secret, own)),
+      tool(
+        'component_tree',
+        'Components (id, name, kind, children; at most 2000). rootId and depth read a part (more: children left out); name lists the matches flat. The ids feed the other tools.',
+        schema({ name: TEXT, rootId: TEXT, depth: { type: 'integer', minimum: 0 } }),
+        (args) => componentTree(deps, args),
+      ),
+      tool(
+        'component_state',
+        'Host, bindables, properties and owners (root first) of one component by id; path reads inside one value. Call it before aurelia_set_property.',
+        schema({ id: { type: 'string', description: 'Like aui-3' }, path: { type: 'string', description: 'Only this value: order.items.0, map.key' } }, ['id']),
+        ({ id, path }) => {
+          if (path) return valueAt(deps, String(id), String(path), secret);
+          const state = componentState(deps, String(id), secret);
+          return 'error' in state ? state : { ...state, owners: ownersOf(deps, String(id)) };
+        },
+      ),
+      tool(
+        'timeline_rows',
+        'The last Timeline rows, with componentId and detail. Record first with aurelia_timeline.',
+        schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, layer: { enum: TIMELINE_LAYERS } }),
+        ({ limit, layer }) => timelineRows(deps, limit, secret, layer),
+      ),
+      tool(
+        'set_property',
+        'Set one listed property by id, like an inspector edit; Hide values keys cannot be set. Read it back with aurelia_component_state.',
+        schema({ id: TEXT, name: TEXT, value: {} }, ['id', 'name', 'value']),
+        ({ id, name, value }) => setProperty(deps, String(id), String(name), value, secret),
+      ),
+      tool(
+        'read',
+        `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Optional id: store name, container, component for errors.`,
+        schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string', description: 'route: a path, nothing navigates' } }, ['area']),
+        ({ area, id }) => read(deps, String(area), id, secret),
+      ),
+      tool(
+        'profiler',
+        'Time an action: start, do it, stop; status reads it. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
+        actions,
+        ({ action }) => profile(deps, String(action), secret, own),
+      ),
+      tool(
+        'timeline',
+        'Record what happens: start, do it, stop (status reads it), then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
+        actions,
+        ({ action }) => record(deps, String(action), own),
+      ),
+      tool(
+        'component_for_element',
+        'The component that owns a page element from the snapshot: id and name for aurelia_component_state.',
+        schema({ element: { type: 'object', 'x-mcp-type': 'HTMLElement' } }, ['element']),
+        ({ element }) => owner(deps, element),
+      ),
     ],
   };
   listen(target, 'devtoolstooldiscovery', (event: Event) => (event as Event & { respondWith?: (g: typeof group) => void }).respondWith?.(group));

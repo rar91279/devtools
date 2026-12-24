@@ -410,6 +410,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
 
   return {
     enable,
+    tracking: () => enabled,
     counts: (): Record<string, number> => Object.fromEntries(counts),
     clear(): true {
       counts.clear();

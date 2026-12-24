@@ -17,6 +17,11 @@ export function stringifyHidden(value: unknown, pattern: RegExp | null, space = 
   return JSON.stringify(value, (key, v: unknown) => (key !== '' && v !== undefined && pattern.test(key) ? HIDDEN : v), space);
 }
 
+const PREVIEW_KEY = /"([^"]*)" => |([^\s{,][^{,]*?)(?:: | => )/g;
+
+/** Whether the one-line preview of an object or Map shows a key matching the pattern */
+export const previewHolds = (text: string, pattern: RegExp): boolean => [...text.matchAll(PREVIEW_KEY)].some(([, quoted, plain]) => pattern.test(quoted ?? plain));
+
 const STRING_ENTRY = /"((?:[^"\\]|\\.)*)"(\s*:\s*)"(?:[^"\\]|\\.)*"/g;
 
 /** Hides matching keys in JSON text the page built; keeps the page's 2-space layout. */

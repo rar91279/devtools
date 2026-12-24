@@ -16,6 +16,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
+- **Agent tools** read inside an object by path, a part of the component tree by root and depth, and one component's recent updates with their causes and its reactivity. Hidden keys stay hidden at every depth. Aurelia 1 and 2.
+
 ### Changed
 
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.

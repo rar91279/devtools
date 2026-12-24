@@ -679,6 +679,18 @@ describe('buildDataFlow through template controllers (Aurelia 2)', () => {
     expect(hops(card(destructured.viewModel.views[1], { name: scope('name') }))[1].note).toBe('name of item 2 of 4');
   });
 
+  it('hides repeat keys that match the pattern the agent tools pass', () => {
+    const people = [{ token: 'leak', id: { password: ['leak'] } }];
+    const root = app({ people });
+    const note = (key: string) => {
+      const r = repeat(root, forOf(ident('p'), scope('people')), people, people.map((p) => ({ p })), { key });
+      const child = card(r.viewModel.views[0], { name: member(scope('p'), 'name') });
+      return (buildDataFlow(child, { ...deps, unparse: unparseExpression, secret: /token|password/i }) as DataFlowSnapshot).chains.find((c) => c.property === 'name')!.from[1].note;
+    };
+    expect(note('token')).toBe('item 1 of 1, key [hidden]');
+    expect(note('id')).toBe('item 1 of 1, key {"password":"[hidden]"}');
+  });
+
   it('ends at a literal iterable with a hop without a component', () => {
     const root = app({});
     const r = repeat(root, forOf(ident('i'), literal(5)), 5, [0, 1, 2, 3, 4].map((i) => ({ i })));

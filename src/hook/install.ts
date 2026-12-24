@@ -1024,11 +1024,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getSlotInfo: (componentKey) => slotInfo(findControllerByKey(componentKey)),
     getSlotNode: (componentKey: string, slotIndex: number) => slotNode(findControllerByKey(componentKey), Number(slotIndex)),
 
-    getDataFlow: (componentId: string) => {
+    getDataFlow: (componentId: string, secret: RegExp | null = null) => {
       try {
         const controller = getControllerByInstanceId(componentId);
         if (!controller) return { error: `Unknown component ${componentId}` };
-        return buildDataFlow(controller, dataFlowDeps);
+        return buildDataFlow(controller, { ...dataFlowDeps, secret });
       } catch (error) {
         return errorOf(error);
       }
@@ -1082,7 +1082,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, raw: (id, name) => getControllerByInstanceId(id)?.viewModel?.[name], nearest: overlay.nearest, name: componentName, hooks });
+  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks });
   Object.assign(hooks, agent);
 
   return { hooks, debugValueLookup };

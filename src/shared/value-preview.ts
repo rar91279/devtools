@@ -1,3 +1,5 @@
+import { HIDDEN } from './hide-secrets';
+
 const MAX_LENGTH = 80;
 const MAX_ITEMS = 40;
 const MAX_JSON = 1_000_000;
@@ -196,19 +198,25 @@ export function previewValue(value: unknown): string {
   return nested(value);
 }
 
-/** Pretty JSON for the clipboard: Maps become objects, Sets and typed arrays arrays, functions `ƒ name`, repeats `[Circular]`; capped at 1 MB. */
-export function toJson(value: unknown): string {
+/** Pretty JSON for the clipboard: Maps become objects, Sets and typed arrays arrays, functions `ƒ name`, repeats `[Circular]`; capped at 1 MB. Keys matching `secret` are hidden, and past `max` characters nothing more is read; with a `max`, `$` and `_` keys are left out and an element is its tag. */
+export function toJson(value: unknown, secret: RegExp | null = null, max = Infinity, space = 2): string {
   // shortcut: a shared but non-cyclic reference is also marked [Circular]; track ancestors if that confuses users.
   const seen = new WeakSet<object>();
+  let left = max;
   const json = JSON.stringify(
     value,
-    (_key, v: unknown) => {
+    (key, v: unknown) => {
+      if (left < 0 || v === undefined || (max < Infinity && /^[$_]/.test(key))) return undefined;
+      if (key && secret?.test(key)) return HIDDEN;
+      // a lower bound of the JSON's length, so nothing is left out of a text under max
+      left -= typeof v === 'string' ? v.length : 1;
       if (typeof v === 'function') return `ƒ ${v.name}`.trim();
       if (typeof v === 'bigint') return `${v}n`;
       if (!v || typeof v !== 'object') return v;
+      if (max < Infinity && 'nodeType' in v) return `<${(v as Element).localName}>`;
       if (seen.has(v)) return '[Circular]';
       seen.add(v);
-      if (v instanceof Map) return Object.fromEntries([...v].map(([k, e]) => [String(k), e]));
+      if (v instanceof Map) return Object.fromEntries(v);
       if (v instanceof Set) return [...v];
       if (typedArrayTag(v)) return Array.from((v as Uint8Array).subarray(0, MAX_JSON / 2));
       const kind = builtinKind(v);
@@ -218,7 +226,7 @@ export function toJson(value: unknown): string {
       if (kind === 'Error') return { name: (v as Error).name, message: (v as Error).message };
       return v;
     },
-    2
+    space
   ) ?? String(value);
   return json.length > MAX_JSON ? json.slice(0, MAX_JSON) : json;
 }

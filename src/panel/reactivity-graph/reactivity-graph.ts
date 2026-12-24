@@ -1,5 +1,5 @@
 import { bindable, watch } from 'aurelia';
-import { HIDDEN } from '../../shared/hide-secrets';
+import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import type { IControllerInfo, Property } from '../../shared/types';
 import type { FlowRow } from '../../sidebar/flow-chains';
 import { modeTitle, shownValue } from '../../sidebar/format';
@@ -37,15 +37,13 @@ const LEADS_TO: Array<{ kinds: GraphNodeKind[]; one: string; many: string }> = [
 export const MAX_BOXES = 300;
 const NOTHING: GraphModel = { nodes: [], edges: [] };
 const MAX_VALUE = 300;
-const PREVIEW_KEY = /"([^"]*)" => |([^\s{,][^{,]*?)(?:: | => )/g;
 
 /** The text a property row shows, cut when very long. Objects and Maps arrive as preview text, so one secret key in it hides the whole value */
 function valueText({ name, value, type }: Property, hide: RegExp | null): string {
   if (hide?.test(name)) return HIDDEN;
   const full = shownValue(value, type);
   const text = full.length > MAX_VALUE ? `${full.slice(0, MAX_VALUE)}…` : full;
-  const holdsSecret = hide && type !== 'string' && [...text.matchAll(PREVIEW_KEY)].some(([, quoted, plain]) => hide.test(quoted ?? plain));
-  return holdsSecret ? HIDDEN : text;
+  return hide && type !== 'string' && previewHolds(text, hide) ? HIDDEN : text;
 }
 
 /** The rows of the Reactivity section with the component they belong to */
