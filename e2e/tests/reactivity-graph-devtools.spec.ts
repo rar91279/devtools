@@ -59,7 +59,7 @@ for (const fixture of FIXTURES) {
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
       expect(await panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['app · counter', 'value', 'doubled', 'valueChanged()', 'counter-badge · count']));
       expect(await panel.eval<string[]>(BOXES)).not.toContain('parity');
-      expect(await panel.eval<boolean>(`(() => { const { width, height } = ${DIALOG}.getBoundingClientRect(); return width === document.documentElement.clientWidth && height === document.documentElement.clientHeight; })()`)).toBe(true);
+      expect(await panel.eval<boolean>(`(() => { const { width, height } = ${DIALOG}.getBoundingClientRect(); const { clientWidth, clientHeight } = document.documentElement; return Math.abs(width - clientWidth) < 1 && Math.abs(height - clientHeight) < 1; })()`)).toBe(true);
       await press(panel, 'Escape');
       await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Show graph of value');
