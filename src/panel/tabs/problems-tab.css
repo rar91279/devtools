@@ -104,6 +104,10 @@ problems-tab {
   white-space: pre-wrap;
 }
 
+/* The room goes before Sources and Editor, not into their line, so they start on the left once they wrap */
+.problems-tab .toolbar-wrap > :has(+ .open-actions) { margin-inline-end: auto; }
+.problems-tab .toolbar-wrap > .open-actions { margin-inline-start: 0; }
+
 .problem-advice {
   margin: 0;
   padding: var(--space-3) var(--space-4) 0;

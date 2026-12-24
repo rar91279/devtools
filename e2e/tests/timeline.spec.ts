@@ -258,6 +258,8 @@ test.describe('Timeline tab', () => {
     await tab.getByRole('searchbox', { name: 'Filter events' }).fill('click');
     await expect(tab.getByRole('option')).toHaveCount(3);
     await expect(eventsChip).toHaveText('DOM events 3');
+    const brackets = (pseudo: string) => eventsChip.locator('.chip-count').evaluate((el, name) => getComputedStyle(el, name).content, pseudo);
+    expect([await brackets('::before'), await brackets('::after')]).toEqual(['"(" / ""', '")" / ""']);
     await expect(eventsChip).toHaveAttribute('title', /3 shown with the current filter$/);
     await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText('Messages');
     await app.close();

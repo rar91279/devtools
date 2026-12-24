@@ -30,7 +30,7 @@ The same problem on the same line of the same component is one row with its numb
 The page keeps its last 200 errors.
 When it dropped older ones, the number of a repeated error reads "3+".
 
-* *All*, *Errors* and *Warnings* show one kind; they stand in the toolbar only when the list has both.
+* *All*, *Errors* and *Warnings* show one kind, each with its count behind it, such as "Errors (2)"; they stand in the toolbar only when the list has both.
 * *Filter problems* searches the message, the kind, the component and the source line; kbd:[Ctrl+F] or kbd:[/] focuses it.
 * *Clear* empties the list and the page's error log, so the error counts in xref:components.adoc[Components] and the inspector's Errors section go too.
 A problem that is still true, such as an element that is not registered, comes back when you open the tab again.

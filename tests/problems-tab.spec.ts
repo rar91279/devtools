@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
+import { readFileSync } from 'node:fs';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ProblemLog } from '@/panel/problem-log';
 import { ProblemsTab } from '@/panel/tabs/problems-tab';
@@ -78,6 +79,12 @@ async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], 
 beforeEach(() => localStorage.clear());
 
 describe('ProblemsTab', () => {
+  it('puts the chip counts in parentheses that screen readers skip', () => {
+    const css = readFileSync('src/panel/panel-app.css', 'utf8');
+    expect(css).toContain('.chip-count::before { content: "(" / ""; }');
+    expect(css).toContain('.chip-count::after { content: ")" / ""; }');
+  });
+
   it('lists an error with its component, line and time and names the row for screen readers', async () => {
     const { options, text, stop } = await render({ errors: [error(1)] });
     expect(options().map(text)).toEqual([`boom counter counter.ts:42 ${formatTimestamp(T0 + 1)}`]);
@@ -103,6 +110,7 @@ describe('ProblemsTab', () => {
     const { chips, options, text, root, stop } = await render({ errors: [error(1), error(2, { message: 'bang' })], unknown: [crad] });
     const pressed = () => chips().map((chip) => chip.getAttribute('aria-pressed'));
     expect(chips().map(text)).toEqual(['All 3', 'Errors 2', 'Warnings 1']);
+    expect(chips().map((chip) => text(chip.querySelector('.chip-count')))).toEqual(['3', '2', '1']);
     expect(pressed()).toEqual(['true', 'false', 'false']);
     chips()[1].click();
     await settle();

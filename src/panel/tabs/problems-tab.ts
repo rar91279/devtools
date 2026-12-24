@@ -94,11 +94,8 @@ export class ProblemsTab {
     return this.matches.filter((problem) => inView(problem, view));
   }
 
-  get chips(): Array<{ view: ProblemView; text: string; title: string }> {
-    return VIEWS.map(({ view, label, title }) => {
-      const n = this.matches.filter((problem) => inView(problem, view)).length;
-      return { view, text: n ? `${label} ${n}` : label, title };
-    });
+  get chips(): Array<{ view: ProblemView; label: string; count: number; title: string }> {
+    return VIEWS.map((entry) => ({ ...entry, count: this.matches.filter((problem) => inView(problem, entry.view)).length }));
   }
 
   get matchText(): string {

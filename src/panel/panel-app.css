@@ -314,6 +314,10 @@ button.crumb:hover {
   color: var(--text-faint);
 }
 
+/* As behind section titles: the empty alt text keeps the brackets out of the accessible name */
+.chip-count::before { content: "(" / ""; }
+.chip-count::after { content: ")" / ""; }
+
 .exclude-chips {
   display: flex;
   flex: 0 0 auto;

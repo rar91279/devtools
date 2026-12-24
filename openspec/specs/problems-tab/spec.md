@@ -29,7 +29,7 @@ Problems with the same kind, message, component and source line SHALL be one row
 - **THEN** the number of a merged row reads "3+"
 
 ### Requirement: Filter by errors or warnings
-With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" with their counts, one pressed at a time, and always the search row "Filter problems". The Warnings view SHALL say that Aurelia warnings appear while the Timeline records, with a button to the Timeline.
+With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" with their counts in parentheses, as behind section titles, one pressed at a time, and always the search row "Filter problems". The Warnings view SHALL say that Aurelia warnings appear while the Timeline records, with a button to the Timeline.
 
 #### Scenario: Only errors [unit]
 - **WHEN** the list holds two errors and no warning
@@ -38,6 +38,10 @@ With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" 
 #### Scenario: Warnings view [unit]
 - **WHEN** the Timeline does not record and "Warnings" is pressed
 - **THEN** the line and the button to the Timeline are shown
+
+#### Scenario: Counts [unit]
+- **WHEN** the list holds two errors and one warning
+- **THEN** the chips read "All (3)", "Errors (2)" and "Warnings (1)"
 
 ### Requirement: Problem detail
 Selecting a row SHALL show the whole message, causes, the stack, "Select in Components", the docs link of an Aurelia error, "Show in Timeline" when the row was recorded, and Sources and Editor. An unregistered element SHALL say in words what to do. The error detail SHALL be the same component as in the Timeline. When the selected problem repeats, the detail SHALL follow the newest one, its component and its Timeline row. Another page or frame SHALL clear the selection.

@@ -83,6 +83,19 @@ test.describe('Problems tab in real DevTools', () => {
       await panel.eval(`(${row}.click(), true)`);
       const sources = `document.querySelector('#panel-problems .open-actions button')`;
       await expect.poll(() => panel.eval<string>(`${sources}?.getAttribute('aria-label') ?? ''`)).toMatch(/^Open .+:\d+ in Sources$/);
+      const place = (width: string) => panel.eval<{ wrapped: boolean; left: number; right: number }>(`(() => {
+        const bar = document.querySelector('#panel-problems .timeline-detail .toolbar-wrap');
+        bar.style.width = '${width}';
+        const [box, first, actions] = [bar, bar.firstElementChild, bar.querySelector('.open-actions')].map((el) => el.getBoundingClientRect());
+        bar.style.width = '';
+        return { wrapped: actions.top >= first.bottom, left: actions.left - first.left, right: box.right - actions.right };
+      })()`);
+      const narrow = await place('200px');
+      expect(narrow.wrapped).toBe(true);
+      expect(Math.abs(narrow.left)).toBeLessThanOrEqual(1);
+      const wide = await place('700px');
+      expect(wide.wrapped).toBe(false);
+      expect(wide.right).toBeLessThanOrEqual(16);
       await panel.eval(`(${sources}.click(), true)`);
       const devtools = await frontend(port);
       await expectAppSource(devtools, source);

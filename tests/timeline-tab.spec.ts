@@ -1243,6 +1243,8 @@ describe('timeline-tab errors layer', () => {
     await settle();
     const chip = chips(appHost)[3];
     expect(chip.textContent!.trim()).toBe('Errors 2');
+    expect(chip.querySelector('.chip-count')!.textContent).toBe('2');
+    expect(chips(appHost)[0].querySelector('.chip-count')).toBeNull();
     expect(chip.title).toBe('Show or hide uncaught errors, failed lifecycle hooks and navigations');
     expect(options(appHost)[0].querySelector('.timeline-tag')!.textContent).toBe('Error');
     expect(options(appHost)[0].classList.contains('layer-errors')).toBe(true);
