@@ -68,11 +68,17 @@ for (const fixture of FIXTURES) {
 
       await panel.setViewportSize({ width: 280, height: 720 });
       await toolbar.getByRole('button', { name: 'More actions' }).click();
+      await expect(toolbar.getByRole('menuitem').first()).toBeFocused();
       const [download] = await Promise.all([panel.waitForEvent('download'), panel.keyboard.press('Enter')]);
       expect(download.suggestedFilename()).toMatch(new RegExp(`^aurelia-${tab === 'timeline' ? 'timeline' : 'profile'}-.+\\.json$`));
       await toolbar.getByRole('button', { name: 'More actions' }).click();
+      await expect(toolbar.getByRole('menuitem').first()).toBeFocused();
+      // asked for early: Chrome opens its own dialog when the key comes before Playwright listens
+      const choosing = panel.waitForEvent('filechooser');
       await panel.keyboard.press('ArrowDown');
-      const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), panel.keyboard.press('Enter')]);
+      await expect(toolbar.getByRole('menuitem').nth(1)).toBeFocused();
+      await panel.keyboard.press('Enter');
+      const chooser = await choosing;
       await chooser.setFiles((await download.path())!);
       await expect(root.locator(`.${tab}-loaded`)).toBeVisible();
       await app.close();
