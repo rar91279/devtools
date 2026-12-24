@@ -57,6 +57,29 @@ for (const fixture of [{ name: 'Aurelia 2', url: '/' }, { name: 'Aurelia 1', url
       panel.close();
     });
 
+    test('a second Ctrl+K opens an empty field that Escape and Enter close again', async ({ baseURL }) => {
+      const panel = await openTimeline(baseURL);
+      const field = `document.querySelector('command-palette [role=combobox]')?.value ?? 'closed'`;
+      await ctrlKey(panel, 'KeyK', 'k');
+      await expect.poll(() => panel.eval<string>(field)).toBe('');
+      await panel.send('Input.insertText', { text: 'mem' });
+      await expect.poll(() => panel.eval<string>(field)).toBe('mem');
+      await key(panel, 'Escape', 'Escape', 27);
+      await expect.poll(() => panel.eval<string>(field)).toBe('closed');
+      await ctrlKey(panel, 'KeyK', 'k');
+      await expect.poll(() => panel.eval<string>(field)).toBe('');
+      await key(panel, 'Escape', 'Escape', 27);
+      await expect.poll(() => panel.eval<string>(field)).toBe('closed');
+      await ctrlKey(panel, 'KeyK', 'k');
+      await expect.poll(() => panel.eval<string>(field)).toBe('');
+      await panel.send('Input.insertText', { text: 'go to components' });
+      await expect.poll(() => panel.eval<string>(`document.querySelector('command-palette [role=option][aria-selected=true] .palette-label')?.textContent.trim() ?? ''`)).toBe('Go to Components');
+      await key(panel, 'Enter', 'Enter', 13);
+      await expect.poll(() => panel.eval<string>(SELECTED('components'))).toBe('true');
+      expect(await panel.eval<string>(field)).toBe('closed');
+      panel.close();
+    });
+
     test('Ctrl+K, "counter", Enter selects counter in the Components tab', async ({ baseURL }) => {
       const panel = await openTimeline(baseURL);
       await ctrlKey(panel, 'KeyK', 'k');

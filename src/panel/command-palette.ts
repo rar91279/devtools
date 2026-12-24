@@ -25,7 +25,10 @@ export class CommandPalette {
   private returnTo: HTMLElement | null = null;
   private closed = false;
 
+  // if.bind keeps the view model between openings
   binding(): void {
+    this.closed = false;
+    this.query = '';
     this.returnTo = document.activeElement as HTMLElement | null;
     this.haystacks = this.entries.map((entry) => `${entry.group} ${entry.label} ${entry.detail ?? ''}`.toLowerCase());
     this.queryChanged();

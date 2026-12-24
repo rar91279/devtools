@@ -134,6 +134,30 @@ describe('command-palette', () => {
     await stop(true);
   });
 
+  it('works the same on a second opening: empty field, and Escape, Enter and a press outside close it', async () => {
+    const run = mock();
+    const { appHost, component: app, field, labels, press, type, stop } = await render([component('app-root', run), component('memory')]);
+    const isOpen = () => !!appHost.querySelector('command-palette');
+    const reopen = async () => {
+      app.open = true;
+      await tasksSettled();
+      expect([field().value, labels()]).toEqual(['', ['app-root', 'memory']]);
+    };
+    await type('mem');
+    await press('Escape');
+    await reopen();
+    await press('Escape');
+    expect(isOpen()).toBe(false);
+    await reopen();
+    await press('Enter');
+    expect([isOpen(), run.mock.calls.length]).toEqual([false, 1]);
+    await reopen();
+    appHost.querySelector('#before')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await tasksSettled();
+    expect(isOpen()).toBe(false);
+    await stop(true);
+  });
+
   it('Escape closes and gives the focus back to where it was', async () => {
     const run = mock();
     const { appHost, close, press, stop } = await render([component('app-root', run)]);
