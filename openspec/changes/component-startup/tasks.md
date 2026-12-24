@@ -15,4 +15,4 @@
 - [x] 4.3 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 - [ ] 4.4 UX expert reviews before the commit
 ## 5. QA
-- [ ] 5.1 `HOOK_MEASURE` while recording, with and without the new steps; docs picture
+- [x] 5.1 `HOOK_MEASURE` while recording, with and without the new steps; docs picture

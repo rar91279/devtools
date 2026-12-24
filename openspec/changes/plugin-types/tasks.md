@@ -4,4 +4,4 @@
 - [x] 1.3 Plugins page: link and three lines on how to use it; Antora page and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.4 Lint, tests, build
 ## 2. QA
-- [ ] 2.1 The link downloads the file from the built site
+- [x] 2.1 The link downloads the file from the built site

@@ -9,4 +9,4 @@
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 - [ ] 1.9 UX expert compares with the mock, DevEx expert repeats the three tasks of the review, before the last commit
 ## 2. QA
-- [ ] 2.1 `r94-after-graph-*` beside `r94-before-graph-*`; opening time for 150 and 300 boxes; docs picture
+- [x] 2.1 `r94-after-graph-*` beside `r94-before-graph-*`; opening time for 150 and 300 boxes; docs picture

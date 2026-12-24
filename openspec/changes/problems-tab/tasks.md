@@ -9,4 +9,4 @@
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 - [ ] 1.9 UX expert reviews before the commit
 ## 2. QA
-- [ ] 2.1 The unchanged fixtures show no Problems tab; picture for the docs
+- [x] 2.1 The unchanged fixtures show no Problems tab; picture for the docs

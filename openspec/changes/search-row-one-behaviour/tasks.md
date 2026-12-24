@@ -13,4 +13,4 @@
 - [x] 3.3 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 - [ ] 3.4 UX expert compares all panes with the contact sheets before the commit
 ## 4. QA
-- [ ] 4.1 `r94-after-search-*` pictures and contact sheets, light and dark
+- [x] 4.1 `r94-after-search-*` pictures and contact sheets, light and dark

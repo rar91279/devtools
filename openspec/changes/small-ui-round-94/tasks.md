@@ -7,4 +7,4 @@
 - [x] 1.6 Antora page and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Nothing overlaps from 240 px up; every command is reachable once
+- [x] 2.1 Nothing overlaps from 240 px up; every command is reachable once

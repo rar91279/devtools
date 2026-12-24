@@ -11,5 +11,5 @@
 - [x] 2.6 e2e specs for the palette (two openings) and D5, written, not run
 - [x] 2.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css: 258,986 (+29), 16,707, 3,714, 516,814 (+187), 112,374 (+72)
 ## 3. QA
-- [ ] 3.1 The orchestrator's commits of 2026-12-24 in the real panel: graph icon per row, amber warnings, Expand all in every tree, short Reactivity rows, "(3)" behind section titles (accessible name in Chrome, light theme, 280 px); update e2e specs that expect the old look
-- [ ] 3.2 D5 with SLOW=4 on both fixtures
+- [x] 3.1 The orchestrator's commits of 2026-12-24 in the real panel: graph icon per row, amber warnings, Expand all in every tree, short Reactivity rows, "(3)" behind section titles (accessible name in Chrome, light theme, 280 px); update e2e specs that expect the old look
+- [x] 3.2 D5 with SLOW=4 on both fixtures
