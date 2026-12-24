@@ -30,7 +30,7 @@ The Messages view SHALL list the messages published on the event aggregator, new
 - **THEN** `counter:changed` is first with `0` in the warning colour, `user:saved` second with `2`, and the count is "2 messages"
 
 ### Requirement: Message log toolbar and empty state
-The Messages view toolbar SHALL show, in this order, Pause, Clear and Preserve log; a search row above the list SHALL hold "Filter messages" (matching channel and preview); the "Aurelia's own" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers). With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view toolbar SHALL show, in this order, Pause, Clear and Preserve log; a search row above the list SHALL hold "Filter messages" (matching channel and preview); the "Framework" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers). With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
 
 #### Scenario: Counter publish (panel e2e and CDP e2e)
 - **WHEN** the user clicks + on the fixture's About page
@@ -126,7 +126,7 @@ When a name's count is higher than in the previous snapshot of the same app in t
 - **THEN** no growth badge is shown
 
 ### Requirement: Aurelia's own messages checkbox
-The Messaging tab SHALL show one chip "Aurelia's own" (`layer-chip`, `aria-pressed`, accessible name and title "Include Aurelia's own messages") at the right end of the sub-tab strip, shared by both views, not pressed by default and remembered, that shows or hides `au:` and `i18n:` messages and the framework channels group.
+The Messaging tab SHALL show one chip "Framework" (`layer-chip`, `aria-pressed`, title "Show Aurelia's own messages (router, i18n)"), the word Services and Resources use, at the right end of the sub-tab strip, shared by both views, not pressed by default and remembered, that shows or hides `au:` and `i18n:` messages and the framework channels group.
 
 #### Scenario: Default hides framework messages [unit]
 - **WHEN** the Subscribers view opens with default settings
@@ -134,7 +134,7 @@ The Messaging tab SHALL show one chip "Aurelia's own" (`layer-chip`, `aria-press
 
 #### Scenario: Rendered once [unit]
 - **WHEN** the Messaging tab is rendered
-- **THEN** exactly one element is named "Include Aurelia's own messages" and no checkbox has that name
+- **THEN** exactly one element is named "Framework" and no checkbox has that name
 
 ### Requirement: Pause and Resume in words
 The Messages view SHALL have a text toggle "Pause" / "Resume" (`aria-pressed`) and a "Clear" button named "Clear the message log".
@@ -315,7 +315,7 @@ Below 720px the panes SHALL stack; below 400px tab width (container query) the t
 
 #### Scenario: 380px panel (panel e2e)
 - **WHEN** the panel is 380px wide and `refresh` is selected in Subscribers
-- **THEN** Dispatch and Select in Components are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the "Include Aurelia's own messages" chip is visible
+- **THEN** Dispatch and Select in Components are visible, there is no "More actions" button, the page has no horizontal scrollbar, and the "Framework" chip is visible
 
 ### Requirement: Accessible actions
 Every action button SHALL have an `aria-label` naming its target (for example "Dispatch signal refresh") and `aria-keyshortcuts` where a shortcut exists; listener rows with a primary action SHALL carry `aria-keyshortcuts="Alt+Enter"`.
@@ -443,11 +443,11 @@ The message log SHALL keep publish statistics for at most 1000 names per page, d
 - **THEN** `statsFor` has no entry for `user:saved`
 
 ### Requirement: Empty log text without a filter
-When the log holds only Aurelia's own messages, they are hidden and the message filter is empty, the log SHALL say "Only Aurelia's own messages so far." with a button "Show Aurelia's own" that presses the chip. With a filter it SHALL say `No messages match "<filter>".`
+When the log holds only Aurelia's own messages, they are hidden and the message filter is empty, the log SHALL say "Only framework messages so far." with a button "Show framework messages" that presses the chip. With a filter it SHALL say `No messages match "<filter>".`
 
 #### Scenario: Only framework messages [unit]
 - **WHEN** the log holds one `au:router:navigation-end` message, framework messages are hidden and the filter is empty
-- **THEN** the log shows "Only Aurelia's own messages so far." and "Show Aurelia's own"; with the filter `user` it shows `No messages match "user".`
+- **THEN** the log shows "Only framework messages so far." and "Show framework messages"; with the filter `user` it shows `No messages match "user".`
 
 ### Requirement: Exclude messages
 The message detail SHALL offer "Exclude this message", which adds a message rule for the message's name and announces "<name> rows will not be recorded". The hook SHALL NOT log, hold or count a message whose channel or type name matches a message rule, on Aurelia 1 and Aurelia 2. While message rules exist, a "Not recorded" chip list under the Messages toolbar SHALL show them, each with a × button labelled "Record <name> again".

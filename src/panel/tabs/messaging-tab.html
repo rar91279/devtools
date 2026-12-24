@@ -8,9 +8,8 @@
           <button type="button"
                   class="layer-chip"
                   aria-pressed="${showFramework}"
-                  aria-label="Include Aurelia's own messages"
-                  title="Include Aurelia's own messages"
-                  click.trigger="toggleFramework()">Aurelia's own</button>
+                  title="Show Aurelia's own messages (router, i18n)"
+                  click.trigger="toggleFramework()">Framework</button>
         </div>
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view ${messageColumns.hiddenClass}" style.bind="messageColumns.style" hidden.bind="!messagesShown">
@@ -61,7 +60,7 @@
             <div if.bind="noMessageMatches" class="empty">
               ${noMessageMatchText}
               <button if.bind="messageFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearMessageFilter()">Clear filter</button>
-              <button else type="button" class="text-btn" data-icon="list" click.trigger="toggleFramework()">Show Aurelia's own</button>
+              <button else type="button" class="text-btn" data-icon="list" click.trigger="toggleFramework()">Show framework messages</button>
             </div>
             <div role="listbox"
                  class="messaging-log"

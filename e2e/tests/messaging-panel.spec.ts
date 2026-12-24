@@ -16,12 +16,12 @@ async function openSubscribers(context: Parameters<typeof openBridgedPanel>[0], 
 }
 
 test.describe('Messaging tab (panel bridge)', () => {
-  test("renders the groups and shows router channels only with Include Aurelia's own messages", async ({ context, extensionId }) => {
+  test("renders the groups and shows router channels only with Framework pressed", async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
     for (const group of ['Channels in Root container', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveCount(1);
     await expect(row(panel, 'Framework channels')).toHaveCount(0);
     await expect(tab(panel)).toContainText('Select a channel or signal to see who is listening.');
-    const include = tab(panel).getByRole('button', { name: "Include Aurelia's own messages" });
+    const include = tab(panel).getByRole('button', { name: 'Framework', exact: true });
     await expect(include).toHaveAttribute('aria-pressed', 'false');
     await include.click();
     await expect(row(panel, 'Framework channels')).toHaveCount(1);
@@ -35,7 +35,7 @@ test.describe('Messaging tab (panel bridge)', () => {
 
   test('groups start with Framework channels collapsed, and a router channel explains why it has no rows', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    await tab(panel).getByRole('button', { name: "Include Aurelia's own messages" }).click();
+    await tab(panel).getByRole('button', { name: 'Framework', exact: true }).click();
     for (const group of ['Channels in Root container', 'Message types', 'Signals']) await expect(row(panel, group)).toHaveAttribute('aria-expanded', 'true');
     await expect(row(panel, 'Framework channels')).toHaveAttribute('aria-expanded', 'false');
     await expect(row(panel, 'Channels in Root container')).toHaveAttribute('title', 'Root container only');
@@ -67,7 +67,7 @@ test.describe('Messaging tab (panel bridge)', () => {
 
   test('the filter keeps only matching names and their ancestors, including framework names, and a second Escape moves to the tree', async ({ context, extensionId }) => {
     const { app, panel } = await openSubscribers(context, extensionId);
-    await tab(panel).getByRole('button', { name: "Include Aurelia's own messages" }).click();
+    await tab(panel).getByRole('button', { name: 'Framework', exact: true }).click();
     const filter = tab(panel).getByRole('searchbox', { name: 'Filter channels and signals' });
     const visibleLabels = () => tree(panel).locator('[role="treeitem"]:visible').evaluateAll((rows) => rows.map((el) => el.getAttribute('aria-label')!.split(',')[0]));
     await filter.fill('REFRESH');
@@ -172,7 +172,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
     await expect(tab(panel).getByRole('button', { name: /^Select in Components(: .+)?$/ })).toBeVisible();
-    await expect(tab(panel).getByRole('button', { name: "Include Aurelia's own messages" })).toBeVisible();
+    await expect(tab(panel).getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     const page = await panel.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
