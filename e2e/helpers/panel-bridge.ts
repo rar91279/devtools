@@ -38,6 +38,7 @@ const BRIDGED = [
   'getErrors',
   'getErrorCounts',
   'getWarningCounts',
+  'getUnknownElements',
   'clearErrors',
   'getMessagingSnapshot',
   'getMessagingListeners',

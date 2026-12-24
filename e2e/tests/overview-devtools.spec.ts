@@ -63,6 +63,30 @@ test.describe('Overview tab in real DevTools', () => {
     });
   }
 
+  for (const [label, base] of FIXTURES) {
+    test(`Quiet fixtures (${label}): no unregistered element is listed`, async () => {
+      const { panel } = await openOverview(base);
+      await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(1);
+      expect(await panel.eval<unknown[]>(`${VM}.debugHost.getUnknownElements()`)).toEqual([]);
+      expect(await page(panel)).toBe('');
+      panel.close();
+    });
+  }
+
+  for (const [label, url, tag] of [['Aurelia 2', 'http://localhost:4192/?nostore', 'store-panel'], ['Aurelia 1', 'http://localhost:4175/?nobadge', 'static-badge']] as const) {
+    test(`Unregistered element (${label}): This page names the tag and its link selects the component`, async () => {
+      const { panel } = await openOverview(url);
+      await expect.poll(() => page(panel), { timeout: 15000 }).toBe(`This page <${tag}> in app is not registered app`);
+      const link = `document.querySelector('#panel-overview [aria-label="This page"] button')`;
+      expect(await panel.eval<string>(`${link}.title`)).toBe('Select app in Components');
+      await panel.eval(`(${link}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+      const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;
+      await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toBe('app');
+      panel.close();
+    });
+  }
+
   test('Real panel: the first-run hint shows on a fresh profile and Ctrl+K hides it for good', async () => {
     const { panel } = await openOverview('http://localhost:4192/');
     const HINT = `document.querySelector('#panel-overview .overview-hint')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`;

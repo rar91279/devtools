@@ -35,7 +35,8 @@ export function configure(aurelia) {
       PLATFORM.moduleName('components/failing-panel'),
       PLATFORM.moduleName('components/leaky-panel'),
       PLATFORM.moduleName('components/service-scope'),
-      PLATFORM.moduleName('components/static-badge'),
+      // ?nobadge leaves <static-badge> as an unknown, inert element
+      ...(params.has('nobadge') ? [] : [PLATFORM.moduleName('components/static-badge')]),
       PLATFORM.moduleName('components/shadow-card'),
       PLATFORM.moduleName('components/shadow-child'),
       PLATFORM.moduleName('components/nav-bar'),
