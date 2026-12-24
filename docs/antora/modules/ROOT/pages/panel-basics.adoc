@@ -3,9 +3,9 @@
 
 The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), and the *Panel actions* toolbar: the picker and the Settings gear.
 
-When the inspected frame runs two or more apps, an *app switcher* sits before the version: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
+When the inspected frame runs two or more apps, the panel header shows an *app switcher*: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
 Picking an app narrows Components, Services and Messaging to it; every other tab still shows the whole page.
-A page with one app shows only the version.
+A page with one app shows no switcher.
 See xref:overview.adoc#app-switcher[App switcher].
 *Highlight on hover* is in xref:settings.adoc[Settings] and on kbd:[Alt+H].
 
