@@ -57,6 +57,7 @@ Skipped unless the switch is set. They print their numbers; "bar" is what the sp
 | `STORE_KEEP_MEASURE=1` | `store-keep` | panel heap after 20 reloads of 50 dispatches (Aurelia 1) | prints only | up to 10 min |
 | `STORE_KEEP=on` | `store-keep` | runs `STORE_KEEP_MEASURE` with Keep on reload on | | |
 | `LOG_COST=1` | `log-cost` | panel cost of full Store and Messages logs | prints only | up to 5 min |
+| `ORIGINS_BENCH=1` | `origins-cost` | cost of Record origins per publish and dispatch, stack characters and heap of full logs, for `docs/team/record-origins-cost.md` | prints only | up to 10 min per fixture |
 | `DEPS_MEASURE=1` | `dev-deps-area` | prints stack, origin and framework-cell counts (the test runs anyway) | | |
 | `LEAK_THROTTLE=<rate>` | `leak-check` | slows the page CPU like a loaded full run | | |
 | `SERVICES_LOOP=<n>`, `SERVICES_THROTTLE=<rate>` | `services-first-visit` | repeats the first-visit scenarios, with CPU throttling | | |

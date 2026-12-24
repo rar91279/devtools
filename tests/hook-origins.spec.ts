@@ -1,4 +1,6 @@
 import { describe, it, expect, mock } from 'bun:test';
+import { DI, IEventAggregator, Registration } from 'aurelia';
+import { install } from '@/hook/install';
 import { createOriginCapture, deepStack, trimStack } from '@/hook/origins';
 
 const frames = (n: number, url = 'http://localhost:4173/src/app.ts') => Array.from({ length: n }, (_, i) => `    at f${i} (${url}:${i + 1}:1)`);
@@ -80,5 +82,44 @@ describe('deepStack', () => {
       v8.prepareStackTrace = prepare;
     }
     expect(Error.stackTraceLimit).toBe(limit);
+  });
+});
+
+describe('Record origins default', () => {
+  it('creates no Error for a publish or a dispatch until it is turned on', () => {
+    const container = DI.createContainer();
+    let after = (_state: unknown, _action: unknown): unknown => undefined;
+    const store = {
+      getState: () => ({ count: 0 }),
+      registerMiddleware: (fn: typeof after) => (after = fn),
+      dispatch: (action: unknown) => void after({ count: 1 }, action),
+    };
+    container.register(Registration.instance(DI.createInterface('IStoreRegistry'), { stores: new Map([['default', store]]), getStore: () => store }));
+    const ea = container.get(IEventAggregator);
+    (document.body as any).$aurelia = { root: { controller: null }, container };
+    const PageError = globalThis.Error;
+    let created = 0;
+    try {
+      const hook: any = install({}).hooks;
+      hook.configureMessageLog({ recording: true });
+      hook.getStoreSnapshot();
+      // Bun turns `new Error()` into `Error()`, so both ways are counted
+      globalThis.Error = new Proxy(PageError, {
+        construct: (target, args) => (created++, new target(...args)),
+        apply: (target, _self, args) => (created++, target(...args)),
+      });
+      const act = () => {
+        ea.publish('user:saved', 1);
+        store.dispatch({ type: 'increment' });
+        return { created, stacks: [hook.getMessageLog().entries.at(-1), hook.getStoreSnapshot().actions.at(-1)].map((row) => 'stack' in row) };
+      };
+      expect(act()).toEqual({ created: 0, stacks: [false, false] });
+      hook.setOriginCapture(true);
+      expect(act()).toEqual({ created: 2, stacks: [true, true] });
+      hook.setOriginCapture(false);
+    } finally {
+      globalThis.Error = PageError;
+      delete (document.body as any).$aurelia;
+    }
   });
 });
