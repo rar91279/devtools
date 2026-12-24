@@ -158,6 +158,17 @@ The round 88 production build SHALL make `build/hook.js` at least 3,000 bytes sm
 - **WHEN** the word-coded framework class names are decoded
 - **THEN** the set holds exactly the names of the round 87 list
 
+### Requirement: Round 94 hook headroom
+The round 94 production build SHALL make `build/hook.js` at least 3,000 bytes smaller than 258,957 bytes before the features of the round are added, or the change's Results SHALL record why less was possible. Only the three creation recording methods MAY move to `build/hook-plugins.js`; every other hook method SHALL stay, and the byte bars SHALL stay as they are.
+
+#### Scenario: Hook smaller [build]
+- **WHEN** `bun run build` runs after the round 94 cuts
+- **THEN** `build/hook.js` is at most 255,957 bytes and `build/hook-plugins.js` at most 20,000
+
+#### Scenario: Creations on demand [unit]
+- **WHEN** the Memory tab starts Record creations in a page without the on-demand script
+- **THEN** the script is evaluated once and the recording runs
+
 ### Requirement: Release candidate 2.0.0-rc.3
 `package.json` SHALL be `2.0.0-rc.3` with `manifest.json` `version` `2.0.0` and `version_name` `2.0.0-rc.3`. `CHANGELOG.md` SHALL have a dated `2.0.0-rc.3` section listing the user-visible changes since 2.0.0-rc.2, and `docs/store/release-notes-2.0.0-rc.3.md` SHALL hold its short release text. No place SHALL name 2.0.0-rc.2 as the current version.
 

@@ -19,4 +19,15 @@ Sizes at HEAD, each module stubbed out in a scratch build with esbuild (whole ho
 - Wrapping order: creations wraps after the profiler as before, because both use `createPatches`.
 
 ## Results
-Filled in by the developer: step, commit, before, after.
+| Step | Commit | hook.js | hook-plugins.js |
+|---|---|---|---|
+| H1 creations on demand | a38eedc7 | 258,986 -> 256,705 | 16,707 -> 19,170 |
+| H2 `isFunction` and `isObject` for 170 typeof checks, one Map/Set test | d0feea2d | 256,705 -> 253,958 | 19,170 -> 19,015 |
+| H2 `isString` for 75 typeof checks | 5bff5c25 | 253,958 -> 253,101 | 19,015 -> 18,945 |
+| H2 `byKey` and `guarded` in install.ts | cf85a4e0 | 253,101 -> 252,885 | unchanged |
+| `patch.ts` keeps its own typeof, because the pre-hook bundles it | this commit | 252,885 -> 252,900 | unchanged |
+
+- The goal is met with more than 6,000 bytes less, so the walks over children and views in the other large modules stay as they are.
+- `getCreations` never loads the script: opening the Memory tab only asks whether the page records. A page without the script is not recording, which is also how a reload is noticed.
+- An older build's creation methods stay when a newer script is evaluated, because they may be recording.
+- V8 needs the same time for the helper and the inline check (node, 20 million checks: 13.5 to 15.5 ms against 13.4 to 16.6 ms). The page measurement is QA's.
