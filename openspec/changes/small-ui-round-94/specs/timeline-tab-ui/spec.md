@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Timeline toolbar in a narrow pane
-When the Timeline toolbar has no room for all its buttons on one line (below 400 px of its own width), Save and Load SHALL stand in a "More actions" menu at the end of that line instead of in the toolbar. Each SHALL be reachable by keyboard and SHALL exist once in the tab order. No control SHALL overlap another: the toolbar, the layers and the exclude chips SHALL NOT be squeezed below their own height.
+When the Timeline toolbar has no room for all its buttons on one line (below 400 px of its own width), Save and Load SHALL stand in a "More actions" menu in their place after Clear instead of in the toolbar. Each SHALL be reachable by keyboard and SHALL exist once in the tab order. No control SHALL overlap another: the toolbar, the layers and the exclude chips SHALL NOT be squeezed below their own height.
 
 #### Scenario: At 280 px [e2e]
 - **WHEN** the Timeline is 280 px wide and has rows
