@@ -41,7 +41,7 @@ export class StartupLine {
   /** Why the page cannot be measured now, null when it can */
   @bindable blocked: string | null = null;
   @bindable measure: () => void = () => {};
-  @bindable show: () => void = () => {};
+  @bindable openProfiler: () => void = () => {};
 
   get measureText(): string {
     return this.startup ? 'Measure again' : 'Measure startup';
@@ -72,7 +72,7 @@ export class StartupLine {
   }
 
   showInProfiler(): void {
-    if (!this.blocked) this.show();
+    if (!this.blocked) this.openProfiler();
   }
 
   private stepRow(step: StartupStep, startup: Startup): StartupRow {

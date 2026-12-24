@@ -79,7 +79,14 @@ problems-tab {
 }
 
 .problem-site {
+  display: flex;
   flex: 0 0 max(20%, 14ch);
+}
+
+.problem-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .problem-site,

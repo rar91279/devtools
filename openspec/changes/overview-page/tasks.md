@@ -6,6 +6,6 @@
 - [x] 1.5 e2e on both fixtures; update the specs that expect the old facts; written, not run
 - [x] 1.6 design-constraints.md; Overview page; Antora page and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
-- [ ] 1.8 UX expert reviews before the commit
+- [x] 1.8 UX expert reviews before the commit
 ## 2. QA
 - [x] 2.1 `r94-after-overview-*` beside the before pictures; docs picture

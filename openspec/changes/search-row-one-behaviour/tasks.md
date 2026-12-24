@@ -11,6 +11,6 @@
 - [x] 3.1 e2e: every pane at 280 px and wide, Components with Track updates on, forced colours; written, not run
 - [x] 3.2 Panel basics and shortcuts pages; Antora page and CHANGELOG (Unreleased); main specs in sync
 - [x] 3.3 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
-- [ ] 3.4 UX expert compares all panes with the contact sheets before the commit
+- [x] 3.4 UX expert compares all panes with the contact sheets before the commit
 ## 4. QA
 - [x] 4.1 `r94-after-search-*` pictures and contact sheets, light and dark

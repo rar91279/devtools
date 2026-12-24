@@ -247,11 +247,13 @@
     padding-block: var(--space-5);
   }
 
+  /* leaves room for the logo only, so the box always takes its own line */
   .overview-intro {
-    flex: 1 1 0;
+    flex: 1 1 calc(100% - 100px);
   }
 
   .overview-box {
+    flex-wrap: wrap;
     max-width: 100%;
   }
 }

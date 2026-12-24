@@ -20,6 +20,9 @@ export interface Problem {
   componentName: string;
   site: SourceSite | null;
   siteName: string;
+  siteFile: string;
+  /** ":42", which stays readable when the file name is cut */
+  siteLine: string;
   /** What to do, for a problem without a stack */
   advice: string;
   stack: string;
@@ -87,9 +90,10 @@ function toProblem(key: string, found: Found, dropped: boolean): Problem {
   const { severity, kind, message, t = null, count = 1, componentId = null, componentName = '', site = null, advice = '', stack = '', causes = [], route = '', docsUrl = '', code = '', rowId = null } = found;
   const time = t === null ? '' : formatTimestamp(t);
   const siteName = site ? siteLabel(site) : '';
+  const siteFile = siteName.replace(/:\d+$/, '');
   const countText = count > 1 ? `${count}${dropped && severity === 'error' ? '+' : ''}` : '';
   return {
-    key, severity, kind, message, t, time, count, countText, componentId, componentName, site, siteName, advice, stack, causes, route, docsUrl, code, rowId,
+    key, severity, kind, message, t, time, count, countText, componentId, componentName, site, siteName, siteFile, siteLine: siteName.slice(siteFile.length), advice, stack, causes, route, docsUrl, code, rowId,
     label: [kind, message, countText && `${countText} times`, componentName, siteName, time].filter(Boolean).join(', '),
     search: [message, kind, componentName, siteName].filter(Boolean).join('\n'),
   };

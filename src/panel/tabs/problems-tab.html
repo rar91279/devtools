@@ -46,7 +46,7 @@
                 <span if.bind="problem.countText" class="problem-count">(${problem.countText})</span>
               </span>
               <span class="problem-component" title.bind="problem.componentName">${problem.componentName}</span>
-              <span class="problem-site" title.bind="problem.siteName">${problem.siteName}</span>
+              <span class="problem-site" title.bind="problem.siteName"><span class="problem-file">${problem.siteFile}</span>${problem.siteLine}</span>
               <span class="problem-time">${problem.time}</span>
             </div>
           </div>

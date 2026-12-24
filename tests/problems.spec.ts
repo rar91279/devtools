@@ -16,7 +16,7 @@ describe('problemRows', () => {
   it('Three times: the same error is one row with its number, the newest time and the newest component', () => {
     const rows = problemRows({ ...none, errors: [error(1), error(2), error(3, { componentId: 'aui-9' })] });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ countText: '3', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts:42' });
+    expect(rows[0]).toMatchObject({ countText: '3', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts:42', siteFile: 'app.ts', siteLine: ':42' });
     expect(rows[0].label).toBe(`Error in a lifecycle hook, boom, 3 times, counter, app.ts:42, ${formatTimestamp(T0 + 3)}`);
   });
 

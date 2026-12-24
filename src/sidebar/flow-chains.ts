@@ -103,7 +103,7 @@ export function foldRepeats(hops: DataFlowHop[]): SourceHop[] {
 
 /** A fromView binding in the component's own template: the child writes the property, so the value comes from there */
 const writesBack = (hop: DataFlowHop) => hop.mode === 'fromView' && !hop.depth && !hop.controller;
-export const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every(writesBack);
+export const fromViewOnly = (chain: DataFlowChain) => chain.to.length > 0 && chain.to.every((hop) => hop.mode === 'fromView');
 const sourceHops = (chain: DataFlowChain): SourceHop[] => [...chain.to.filter(writesBack), ...foldRepeats(chain.from)];
 const targetHops = (chain: DataFlowChain) => chain.to.filter((hop) => !writesBack(hop));
 /** A two-way binding of the component's own template on the property itself, not on a member of it; it writes the property as well as reading it */

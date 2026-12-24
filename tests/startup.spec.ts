@@ -237,7 +237,7 @@ describe('measuring a startup', () => {
 describe('startup time line', () => {
   const render = async (startup: Startup | null, blocked: string | null = null, notes: string[] = []) => {
     const app: { startup: Startup | null; [key: string]: any } = { startup, blocked, notes, measure: mock(), show: mock() };
-    const fixture = createFixture('<startup-line name="user-card" startup.bind="startup" blocked.bind="blocked" notes.bind="notes" measure.bind="measure" show.bind="show"></startup-line>', app, [LineElement, Registration.instance(IPlatform, PLATFORM)]);
+    const fixture = createFixture('<startup-line name="user-card" startup.bind="startup" blocked.bind="blocked" notes.bind="notes" measure.bind="measure" open-profiler.bind="show"></startup-line>', app, [LineElement, Registration.instance(IPlatform, PLATFORM)]);
     await fixture.startPromise;
     await tasksSettled();
     const texts = (selector: string) => [...fixture.appHost.querySelectorAll(selector)].map((el) => el.textContent!.replace(/\s+/g, ' ').trim());

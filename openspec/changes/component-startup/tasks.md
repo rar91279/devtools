@@ -13,6 +13,6 @@
 - [x] 4.1 e2e on both fixtures with a slow and an async hook (`user-detail` with a delayed request on both, `slow-panel`, `profile-card`) and a component behind a route; written, not run
 - [x] 4.2 Components and Profiler pages; Antora page and CHANGELOG (Unreleased); main specs in sync
 - [x] 4.3 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
-- [ ] 4.4 UX expert reviews before the commit
+- [x] 4.4 UX expert reviews before the commit
 ## 5. QA
 - [x] 5.1 `HOOK_MEASURE` while recording, with and without the new steps; docs picture

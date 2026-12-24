@@ -230,6 +230,11 @@ describe('Reactivity steps', () => {
     expect(keys()).toEqual(keys());
   });
 
+  it('says that a then or catch value is written by the view', () => {
+    const caught = chain('error', { observe: 'none', to: [{ ...part('error'), mode: 'fromView', controller: 'catch' } as any] });
+    expect(flowOf([caught]).rows[0].observeTitle).toBe('Written by the view (fromView); changing it in code updates nothing.');
+  });
+
   it('builds 40 open getter rows in less than 5 ms', () => {
     const chains = [
       chain('items', { reacts: get(...Array.from({ length: 10 }, (_, i) => `g${i * 4}`)) }),
