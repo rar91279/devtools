@@ -105,12 +105,12 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
       const panel = await openPanelReady(port, app);
-      for (const [tab, selector] of [['resources', '.resources-start > search-row'], ['messaging', '#panel-messages > search-row']]) {
+      for (const [tab, selector, chips] of [['resources', '.resources-start > search-row', ['Not in use', 'Framework']], ['messaging', '#panel-messages > search-row', ['Framework']]] as const) {
         await panel.eval(`(${PANEL_VM}.activeTab = ${js(tab)}, document.querySelector('panel-app').style.width = '280px', true)`);
         const row = ROW(tab, selector);
         await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
         await type(panel, row, 'user');
-        await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Clear text', 'Use regular expression', 'Framework']);
+        await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Clear text', 'Use regular expression', ...chips]);
         const narrow = await look(panel, row);
         expect(narrow.field).toBeGreaterThanOrEqual(80);
         expect(narrow.outside).toBe(0);

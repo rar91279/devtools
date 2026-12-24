@@ -12,6 +12,7 @@ const ITEM = (start: string) => `[...document.querySelectorAll('#panel-resources
 const USED_IN = `[...document.querySelectorAll('#panel-resources .resources-used-list li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
 const USED_LINK = (name: string) => `[...document.querySelectorAll('#panel-resources .resources-used-link')].find((b) => b.textContent.trim() === ${js(name)})`;
 const SELECTED_COMPONENT = `document.querySelector('#panel-components [role=treeitem][aria-selected="true"] .node-name')?.textContent.trim()`;
+const CHIP = (text: string) => `[...document.querySelectorAll('#panel-resources .search-actions .layer-chip')].find((b) => b.textContent.trim() === ${js(text)})`;
 const TABS = `[...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((t) => t.id.replace('tab-', ''))`;
 
 async function openApp(context: BrowserContext, url: string, ready: string): Promise<Page> {
@@ -98,11 +99,33 @@ test.describe('Resources tab in real DevTools', () => {
     const panel = await openResources(port, 'user-card,');
     expect(await panel.eval<string[]>(LABELS)).toContain('user-card, 2 rendered');
     expect((await panel.eval<string[]>(LABELS)).some((l) => l.startsWith('if,'))).toBe(false);
-    await panel.eval(`(document.querySelector('#panel-resources .layer-chip[aria-pressed]').click(), true)`);
+    await panel.eval(`(${CHIP('Framework')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ITEM('if,')}`)).toBe(true);
     expect(await panel.eval<string[]>(LABELS)).toContain('user-card, 2 rendered');
     panel.close();
   });
+
+  for (const [label, url, ready, waitFor] of [
+    ['Aurelia 2', PROD_URL, 'p.home-page', 'user-card,'],
+    ['Aurelia 1', V1_URL, 'counter', 'counter,'],
+  ] as const) {
+    test(`${label}: Not in use with Framework lists only resources nothing uses, and off again lists all`, async () => {
+      await openApp(context, url, ready);
+      const panel = await openResources(port, waitFor);
+      await panel.eval(`(${CHIP('Framework')}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ITEM('if,')}`)).toBe(true);
+      const rows = async () => (await panel.eval<string[]>(LABELS)).filter((l) => !/ \(\d+\)/.test(l));
+      const all = await rows();
+      await panel.eval(`(${CHIP('Not in use')}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ITEM(waitFor)}`)).toBe(false);
+      const left = await rows();
+      expect(left.length).toBeGreaterThan(0);
+      expect(left.filter((l) => !/, not (rendered|used)$/.test(l))).toEqual([]);
+      await panel.eval(`(${CHIP('Not in use')}.click(), true)`);
+      await expect.poll(rows).toEqual(all);
+      panel.close();
+    });
+  }
 
   for (const [label, url, ready, waitFor] of [
     ['Aurelia 2', PROD_URL, 'p.home-page', 'user-card,'],

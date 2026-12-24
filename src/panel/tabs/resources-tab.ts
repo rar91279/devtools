@@ -14,6 +14,7 @@ import { count, matchesText } from '../status';
 export const TREE_COALESCE_MS = 250;
 export const LOADING_DELAY_MS = 300;
 export const PREF_RESOURCES_FRAMEWORK = 'au-devtools.resourcesFramework';
+export const PREF_RESOURCES_NOT_IN_USE = 'au-devtools.resourcesNotInUse';
 
 const GROUPS: Array<[ResourceKind, string]> = [
   ['element', 'Custom elements'],
@@ -62,6 +63,7 @@ export class ResourcesTab {
   loadingShown = false;
   busy = false;
   framework = readPref(PREF_RESOURCES_FRAMEWORK, parseBoolean, false);
+  notInUse = readPref(PREF_RESOURCES_NOT_IN_USE, parseBoolean, false);
   regex = readPref(regexPrefKey('resources'), parseBoolean, false);
   @observable filterText = '';
   query = '';
@@ -229,8 +231,13 @@ export class ResourcesTab {
     { id: 'count', label: 'In use' },
   ]);
 
-  private get listedRows(): ResourceRow[] {
+  private get shownRows(): ResourceRow[] {
     return this.rows.filter((r) => this.framework || !r.framework);
+  }
+
+  // A row without a count is not known to be unused, so it is left out
+  private get listedRows(): ResourceRow[] {
+    return this.notInUse ? this.shownRows.filter((r) => r.rendered === 0) : this.shownRows;
   }
 
   get matcher(): TextMatcher {
@@ -254,7 +261,7 @@ export class ResourcesTab {
 
   get statusItems(): string[] {
     const listed = this.listedRows.length;
-    const hidden = this.rows.length - listed;
+    const hidden = this.rows.length - this.shownRows.length;
     return [count(listed, 'resource'), ...(hidden ? [`${hidden} hidden`] : [])];
   }
 
@@ -268,13 +275,20 @@ export class ResourcesTab {
 
   get emptyMessage(): string | null {
     if (!this.loaded || this.error || this.treeItems.length) return null;
+    if (this.notInUseHidesAll) return this.query ? `No resources that are not in use match "${this.query}".` : 'Every resource shown here is in use.';
     const hidden = this.hiddenFrameworkMatches;
     if (hidden) return this.query ? `No app resources match "${this.query}". Aurelia has ${hidden}.` : 'No app resources.';
     return this.query ? `No resources match "${this.query}".` : 'This app registers no resources.';
   }
 
+  /** The list is empty only because of Not in use */
+  get notInUseHidesAll(): boolean {
+    const matcher = this.matcher;
+    return this.notInUse && !this.matchedRows.length && this.shownRows.some((r) => matcher.test(r.name));
+  }
+
   private get hiddenFrameworkMatches(): number {
-    if (this.framework) return 0;
+    if (this.framework || this.notInUseHidesAll) return 0;
     const matcher = this.matcher;
     return this.rows.filter((r) => r.framework && matcher.test(r.name)).length;
   }
@@ -333,6 +347,11 @@ export class ResourcesTab {
   toggleFramework(): void {
     this.framework = !this.framework;
     writePref(PREF_RESOURCES_FRAMEWORK, String(this.framework));
+  }
+
+  toggleNotInUse(): void {
+    this.notInUse = !this.notInUse;
+    writePref(PREF_RESOURCES_NOT_IN_USE, String(this.notInUse));
   }
 
   filterTextChanged(): void {

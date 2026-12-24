@@ -11,7 +11,7 @@ import { NavAction } from '@/sidebar/components/nav-action';
 import { checkColumns, defineElement, readSharedStyles, typeAndPress } from './helpers';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
-import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS } from '@/panel/tabs/resources-tab';
+import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, PREF_RESOURCES_NOT_IN_USE, TREE_COALESCE_MS } from '@/panel/tabs/resources-tab';
 import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { PANEL_TABS } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -147,6 +147,47 @@ describe('ResourcesTab', () => {
     expect([tab.statusItems, tab.matchText]).toEqual([listed, '1 match']);
     tab.toggleFramework();
     expect(tab.statusItems).toEqual([`${total} resources`]);
+  });
+
+  it('Not in use leaves only the rows without a use, with and without Framework, and keeps the choice', async () => {
+    host.listResources.mockResolvedValue({ rows: [...ROWS, row('binding-behavior', 'unknown')], version: 2 });
+    await start();
+    tab.toggleNotInUse();
+    expect(labels(tab)).toEqual([
+      ['Custom elements (1)', 'local-badge, local to user-detail, not rendered'],
+      ['Value converters (1)', 'spare, not used'],
+    ]);
+    const framework = ROWS.filter((r) => r.framework).length;
+    expect(tab.statusItems).toEqual(['2 resources', `${framework} hidden`]);
+    tab.toggleFramework();
+    expect(labels(tab)[0]).toEqual(['Custom elements (2)', 'au-compose, not rendered', 'local-badge, local to user-detail, not rendered']);
+    expect(tab.statusItems).toEqual(['3 resources']);
+    expect(localStorage.getItem(PREF_RESOURCES_NOT_IN_USE)).toBe('true');
+    const again = DI.createContainer().register(Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)).get(ResourcesTab);
+    expect(again.notInUse).toBe(true);
+  });
+
+  it('Not in use says when every resource is in use and shows all again', async () => {
+    host.listResources.mockResolvedValue({ rows: ROWS.filter((r) => r.rendered), version: 2 });
+    await start();
+    tab.toggleNotInUse();
+    expect([tab.emptyMessage, tab.notInUseHidesAll, tab.showFrameworkButton]).toEqual(['Every resource shown here is in use.', true, false]);
+    tab.toggleNotInUse();
+    expect([tab.emptyMessage, tab.notInUseHidesAll]).toEqual([null, false]);
+  });
+
+  it('Not in use names the filter text when only used resources match it, and leaves the other empty texts alone', async () => {
+    await start();
+    tab.toggleNotInUse();
+    tab.filterText = 'card';
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect([tab.emptyMessage, tab.notInUseHidesAll]).toEqual(['No resources that are not in use match "card".', true]);
+    tab.filterText = 'zzz';
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect([tab.emptyMessage, tab.notInUseHidesAll]).toEqual(['No resources match "zzz".', false]);
+    tab.filterText = 'repeat';
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect([tab.emptyMessage, tab.showFrameworkButton, tab.notInUseHidesAll]).toEqual(['No app resources match "repeat". Aurelia has 1.', true, false]);
   });
 
   it('filters by name and says when nothing matches', async () => {
@@ -540,6 +581,24 @@ describe('ResourcesTab rendering', () => {
     await settle();
     expect(root.querySelector('.resources-calls')).toBeNull();
     await fixture.stop(true);
+  });
+
+  it('puts Not in use before Framework in the search row, and Show all resources takes it back', async () => {
+    const { fixture, root, view } = await renderTab();
+    const chips = [...root.querySelectorAll<HTMLElement>('.search-actions .layer-chip')];
+    expect(chips.map((chip) => [chip.textContent!.trim(), chip.getAttribute('aria-pressed')])).toEqual([['Not in use', 'false'], ['Framework', 'false']]);
+    expect(chips[0].title).toBe('Show only resources that nothing on the page uses right now');
+    view.rows = view.rows.filter((r) => r.rendered);
+    chips[0].click();
+    await settle();
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    const line = root.querySelector('.resources-tree .empty')!;
+    expect(line.textContent!.replace(/\s+/g, ' ').trim()).toBe('Every resource shown here is in use. Show all resources');
+    line.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+    expect([view.notInUse, root.querySelector('.resources-tree .empty')]).toEqual([false, null]);
+    await fixture.stop(true);
+    root.remove();
   });
 
   it('Enter before the typing pause ends goes to the first row of the filtered tree', async () => {

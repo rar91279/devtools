@@ -15,12 +15,20 @@
                     focus-list.bind="(first) => treeView.focusList(first)"
                     regex.bind="regex"
                     toggle-regex.bind="() => toggleRegex()">
-          <button au-slot
-                  type="button"
-                  class="layer-chip"
-                  aria-pressed="${framework}"
-                  title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
-                  click.trigger="toggleFramework()">Framework</button>
+          <template au-slot>
+            <button type="button"
+                    class="layer-chip icon-when-narrow"
+                    data-icon="not-in-use"
+                    aria-label="Not in use"
+                    aria-pressed="${notInUse}"
+                    title="Show only resources that nothing on the page uses right now"
+                    click.trigger="toggleNotInUse()"><span class="switch-word">Not in use</span></button>
+            <button type="button"
+                    class="layer-chip"
+                    aria-pressed="${framework}"
+                    title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
+                    click.trigger="toggleFramework()">Framework</button>
+          </template>
         </search-row>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
         <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style" keydown.trigger="onTreeKeydown($event)">
@@ -43,6 +51,7 @@
             ${emptyMessage}
             <button if.bind="query" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
             <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="toggleFramework()">Show framework resources</button>
+            <button if.bind="notInUseHidesAll" type="button" class="text-btn" data-icon="list" click.trigger="toggleNotInUse()">Show all resources</button>
           </div>
         </div>
       </div>
