@@ -64,7 +64,7 @@ test.describe('Hydrated app in real DevTools', () => {
 
   test('hydrated app reads Hydrated in the Overview', async () => {
     const { panel } = await open(HYDRATE_URL, 'overview');
-    await expect.poll(() => panel.eval<string[]>(HEADERS), { timeout: 15000 }).toEqual(['ssr-app Hydrated Aurelia 2']);
+    await expect.poll(() => panel.eval<string[]>(HEADERS), { timeout: 15000 }).toEqual(['ssr-app Hydrated']);
     panel.close();
 
     const started = await open('http://localhost:4192/', 'overview');

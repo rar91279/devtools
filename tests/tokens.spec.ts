@@ -60,6 +60,11 @@ describe('design tokens', () => {
       expect(contrast(color('--accent-text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it.each(['--text-muted', '--accent-text'])(`${name}: %s on the tint of the Overview header is at least 4.5:1`, (text) => {
+      const [r, g, b] = parse(tokens['--accent']);
+      expect(contrast(color(text), over([r, g, b, name === 'dark' ? 0.14 : 0.1], parse(tokens['--bg'])))).toBeGreaterThanOrEqual(4.5);
+    });
+
     const PAIRS: [string, string][] = [
       ['--syntax-string', '--bg-active'],
       ['--syntax-name', '--bg'],

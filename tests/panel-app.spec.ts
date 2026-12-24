@@ -92,6 +92,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     clearTimeline: mock().mockResolvedValue(true),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
     getPackageVersions: mock().mockResolvedValue({}),
+    getPageVersions: mock().mockResolvedValue({ versions: {}, vite: false }),
+    getPageUrl: mock().mockResolvedValue(''),
     getUnknownElements: mock().mockResolvedValue([]),
     enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
     getUpdateCounts: mock().mockResolvedValue({}),
@@ -2070,8 +2072,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     expect(items(appHost)).toEqual(['0 actions']);
 
     vm.activeTab = 'overview';
-    await tasksSettled();
-    await tasksSettled();
+    for (let i = 0; i < 4; i++) await tasksSettled();
     expect(items(appHost)).toEqual(['1 app']);
     expect(bar(appHost)!.querySelector('refresh-button button')!.getAttribute('aria-label')).toBe('Refresh apps');
     expect(appHost.querySelector('overview-tab .pane-toolbar')).toBeNull();

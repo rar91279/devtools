@@ -91,7 +91,7 @@ import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, 
 import { siteLabel } from './format';
 import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, resourceUrls } from '../shared/open-resource';
-import { installedPackageUrls, installedVersion, isViteUrl, packageVersions, provenForApps, singleMajors, type PackageVersions } from '../shared/package-versions';
+import { installedPackageUrls, installedVersion, isViteUrl, packageVersions, provenForApps, singleMajors, type PackageVersions, type PageVersions } from '../shared/package-versions';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -1471,13 +1471,17 @@ export class SidebarDebugHost {
     return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable);
   }
 
+  async getPackageVersions(appsRead?: Promise<AppSummary[] | HookCallError>): Promise<PackageVersions> {
+    return (await this.getPageVersions(appsRead)).versions;
+  }
+
   /** Exact package versions proven for the inspected frame's app; a frame holding two apps of one major proves nothing for that major */
-  async getPackageVersions(appsRead: Promise<AppSummary[] | HookCallError> = this.getApps()): Promise<PackageVersions> {
+  async getPageVersions(appsRead: Promise<AppSummary[] | HookCallError> = this.getApps()): Promise<PageVersions> {
     const frame = this.selectedFrame;
     const [proof, read] = await Promise.all([this.frameVersions(frame), appsRead]);
     const apps = isHookCallError(read) ? [] : read;
     const installed = proof.vite.length ? await this.installedPackages(frame, proof.vite, singleMajors(apps)) : {};
-    return provenForApps({ ...installed, ...proof.versions }, apps);
+    return { versions: provenForApps({ ...installed, ...proof.versions }, apps), vite: proof.vite.length > 0 };
   }
 
   // Asked from the extension page, so the request is none of the page's: not in its Network panel, our Timeline or the Profiler

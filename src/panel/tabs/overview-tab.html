@@ -1,52 +1,60 @@
 <template>
   <div class="overview-tab">
+    <header class="overview-hero">
+      <img class="overview-logo" src="images/128.png" alt="" width="56" height="56">
+      <div class="overview-intro">
+        <h1 class="overview-heading">${heading}</h1>
+        <p class="overview-motto">The web framework that stays out of your way.</p>
+        <nav class="overview-links" aria-label="Aurelia on the web">
+          <a repeat.for="link of links; key: text" class="overview-link" data-icon.bind="link.icon" href.bind="link.url" title.bind="link.url" target="_blank" rel="noopener noreferrer">${link.text}</a>
+        </nav>
+      </div>
+      <ul if.bind="pageFacts.length" class="overview-box" aria-label="About this page">
+        <li repeat.for="fact of pageFacts; key: id" class="overview-box-${fact.id}" title.bind="fact.title">${fact.text}</li>
+      </ul>
+    </header>
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="apps" retry.bind="refresh"></state-notice>
     <div if.bind="empty" class="empty">No Aurelia app has started yet. Apps appear here when they start.</div>
     <p if.bind="showHint" class="overview-hint" role="note">
       <span class="overview-hint-text" title.bind="hintText">${hintText}</span>
       <button type="button" class="text-btn" data-icon="close" aria-label="Dismiss the hint" click.trigger="dismissHint()">Dismiss</button>
     </p>
-    <section repeat.for="card of cards" class="overview-section overview-app" aria-label="${card.label}">
+    <section repeat.for="card of cards; key: key" class="overview-section overview-app" aria-label="${card.label}">
       <div class="overview-header">
-        <h2 class="overview-title">${card.name}</h2>
+        <h2 class="overview-title">
+          <button if.bind="card.rootId" type="button" class="text-btn overview-name" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">${card.name}</button>
+          <span else>${card.name}</span>
+        </h2>
         <span if.bind="card.hostTag" class="overview-muted">${card.hostTag}</span>
         <span if.bind="card.notStarted" class="overview-muted">Not started</span>
         <span if.bind="card.hydrated" class="overview-muted">Hydrated</span>
-        <span class="overview-muted" title.bind="card.versionTitle">${card.version}</span>
+        <span if.bind="mixedMajors" class="overview-muted overview-version" title.bind="versions[card.major].title">${versions[card.major].text}</span>
+      </div>
+      <div if.bind="tiles[$index].length" class="overview-tiles">
+        <button repeat.for="tile of tiles[$index]; key: id" type="button" class="overview-tile" aria-label.bind="tile.name" title.bind="tile.title" click.trigger="showTab(tile.id)">
+          <span class="overview-tile-label">${tile.label}</span>
+          <span class="overview-tile-count overview-tile-${tile.tone}">${tile.count}</span>
+          <span class="overview-tile-detail">${tile.detail}</span>
+        </button>
       </div>
       <dl class="facts">
-        <template if.bind="card.path">
-          <dt>Route</dt>
-          <dd>
-            <code>${card.path}</code>
-            <button type="button" class="text-btn" data-icon="go-to" title="Show the routes in the Router tab" click.trigger="showTab('router')">${card.routes}</button>
-          </dd>
+        <template if.bind="activating[$index]">
+          <dt>Startup</dt>
+          <dd><button type="button" class="text-btn" data-icon="go-to" title="Find them in Components" click.trigger="search('is:activating')">${activating[$index]}</button></dd>
         </template>
-        <template else>
-          <template if.bind="card.router">
-            <dt>Router</dt>
-            <dd><button type="button" class="text-btn" data-icon="go-to" title="Show the routes in the Router tab" click.trigger="showTab('router')">Routes</button></dd>
-          </template>
+        <template if.bind="card.frequent">
+          <dt>Most frequent</dt>
+          <dd><button type="button" class="text-btn" data-icon="go-to" title="Find ${card.frequent.name} in Components" click.trigger="search(card.frequent.name)">${card.frequent.text}</button></dd>
         </template>
-        <template if.bind="card.stores">
-          <dt>Store</dt>
-          <dd><button type="button" class="text-btn" data-icon="go-to" title="Show the state in the Store tab" click.trigger="showTab('store')">${card.stores}</button></dd>
-        </template>
-        <dt>Components</dt>
-        <dd>
-          <button if.bind="card.rootId" type="button" class="text-btn" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">${card.counts}</button>
-          <span else>${card.counts}</span>
-          <button if.bind="card.errors" type="button" class="text-btn overview-errors" data-icon="go-to" title="Show the components with lifecycle errors in Components" click.trigger="showErrors()">${card.errors}</button>
-        </dd>
         <template if.bind="card.plugins.length">
           <dt>Plugins</dt>
           <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
         </template>
-        <template if.bind="card.libraries">
+        <template if.bind="versions[card.major].libraries">
           <dt>Libraries</dt>
           <dd>
-            <span if.bind="card.libraries.text" title.bind="card.libraries.title">${card.libraries.text}</span>
-            <span repeat.for="library of card.libraries.mixed" class="overview-mixed" title.bind="library.title">${library.text}</span>
+            <span if.bind="versions[card.major].libraries.text" title.bind="versions[card.major].libraries.title">${versions[card.major].libraries.text}</span>
+            <span repeat.for="library of versions[card.major].libraries.mixed" class="overview-mixed" title.bind="library.title">${library.text}</span>
           </dd>
         </template>
       </dl>
@@ -61,6 +69,5 @@
         </li>
       </ul>
     </section>
-    <p class="overview-links"><a href.bind="homeUrl" target="_blank" rel="noopener noreferrer">Aurelia home page</a><span aria-hidden="true"> · </span><a href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Aurelia docs</a></p>
   </div>
 </template>

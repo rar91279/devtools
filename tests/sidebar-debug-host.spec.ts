@@ -1098,6 +1098,13 @@ describe('SidebarDebugHost', () => {
       expect(asked()).toHaveLength(6);
     });
 
+    it('says whether a Vite dev server serves the page', async () => {
+      vitePage(dep('aurelia_development'));
+      expect((await host.getPageVersions()).vite).toBe(true);
+      resources = [];
+      expect(await host.getPageVersions()).toEqual({ versions: {}, vite: false });
+    });
+
     it('still finds them after a reload, when DevTools lists the same URLs as source-mapped scripts', async () => {
       vitePage(dep('aurelia_development'), dep('@aurelia_router_development'));
       resources = (resources as Array<{ url: string; type: string }>).map(({ url, type }) => res(url, type === 'script' ? 'sm-script' : type));

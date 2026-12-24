@@ -1,6 +1,8 @@
 /** A package version with the URL that proves it: a script DevTools lists, or the package.json a Vite dev server holds (installed) */
 export interface PackageVersion { version: string; url: string; installed?: true }
 export type PackageVersions = Record<string, PackageVersion>;
+/** What the inspected frame loads: the proven versions, and whether a Vite dev server serves it */
+export interface PageVersions { versions: PackageVersions; vite: boolean }
 export interface NamedVersion extends PackageVersion { name: string }
 
 const AURELIA_1 = ['framework', 'binding', 'templating', 'templating-resources', 'templating-binding', 'templating-router', 'router', 'i18n', 'validation', 'store', 'dialog',

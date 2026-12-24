@@ -48,7 +48,7 @@ async function viteLike(origin: string, deps: string[], installed: Record<string
   return { url: `http://localhost:${(server.address() as AddressInfo).port}/`, asked, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-const HEADER_VERSIONS = `[...document.querySelectorAll('#panel-overview .overview-app .overview-header .overview-muted')].filter((s) => /^Aurelia /.test(s.textContent.trim())).map((s) => [s.textContent.trim(), s.getAttribute('title')])`;
+const HEADER_VERSIONS = `[...document.querySelectorAll('#panel-overview .overview-box-version')].map((s) => [s.textContent.trim(), s.getAttribute('title')])`;
 const PAGE_LINE = `(() => { const s = document.querySelectorAll('.settings-about > span')[2]; return s ? [s.textContent.trim(), s.getAttribute('title')] : null; })()`;
 
 test.describe('Exact Aurelia version in real DevTools', () => {
@@ -118,6 +118,7 @@ test.describe('Exact Aurelia version in real DevTools', () => {
         const panel = await openOverview(server.url);
         await expect.poll(() => panel.eval<string[][]>(HEADER_VERSIONS), { timeout: 10000 }).toEqual([version]);
         expect(await panel.eval<string | null>(LIBRARIES)).toBe(libraries);
+        expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-box').textContent`)).toContain('Vite dev server');
         await openSettings(panel);
         await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`${version[0]} on this page`, version[1]]);
         expect([...server.asked].sort()).toEqual(asked);

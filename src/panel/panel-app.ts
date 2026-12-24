@@ -229,7 +229,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     }
     const tree = await this.debugHost.getComponentTreeV2();
     const roots = tree && !isHookCallError(tree) ? tree.apps : [];
-    const cards = appCards(this.apps, roots, null, {});
+    const cards = appCards(this.apps, roots);
     this.appMenu = [
       { index: null, name: 'All apps', facts: '' },
       ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [card.stores] : [])].join(' · ') })),

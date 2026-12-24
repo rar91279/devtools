@@ -111,7 +111,7 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
     const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('tab-overview')`), { timeout: 15000 }).toBe(true);
     await panel.eval(`(document.getElementById('tab-overview').click(), true)`);
-    const overview = () => panel.eval<string>(`document.querySelector('#panel-overview .overview-app')?.textContent ?? ''`);
+    const overview = () => panel.eval<string>(`document.querySelector('#panel-overview .overview-tab')?.textContent ?? ''`);
     const expectVersions = async () => {
       await expect.poll(overview, { timeout: 15000 }).toContain(`Aurelia ${version}`);
       expect(await overview()).toContain('Libraries');

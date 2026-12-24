@@ -517,7 +517,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
   extensionTest('overview', async ({ context, extensionId }) => {
     const { panel } = await openBridgedPanel(context, extensionId, { url: '/?twoApps', tab: 'overview' });
     await expect(tab(panel, 'overview').locator('.overview-app')).toHaveCount(2);
-    await expect(tab(panel, 'overview')).toContainText(/\d+ routes/);
+    await expect(tab(panel, 'overview').getByRole('button', { name: /^Routes, \d+/ })).toBeVisible();
     await panel.waitForTimeout(300);
     await shot(panel, 'overview');
   });

@@ -83,7 +83,7 @@ describe('Sources and Editor order', () => {
   });
 });
 
-const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'binding-head', 'controller-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'crumb', 'history-item', 'router-path', 'computed-read', 'stack-fold-btn', 'app-switcher-btn', 'segment-btn', 'graph-zoom'];
+const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'binding-head', 'controller-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'crumb', 'history-item', 'router-path', 'computed-read', 'stack-fold-btn', 'app-switcher-btn', 'segment-btn', 'graph-zoom', 'overview-tile'];
 const ICON_ONLY = ['icon-btn', 'tool-btn', 'row-action'];
 const BASE = join(SRC, 'sidebar', 'styles', 'base.css');
 const knownIcons = new Set([...readFileSync(BASE, 'utf8').matchAll(/\[data-icon="([\w-]+)"\]/g)].map(([, name]) => name));
