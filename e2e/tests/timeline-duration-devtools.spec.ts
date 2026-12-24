@@ -25,7 +25,7 @@ for (const { name, url } of [
       await expect.poll(() => panel.eval<number>(`${ROWS}.filter((row) => row.querySelector('.timeline-duration').textContent).length`)).toBeGreaterThanOrEqual(2);
 
       await panel.eval(`(() => {
-        const input = document.querySelector('#panel-timeline .timeline-filter input');
+        const input = document.querySelector('#panel-timeline search-row input');
         input.value = '>20';
         input.dispatchEvent(new Event('input', { bubbles: true }));
         return true;

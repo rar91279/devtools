@@ -95,7 +95,7 @@ test.describe('Plugins tab', () => {
     await expect(panel.locator('.status-bar')).toContainText('1 missing everywhere');
     await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('subtitle');
     await expect(i18n.locator('.i18n-keys-table tbody tr')).toHaveCount(1);
-    await expect(panel.locator('#status-match')).toHaveText('1 match');
+    await expect(i18n.locator('.search-count')).toHaveText('1 match');
     await i18n.getByRole('searchbox', { name: 'Filter keys' }).fill('');
     await keyRow('forms.nameHint').locator('.i18n-key').click();
     await expect(i18n.locator('.i18n-answered')).toHaveText('en shows the key');

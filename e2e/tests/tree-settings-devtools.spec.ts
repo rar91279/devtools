@@ -63,15 +63,15 @@ test.describe('Components tree settings in real DevTools', () => {
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await expect.poll(() => panel.eval<[string, number][]>(ROWS), { timeout: 15000 }).toContainEqual([framework, expect.any(Number)]);
       const hiddenNames = ['if', 'repeat', framework];
-      const check = `document.querySelector('.components-toolbar .components-only')`;
+      const check = `document.querySelector('components-tab .components-only')`;
       await panel.eval(`(${check}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => hiddenNames.includes(n))).toEqual([]);
       expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: true, attributes: true, framework: true });
       expect(await panel.eval<string>(`${check}.getAttribute('aria-pressed')`)).toBe('true');
 
-      const button = (text: string) => `[...document.querySelectorAll('.components-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
+      const button = (text: string) => `[...document.querySelectorAll('components-tab .tree-pane button')].find((b) => b.getAttribute('aria-label') === ${js(text)})`;
       const expanded = `[...document.querySelectorAll('#component-tree [role=treeitem][aria-expanded]')].map((r) => [Number(r.getAttribute('aria-level')), r.getAttribute('aria-expanded')])`;
-      expect(await panel.eval<number>(`document.querySelectorAll('.components-toolbar .tree-expand').length`)).toBe(1);
+      expect(await panel.eval<number>(`document.querySelectorAll('components-tab .tree-expand').length`)).toBe(1);
       await panel.eval(`(${button('Collapse all')}.click(), true)`);
       await expect.poll(() => panel.eval<[number, string][]>(expanded)).toEqual(expect.arrayContaining([[1, 'true']]));
       expect((await panel.eval<[number, string][]>(expanded)).filter(([level, state]) => level > 1 && state === 'true')).toEqual([]);
@@ -80,8 +80,8 @@ test.describe('Components tree settings in real DevTools', () => {
       await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).every(([, state]) => state === 'true')).toBe(true);
       await expect.poll(() => panel.eval<[string, number][]>(ROWS)).toContainEqual(['user-card', expect.any(Number)]);
 
-      const typeSearch = (text: string) => panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = ${js(text)}; s.dispatchEvent(new Event('input')); return true; })()`);
-      const toggles = `document.querySelectorAll('.components-toolbar .tree-expand').length`;
+      const typeSearch = (text: string) => panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = ${js(text)}; s.dispatchEvent(new Event('input')); return true; })()`);
+      const toggles = `document.querySelectorAll('components-tab .tree-expand').length`;
       await typeSearch('sort:updates');
       await expect.poll(() => panel.eval<number>(toggles)).toBe(0);
       await typeSearch('');

@@ -13,7 +13,7 @@ const HEADER = `document.querySelector('#panel-components inspector-view .compon
 const STAR = `document.querySelector('#panel-components inspector-view .component-header .star-btn')`;
 
 async function search(panel: Cdp, text: string) {
-  await panel.eval(`(document.querySelector('input.tree-search').focus(), true)`);
+  await panel.eval(`(document.querySelector('.tree-search input').focus(), true)`);
   await panel.send('Input.insertText', { text });
 }
 
@@ -101,7 +101,7 @@ test.describe('Stars and search qualifiers in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(MATCH_NAMES)).toEqual(['broken-widget']);
     await search(panel, ' -broken');
     await expect.poll(() => panel.eval<string[]>(MATCH_NAMES)).toEqual([]);
-    await panel.eval(`(document.querySelector('input.tree-search').value = '', document.querySelector('input.tree-search').dispatchEvent(new Event('input')), true)`);
+    await panel.eval(`(document.querySelector('.tree-search input').value = '', document.querySelector('.tree-search input').dispatchEvent(new Event('input')), true)`);
     await search(panel, 'is:nothing');
     await expect.poll(() => panel.eval<string>(`document.querySelector('.tree-pane .empty[role=status]')?.textContent.trim()`)).toContain('Unknown filter is:nothing');
     panel.close();

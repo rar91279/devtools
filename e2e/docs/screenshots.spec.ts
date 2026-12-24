@@ -309,7 +309,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.evaluate(() => (window as any).__vm.applySetting('updateHighlight', true));
     for (let n = 0; n < 5; n++) await clickInPage(app, 'counter button.increment');
     await expect(panel.locator('#panel-components .node-kind.count').first()).toBeVisible();
-    await panel.locator('#panel-components input.tree-search').fill('sort:updates');
+    await panel.locator('#panel-components .tree-search input').fill('sort:updates');
     await expect(panel.locator('#panel-components [role="treeitem"]').first()).toHaveAttribute('aria-label', /^counter,/);
     await panel.waitForTimeout(500);
     await shot(panel, 'components-sort-updates');

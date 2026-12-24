@@ -131,7 +131,7 @@ const ariaName = (name: string) => (name.length <= 2 ? `${name}, minified` : nam
 const option = (panel: Page, name: string) => list(panel).locator(`[role="option"][aria-label^="${name},"]`);
 const containerItem = (panel: Page, label: string) =>
   servicesTab(panel).getByRole('tree', { name: 'Containers' }).locator(`[role="treeitem"][aria-label^="${label},"]`);
-const chips = (panel: Page) => servicesTab(panel).locator('.services-toolbar');
+const chips = (panel: Page) => servicesTab(panel).locator('.services-start search-row');
 
 async function openServices(context: BrowserContext, extensionId: string, width?: number) {
   const opened = await openBridgedPanel(context, extensionId, { tab: 'services', width });

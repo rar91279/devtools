@@ -231,7 +231,7 @@ test.describe('Update rate outline', () => {
       await expect.poll(() => hook(app, 'getUpdateCounts')).toEqual({});
       for (let n = 0; n < 5; n++) await clickInPage(app, PLUS);
       await expect(counterRow(panel).locator('.node-kind.count')).toHaveText(/^\d+ updates$/);
-      await panel.locator('components-tab input.tree-search').fill('sort:updates');
+      await panel.locator('components-tab .tree-search input').fill('sort:updates');
       const rows = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
       await expect(rows.first().locator('.node-name')).toHaveText('counter');
       await expect(rows.first()).toHaveAttribute('aria-level', '1');

@@ -87,7 +87,7 @@ test.describe('Member sources in real DevTools', () => {
     await panel.eval(EXPAND('computed'));
     await expect.poll(() => panel.eval<string[]>(COMPUTED_NAMES), { timeout: 10000 }).toEqual(['doubled']);
     const filter = (text: string) =>
-      panel.eval(`(() => { const i = document.querySelector(${js(`${INSPECTOR} .filter-input`)}); i.value = ${js(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+      panel.eval(`(() => { const i = document.querySelector(${js(`${INSPECTOR} .property-filter input`)}); i.value = ${js(text)}; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await filter('doub');
     await expect.poll(() => panel.eval<string[]>(COMPUTED_NAMES)).toEqual(['doubled']);
     await filter('Count');

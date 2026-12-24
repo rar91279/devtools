@@ -276,7 +276,7 @@ test.describe('Router tab', () => {
     await search.fill('user');
     await expect(route(panel, 'users/:id')).toBeVisible();
     await expect(route(panel, 'about')).toBeHidden();
-    await expect(panel.locator('#status-match')).toHaveText(/^\d+ match(es)?$/);
+    await expect(routerTab(panel).locator('.tree-search .search-count')).toHaveText(/^\d+ match(es)?$/);
     await route(panel, 'users/:id').click();
     await search.fill('xyz');
     await expect(routerTab(panel)).toContainText('No routes match "xyz".');
@@ -301,7 +301,7 @@ test.describe('Router tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
     const search = routerTab(panel).getByRole('searchbox', { name: 'Find route' });
     await search.fill('user');
-    const count = panel.locator('#status-match');
+    const count = routerTab(panel).locator('.tree-search .search-count');
     await expect(count).toHaveText(/^\d+ matches$/);
     const total = Number((await count.textContent())!.split(' ')[0]);
     expect(total).toBeGreaterThanOrEqual(2);
@@ -442,12 +442,12 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('18b: at 300px the search toolbar and Navigate with Check match fit', async ({ context, extensionId }) => {
+  test('18b: at 300px the search row and Navigate with Check match fit', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', width: 300, tab: 'router' });
     await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
     await routerTab(panel).getByRole('searchbox', { name: 'Find route' }).fill('user');
     await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toBeVisible();
-    for (const toolbar of ['.router-search', '.navigate-bar']) {
+    for (const toolbar of ['.tree-search .search-row', '.navigate-bar']) {
       const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     }

@@ -132,7 +132,7 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
 
     await panel.locator(`#tree-${counter}`).focus();
     await expect(overlay).toHaveAttribute('data-component', 'counter');
-    await panel.locator('input.tree-search').focus();
+    await panel.locator('.tree-search input').focus();
     await expect.poll(() => lastHighlight(panel)).toBeNull();
     await expect(overlay).toHaveCSS('display', 'none');
 
@@ -186,7 +186,7 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
       await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'counter', { timeout: 1000 });
     }).toPass({ timeout: 10000 });
 
-    const search = panel.locator('input.tree-search');
+    const search = panel.locator('.tree-search input');
     await search.fill('note');
     await search.focus();
     await panel.mouse.move(1270, 700);
@@ -208,14 +208,14 @@ test.describe('Panel highlight clearing and picker cancel on the real fixture ho
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const ids = await idsByName(app);
 
-    await panel.locator('input.tree-search').fill('plain');
+    await panel.locator('.tree-search input').fill('plain');
     const match = panel.locator(`#tree-${ids['plain-note'][0]}`);
     await expect(match.locator('mark')).toHaveText('plain');
     await match.hover();
     await expect.poll(() => lastHighlight(panel)).toBe(ids['plain-note'][0]);
     await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'plain-note');
 
-    await panel.locator('input.tree-search').fill('');
+    await panel.locator('.tree-search input').fill('');
     await panel.locator(`#tree-${ids.counter[0]}`).click();
     await expect(panel.locator('inspector-view .component-name')).toHaveText('counter');
     const parent = panel.locator('nav.breadcrumb button.crumb').last();

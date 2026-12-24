@@ -98,7 +98,7 @@ test.describe('Overview tab in real DevTools', () => {
     }, { timeout: 15000 }).toMatch(/^\d+ errors?$/);
     await panel.eval(`(${errorsLink}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .tree-search').value`)).toBe('has:errors');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .tree-search input').value`)).toBe('has:errors');
     panel.close();
   });
 

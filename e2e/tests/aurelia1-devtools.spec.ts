@@ -113,13 +113,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['no host element']);
     expect(await panel.eval<string>(`${ROW('div[highlight]')}.getAttribute('aria-label')`)).toBe('div[highlight], attribute');
 
-    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'counter'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = 'counter'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('user-card');
     expect(await panel.eval<string[]>(VISIBLE_ROWS)).toContain('counter');
-    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'route-href'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = 'route-href'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('counter');
     expect(await panel.eval<string[]>(VISIBLE_ROWS)).toContain('a[route-href]');
-    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
     await app.locator('a.nav-about').click();
     await expect(app.locator('message-log')).toBeVisible();
@@ -170,7 +170,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await badges('shadow-child')).toContain('shadow DOM');
     expect(await badges('shadow-card')).not.toContain('shadow DOM');
 
-    await panel.eval(`(document.querySelector('.components-toolbar .components-only').click(), true)`);
+    await panel.eval(`(document.querySelector('components-tab .components-only').click(), true)`);
     await expect.poll(async () => (await panel.eval<[string, number][]>(ROWS)).filter(([n]) => n === 'repeat' || n === 'if')).toEqual([]);
     const only = await panel.eval<[string, number][]>(ROWS);
     expect(levelOf(only, 'user-card')).toBe(levelOf(only, 'app')! + 1);

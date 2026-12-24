@@ -64,7 +64,7 @@ test.describe('Components inspector in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual(expect.arrayContaining(['a[load]', 'shadow-card[highlight]', 'if']));
     expect((await panel.eval<string[]>(rows)).filter((name) => /^(load|highlight)$|\[(if|repeat)\]/.test(name))).toEqual([]);
 
-    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'highlight'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = 'highlight'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(rows)).not.toContain('a[load]');
     await panel.eval(`(document.getElementById('tree-' + ${COMPONENT_ID('shadow-card[highlight]')}).querySelector('.node-name').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('highlight');

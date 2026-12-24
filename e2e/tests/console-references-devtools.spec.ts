@@ -200,7 +200,7 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(${row(C, 'value')}.focus(), true)`);
     await realKey(panel, 'KeyL', 'l', 3);
     await realKey(panel, 'KeyL', 'l', 9);
-    await panel.eval(`(document.querySelector('${C} .tree-search').focus(), true)`);
+    await panel.eval(`(document.querySelector('${C} .tree-search input').focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     // a check that the guarded keys log nothing: give a late log time to show
     await app.waitForTimeout(500);

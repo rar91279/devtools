@@ -64,14 +64,10 @@ test.describe('Toolbars in real DevTools', () => {
     await expect.poll(() => labels(), { timeout: 10000 }).toEqual(['@init']);
 
     await panel.eval(`(document.querySelector('#panel-store').style.width = '360px', true)`);
-    const toolbar = `document.querySelector('#panel-store .store-pane > .toolbar-wrap')`;
+    const toolbar = `document.querySelector('#panel-store .store-head > .toolbar-wrap')`;
     await expect.poll(() => panel.eval<number>(`${toolbar}.scrollWidth - ${toolbar}.clientWidth`)).toBe(0);
     expect(await panel.eval<boolean>(`document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').checkVisibility()`)).toBe(true);
-    const filterOwnLine = await panel.eval<boolean>(`(() => {
-      const field = document.querySelector('#panel-store .store-toolbar > .filter-field').getBoundingClientRect();
-      return Math.round(field.width) >= Math.round(${toolbar}.clientWidth) - 10;
-    })()`);
-    expect(filterOwnLine).toBe(true);
+    expect(await panel.eval<boolean>(`document.querySelector('#panel-store .store-head > search-row').offsetWidth === ${toolbar}.offsetWidth`)).toBe(true);
 
     await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent`)).toContain('0 actions');
@@ -108,7 +104,7 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       await app.goto(url || baseURL!);
       const panel = await openPanelReady(port, app);
 
-      const toolbars: [string, string][] = [['components', '.components-toolbar'], ['messaging', '.messaging-log-toolbar'], ['timeline', '.timeline-toolbar'], ['profiler', '.profiler-toolbar'], ['store', '.store-toolbar']];
+      const toolbars: [string, string][] = [['components', '.tree-pane > search-row'], ['messaging', '.messaging-log-toolbar'], ['timeline', '.timeline-toolbar'], ['profiler', '.profiler-toolbar'], ['store', '.store-toolbar']];
       for (const [tab, toolbar] of toolbars) {
         await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
         // an empty toolbar has no buttons out of line either, so the poll waits until it has rendered some

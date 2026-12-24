@@ -93,7 +93,7 @@ test.describe('Large component tree in real DevTools', () => {
     await key(panel, 'Home', 36);
     await expect.poll(() => panel.eval<string>(ACTIVE_NAME)).toBe('app');
     expect(await panel.eval<boolean>(`!!${ROW('last-item')}`)).toBe(false);
-    await panel.eval(`(document.querySelector('input.tree-search').focus(), true)`);
+    await panel.eval(`(document.querySelector('.tree-search input').focus(), true)`);
     await panel.send('Input.insertText', { text: 'many-item' });
     await expect.poll(() => panel.eval<number>(`${TREE}.matchCount`)).toBe(1001);
     expect(await panel.eval<boolean>(`${TREE}.virtual`)).toBe(true);
@@ -103,7 +103,7 @@ test.describe('Large component tree in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.getElementById('tree-' + ${lastMatch})?.getAttribute('aria-selected')`)).toBe('true');
     expect(await panel.eval<boolean>(`(() => { const r = document.getElementById('tree-' + ${lastMatch}).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`)).toBe(true);
 
-    await panel.eval(`(document.querySelector('input.tree-search').value = '', document.querySelector('input.tree-search').dispatchEvent(new Event('input')), true)`);
+    await panel.eval(`(document.querySelector('.tree-search input').value = '', document.querySelector('.tree-search input').dispatchEvent(new Event('input')), true)`);
     await expect.poll(() => panel.eval<number>(`${TREE}.visibleRows.length`)).toBeGreaterThan(2000);
     await panel.eval(`(${ROW('app')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('last-item')}`)).toBe(false);

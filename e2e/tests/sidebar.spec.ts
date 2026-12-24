@@ -73,7 +73,7 @@ test.describe('Sidebar Panel', () => {
       }
     });
 
-    const searchInput = page.locator('.search-input');
+    const searchInput = page.locator('component-search .search-field');
     await expect(searchInput).toBeVisible();
 
     await page.close();
