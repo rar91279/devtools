@@ -25,7 +25,7 @@
 - A medium width tier (460 to 620 px) drops Instances and Requests, so the list does not scroll sideways.
 - "By component" and "By instance" are wider than the one button before them, so Save, Load and Compare move into the menu below 840 px (small-ui-round-94: 800 px).
 - By instance over a whole recording can be thousands of rows: 500 are drawn, the rest is counted.
-- The profiles are not re-measured: an instance row in "All activities" has no activation line, because it may have several.
+- An instance row in "All activities" has no activation line, because it may have several.
 
 ## Noise review
 Two columns more by default, two hidden in the menu. The bar has no text and is hidden in forced colours.
