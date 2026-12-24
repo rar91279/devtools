@@ -252,9 +252,9 @@ export function v1ViewHolding(node: Node, stop: Node, refs: (node: Element) => a
   return null;
 }
 
-export interface V1Owned { controller: any; outer: any | null; owned: Array<[binding: any, owner: any | null]> }
+export interface V1Owned { controller: any; outer: any | null; owned: Array<[binding: any, owner: any | null]>; views: Array<[view: any, owner: any | null]> }
 
-/** Aurelia 1: each rendered controller with the element around it, and the bindings it renders with the element whose template holds them */
+/** Aurelia 1: each rendered controller with the element around it, and the bindings and views it renders with the element whose template holds them */
 export function* walkV1Owned(roots: any[]): Generator<V1Owned> {
   const inner = new Map<any, any>();
   const views = new Set<unknown>();
@@ -263,13 +263,15 @@ export function* walkV1Owned(roots: any[]): Generator<V1Owned> {
     inner.set(controller, controller.behavior.elementName ? controller : outer);
     // the bindings into a child's bindables sit on the child (boundProperties) but belong to the template around it
     const owned: V1Owned['owned'] = (controller.boundProperties ?? []).map((property: any) => [property?.binding, outer]);
+    const rendered: V1Owned['views'] = [];
     for (const view of v1Views(controller)) {
       if (views.has(view)) continue;
       views.add(view);
       const owner = view.controller?.behavior?.elementName ? view.controller : inner.get(controller);
+      rendered.push([view, owner]);
       for (const binding of view.bindings ?? []) owned.push([binding, owner]);
     }
-    yield { controller, outer, owned };
+    yield { controller, outer, owned, views: rendered };
   }
 }
 

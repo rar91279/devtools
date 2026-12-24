@@ -56,8 +56,9 @@
       <ul class="overview-page">
         <li repeat.for="item of pageItems">
           <span class="overview-dot overview-dot-${item.dot}" aria-hidden="true"></span>
-          <span>${item.text}</span>
+          <span title.bind="item.title">${item.text}</span>
           <button if.bind="item.tab" type="button" class="text-btn" data-icon="go-to" title="Show the ${item.link} tab" click.trigger="showTab(item.tab)">${item.link}</button>
+          <button if.bind="item.componentId" type="button" class="text-btn" data-icon="select" title="Select ${item.link} in Components" click.trigger="showComponent(item.componentId)">${item.link}</button>
         </li>
       </ul>
     </section>

@@ -12,6 +12,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Overview** always shows the Aurelia version of each app: the exact one also on a Vite dev server, where DevTools reads the installed packages, else the major with the reason in the tooltip. A *Libraries* row lists the other Aurelia packages and marks one of another version, and the last line links to the Aurelia home page and docs. Settings and the Plugins tab show the installed versions too.
 
+- **Overview** names tags in your templates that nothing registered, such as "<user-crad> in app is not registered", with a link to the component. Aurelia 1 and 2.
+
 ### Changed
 
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.

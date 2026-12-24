@@ -1,6 +1,7 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
 import { observableNames, v1HostTag, v2HostTag } from './v1';
+import { hostedV2 } from './natives';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -150,8 +151,8 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
 
       // Aurelia 2 keeps repeat views on the anchor comment, so an unbound element finds its item through the view holding it
       let host = node.nodeType === 1 ? node : node.parentElement;
-      while (host && !host['$au']?.['au:resource:custom-element']) host = host.parentElement;
-      const repeatView = host ? innermostViewHolding(node, host['$au']['au:resource:custom-element']) : null;
+      while (host && !hostedV2(host)) host = host.parentElement;
+      const repeatView = host ? innermostViewHolding(node, hostedV2(host)) : null;
       const viewItem = repeatView?.scope ? scopeChain.itemContextOfScope(repeatView.scope, repeatView) : null;
       if (viewItem) return toDebug(viewItem);
 

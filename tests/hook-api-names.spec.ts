@@ -86,6 +86,7 @@ const PINNED = [
   'getTemplateSnapshot',
   'getTimeline',
   'getTimelineTarget',
+  'getUnknownElements',
   'getUpdateCounts',
   'getUpdateFlashes',
   'getValueNode',

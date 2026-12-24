@@ -54,7 +54,8 @@ import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
 import { errorOf, errorText } from './error-text';
-import { getProto, isArray, ownDesc } from './natives';
+import { unknownElements } from './unknown-elements';
+import { getProto, hostedV2, isArray, ownDesc } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -360,9 +361,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     // The dom paths start "html > html:nth-of-type(1)", which no selector matches
     const node = document.querySelector(nodeId.split('::')[0].replace(/^html > (?=html)/, ''));
     let element = node;
-    while (element && !element['$au']?.['au:resource:custom-element'] && !v1Refs(element)?.controller) element = element.parentElement;
+    while (element && !hostedV2(element) && !v1Refs(element)?.controller) element = element.parentElement;
     if (!node || !element) return { error: 'No Aurelia component holds this element.' };
-    const component = element['$au']?.['au:resource:custom-element'];
+    const component = hostedV2(element);
     if (!component) {
       const view = v1ViewHolding(node, element, v1Refs);
       // { host } lets the Aurelia 1 lookups walk up from the selected node
@@ -652,6 +653,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getErrors: errors.list,
     getErrorCounts: errors.counts,
     getWarningCounts: timeline.warningCounts,
+    getUnknownElements: () => unknownElements(v2Roots(), v1Roots(appRecords()), getInstanceId),
     clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
     getRouteSource: (routeId: string, target?: RouteSourceTarget) => {
@@ -961,7 +963,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         let element = node.nodeType === 3 ? node.parentElement : node;
         let controller = null;
         while (element && !controller) {
-          controller = element['$au']?.['au:resource:custom-element'] || v1Refs(element)?.controller;
+          controller = hostedV2(element) || v1Refs(element)?.controller;
           element = element.parentElement;
         }
         const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view);
@@ -1048,7 +1050,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     // Elements selection only: `host` is the containing component's element
     bindingsOn: (node, host) => {
-      const controller = host?.$au?.['au:resource:custom-element'] ?? host?.au?.controller;
+      const controller = hostedV2(host) ?? host?.au?.controller;
       return controller ? bindingsOn(node, controller) : null;
     },
 

@@ -39,6 +39,7 @@ import {
   SourceNavResult,
   isHookCallError,
   PerformanceTrackConfig,
+  UnknownElement,
   UpdateHighlightStatus,
   ProfileSnapshotV3,
   ProfilingStatus,
@@ -1668,6 +1669,10 @@ export class SidebarDebugHost {
 
   getErrorCounts(): Promise<Record<string, number> | HookCallError> {
     return this.evalHook<Record<string, number>>('getErrorCounts').then(orUnavailable);
+  }
+
+  getUnknownElements(): Promise<UnknownElement[] | HookCallError> {
+    return this.evalHook<UnknownElement[]>('getUnknownElements').then(orUnavailable);
   }
 
   getWarningCounts(): Promise<Record<string, number> | HookCallError> {

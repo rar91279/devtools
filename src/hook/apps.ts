@@ -1,3 +1,4 @@
+import { hostedV2 } from './natives';
 import type { AppSummary, PreHook } from '../shared/types';
 
 export interface AppRecord {
@@ -26,7 +27,7 @@ export function getAppRecords(w: any, pre?: Partial<PreHook> | null): AppRecord[
     for (const el of elements) {
       let c;
       if (el.$aurelia) records.push({ aurelia: el.$aurelia, container: el.$aurelia.container ?? null, host: el, version: 2 });
-      else if (!started && (c = el.$au?.['au:resource:custom-element']) && !c.parent && c.host === el) records.push({ aurelia: { root: { controller: c, host: el }, container: c.container }, container: c.container, host: el, version: 2 });
+      else if (!started && (c = hostedV2(el)) && !c.parent && c.host === el) records.push({ aurelia: { root: { controller: c, host: el }, container: c.container }, container: c.container, host: el, version: 2 });
     }
   }
   const v1Hosts = elements.filter((el) => el.aurelia?.root);

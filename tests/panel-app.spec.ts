@@ -92,6 +92,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     clearTimeline: mock().mockResolvedValue(true),
     configurePerformanceTrack: mock().mockResolvedValue({ enabled: false, version: 2 }),
     getPackageVersions: mock().mockResolvedValue({}),
+    getUnknownElements: mock().mockResolvedValue([]),
     enableUpdateHighlight: mock().mockResolvedValue({ enabled: true, status: 'ok' }),
     getUpdateCounts: mock().mockResolvedValue({}),
     getErrorCounts: mock().mockResolvedValue({}),

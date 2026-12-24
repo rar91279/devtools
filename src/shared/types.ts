@@ -504,6 +504,9 @@ export interface PageLoad { requestedUrl: string; finalUrl: string; t: number }
 
 export interface AppSummary { version: 1 | 2; host: string; startedAt: number; rootId?: string; router?: boolean; stores?: string[]; plugins?: string[]; hydrated?: true }
 
+/** A hyphenated tag in a component's own template that nothing registered */
+export interface UnknownElement { tag: string; componentId: string; componentName: string; count: number }
+
 export type DIUnavailableReason = 'build';
 
 // aurelia-panel-shell

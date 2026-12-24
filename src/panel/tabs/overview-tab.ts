@@ -4,7 +4,7 @@ import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
 import { AURELIA_1_DOCS_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL } from '../../shared/docs-url';
 import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
-import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
+import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo, type UnknownElement } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
 
@@ -52,8 +52,11 @@ export interface RouterFacts {
 export interface PageItem {
   text: string;
   dot: 'accent' | 'faint';
+  title?: string;
   tab?: string;
   link?: string;
+  /** Set when the link selects a component instead of showing a tab */
+  componentId?: string;
 }
 
 export interface PluginLink {
@@ -118,14 +121,23 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
   });
 }
 
-/** Only what is going on: recording tabs and apps in iframes; empty on a quiet page */
-export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
+/** Only what is going on: recording tabs, apps in iframes and unregistered elements; empty on a quiet page */
+export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[], unknown: UnknownElement[] = []): PageItem[] {
   const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
   const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
   const items: PageItem[] = [];
   if (recording('timeline')) items.push({ text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' });
   if (recording('profiler')) items.push({ text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' });
   if (iframes.length) items.push({ text: iframes.join(', '), dot: 'faint' });
+  for (const { tag, componentId, componentName, count } of unknown) {
+    items.push({
+      text: `<${tag}> in ${componentName} is not registered`,
+      title: `No component of this name is registered, so it renders nothing (${count} on the page). Import or register it, or check the spelling.`,
+      dot: 'faint',
+      link: componentName,
+      componentId,
+    });
+  }
   return items;
 }
 
@@ -134,6 +146,7 @@ const otherFrameApps = (frames: InspectedFrame[], selected: string | null): numb
 /** One section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
   cards: AppCard[] = [];
+  unknown: UnknownElement[] = [];
   error: string | null = null;
   loaded = false;
   docsUrl = AURELIA_DOCS_URL;
@@ -208,7 +221,7 @@ export class OverviewTab {
     this.stale = false;
     const load = ++this.loads;
     const appsRead = this.debugHost.getApps();
-    const [apps, tree, counts, versions] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts(), this.debugHost.getPackageVersions(appsRead)]);
+    const [apps, tree, counts, versions, unknown] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2(), this.debugHost.getErrorCounts(), this.debugHost.getPackageVersions(appsRead), this.debugHost.getUnknownElements()]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
@@ -221,13 +234,14 @@ export class OverviewTab {
     const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
     this.cards = appCards(apps, roots, router, errors, versions);
+    this.unknown = isHookCallError(unknown) ? [] : unknown;
     this.docsUrl = apps.length && apps.every((app) => app.version === 1) ? AURELIA_1_DOCS_URL : AURELIA_DOCS_URL;
     this.loaded = true;
   }
 
   get pageItems(): PageItem[] {
     const shell = this.shell;
-    return pageStatus(shell?.tabs ?? [], shell?.frames ?? []);
+    return pageStatus(shell?.tabs ?? [], shell?.frames ?? [], this.unknown);
   }
 
   /** Per plugin name: i18n and Validation open their own tab when the bar shows it, the rest Plugins */
@@ -242,7 +256,11 @@ export class OverviewTab {
   }
 
   showRoot(card: AppCard): void {
-    if (card.rootId) this.shell?.selectComponent(frameKey(card.rootId, this.debugHost.frameURL));
+    if (card.rootId) this.showComponent(card.rootId);
+  }
+
+  showComponent(componentId: string): void {
+    this.shell?.selectComponent(frameKey(componentId, this.debugHost.frameURL));
   }
 
   showTab(id: string): void {
