@@ -58,6 +58,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - Nested Reactivity steps keep an indent on every level in a narrow Elements pane, and page parts that look the same show their expression on hover.
 - **Reactivity** shows a value read through a `repeat` as one line with its path, such as `app · users[1].name`, and names an element of your template as you wrote it, such as `<div class="user-avatar"> text`.
 
+### Fixed
+
+- After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
+
 ## [2.0.0-rc.3] - 2026-12-22
 
 Third release candidate for 2.0.0. Changes since 2.0.0-rc.2.

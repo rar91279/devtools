@@ -32,7 +32,7 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
       await context.close();
     });
 
-    test('an Elements pick after a tree choice moves the tree selection', async ({ baseURL }) => {
+    test('an Elements pick after a tree choice moves the tree selection and is kept by a reload', async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || `${baseURL}/`);
       await expect(app.locator('user-card').nth(1)).toBeVisible();
@@ -45,6 +45,10 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
       const elements = await inspectInElements(port, 'user-card ~ user-card');
       panel = await showPanel(port, 'Aurelia', '/panel.html');
       await expect.poll(() => panel.eval<number>(SELECTED), { timeout: 10000 }).toBe(1);
+
+      await app.reload();
+      await expect.poll(() => panel.eval<string>(ANNOUNCED), { timeout: 10000 }).toBe('Selected user-card again after the page reloaded.');
+      expect(await panel.eval<number>(SELECTED)).toBe(1);
       panel.close();
       elements.close();
     });

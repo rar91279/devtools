@@ -1043,6 +1043,45 @@ describe('PanelApp selection after a reload', () => {
     app.onElementPicked({ ...info('b2'), __selectedElement: 'user-card' });
     expect(tab.selectedKey).toBe('b2');
   });
+
+  describe('an Elements pick is the last choice before the reload', () => {
+    const elements = (id: string) => app.onElementPicked({ ...info(id), __selectedElement: 'user-card' });
+    const reloadWith = async (p: string) => {
+      debugHost.getComponentTreeV2.mockResolvedValue(cards(p));
+      app.onInspectedPageNavigated();
+      await tab.loadComponentTree();
+    };
+
+    beforeEach(async () => {
+      await tab.loadComponentTree();
+      jest.advanceTimersByTime(5001);
+      tab.selectTreeNode('b1');
+    });
+
+    it('selects the picked component again, not the tree row clicked earlier', async () => {
+      app.announcer.announce = mock();
+      elements('b3');
+      expect(tab.selectedKey).toBe('b3');
+      await reloadWith('c');
+      expect(tab.selectedKey).toBe('c3');
+      expect(app.announcer.announce).toHaveBeenLastCalledWith('Selected user-card again after the page reloaded.');
+    });
+
+    it('measures the startup of the picked component', () => {
+      tab.startup.start = mock().mockResolvedValue(undefined);
+      elements('b3');
+      tab.measureStartup();
+      expect(tab.startup.start).toHaveBeenCalledWith([{ name: 'app', nth: 0 }, { name: 'user-card', nth: 1 }]);
+    });
+
+    it('still looks for it when Elements reports on the new page before the tree and the page reloads again', async () => {
+      elements('b3');
+      app.onInspectedPageNavigated();
+      elements('b1');
+      await reloadWith('c');
+      expect(tab.selectedKey).toBe('c3');
+    });
+  });
 });
 
 describe('PanelApp saved profile without an app', () => {

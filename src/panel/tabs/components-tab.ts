@@ -649,7 +649,7 @@ export class ComponentsTab {
     this.lastCount = count;
 
     if (this.restore) this.continueRestore(snapshot.apps);
-    else if (this.selectedKey) this.selectedPath = selectionPath(snapshot.apps, this.selectedKey) ?? this.selectedPath;
+    else this.rememberPath();
     if (!this.restore) this.trackStale();
     const id = this.pendingSelection;
     if (!id) return;
@@ -1291,6 +1291,12 @@ export class ComponentsTab {
   /** Every shell pick, from Elements or the shell following a tree row, ends the tree choice */
   followShell(): void {
     this.selectedId = null;
+    if (!this.restore) this.rememberPath();
+  }
+
+  /** A selection the tree does not hold yet keeps the path before it until a tree read finds it */
+  private rememberPath(): void {
+    if (this.selectedKey) this.selectedPath = selectionPath(this.snapshot?.apps ?? [], this.selectedKey) ?? this.selectedPath;
   }
 
   readonly onSelect = (id: string) => this.pickTreeRow(id);
