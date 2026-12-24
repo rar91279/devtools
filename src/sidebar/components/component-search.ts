@@ -2,6 +2,7 @@ import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../di';
 import type { SearchResult } from '../sidebar-debug-host';
 import { IHighlightService } from '../highlight-service';
+import { matchesText } from '../text-match';
 
 const SEARCH_PAUSE_MS = 150;
 
@@ -113,6 +114,10 @@ export class ComponentSearch {
 
   get noMatchText(): string {
     return this.isSearchOpen && this.resultsQuery && !this.searchResults.length ? `No component matches "${this.resultsQuery}"` : '';
+  }
+
+  get matchText(): string {
+    return this.resultsQuery ? matchesText(this.searchResults.length) : '';
   }
 
   get activeOptionId(): string | null {

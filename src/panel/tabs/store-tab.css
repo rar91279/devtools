@@ -27,8 +27,16 @@ store-tab {
   position: relative;
 }
 
-.store-dim > :not(.store-progress):not(.pane-toolbar) {
+.store-dim > :not(.store-progress):not(.store-head) {
   opacity: 0.6;
+}
+
+/* The pane scrolls as a whole, so both lines stay together */
+.store-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: 0 0 auto;
 }
 
 .store-progress {
@@ -240,13 +248,9 @@ store-tab {
 
 .store-changes-note { margin: 0; }
 
-.store-find {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--divider-soft);
-}
-
 .store-find p {
-  margin: var(--space-1) 0 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
   color: var(--text-muted);
   font-size: var(--size-ui);
 }
@@ -282,10 +286,6 @@ store-tab {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@container (max-width: 479.98px) {
-  .store-toolbar.toolbar-wrap > .filter-field { flex-basis: 100%; }
 }
 
 @container (max-width: 400px) {

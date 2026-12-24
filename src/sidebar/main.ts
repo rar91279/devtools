@@ -6,6 +6,7 @@ import { PropertyList } from './components/property-list';
 import { PluginContent } from './components/plugin-content';
 import { StateNotice } from './components/state-notice';
 import { InspectorView } from './components/inspector-view';
+import { SearchRow } from './components/search-row';
 import { FlowSteps } from './components/flow-steps';
 import { ComponentSearch } from './components/component-search';
 import { SettingsPage } from './components/settings-page';
@@ -14,4 +15,4 @@ import { TreeView } from './components/tree-view';
 import { NavAction } from './components/nav-action';
 import { SidebarApp } from './sidebar-app';
 
-new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, FlowSteps, ComponentSearch, SettingsPage, HighlightSource, TreeView, NavAction).app(SidebarApp).start();
+new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, FlowSteps, ComponentSearch, SettingsPage, HighlightSource, TreeView, NavAction).app(SidebarApp).start();

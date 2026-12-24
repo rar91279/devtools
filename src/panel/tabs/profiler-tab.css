@@ -155,12 +155,6 @@ profiler-tab {
 
 .ranked-head > span { overflow: visible; }
 
-.profiler-filter {
-  flex: 1 1 160px;
-  max-width: 280px;
-  --filter-tools-room: var(--space-2);
-}
-
 .ranked-head {
   color: var(--text-muted);
   border-bottom: 1px solid var(--divider);

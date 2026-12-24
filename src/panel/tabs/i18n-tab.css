@@ -27,6 +27,13 @@ i18n-tab {
   overflow: auto;
 }
 
+.i18n-keys-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .i18n-kind-missing {
   color: var(--danger);
 }

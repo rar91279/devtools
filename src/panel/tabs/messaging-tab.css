@@ -27,11 +27,6 @@ messaging-tab {
   min-width: 0;
 }
 
-.messaging-toolbar .messaging-filter {
-  flex: 1 1 auto;
-  min-width: 180px;
-}
-
 .messaging-subtabs {
   padding: 0 var(--space-2) 0 0;
 }

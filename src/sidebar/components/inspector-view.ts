@@ -12,6 +12,7 @@ import { stringifyHidden } from '../../shared/hide-secrets';
 import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, type FlowStep } from '../flow-chains';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
@@ -296,6 +297,7 @@ type Named = Parameters<typeof propertyMatches>[0];
 export interface FilteredSections {
   query: string;
   none: boolean;
+  matches: number;
   bindables: FilteredSection<Property>;
   properties: FilteredSection<Property>;
   context: FilteredSection<Property>;
@@ -1137,7 +1139,13 @@ export class InspectorView {
       computed: { ...computed, shown: query ? computed.shown : this.showComputed },
       attributes: { rows: attributes, count: query ? `${attributeKept} of ${attributeTotal}` : String(this.attributes.length), shown: attributes.length > 0 },
     };
-    return { ...sections, query, none: !!query && !Object.values(sections).some((s) => s.shown) };
+    const matches = attributeKept + [sections.bindables, sections.properties, sections.context, sections.controller, sections.computed].reduce((total, s) => total + s.rows.length, 0);
+    return { ...sections, query, matches, none: !!query && !Object.values(sections).some((s) => s.shown) };
+  }
+
+  get filterCount(): string {
+    const { query, matches } = this.filtered;
+    return query ? matchesText(matches) : '';
   }
 
   /** The item first, then $index and $length; the flags go to one muted line */

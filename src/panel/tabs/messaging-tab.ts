@@ -549,7 +549,7 @@ export class MessagingTab {
   }
 
   @computed({ deps: ['subTab', 'messageRows', 'messageOptionCount', 'messageFilter', 'filter', 'regex', 'entries', 'showFramework'], flush: 'sync' })
-  get statusMatch(): string {
+  get matchText(): string {
     if (this.subTab === 'messages') return this.messageFilter ? matchesText(this.messageOptionCount) : '';
     const matcher = this.channelMatcher;
     if (!this.filter || matcher.invalid) return '';

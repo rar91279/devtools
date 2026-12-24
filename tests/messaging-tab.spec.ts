@@ -152,16 +152,16 @@ describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('orders both toolbars as Pause, Clear, filter and filter, with one Aurelia\'s own chip by the views and Refresh in the bar on Subscribers only', async () => {
+  it('keeps Pause and Clear in the toolbar and gives each list one search row, with one Aurelia\'s own chip by the views and Refresh in the bar on Subscribers only', async () => {
     const { root, subTab, click, stop } = await render();
     const barRefresh = () => [...root.querySelectorAll('footer refresh-button button')].map((b) => b.getAttribute('aria-label'));
     expect(barRefresh()).toEqual([]);
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
-      'Pause', 'Clear the message log', 'Preserve log', 'Filter messages', 'Use regular expression',
+      'Pause', 'Clear the message log', 'Preserve log',
     ]);
-    expect(controlNames(root, '#panel-subscribers > .pane-toolbar')).toEqual([
-      'Filter channels and signals', 'Use regular expression',
-    ]);
+    expect(controlNames(root, '#panel-messages > search-row')).toEqual(['Filter messages', 'Use regular expression']);
+    expect(controlNames(root, '#panel-subscribers > search-row')).toEqual(['Filter channels and signals', 'Use regular expression']);
+    expect(root.querySelector('#panel-subscribers > .pane-toolbar')).toBeNull();
     const own = [...root.querySelectorAll('[aria-label="Include Aurelia\'s own messages"]')];
     expect(own.map((b) => [b.tagName, b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual([['BUTTON', 'layer-chip', "Aurelia's own", "Include Aurelia's own messages"]]);
     expect(own[0].parentElement!.classList.contains('messaging-subtabs')).toBe(true);
@@ -252,13 +252,13 @@ describe('MessagingTab rendered: tree and states', () => {
     expect(row('refresh').hidden).toBe(false);
     expect(row('user:saved').hidden).toBe(true);
     vm.subTab = 'subscribers';
-    expect(vm.statusMatch).toBe('1 match');
+    expect(vm.matchText).toBe('1 match');
     expect(vm.statusItems).toEqual(['2 channels', '1 message type', '1 signal']);
     vm.filterText = 'zzz';
     vm.applyFilter();
     await settle();
     expect(root.textContent).toContain('No channels or signals match "zzz".');
-    expect(vm.statusMatch).toBe('No matches');
+    expect(vm.matchText).toBe('No matches');
     await stop(true);
   });
 
@@ -1132,7 +1132,7 @@ describe('MessagingTab messages', () => {
     expect(new Set(messages().map((el) => el.id)).size).toBe(3);
     vm.regex = true;
     vm.messageFilter = '^[abc]$';
-    expect(vm.statusMatch).toBe('3 matches');
+    expect(vm.matchText).toBe('3 matches');
     vm.regex = false;
     vm.messageFilter = '';
     await settle();

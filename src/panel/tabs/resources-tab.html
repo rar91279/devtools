@@ -2,27 +2,23 @@
   <div class="resources-tab" keydown.trigger="onKeydown($event)">
     <split-pane storage-key="resources" min-start="240" label="Resize resource list">
       <div au-slot="start" class="resources-start">
-        <div class="pane-toolbar toolbar-wrap resources-toolbar">
-          <span class="filter-field resources-filter">
-            <input type="search"
-                   class="search-input filter-input"
-                   placeholder="Filter resources"
-                   aria-label="Filter resources"
-                   aria-describedby="status-match"
-                   aria-controls="resource-tree"
-                   aria-invalid="${matcher.invalid}"
-                   title.bind="filterTitle"
-                   ref="filterInput"
-                   value.bind="filterText"
-                   keydown.trigger="onFilterKeydown($event)">
-            <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
-          </span>
-          <button type="button"
+        <search-row placeholder="Filter resources"
+                    hint.bind="filterTitle"
+                    controls="resource-tree"
+                    field.from-view="filterInput"
+                    value.two-way="filterText"
+                    count.bind="matchText"
+                    invalid.bind="matcher.invalid"
+                    on-key.bind="(event) => onFilterKeydown(event)"
+                    regex.bind="regex"
+                    toggle-regex.bind="() => toggleRegex()">
+          <button au-slot
+                  type="button"
                   class="layer-chip"
                   aria-pressed="${framework}"
                   title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
                   click.trigger="toggleFramework()">Framework</button>
-        </div>
+        </search-row>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
         <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style" keydown.trigger="onTreeKeydown($event)">
           <state-notice if.bind="error" state="error" message.bind="error" retry-label="resources" retry.bind="() => refresh()"></state-notice>

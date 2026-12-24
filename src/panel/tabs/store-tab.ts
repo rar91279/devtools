@@ -185,6 +185,7 @@ export class StoreTab {
   filterText = '';
   @observable findText = '';
   findNote = '';
+  findCount = '';
   findQuery = '';
   /** The selected state's size; a field, set on select like showFind */
   stateSize: StateSize | null = null;
@@ -407,7 +408,7 @@ export class StoreTab {
 
   readonly statusRefresh = { things: 'store state', run: () => this.refresh() };
 
-  get statusMatch(): string {
+  get matchText(): string {
     if (!this.filterText.trim() || this.matcher.invalid) return '';
     let matches = 0;
     for (const row of this.rows) if (row.isOption && !row.base) matches++;
@@ -925,15 +926,16 @@ export class StoreTab {
   }
 
   private showState(): void {
-    this.findNote = '';
+    this.findNote = this.findCount = '';
     if (!this.findQuery) {
       this.stateProperties = toProperties(this.selected?.state, this.expanded);
       return;
     }
     const found = findInState(this.selected?.state, this.findQuery, this.expanded);
     this.stateProperties = found.rows;
+    this.findCount = found.capped ? `${FIND_LIMIT}+ matches` : matchesText(found.count);
     if (found.capped) this.findNote = `Showing the first ${FIND_LIMIT} matches.`;
-    else this.findNote = found.count ? plural(found.count, 'match', 'matches') : `No key or value matches "${this.findQuery}".`;
+    else if (!found.count) this.findNote = `No key or value matches "${this.findQuery}".`;
   }
 
   private loadChanges(record: StoreActionRecord | undefined): void {

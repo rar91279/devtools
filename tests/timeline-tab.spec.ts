@@ -130,11 +130,12 @@ afterEach(() => {
 });
 
 describe('timeline-tab controls', () => {
-  it('orders the toolbar as primary actions, Clear, filter, layer chips', async () => {
+  it('orders the rows as primary actions, Clear, Load, then layer chips, then the search row', async () => {
     const { appHost, stop } = await render();
-    expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'Filter events', 'Use regular expression', 'Load',
+    expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers, search-row')).toEqual([
+      'Start recording', 'Reload and record', 'Clear timeline', 'Load',
       'DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings',
+      'Filter events', 'Use regular expression',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
@@ -236,13 +237,13 @@ describe('timeline-tab controls', () => {
     const { shell, tab, stop } = await render();
     shell.push(...Array.from({ length: 10 }, () => row({ title: 'input' })), row(), row({ layer: 'event-bus', title: 'click:bus', componentId: undefined, componentName: undefined }));
     await settle();
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events'], '']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['12 events'], '']);
     tab.layerOn['event-bus'] = false;
     await settle();
     expect(tab.statusItems).toEqual(['12 events', '11 shown']);
     tab.filter = 'click';
     await settle();
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['12 events', '1 shown'], '1 match']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['12 events', '1 shown'], '1 match']);
     await stop(true);
   });
 
@@ -574,7 +575,7 @@ describe('timeline-tab list', () => {
     tab.filterText = 'counter(';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     await settle();
-    const input = q(appHost, '.timeline-filter input')!;
+    const input = q(appHost, 'search-row input')!;
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('title')).toBe('Invalid regular expression');
     expect(options(appHost)).toHaveLength(3);

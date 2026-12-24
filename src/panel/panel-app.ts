@@ -298,7 +298,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     return source && 'statusItems' in source ? (source as StatusSource) : null;
   }
 
-  /** The active tab's totals; its match count shows before them */
+  /** The active tab's totals */
   @computed({ deps: ['statusSource', 'statusSource.statusItems'] })
   get statusEntries(): { text: string; title: string }[] {
     return (this.statusSource?.statusItems ?? []).map((item: StatusItem) => (typeof item === 'string' ? { text: item, title: item } : item));
@@ -306,8 +306,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** Every item's full text, also the ones a narrow panel hides */
   get statusTitle(): string {
-    const match = this.statusSource?.statusMatch;
-    return [...(match ? [match] : []), ...this.statusEntries.map((entry) => entry.text)].join(' · ');
+    return this.statusEntries.map((entry) => entry.text).join(' · ');
   }
 
   /** The separate logo stands in for the Overview tab while the bar does not show it */
@@ -598,13 +597,14 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.onOpenRequest();
   }
 
-  /** Every tab filter is described by the status bar's match item, so one place announces it */
+  /** Every search field is described by the count in its row, so one place announces it */
   onFilterInput(event: Event): void {
-    if ((event.target as Element | null)?.getAttribute('aria-describedby') !== 'status-match') return;
+    const countId = (event.target as Element | null)?.getAttribute('aria-describedby');
+    if (!countId?.startsWith('search-count-')) return;
     if (this.matchTimer) clearTimeout(this.matchTimer);
     this.matchTimer = setTimeout(() => {
       this.matchTimer = null;
-      const text = this.statusSource?.statusMatch;
+      const text = document.getElementById(countId)?.textContent?.trim();
       if (text && !text.includes(' of ')) this.announcer.announceThrottled(text);
     }, MATCH_ANNOUNCE_MS);
   }

@@ -11,6 +11,9 @@ export interface TextMatcher {
 
 const everything: TextMatcher = { invalid: false, find: () => null, test: () => true };
 
+/** The count in a search row */
+export const matchesText = (n: number): string => (n ? `${n} ${n === 1 ? 'match' : 'matches'}` : 'No matches');
+
 export const INVALID_REGEX = 'Invalid regular expression';
 
 export const regexPrefKey = (tab: string): string => `au-devtools.filter-regex.${tab}`;

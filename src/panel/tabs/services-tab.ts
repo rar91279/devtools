@@ -402,7 +402,7 @@ export class ServicesTab {
 
   readonly statusRefresh = { things: 'services', run: () => this.refresh() };
 
-  get statusMatch(): string {
+  get matchText(): string {
     return this.query ? matchesText(this.visibleRegistrations.length) : '';
   }
 

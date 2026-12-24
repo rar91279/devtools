@@ -37,15 +37,6 @@
   opacity: 0.6;
 }
 
-.tree-search {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.components-toolbar > .tree-search {
-  flex: 1 1 160px;
-}
-
 .tree-node[hidden] {
   display: none;
 }

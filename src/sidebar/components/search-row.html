@@ -1,0 +1,26 @@
+<template>
+  <div class="search-row" has-text.class="hasText">
+    <input type="search"
+           class="search-field"
+           placeholder.bind="placeholder"
+           aria-label.bind="label || placeholder"
+           title.bind="hint"
+           aria-controls.bind="controls"
+           aria-describedby.bind="countId"
+           aria-keyshortcuts.bind="shortcuts"
+           aria-invalid="${invalid}"
+           autocomplete="off"
+           spellcheck="false"
+           ref="field"
+           value.bind="value"
+           keydown.trigger="onKey?.($event)">
+    <span if.bind="hasText" id.bind="countId" class="search-count">${count}</span>
+    <template if.bind="hasText && step">
+      <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)"></button>
+      <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)"></button>
+    </template>
+    <button if.bind="hasText" type="button" class="icon-btn search-clear" data-icon="close" aria-label="Clear text" title="Clear text (Esc)" click.trigger="clear()"></button>
+    <button if.bind="toggleRegex" type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
+    <span class="search-actions"><au-slot></au-slot></span>
+  </div>
+</template>

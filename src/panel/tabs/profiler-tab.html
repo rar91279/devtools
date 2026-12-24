@@ -30,21 +30,6 @@
           <span class="btn-text">Clear</span>
         </button>
       </template>
-      <span if.bind="filterShown" class="filter-field profiler-filter">
-        <input type="search"
-               class="search-input filter-input"
-               placeholder="Filter components"
-               aria-label="Filter components"
-               aria-describedby="status-match"
-               aria-keyshortcuts="Control+F"
-               aria-invalid="${matcher.invalid}"
-               title.bind="filterTitle"
-               ref="filterInput"
-               value.bind="filterText"
-               input.trigger="onFilterInput()"
-               keydown.trigger="onFilterKey($event)">
-        <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
-      </span>
       <button if.bind="hasResults && !fileOnly"
               type="button"
               class="text-btn"
@@ -182,6 +167,19 @@
           </div>
 
           <p if.bind="activityCause" class="profiler-cause">Caused by <button if.bind="!loaded" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${activityCause.label}</button><template else>${activityCause.label}</template>${causeParentText}</p>
+          <search-row class="list-search"
+                      if.bind="filterShown"
+                      placeholder="Filter components"
+                      hint.bind="filterTitle"
+                      shortcuts="Control+F"
+                      field.from-view="filterInput"
+                      value.two-way="filterText"
+                      count.bind="matchText"
+                      invalid.bind="matcher.invalid"
+                      input.trigger="onFilterInput()"
+                      on-key.bind="(event) => onFilterKey(event)"
+                      regex.bind="regex"
+                      toggle-regex.bind="() => toggleRegex()"></search-row>
           <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
                               filter.bind="spanFilter"

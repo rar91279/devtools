@@ -140,10 +140,10 @@ describe('ResourcesTab', () => {
     const shown = tab.rows.filter((r) => !r.framework).length;
     expect(shown).toBeLessThan(total);
     expect(listed).toEqual([`${shown} resources`, `${total - shown} hidden`]);
-    expect(tab.statusMatch).toBe('');
+    expect(tab.matchText).toBe('');
     tab.filterText = 'card';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
-    expect([tab.statusItems, tab.statusMatch]).toEqual([listed, '1 match']);
+    expect([tab.statusItems, tab.matchText]).toEqual([listed, '1 match']);
     tab.toggleFramework();
     expect(tab.statusItems).toEqual([`${total} resources`]);
   });
@@ -166,7 +166,7 @@ describe('ResourcesTab', () => {
     tab.filterText = '^user-';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(labels(tab)).toEqual([['Custom elements (1)', 'user-card, 2 rendered']]);
-    expect(tab.statusMatch).toBe('1 match');
+    expect(tab.matchText).toBe('1 match');
     tab.filterText = '[';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.filterTitle).toBe('Invalid regular expression');
@@ -649,7 +649,7 @@ describe('ResourcesTab columns', () => {
     expect(localBadge?.getAttribute('aria-label')).toContain('not rendered');
     expect(localBadge?.querySelector('.resources-count')?.textContent?.trim()).toBe('');
     expect(root.querySelector('.resources-columns > .resources-count')?.getAttribute('title')).toBe('How often each one is used right now: rendered instances of elements and attributes, bindings for converters and behaviors.');
-    const treeId = root.querySelector('.resources-filter input')?.getAttribute('aria-controls');
+    const treeId = root.querySelector('search-row input')?.getAttribute('aria-controls');
     expect(treeId).toBe('resource-tree');
     expect(root.querySelector('#resource-tree [role="tree"]')).not.toBeNull();
     expect(root.querySelectorAll('.tree-node .node-kind:not(.resources-count)').length).toBeGreaterThan(0);

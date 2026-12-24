@@ -1,20 +1,107 @@
 /* Search */
 
+/* One look for every search: the first line of the tree or list, with one hairline under it */
+search-row {
+  display: block;
+  flex: 0 0 auto;
+}
+
+search-row[hidden] {
+  display: none;
+}
+
+.search-row {
+  container: search-row / inline-size;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 26px;
+  padding-right: var(--space-2);
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+}
+
+.search-field {
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 var(--space-2) 0 calc(var(--search-edge) + var(--space-5));
+  border: 0;
+  background: var(--search-icon) no-repeat var(--search-edge) center / 12px 12px;
+  color: var(--text);
+  font-size: var(--size-ui);
+  outline: none;
+}
+
+.search-field::placeholder {
+  color: var(--text-faint);
+}
+
+.search-field::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-row:has(> .search-field:focus) {
+  border-bottom-color: var(--filter-focus);
+  box-shadow: inset 0 -1px 0 var(--filter-focus);
+}
+
+.search-row:has(> .search-field[aria-invalid="true"]) {
+  border-bottom-color: var(--danger);
+  box-shadow: inset 0 -1px 0 var(--danger);
+}
+
+@media (forced-colors: active) {
+  .search-row:has(> .search-field:focus) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.search-count {
+  flex: 0 0 auto;
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.search-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Too narrow for both: while there is text the field wins, and only a switch that is on stays to be seen */
+@container search-row (max-width: 319.98px) {
+  .search-row.has-text > .search-actions > :not(.icon-btn[aria-pressed="true"]),
+  .filter-regex-word { display: none; }
+}
+
+/* In the toolbar of the Elements pane, which has the hairline */
 component-search {
   flex: 1 1 60px;
+  align-self: stretch;
   min-width: 0;
-  margin: 0 var(--space-1);
 }
 
 .search {
   position: relative;
-  width: 100%;
+  height: 100%;
 }
 
+.search > .search-row {
+  height: 100%;
+  background: none;
+  border-bottom-color: transparent;
+}
+
+/* A plain text field in a bar */
 .search-input {
   width: 100%;
   height: 20px;
-  padding: 0 var(--clear-room) 0 var(--space-3);
+  padding: 0 var(--space-3);
   border: 1px solid var(--divider);
   border-radius: var(--radius);
   background: var(--bg);
@@ -31,54 +118,11 @@ component-search {
   border-color: var(--accent);
 }
 
-.filter-input {
-  height: var(--filter-height);
-  padding: 0 var(--space-2) 0 var(--filter-icon-room);
-  border: 1px solid var(--filter-border);
-  border-radius: var(--filter-radius);
-  background: var(--filter-bg) var(--filter-icon) no-repeat 8px center / 12px 12px;
-}
-
-.filter-input:focus {
-  border-color: var(--filter-border);
-  box-shadow: inset 0 0 0 2px var(--filter-focus);
-}
-
-.filter-input::-webkit-search-cancel-button {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  background: var(--filter-clear) no-repeat center / 10px 10px;
-  cursor: pointer;
-}
-
-.filter-input[aria-invalid='true'],
-.filter-input[aria-invalid='true']:focus {
-  border-color: var(--danger);
-  box-shadow: inset 0 0 0 1px var(--danger);
-}
-
-.filter-field {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-
-.filter-field .filter-input {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  padding-right: var(--filter-tools-room);
-}
-
 .filter-regex {
-  position: absolute;
-  right: var(--space-1);
-  top: 50%;
+  flex: 0 0 auto;
   height: 16px;
   min-width: 18px;
   padding: 0 var(--space-1);
-  transform: translateY(-50%);
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -91,10 +135,6 @@ component-search {
   font-family: var(--font-ui);
 }
 
-.refresh-btn {
-  flex: 0 0 auto;
-}
-
 .filter-regex:hover {
   background: var(--bg-hover);
   color: var(--text);
@@ -105,19 +145,8 @@ component-search {
   color: var(--accent-text);
 }
 
-.search-clear {
-  position: absolute;
-  right: 1px;
-  top: 1px;
-  width: 18px;
-  height: 18px;
-  color: var(--text-muted);
-  font-size: var(--size-icon);
-  line-height: 1;
-}
-
-.search-clear:hover {
-  color: var(--text);
+.refresh-btn {
+  flex: 0 0 auto;
 }
 
 .search-dropdown {

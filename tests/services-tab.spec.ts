@@ -159,7 +159,7 @@ describe('ServicesTab view model', () => {
     expect(tab.showOrigin).toBe(false);
     tab.toggleFilter('framework');
     expect(tab.showOrigin).toBe(true);
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['5 services'], '']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['5 services'], '']);
   });
 
   it('always lists app services, adds framework ones with the Framework chip and persists it', async () => {
@@ -203,7 +203,7 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['3 services', '2 hidden'], '1 match']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['3 services', '2 hidden'], '1 match']);
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
@@ -686,10 +686,10 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
-  it('orders the toolbar as filter, regex, category chips in one row and gives the bar Refresh services', async () => {
+  it('has one search row with the regex switch and the Framework chip, no toolbar, and gives the bar Refresh services', async () => {
     const { root, shell, stop } = await render();
-    expect(root.querySelectorAll('.services-start > .pane-toolbar')).toHaveLength(1);
-    expect(controlNames(root, '.services-start > .pane-toolbar')).toEqual([
+    expect(root.querySelector('.services-start > .pane-toolbar')).toBeNull();
+    expect(controlNames(root, '.services-start > search-row')).toEqual([
       'Filter services', 'Use regular expression', 'Framework',
     ]);
     expect((shell as any).servicesTab.statusRefresh.things).toBe('services');

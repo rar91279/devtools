@@ -150,14 +150,14 @@ export class I18nTab implements StatusSource {
     const items: StatusItem[] = [count(snapshot.total, 'key'), count(snapshot.loaded.length, 'locale')];
     if (snapshot.untranslated) items.push(`${snapshot.untranslated} untranslated in ${snapshot.locale}`);
     if (snapshot.missing) items.push(`${snapshot.missing} missing everywhere`);
+    if (this.view === 'keys' && this.filtered && !this.filter.trim()) items.push(`${snapshot.matched} shown`);
     if (this.view === 'keys' && snapshot.matched > snapshot.keys.length) items.push(`and ${snapshot.matched - snapshot.keys.length} more`);
     return items;
   }
 
-  get statusMatch(): string {
+  get matchText(): string {
     const snapshot = this.snapshot;
-    if (this.view !== 'keys' || !snapshot || !this.filtered) return '';
-    return matchesText(snapshot.matched);
+    return snapshot && this.filter.trim() ? matchesText(snapshot.matched) : '';
   }
 
   get showNs(): boolean {

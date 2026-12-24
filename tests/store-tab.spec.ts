@@ -685,12 +685,13 @@ describe('StoreTab view model', () => {
       expect(names()).toEqual(['users', 'todos', 'count']);
       jest.advanceTimersByTime(FIND_DEBOUNCE_MS);
       expect(names()).toEqual(['users', '0', 'name']);
-      expect(tab.findNote).toBe('1 match');
+      expect(tab.findCount).toBe('1 match');
       type('o');
-      expect(tab.findNote).toBe('3 matches');
+      expect(tab.findCount).toBe('3 matches');
       type('zzz');
       expect(names()).toEqual([]);
       expect(tab.findNote).toBe('No key or value matches "zzz".');
+      expect(tab.findCount).toBe('No matches');
     });
 
     it('keeps a key match and says when it stopped at 200', async () => {
@@ -731,11 +732,11 @@ describe('StoreTab view model', () => {
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'addItem', big, { prev: 0 }), rec(2, 'removeItem', { a: 1 }, { prev: 1 })], currentIndex: 2 }));
       await start();
       tab.select(0);
-      expect([tab.statusItems, tab.statusMatch]).toEqual([['2 actions'], '']);
+      expect([tab.statusItems, tab.matchText]).toEqual([['2 actions'], '']);
       tab.select(1);
       expect(tab.statusItems).toEqual(['2 actions', { text: 'State 100 KB', title: 'Largest: list 100 KB' }]);
       tab.filterText = 'add';
-      expect(tab.statusMatch).toBe('1 match');
+      expect(tab.matchText).toBe('1 match');
     });
 
     it('describes the selected state and hides while the state is not kept', async () => {
@@ -1351,8 +1352,9 @@ describe('StoreTab rendered', () => {
     await settle();
     expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['users', '0', 'name']);
     expect([...root.querySelectorAll('.property-row mark')].map((m) => m.textContent)).toEqual(['Ada']);
-    const note = root.querySelector('.store-find-note')!;
-    expect([note.textContent!.trim(), note.getAttribute('aria-live')]).toEqual(['1 match', 'polite']);
+    expect(root.querySelector('.store-find .search-count')!.textContent).toBe('1 match');
+    expect(input.getAttribute('aria-describedby')).toBe(root.querySelector('.store-find .search-count')!.id);
+    expect(root.querySelector('.store-find-note')).toBeNull();
     await stop(true);
   });
 
@@ -1383,12 +1385,12 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('orders the toolbar as picker, Dispatch, Clear, filter, Refresh in one row', async () => {
+  it('orders the toolbar as picker, Dispatch, Pause, Clear, Preserve log, with the search row under it', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }] }));
     const { root, stop } = await render(host);
-    expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .pane-toolbar')).toHaveLength(1);
-    expect(controlNames(root, '.store-pane > .toolbar-wrap')).toEqual([
+    expect(root.querySelectorAll('.store-pane')[0].querySelectorAll(':scope > .store-head > .pane-toolbar')).toHaveLength(1);
+    expect(controlNames(root, '.store-head')).toEqual([
       'select', 'Dispatch an action', 'Pause', 'Clear action log', 'Preserve log', 'Filter actions', 'Use regular expression',
     ]);
     const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;

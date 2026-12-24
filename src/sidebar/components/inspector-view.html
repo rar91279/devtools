@@ -102,18 +102,13 @@
     </div>
     <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
 
-    <div class="property-filter">
-      <input type="search"
-             class="search-input filter-input"
-             placeholder="Filter properties"
-             aria-label="Filter properties"
-             aria-keyshortcuts="Control+F Meta+F"
-             autocomplete="off"
-             spellcheck="false"
-             ref="filterInput"
-             value.bind="propertyFilter"
-             keydown.trigger="onFilterKeydown($event)">
-    </div>
+    <search-row class="list-search property-filter"
+                placeholder="Filter properties"
+                shortcuts="Control+F Meta+F"
+                field.from-view="filterInput"
+                value.two-way="propertyFilter"
+                count.bind="filterCount"
+                on-key.bind="(event) => onFilterKeydown(event)"></search-row>
     <div if.bind="filtered.none" class="empty small no-property-match">
       No properties match "${filtered.query}".
       <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>

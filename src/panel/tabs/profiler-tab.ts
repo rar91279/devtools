@@ -400,7 +400,7 @@ export class ProfilerTab {
       }));
   }
 
-  get statusMatch(): string {
+  get matchText(): string {
     const filter = this.spanFilter;
     if (!filter || !this.filterShown) return '';
     return matchesText(this.view === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedItems.length);

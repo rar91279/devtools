@@ -1132,7 +1132,7 @@ export class ComponentsTab {
   readonly statusRefresh = { things: 'components', run: () => this.loadComponentTree() };
 
   /** "N matches" until the user steps, then "k of N" */
-  get statusMatch(): string {
+  get matchText(): string {
     if (!this.filter) return '';
     const total = this.searchMatches.length;
     return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);

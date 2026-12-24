@@ -18,7 +18,6 @@ resources-tab {
   min-height: 0;
 }
 
-.resources-toolbar,
 .resources-detail-toolbar {
   display: flex;
   align-items: center;
@@ -126,8 +125,4 @@ resources-tab {
 .resources-used-count,
 .resources-used-more {
   color: var(--text-muted);
-}
-
-@container (max-width: 479.98px) {
-  .resources-toolbar.toolbar-wrap > .filter-field { flex-basis: 100%; }
 }

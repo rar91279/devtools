@@ -912,7 +912,7 @@ async function renderDetail(host = routeHost(), options: { withInspector?: boole
   const selected = () => root.querySelector('[role="treeitem"][aria-selected="true"] .node-name')?.textContent;
   const region = (name: string) => root.querySelector(`[role="region"][aria-label="${name}"]`) as HTMLElement;
   const button = (label: string) => root.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement;
-  const count = () => (shell as any).routerTab.statusMatch as string;
+  const count = () => (shell as any).routerTab.matchText as string;
   const app = fixture.component as { componentsShown: boolean };
   return Object.assign(fixture, { host, shell, announcer, root, search, item, selected, region, button, count, app });
 }
@@ -986,9 +986,10 @@ describe('RouterTab route search', () => {
     const { search, button, root, stop } = await renderDetail();
     expect(button('Previous match')).toBeNull();
     expect(button('Next match')).toBeNull();
-    expect(root.querySelector('#status-match')).toBeNull();
+    expect(root.querySelector('.search-count')).toBeNull();
     await typeInto(search(), 'user');
     expect(button('Next match')).not.toBeNull();
+    expect(root.querySelector('.search-count')!.textContent).toMatch(/match/);
     await typeInto(search(), '');
     expect(button('Next match')).toBeNull();
     await stop(true);

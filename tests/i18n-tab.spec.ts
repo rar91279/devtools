@@ -261,7 +261,7 @@ describe('i18n tab Keys and Config views', () => {
   it('puts the totals in the footer only', async () => {
     const { appHost, tab, stop } = await render(makeHost(answer(false), snapshotOf('de')), 'i18n', 'keys');
     expect(tab().statusItems).toEqual(['4 keys', '2 locales', '1 untranslated in de']);
-    expect(tab().statusMatch).toBe('');
+    expect(tab().matchText).toBe('');
     expect(appHost.querySelector('.i18n-toolbar')!.textContent).not.toContain('4 keys');
     await stop(true);
   });
@@ -278,6 +278,7 @@ describe('i18n tab Keys and Config views', () => {
     expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
     expect(keyCells(appHost)[0]).toEqual(['forms.title', 'translation', 'Forms', 'Formulare', '']);
     expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'ns', 'lng-en', 'lng-de', 'untranslated']);
+    expect(appHost.querySelectorAll('.i18n-toolbar .i18n-ns-picker, .i18n-toolbar .layer-chip')).toHaveLength(2);
     await stop(true);
   });
 
@@ -301,7 +302,7 @@ describe('i18n tab Keys and Config views', () => {
     await stop(true);
   });
 
-  it('filters on the page and shows the match count in the footer', async () => {
+  it('filters on the page and shows the match count in the search row', async () => {
     const host = makeHost();
     const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
     host.state.snapshot = snapshotOf('en', [KEYS[0]]);
@@ -309,12 +310,13 @@ describe('i18n tab Keys and Config views', () => {
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', ns: '', untranslated: false });
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
-    expect(tab().statusMatch).toBe('1 match');
+    expect(tab().matchText).toBe('1 match');
+    expect(appHost.querySelector('.i18n-keys-pane .search-count')!.textContent).toBe('1 match');
     host.state.snapshot = snapshotOf('en', []);
     tab().filter = 'nope';
     await settle();
     expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No keys match "nope".');
-    expect(tab().statusMatch).toBe('No matches');
+    expect(tab().matchText).toBe('No matches');
     await stop(true);
   });
 
@@ -322,7 +324,7 @@ describe('i18n tab Keys and Config views', () => {
     const host = makeHost(answer(false), snapshotOf('de'));
     const { appHost, stop } = await render(host, 'i18n', 'keys');
     host.state.snapshot = snapshotOf('de', [KEYS[2]]);
-    const chip = appHost.querySelector('.i18n-keys .layer-chip') as HTMLButtonElement;
+    const chip = appHost.querySelector('.i18n-toolbar .layer-chip') as HTMLButtonElement;
     expect(chip.textContent!.trim()).toBe('Untranslated only');
     chip.click();
     await settle();
@@ -374,6 +376,7 @@ describe('i18n tab Keys and Config views', () => {
   it('lists the config as a facts list', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'config');
     expect([...appHost.querySelectorAll('.i18n-config dt, .i18n-config dd')].map((el) => el.textContent)).toEqual(['Language', 'en', 'Namespaces', 'not set']);
+    expect(appHost.querySelectorAll('.i18n-toolbar .i18n-ns-picker, .i18n-toolbar .layer-chip')).toHaveLength(0);
     await stop(true);
   });
 });

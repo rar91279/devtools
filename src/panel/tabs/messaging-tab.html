@@ -33,25 +33,22 @@
               <input type="checkbox" aria-label="Preserve log" checked.to-view="preserveLog" change.trigger="setPreserveLog($event.target.checked)">
               Preserve log
             </label>
-            <span class="filter-field messaging-filter">
-              <input type="search"
-                     class="search-input filter-input"
-                     placeholder="Filter messages"
-                     aria-label="Filter messages"
-                     aria-describedby="status-match"
-                     aria-keyshortcuts="Control+F Meta+F"
-                     aria-invalid="${messageMatcher.invalid}"
-                     title.bind="messageFilterTitle"
-                     ref="messageFilterInput"
-                     value.bind="messageFilterText"
-                     keydown.trigger="onMessageFilterKeydown($event)">
-              <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
-            </span>
           </div>
           <div if.bind="messageExcludeChips.length" class="exclude-chips" role="list" aria-label="Not recorded">
             <span class="exclude-chips-label" aria-hidden="true">Not recorded</span>
             <span repeat.for="chip of messageExcludeChips" role="listitem" class="exclude-chip" title="Message">${chip.name}<button type="button" class="exclude-chip-remove" aria-label="Record ${chip.name} again" title="Record ${chip.name} again" click.trigger="shell.removeExcludeRule(chip.rule)">×</button></span>
           </div>
+          <search-row class="list-search"
+                      placeholder="Filter messages"
+                      hint.bind="messageFilterTitle"
+                      shortcuts="Control+F Meta+F"
+                      field.from-view="messageFilterInput"
+                      value.two-way="messageFilterText"
+                      count.bind="matchText"
+                      invalid.bind="messageMatcher.invalid"
+                      on-key.bind="(event) => onMessageFilterKeydown(event)"
+                      regex.bind="regex"
+                      toggle-regex.bind="() => toggleRegex()"></search-row>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
@@ -100,22 +97,17 @@
         </div>
 
         <div id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" class="messaging-view" hidden.bind="!subscribersShown">
-          <div class="pane-toolbar toolbar-wrap messaging-toolbar">
-            <span class="filter-field messaging-filter">
-              <input type="search"
-                     class="search-input filter-input"
-                     placeholder="Filter subscribers"
-                     aria-label="Filter channels and signals"
-                     aria-describedby="status-match"
-                     aria-keyshortcuts="Control+F Meta+F"
-                     aria-invalid="${channelMatcher.invalid}"
-                     title.bind="filterTitle"
-                     ref="filterInput"
-                     value.bind="filterText"
-                     keydown.trigger="onFilterKeydown($event)">
-              <button type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
-            </span>
-          </div>
+          <search-row placeholder="Filter subscribers"
+                      label="Filter channels and signals"
+                      hint.bind="filterTitle"
+                      shortcuts="Control+F Meta+F"
+                      field.from-view="filterInput"
+                      value.two-way="filterText"
+                      count.bind="matchText"
+                      invalid.bind="channelMatcher.invalid"
+                      on-key.bind="(event) => onFilterKeydown(event)"
+                      regex.bind="regex"
+                      toggle-regex.bind="() => toggleRegex()"></search-row>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
           <div class="messaging-tree">
             <div if.bind="loadingShown" class="empty" aria-live="polite">Loading subscribers…</div>

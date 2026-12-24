@@ -163,10 +163,6 @@ li > flow-steps {
   li li li li li > flow-steps { padding-left: var(--space-2); }
 }
 
-.search .filter-input {
-  padding-right: var(--clear-room);
-}
-
 .error-entry {
   display: flex;
   align-items: center;

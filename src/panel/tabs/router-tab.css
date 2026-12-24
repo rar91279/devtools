@@ -166,19 +166,6 @@ router-tab {
   margin-left: auto;
 }
 
-.router-search {
-  gap: var(--space-2);
-  padding: 0 var(--space-2);
-}
-
-.router-search[hidden] {
-  display: none;
-}
-
-.router-search .tree-search {
-  min-width: 96px;
-}
-
 .route-open-error {
   flex: 0 0 auto;
   margin: 0;

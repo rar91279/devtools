@@ -566,7 +566,7 @@ export class RouterTab {
   }
 
   /** "N matches" until the user steps, then "k of N"; History has no search */
-  get statusMatch(): string {
+  get matchText(): string {
     if (!this.filter || this.historyShown) return '';
     const total = this.searchMatches.length;
     return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);

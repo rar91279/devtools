@@ -801,10 +801,10 @@ describe('ComponentsTab', () => {
 
   it('gives the status bar the component count, and the match count only while searching', async () => {
     await tab.loadComponentTree();
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components'], '']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['4 components'], '']);
     tab.filter = 'i';
     tab.treeView = { matchIds: ['if', 'panel', 'repeat'], matchCount: 3 } as any;
-    expect([tab.statusItems, tab.statusMatch]).toEqual([['4 components'], '3 matches']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['4 components'], '3 matches']);
   });
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
@@ -842,7 +842,7 @@ describe('ComponentsTab', () => {
       const seen: string[] = [];
       for (let i = 0; i < 4; i++) {
         enter();
-        seen.push(tab.statusMatch);
+        seen.push(tab.matchText);
       }
       expect(seen).toEqual(['1 of 3', '2 of 3', '3 of 3', '1 of 3']);
       expect(debugHost.selectComponentByKey.mock.calls.map(([id]: [string]) => id)).toEqual(['m1', 'm2', 'm3', 'm1']);
@@ -853,10 +853,10 @@ describe('ComponentsTab', () => {
     });
 
     it('shows n matches before stepping and No matches with disabled steppers when nothing matches', () => {
-      expect(tab.statusMatch).toBe('3 matches');
+      expect(tab.matchText).toBe('3 matches');
       expect(tab.stepDisabled).toBe(false);
       (tab.treeView as any).matchIds = [];
-      expect(tab.statusMatch).toBe('No matches');
+      expect(tab.matchText).toBe('No matches');
       expect(tab.stepDisabled).toBe(true);
     });
 
@@ -866,7 +866,7 @@ describe('ComponentsTab', () => {
       tab.searchText = 'user-';
       tab.searchTextChanged();
       jest.advanceTimersByTime(150);
-      expect(tab.statusMatch).toBe('3 matches');
+      expect(tab.matchText).toBe('3 matches');
       enter();
       expect(tab.selectedKey).toBe('m1');
     });

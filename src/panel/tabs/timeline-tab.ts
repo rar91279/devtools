@@ -418,7 +418,7 @@ export class TimelineTab {
   }
 
   @computed({ deps: ['visibleItems', 'filter'] })
-  get statusMatch(): string {
+  get matchText(): string {
     return this.filter.trim() ? matchesText(this.visibleItems.length) : '';
   }
 

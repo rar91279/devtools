@@ -56,23 +56,16 @@
               <span class="btn-text">Clear</span>
             </button>
           </div>
-          <div class="pane-toolbar router-search" hidden.bind="subTab === 'history'">
-            <input type="search"
-                   class="search-input filter-input tree-search"
-                   placeholder="Find route"
-                   aria-label="Find route"
-                   aria-describedby="status-match"
-                   aria-keyshortcuts="Control+F Meta+F"
-                   ref="searchInput"
-                   value.bind="searchText"
-                   keydown.trigger="onSearchKeydown($event)">
-            <template if.bind="filter">
-              <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)">
-              </button>
-              <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)">
-              </button>
-            </template>
-          </div>
+          <search-row class="tree-search"
+                      hidden.bind="subTab === 'history'"
+                      placeholder="Find route"
+                      shortcuts="Control+F Meta+F"
+                      field.from-view="searchInput"
+                      value.two-way="searchText"
+                      count.bind="matchText"
+                      on-key.bind="(event) => onSearchKeydown(event)"
+                      step.bind="(direction) => step(direction)"
+                      step-disabled.bind="stepDisabled"></search-row>
           <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">

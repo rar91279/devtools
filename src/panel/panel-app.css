@@ -169,10 +169,6 @@ placeholder-tab {
   row-gap: var(--space-1);
 }
 
-.toolbar-wrap > .filter-field {
-  flex: 1 1 160px;
-}
-
 .toolbar-check {
   display: inline-flex;
   align-items: center;
@@ -188,6 +184,19 @@ refresh-button {
 
 .tree-pane {
   container: tree-pane / inline-size;
+}
+
+/* These panes scroll as a whole */
+.tree-pane > search-row,
+.router-pane > search-row {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+/* The rows of a list start further in than a tree's first arrow */
+.list-search {
+  --search-edge: var(--space-3);
 }
 
 .tree-pane .tree-body {
