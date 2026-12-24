@@ -19,7 +19,7 @@ import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
 import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress } from './helpers';
-import { IEditorOpener } from '@/sidebar/editor-opener';
+import { IEditorOpener, type EditorOpener } from '@/sidebar/editor-opener';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
 
@@ -1307,10 +1307,10 @@ describe('RouterTab Config and Hooks', () => {
     });
   });
 
-  it('shows the Sources then Editor buttons, and a Sources button on a fallback function', async () => {
+  it('shows the Sources then Editor buttons, and the same pair on a fallback function and on each hook', async () => {
     const snap = detailSnapshot();
     snap.tree!.children[0].config = { ...DEFAULT_CONFIG, fallback: 'ƒ pickFallback()' };
-    const { host, root, item, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
+    const { host, root, item, container, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
     item('users/:id').click();
     await settle();
     const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.nav-action')].map((b) => b.textContent!.trim());
@@ -1320,6 +1320,18 @@ describe('RouterTab Config and Hooks', () => {
     fallback.click();
     await settle();
     expect(host.openRouteSource.mock.calls).toEqual([['//users/:id', 'fallback']]);
+    const pair = [...fallback.closest('.open-actions')!.querySelectorAll('button')];
+    expect(pair.map((b) => b.getAttribute('aria-label'))).toEqual(['Open fallback in Sources', 'Open fallback in editor']);
+    const open = spyOn(container.get(IEditorOpener) as EditorOpener, 'open').mockResolvedValue({ ok: false, message: 'Not found.' });
+    pair[1].click();
+    await settle();
+    expect(open.mock.calls).toEqual([[{ kind: 'route', routeId: '//users/:id', target: 'fallback' }]]);
+    expect(root.querySelector('.route-open-error')!.textContent).toBe('Not found.');
+    const hook = [...root.querySelectorAll('.route-hook')].at(-1)!.querySelectorAll('button');
+    expect([...hook].map((b) => b.className)).toEqual(['icon-btn nav-action nav-sources compact', 'icon-btn nav-action nav-editor compact']);
+    hook[1].click();
+    await settle();
+    expect(typeof (open.mock.calls[1][0] as { target?: unknown }).target).toBe('number');
     await stop(true);
   });
 

@@ -200,7 +200,7 @@ export class MessagingTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
-  private readonly editor = resolve(IEditorOpener);
+  readonly editor = resolve(IEditorOpener);
   private panelVisible = true;
   private counts = new Map<string, number>();
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;

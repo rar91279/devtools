@@ -147,7 +147,11 @@
                 <state-notice if.bind="configError" state="error" message.bind="configError" retry-label="config" retry.bind="() => refresh()"></state-notice>
                 <dl if.bind="configFacts.length || fallbackIsFunction" class="facts">
                   <template repeat.for="fact of configFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
-                  <template if.bind="fallbackIsFunction"><dt>fallback</dt><dd>${fallbackText} <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action></dd></template>
+                  <template if.bind="fallbackIsFunction"><dt>fallback</dt><dd>${fallbackText}
+                    <span class="open-actions">
+                      <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action>
+                      <nav-action kind="editor" subject="fallback" tip="${editor.unavailableReason || 'Open the fallback function in your editor'}" action.bind="() => openInEditor('fallback')"></nav-action>
+                    </span></dd></template>
                 </dl>
               </div>
             </section>
@@ -163,7 +167,10 @@
                   <span class="disclosure-spacer"></span>
                   <span class="property-name">${hook.name}</span>
                   <span class="property-value route-hook-owner" title.bind="hook.owner">${hook.owner}</span>
-                  <nav-action kind="sources" compact.bind="true" subject="${hook.name} of ${hook.owner}" action.bind="() => openSource(hook.index)"></nav-action>
+                  <span class="open-actions">
+                    <nav-action kind="sources" compact.bind="true" subject="${hook.name} of ${hook.owner}" action.bind="() => openSource(hook.index)"></nav-action>
+                    <nav-action kind="editor" compact.bind="true" subject="${hook.name} of ${hook.owner}" tip.bind="editor.unavailableReason" action.bind="() => openInEditor(hook.index)"></nav-action>
+                  </span>
                 </div>
                 <p if.bind="hooksNotice" class="empty small">${hooksNotice}</p>
               </div>

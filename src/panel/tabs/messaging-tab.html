@@ -202,7 +202,10 @@
                     <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
                     <button if.bind="row.ownerId" type="button" class="link-btn" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="shell.selectComponent(row.ownerId)">${row.ownerName}</button>
                     <span if.bind="row.mutedSite" class="messaging-owner">${row.mutedSite}</span>
-                    <nav-action if.bind="row.src" kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
+                    <span if.bind="row.src" class="open-actions">
+                      <nav-action kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
+                      <nav-action kind="editor" subject.bind="row.label" tip.bind="editor.unavailableReason" compact.bind="true" action.bind="() => openSiteInEditor(row.src)"></nav-action>
+                    </span>
                   </li>
                 </ul>
               </div>

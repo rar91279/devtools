@@ -59,6 +59,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('button.nav-sources')`)).toBe(true);
       expect(await panel.eval<string>(`${ROW}.querySelector('button.nav-sources').title`)).toMatch(/^Open onCounterChanged in Sources \(.+:\d+\)$/);
+      expect(await panel.eval<string[]>(`[...${ROW}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Open onCounterChanged in Sources', 'Open onCounterChanged in editor']);
       await panel.eval(`(${ROW}.querySelector('button.nav-sources').click(), true)`);
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

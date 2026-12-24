@@ -32,6 +32,57 @@ describe('nav-action usage', () => {
   });
 });
 
+const TAG = /<(\/?)([\w-]+)((?:[^>"]|"[^"]*")*)>/g;
+const VOID = new Set(['input', 'path', 'circle', 'line', 'br', 'hr', 'img', 'link', 'meta', 'let']);
+// The frame itself is the link to Sources
+const EDITOR_ALONE = [join('sidebar', 'components', 'stack-trace.html')];
+
+/** Each Editor action must directly follow the Sources action of the same subject, and each Sources action must have one, in a group that holds the open actions */
+function pairOffenders(file: string): string[] {
+  const html = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const stack: string[] = [];
+  const found: string[] = [];
+  let sources: string | null = null;
+  const where = (tag: string) => `${relative(SRC, file)}: ${attr(tag, 'subject.bind') || attr(tag, 'subject') || 'component'}`;
+  const alone = () => {
+    if (sources !== null) found.push(`${sources} (Sources without Editor)`);
+    sources = null;
+  };
+  for (const [, close, name, tag] of html.matchAll(TAG)) {
+    const kind = name === 'nav-action' && !close ? attr(tag, 'kind') : '';
+    if (kind === 'editor') {
+      if (sources !== where(tag)) found.push(`${where(tag)} (Editor not after its Sources)`);
+      sources = null;
+    } else if (!(name === 'nav-action' && close)) alone();
+    if (kind === 'sources') sources = where(tag);
+    if ((kind === 'sources' || kind === 'editor') && !/\b(open|header)-actions\b/.test(stack.at(-1) ?? '')) found.push(`${where(tag)} (outside open-actions)`);
+    if (close) stack.pop();
+    else if (!VOID.has(name) && !tag.endsWith('/')) stack.push(attr(tag, 'class'));
+  }
+  return found;
+}
+
+/** What stands beside a group must not be a panel action that comes after it */
+const actionAfterGroup = (file: string): string[] =>
+  [...readFileSync(file, 'utf8').matchAll(/class="open-actions">(?:(?!<\/span>)[\s\S])*<\/span>\s*(<button[^>]*>)/g)].map(([, tag]) => `${relative(SRC, file)}: ${tag}`);
+
+describe('Sources and Editor order', () => {
+  const files = templates(SRC).filter((file) => relative(SRC, file) !== OWN);
+
+  it('puts Editor directly after the Sources action of the same subject, in open-actions', () => {
+    expect(files.filter((file) => !EDITOR_ALONE.includes(relative(SRC, file))).flatMap(pairOffenders)).toEqual([]);
+  });
+
+  it('puts the pair after the actions that stay in the panel', () => {
+    expect(files.flatMap(actionAfterGroup)).toEqual([]);
+  });
+
+  it('keeps the order in menus too', () => {
+    const items = files.map((file) => [...readFileSync(file, 'utf8').matchAll(/role="menuitem"[^>]*>(Open in (?:Sources|editor))</g)].map(([, text]) => text)).filter((texts) => texts.length);
+    expect(items).toEqual([['Open in Sources', 'Open in editor']]);
+  });
+});
+
 const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'binding-head', 'controller-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'crumb', 'history-item', 'router-path', 'computed-read', 'stack-fold-btn', 'app-switcher-btn', 'segment-btn', 'graph-zoom'];
 const ICON_ONLY = ['icon-btn', 'tool-btn', 'row-action'];
 const BASE = join(SRC, 'sidebar', 'styles', 'base.css');

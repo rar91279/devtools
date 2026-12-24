@@ -218,7 +218,7 @@ export class RouterTab {
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
-  private readonly editor = resolve(IEditorOpener);
+  readonly editor = resolve(IEditorOpener);
   private manualSelection = false;
   private visible = true;
   private load: { path: string; id: number | null } | null = null;
@@ -478,12 +478,12 @@ export class RouterTab {
     return this.openEditorReason ?? `Open ${this.sourceName} in your editor`;
   }
 
-  async openInEditor(): Promise<void> {
+  async openInEditor(target?: RouteSourceTarget): Promise<void> {
     const node = this.selected;
     if (!node || this.openEditorDisabled) return;
     this.openPending = true;
     this.openError = null;
-    const result = await this.editor.open({ kind: 'route', routeId: node.id, componentName: node.component ?? undefined });
+    const result = await this.editor.open(target === undefined ? { kind: 'route', routeId: node.id, componentName: node.component ?? undefined } : { kind: 'route', routeId: node.id, target });
     this.openPending = false;
     if (!result.ok) this.openError = result.message;
   }
