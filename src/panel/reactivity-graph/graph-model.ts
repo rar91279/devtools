@@ -169,8 +169,8 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
   return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 
-/** What each box comes from and goes to; a two-way page part stands on both sides, as in the rows */
-export function neighbours({ nodes, edges }: GraphModel): Neighbours {
+/** What each box comes from and goes to; a two-way page part stands on both sides, as in the rows, unless `oneWay` */
+export function neighbours({ nodes, edges }: GraphModel, oneWay = false): Neighbours {
   const to = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
   const from = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
   const connect = (source: string, target: string) => {
@@ -179,7 +179,7 @@ export function neighbours({ nodes, edges }: GraphModel): Neighbours {
   };
   for (const edge of edges) {
     connect(edge.from, edge.to);
-    if (edge.writes) connect(edge.to, edge.from);
+    if (edge.writes && !oneWay) connect(edge.to, edge.from);
   }
   return { to, from };
 }

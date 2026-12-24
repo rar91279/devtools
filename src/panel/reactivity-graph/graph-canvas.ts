@@ -192,6 +192,7 @@ export class GraphCanvas {
   }
 
   moveTo(id: string): void {
+    this.moved = true;
     this.setTabStop(id);
     this.focus(id);
     this.reveal(id);

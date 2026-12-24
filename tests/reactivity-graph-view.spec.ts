@@ -261,6 +261,25 @@ describe('reactivity-graph', () => {
     expect(view.camera()[2]).toBe(fitted);
   });
 
+  it('keeps the box the arrow keys went to in sight when the size changes', async () => {
+    const original = globalThis.ResizeObserver;
+    let resized = () => {};
+    globalThis.ResizeObserver = class { constructor(run: () => void) { resized = run; } observe() {} disconnect() {} } as never;
+    Element.prototype.getBoundingClientRect = () => ({ ...CANVAS, width: 300, height: 200 }) as DOMRect;
+    try {
+      view = await render(order);
+      const start = view.camera();
+      await view.press('End', {}, view.boxes()[0]);
+      const there = view.camera();
+      expect(there).not.toEqual(start);
+      Element.prototype.getBoundingClientRect = () => ({ ...CANVAS, width: 310, height: 200 }) as DOMRect;
+      resized();
+      expect(view.camera()).toEqual(there);
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
   it('drags with the pointer without selecting the box under it', async () => {
     view = await render(v2.counter);
     const canvas = view.one('.graph-canvas');

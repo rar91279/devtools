@@ -1,4 +1,4 @@
-import { isOwn, type GraphEdge, type GraphModel, type GraphNode } from './graph-model';
+import { isOwn, neighbours, type GraphEdge, type GraphModel, type GraphNode, type Neighbours } from './graph-model';
 
 export interface Size {
   width: number;
@@ -63,23 +63,10 @@ interface Piece<S extends Size> extends Size {
   floor: number;
 }
 
-type Links = Map<string, string[]>;
-
 const middle = (slot: Slot) => slot.y + slot.height / 2;
-const mean = (slots: Slot[], of: (slot: Slot) => number) => slots.reduce((sum, slot) => sum + of(slot), 0) / slots.length;
-
-function links({ nodes, edges }: GraphModel): { to: Links; from: Links } {
-  const to: Links = new Map(nodes.map((node) => [node.id, []]));
-  const from: Links = new Map(nodes.map((node) => [node.id, []]));
-  for (const edge of edges) {
-    to.get(edge.from)!.push(edge.to);
-    from.get(edge.to)!.push(edge.from);
-  }
-  return { to, from };
-}
 
 /** The component's boxes stand after all they read; sources stand right before what reads them */
-function columnsOf(nodes: GraphNode[], { to, from }: { to: Links; from: Links }): Map<string, number> {
+function columnsOf(nodes: GraphNode[], { to, from }: Neighbours): Map<string, number> {
   const column = new Map<string, number>();
   const busy = new Set<string>();
   const upstream = new Set(nodes.filter((node) => node.kind === 'source' || (!from.get(node.id)!.length && !isOwn(node))).map((node) => node.id));
@@ -145,7 +132,7 @@ function untangle(columns: Slot[][]): Slot[][] {
   for (let sweep = 0; sweep < SWEEPS && fewest; sweep++) {
     const side = sweep % 2 ? 'next' : 'previous';
     for (const column of sweep % 2 ? [...columns].reverse() : columns) {
-      const weight = new Map(column.map((slot) => [slot, slot[side].length ? mean(slot[side], (joined) => joined.order) : slot.order]));
+      const weight = new Map(column.map((slot) => [slot, slot[side].length ? slot[side].reduce((sum, joined) => sum + joined.order, 0) / slot[side].length : slot.order]));
       column.sort((a, b) => weight.get(a)! - weight.get(b)!);
       reorder(column);
     }
@@ -170,8 +157,12 @@ function placeRows(columns: Slot[][]): void {
   for (let pass = 0; pass < PASSES; pass++) {
     for (const column of pass % 2 ? [...columns].reverse() : columns) {
       const wish = column.map((slot) => {
-        const joined = [...slot.previous, ...slot.next];
-        return joined.length ? mean(joined, middle) - slot.height / 2 : slot.y;
+        // Plain loops: a long chain has 45,000 slots, each met in every pass
+        let sum = 0;
+        for (const joined of slot.previous) sum += middle(joined);
+        for (const joined of slot.next) sum += middle(joined);
+        const count = slot.previous.length + slot.next.length;
+        return count ? sum / count - slot.height / 2 : slot.y;
       });
       const down: number[] = [];
       const up: number[] = [];
@@ -200,7 +191,7 @@ function spreadStarts(routes: Route[]): void {
 
 /** Layered layout of one connected piece: sources left, readers right, long arrows get their own lane past the boxes between */
 function layoutPiece<S extends Size>(nodes: GraphNode[], edges: GraphEdge[], measure: (node: GraphNode) => S): Piece<S> {
-  const columnOf = columnsOf(nodes, links({ nodes, edges }));
+  const columnOf = columnsOf(nodes, neighbours({ nodes, edges }, true));
   const columns: Slot[][] = Array.from({ length: Math.max(...columnOf.values()) + 1 }, () => []);
   const put = (column: number, { width, height }: Size, isLane = false): Slot => {
     const slot: Slot = { isLane, column, width, height, order: 0, x: 0, y: 0, edge: 0, previous: [], next: [] };
@@ -282,7 +273,7 @@ function backPathOf({ stops: [start, end], offset, back }: Route, floor: number)
 }
 
 function piecesOf(model: GraphModel): GraphModel[] {
-  const { to, from } = links(model);
+  const { to, from } = neighbours(model);
   const pieceOf = new Map<string, GraphModel>();
   const pieces: GraphModel[] = [];
   for (const node of model.nodes) {

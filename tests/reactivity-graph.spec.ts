@@ -295,6 +295,18 @@ describe('Reactivity graph layout', () => {
     expect(lay({ nodes: [], edges: [] })).toEqual({ nodes: [], edges: [], width: 0, height: 0, pieces: 0 });
   });
 
+  it('is fast enough for a chain of 300 getters that all read the first one too', () => {
+    const model = graph(...Array.from({ length: 300 }, (_, i) => getter(`g${i}`, i ? [...new Set(['g0', `g${i - 1}`])] : [])));
+    lay(model);
+    const times = Array.from({ length: 5 }, () => {
+      const start = performance.now();
+      lay(model);
+      return performance.now() - start;
+    }).sort((a, b) => a - b);
+    console.info(`layout of a 300 getter chain, ${model.edges.length} arrows: median ${times[2].toFixed(1)} ms`);
+    expect(times[2]).toBeLessThan(400);
+  });
+
   it('is fast enough for 300 boxes', () => {
     const model = generated(300, 11);
     const times = Array.from({ length: 9 }, () => {
