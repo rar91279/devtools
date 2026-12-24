@@ -1,10 +1,24 @@
 = Overview
-:description: Each Aurelia app on the page with its current route, store and components, and what the page is doing.
+:description: Aurelia, each app on the page with its components, routes, stores and problems, and what the page is doing.
 
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
-Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and its Aurelia version.
-On a Vite dev server, or when a loaded script URL names it, that is the exact version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
+
+It starts with Aurelia itself: the major version and links to the home page, the docs, the GitHub repository and the community.
+Docs and repository are those of the version on the page; when a page has apps of both versions, both docs links show.
+Each link opens in a new browser tab.
+
+The box beside it is about the page:
+
+* the Aurelia version. On a Vite dev server, or when a loaded script URL names it, that is the exact version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
 Otherwise it is "Aurelia 1" or "Aurelia 2", and the tooltip says why (see xref:settings.adoc#exact-versions[Exact versions]).
+With apps of both versions, each app shows its own
+* "Vite dev server" when one serves the page
+* the page address without its query; the tooltip has all of it
+
+The page shows at once; the exact version and the libraries fill in when the dev server has answered.
+
+Below, each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`).
+The name is a button that selects the root in xref:components.adoc[Components].
 
 Until you first use them, a line above the apps names the two shortcuts: "Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on macOS).
 It goes for good once the picker starts (in the panel or the Elements pane), the command palette opens, or you press *Dismiss*.
@@ -12,7 +26,7 @@ There is no setting for it; clearing the extension's storage shows it again.
 The screenshot below shows a panel that has been used, so it has no hint.
 
 .Two apps in one document
-image::overview.png["Overview tab: the app section with its version Aurelia 2, route /, 5 routes, Store 1 store · default and 20 components · 7 attributes, the facts inset like the section title; the second-app section with 2 components; below them the links to the Aurelia home page and docs"]
+image::overview.png["Overview tab: the logo, Aurelia 2 and the links, the version box, then the app section with tiles for 20 components, 5 routes and 1 store, and the second-app section with its Components tile"]
 
 [#app-switcher]
 == App switcher
@@ -45,6 +59,29 @@ The choice is not saved: a reload or navigation, a frame change or the picked ap
 Below 900 px the switcher is one icon button, so it takes the room of one tool button and only on pages with two or more apps.
 Aurelia 1 pages work the same way.
 
+== Tiles
+
+Each tile shows a number and opens its tab.
+A tile that would show 0 is left out.
+
+[cols="1,4"]
+|===
+|Tile |What it says
+
+|Components
+|The number of components, counted the way the xref:components.adoc[Components] status bar counts them, and of custom attributes (template controllers such as `if` and `repeat` are not counted)
+
+|Routes
+|The number of routes and the current path, for the first app with a router; see xref:router.adoc[Router]
+
+|Store
+|The number of stores and their names; an Aurelia 1 store is `default`. See xref:store.adoc[Store]
+
+|Problems
+|As many as the xref:problems.adoc[Problems] tab lists, with how many are errors and warnings.
+With several apps, each app counts the problems of its own components
+|===
+
 == Facts per app
 
 Only the facts that exist are shown.
@@ -53,16 +90,11 @@ Only the facts that exist are shown.
 |===
 |Row |What it says
 
-|Route
-|The current path and the route count, a link to the xref:router.adoc[Router] tab
+|Startup
+|"2 still activating, longest 2.3 s" while components wait in a lifecycle hook; it opens Components with the search `is:activating`
 
-|Store
-|The store count and names ("1 store · default"), a link to the xref:store.adoc[Store] tab; an Aurelia 1 store is `default`
-
-|Components
-|"20 components · 4 attributes", counted the way the Components status bar counts them (custom attributes only, template controllers such as `if` and `repeat` are not counted).
-The counts are a button that selects the app's root component in xref:components.adoc[Components].
-"N errors" opens Components with the search set to `has:errors` when the app's components have lifecycle errors
+|Most frequent
+|The component that is there most often, "user-card (12)", when it is there more than once; it opens Components with that search
 
 |Plugins
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
@@ -72,9 +104,6 @@ The counts are a button that selects the app's root component in xref:components
 An Aurelia 2 package of another version than Aurelia stands apart, for example "router 2.0.0-rc.1 differs", because mixed versions are a common cause of errors.
 Aurelia 1 packages have versions of their own, so only router, store, i18n, validation and dialog are listed and none is marked
 |===
-
-An app with neither router nor store shows no row for them.
-The route belongs to the first app with a router; another app with its own router shows a "Routes" link instead.
 
 == Server-rendered apps
 
@@ -93,16 +122,12 @@ After the apps, *This page* lists only what is going on:
 * "Timeline is recording", with a link to the xref:timeline.adoc[Timeline]
 * "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
 * the apps in iframes, with the frame names
+* "1 problem not tied to an app", with a link to xref:problems.adoc[Problems], when the page has several apps or none
 
 On a quiet page it is not shown.
-Lifecycle errors show only on their app, as the "N errors" button.
-Every error of the page, and each tag that nothing registered, is in the xref:problems.adoc[Problems] tab.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
-The last line links to the *Aurelia home page* (https://aurelia.io[aurelia.io^]) and the *Aurelia docs* (https://docs.aurelia.io[docs.aurelia.io^], or https://aurelia.io/docs[aurelia.io/docs^] on a page with only Aurelia 1 apps), also while no app has started.
-Each opens in a new browser tab.
-
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
-The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.
+The tab reads the page when you open it and when the component tree changes or an activation starts to take long or ends; *Refresh apps* reads it again.
 The panel opens on Overview the first time, and after that on the tab you had open last.

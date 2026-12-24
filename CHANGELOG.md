@@ -10,7 +10,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Boolean values** have a checkbox in their open editor, so a click switches them; typing `true` or `false` still works.
 
-- **Overview** always shows the Aurelia version of each app: the exact one also on a Vite dev server, where DevTools reads the installed packages, else the major with the reason in the tooltip. A *Libraries* row lists the other Aurelia packages and marks one of another version, and the last line links to the Aurelia home page and docs. Settings and the Plugins tab show the installed versions too.
+- **Overview** starts with the Aurelia logo, links to the home page, docs, GitHub and the community, and a box with the Aurelia version, "Vite dev server" and the page address. Each app has tiles for its components, routes, stores and problems that open their tab, and below them the most frequent component, components that are still activating, plugins and libraries. The page no longer waits for a slow dev server. The version is the exact one also on a Vite dev server, where DevTools reads the installed packages, else the major with the reason in the tooltip, and a library of another version is marked. Settings and the Plugins tab show the installed versions too.
 
 - **Problems** tab: one list of the page's errors, failed navigations, mixed Aurelia versions and tags that nothing registered, such as "<user-crad> is not registered", with what to do, the stack, *Sources* and *Editor*, and the component. It appears with the first problem and needs no recording; Aurelia's own warnings join while the Timeline records. *Clear* also empties the error counts in Components. Aurelia 1 and 2.
 

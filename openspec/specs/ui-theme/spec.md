@@ -256,3 +256,10 @@ Graphs SHALL use the DevTools neutrals and `--graph-surface`, 1 px borders with 
 #### Scenario: Contrast [unit]
 - **WHEN** the graph colours of both themes are read from the tokens
 - **THEN** every text pair is at least 4.5:1 and every dot and arrow at least 3:1
+
+### Requirement: Freer look on the Overview only
+The Overview MAY use larger type, rounded tiles, the logo and a quiet gradient of the accent. Every such rule SHALL be in `overview-tab.css` under classes that start with `overview-`. Text SHALL reach 4.5:1 in both themes, and forced colours SHALL show no gradient. All other tabs SHALL keep the DevTools look.
+
+#### Scenario: No leak [unit]
+- **WHEN** the panel styles are read
+- **THEN** no rule outside `overview-tab.css` uses a gradient background for decoration or an `overview-` class

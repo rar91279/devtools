@@ -12,7 +12,7 @@ Build the extension and load it unpacked; xref:index.adoc[Install and open] has 
 Open DevTools (kbd:[F12]) on your app and click the *Aurelia* tab (it may be behind `>>`).
 The Overview tab shows the app, its route and whether anything is wrong.
 
-image::overview.png["Overview tab with the app section, its route, store and component count"]
+image::overview.png["Overview tab with the Aurelia header and the tiles of the app: components, routes and store"]
 
 == 3. Pick a component
 

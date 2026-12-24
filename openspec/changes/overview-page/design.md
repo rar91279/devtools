@@ -25,7 +25,12 @@ Links, checked on 2026-12-24, all answer 200: https://aurelia.io, https://docs.a
 - Tiles: UX proposes six, DevEx four. Decision: four, Components, Routes, Store and Problems. Services and Resources would cost a read each on every opening for a number that leads to nothing. A tile without content is not drawn.
 - Sentence: "The web framework that stays out of your way." ASK USER; default: this one.
 - Several apps: one header, then per app a 16 px heading with its tiles. With both majors the header says "Aurelia" and offers both docs links.
-- App name: the root's name, with the page address beside it, because roots are often just `app`.
+- App name: the root's name. The page address stands once in the version box, not beside every app name, because it is the same for all apps; without its query, which can hold a token.
+- "Vite dev server" stands in the same box, not in the facts of each app.
+- Number of the Problems tile: the rows of the Problems tab, so both agree. A problem that no component of a listed app stands for belongs to the only app; with several apps or none it is one line under "This page", because counting it for one of them would be a guess.
+- The most frequent component and the activating ones open Components with that search. The activation time counts on in the panel every second; nothing is read for it.
+- With both majors the GitHub link goes to the Aurelia 2 repository, and each app shows its version.
+- The GitHub link uses the branch icon of the shared set, not GitHub's mark.
 - "This page" keeps the recordings and the apps in iframes. The first-run hint stays.
 - Narrow (320 px): logo 40 px, tiles in two columns, version box under the heading.
 - The freedom of style is for this page only: its classes start with `overview-`, its styles stay in `overview-tab.css`, and a unit test checks both. design-constraints.md gets the exception in one sentence.
@@ -36,4 +41,4 @@ The user asked for this content. Every tile leads somewhere; facts without a val
 
 ## Risks
 - Tiles are buttons with a number, a label and a detail: the accessible name reads "Components, 20, 7 attributes".
-- Late versions must not move the tiles: the version box keeps its place with "Aurelia 2" first.
+- Late versions must not move the tiles: the version box keeps its place with "Aurelia 2" first and one line of height; the address gives way. A Libraries row that comes late still moves what stands below it.
