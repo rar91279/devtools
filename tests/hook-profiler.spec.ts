@@ -12,8 +12,15 @@ function setup(opts: { v1?: boolean; describeBinding?: (binding: object) => { ex
   let t = 100;
   let timers: Array<{ at: number; fn: () => void }> = [];
   class Controller {
-    static $el(viewModel: any) {
-      return new Controller('customElement', viewModel.constructor.name.toLowerCase(), null, viewModel);
+    // the kernel's order: compile sets $controller, so hydrating runs without it
+    static $el(_container: unknown, viewModel: any) {
+      const controller = new Controller('customElement', viewModel.constructor.name.toLowerCase(), null, viewModel);
+      delete viewModel.$controller;
+      viewModel.hydrating?.(controller);
+      viewModel.$controller = controller;
+      viewModel.hydrated?.(controller);
+      viewModel.created?.(controller);
+      return controller;
     }
     definition: { name: string };
     container: unknown = null;
@@ -276,7 +283,7 @@ describe('profiler spans', () => {
     }
     const vm = new UserDetail();
     s.profiler.start();
-    s.Controller.$el(vm);
+    s.Controller.$el(null, vm);
     s.profiler.navigation('navigation-start', 7, '/users/1');
     vm.loading();
     s.profiler.navigation('navigation-end', 7, '/users/1');
@@ -329,6 +336,122 @@ describe('profiler spans', () => {
     s.profiler.update(s.binding, start);
     s.profiler.update({}, s.profiler.begin());
     expect(s.spans(s.stop())).toEqual([{ id: 1, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'counter', start: 100, end: 103, count: 2 }]);
+  });
+});
+
+describe('profiler creation steps', () => {
+  class Kernel {
+    parent = null;
+    map = new Map<unknown, unknown>();
+    invoke(Type: new () => object) {
+      return new Type();
+    }
+  }
+  const withKernel = (s: ReturnType<typeof setup>) => {
+    const kernel = new Kernel();
+    s.app.container = Object.assign(kernel, s.app.container);
+    return kernel;
+  };
+
+  it('times the constructor, hydrating, hydrated and created with the component id, before binding', () => {
+    const s = setup();
+    class Card {
+      constructor() {
+        s.tick(4);
+      }
+      hydrating() {
+        s.tick(1);
+      }
+      hydrated() {
+        s.tick(2);
+      }
+      created() {
+        s.tick(3);
+      }
+      binding() {}
+    }
+    const kernel = withKernel(s);
+    s.profiler.start();
+    const vm = kernel.invoke(Card) as Card;
+    const controller = s.Controller.$el(null, vm);
+    s.activate(controller, () => vm.binding());
+    const snap = s.stop();
+    expect(snap.activities).toHaveLength(1);
+    expect(snap.activities[0]).toMatchObject({ start: 100, trigger: { text: 'card activate' } });
+    const spans = s.spans(snap);
+    expect(spans.map((span) => [span.label, span.start, span.end])).toEqual([['constructor', 100, 104], ['hydrating', 104, 105], ['hydrated', 105, 107], ['created', 107, 110], ['activate', 110, 110], ['binding', 110, 110]]);
+    expect(new Set(spans.map((span) => span.componentId))).toEqual(new Set(['aui-3']));
+    expect(spans.every((span) => span.name === 'card')).toBe(true);
+  });
+
+  it('records no constructor without a measurable time, for a service, or long before its component', () => {
+    const s = setup();
+    class Fast {}
+    class Service {
+      constructor() {
+        s.tick(5);
+      }
+    }
+    const kernel = withKernel(s);
+    s.profiler.start();
+    s.Controller.$el(null, kernel.invoke(Fast));
+    const early = kernel.invoke(Service);
+    s.advance(500);
+    s.Controller.$el(null, early);
+    expect(s.stop().activities).toEqual([]);
+  });
+
+  it('keeps the wait of an async hydrating and the error of a throwing created', async () => {
+    const s = setup();
+    const gate = deferred();
+    class Slow {
+      hydrating() {
+        return gate.promise;
+      }
+      created() {
+        throw new Error('created broke');
+      }
+    }
+    s.profiler.start();
+    expect(() => s.Controller.$el(null, new Slow())).toThrow('created broke');
+    s.tick(30);
+    gate.resolve();
+    await flush();
+    const spans = s.spans(s.stop());
+    expect(byLabel(spans, 'hydrating')).toMatchObject({ waiting: 30, name: 'slow' });
+    expect(byLabel(spans, 'created')).toMatchObject({ error: 'created broke' });
+  });
+
+  it('times created of a root adopted while it hydrates', () => {
+    const s = setup();
+    class Root {
+      created() {
+        s.tick(2);
+      }
+    }
+    const vm = new Root();
+    const root = new s.Controller('customElement', 'root', null, vm);
+    s.profiler.start();
+    s.profiler.adopt(root);
+    vm.created();
+    expect(s.spans(s.stop())).toMatchObject([{ label: 'created', name: 'root', start: 100, end: 102 }]);
+  });
+
+  it('gives the class and the container their own methods back on stop', () => {
+    const s = setup();
+    class Card {
+      hydrating() {}
+      hydrated() {}
+      created() {}
+    }
+    const own = [Card.prototype.hydrating, Card.prototype.hydrated, Card.prototype.created, Kernel.prototype.invoke];
+    const now = () => [Card.prototype.hydrating, Card.prototype.hydrated, Card.prototype.created, Kernel.prototype.invoke];
+    const kernel = withKernel(s);
+    s.profiler.start();
+    s.Controller.$el(null, kernel.invoke(Card));
+    expect(now().some((fn, i) => fn === own[i])).toBe(false);
+    s.stop();
+    expect(now()).toEqual(own);
   });
 });
 
@@ -439,7 +562,7 @@ describe('profiler cost and restore', () => {
       binding() {}
     }
     const original = Plain.prototype.binding;
-    for (let i = 0; i < 1000; i++) s.Controller.$el(new Plain());
+    for (let i = 0; i < 1000; i++) s.Controller.$el(null, new Plain());
     expect(s.now).not.toHaveBeenCalled();
     expect(Plain.prototype.binding).toBe(original);
     expect(s.profiler.status()).toEqual({ recording: false, activities: 0, spans: 0, truncated: false });
@@ -452,7 +575,7 @@ describe('profiler cost and restore', () => {
     }
     const vm = new Widget();
     s.profiler.start();
-    s.Controller.$el(vm);
+    s.Controller.$el(null, vm);
     const ours = Widget.prototype.attached;
     const theirs = function (this: any) {
       return ours.apply(this);
@@ -472,7 +595,7 @@ describe('profiler cost and restore', () => {
     }
     const original = Widget.prototype.bound;
     s.profiler.start();
-    s.Controller.$el(new Widget());
+    s.Controller.$el(null, new Widget());
     s.activate(s.counter);
     s.profiler.drop();
     expect(s.profiler.status()).toEqual({ recording: false, activities: 0, spans: 0, truncated: false } satisfies ProfilingStatus);
@@ -746,6 +869,36 @@ describe('profiler on Aurelia 1', () => {
       ['canActivate', 'user-detail', activate.componentId],
       ['activate', 'user-detail', activate.componentId],
     ]);
+  });
+
+  it('times the constructor and created before bind and gives them the component id', () => {
+    const s = setupV1();
+    class Card {
+      constructor() {
+        s.tick(6);
+      }
+      created() {
+        s.tick(2);
+      }
+      bind() {}
+    }
+    class Container {
+      invoke(Type: new () => object) {
+        return new Type();
+      }
+    }
+    s.app.container = Object.assign(new Container(), s.app.container);
+    const behavior = new s.HtmlBehaviorResource('user-card', class { constructor() { return (s.app.container as Container).invoke(Card); } }, new s.ViewFactory());
+    const own = [Card.prototype.created, Container.prototype.invoke];
+    s.profiler.start();
+    const controller = behavior.create({});
+    controller.viewModel.created();
+    controller.bind({});
+    controller.attached();
+    const spans = s.stop().activities[0].spans;
+    expect(spans.map((span) => [span.label, span.start, span.end])).toEqual([['constructor', 100, 106], ['user-card rendered', 106, 107], ['created', 107, 109], ['activate', 109, 110], ['bind', 110, 110]]);
+    expect(new Set(spans.map((span) => span.componentId))).toEqual(new Set(['aui-2']));
+    expect([Card.prototype.created, Container.prototype.invoke]).toEqual(own);
   });
 
   it('names a router hook from the class in kebab case when the view model has no element name', async () => {

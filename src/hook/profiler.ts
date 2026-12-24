@@ -7,7 +7,7 @@ import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
-import { isFunction } from './natives';
+import { isFunction, isObject } from './natives';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -107,6 +107,8 @@ export function createProfiler(deps: ProfilerDeps) {
   let frames: LongFrame[] = [];
   // aurelia-templating's view models have no $controller; bind records it for the hook spans
   const v1Controllers = new WeakMap<object, Controller>();
+  // Every instance a container made in a measurable time; only a component's becomes a span, once its controller exists
+  let constructed = new WeakMap<object, [number, number]>();
   // A routed view model's canActivate and activate run before its controller: their spans are named here and get the component id at bind
   let pendingNames = new WeakMap<object, string>();
   let pendingSpans = new WeakMap<object, Span[]>();
@@ -173,10 +175,9 @@ export function createProfiler(deps: ProfilerDeps) {
     return null;
   };
 
-  const finish = (span: Span): void => {
+  const finish = (span: Span, t = deps.now()): void => {
     if (span.done) return;
     span.done = true;
-    const t = deps.now();
     span.end = t;
     if (span.returned !== undefined) span.waiting = t - span.returned;
     open.delete(span.id);
@@ -254,12 +255,37 @@ export function createProfiler(deps: ProfilerDeps) {
 
   const hookAround: Around = (orig, self, args, key) => {
     const kind = ROUTER_HOOKS.includes(key) || V1_ROUTER_HOOKS.includes(key) ? 'router-hook' : 'hook';
-    const controller = self?.$controller ?? v1Controllers.get(self);
+    // $controller is set between hydrating and hydrated
+    const controller = self?.$controller ?? v1Controllers.get(self) ?? (key === 'hydrating' ? args[0] : undefined);
     const name = controller ? undefined : pendingNames.get(self);
     if (name === undefined) return profiler.run(kind, key, controller, orig, self, args);
     const span = profiler.on ? profiler.enter(kind, key, undefined, name) : null;
     if (span) pendingSpans.set(self, [...(pendingSpans.get(self) ?? []), span]);
     return runSpan(span, orig, self, args);
+  };
+
+  const wrapInvoke = (container: unknown): void => {
+    const proto = methodOwner(container, 'invoke');
+    if (!proto) return;
+    patches.wrap(proto, 'invoke', (orig, self, args) => {
+      const start = deps.now();
+      const instance = orig.apply(self, args);
+      const end = deps.now();
+      if (end > start && isObject(instance)) constructed.set(instance, [start, end]);
+      return instance;
+    });
+  };
+
+  /** The constructor ran before the controller existed, so its span is added afterwards; one long before this activity is left out */
+  const constructorSpan = (controller: Controller): void => {
+    const times = constructed.get(controller?.viewModel);
+    if (!times || times[1] < (current?.start ?? deps.now()) - QUIET_MS) return;
+    constructed.delete(controller.viewModel);
+    const span = profiler.enter('hook', 'constructor', controller, undefined, false);
+    if (!span) return;
+    span.start = times[0];
+    span.act!.start = Math.min(span.act!.start, span.start);
+    finish(span, times[1]);
   };
 
   /** bind opens a v1 activation and attached ends it; detached opens a deactivation and unbind ends it. */
@@ -300,6 +326,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   /** ViewCompiler.compile gives a compile span (outermost call only); HtmlBehaviorResource.create marks the custom element whose view ViewFactory.create renders next. */
   const wrapV1Templates = (container: unknown, behavior: unknown, viewFactory: unknown, onFirstController?: (controller: Controller) => void): void => {
+    wrapInvoke(container);
     const compiler = v1Instance(container, (value) => isFunction(value.compile) && !!value.bindingLanguage);
     const compilerProto = compiler && methodOwner(compiler, 'compile');
     let depth = 0;
@@ -328,6 +355,11 @@ export function createProfiler(deps: ProfilerDeps) {
             onFirstController = undefined;
           }
           if (own.span && controller) own.span.componentId = deps.getInstanceId(controller);
+          if (controller?.viewModel) {
+            v1Controllers.set(controller.viewModel, controller);
+            patches.wrapHooks(controller.viewModel, hookAround, V1_HOOKS);
+            constructorSpan(controller);
+          }
           return controller;
         } finally {
           mark = null;
@@ -379,6 +411,9 @@ export function createProfiler(deps: ProfilerDeps) {
 
   const wrapTemplates = (root: Controller): void => {
     const container = root?.container;
+    wrapInvoke(container);
+    // A root adopted while it hydrates still has hydrated and created ahead
+    patches.wrapHooks(root?.viewModel, hookAround);
     const compiler = registeredInstance(container, 'ITemplateCompiler');
     const compilerProto = compiler && methodOwner(compiler, 'compile');
     if (compilerProto) {
@@ -399,10 +434,11 @@ export function createProfiler(deps: ProfilerDeps) {
     const type = root?.constructor;
     if (type && Object.hasOwn(type, '$el')) {
       patches.wrap(type, '$el', (orig, self, args) => {
+        if (profiler.on) patches.wrapHooks(args[1], hookAround);
         const controller = orig.apply(self, args);
+        constructorSpan(controller);
         // the app resolves its HttpClient in a constructor, often during the recording, before the hook that fetches
         requests?.wrapClient(controller?.container);
-        if (profiler.on) patches.wrapHooks(controller?.viewModel, hookAround);
         return controller;
       });
     }
@@ -433,6 +469,7 @@ export function createProfiler(deps: ProfilerDeps) {
     lifecycleSpans = new WeakMap();
     pendingNames = new WeakMap();
     pendingSpans = new WeakMap();
+    constructed = new WeakMap();
     navigations = new Map();
     open = new Map();
     waitingSpans = new Set();
