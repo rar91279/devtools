@@ -8,7 +8,7 @@ The reference is `docs/team/prototypes/reactivity-graph-look.html` (UX expert, c
 ## Decisions
 | Part | Value |
 |---|---|
-| Box | radius `--graph-radius` 6 px; width 144, 184, 224 or 264, the smallest that fits; height 32, 48 or 64; fill `--graph-surface` (light #ffffff, dark #292a2d); border 1 px, 55 % of the role colour |
+| Box | radius 6 px; width 144, 184, 224 or 264, the smallest that fits; height 32, 48 or 64; fill `--graph-surface` (light #ffffff, dark #292a2d); border 1 px, 55 % of the role colour |
 | Lines | dot, name (600) and kind word (11 px, muted); value at `--size-code` in the property row's syntax colour, for a source the binding, for a page part the target; a reason in `--warn`, one line |
 | Roles | source `--wf-request`; bindable and property `--text-muted`; getter, callback, watcher `--wf-template`; page part, controller, child `--wf-navigation` |
 | Arrows | 1.25 px, `--text-faint` at 80 % (70 % is 2.8:1 in light); head 6 px; column gap 56, row gap 16, part gap 32 |
@@ -36,7 +36,7 @@ Both reject frames per component, a filter by kind and coloured arrows, although
 - The parts of one stack share their columns, so a column starts on one line in the whole stack.
 - Kinds are told apart by the word, so forced colours need no shapes.
 - The kind word of a template controller is "controller" in the box and "template controller" in the details.
-- design-constraints.md gets the rule: "Graphs: one box shape, radius `--graph-radius`, a dot and a word per kind, at most four role colours, magenta only for selection, focus and the lit chain, open at 100 %, details after a click, text never below 10 px on opening."
+- design-constraints.md gets the rule: "Graphs: one box shape, radius 6 px, a dot and a word per kind, at most four role colours, magenta only for selection, focus and the lit chain, open at 100 %, details after a click, text never below 10 px on opening."
 
 Kept, with a test each: whole component and chain, live refresh with stable boxes, focus and zoom, arrow keys, Escape, chain highlight, names, values, reasons, 300 box limit, hidden secrets, forced colours, reduced motion.
 

@@ -14,4 +14,4 @@ Aurelia 1: the same.
 - `reactivity-graph`, `ui-theme`.
 
 ## Impact
-`graph-drawing.ts`, `graph-layout.ts`, `graph-canvas.ts`, `reactivity-graph.*`, `tokens.css` (`--graph-radius`, `--graph-surface`), `design-constraints.md`, the docs picture. 0 hook bytes, no dependency.
+`graph-drawing.ts`, `graph-layout.ts`, `graph-canvas.ts`, `reactivity-graph.*`, `tokens.css` (`--graph-surface`), `design-constraints.md`, the docs picture. 0 hook bytes, no dependency.
