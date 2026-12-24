@@ -5,7 +5,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -51,7 +51,7 @@ export function findRouter(records: AppRecord[]): RouterLookup {
 function componentName(component: any): string | null {
   if (typeof component === 'string') return component;
   if (typeof component?.name === 'string' && component.Type) return component.name;
-  if (typeof component !== 'function') return null;
+  if (!isFunction(component)) return null;
   return component[META]?.['au:resource:custom-element']?.name ?? component.$au?.name ?? null;
 }
 
@@ -63,7 +63,7 @@ const fillParams = (path: string, params: Record<string, string>): string =>
   String(path ?? '').replace(/:(\w+)\??/g, (match, name) => params[name] ?? match);
 
 function titleOf(node: any): string | null {
-  const title = attempt(() => (typeof node.title === 'function' ? node.title(node) : node.title), null);
+  const title = attempt(() => (isFunction(node.title) ? node.title(node) : node.title), null);
   return typeof title === 'string' ? title : null;
 }
 
@@ -92,10 +92,10 @@ interface DetailSource {
   lookup: any;
 }
 
-const isPromise = (value: any): boolean => typeof value?.then === 'function';
+const isPromise = (value: any): boolean => isFunction(value?.then);
 const fnLabel = (fn: Function): string => (fn.name ? `ƒ ${fn.name}` : 'ƒ');
 const pathsOf = (entry: any): string[] => (isArray(entry?.path) ? entry.path : typeof entry?.path === 'string' ? [entry.path] : []);
-const typeOf = (component: any): Function | null => (typeof component === 'function' ? component : (component?.Type ?? null));
+const typeOf = (component: any): Function | null => (isFunction(component) ? component : (component?.Type ?? null));
 // LazyRoute (unreleased after rc.2) has a path but no component member until its factory resolves
 const isUnloaded = (entry: any): boolean => !!entry && !isPromise(entry) && !('component' in entry) && isArray(entry.path);
 
@@ -106,26 +106,26 @@ function rawEntry(raws: any[], path: string): any {
 
 function isLazyRaw(raw: any): boolean {
   const component = raw?.component;
-  return isPromise(component) || (typeof component === 'function' && componentName(component) === null);
+  return isPromise(component) || (isFunction(component) && componentName(component) === null);
 }
 
 function configInfo(cfg: any, path: string): RouteConfigInfo {
   const plan = cfg?.transitionPlan ?? 'replace';
   const info: RouteConfigInfo = {
     viewport: cfg?.viewport || 'default',
-    transitionPlan: typeof plan === 'function' ? 'ƒ' : String(plan),
+    transitionPlan: isFunction(plan) ? 'ƒ' : String(plan),
     caseSensitive: !!cfg?.caseSensitive,
     nav: cfg?.nav ?? true,
   };
   if (cfg?.id != null && String(cfg.id) !== path) info.id = String(cfg.id);
   if (cfg?.redirectTo != null) info.redirectTo = String(cfg.redirectTo);
-  if (cfg?.fallback != null) info.fallback = typeof cfg.fallback === 'function' ? fnLabel(cfg.fallback) : String(cfg.fallback);
+  if (cfg?.fallback != null) info.fallback = isFunction(cfg.fallback) ? fnLabel(cfg.fallback) : String(cfg.fallback);
   return info;
 }
 
 function hookSlots(Type: Function | null, owner: string, lookup: any): HookSlot[] {
   const proto = Type?.prototype;
-  const own = HOOK_NAMES.filter((name) => typeof proto?.[name] === 'function').map((name) => ({ info: { name, owner, source: 'component' as const }, holder: proto }));
+  const own = HOOK_NAMES.filter((name) => isFunction(proto?.[name])).map((name) => ({ info: { name, owner, source: 'component' as const }, holder: proto }));
   const lifecycle = HOOK_NAMES.flatMap((name) =>
     ((lookup?.[name] ?? []) as any[]).map((entry) => ({ info: { name, owner: String(entry.instance?.constructor?.name ?? '?'), source: 'lifecycle' as const }, holder: entry.instance })),
   );
@@ -284,11 +284,11 @@ export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId
     if (!source) return { error: `Route ${String(routeId)} not found` };
     if (source.redirect) return { error: 'Redirect routes have no component' };
     if (!source.loaded) return { error: NOT_LOADED };
-    if (target === 'fallback') return typeof source.fallback === 'function' ? source.fallback : { error: 'Fallback is not a function' };
+    if (target === 'fallback') return isFunction(source.fallback) ? source.fallback : { error: 'Fallback is not a function' };
     if (target == null) return source.Type ?? { error: 'Component class not found' };
     const slot = typeof target === 'number' ? source.slots?.[target] : undefined;
     const fn = originalOf(slot?.holder?.[slot.info.name]);
-    return typeof fn === 'function' ? fn : { error: `Hook ${String(target)} not found` };
+    return isFunction(fn) ? fn : { error: `Hook ${String(target)} not found` };
   } catch (error) {
     return errorOf(error);
   }
@@ -385,7 +385,7 @@ type OnNavigationError = (error: unknown, route: string) => void;
 
 export function installRouterTap(container: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: OnNavigationError): boolean {
   const ea = getByName(container, 'IEventAggregator');
-  if (typeof ea?.subscribe !== 'function') return false;
+  if (!isFunction(ea?.subscribe)) return false;
   if (tapped.has(ea)) return true;
   tapped.add(ea);
   for (const channel of CHANNELS) {
@@ -404,7 +404,7 @@ export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation
       continue;
     }
     const ea = eventAggregatorOf(record, getByName);
-    if (typeof ea?.subscribe !== 'function' || tapped.has(ea)) continue;
+    if (!isFunction(ea?.subscribe) || tapped.has(ea)) continue;
     tapped.add(ea);
     installV1RouterTap(ea, emit, onError);
   }
@@ -416,7 +416,7 @@ export function load(router: Router, path: unknown): boolean | HookCallError {
   if (!router) return { error: 'no-router' };
   try {
     // aurelia-router (Aurelia 1) navigates with navigate()
-    Promise.resolve(typeof router.load === 'function' ? router.load(path) : router.navigate(path)).catch(() => {});
+    Promise.resolve(isFunction(router.load) ? router.load(path) : router.navigate(path)).catch(() => {});
     return true;
   } catch (error) {
     return errorOf(error);
@@ -432,7 +432,7 @@ function testV2(node: any, path: string, query: Record<string, string>): RouteTe
   const route = withoutResidue(endpoint?.path).replace(/^\/+/, '');
   if (!endpoint || (route === '' && endpoint.path !== '')) {
     const fallback = attempt(() => context.config?.fallback, null);
-    return { route: null, params: {}, query, ...(fallback != null ? { fallback: typeof fallback === 'function' ? fnLabel(fallback) : String(fallback) } : {}) };
+    return { route: null, params: {}, query, ...(fallback != null ? { fallback: isFunction(fallback) ? fnLabel(fallback) : String(fallback) } : {}) };
   }
   const { $$residue: _residue, ...params } = recognized.route.params ?? {};
   const redirectTo = endpoint.handler?.redirectTo;

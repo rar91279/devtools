@@ -2,7 +2,7 @@ import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, st
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
 import { keyName, lifetimeOf, type createServices } from './services';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -23,13 +23,13 @@ const V1_RESOLVER_TEXT = {
 const V2_RESOLVER = 'a resolver (lazy, all, optional, factory or a new instance), not a registration';
 const OWN_CONTAINER = "this component's container";
 const NOT_REGISTERED_CLASS = 'not registered: Aurelia registers a class in the root container on first use';
-const isClassKey = (key) => typeof key === 'function' && !key.$isInterface && !key.$isResolver;
+const isClassKey = (key) => isFunction(key) && !key.$isInterface && !key.$isResolver;
 
 export function createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage }: DISnapshotDeps) {
   function extractKeyName(key) {
     if (!key) return null;
     if (typeof key === 'string') return key;
-    if (typeof key === 'function') return key.name || 'Anonymous';
+    if (isFunction(key)) return key.name || 'Anonymous';
     if (typeof key === 'symbol') return key.description || 'Symbol';
     if (key.key) return extractKeyName(key.key);
     if (key.friendlyName) return key.friendlyName;
@@ -41,7 +41,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
 
     const keyStr = String(key);
 
-    if (typeof key === 'function' && key.name && key.name[0] === 'I' && key.name[1] === key.name[1].toUpperCase()) {
+    if (isFunction(key) && key.name && key.name[0] === 'I' && key.name[1] === key.name[1].toUpperCase()) {
       return 'interface';
     }
 
@@ -49,7 +49,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       return 'token';
     }
 
-    if (typeof key === 'function' && key.prototype) {
+    if (isFunction(key) && key.prototype) {
       return 'service';
     }
 
@@ -252,7 +252,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     };
     if (resolverKey) dep.resolverText = V1_RESOLVER_TEXT[resolverKey.kind] ?? 'a resolver';
     // aurelia-dependency-injection answers its Container class with the asking container itself, without a registration
-    if (typeof lookup === 'function' && container instanceof lookup) {
+    if (isFunction(lookup) && container instanceof lookup) {
       dep.resolverText = OWN_CONTAINER;
       return dep;
     }

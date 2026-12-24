@@ -7,6 +7,7 @@ import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
+import { isFunction } from './natives';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -299,7 +300,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   /** ViewCompiler.compile gives a compile span (outermost call only); HtmlBehaviorResource.create marks the custom element whose view ViewFactory.create renders next. */
   const wrapV1Templates = (container: unknown, behavior: unknown, viewFactory: unknown, onFirstController?: (controller: Controller) => void): void => {
-    const compiler = v1Instance(container, (value) => typeof value.compile === 'function' && !!value.bindingLanguage);
+    const compiler = v1Instance(container, (value) => isFunction(value.compile) && !!value.bindingLanguage);
     const compilerProto = compiler && methodOwner(compiler, 'compile');
     let depth = 0;
     if (compilerProto) {
@@ -355,7 +356,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   const wrapV1Controller = (controller: Controller): boolean => {
     const proto = methodOwner(controller, 'bind');
-    if (!proto || !controller.viewModel || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
+    if (!proto || !controller.viewModel || !V1_CONTROLLER_HOOKS.every((key) => isFunction(proto[key]))) return false;
     patches.wrap(proto, 'bind', v1Start('activate'));
     patches.wrap(proto, 'attached', v1End('activate'));
     patches.wrap(proto, 'detached', v1Start('deactivate'));
@@ -588,7 +589,7 @@ export function createProfiler(deps: ProfilerDeps) {
     leave<T>(span: Span | null, result: T): T {
       if (!span) return result;
       pop(span);
-      if (result && typeof (result as any).then === 'function') {
+      if (result && isFunction((result as any).then)) {
         span.returned = deps.now();
         if (CAN_OWN.includes(span.kind)) waitingSpans.add(span);
         (result as any).then(

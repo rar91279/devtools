@@ -55,7 +55,7 @@ import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
 import { errorOf, errorText } from './error-text';
 import { unknownElements } from './unknown-elements';
-import { getProto, hostedV2, isArray, ownDesc } from './natives';
+import { getProto, hostedV2, isArray, isFunction, ownDesc } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -107,7 +107,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   function getStoredController(instanceId) {
     const ref = instanceId ? instanceRegistry.get(instanceId) : null;
     if (!ref || leakCheck.isHeldOut(instanceId)) return null;
-    const controller = typeof ref.deref === 'function' ? ref.deref() : ref;
+    const controller = isFunction(ref.deref) ? ref.deref() : ref;
     if (!controller) instanceRegistry.delete(instanceId);
     return controller || null;
   }
@@ -894,7 +894,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         for (const name of Object.getOwnPropertyNames(target)) {
           if (name === 'constructor' || /^\d+$/.test(name) || members.has(name)) continue;
           const descriptor = ownDesc(target, name)!;
-          members.set(name, typeof descriptor.value === 'function');
+          members.set(name, isFunction(descriptor.value));
         }
       }
       return [...members].map(([name, fn]) => ({ name, fn })).sort((a, b) => a.name.localeCompare(b.name));
@@ -928,7 +928,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         } else if (result === undefined) {
           serializedValue = undefined;
           resultType = 'undefined';
-        } else if (typeof result === 'function') {
+        } else if (isFunction(result)) {
           serializedValue = '[Function: ' + (result.name || 'anonymous') + ']';
           resultType = 'function';
         } else if (typeof result === 'object') {

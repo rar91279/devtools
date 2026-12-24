@@ -1,4 +1,4 @@
-import { getProto } from './natives';
+import { getProto, isFunction } from './natives';
 export const VM_HOOKS = ['binding', 'bound', 'attaching', 'attached', 'detaching', 'unbinding'];
 export const ROUTER_HOOKS = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
 const ALL_HOOKS = [...VM_HOOKS, ...ROUTER_HOOKS];
@@ -13,7 +13,7 @@ const originals = new WeakMap<Function, Function>();
 /** The function a profiler wrapper replaced, so Open in Sources lands on the user's code while recording. */
 export function originalOf<T>(fn: T): T {
   let current: any = fn;
-  while (typeof current === 'function' && originals.has(current)) current = originals.get(current);
+  while (isFunction(current) && originals.has(current)) current = originals.get(current);
   return current;
 }
 
@@ -33,7 +33,7 @@ export function createPatches() {
   const wrap = (target: any, key: string, around: Around): void => {
     const keys = seen.get(target) ?? new Set<string>();
     const orig = target?.[key];
-    if (keys.has(key) || typeof orig !== 'function') return;
+    if (keys.has(key) || !isFunction(orig)) return;
     seen.set(target, keys.add(key));
     const live = { on: true };
     const wrapper = function (this: any, ...args: any[]) {

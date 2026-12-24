@@ -1,6 +1,7 @@
 import type { AppRecord } from '../hook/apps';
 import { i18nService } from '../hook/plugins/i18n';
 import { errorText } from '../hook/error-text';
+import { isFunction } from '../hook/natives';
 
 type Controllers = () => Array<{ controller: any; component: string; property: string }>;
 
@@ -15,7 +16,7 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
       off = [];
       if (!(rows = on)) return false;
       const i18next = i18nService(appRecords())?.i18next;
-      if (typeof i18next?.on === 'function') {
+      if (isFunction(i18next?.on)) {
         let prev = String(i18next.language);
         const changed = (lng: unknown) => {
           const now = String(lng);
@@ -65,7 +66,7 @@ export function timelineTools({ appRecords, record, controllers }: { appRecords:
         for (const map of Object.values(app.container ?? {})) {
           if (!(map instanceof Map)) continue;
           for (const [key, factory] of map) {
-            if (key?.friendlyName !== 'IValidationController' || typeof factory?.construct !== 'function' || wrapped.has(factory)) continue;
+            if (key?.friendlyName !== 'IValidationController' || !isFunction(factory?.construct) || wrapped.has(factory)) continue;
             wrapped.add(factory);
             const own = Object.hasOwn(factory, 'construct');
             const construct = factory.construct.__auWrapped ?? factory.construct;

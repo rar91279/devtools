@@ -5,6 +5,7 @@ import type { callerStack } from '../hook/origins';
 import { methodOwner } from '../hook/patch';
 import type { eventAggregatorOf, v1Instance, v1Records } from '../hook/v1';
 import type { createPatches, Patches } from '../hook/vm-hooks';
+import { isFunction } from '../hook/natives';
 
 export const CREATION_RATE = 1;
 export const MAX_CREATION_STACKS = 2000;
@@ -23,7 +24,7 @@ export interface CreationKit {
   v1Records: typeof v1Records;
 }
 
-const isV1Locator = (value: any): boolean => typeof value.getObserver === 'function' && typeof value.getArrayObserver === 'function';
+const isV1Locator = (value: any): boolean => isFunction(value.getObserver) && isFunction(value.getArrayObserver);
 
 /** Where Aurelia creates components, views, bindings and subscriptions: every creation counted and kept with its stack while recording, up to the limits. */
 export function creationTools({ appRecords, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }: CreationKit) {
@@ -53,14 +54,14 @@ export function creationTools({ appRecords, callerStack, createPatches, eventAgg
   };
 
   const count = (target: any, key: string, kind: CreationKind, found: Set<CreationKind>): void => {
-    if (typeof target?.[key] !== 'function') return;
+    if (!isFunction(target?.[key])) return;
     found.add(kind);
     patches!.wrap(target, key, (orig, self, args) => (hit(kind), orig.apply(self, args)));
   };
 
   /** A subscribe that answers false added nothing */
   const countAdded = (target: any, key: string, found: Set<CreationKind>): void => {
-    if (typeof target?.[key] !== 'function') return;
+    if (!isFunction(target?.[key])) return;
     found.add('subscription');
     patches!.wrap(target, key, (orig, self, args) => {
       const added = orig.apply(self, args);

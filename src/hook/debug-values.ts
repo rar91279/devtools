@@ -2,7 +2,7 @@ import { builtinKind, functionText, previewValue, typedArrayTag, unlistedNote } 
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
 import { errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction, isObject } from './natives';
 
 type GroupOf = 'array' | 'map' | 'set';
 
@@ -38,7 +38,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   let reading: { root: string; seen: Set<number> | null } | null = null;
 
   function idFor(owner: unknown, name: unknown, overridden: boolean) {
-    if (!owner || (typeof owner !== "object" && typeof owner !== "function") || name === undefined) return getNextDebugId();
+    if (!isObject(owner) || name === undefined) return getNextDebugId();
     let byName = stableIds.get(owner);
     if (!byName) stableIds.set(owner, (byName = new Map()));
     // Synthetic rows (bindings, instructions) can share a name with a real property of the same owner
@@ -150,34 +150,20 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   function dropDeadRoots(isLive: (root: string) => boolean) {
     for (const root of [...roots.keys()]) if (!isLive(root)) dropRoot(root);
   }
-  const MAP_ENTRY_METADATA_KEY =
-    typeof Symbol === "function"
-      ? Symbol("au-devtools-map-entry")
-      : "__au_devtools_map_entry__";
+  const MAP_ENTRY_METADATA_KEY = Symbol("au-devtools-map-entry");
 
-  function isMapLike(o) {
-    if (!o || (typeof o !== "object" && typeof o !== "function")) {
-      return false;
-    }
+  // has() throws on anything but a real Map or Set, also one from another realm
+  const collectionLike = (Type: MapConstructor | SetConstructor) => (o) => {
+    if (!isObject(o)) return false;
     try {
-      Map.prototype.has.call(o, undefined);
-      return typeof o.size === "number" && typeof o.forEach === "function";
+      Type.prototype.has.call(o, undefined);
+      return typeof o.size === "number" && isFunction(o.forEach);
     } catch {
       return false;
     }
-  }
-
-  function isSetLike(o) {
-    if (!o || (typeof o !== "object" && typeof o !== "function")) {
-      return false;
-    }
-    try {
-      Set.prototype.has.call(o, undefined);
-      return typeof o.size === "number" && typeof o.forEach === "function";
-    } catch {
-      return false;
-    }
-  }
+  };
+  const isMapLike = collectionLike(Map);
+  const isSetLike = collectionLike(Set);
 
   function isMapEntryLike(o) {
     return !!(o && typeof o === "object" && o[MAP_ENTRY_METADATA_KEY]);
@@ -185,7 +171,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
 
   function formatPreview(value) {
     if (value instanceof Node) return value.constructor?.name || "Node";
-    if (typeof value === "function") return functionText(value);
+    if (isFunction(value)) return functionText(value);
     return previewValue(value);
   }
 
@@ -334,7 +320,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         debugInfo.type = "set";
         debugInfo.value = previewValue(value);
         expandableValue = value;
-      } else if (typeof value === "function") {
+      } else if (isFunction(value)) {
         debugInfo.type = "function";
         debugInfo.value = functionText(value);
       } else {
@@ -514,7 +500,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   function getDebugPropertyKeys(obj) {
     let props = [];
 
-    if (!obj || (typeof obj !== 'object' && typeof obj !== 'function')) return props;
+    if (!isObject(obj)) return props;
     const uniqueKeys = new Set<string>();
     try { for (const key of Object.keys(obj)) uniqueKeys.add(key); } catch {}
     try { for (const key of Object.getOwnPropertyNames(obj)) uniqueKeys.add(key); } catch {}
@@ -524,7 +510,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         key &&
         !key.startsWith("_") &&
         !denyListProps.includes(key) &&
-        typeof obj[key] !== "function"
+        !isFunction(obj[key])
       ) {
         props.push(key);
       }

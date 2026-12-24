@@ -5,3 +5,4 @@ export const isObject = (value: unknown): value is Record<PropertyKey, any> => v
 /** Aurelia 2: the controller of the custom element hosted on a node */
 export const hostedV2 = (node: any): any => node?.$au?.['au:resource:custom-element'];
 export const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
+export const isFunction = (value: unknown): value is ((...args: any[]) => any) & Record<PropertyKey, any> => typeof value === 'function';

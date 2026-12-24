@@ -10,7 +10,7 @@ import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 import { errorOf } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction, isObject } from './natives';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -88,7 +88,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   // Objects are held weakly: router payloads carry the navigation instruction, which holds every page component it created
   const payloads = new Map<number, { ref?: { deref(): object | undefined }; value?: unknown }>();
   const weakRef = deps.weakRef ?? ((value: object) => new WeakRef(value));
-  const hold = (value: unknown) => (value !== null && (typeof value === 'object' || typeof value === 'function') ? { ref: weakRef(value) } : { value });
+  const hold = (value: unknown) => (isObject(value) ? { ref: weakRef(value) } : { value });
   const live = (seq: number): { root: unknown } | null => {
     const held = payloads.get(seq);
     if (!held) return null;
@@ -102,14 +102,14 @@ export function createMessageLog(deps: MessageLogDeps) {
   let noticePending = false;
 
   const describe = (fn: unknown): MessagingListener => {
-    const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
+    const info = isFunction(fn) ? subscriptions.get(fn) : undefined;
     const callback = info ? info.callback : fn;
-    const raw = typeof callback === 'function' ? callback.name : '';
+    const raw = isFunction(callback) ? callback.name : '';
     const bound = raw.startsWith('bound ');
     const name = bound ? raw.slice(6) : raw;
     const at = info && siteFromStack(info.stack, ownUrl);
     const site = at ? siteLabel(at) : undefined;
-    const early = !info && typeof fn === 'function' && isOnceWrapper(fn);
+    const early = !info && isFunction(fn) && isOnceWrapper(fn);
     const row: MessagingListener = { label: name || site || (early ? PRE_ATTACH_ONCE : 'anonymous function') };
     if (bound) row.bound = true;
     if (site) row.site = site, row.src = at;
@@ -123,27 +123,27 @@ export function createMessageLog(deps: MessageLogDeps) {
   // A subscription's row never changes, so its stack is parsed once, not on every publish
   const deliveredRows = new WeakMap<object, MessagingListener>();
   const delivered = (fn: unknown): MessagingListener => {
-    let row = typeof fn === 'function' ? deliveredRows.get(fn) : undefined;
+    let row = isFunction(fn) ? deliveredRows.get(fn) : undefined;
     if (!row) {
       const { sourceless: _, ...described } = describe(fn);
       row = described;
-      if (typeof fn === 'function') deliveredRows.set(fn, row);
+      if (isFunction(fn)) deliveredRows.set(fn, row);
     }
     return { ...row };
   };
 
   /** What Open in Sources should reveal: the real callback, the subscribe site of a bound one, or why neither works. */
   const source = (fn: unknown): Function | SourceSite | HookCallError => {
-    const info = typeof fn === 'function' ? subscriptions.get(fn) : undefined;
+    const info = isFunction(fn) ? subscriptions.get(fn) : undefined;
     const row = describe(fn);
     if (row.sourceless) return { error: row.sourceless };
     const at = info && siteFromStack(info.stack, ownUrl);
     if (row.bound && at) return at;
     const callback = info ? info.callback : fn;
-    return typeof callback === 'function' ? callback : { error: 'gone' };
+    return isFunction(callback) ? callback : { error: 'gone' };
   };
 
-  const callbackOf = (fn: unknown): unknown => (typeof fn === 'function' ? subscriptions.get(fn)?.callback ?? fn : fn);
+  const callbackOf = (fn: unknown): unknown => (isFunction(fn) ? subscriptions.get(fn)?.callback ?? fn : fn);
 
   let own: OwnInstance[] | null = null;
   const childAggregators = (): OwnInstance[] => (own ??= deps.childAggregators?.() ?? []);
@@ -169,7 +169,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     if (deps.exclude?.message(name)) return;
     const handlers: unknown[] = isString
       ? (ea.eventLookup?.[channel] ?? []).slice()
-      : (isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
+      : (isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => isFunction(handlerType(h)) && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
     const payload = isString ? message : channel;
     const place = placeOf(ea);
     const appIndex = place?.appIndex ?? 0;

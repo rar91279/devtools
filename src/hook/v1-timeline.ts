@@ -8,7 +8,7 @@ import { v1Roots } from './v1';
 import { createV1BindingOwners } from './v1-bindings';
 import { V1_CONTROLLER_HOOKS } from './vm-hooks';
 import type { TimelineDeps } from './timeline';
-import { getProto } from './natives';
+import { getProto, isFunction } from './natives';
 
 type Controller = any;
 type Row = Omit<TimelineRow, 'id' | 'seq'>;
@@ -114,7 +114,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
   const starts = { activate: new WeakMap<object, number>(), deactivate: new WeakMap<object, number>() };
   const patchLifecycle = (): boolean => {
     const proto = methodOwner(deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root, 'bind');
-    if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) return false;
+    if (!proto || !V1_CONTROLLER_HOOKS.every((key) => isFunction(proto[key]))) return false;
     // A throw unwinds through every ancestor controller's wrapper; only the innermost one decides
     let depth = 0;
     let seenThrow: unknown;

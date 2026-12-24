@@ -1,5 +1,5 @@
 import { builtinKind, builtinText, functionText, typedArrayTag, unlistedNote } from '../shared/value-preview';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 const MAX_DEPTH = 5;
 const MAX_KEYS = 30;
@@ -57,7 +57,7 @@ function copy(value: any, state: CopyState, depth: number) {
   if (typeof value === 'symbol') return String(value);
   if (typeof value === 'bigint') return `${value}n`;
   if (depth > MAX_DEPTH) return '[Max Depth]';
-  if (typeof value === 'function') return value.name ? `[Function: ${value.name}]` : '[Function]';
+  if (isFunction(value)) return value.name ? `[Function: ${value.name}]` : '[Function]';
   if (typeof Node !== 'undefined' && value instanceof Node) return `[${value.nodeName || 'Node'}]`;
   if (typeof value !== 'object') return value;
 

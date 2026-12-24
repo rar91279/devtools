@@ -15,7 +15,7 @@ import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorOf, errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 type Controller = any;
 
@@ -124,18 +124,18 @@ function describeTarget(el: any): string | undefined {
 }
 
 // ListenerBinding, and @aurelia/state's StateDispatchBinding (click.dispatch), which has no targetEvent
-const isEventBinding = (b: any): boolean => typeof b?.handleEvent === 'function' && 'ast' in b;
+const isEventBinding = (b: any): boolean => isFunction(b?.handleEvent) && 'ast' in b;
 function subscribersOf(ea: any, channel: any): number {
   if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
   const handlers: any[] = isArray(ea.messageHandlers) ? ea.messageHandlers : [];
-  return handlers.filter((h) => typeof handlerType(h) === 'function' && channel instanceof (handlerType(h) as Function)).length;
+  return handlers.filter((h) => isFunction(handlerType(h)) && channel instanceof (handlerType(h) as Function)).length;
 }
 
 // ViewportInstructionTree.toString() is debug text; toPath() is the readable route
 function instructionsText(instructions: any): string {
   if (instructions == null) return '';
   try {
-    if (typeof instructions.toPath === 'function') return String(instructions.toPath());
+    if (isFunction(instructions.toPath)) return String(instructions.toPath());
   } catch {}
   return String(instructions);
 }
@@ -580,7 +580,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         if (tracking) spanLifecycle(this, title, start);
       };
       // The handlers go on the original promise, which is returned unchanged, so its caller still sees the rejection
-      if (result && typeof result.then === 'function') {
+      if (result && isFunction(result.then)) {
         if (waiting) pending!.start(this);
         result.then(end, (error: unknown) => {
           deps.onError?.(error, this);

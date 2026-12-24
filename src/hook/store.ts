@@ -7,7 +7,7 @@ import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
 import { errorOf, errorText } from './error-text';
-import { isArray, ownDesc } from './natives';
+import { isArray, isFunction, ownDesc } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -68,12 +68,12 @@ const MISSING = '–';
 
 const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
 const isStore = (value: any): boolean =>
-  typeof value?.registerMiddleware === 'function' && typeof value.getState === 'function' && typeof value.dispatch === 'function';
+  isFunction(value?.registerMiddleware) && isFunction(value.getState) && isFunction(value.dispatch);
 
 // aurelia-store has no getState: its state is an rxjs BehaviorSubject, which replays the current value on subscribe
 const isV1Store = (value: any): boolean =>
-  typeof value.registerMiddleware === 'function' && typeof value.resetToState === 'function' && typeof value.state?.subscribe === 'function';
-const isV1 = (store: Store): boolean => typeof store.getState !== 'function';
+  isFunction(value.registerMiddleware) && isFunction(value.resetToState) && isFunction(value.state?.subscribe);
+const isV1 = (store: Store): boolean => !isFunction(store.getState);
 
 // aurelia-store keeps registered actions in a TypeScript-private Map<reducer, { type }>; there is no public list
 function actionNamesOf(store: Store): string[] {
@@ -248,7 +248,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     const v1 = isV1(store);
     const method = v1 ? 'queueDispatch' : 'dispatch';
     const orig = store[method];
-    if (typeof orig !== 'function') return;
+    if (!isFunction(orig)) return;
     store[method] = function (this: unknown, first: any) {
       const key = v1 ? first?.[0]?.params : first;
       if (isObject(key)) {
@@ -275,7 +275,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         end();
         throw error;
       }
-      if (result && typeof result.then === 'function') result.then(end, end);
+      if (result && isFunction(result.then)) result.then(end, end);
       else end();
       return result;
     };
@@ -384,7 +384,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           result = own(() => store.dispatch(parsed));
         }
         // the store already logs a failed async action; the panel call must not add an unhandled rejection
-        if (typeof result?.catch === 'function') result.catch(() => undefined);
+        if (isFunction(result?.catch)) result.catch(() => undefined);
         return { ok: true };
       } catch (error) {
         return errorOf(error);

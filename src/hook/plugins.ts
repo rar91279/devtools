@@ -1,7 +1,7 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
 import { errorOf, errorText } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 export const MAX_SECTIONS = 20;
 export const MAX_ROWS = 200;
@@ -107,7 +107,7 @@ export function createPlugins(deps: PluginDeps) {
 
   /** the page answers synchronously, so a Promise is reported and its rejection swallowed */
   function sync(p: Entry, name: string, value: any) {
-    if (typeof value?.then == 'function') throw value.then(null, () => {}), `${p.label}: ${name}() returned a Promise; return synchronously`;
+    if (isFunction(value?.then)) throw value.then(null, () => {}), `${p.label}: ${name}() returned a Promise; return synchronously`;
     return value;
   }
 
@@ -168,7 +168,7 @@ export function createPlugins(deps: PluginDeps) {
       console.warn('[Aurelia DevTools] plugin ignored, it needs api: 2, id and label:', detail);
       return;
     }
-    const fn = (f: unknown) => (typeof f === 'function' ? f : undefined) as any;
+    const fn = (f: unknown) => (isFunction(f) ? f : undefined) as any;
     const old = registry.get(detail.id);
     const entry: Entry = {
       id: detail.id, label: detail.label, api: 2, builtIn: false, version: versionOf(detail.version),

@@ -5,7 +5,7 @@ import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { observableNames, observersOn } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
-import { getProto, isArray } from './natives';
+import { getProto, isArray, isFunction } from './natives';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -38,7 +38,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
 
       const hookInfo = (name: string) => {
         const fn = viewModel[name];
-        const implemented = typeof fn === 'function';
+        const implemented = isFunction(fn);
         let isAsync = false;
 
         if (implemented) {
@@ -78,8 +78,8 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     for (let proto = getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
       for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
         if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
-        if (typeof desc.get !== 'function' || bindables.has(name)) continue;
-        if (controller.behavior && typeof (desc.get as { getObserver?: unknown }).getObserver === 'function') continue;
+        if (!isFunction(desc.get) || bindables.has(name)) continue;
+        if (controller.behavior && isFunction((desc.get as { getObserver?: unknown }).getObserver)) continue;
         accessors.push([name, desc]);
       }
     }
@@ -110,7 +110,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
       const observers = observersOn(controller, viewModel);
       return computedAccessors(controller, viewModel).map(([name, desc]) => {
         const get = desc.get as { dependencies?: unknown; getObserver?: unknown };
-        const eager = !!get.dependencies || typeof get.getObserver === 'function' || !!observers?.[name];
+        const eager = !!get.dependencies || isFunction(get.getObserver) || !!observers?.[name];
         return eager ? readAccessor(viewModel, name, desc) : { name, hasGetter: true, hasSetter: !!desc.set, pending: true };
       });
     } catch {

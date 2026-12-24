@@ -1,5 +1,5 @@
 import { v1Resolvers } from './v1';
-import { getProto } from './natives';
+import { getProto, isFunction } from './natives';
 
 const has = (obj: object, prop: string) => Object.hasOwn(obj, prop);
 
@@ -58,7 +58,7 @@ export function protoOf(obj: any, ctorName: string): any {
 
 // The kernel's InstanceProvider (newInstanceForScope, IController, INode, ...): its class and fields are mangled, its methods are not
 export const isInstanceProvider = (resolver: any): boolean =>
-  resolver?.$isResolver === true && typeof resolver.prepare === 'function' && 'friendlyName' in resolver;
+  resolver?.$isResolver === true && isFunction(resolver.prepare) && 'friendlyName' in resolver;
 
 export function providedInstance(resolver: any): unknown {
   try {

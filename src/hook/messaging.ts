@@ -6,7 +6,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
 import { errorOf } from './error-text';
-import { isArray, sizeOf } from './natives';
+import { isArray, isFunction, sizeOf } from './natives';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -147,7 +147,7 @@ export function messagingList(records: AppRecord[], deps: MessagingDeps, appInde
 
 function functionRow(fn: unknown, deps: MessagingDeps): MessagingListener {
   if (deps.log) return deps.log.describe(fn);
-  const name = typeof fn === 'function' ? fn.name : '';
+  const name = isFunction(fn) ? fn.name : '';
   if (name.startsWith('bound ')) return { label: name.slice(6) || 'anonymous', bound: true };
   return { label: name || 'anonymous' };
 }
@@ -200,7 +200,7 @@ export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIn
   if ('error' in list) return list;
   if (list.opaque) return false;
   const fn = list.root[index];
-  if (typeof fn !== 'function') return { error: 'gone' };
+  if (!isFunction(fn)) return { error: 'gone' };
   return deps.log ? deps.log.source(fn) : fn;
 }
 
@@ -210,7 +210,7 @@ export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appInd
     if ('error' in record) return record;
     const signaler = signalerOf(record, deps);
     const dispatch = signaler?.dispatchSignal ?? signaler?.signal;
-    if (typeof dispatch !== 'function') return { error: 'No signaler in this app' };
+    if (!isFunction(dispatch)) return { error: 'No signaler in this app' };
     dispatch.call(signaler, String(name));
     return { ok: true };
   } catch (error) {
@@ -230,7 +230,7 @@ export function publishMessage(records: AppRecord[], deps: MessagingDeps, appInd
     if ('error' in record) return record;
     const ea = aggregatorAt(record, deps, containerId);
     if (ea === null) return { error: GONE_AGGREGATOR };
-    if (typeof ea?.publish !== 'function') return { error: 'No event aggregator in this app' };
+    if (!isFunction(ea?.publish)) return { error: 'No event aggregator in this app' };
     const publish = () => ea.publish(String(channel), payload);
     if (deps.origins) deps.origins.runAs('messaging-tab', publish);
     else publish();

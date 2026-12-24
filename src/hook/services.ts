@@ -17,7 +17,7 @@ import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorOf } from './error-text';
-import { getProto, isArray } from './natives';
+import { getProto, isArray, isFunction, isObject } from './natives';
 
 type Controller = any;
 
@@ -76,7 +76,7 @@ interface KeyName {
 
 // A minified resource class still carries its definition name in the static $au
 function className(type: any): Pick<KeyName, 'name' | 'minified'> | undefined {
-  const name = typeof type === 'function' ? type.name : undefined;
+  const name = isFunction(type) ? type.name : undefined;
   if (typeof name !== 'string' || !name) return undefined;
   if (!looksMinified(name)) return { name };
   const defined = type.$au?.name;
@@ -98,31 +98,31 @@ function resolvedName(resolver: any): string | undefined {
   const strategy = strategyOf(resolver);
   const state = stateOf(resolver);
   if (strategy === 0 && typeof state === 'object' && state?.constructor?.name && state.constructor !== Object) return `instance of ${state.constructor.name}`;
-  if (strategy === 3 && typeof state === 'function' && state.name) return `callback ${state.name}`;
+  if (strategy === 3 && isFunction(state) && state.name) return `callback ${state.name}`;
   return undefined;
 }
 
 export function keyName(key: any, resolver?: unknown): KeyName {
   if (key?.friendlyName === ANONYMOUS) return { name: ANONYMOUS, ...className(resolvedClass(resolver)), keyKind: 'interface' };
   if (typeof key?.friendlyName === 'string') return { name: key.friendlyName, keyKind: 'interface' };
-  if (typeof key === 'function' && key.name) return { ...className(key)!, keyKind: 'class' };
+  if (isFunction(key) && key.name) return { ...className(key)!, keyKind: 'class' };
   if (typeof key === 'string') return { name: key, keyKind: 'string' };
   if (typeof key === 'symbol') return { name: key.description || String(key), keyKind: 'other' };
   const resolved = resolvedName(resolver);
-  if (typeof key === 'function') return { name: resolved ?? 'Anonymous', keyKind: 'class' };
+  if (isFunction(key)) return { name: resolved ?? 'Anonymous', keyKind: 'class' };
   return { name: resolved ?? safeString(key), keyKind: 'other' };
 }
 
 const stateOf = (resolver: any): unknown => (isV2Resolver(resolver) ? resolver._state : resolver?.state);
 
 const hasCachedFactory = (resolver: any): boolean =>
-  Object.keys(resolver).some((k) => k !== '_state' && typeof resolver[k]?.construct === 'function');
+  Object.keys(resolver).some((k) => k !== '_state' && isFunction(resolver[k]?.construct));
 
 // Aurelia 1 turns a resolved singleton into strategy 0, so an instance of its own key class counts as a singleton
-const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && typeof key === 'function' && resolver.state instanceof key;
+const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && isFunction(key) && resolver.state instanceof key;
 
 // Same rule as getServiceSource: a literal object, array or primitive has no class to open
-const isPlainValue = (value: any): boolean => typeof value !== 'function' && (value == null || typeof value !== 'object' || value.constructor === Object || value.constructor === Array || getProto(value) === null);
+const isPlainValue = (value: any): boolean => !isFunction(value) && (value == null || typeof value !== 'object' || value.constructor === Object || value.constructor === Array || getProto(value) === null);
 
 export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistration, 'lifetime' | 'instantiated' | 'aliasOf' | 'count' | 'noClass'> {
   if (isInstanceProvider(resolver)) return { lifetime: 'instance', instantiated: providedInstance(resolver) != null };
@@ -160,7 +160,7 @@ function originOf(key: any, named: KeyName, resolver: any, row: Pick<ServiceRegi
 // newInstanceForScope names its provider String(key); the framework's own providers carry fixed names such as 'IController'
 const isScopedInstance = (key: unknown, resolver: any): boolean => isInstanceProvider(resolver) && resolver.friendlyName === safeString(key);
 
-const isReference = (value: unknown): value is object => (typeof value === 'object' || typeof value === 'function') && value !== null;
+const isReference = (value: unknown): value is object => isObject(value);
 
 // App bundlers minify framework class names: a class that a framework or resource row aliases, implements or shares an instance with takes its origin
 function inheritOrigins(described: DescribedRegistration[]): void {
@@ -170,7 +170,7 @@ function inheritOrigins(described: DescribedRegistration[]): void {
     if (!isReference(state)) return;
     origins.set(state, origin);
     const type = resolvedClass(resolver);
-    if (type !== state && typeof type === 'function') origins.set(type, origin);
+    if (type !== state && isFunction(type)) origins.set(type, origin);
   };
   for (const { row, resolver } of described) {
     if (row.origin === 'app' || !isResolver(resolver)) continue;
@@ -359,8 +359,8 @@ export function createServices(deps: ServicesDeps) {
         const found = lookup(containerId, name);
         if ('error' in found) return found;
         const state = isInstanceProvider(found.resolver) ? providedInstance(found.resolver) : stateOf(found.resolver);
-        const source = typeof state === 'function' ? state : typeof state === 'object' && state ? state.constructor : undefined;
-        return typeof source === 'function' && !(source as any).$isInterface && source !== Object && source !== Array ? source : { error: 'no-class' };
+        const source = isFunction(state) ? state : typeof state === 'object' && state ? state.constructor : undefined;
+        return isFunction(source) && !(source as any).$isInterface && source !== Object && source !== Array ? source : { error: 'no-class' };
       } catch (error) {
         return errorOf(error);
       }
@@ -372,7 +372,7 @@ export function createServices(deps: ServicesDeps) {
         if ('error' in found) return found;
         const instance = deps.di.resolverInstance(found.resolver) as any;
         const observer = instance?.$observers?.[property];
-        if (observer && typeof observer.setValue === 'function') observer.setValue(value);
+        if (observer && isFunction(observer.setValue)) observer.setValue(value);
         else instance[property] = value;
         return { ok: true };
       } catch (error) {

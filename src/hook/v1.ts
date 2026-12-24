@@ -3,7 +3,7 @@ import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
 import { v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
-import { getProto, isArray, ownDesc } from './natives';
+import { getProto, isArray, isFunction, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -24,8 +24,8 @@ export function v1Instance(container: any, test: (value: any) => boolean): any {
 }
 
 export const isEventAggregator = (value: any): boolean =>
-  typeof value.publish === 'function' && typeof value.subscribe === 'function' && !!value.eventLookup && isArray(value.messageHandlers);
-const isSignaler = (value: any): boolean => typeof value.signal === 'function' && !!value.signals && typeof value.signals === 'object';
+  isFunction(value.publish) && isFunction(value.subscribe) && !!value.eventLookup && isArray(value.messageHandlers);
+const isSignaler = (value: any): boolean => isFunction(value.signal) && !!value.signals && typeof value.signals === 'object';
 
 type GetByName = (container: any, name: string) => any;
 
@@ -64,7 +64,7 @@ export const observersOn = (controller: any, obj: any): Record<string, any> | nu
 
 /** 'none' when no binding or watcher subscribes (v1 hasSubscribers(), v2 subs.count; an observer with neither counts as read), 'dirty' for a subscribed dirty-check property, which is what the dirty checker tracks */
 export const observeState = (o: any): 'none' | 'dirty' | undefined =>
-  !o || (typeof o.hasSubscribers === 'function' ? !o.hasSubscribers() : o.subs ? !o.subs.count : false) ? 'none' : typeof o.isDirty === 'function' ? 'dirty' : undefined;
+  !o || (isFunction(o.hasSubscribers) ? !o.hasSubscribers() : o.subs ? !o.subs.count : false) ? 'none' : isFunction(o.isDirty) ? 'dirty' : undefined;
 
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
@@ -88,10 +88,10 @@ export function observableNames(controller: any, viewModel: any): string[] {
     for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
       if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
       const get: any = desc.get;
-      if (typeof get !== 'function' || typeof desc.set !== 'function') continue;
+      if (!isFunction(get) || !isFunction(desc.set)) continue;
       // shortcut: a hand-written @computedFrom('_x') getter and setter with a non-enumerable _x on the prototype also counts, upgrade on a user report
       const twin = v1 && ownDesc(proto, `_${name}`);
-      if (v1 ? !!get.dependencies && !!twin && 'value' in twin && !twin.enumerable : typeof get.getObserver === 'function') names.push(name);
+      if (v1 ? !!get.dependencies && !!twin && 'value' in twin && !twin.enumerable : isFunction(get.getObserver)) names.push(name);
     }
   }
   return names;
@@ -113,9 +113,9 @@ export function listen(controller: any, observer: any, listener: (newValue: unkn
 
 export function v1ComponentType(controller: any): Function | null {
   const target = controller?.behavior?.target;
-  if (typeof target === 'function') return target;
+  if (isFunction(target)) return target;
   const Type = controller?.viewModel?.constructor;
-  return typeof Type === 'function' && Type !== Object ? Type : null;
+  return isFunction(Type) && Type !== Object ? Type : null;
 }
 
 export const componentName = (controller: any): string =>
@@ -138,19 +138,19 @@ export const v2HostTag = (controller: any): string | undefined =>
 // Same walk as aurelia-dependency-injection's _createInvocationHandler: own `inject` (array or function) of the class and each base class,
 // or the class's own design:paramtypes when no class in the chain has `inject` (@autoinject and parameter decorators set `inject`)
 export function v1InjectKeys(Type: unknown): unknown[] {
-  if (typeof Type === 'function' && (Type as any).inject === undefined) {
+  if (isFunction(Type) && (Type as any).inject === undefined) {
     try {
-      const meta = typeof (Reflect as any).getOwnMetadata === 'function' ? (Reflect as any).getOwnMetadata('design:paramtypes', Type) : undefined;
+      const meta = isFunction((Reflect as any).getOwnMetadata) ? (Reflect as any).getOwnMetadata('design:paramtypes', Type) : undefined;
       return isArray(meta) ? meta.slice() : [];
     } catch {
       return [];
     }
   }
   const keys: unknown[] = [];
-  for (let ctor: any = Type; typeof ctor === 'function'; ctor = getProto(ctor)) {
+  for (let ctor: any = Type; isFunction(ctor); ctor = getProto(ctor)) {
     if (!Object.hasOwn(ctor, 'inject')) continue;
     try {
-      const own = typeof ctor.inject === 'function' ? ctor.inject() : ctor.inject;
+      const own = isFunction(ctor.inject) ? ctor.inject() : ctor.inject;
       if (isArray(own)) keys.push(...own);
     } catch {
       // a throwing inject() lists nothing, as Aurelia would fail to create the component
@@ -161,19 +161,19 @@ export function v1InjectKeys(Type: unknown): unknown[] {
 
 // Lazy, All, Optional, Parent, Factory keep `_key`; NewInstance keeps `key`
 export function v1ResolverKey(key: any): { kind: string; inner: unknown } | null {
-  if (!key || typeof key !== 'object' || typeof key.get !== 'function') return null;
+  if (!key || typeof key !== 'object' || !isFunction(key.get)) return null;
   const inner = 'key' in key ? key.key : '_key' in key ? key._key : undefined;
   return inner === undefined ? null : { kind: String(key.constructor?.name ?? ''), inner };
 }
 
 // aurelia-i18n I18N, aurelia-dialog DialogService and aurelia-validation Validator, matched by the members the built-in panels read
 export const isV1I18n = (value: any): boolean =>
-  typeof value?.getLocale === 'function' && typeof value.setLocale === 'function' && !!value.i18next && typeof value.i18next === 'object';
+  isFunction(value?.getLocale) && isFunction(value.setLocale) && !!value.i18next && typeof value.i18next === 'object';
 export const isV1DialogService = (value: any): boolean =>
-  isArray(value?.controllers) && typeof value.open === 'function' && typeof value.hasOpenDialog === 'boolean';
-export const isV1Validator = (value: any): boolean => typeof value?.validateProperty === 'function' && typeof value.validateObject === 'function';
+  isArray(value?.controllers) && isFunction(value.open) && typeof value.hasOpenDialog === 'boolean';
+export const isV1Validator = (value: any): boolean => isFunction(value?.validateProperty) && isFunction(value.validateObject);
 
-const isCompositionEngine = (value: any): boolean => typeof value.ensureViewModel === 'function' && typeof value.createController === 'function';
+const isCompositionEngine = (value: any): boolean => isFunction(value.ensureViewModel) && isFunction(value.createController);
 const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([A-Z])([A-Z][a-z])/g, '$1-$2').toLowerCase();
 
 /** aurelia-templating sets viewModelResource to a ResourceDescription or `{ metadata, value }`; both keep the HtmlBehaviorResource in metadata */
@@ -194,7 +194,7 @@ export function wrapV1RouteViewModels(patches: Patches, container: unknown, onVi
   };
   patches.wrap(proto, 'ensureViewModel', (orig, self, args) => {
     const result = orig.apply(self, args);
-    if (result && typeof result.then === 'function') result.then(report, () => undefined);
+    if (result && isFunction(result.then)) result.then(report, () => undefined);
     else report(args[0]);
     return result;
   });

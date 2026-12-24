@@ -6,7 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
 import { errorOf } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -35,7 +35,7 @@ if else repeat compose show hide focus with replaceable sanitizeHTML attr oneTim
 debounce self signal updateTrigger router-view route-href view-spy compile-spy au-slot
 `.trim().split(/\s+/));
 
-export const classNameOf = (Type: unknown): string | null => (typeof Type === 'function' && Type.name ? Type.name : null);
+export const classNameOf = (Type: unknown): string | null => (isFunction(Type) && Type.name ? Type.name : null);
 const byKindThenName = (a: ResourceRow, b: ResourceRow): number =>
   ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
@@ -43,8 +43,8 @@ const byKindThenName = (a: ResourceRow, b: ResourceRow): number =>
 function typeOf(resolver: any, map: Map<unknown, any>, depth = 0): Function | null {
   const strategy = strategyOf(resolver);
   const state = resolver?._state;
-  if (strategy === 1 || strategy === 2) return typeof state === 'function' ? state : null;
-  if (strategy === 5) return typeof state === 'function' ? state : depth ? null : typeOf(map.get(state), map, 1);
+  if (strategy === 1 || strategy === 2) return isFunction(state) ? state : null;
+  if (strategy === 5) return isFunction(state) ? state : depth ? null : typeOf(map.get(state), map, 1);
   if (strategy === 0) return state?.constructor ?? null;
   return null;
 }
@@ -200,7 +200,7 @@ export function createResources(deps: ResourcesDeps) {
             ...(isBehavior && { rendered: rendered.get(entry) ?? 0 }),
           });
           track(rows[rows.length - 1], index, entry, uses);
-          if (typeof Type === 'function') sources.set(key, Type);
+          if (isFunction(Type)) sources.set(key, Type);
         }
       }
     }

@@ -7,7 +7,7 @@ import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf } from './error-text';
-import { isArray, ownDesc } from './natives';
+import { isArray, isFunction, ownDesc } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -255,7 +255,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     }
     for (const record of v1Records(deps.records())) {
       const proto = methodOwner(record.aurelia.root, 'unbind');
-      if (!proto || !V1_CONTROLLER_HOOKS.every((key) => typeof proto[key] === 'function')) continue;
+      if (!proto || !V1_CONTROLLER_HOOKS.every((key) => isFunction(proto[key]))) continue;
       for (const key of V1_CONTROLLER_HOOKS) patches.wrap(proto, key, v1Around);
       wrapV1RouteViewModels(patches, record.container, (viewModel) => patches.wrapHooks(viewModel, routeHookAround, V1_ROUTER_HOOKS));
     }
@@ -295,7 +295,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         patches.wrap(eaProto, 'subscribe', (orig, self, args) => {
           const subscription = orig.apply(self, args);
           const channel = typeof args[0] === 'string' ? args[0] : String(args[0]?.name ?? 'message');
-          const item = subscription && typeof subscription.dispose === 'function' ? add({ kind: 'message', channel }, []) : null;
+          const item = subscription && isFunction(subscription.dispose) ? add({ kind: 'message', channel }, []) : null;
           if (item) {
             const dispose = subscription.dispose;
             subscription.dispose = function (this: unknown, ...rest: unknown[]) {

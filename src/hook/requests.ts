@@ -2,6 +2,7 @@ import { listen } from './listen';
 import type { RequestInfo } from '../shared/types';
 import { findResolver } from './di';
 import type { createPatches } from './vm-hooks';
+import { isFunction } from './natives';
 
 /** The page globals the request wrappers patch: `window` in the hook, a fake in tests. */
 export interface RequestPage {
@@ -72,9 +73,9 @@ const urlOf = (input: any): string => (typeof input === 'string' || input instan
 export function httpClientClass(container: any): any {
   const own = findResolver(container, 'HttpClient');
   const key = own && [...own.map].find(([, resolver]) => resolver === own.resolver)?.[0];
-  if (typeof key === 'function') return key;
+  if (isFunction(key)) return key;
   const alias = findResolver(container, 'IHttpClient')?.resolver?._state;
-  return typeof alias === 'function' && typeof alias.prototype?.fetch === 'function' ? alias : undefined;
+  return isFunction(alias) && isFunction(alias.prototype?.fetch) ? alias : undefined;
 }
 
 /** fetch, XMLHttpRequest and HttpClient.fetch wrappers plus the Resource Timing join, for one recording. */
@@ -97,7 +98,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
       done();
       throw error;
     }
-    if (typeof result?.then === 'function') result.then(done, done);
+    if (isFunction(result?.then)) result.then(done, done);
     else done();
     return result;
   };
@@ -159,7 +160,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
       settle(item, { failed: true });
       throw error;
     }
-    if (item && typeof result?.then === 'function') {
+    if (item && isFunction(result?.then)) {
       result.then(
         (response: any) => {
           if (response && typeof response === 'object') bodies.set(response, item.span);
@@ -186,7 +187,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
 
   return {
     install(): void {
-      if (typeof page.fetch === 'function') {
+      if (isFunction(page.fetch)) {
         patches.wrap(page, 'fetch', (orig, self, args) => {
           const url = absolute(urlOf(args[0]), page.location.href);
           const client = pending.find((p) => p.info.via === 'http-client' && !p.exact && !p.settled && p.url === url);

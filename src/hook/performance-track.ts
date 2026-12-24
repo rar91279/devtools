@@ -1,3 +1,5 @@
+import { isFunction } from './natives';
+
 export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages' | 'Requests' | 'Updates';
 
 export interface SpanExtra {
@@ -17,7 +19,7 @@ const LABEL_MAX = 60;
 export const eventLabel = (type: string, handler: string): string => `${type} → ${handler}`.slice(0, LABEL_MAX);
 export const componentLabel = (name: string, hook: string): string => `${name} ${hook}`;
 export const routerLabel = (path: string, failed: boolean): string => `/${path.replace(/^\/+/, '')}${failed ? ' ✕' : ''}`;
-export const storeLabel = (action: any): string => String(action?.type ?? (typeof action === 'function' ? action.name : action));
+export const storeLabel = (action: any): string => String(action?.type ?? (isFunction(action) ? action.name : action));
 export const messageLabel = (channel: any): string =>
   typeof channel === 'string' ? channel : String(channel?.constructor?.name ?? typeof channel);
 

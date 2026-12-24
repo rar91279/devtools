@@ -2,6 +2,7 @@ import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '.
 import { listen, observersOf } from './v1';
 import { rowType } from './sanitize';
 import { errorOf } from './error-text';
+import { isFunction } from './natives';
 
 export interface WatcherOptions {
   getController: (componentId: string) => any;
@@ -30,7 +31,7 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       const unsubscribers: Array<() => void> = [];
       for (const propertyName of Object.keys(observers)) {
         const observer = observers[propertyName];
-        if (typeof observer?.subscribe !== 'function') continue;
+        if (!isFunction(observer?.subscribe)) continue;
         unsubscribers.push(listen(controller, observer, (newValue, oldValue) => emit('property-changed', {
           componentId,
           propertyName,
@@ -76,7 +77,7 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       const observer = controller.viewModel.$observers?.[name];
       selfWrite = true;
       // setValue returns void, so the field assignment must be an explicit else branch
-      if (observer && typeof observer.setValue === 'function') observer.setValue(value);
+      if (observer && isFunction(observer.setValue)) observer.setValue(value);
       else controller.viewModel[name] = value;
       return { ok: true };
     } catch (error) {

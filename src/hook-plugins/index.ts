@@ -2,11 +2,12 @@ import { creationTools } from './creations';
 import { i18nTools, recordI18n } from './i18n';
 import { timelineTools } from './timeline';
 import { validationTools } from './validation';
+import { isFunction } from '../hook/natives';
 
 /** Adds the on-demand methods of the plugin tabs and Record creations to the installed hook, once per build; a second evaluation changes nothing */
 export function installPlugins(win: any): void {
   const hook = win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-  if (typeof hook?.pluginKit !== 'function' || hook.__au_plugins__ === __HOOK_BUILD__) return;
+  if (!isFunction(hook?.pluginKit) || hook.__au_plugins__ === __HOOK_BUILD__) return;
   // a newer build keeps the rows of a recording the older one served
   const rows = hook.pluginRowsOn?.();
   hook.pluginTimeline?.(false);

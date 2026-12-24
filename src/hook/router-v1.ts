@@ -1,6 +1,6 @@
 import { componentName, v1ComponentType } from './v1';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
@@ -11,7 +11,7 @@ export type V1Sources = Map<string, { loaded: boolean; redirect: boolean; Type: 
 
 const ROUTE_HOOKS: RouteHookName[] = ['canActivate', 'activate', 'canDeactivate', 'deactivate'];
 const PIPELINE_SLOTS = new Set<string>(['authorize', 'preActivate', 'preRender', 'postRender']);
-const classOf = (value: any): Function | null => (typeof value === 'function' ? value : typeof value?.constructor === 'function' ? value.constructor : null);
+const classOf = (value: any): Function | null => (isFunction(value) ? value : isFunction(value?.constructor) ? value.constructor : null);
 
 // The app router's pipeline slots hold step classes or instances; aurelia-router calls each step's run
 function pipelineSlots(router: Router): HookSlot[] {
@@ -19,7 +19,7 @@ function pipelineSlots(router: Router): HookSlot[] {
   return slots.flatMap((slot: any) =>
     (slot.steps as any[]).map((step) => {
       const Type = classOf(step);
-      const run = typeof step === 'function' ? step.prototype?.run : step?.run;
+      const run = isFunction(step) ? step.prototype?.run : step?.run;
       return { info: { name: slot.slotName, owner: Type?.name || '?', source: 'pipeline' as const }, holder: { [slot.slotName]: run } };
     }),
   );
@@ -27,11 +27,11 @@ function pipelineSlots(router: Router): HookSlot[] {
 
 // Only the active route has a view-model; the hook never loads a route module for the others
 function viewModelSlots(viewModel: any, owner: string): HookSlot[] {
-  return ROUTE_HOOKS.filter((name) => typeof viewModel?.[name] === 'function').map((name) => ({ info: { name, owner, source: 'component' as const }, holder: viewModel }));
+  return ROUTE_HOOKS.filter((name) => isFunction(viewModel?.[name])).map((name) => ({ info: { name, owner, source: 'component' as const }, holder: viewModel }));
 }
 
 export const isV1Router = (value: any): boolean =>
-  isArray(value?.routes) && typeof value.navigate === 'function' && 'currentInstruction' in value && !!value.viewPorts;
+  isArray(value?.routes) && isFunction(value.navigate) && 'currentInstruction' in value && !!value.viewPorts;
 
 const trimSlash = (value: unknown): string => String(value ?? '').replace(/^\/+/, '');
 const queryOf = (instruction: any): string => (instruction?.queryString ? `?${instruction.queryString}` : '');
@@ -41,14 +41,14 @@ const strings = (source: Record<string, unknown> | undefined): Record<string, st
 function componentOf(cfg: any): string | null {
   if (cfg.redirect != null) return null;
   const module = cfg.moduleId ?? cfg.viewPorts?.default?.moduleId ?? cfg.viewModel;
-  return typeof module === 'string' ? module : typeof module === 'function' ? module.name || null : null;
+  return typeof module === 'string' ? module : isFunction(module) ? module.name || null : null;
 }
 
 function configInfo(cfg: any): RouteConfigInfo {
   const strategy = cfg.activationStrategy;
   const info: RouteConfigInfo = {
     viewport: Object.keys(cfg.viewPorts ?? {})[0] ?? 'default',
-    transitionPlan: typeof strategy === 'function' ? 'ƒ' : String(strategy ?? 'no-change'),
+    transitionPlan: isFunction(strategy) ? 'ƒ' : String(strategy ?? 'no-change'),
     caseSensitive: !!cfg.caseSensitive,
     nav: !!cfg.nav,
   };

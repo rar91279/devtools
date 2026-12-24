@@ -1,6 +1,6 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1Aliases, v1ComponentType } from './v1';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 import { classNameOf } from './resources';
 
 type Controller = any;
@@ -13,7 +13,7 @@ function resourceName(dependency: any): string {
   for (const key in metadata ?? {}) {
     if (key.startsWith('au:resource:') && typeof metadata[key]?.name === 'string') return metadata[key].name;
   }
-  return typeof dependency === 'function' && dependency.name ? dependency.name : typeof dependency;
+  return isFunction(dependency) && dependency.name ? dependency.name : typeof dependency;
 }
 
 const V1_RESOURCE_MAPS = ['elements', 'attributes', 'valueConverters', 'bindingBehaviors'] as const;
@@ -40,9 +40,9 @@ const shadowMode = (uses: boolean, options: { mode?: string } | null | undefined
   uses ? (options?.mode === 'closed' ? 'closed' : 'open') : 'none';
 
 const watchInfo = ({ expression, callback }: { expression: unknown; callback: unknown }): WatchInfo => ({
-  expression: typeof expression === 'function' ? 'function' : String(expression),
-  callback: typeof callback === 'function' ? callback.name || null : String(callback),
-  callbackIsMember: typeof callback !== 'function',
+  expression: isFunction(expression) ? 'function' : String(expression),
+  callback: isFunction(callback) ? callback.name || null : String(callback),
+  callbackIsMember: !isFunction(callback),
 });
 
 // Public definition fields only: Aurelia 2 CustomElementDefinition/CustomAttributeDefinition, Aurelia 1 HtmlBehaviorResource
@@ -79,7 +79,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     capture: isElement ? !!definition.capture : null,
     dependencies: isArray(definition.dependencies) ? definition.dependencies.map(resourceName) : null,
     watches: isArray(definition.watches) ? definition.watches.map(watchInfo) : null,
-    hasType: typeof definition.Type === 'function',
+    hasType: isFunction(definition.Type),
     className: classNameOf(definition.Type),
     // Aurelia.hydrate() keeps ssrScope on the root and on every element that adopted server HTML
     ...(isElement && root.ssrScope && { ssr: controller.ssrScope ? 'adopted' : 'client' }),

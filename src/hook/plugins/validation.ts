@@ -1,8 +1,8 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
-import { isArray } from '../natives';
+import { isArray, isFunction } from '../natives';
 
 export const isValidationController = (value: any): boolean =>
-  !!value && typeof value === 'object' && typeof value.validate === 'function' && typeof value.addObject === 'function' && isArray(value.results);
+  !!value && typeof value === 'object' && isFunction(value.validate) && isFunction(value.addObject) && isArray(value.results);
 
 export function findValidationController(viewModel: object): any {
   for (const key of Object.keys(viewModel)) {

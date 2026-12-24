@@ -6,7 +6,7 @@ import { elementOf, viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { getProto, isArray, ownDesc } from './natives';
+import { getProto, isArray, isFunction, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -111,13 +111,13 @@ function descriptorOf(vm: Obj, key: string): PropertyDescriptor | undefined {
 
 const isPlainProperty = (vm: Obj, key: string) => {
   const descriptor = descriptorOf(vm, key);
-  return !!descriptor && !key.startsWith('$') && typeof descriptor.value !== 'function' && (!descriptor.get || !!descriptor.set);
+  return !!descriptor && !key.startsWith('$') && !isFunction(descriptor.value) && (!descriptor.get || !!descriptor.set);
 };
 
 const watchReads = (controller: Obj, watch: Obj, key: string): boolean => {
   const { expression } = watch;
   if (typeof expression === 'string') return new RegExp(`(^|[^.\\w$])${key.replace(/\$/g, '\\$')}(?![\\w$])`).test(expression);
-  if (typeof expression === 'function') return bindingsOf(controller).some((b) => b?.$get === expression && observes(readsOf(b), controller.viewModel, key));
+  if (isFunction(expression)) return bindingsOf(controller).some((b) => b?.$get === expression && observes(readsOf(b), controller.viewModel, key));
   return String(expression) === key;
 };
 
@@ -133,11 +133,11 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
   const vm = controller.viewModel;
   const own = obj === vm;
   const out: DataFlowListener[] = [];
-  if (own && typeof vm[`${key}Changed`] === 'function') out.push({ kind: 'changed', label: `${key}Changed()`, member: `${key}Changed` });
-  if (own && typeof vm.propertyChanged === 'function' && bindablesOf(controller).includes(key)) out.push({ kind: 'property-changed', label: 'propertyChanged()', member: 'propertyChanged' });
+  if (own && isFunction(vm[`${key}Changed`])) out.push({ kind: 'changed', label: `${key}Changed()`, member: `${key}Changed` });
+  if (own && isFunction(vm.propertyChanged) && bindablesOf(controller).includes(key)) out.push({ kind: 'property-changed', label: 'propertyChanged()', member: 'propertyChanged' });
   if (own) {
     for (const watch of (controller.definition?.watches ?? []) as Obj[]) {
-      const member = typeof watch.callback === 'function' ? watch.callback.name : String(watch.callback);
+      const member = isFunction(watch.callback) ? watch.callback.name : String(watch.callback);
       if (watchReads(controller, watch, key) && !out.some((l) => l.kind === 'watch' && l.member === member)) out.push({ kind: 'watch', label: `@watch ${member}()`, member });
     }
   }
@@ -696,7 +696,7 @@ export function memberSource(controller: Obj | null, member: string): Function |
   const descriptor = descriptorOf(controller.viewModel, member);
   // Aurelia 2 replaces an observed getter with an instance accessor; its ComputedObserver keeps the class's getter and setter
   const observer = (descriptor?.get as Obj | undefined)?.getObserver?.();
-  const fn = typeof descriptor?.value === 'function' ? descriptor.value : observer ? observer.$get ?? observer.$set : descriptor?.get ?? descriptor?.set;
+  const fn = isFunction(descriptor?.value) ? descriptor.value : observer ? observer.$get ?? observer.$set : descriptor?.get ?? descriptor?.set;
   return fn ? originalOf(fn) : { error: `${member} is not a method or getter of this component` };
 }
 
@@ -705,11 +705,11 @@ export function watchSource(controller: Obj | null, index: number): Function | {
   if (!controller) return componentNotFound();
   const watch = controller.definition?.watches?.[index];
   if (!watch) return { error: 'Watch not found' };
-  return typeof watch.callback === 'function' ? originalOf(watch.callback) : memberSource(controller, String(watch.callback));
+  return isFunction(watch.callback) ? originalOf(watch.callback) : memberSource(controller, String(watch.callback));
 }
 
 /** The view-model method a listener expression calls, e.g. `save` for `save()` */
 export function calledMember(ast: Obj | undefined, vm: Obj | undefined): string | null {
   const call = unwrap(ast);
-  return call && kindOf(call) === 'CallScope' && !call.ancestor && typeof vm?.[call.name] === 'function' ? call.name : null;
+  return call && kindOf(call) === 'CallScope' && !call.ancestor && isFunction(vm?.[call.name]) ? call.name : null;
 }

@@ -1,5 +1,5 @@
 import { scopeOf, whereIs } from './scope-chain';
-import { isArray } from './natives';
+import { isArray, isFunction, isObject } from './natives';
 
 export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
 
@@ -87,7 +87,7 @@ export function extractReferencedNames(ast) {
 }
 
 export function isBindingLike(value) {
-  if (!value || (typeof value !== "object" && typeof value !== "function")) {
+  if (!isObject(value)) {
     return false;
   }
 
@@ -95,7 +95,7 @@ export function isBindingLike(value) {
   const looksLikeCtor = typeof ctorName === 'string' && ctorName.toLowerCase().includes('binding');
   const hasAst = !!(value && (value.ast || value.sourceExpression || value.expression));
   const hasTargetMeta = 'targetProperty' in value || 'target' in value;
-  const hasBindMethods = typeof value.updateTarget === 'function' || typeof value.callSource === 'function' || typeof value.updateSource === 'function';
+  const hasBindMethods = isFunction(value.updateTarget) || isFunction(value.callSource) || isFunction(value.updateSource);
   const hasInstructionShape = 'from' in value && 'to' in value && 'mode' in value && typeof value.type === 'string';
 
   return hasInstructionShape || (hasAst && (hasBindMethods || hasTargetMeta)) || (looksLikeCtor && (hasAst || hasBindMethods));
@@ -116,7 +116,7 @@ function extractBindingExpression(binding) {
     if (typeof candidate.expression === 'string') return candidate.expression;
     if (typeof candidate.name === 'string') return candidate.name;
     if (typeof binding.from === 'string') return binding.from;
-    if (typeof candidate.toString === 'function') {
+    if (isFunction(candidate.toString)) {
       const str = candidate.toString();
       if (str && typeof str === 'string' && str !== '[object Object]') {
         return str;
@@ -310,7 +310,7 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
   }
   // Minified Aurelia 1 bundles rename the node classes: aurelia-binding's ValueConverter and BindingBehavior are the only nodes with expression, name and args, and only BindingBehavior has bind
   if ('expression' in ast && typeof ast.name === 'string' && isArray(ast.args)) {
-    add(typeof ast.bind === 'function' ? 'binding-behavior' : 'value-converter', ast.name, ast);
+    add(isFunction(ast.bind) ? 'binding-behavior' : 'value-converter', ast.name, ast);
     forEachResourceUse(ast.expression, add);
     forEachResourceUse(ast.args, add);
     return;

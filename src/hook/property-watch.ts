@@ -2,7 +2,7 @@ import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../sh
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { errorOf } from './error-text';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -28,7 +28,7 @@ const debuggerPause = () => {
   debugger;
 };
 
-const subscribable = (observer: any) => (typeof observer?.subscribe === 'function' ? observer : null);
+const subscribable = (observer: any) => (isFunction(observer?.subscribe) ? observer : null);
 
 const notObserved = (name: string) => `${name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
 

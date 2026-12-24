@@ -1,9 +1,11 @@
+import { isFunction } from './natives';
+
 const MARK = Symbol.for('au-devtools:timeline');
 
 // One patching mechanism for the whole hook: a prototype method is wrapped at most once, whichever module asks first
 export function wrapOnce(proto: any, method: string, wrap: (orig: (...args: any[]) => any) => (...args: any[]) => any): void {
   const marks: Set<string> = Object.hasOwn(proto, MARK) ? proto[MARK] : (proto[MARK] = new Set());
-  if (marks.has(method) || typeof proto[method] !== 'function') return;
+  if (marks.has(method) || !isFunction(proto[method])) return;
   proto[method] = wrap(proto[method]);
   marks.add(method);
 }
