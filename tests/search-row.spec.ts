@@ -137,7 +137,7 @@ describe('search-row', () => {
   });
 
   it('waits for the list of the typed text, and drops the key when the user types on meanwhile', async () => {
-    const { input, type, click, owner } = await render('pending.bind="pending" step.bind="step"');
+    const { input, type, click, owner } = await render('typing.bind="pending" step.bind="step"');
     const answered = async () => {
       owner.answer!();
       await Promise.resolve();

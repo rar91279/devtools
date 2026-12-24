@@ -50,7 +50,7 @@ export class SearchRow {
   @bindable count = '';
   @bindable invalid = false;
   @bindable focusList: FocusList | null = null;
-  @bindable pending: PendingText | null = null;
+  @bindable typing: PendingText | null = null;
   /** Brings a hidden row into view before the Find shortcut focuses it; without it a hidden row is skipped */
   @bindable beforeFind: (() => void) | null = null;
   /** The owner's own keys, asked first; a key it prevents is not handled here */
@@ -144,7 +144,7 @@ export class SearchRow {
 
   /** Acts on the list of the typed text, once its rows are rendered; not when the user has typed on or gone elsewhere meanwhile */
   private whenApplied(act: () => void): void {
-    const applied = this.pending?.flush();
+    const applied = this.typing?.flush();
     if (!applied) return act();
     const { value } = this;
     const { activeElement } = document;
