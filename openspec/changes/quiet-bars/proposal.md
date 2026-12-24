@@ -12,7 +12,7 @@ Aurelia 1 and 2 alike.
 
 ## Capabilities
 ### Modified Capabilities
-- `devtools-panel`, `ui-states`, `ui-theme`, `plugin-ui`, `validation-tab`, `profiler-tab-ui`, `services-tab`, `resources-tab`.
+- `devtools-panel`, `ui-states`, `ui-theme`, `plugin-ui`, `validation-tab`, `profiler-tab-ui`, `services-tab`, `resources-tab`, `component-tree-ui`.
 
 ## Impact
 `panel-app.*`, `sidebar-app.html`, `search-row.html`, `src/sidebar/styles/search.css`, `status.ts`, the five tabs. 0 hook bytes.
