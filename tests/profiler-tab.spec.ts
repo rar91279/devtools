@@ -143,14 +143,14 @@ afterEach(() => {
 describe('profiler-tab states', () => {
   it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load', 'More actions']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
@@ -1399,17 +1399,51 @@ describe('profiler-tab save and load', () => {
 
   it('shows Load always, Save after Load with a profile, and disables Load while recording', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load', 'More actions']);
     expect(button(f.appHost, 'Load').title).toBe('Load a profile saved with Save');
     recordBtn(f.appHost).click();
     await settle();
     expect(button(f.appHost, 'Load').disabled).toBe(true);
     recordBtn(f.appHost).click();
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
     expect(button(f.appHost, 'Load').disabled).toBe(false);
     await f.stop(true);
+  });
+
+  it('keeps the same commands in More actions for a toolbar without room, off while recording', async () => {
+    const f = await render();
+    const items = () => [...f.appHost.querySelectorAll<HTMLElement>('.profiler-toolbar [role="menuitem"]')];
+    const more = f.appHost.querySelector<HTMLElement>('.profiler-toolbar more-menu button[aria-haspopup="menu"]')!;
+    more.click();
+    await settle();
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Load']);
+    more.click();
+    await recordAndStop(f);
+    more.click();
+    await settle();
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Save', 'Load', 'Compare…']);
+    const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    items()[2].click();
+    await settle();
+    expect([opened.mock.calls.length, items().length]).toEqual([1, 0]);
+    recordBtn(f.appHost).click();
+    await settle();
+    more.click();
+    await settle();
+    const load = items().find((item) => item.textContent!.trim() === 'Load')!;
+    expect(load.getAttribute('aria-disabled')).toBe('true');
+    load.click();
+    expect(opened).toHaveBeenCalledTimes(1);
+    await f.stop(true);
+  });
+
+  it('shows either the buttons or the menu, never both', () => {
+    const css = readFileSync('src/panel/tabs/profiler-tab.css', 'utf8');
+    expect(readFileSync('src/panel/panel-app.css', 'utf8')).toMatch(/\.toolbar-more \{\s*display: none;/);
+    const rules = [...css.matchAll(/@container profiler-toolbar \(max-width: ([\d.]+)px\) \{([\s\S]*?)\n\}/g)].map(([, width, body]) => [width, /\.toolbar-file \{ display: none; \}/.test(body), /\.toolbar-more \{ display: inline-flex; \}/.test(body)]);
+    expect(rules).toEqual([['799.98', true, true], ['399.98', true, true], ['319.98', false, false]]);
   });
 
   it('saves the profile through a blob link and announces the file name', async () => {
@@ -1530,7 +1564,7 @@ describe('profiler-tab save and load', () => {
     const f = await render({ shell });
     shell.fileOnly = false;
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
@@ -1600,6 +1634,7 @@ describe('profiler-tab slow interactions', () => {
   });
 
   it('shows the activity, selects the owner and opens the script', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown(WITH);
     Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })) });
     await click(last(f.appHost));
@@ -1607,6 +1642,12 @@ describe('profiler-tab slow interactions', () => {
     await click(button(f.appHost, 'Open in Sources'));
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts?t=1', 40]);
     expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
+    Object.assign(f.host, { scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })) });
+    await settle();
+    expect(button(f.appHost, 'Open in editor').title).toBe('Open slowClick in your editor');
+    await click(button(f.appHost, 'Open in editor'));
+    await settle();
+    expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
     await click(button(f.appHost, 'Select in Components'));
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-1');
     await click(button(f.appHost, 'Show activity'));

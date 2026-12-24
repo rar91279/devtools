@@ -19,9 +19,20 @@ timeline-tab {
 }
 
 .timeline-toolbar {
+  container: timeline-toolbar / inline-size;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: var(--space-2);
+}
+
+@container timeline-toolbar (max-width: 399.98px) {
+  .timeline-toolbar:has(> more-menu) > .toolbar-file { display: none; }
+  .timeline-toolbar > .toolbar-more { display: inline-flex; }
+}
+
+@container timeline-toolbar (max-width: 319.98px) {
+  .btn-tail { display: none; }
 }
 
 .text-btn.recording,
@@ -58,6 +69,7 @@ timeline-tab {
 
 .timeline-layers {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   gap: var(--space-2);
   min-height: 26px;
@@ -80,6 +92,7 @@ timeline-tab {
 }
 
 .timeline-list {
+  container: timeline-list / inline-size;
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
@@ -212,7 +225,16 @@ timeline-tab {
   overflow: auto;
 }
 
-@container (max-width: 399px) {
+/* Duration leaves before Name falls below 12 characters: beside Component, and again in a very narrow list */
+@container timeline-list (min-width: 425px) and (max-width: 539.98px) {
+  .timeline-duration { display: none; }
+}
+
+@container timeline-list (max-width: 339.98px) {
+  .timeline-duration { display: none; }
+}
+
+@container timeline-list (max-width: 424.98px) {
   .timeline-component { display: none; }
   .timeline-time { flex-basis: var(--col-time, 48px); }
   .timeline-time-full { display: none; }

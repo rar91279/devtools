@@ -21,7 +21,7 @@
                   aria-keyshortcuts="Control+Shift+E"
                   title="Reload the page and record from the start (Ctrl+Shift+E)"
                   click.trigger="reloadAndRecord()">
-            <span class="btn-text">Reload and record</span>
+            <span class="btn-text">Reload<span class="btn-tail"> and record</span></span>
           </button>
           <button type="button"
                   class="text-btn"
@@ -34,12 +34,16 @@
             <span class="btn-text">Clear</span>
           </button>
           </template>
-          <button if.bind="!loaded && items.length" type="button" class="text-btn" data-icon="export" title.bind="saveTitle" click.trigger="save()">
+          <button if.bind="!loaded && items.length" type="button" class="text-btn toolbar-file" data-icon="export" title.bind="saveTitle" click.trigger="save()">
             <span class="btn-text">Save</span>
           </button>
-          <button type="button" class="text-btn" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
+          <button type="button" class="text-btn toolbar-file" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
             <span class="btn-text">Load</span>
           </button>
+          <more-menu if.bind="!loaded" class="toolbar-more">
+            <button if.bind="items.length" type="button" role="menuitem" class="more-item" title.bind="saveTitle" click.trigger="save()">Save</button>
+            <button type="button" role="menuitem" class="more-item" title="Load a Timeline saved with Save" click.trigger="openLoad()">Load</button>
+          </more-menu>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">
           <button repeat.for="chip of chips"

@@ -134,7 +134,7 @@ describe('timeline-tab controls', () => {
   it('orders the rows as primary actions, Clear, Load, then layer chips, then the search row', async () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers, search-row')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'Load',
+      'Start recording', 'Reload and record', 'Clear timeline', 'Load', 'More actions',
       'DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings',
       'Filter events', 'Use regular expression',
     ]);
@@ -2303,6 +2303,37 @@ describe('timeline-tab save and load', () => {
     expect(toolbarButton(appHost, 'Save')!.disabled).toBe(false);
     expect(toolbarButton(appHost, 'Save')!.title).toBe("Save the Timeline as a JSON file. It contains this page's component names, event targets and values, with hidden keys masked.");
     await stop(true);
+  });
+
+  it('keeps Save and Load in More actions for a toolbar without room, and no menu over a loaded file', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    const more = () => q(appHost, '.timeline-toolbar more-menu button[aria-haspopup="menu"]');
+    const items = () => [...appHost.querySelectorAll<HTMLElement>('.timeline-toolbar [role="menuitem"]')];
+    more()!.click();
+    await settle();
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Load']);
+    more()!.click();
+    shell.push(row());
+    await settle();
+    more()!.click();
+    await settle();
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Save', 'Load']);
+    const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    items()[1].click();
+    await settle();
+    expect([opened.mock.calls.length, items().length]).toEqual([1, 0]);
+    await tab.loadFile(saved([row({ title: 'old-a' })]));
+    await settle();
+    expect([more() === null, !!toolbarButton(appHost, 'Load')]).toEqual([true, true]);
+    await stop(true);
+  });
+
+  it('shows either the buttons or the menu, and Duration only where Name keeps 12 characters', () => {
+    const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
+    const narrow = css.match(/@container timeline-toolbar \(max-width: 399\.98px\) \{([\s\S]*?)\n\}/)![1];
+    expect(narrow).toMatch(/:has\(> more-menu\) > \.toolbar-file \{ display: none; \}[\s\S]*> \.toolbar-more \{ display: inline-flex; \}/);
+    const hidden = [...css.matchAll(/@container timeline-list ([^{]+) \{\s*\.timeline-duration \{ display: none; \}/g)].map(([, query]) => query);
+    expect(hidden).toEqual(['(min-width: 425px) and (max-width: 539.98px)', '(max-width: 339.98px)']);
   });
 
   it('saves the rows with hidden keys masked and announces the file name', async () => {

@@ -472,6 +472,10 @@ export class ProfilerTab {
     return `Open ${script?.name} in Sources${script?.url ? ` (${fileOf(script.url)})` : ''}`;
   }
 
+  get scriptEditorTitle(): string {
+    return this.loaded ? LOADED_TITLE : (this.editor.unavailableReason ?? `Open ${this.detail?.script?.name} in your editor`);
+  }
+
   get codeTarget(): string {
     const detail = this.detail;
     return detail?.hook ? `${detail.name}.${detail.hook}()` : (detail?.name ?? '');
@@ -611,10 +615,12 @@ export class ProfilerTab {
   }
 
   openLoad(): void {
+    if (this.recording) return;
     this.chooseFile('load');
   }
 
   openCompare(): void {
+    if (this.recording) return;
     this.chooseFile('compare');
   }
 
@@ -700,18 +706,12 @@ export class ProfilerTab {
     this.focusById(`profiler-activity-${index}`);
   }
 
-  async openScript(): Promise<void> {
-    const script = this.detail?.script;
-    if (!script?.url || this.loaded) return;
-    this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
-  }
-
-  async openFrameScript(script: InteractionScript): Promise<void> {
+  async openScript(script: InteractionScript): Promise<void> {
     if (this.loaded) return;
     this.announcer.announce((await this.debugHost.openScriptAt(script.url, script.charPosition)).message);
   }
 
-  async openFrameInEditor(script: InteractionScript): Promise<void> {
+  async openScriptInEditor(script: InteractionScript): Promise<void> {
     if (this.loaded) return;
     await this.editor.open({ kind: 'site', site: await this.debugHost.scriptSiteAt(script.url, script.charPosition) });
   }

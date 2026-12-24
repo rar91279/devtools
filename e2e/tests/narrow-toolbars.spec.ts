@@ -1,0 +1,102 @@
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '../helpers/extension-fixture';
+import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
+
+// Save, Load and Compare… stand either in the toolbar or in More actions, and no control of the head lies over another
+
+const FIXTURES = [
+  { version: 2, url: '/' },
+  { version: 1, url: 'http://localhost:4175/' },
+];
+const TABS = [
+  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'], menuAt: [280, 360] },
+  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'], menuAt: [280, 360, 700] },
+];
+
+const shownButtons = (toolbar: Locator) =>
+  toolbar.locator('button').evaluateAll((all) => all.filter((b) => b.checkVisibility()).map((b) => b.getAttribute('aria-label') ?? b.textContent!.replace(/\s+/g, ' ').trim()));
+
+const overlaps = (panel: Page, tab: string) =>
+  panel.locator(`#panel-${tab}`).evaluate((root) => {
+    const controls = [...root.querySelectorAll('.pane-toolbar button, .timeline-layers button, search-row input')].filter((el) => el.checkVisibility());
+    const name = (el: Element) => el.getAttribute('aria-label') ?? el.textContent!.trim();
+    return controls.flatMap((a, i) =>
+      controls.slice(i + 1).filter((b) => {
+        const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+        return p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+      }).map((b) => `${name(a)} / ${name(b)}`));
+  });
+
+for (const fixture of FIXTURES) {
+  for (const { tab, record, reload, clear, files, menuAt } of TABS) {
+    test(`${tab} toolbar on Aurelia ${fixture.version}: files stand in More actions only without room, once in the tab order`, async ({ context, extensionId }) => {
+      const { app, panel } = await openBridgedPanel(context, extensionId, { ...fixture, tab });
+      const root = panel.locator(`#panel-${tab}`);
+      const toolbar = root.locator(`.${tab}-toolbar`);
+      const toggle = toolbar.locator('.record-btn');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await clickInPage(app, 'counter button.increment');
+      if (tab === 'timeline') await expect(root.getByRole('option').first()).toBeVisible();
+      else await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+      await toggle.click();
+      await expect(toolbar.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+
+      for (const width of [280, 360, 700, 1280]) {
+        await panel.setViewportSize({ width, height: 420 });
+        const inMenu = menuAt.includes(width);
+        await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeVisible({ visible: inMenu });
+        const shown = await shownButtons(toolbar);
+        expect(shown.slice(0, 3)).toEqual([record, reload, clear]);
+        expect(shown.filter((name) => files.includes(name))).toEqual(inMenu ? [] : files);
+        expect(await overlaps(panel, tab)).toEqual([]);
+        expect(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        if (!inMenu) continue;
+
+        await toolbar.getByRole('button', { name: clear, exact: true }).focus();
+        await panel.keyboard.press('Tab');
+        await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeFocused();
+        await panel.keyboard.press('Enter');
+        await expect(toolbar.getByRole('menuitem')).toHaveText(files);
+        await expect(toolbar.getByRole('menuitem').first()).toBeFocused();
+        const menu = (await toolbar.getByRole('menu').boundingBox())!;
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        await panel.keyboard.press('Escape');
+        await expect(toolbar.getByRole('menu')).toHaveCount(0);
+        await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeFocused();
+      }
+
+      await panel.setViewportSize({ width: 280, height: 720 });
+      await toolbar.getByRole('button', { name: 'More actions' }).click();
+      const [download] = await Promise.all([panel.waitForEvent('download'), panel.keyboard.press('Enter')]);
+      expect(download.suggestedFilename()).toMatch(new RegExp(`^aurelia-${tab === 'timeline' ? 'timeline' : 'profile'}-.+\\.json$`));
+      await toolbar.getByRole('button', { name: 'More actions' }).click();
+      await panel.keyboard.press('ArrowDown');
+      const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), panel.keyboard.press('Enter')]);
+      await chooser.setFiles((await download.path())!);
+      await expect(root.locator(`.${tab}-loaded`)).toBeVisible();
+      await app.close();
+      await panel.close();
+    });
+  }
+}
+
+test('the Timeline hides Duration before Name falls below 12 letters', async ({ context, extensionId }) => {
+  const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline', width: 280 });
+  const header = panel.locator('#panel-timeline .timeline-header');
+  for (const [width, shown] of [[280, false], [360, true], [480, false], [600, true]] as const) {
+    await panel.setViewportSize({ width, height: 720 });
+    await expect(header.locator('.timeline-duration')).toBeVisible({ visible: shown });
+    const room = await header.locator('.timeline-title').evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.textContent = '0'.repeat(12);
+      el.append(probe);
+      const needed = probe.getBoundingClientRect().width;
+      probe.remove();
+      return el.getBoundingClientRect().width - needed;
+    });
+    expect(room).toBeGreaterThanOrEqual(0);
+  }
+  await app.close();
+  await panel.close();
+});

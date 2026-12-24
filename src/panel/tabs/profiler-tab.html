@@ -1,6 +1,6 @@
 <template>
   <div class="profiler-tab" ref="root" data-find="tab">
-    <div class="pane-toolbar toolbar-wrap profiler-toolbar">
+    <div class="pane-toolbar toolbar-wrap profiler-toolbar" has-results.class="hasResults">
       <template if.bind="!fileOnly">
         <button type="button"
                 class="text-btn record-btn ${recording ? 'recording' : ''}"
@@ -18,7 +18,7 @@
                 aria-keyshortcuts="Control+Shift+E"
                 title="Reload the page and record from the start (Ctrl+Shift+E)"
                 click.trigger="reloadAndProfile()">
-          <span class="btn-text">Reload and profile</span>
+          <span class="btn-text">Reload<span class="btn-tail"> and profile</span></span>
         </button>
         <button type="button"
                 class="text-btn"
@@ -32,14 +32,14 @@
       </template>
       <button if.bind="hasResults && !fileOnly"
               type="button"
-              class="text-btn"
+              class="text-btn toolbar-file"
               data-icon="export"
               title="Save this profile as a JSON file. It contains this page's component names and request URLs."
               click.trigger="save()">
         <span class="btn-text">Save</span>
       </button>
       <button type="button"
-              class="text-btn"
+              class="text-btn toolbar-file"
               data-icon="import"
               title="Load a profile saved with Save"
               disabled.bind="recording"
@@ -48,13 +48,18 @@
       </button>
       <button if.bind="hasResults"
               type="button"
-              class="text-btn"
+              class="text-btn toolbar-file"
               data-icon="compare"
               title="Compare this profile with a saved one"
               disabled.bind="recording"
               click.trigger="openCompare()">
         <span class="btn-text">Compare…</span>
       </button>
+      <more-menu if.bind="!fileOnly" class="toolbar-more">
+        <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Save this profile as a JSON file. It contains this page's component names and request URLs." click.trigger="save()">Save</button>
+        <button type="button" role="menuitem" class="more-item" title="Load a profile saved with Save" aria-disabled.bind="recording" click.trigger="openLoad()">Load</button>
+        <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Compare this profile with a saved one" aria-disabled.bind="recording" click.trigger="openCompare()">Compare…</button>
+      </more-menu>
       <button if.bind="fileOnly" type="button" class="text-btn" data-icon="close" title="Close the profile and go back" click.trigger="closeProfile()">
         <span class="btn-text">Close profile</span>
       </button>
@@ -250,7 +255,8 @@
                 <button if.bind="timelineTarget" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" data-icon="copy" click.trigger="copyUrl()">Copy URL</button>
                 <span if.bind="canOpenScript" class="open-actions">
-                  <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript()"></nav-action>
+                  <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript(detail.script)"></nav-action>
+                  <nav-action kind="editor" subject.bind="detail.script.name" tip.bind="scriptEditorTitle" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(detail.script)"></nav-action>
                 </span>
                 <span if.bind="detail.code && detail.componentId" class="open-actions">
                   <nav-action kind="sources" subject.bind="codeTarget" tip.bind="openInSourcesTitle" disabled.bind="liveDisabled" action.bind="() => openInSources()"></nav-action>
@@ -266,8 +272,8 @@
               <div repeat.for="frame of longFrameItems" class="profiler-frame">
                 <span class="profiler-detail-text profiler-frame-text" title.bind="frame.title">${frame.text}</span>
                 <span if.bind="frame.script" class="open-actions">
-                  <nav-action kind="sources" subject.bind="frame.script.name" tip.bind="frame.sourcesTitle" disabled.bind="!!loaded" action.bind="() => openFrameScript(frame.script)"></nav-action>
-                  <nav-action kind="editor" subject.bind="frame.script.name" tip.bind="frame.editorTitle" disabled.bind="!!loaded" action.bind="() => openFrameInEditor(frame.script)"></nav-action>
+                  <nav-action kind="sources" subject.bind="frame.script.name" tip.bind="frame.sourcesTitle" disabled.bind="!!loaded" action.bind="() => openScript(frame.script)"></nav-action>
+                  <nav-action kind="editor" subject.bind="frame.script.name" tip.bind="frame.editorTitle" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(frame.script)"></nav-action>
                 </span>
               </div>
             </div>

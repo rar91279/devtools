@@ -69,6 +69,7 @@ test.describe('Profiler tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ \(\d+ ms\)\n/);
     const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
     await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources \([^/()]+\.(ts|js)\)$/);
+    expect(await panel.eval<string>(`${open}.nextElementSibling?.getAttribute('aria-label')`)).toMatch(/^Open .+ in editor$/);
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);

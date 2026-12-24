@@ -169,6 +169,11 @@ placeholder-tab {
   row-gap: var(--space-1);
 }
 
+/* Save, Load and Compare, when the toolbar has no room for them; each tab sets the width */
+.toolbar-more {
+  display: none;
+}
+
 .toolbar-check {
   display: inline-flex;
   align-items: center;
@@ -311,6 +316,7 @@ button.crumb:hover {
 
 .exclude-chips {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
