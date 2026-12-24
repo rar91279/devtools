@@ -45,7 +45,7 @@ The Components counts text SHALL be the button that selects the app's root compo
 - **THEN** "i18n" shows the i18n tab, "Validation" the Validation tab and "Cart" the Plugins tab
 
 ### Requirement: Overview data from existing calls
-The Overview tab SHALL read the apps through the existing `getApps` hook call, roots and counts from the component tree, the route and route count from `getRouterSnapshot`, errors from `getErrorCounts`, and unregistered elements from `getUnknownElements`; recording states and frames SHALL come from the panel shell. Package versions SHALL come from devtools-settings "Exact Aurelia version when proven". The tab SHALL read when it is shown and when the tree changes, SHALL NOT poll or observe the page for it.
+The Overview tab SHALL read the apps through the existing `getApps` hook call, roots and counts from the component tree, the route and route count from `getRouterSnapshot`, errors from `getErrorCounts`, and unregistered elements from `getUnknownElements`; recording states and frames SHALL come from the panel shell. Package versions SHALL come from devtools-settings "Exact Aurelia version when proven".
 
 #### Scenario: Per-app fields [unit]
 - **WHEN** `getApps()` runs with two app records, only the first with a router and a store
@@ -191,6 +191,13 @@ The Overview tab SHALL end with one muted line of links, "Aurelia home page" (ht
 #### Scenario: No app yet [unit]
 - **WHEN** `getApps()` returns no app
 - **THEN** both links are shown
+
+### Requirement: When the overview reads
+The Overview tab SHALL read when it is shown and when the tree changes, and SHALL NOT poll or observe the page for it.
+
+#### Scenario: Hidden tab [unit]
+- **WHEN** another tab is shown
+- **THEN** the Overview makes no read until it is shown
 
 ### Requirement: Unregistered elements
 `getUnknownElements()` SHALL return hyphenated tags that a rendered Aurelia component's own template contains, that have no Aurelia custom element and no `customElements` definition, once per tag and component name with a count, at most 50. Content from `innerHTML`, content outside Aurelia views and the live page of an `enhance()` root SHALL NOT be returned. It SHALL run only when called.
