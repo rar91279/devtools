@@ -55,14 +55,14 @@ The Overview SHALL draw as soon as the apps and the tree are read. Installed ver
 - **THEN** the version of the page before is not shown
 
 ### Requirement: More facts about the app
-Below its tiles an app SHALL show, only when known: components that are still activating with the longest time, the most frequent component with its number when it is there more than once, plugins and libraries. The first two SHALL open Components with that search. The time SHALL count on in the panel, without a read of the page, until the end of an activation is pushed.
+Below its tiles an app SHALL show, only when known: components that are still activating with the longest time, plugins and libraries. The first SHALL open Components with that search. The time SHALL count on in the panel, without a read of the page, until the end of an activation is pushed.
 
 #### Scenario: Still activating [unit]
 - **WHEN** two components activate, the longer one for 2.3 seconds
 - **THEN** the facts read "2 still activating, longest 2.3 s"
 
 #### Scenario: Nothing special [unit]
-- **WHEN** no component repeats and none is activating
+- **WHEN** no component is activating and no plugin or library is known
 - **THEN** none of these facts is drawn
 
 ### Requirement: One section per app

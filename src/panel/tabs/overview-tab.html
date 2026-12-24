@@ -42,10 +42,6 @@
           <dt>Startup</dt>
           <dd><button type="button" class="text-btn" data-icon="go-to" title="Find them in Components" click.trigger="search('is:activating')">${activating[$index]}</button></dd>
         </template>
-        <template if.bind="card.frequent">
-          <dt>Most frequent</dt>
-          <dd><button type="button" class="text-btn" data-icon="go-to" title="Find ${card.frequent.name} in Components" click.trigger="search(card.frequent.name)">${card.frequent.text}</button></dd>
-        </template>
         <template if.bind="card.plugins.length">
           <dt>Plugins</dt>
           <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>

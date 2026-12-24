@@ -93,9 +93,6 @@ Only the facts that exist are shown.
 |Startup
 |"2 still activating, longest 2.3 s" while components wait in a lifecycle hook; it opens Components with the search `is:activating`
 
-|Most frequent
-|The component that is there most often, "user-card (12)", when it is there more than once; it opens Components with that search
-
 |Plugins
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
 

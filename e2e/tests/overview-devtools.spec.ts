@@ -113,7 +113,7 @@ test.describe('Overview tab in real DevTools', () => {
   });
 
   test('Overview (Aurelia 2): header, title, tiles and facts share one inset, and nothing overflows at 320 px', async () => {
-    const { panel } = await openOverview('http://localhost:4192/');
+    const { panel } = await openOverview('http://localhost:4192/?plugins');
     await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-overview .overview-app dt').length`), { timeout: 15000 }).toBeGreaterThan(0);
     const lefts = `['.overview-logo', '.overview-title', '.overview-tile', 'dt'].map((s) => Math.round(document.querySelector('#panel-overview ' + s).getBoundingClientRect().left))`;
     expect(new Set(await panel.eval<number[]>(lefts)).size).toBe(1);

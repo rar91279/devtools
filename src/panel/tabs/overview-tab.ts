@@ -55,7 +55,6 @@ export interface AppCard {
   plugins: string[];
   counts: string;
   tiles: Tile[];
-  frequent: { name: string; text: string } | null;
   /** since: the start of the longest activation; null when all began before tracking */
   activating: { count: number; since: number | null } | null;
 }
@@ -108,29 +107,22 @@ export function firstRunHint(mac = /Mac|iPhone|iPad/.test(navigator.platform)): 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 interface Tally {
-  names: Map<string, number>;
   elements: number;
   attributes: number;
   activating: number;
   since: number | null;
 }
 
-function tally(node: ComponentNode | undefined, seen: (id: string) => void, sum: Tally = { names: new Map(), elements: 0, attributes: 0, activating: 0, since: null }): Tally {
+function tally(node: ComponentNode | undefined, seen: (id: string) => void, sum: Tally = { elements: 0, attributes: 0, activating: 0, since: null }): Tally {
   if (!node) return sum;
   seen(node.componentId);
   if (node.kind === 'custom-element') {
     sum.elements++;
-    sum.names.set(node.name, (sum.names.get(node.name) ?? 0) + 1);
     if (node.pending || node.pendingSince !== undefined) sum.activating++;
     if (node.pendingSince !== undefined) sum.since = Math.min(sum.since ?? node.pendingSince, node.pendingSince);
   } else if (node.kind === 'custom-attribute') sum.attributes++;
   for (const child of node.children) tally(child, seen, sum);
   return sum;
-}
-
-function mostFrequent(names: Map<string, number>): AppCard['frequent'] {
-  const [name, count] = [...names].reduce((best, entry) => (entry[1] > best[1] ? entry : best), ['', 1]);
-  return name ? { name, text: `${name} (${count})` } : null;
 }
 
 const tile = (id: string, label: string, count: number, detail: string, title: string, tone: Tile['tone'] = 'plain'): Tile =>
@@ -178,7 +170,6 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
         tile('router', 'Routes', routes?.routes ?? 0, `/${routes?.path ?? ''}`, 'Show the routes in the Router tab'),
         tile('store', 'Store', stores.length, stores.join(', '), 'Show the state in the Store tab'),
       ].filter(({ count }) => count),
-      frequent: mostFrequent(sum.names),
       activating: sum.activating ? { count: sum.activating, since: sum.since } : null,
     };
   });

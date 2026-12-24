@@ -110,12 +110,6 @@ describe('appCards', () => {
     expect(cards.map((card) => card.tiles.some((tile) => tile.id === 'router'))).toEqual([true, false]);
   });
 
-  it('names the most frequent component only when it is there more than once', () => {
-    const cards = [node('b1', 'card'), node('b2', 'user-card'), node('b3', 'user-card'), node('b4', 'if', 'template-controller', [node('b5', 'user-card')])];
-    expect(appCards([APPS[0]], [node('aui-1', 'app', 'custom-element', cards)])[0].frequent).toEqual({ name: 'user-card', text: 'user-card (3)' });
-    expect(appCards([APPS[0]], ROOTS)[0].frequent).toBeNull();
-  });
-
   it('counts the components that are still activating, from the earliest known start', () => {
     const pending = (id: string, more: Partial<ComponentNode>) => ({ ...node(id, 'slow-panel'), ...more });
     const activating = (children: ComponentNode[]) => appCards([APPS[0]], [node('aui-1', 'app', 'custom-element', children)])[0].activating;
@@ -168,7 +162,7 @@ describe('OverviewTab', () => {
     expect(cards(appHost).map((card) => text(card.querySelector('.overview-header')!))).toEqual(['app', 'second-app']);
     expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
     expect(cards(appHost).map(tiles)).toEqual([['Components, 3, 1 attribute', 'Routes, 3, /users', 'Store, 1, default'], ['Components, 1']]);
-    expect(text(appHost)).not.toMatch(/App 1|None|Version|No router|Libraries|Most frequent|activating|Vite/);
+    expect(text(appHost)).not.toMatch(/App 1|None|Version|No router|Libraries|activating|Vite/);
     await stop(true);
   });
 
@@ -278,8 +272,7 @@ describe('OverviewTab', () => {
     const shown = () => shell.overviewTab!.activating[0];
     expect(shown()).toMatch(/^2 still activating, longest 2\.[3-9] s$/);
     button(appHost, shown()).click();
-    button(appHost, 'slow-panel (2)').click();
-    expect(shell.searchComponents.mock.calls).toEqual([['is:activating'], ['slow-panel']]);
+    expect(shell.searchComponents.mock.calls).toEqual([['is:activating']]);
     const first = shown();
     await new Promise((done) => setTimeout(done, 1100));
     expect(shown()).not.toBe(first);
