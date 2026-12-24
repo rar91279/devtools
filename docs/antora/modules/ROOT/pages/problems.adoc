@@ -6,6 +6,8 @@ It appears with the first problem of the page and stays until you leave the page
 Nothing opens it for you, and nothing has to record.
 It works on Aurelia 1 and Aurelia 2.
 
+image::problems.png["Problems tab with an error in a lifecycle hook, an Aurelia warning and an element that is not registered; the details show the component and the stack trace of the error"]
+
 == The list
 
 The newest problem comes first; what has no time, such as an element that is not registered, comes last.

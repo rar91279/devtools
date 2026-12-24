@@ -628,6 +628,19 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await shot(panel, 'timeline-warnings');
   });
 
+  extensionTest('problems', async ({ context, extensionId }) => {
+    const { app, panel } = await open(context, extensionId, 'timeline', '/?nostore');
+    await tab(panel, 'timeline').locator('.record-btn').click();
+    await clickInPage(app, '.warn-btn');
+    await clickInPage(app, '.break-widget input');
+    await panel.locator('#tab-problems').click();
+    const rows = tab(panel, 'problems').getByRole('option');
+    await expect(rows.last()).toHaveAttribute('aria-label', /^Unregistered element/);
+    await rows.filter({ hasText: 'AUR0000' }).first().click();
+    await panel.waitForTimeout(500);
+    await shot(panel, 'problems');
+  });
+
   extensionTest('warning badge', async ({ context, extensionId }) => {
     const { app, panel } = await open(context, extensionId, 'timeline');
     await tab(panel, 'timeline').locator('.record-btn').click();

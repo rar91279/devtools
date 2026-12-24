@@ -343,7 +343,7 @@ The button is disabled while the Profiler records and for a component in an ifra
 It is only in the Aurelia panel, and only for components with lifecycle hooks.
 Aurelia 1 and 2.
 
-// QA: image::startup.png["Startup of user-detail: one row per step with its bar and time, loading marked async with the request it waited for, and the total"]
+image::startup.png["Startup of user-detail: one row per step with its bar and time, loading marked async with the request it waited for, and the total"]
 
 [#why-the-view-does-not-update]
 == Names with a dotted underline
