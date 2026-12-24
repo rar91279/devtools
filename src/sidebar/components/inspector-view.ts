@@ -364,6 +364,8 @@ export class InspectorView {
   @bindable editable = true;
   /** Kept hidden by a template controller: still there, but with no element on the page */
   @bindable cached = false;
+  /** The page reloaded and the component is looked for: its watches may come back */
+  @bindable finding = false;
   /** The surface showing the inspector: a pane hides the action that points at itself */
   @bindable surface: 'panel' | 'elements' | 'sources' = 'panel';
   @bindable aureliaVersion: number | null = null;
@@ -1214,7 +1216,10 @@ export class InspectorView {
   readonlyChanged(readonly: boolean): void {
     if (!readonly) return;
     const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + countWatched(this.computedProperties) + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
-    if (count > 0) this.announcer.announce(`Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`);
+    if (!count) return;
+    const text = `Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`;
+    // Both bindables follow the same change; the queued task runs after both are set
+    queueTask(() => this.finding || this.announcer.announce(text));
   }
 
   get hasLifecycleHooks(): boolean {

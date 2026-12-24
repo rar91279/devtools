@@ -14,7 +14,7 @@ import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
-import { matchPath, selectionPath, type PathStep } from './selection-path';
+import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
 import { matchesText } from '../status';
 import type { GraphSource } from '../reactivity-graph/reactivity-graph';
 
@@ -25,7 +25,6 @@ const OWN_WRITE_QUIET_MS = 1000;
 export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
-export const RESTORE_MS = 5000;
 const COUNT_MAX = 9999;
 const GONE_NOTICE = 'This component is no longer on the page.';
 export const MAX_FRAME_ROWS = 8;

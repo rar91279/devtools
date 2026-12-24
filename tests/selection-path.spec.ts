@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { matchPath, selectionPath } from '@/panel/tabs/selection-path';
+import { matchPath, selectionPath } from '@/shared/selection-path';
 import type { ComponentNode } from '@/shared/types';
 
 const node = (componentId: string, name: string, children: ComponentNode[] = []): ComponentNode =>

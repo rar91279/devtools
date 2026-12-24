@@ -14,6 +14,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Overview** names tags in your templates that nothing registered, such as "<user-crad> in app is not registered", with a link to the component. Aurelia 1 and 2.
 
+- **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
+
 ### Changed
 
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.

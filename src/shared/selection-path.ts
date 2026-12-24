@@ -1,4 +1,4 @@
-import type { ComponentNode } from '../../shared/types';
+import type { ComponentNode } from './types';
 
 export type PathStep = { name: string; nth: number };
 
@@ -22,3 +22,6 @@ export function matchPath(nodes: ComponentNode[], path: PathStep[]): { id: strin
   }
   return found;
 }
+
+/** How long the selection and the watches of a reloaded page are looked for */
+export const RESTORE_MS = 5000;

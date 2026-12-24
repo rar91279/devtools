@@ -628,6 +628,17 @@ export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 // property-watch-and-break
 export interface PropertyWatchState { log: boolean; break: boolean }
 export type SetPropertyWatchResult = PropertyWatchState | HookCallError;
+// Panel and Elements pane -> devtools page: a watch the page accepted; both off ends it
+export interface PropertyWatchReport {
+  type: 'au-devtools:property-watch';
+  tabId: number;
+  frameURL: string | null;
+  componentId: string;
+  path: string | string[];
+  state: PropertyWatchState;
+}
+// Devtools page -> panel and pane windows: a watch is on again after a reload
+export const WATCH_RESTORED_EVENT = 'au-devtools:watch-restored' as const;
 
 // overlay-highlight-and-reveal
 export interface HighlightRequest { componentId: string | null }

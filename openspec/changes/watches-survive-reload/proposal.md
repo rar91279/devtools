@@ -13,4 +13,4 @@ Aurelia 1: same.
 - `property-watch-and-break`: watches are restored after a reload.
 
 ## Impact
-`src/devtools/devtools.ts`, `sidebar-debug-host.ts`, `src/panel/tabs/selection-path.ts` (moved to `src/shared/`), `devtools-shell.ts`. 0 hook bytes planned; at most 300 if a call is missing.
+`src/devtools/watch-keeper.ts` (new), `src/devtools/devtools.ts`, `sidebar-debug-host.ts`, `inspector-view.ts`, `src/panel/tabs/selection-path.ts` (moved to `src/shared/`), `devtools-shell.ts`. 0 hook bytes planned; at most 300 if a call is missing.

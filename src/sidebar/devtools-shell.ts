@@ -41,7 +41,7 @@ import { MAX_EXCLUDE_RULES, excludeRuleKey, excludeRuleName } from '../shared/ex
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
+import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, WATCH_RESTORED_EVENT, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
 import { pushedType, pushedValue } from './format';
 import type { PackageVersions } from '../shared/package-versions';
@@ -137,6 +137,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly onEditClosed = () => {
     if (this.readAgainAfterEdit) this.readSelectedAgain();
   };
+  // The component may have been read before its watch was set again
+  private readonly onWatchRestored = (event: Event) => {
+    const { componentId, frameUrl } = (event as CustomEvent<SelectionReport>).detail;
+    if (componentId === this.selectedComponentKey && frameUrl === (this.debugHost.frameURL ?? null)) this.readSelectedAgain();
+  };
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
   private readonly onDocumentVisibility = () => {
@@ -200,6 +205,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.addEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
     window.addEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
+    window.addEventListener(WATCH_RESTORED_EVENT, this.onWatchRestored);
     window.addEventListener('keydown', this.onShortcut, true);
     document.addEventListener('visibilitychange', this.onDocumentVisibility);
     this.restoreSettings();
@@ -225,6 +231,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
     window.removeEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
     window.removeEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
+    window.removeEventListener(WATCH_RESTORED_EVENT, this.onWatchRestored);
     this.stopCollectionTimer();
     window.removeEventListener('keydown', this.onShortcut, true);
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);

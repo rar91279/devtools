@@ -1,4 +1,4 @@
-import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, SELECTION_REPORT_EVENT, SelectionReport } from '../shared/types';
+import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, PropertyWatchReport, SELECTION_REPORT_EVENT, SelectionReport, SetPropertyWatchResult, TreeChangedPayload, WATCH_RESTORED_EVENT, WatchStoppedPayload } from '../shared/types';
 import type { PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
 import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
@@ -6,6 +6,7 @@ import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
 import { SourceLocator } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
+import { createWatchKeeper, type FrameTree } from './watch-keeper';
 
 // Each literal is checked against the shared constant
 const VISIBILITY_EVENT: typeof PANEL_VISIBILITY_EVENT = 'au-devtools:visibility';
@@ -15,6 +16,7 @@ const OPEN_EVENT: typeof OPEN_REQUEST_EVENT = 'au-devtools:open-request';
 const REPORT_EVENT: typeof SELECTION_REPORT_EVENT = 'au-devtools:selection';
 const SELECTION_KEY: typeof LAST_SELECTION_KEY = '__auDevtoolsLastSelection';
 const SELECTION_EVENT: typeof LAST_SELECTION_EVENT = 'au-devtools:last-selection';
+const RESTORED_EVENT: typeof WATCH_RESTORED_EVENT = 'au-devtools:watch-restored';
 const PERFORMANCE_TRACK_PREF: typeof PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
 const UPDATE_OUTLINE_PREF: typeof PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
@@ -111,6 +113,8 @@ function syncStreaming() {
   if (on === streaming) return;
   streaming = on;
   evalStreaming(on);
+  // Components can have gone while no surface was shown
+  if (on) void watches.refresh();
 }
 
 const optOutCheckExpression = `
@@ -190,6 +194,11 @@ function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) 
   });
 }
 
+function leaveFrame(frame: Frame) {
+  if (streaming) evalStreaming(false, [frame]);
+  PREF_HOOK_CALLS.forEach((row) => applyPref(row, [frame], false));
+}
+
 // The previous frame stops streaming and drops the settings; the new one gets the hook, streaming and the settings
 chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sender, sendResponse) => {
   if (message?.type !== 'au-devtools:frame' || message.tabId !== chrome.devtools.inspectedWindow.tabId || !message.surface) return;
@@ -197,10 +206,7 @@ chrome.runtime.onMessage.addListener((message: Partial<FrameSelectMessage>, _sen
   const frame = message.frameURL ?? null;
   surfaceFrames[message.surface] = [...new Set([frame, ...(message.reads ?? [])])].slice(0, MAX_SURFACE_FRAMES);
   const after = activeFrames();
-  for (const left of before.filter((f) => !after.includes(f))) {
-    if (streaming) evalStreaming(false, [left]);
-    PREF_HOOK_CALLS.forEach((row) => applyPref(row, [left], false));
-  }
+  before.filter((f) => !after.includes(f)).forEach(leaveFrame);
   const added = after.filter((f) => f !== frame && !before.includes(f));
   let left = added.length + 1;
   let result = false;
@@ -380,6 +386,7 @@ chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) =
     surfaceFrames.sidebar = [null];
     surfaceFrames.sources = [null];
     lastSelection = null;
+    watches.reloaded();
     workspaceRoots.clear();
     locator.clear();
     installHooksIfAllowed();
@@ -392,6 +399,37 @@ const workspaceRoots = createWorkspaceRoots();
 
 const inspectedOrigin = () => new Promise<string | null>((resolve) =>
   chrome.devtools.inspectedWindow.eval<string>('location.origin', (origin) => resolve(typeof origin === 'string' ? origin : null)));
+
+const READ_TREE = `(function() {
+    const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    if (!hook || typeof hook.getComponentTreeV2 !== 'function') return null;
+    return { document: performance.timeOrigin, apps: hook.getComponentTreeV2().apps || [] };
+  })()`;
+
+const watches = createWatchKeeper({
+  readTree: (frame) => new Promise((resolve) => evalIn<FrameTree | null | undefined>(frame, READ_TREE, resolve)),
+  setWatch: (frame, ...args) => new Promise((resolve) => evalIn<SetPropertyWatchResult | undefined>(frame, `globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.setPropertyWatch?.(${args.map((arg) => JSON.stringify(arg)).join(', ')})`, resolve)),
+  // No surface may read this frame, so it gets the hook without streaming and settings
+  installIn: (frame) => installIn(frame, () => activeFrames().includes(frame) || leaveFrame(frame)),
+  onRestored: (frame, componentId) => {
+    const detail: SelectionReport = { componentId, frameUrl: frame };
+    [panelWindow, sidebarWindow, sourcesWindow].forEach((win) => win?.dispatchEvent(new CustomEvent(RESTORED_EVENT, { detail })));
+  },
+  readOrigin: inspectedOrigin,
+});
+
+chrome.runtime.onMessage.addListener((message: Partial<PropertyWatchReport>) => {
+  if (message?.type === 'au-devtools:property-watch' && message.tabId === chrome.devtools.inspectedWindow.tabId) void watches.report(message as PropertyWatchReport);
+});
+
+chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender) => {
+  if (message?.type !== 'au-devtools:events' || sender?.tab?.id !== chrome.devtools.inspectedWindow.tabId) return;
+  const frame = sender.frameId === 0 ? null : sender.url ?? null;
+  for (const { kind, payload } of message.batch?.events ?? []) {
+    if (kind === 'tree-changed') watches.treeChanged(frame, (payload as TreeChangedPayload).removed);
+    else if (kind === 'watch-stopped') watches.stopped(frame, payload as WatchStoppedPayload);
+  }
+});
 
 // DevTools calls this for its own source links once the user picks AureliaDevTools under Link handling;
 // custom-scheme links go through the inspected tab, which needs no user gesture and leaves no blank tab

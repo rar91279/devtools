@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
-import { ComponentsTab, RESTORE_MS } from '@/panel/tabs/components-tab';
+import { ComponentsTab } from '@/panel/tabs/components-tab';
+import { RESTORE_MS } from '@/shared/selection-path';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';

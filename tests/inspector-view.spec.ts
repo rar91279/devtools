@@ -2616,11 +2616,15 @@ describe('InspectorView watch and break (rendered)', () => {
     const App = class {
       component: IControllerInfo | null = component();
       attributes: IControllerInfo[] = [{ ...ci('tooltip'), instanceId: 'aui-9', bindables: [watched('text', { log: false, break: true }) as any] }];
+      searching = false;
       readonly = false;
+      get blocked() {
+        return this.readonly || this.searching;
+      }
       editable = true;
     };
     const fixture = createFixture(
-      '<inspector-view component.bind="component" attributes.bind="attributes" readonly.bind="readonly" editable.bind="editable" aurelia-version.bind="2"></inspector-view>',
+      '<inspector-view component.bind="component" attributes.bind="attributes" readonly.bind="blocked" finding.bind="searching" editable.bind="editable" aurelia-version.bind="2"></inspector-view>',
       App,
       [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
     );
@@ -2714,6 +2718,15 @@ describe('InspectorView watch and break (rendered)', () => {
     app.readonly = true;
     await settle();
     expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+    await stop(true);
+  });
+
+  it('announces nothing while the component is looked for after a reload', async () => {
+    const { appHost, app, announcer, stop } = await render();
+    app.searching = true;
+    await settle();
+    expect(appHost.querySelector('.watch-badge')).toBeNull();
+    expect(announcer.message).toBe('');
     await stop(true);
   });
 

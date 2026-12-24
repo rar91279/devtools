@@ -6,7 +6,7 @@ import { DI, Registration } from 'aurelia';
 import type { AureliaInfo, IControllerInfo } from '@/shared/types';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
-import { PANEL_VISIBILITY_EVENT, SELECTION_REPORT_EVENT } from '@/shared/types';
+import { PANEL_VISIBILITY_EVENT, SELECTION_REPORT_EVENT, WATCH_RESTORED_EVENT } from '@/shared/types';
 import { readSharedStyles } from './helpers';
 import { COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT } from '@/sidebar/components/property-list';
 
@@ -381,6 +381,21 @@ describe('SidebarApp', () => {
       expect(app.selectedElement).toBe(selected);
       expect(value).toMatchObject({ value: 4, isChanged: true });
       expect(label).toEqual({ name: 'label', value: 'a', type: 'string' });
+    });
+
+    it('reads the selected component again when its watch is set again after a reload', () => {
+      pick('aui-3', {});
+      app.attaching();
+      debugHost.selectComponentByKey.mockClear();
+      const restored = (componentId: string, frameUrl: string | null) => window.dispatchEvent(new CustomEvent(WATCH_RESTORED_EVENT, { detail: { componentId, frameUrl } }));
+      restored('aui-9', null);
+      restored('aui-3', 'http://localhost/frame.html');
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      restored('aui-3', null);
+      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
+      app.detaching();
+      restored('aui-3', null);
+      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
     });
 
     it('announces a stopped nested watch once and clears its row badge', () => {

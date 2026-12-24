@@ -632,7 +632,6 @@ Edits you make in the inspector are logged but never pause.
 While the Timeline records the DOM events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
 To put a value back, select its Change row in the Timeline and pick *Restore old value* in the *More actions* menu of its Details.
-Closing DevTools ends every watch.
 
 A Computed row whose getter Aurelia already observes has two buttons for the same switches, *Log changes of <name> to console* and *Pause when <name> changes*, and its own "N watched" count in the Computed header.
 
@@ -647,8 +646,20 @@ If the page refuses or does not answer within 2 seconds, it switches back and th
 NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable.
 The extension never creates observers.
 
-Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: component was detached.") and end when the page reloads.
+Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: component was detached.") and come back after a page reload.
 Both work on Aurelia 1 and 2.
+
+After a reload on the same origin DevTools turns each watch on again as soon as the component with the same path of names is there and a binding reads the property.
+The row shows it as before.
+What is not found within 5 seconds is dropped without a message.
+
+* Changes before the watch is on again are missed, so the very first writes while the app starts may not show.
+* A restored *Pause when it changes* can pause the page while it starts. Resume, then turn it off on its row.
+* A list item is found by its position among siblings of the same name.
+* Watches in an iframe come back when the whole page reloads, not when only the iframe does.
+* A component removed while neither the Aurelia panel nor the Elements pane is shown can get its watch back.
+
+Closing DevTools or going to another origin ends all watches for good.
 
 While the page is paused, DevTools shows Sources.
 The Aurelia panel keeps its content without an error, and after you resume it shows the values written during the pause within a few seconds.

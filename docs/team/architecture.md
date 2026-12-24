@@ -122,6 +122,7 @@ export interface RuntimeHookBatch { type: 'au-devtools:events'; batch: HookBatch
 
 // --- UI <-> UI (same tab)
 export interface SelectMessage { type: 'au-devtools:select'; tabId: number; componentId: string; origin: 'panel' | 'sidebar' }
+export interface PropertyWatchReport { type: 'au-devtools:property-watch'; tabId: number; frameURL: string | null; componentId: string; path: string | string[]; state: PropertyWatchState }   // panel or pane -> devtools page, which keeps the watch in memory (`watch-keeper.ts`) and sets it again after a reload
 export interface OpenPanelMessage { type: 'au-devtools:open-panel'; tabId: number; componentId?: string }
 
 // --- components (feature 3)

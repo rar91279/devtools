@@ -2379,6 +2379,18 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('try {');
     });
 
+    it('setPropertyWatch reports an accepted watch to the devtools page, a refused one not', async () => {
+      const chrome = (global as any).chrome;
+      const sendMessage = (chrome.runtime.sendMessage = mock());
+      chrome.devtools.inspectedWindow.tabId = 42;
+      ChromeTest.setEvalToReturn([{ result: { log: true, break: false } }, { result: { error: 'value is not observed yet' } }]);
+      await host.setPropertyWatch('aui-3', ['user', 'name'], { log: true, break: false });
+      await host.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      expect(sendMessage.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+        { type: 'au-devtools:property-watch', tabId: 42, frameURL: null, componentId: 'aui-3', path: ['user', 'name'], state: { log: true, break: false } },
+      ]);
+    });
+
     it('setPropertyWatch passes hook errors through and maps a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: { error: 'value is not observed yet' } }, { result: null }]);
       expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'value is not observed yet' });

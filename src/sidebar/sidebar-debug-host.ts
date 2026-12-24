@@ -61,6 +61,7 @@ import {
   RegistrationConsumer,
   StoreCommandResult,
   StoreSnapshot,
+  PropertyWatchReport,
   PropertyWatchState,
   SetPropertyWatchResult,
   DispatchSignalResult,
@@ -1802,8 +1803,12 @@ export class SidebarDebugHost {
       });
   }
 
-  setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): Promise<SetPropertyWatchResult> {
-    return this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
+  /** The devtools page keeps an accepted watch to set it again after a reload */
+  async setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): Promise<SetPropertyWatchResult> {
+    const frameURL = this.selectedFrame;
+    const result = await this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
+    if (!isHookCallError(result)) void this.sendToDevtoolsPage((tabId): PropertyWatchReport => ({ type: 'au-devtools:property-watch', tabId, frameURL, componentId: instanceId, path: prop, state: result }));
+    return result;
   }
 
   getMessagingSnapshot(): Promise<MessagingSnapshot | HookCallError> {

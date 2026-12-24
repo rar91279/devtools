@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, mock, spyOn, jest } from 'bun:test';
 import './setup';
 import { importFresh } from './helpers';
-import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, SELECTION_REPORT_EVENT } from '@/shared/types';
+import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, SELECTION_REPORT_EVENT, WATCH_RESTORED_EVENT } from '@/shared/types';
 
 type Listener = (...args: any[]) => void;
 const event = () => {
@@ -38,6 +38,7 @@ function installChrome(panelOverrides: Record<string, unknown> = {}) {
   return { chrome, panel, pane, sourcesPane, send };
 }
 
+// document.readyState gets no answer from the mocks of real-timer tests: the detection timers of a navigation would outlive their test
 type Send = ReturnType<typeof installChrome>['send'];
 
 // the page script never tears down; drop the window listeners each import adds, or later spec files' storage events reach a gone chrome mock
@@ -235,6 +236,7 @@ describe('devtools page: streaming follows visibility', () => {
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     let installed = true;
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+      if (expression === 'document.readyState') return;
       if (expression.includes('__au_devtools_installed__')) callback?.(installed);
       else callback?.(undefined);
     });
@@ -257,6 +259,7 @@ describe('devtools page: streaming follows visibility', () => {
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     let origin = 1733480000000.5;
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown) => void) => {
+      if (expression === 'document.readyState') return;
       if (expression === 'performance.timeOrigin') callback?.(origin);
       else if (expression.includes('__au_devtools_installed__')) callback?.(false);
       else callback?.(undefined);
@@ -304,6 +307,7 @@ describe('devtools page: preferences applied to the hook', () => {
     globalThis.fetch = mock(async () => ({ text: async () => 'HOOK_SOURCE' })) as any;
     const state = { installed: false };
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, callback?: (r: unknown, e?: unknown) => void) => {
+      if (expression === 'document.readyState') return;
       if (expression.includes('__au_devtools_installed__')) callback?.(state.installed);
       else if (expression === 'HOOK_SOURCE') {
         state.installed = true;
@@ -537,6 +541,7 @@ describe('devtools page: frames', () => {
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, a?: unknown, b?: unknown) => {
       const callback = (typeof a === 'function' ? a : b) as ((r: unknown) => void) | undefined;
       const frame = a && typeof a === 'object' ? (a as { frameURL: string }).frameURL : '';
+      if (expression === 'document.readyState') return;
       calls.push([expression, frame || null]);
       if (expression.includes('__au_devtools_installed__')) callback?.(installed[frame] === true);
       else if (expression === 'HOOK_SOURCE') {
@@ -664,6 +669,84 @@ describe('devtools page: frames', () => {
     expect(marks.length).toBe(1);
     expect(marks[0]).toContain('__AURELIA_DEVTOOLS_DETECTED_VERSION__ = null;');
     expect(marks[0]).not.toContain('alert');
+  });
+});
+
+describe('devtools page: watches after a reload', () => {
+  let original: unknown;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+  });
+
+  const watch = { type: 'au-devtools:property-watch', tabId: 7, frameURL: null, componentId: 'aui-2', path: 'value', state: { log: true, break: true } };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  async function open() {
+    const { chrome, panel, send } = installChrome();
+    const state = { document: 1, origin: 'http://localhost', id: 'aui-2' };
+    const calls: string[] = [];
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, a?: unknown, b?: unknown) => {
+      const callback = (typeof a === 'function' ? a : b) as ((r: unknown) => void) | undefined;
+      if (expression === 'document.readyState') return;
+      if (expression.includes('setPropertyWatch')) {
+        calls.push(expression.match(/setPropertyWatch\?\.\((.*)\)/)![1]);
+        callback?.({ log: true, break: true });
+      } else if (expression === 'performance.timeOrigin') callback?.(state.document);
+      else if (expression === 'location.origin') callback?.(state.origin);
+      else if (expression.includes('getComponentTreeV2')) callback?.({ document: state.document, apps: [{ componentId: 'aui-1', name: 'app', children: [{ componentId: state.id, name: 'counter', children: [] }] }] });
+      else callback?.(expression.includes('__au_devtools_installed__') || undefined);
+    });
+    await importFresh('@/devtools/devtools');
+    panel.onShown.fire(window);
+    const navigate = async (next: Partial<typeof state>) => {
+      Object.assign(state, next);
+      chrome.devtools.network.onNavigated.fire('http://localhost/');
+      await settle();
+    };
+    return { calls, navigate, send };
+  }
+
+  it('sets the watch again on the new document and tells the panel', async () => {
+    const { calls, navigate, send } = await open();
+    const restored: unknown[] = [];
+    const listener = (e: Event) => restored.push((e as CustomEvent).detail);
+    window.addEventListener(WATCH_RESTORED_EVENT, listener);
+    send(watch);
+    await settle();
+    await navigate({ document: 2, id: 'aui-9' });
+    window.removeEventListener(WATCH_RESTORED_EVENT, listener);
+    expect(calls).toEqual(['"aui-9", "value", {"log":true,"break":true}']);
+    expect(restored).toEqual([{ componentId: 'aui-9', frameUrl: null }]);
+  });
+
+  it('sets nothing on a pushState, for another tab or on another origin', async () => {
+    const { calls, navigate, send } = await open();
+    send({ ...watch, tabId: 8 });
+    await settle();
+    await navigate({ document: 2 });
+    send(watch);
+    await settle();
+    await navigate({});
+    await navigate({ document: 3, origin: 'http://other' });
+    expect(calls).toEqual([]);
+  });
+
+  it('forgets a watch whose component the hook reports as removed, in the inspected tab only', async () => {
+    const { calls, navigate, send } = await open();
+    const removed = { type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: ['aui-2'] } }] } };
+    send(watch);
+    await settle();
+    send(removed, { tab: { id: 8 }, frameId: 0 });
+    await navigate({ document: 2 });
+    expect(calls.length).toBe(1);
+    send(removed, { tab: { id: 7 }, frameId: 0, url: 'http://localhost/' });
+    await navigate({ document: 3 });
+    expect(calls.length).toBe(1);
   });
 });
 
