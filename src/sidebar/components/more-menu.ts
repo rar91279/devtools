@@ -21,6 +21,9 @@ export class MoreMenu {
 
   onClick(event: MouseEvent): void {
     const item = (event.target as Element).closest('[role="menuitem"]');
-    if (item && item.getAttribute('aria-disabled') !== 'true') this.open = false;
+    if (!item || item.getAttribute('aria-disabled') === 'true') return;
+    const menu = event.currentTarget as HTMLElement;
+    if (menu.contains(document.activeElement)) (menu.previousElementSibling as HTMLElement).focus();
+    this.open = false;
   }
 }

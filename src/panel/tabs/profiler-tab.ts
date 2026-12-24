@@ -142,7 +142,7 @@ interface Covered {
 
 type View = 'waterfall' | 'ranked';
 
-/** The place of "All activities", before the first activity */
+/** The place of "All activities", before the first of two or more activities */
 const ALL_ACTIVITIES = -1;
 const TOTAL_FIRST: { column: RankedColumn; descending: boolean } = { column: 'total', descending: true };
 
@@ -287,7 +287,7 @@ export class ProfilerTab {
     const profile = this.profile;
     if (!profile) return [];
     const v1 = this.v1;
-    const items: ActivityItem[] = profile.activities.length ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
+    const items: ActivityItem[] = profile.activities.length > 1 ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
     for (const [index, activity] of profile.activities.entries()) {
       const longest = Math.max(0, ...(activity.frames ?? []).map((f) => f.duration));
       const frame = longest > duration(activity) ? `${wholeMs(longest)} frame` : undefined;

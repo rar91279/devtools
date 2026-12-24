@@ -22,20 +22,9 @@ profiler-tab {
   min-width: 0;
 }
 
-/* With a profile the line also holds Save, Compare and the views */
-@container profiler-toolbar (max-width: 839.98px) {
-  .has-results:has(> more-menu) > .toolbar-file { display: none; }
-  .has-results > .toolbar-more { display: inline-flex; }
-}
-
 /* Below this the row choice wraps onto its own line and needs no line before it */
 @container profiler-toolbar (max-width: 659.98px) {
   .profiler-views + .profiler-views { border-left: 0; padding-left: 0; }
-}
-
-@container profiler-toolbar (max-width: 399.98px) {
-  .profiler-toolbar:has(> more-menu) > .toolbar-file { display: none; }
-  .profiler-toolbar > .toolbar-more { display: inline-flex; }
 }
 
 @container profiler-toolbar (max-width: 319.98px) {

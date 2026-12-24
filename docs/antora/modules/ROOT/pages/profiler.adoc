@@ -10,8 +10,7 @@ image::profiler.png["Profiler tab with the Activities list, the waterfall of the
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
-* The toolbar reads, as in the Timeline, *Record*, *Reload and profile*, *Clear*, then *Save*, *Load* and *Compare…*.
-When the toolbar has no room for them, Save, Load and Compare… stand in the *More actions* menu after Clear; the Timeline does the same with Save and Load.
+* The toolbar reads *Record*, *Reload and profile*, *Clear* and *More actions* (`⋯`), a menu with *Save*, *Load* and *Compare…*.
 * *Reload and profile* (kbd:[Ctrl+Shift+E]) reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
@@ -19,7 +18,7 @@ If the reloaded page has not started recording after 5 s, the tab stops and show
 * Recording stops by itself at 500 activities or 20,000 spans and then says "Recording stopped at the limit of 500 activities."
 Closing DevTools stops it and drops the data.
 If the Profiler is set up again while the page records (for example after switching frames), it shows *Stop* and the running recording, with the seconds counted from then.
-* *Save* (shown with a profile) downloads the profile as a JSON file named `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the local time).
+* *Save* (in More actions, with a profile) downloads the profile as a JSON file named `aurelia-profile-localhost-2026-12-06-1412.json` (the page's host and the local time).
 The file holds the profile and the page where recording started (a navigation while recording does not change it), so it contains the page URL, component names and request URLs with their query strings.
 It holds no page values, so xref:settings.adoc#hide[Hide values of keys matching] does not apply.
 The panel then says "Saved <file name>".
@@ -27,7 +26,7 @@ The panel then says "Saved <file name>".
 *Record* also closes it, and Load is disabled while recording.
 In a loaded profile *Select in Components*, *Open in Sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
 A wrong file keeps the shown profile and says "This file is not an Aurelia DevTools profile.", "This profile was saved by a newer version of the extension." or "This file is larger than 20 MB."
-* *Compare…* (shown with a profile) compares the shown profile with a saved one; see <<compare>>.
+* *Compare…* (in More actions, with a profile) compares the shown profile with a saved one; see <<compare>>.
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) drops the shown profile.
 It is disabled while there is no profile and while recording.
 * *Waterfall* and *Ranked* appear in the toolbar once there is a profile.
@@ -36,7 +35,7 @@ It is disabled while there is no profile and while recording.
 
 A saved profile opens on any page, also one without Aurelia.
 On the panel's notices "No Aurelia app on this page yet" and "No Aurelia application detected", *Open a saved profile* opens a file with the same checks and messages as Load; a wrong file's message appears under the button.
-The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar of Load, Compare… and *Close profile*.
+The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar with the buttons Load, Compare… and *Close profile*.
 Record, Reload and profile, Save and Clear are not shown, because they need an app.
 *Close profile* goes back to the notice.
 If an app starts meanwhile, all tabs appear and the Profiler keeps showing the file until you close it.
@@ -48,7 +47,7 @@ An activity is what the app did after one thing happened.
 It starts with the first thing recorded and ends when nothing has waited and nothing new happened for 100 ms; one open for 30 s is cut and says "cut at 30 s".
 It is named after what started it: "Navigation to /users/1", "click → increment()", "user-card activate" or "Updates" ("Activity" on Aurelia 1 when no event, navigation or activation started it).
 
-The *Activities* list shows them in time order with their time, under *All activities*, which adds up the whole recording in <<ranked,Ranked>>; the Waterfall shows one activity at a time.
+The *Activities* list shows them in time order with their time. From two activities on, the list starts with *All activities*, which adds up the whole recording in <<ranked,Ranked>>; the Waterfall shows one activity at a time.
 When a long frame lasted longer than the activity itself, its row adds "302 ms frame" in the warning colour.
 After Stop the longest activity is selected.
 An activity that started while the Timeline recorded shows "Caused by click button.save" above the waterfall; the label shows that row in the Timeline, see xref:timeline.adoc#caused-by[Caused by] (plain text in a loaded profile).
@@ -81,7 +80,7 @@ The keys ("Waiting", "Reading the body") sit after a divider and are not buttons
 The rows under a hidden one move up.
 "Waiting" shows the hatch.
 
-*Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row; only the waterfall scrolls sideways.
+*Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row (Zoom in and Zoom out are icons); only the waterfall scrolls sideways.
 Below 420 px, Zoom out and Fit show only while zoomed in.
 kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom around the mouse pointer; the wheel alone scrolls.
 

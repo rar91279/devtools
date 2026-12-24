@@ -6,7 +6,7 @@ import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey,
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const RECORD = `document.querySelector('#panel-profiler .record-btn')`;
-const button = (name: string) => `[...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === ${JSON.stringify(name)})`;
+const button = (name: string) => `[...document.querySelectorAll('#panel-profiler button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === ${JSON.stringify(name)})`;
 /** Event Timing and the long animation frame report a click after its next paint: waits until the page has both entries, which the recording takes on Stop */
 const clickTimed = (app: Page) =>
   app.evaluate(

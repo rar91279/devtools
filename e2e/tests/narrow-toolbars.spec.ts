@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
-// Save, Load and Compare… stand either in the toolbar or in More actions, and no control of the head lies over another
+// The Timeline's Save and Load stand in the toolbar or in More actions, the Profiler's Save, Load and Compare… always in More actions, and no control of the head lies over another
 
 const FIXTURES = [
   { version: 2, url: '/' },
@@ -10,7 +10,7 @@ const FIXTURES = [
 ];
 const TABS = [
   { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'], menuAt: [280, 360] },
-  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'], menuAt: [280, 360, 700] },
+  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'], menuAt: [280, 360, 700, 1280] },
 ];
 
 const shownButtons = (toolbar: Locator) =>
@@ -29,7 +29,7 @@ const overlaps = (panel: Page, tab: string) =>
 
 for (const fixture of FIXTURES) {
   for (const { tab, record, reload, clear, files, menuAt } of TABS) {
-    test(`${tab} toolbar on Aurelia ${fixture.version}: files stand in More actions only without room, once in the tab order`, async ({ context, extensionId }) => {
+    test(`${tab} toolbar on Aurelia ${fixture.version}: files stand in the toolbar or in More actions, once in the tab order`, async ({ context, extensionId }) => {
       const { app, panel } = await openBridgedPanel(context, extensionId, { ...fixture, tab });
       const root = panel.locator(`#panel-${tab}`);
       const toolbar = root.locator(`.${tab}-toolbar`);
@@ -40,7 +40,7 @@ for (const fixture of FIXTURES) {
       if (tab === 'timeline') await expect(root.getByRole('option').first()).toBeVisible();
       else await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
       await toggle.click();
-      await expect(toolbar.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+      await expect(root.getByRole('option').first()).toBeVisible();
 
       for (const width of [280, 360, 700, 1280]) {
         await panel.setViewportSize({ width, height: 420 });
@@ -71,6 +71,7 @@ for (const fixture of FIXTURES) {
       await expect(toolbar.getByRole('menuitem').first()).toBeFocused();
       const [download] = await Promise.all([panel.waitForEvent('download'), panel.keyboard.press('Enter')]);
       expect(download.suggestedFilename()).toMatch(new RegExp(`^aurelia-${tab === 'timeline' ? 'timeline' : 'profile'}-.+\\.json$`));
+      await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeFocused();
       await toolbar.getByRole('button', { name: 'More actions' }).click();
       await expect(toolbar.getByRole('menuitem').first()).toBeFocused();
       // asked for early: Chrome opens its own dialog when the key comes before Playwright listens

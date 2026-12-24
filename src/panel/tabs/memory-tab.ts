@@ -8,13 +8,12 @@ import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallErro
 import { TableColumns } from '../table-columns';
 import { count } from '../status';
 
-export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed.';
+export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
 export const MEASURING = 'Measuring… Chrome measures at its next garbage collection, up to 20 s.';
 export const GC_TITLE = 'Runs a full garbage collection. It may print an empty list in the Console.';
 export const MAX_SNAPSHOTS = 10;
 export const MEASURE_POLL_MS = 1000;
-export const CREATIONS_NOTE = "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel.";
 export const CAPPED_NOTE = 'Stacks stopped at the limit; totals are still exact.';
 export const RECORDING_RELOADED = 'Recording stopped: page reloaded';
 export const CREATIONS_POLL_MS = 1000;
@@ -166,7 +165,6 @@ export class MemoryTab {
 
   readonly gcTitle = GC_TITLE;
   readonly emptyText = EMPTY_TEXT;
-  readonly creationsNote = CREATIONS_NOTE;
   readonly cappedNote = CAPPED_NOTE;
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
@@ -215,7 +213,7 @@ export class MemoryTab {
   }
 
   private get creationsShown(): boolean {
-    return !!this.creations && !this.recordingCreations;
+    return this.showCreations && !this.recordingCreations && !this.finishingCreations;
   }
 
   get creationsTotals(): string {
@@ -324,8 +322,9 @@ export class MemoryTab {
     return !this.snapshots.length && !this.error;
   }
 
-  get showCreationsNote(): boolean {
-    return !this.creations && !this.recordingCreations;
+  /** While recording and reading, creations holds the live totals */
+  get showCreations(): boolean {
+    return !!this.creations || !!this.creationsMessage;
   }
 
   get summary(): SummaryPart[] {
@@ -390,7 +389,10 @@ export class MemoryTab {
     this.snapshots = [];
     this.nextN = 1;
     this.error = null;
-    if (this.creationsShown) this.creations = null;
+    if (this.creationsShown) {
+      this.creations = null;
+      this.creationsMessage = '';
+    }
     this.announcer.announce(`${cleared.join(' and ').replace(/^c/, 'C')} cleared`);
   }
 

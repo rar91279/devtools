@@ -169,7 +169,7 @@ placeholder-tab {
   row-gap: var(--space-1);
 }
 
-/* Save, Load and Compare, when the toolbar has no room for them; each tab sets the width */
+/* Save and Load of the Timeline, when its toolbar has no room for them */
 .toolbar-more {
   display: none;
 }

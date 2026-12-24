@@ -1,6 +1,6 @@
 <template>
   <div class="profiler-tab" ref="root" data-find="tab">
-    <div class="pane-toolbar toolbar-wrap profiler-toolbar" has-results.class="hasResults">
+    <div class="pane-toolbar toolbar-wrap profiler-toolbar">
       <template if.bind="!fileOnly">
         <button type="button"
                 class="text-btn record-btn ${recording ? 'recording' : ''}"
@@ -29,40 +29,23 @@
                 click.trigger="clear()">
           <span class="btn-text">Clear</span>
         </button>
+        <more-menu>
+          <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Save this profile as a JSON file. It contains this page's component names and request URLs." click.trigger="save()">Save</button>
+          <button type="button" role="menuitem" class="more-item" title="Load a profile saved with Save" aria-disabled.bind="recording" click.trigger="openLoad()">Load</button>
+          <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Compare this profile with a saved one" aria-disabled.bind="recording" click.trigger="openCompare()">Compare…</button>
+        </more-menu>
       </template>
-      <button if.bind="hasResults && !fileOnly"
-              type="button"
-              class="text-btn toolbar-file"
-              data-icon="export"
-              title="Save this profile as a JSON file. It contains this page's component names and request URLs."
-              click.trigger="save()">
-        <span class="btn-text">Save</span>
-      </button>
-      <button type="button"
-              class="text-btn toolbar-file"
-              data-icon="import"
-              title="Load a profile saved with Save"
-              disabled.bind="recording"
-              click.trigger="openLoad()">
-        <span class="btn-text">Load</span>
-      </button>
-      <button if.bind="hasResults"
-              type="button"
-              class="text-btn toolbar-file"
-              data-icon="compare"
-              title="Compare this profile with a saved one"
-              disabled.bind="recording"
-              click.trigger="openCompare()">
-        <span class="btn-text">Compare…</span>
-      </button>
-      <more-menu if.bind="!fileOnly" class="toolbar-more">
-        <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Save this profile as a JSON file. It contains this page's component names and request URLs." click.trigger="save()">Save</button>
-        <button type="button" role="menuitem" class="more-item" title="Load a profile saved with Save" aria-disabled.bind="recording" click.trigger="openLoad()">Load</button>
-        <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Compare this profile with a saved one" aria-disabled.bind="recording" click.trigger="openCompare()">Compare…</button>
-      </more-menu>
-      <button if.bind="fileOnly" type="button" class="text-btn" data-icon="close" title="Close the profile and go back" click.trigger="closeProfile()">
-        <span class="btn-text">Close profile</span>
-      </button>
+      <template else>
+        <button type="button" class="text-btn" data-icon="import" title="Load a profile saved with Save" click.trigger="openLoad()">
+          <span class="btn-text">Load</span>
+        </button>
+        <button if.bind="hasResults" type="button" class="text-btn" data-icon="compare" title="Compare this profile with a saved one" click.trigger="openCompare()">
+          <span class="btn-text">Compare…</span>
+        </button>
+        <button type="button" class="text-btn" data-icon="close" title="Close the profile and go back" click.trigger="closeProfile()">
+          <span class="btn-text">Close profile</span>
+        </button>
+      </template>
       <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
         <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${shownView === 'waterfall'}" aria-disabled="${showingAll}" title.bind="waterfallTitle" click.trigger="setView('waterfall')">Waterfall</button>
         <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${shownView === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>

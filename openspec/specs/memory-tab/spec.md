@@ -7,7 +7,7 @@ The Memory tab of the Aurelia panel takes snapshots of the hook's memory counts,
 ## Requirements
 
 ### Requirement: Memory toolbar
-The Memory toolbar SHALL have, in this order, "Record creations", "Clear" (Ctrl+L, clears snapshots and creations, disabled without either), "Take snapshot", "Collect garbage" and, on Aurelia 2, "Check for leaks". "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", announce "Garbage collected", and not be rendered without the DevTools Command Line API. The status bar SHALL show "N snapshots".
+The Memory toolbar SHALL have, in this order, "Record creations", "Clear" (Ctrl+L, clears snapshots, creations and the message of a recording that ended, disabled without any of them), "Take snapshot", "Collect garbage" and "Check for leaks". "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", announce "Garbage collected", and not be rendered without the DevTools Command Line API.
 
 #### Scenario: Collect garbage [e2e]
 - **WHEN** the user presses "Collect garbage" in real DevTools
@@ -40,7 +40,7 @@ On cross-origin isolated pages the table SHALL have a row "Page memory" with "<n
 - **THEN** there is no "Page memory" row and no "cross-origin isolated" text in the tab
 
 ### Requirement: Memory states
-Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
+Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the user takes a snapshot on the v1 fixture, presses Add User and takes another
@@ -171,14 +171,14 @@ Each frame SHALL have a title with name, file, count, share and creator. A selec
 - **THEN** the detail shows "Sources" and no "Editor"
 
 ### Requirement: Creation scope note
-The section SHALL say "Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks." and "Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel." and, when capped, "Stacks stopped at the limit; totals are still exact."
+The title of "Record creations" SHALL read "Record where components, views, bindings and subscriptions are created. Slows the page until Stop. (Ctrl+E)". When a recording was capped, the section SHALL say "Stacks stopped at the limit; totals are still exact." No other explaining text SHALL show.
 
 #### Scenario: Note [unit]
-- **WHEN** the section renders before any recording
-- **THEN** it contains both sentences of the scope note
+- **WHEN** the Memory tab renders before any recording
+- **THEN** the button has that title and no explaining text about creations is shown
 
 ### Requirement: Memory notes only where they apply
-The creations explanation SHALL show only as the creations empty state. While the leak check is open the Memory toolbar SHALL NOT be rendered.
+There SHALL be no creations explanation in the tab. While the leak check is open the Memory toolbar SHALL NOT be rendered.
 
 #### Scenario: Visit after recording [unit]
 - **WHEN** the Memory tab shows recorded creations on a page that is not cross-origin isolated
@@ -192,15 +192,23 @@ The creation flame SHALL leave out the creator line when the creator is the sele
 - **THEN** it has no text and its title names the frame
 
 ### Requirement: Creations section header
-The creations block SHALL be a shared collapsible section named "Where objects are created": a `section-header` button with `aria-expanded`, a disclosure and the title in sentence case (no uppercase transform), open by default. Starting Record creations SHALL open it. No other Memory heading SHALL be uppercase.
+The creations block SHALL be a shared collapsible section named "Where objects are created": a `section-header` button with `aria-expanded`, a disclosure and the title in sentence case (no uppercase transform), open by default. It SHALL show only while creations are recorded or read, with a result, or with a message such as "Recording stopped: page reloaded". Starting Record creations SHALL open it. No other Memory heading SHALL be uppercase.
 
 #### Scenario: Header [unit]
-- **WHEN** the Memory tab is shown
+- **WHEN** the Memory tab shows a creation recording
 - **THEN** the region "Where objects are created" has a button with `aria-expanded="true"` whose `.section-title` reads "Where objects are created", and the tab has no `h2`
 
 #### Scenario: Collapse and record [unit]
 - **WHEN** the user collapses the section and then presses Record creations
 - **THEN** the section is open again
+
+#### Scenario: Nothing recorded [unit]
+- **WHEN** the Memory tab opens, or the user clears it
+- **THEN** there is no section "Where objects are created"
+
+#### Scenario: Reload while recording [unit]
+- **WHEN** the page reloads while creations are recorded
+- **THEN** the section shows only "Recording stopped: page reloaded", and Clear removes it
 
 ### Requirement: Columns button at the end of the header row
 The counts table's Columns button SHALL sit at the right end of the header row, as in the other tables, not inside the Measure header cell, and the Measure column handle SHALL keep working.

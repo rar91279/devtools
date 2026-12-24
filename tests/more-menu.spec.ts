@@ -70,6 +70,7 @@ describe('more-menu', () => {
     await tasksSettled();
     expect(first).toHaveBeenCalledTimes(1);
     expect(items()).toHaveLength(0);
+    expect(document.activeElement === button).toBe(true);
     await fixture.stop(true);
   });
 });

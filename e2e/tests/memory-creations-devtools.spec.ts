@@ -6,6 +6,7 @@ import { frontend, launchWithDevTools, showPanel, SOURCES_SELECTION, type Cdp } 
 const js = JSON.stringify;
 const TAB = '#panel-memory';
 const RECORD = `document.querySelector('${TAB} .memory-record-btn')`;
+const SECTION = `document.querySelector('${TAB} .memory-creations')`;
 const TOTALS = `document.querySelectorAll('footer[aria-label="Status"] .status-item')[1]?.textContent.trim() ?? ''`;
 const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
@@ -38,6 +39,7 @@ test.describe('Memory tab Record creations in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au && [...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Memory')`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Memory');
     await expect.poll(() => panel.eval<boolean>(`!!${RECORD}`)).toBe(true);
+    expect(await panel.eval<boolean>(`!!${SECTION}`)).toBe(false);
     return { app, panel };
   }
 
@@ -67,7 +69,8 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       expect(bindings).toBeGreaterThan(0);
       expect(await panel.eval<number>(`${CELLS}.length`)).toBeGreaterThan(0);
       expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[disabled]')].map((b) => b.textContent.trim())`)).toEqual([]);
-      expect(await panel.eval<boolean>(`!!document.querySelector('${TAB} .memory-creations-note')`)).toBe(false);
+      await panel.eval(`(document.querySelector('${TAB} .memory-clear').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${SECTION}`)).toBe(false);
       panel.close();
     });
 
@@ -77,6 +80,7 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       await expect.poll(() => panel.eval<string | null>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
       await app.reload();
       await expect.poll(() => panel.eval<string>(`document.querySelector('${TAB} .memory-creations-message')?.textContent.trim() ?? ''`), { timeout: 15000 }).toBe('Recording stopped: page reloaded');
+      expect(await panel.eval<string>(`${SECTION}.querySelector('.section-body').textContent.trim()`)).toBe('Recording stopped: page reloaded');
       await expect(app.locator('user-card').first()).toBeVisible();
       expect(await recordAddUser(app, panel)).toMatch(/[1-9][\d,]* components?/);
       panel.close();

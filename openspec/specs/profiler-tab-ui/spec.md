@@ -7,11 +7,11 @@ The Profiler tab of the Aurelia panel records activities (what the app did after
 ## Requirements
 
 ### Requirement: Profiler toolbar
-The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record" or "Stop", Ctrl+E), "Reload and profile" (Ctrl+Shift+E), "Clear" (Ctrl+L, disabled without a profile or while recording), then with a profile "Save", then "Load", "Compare…" with a profile, and "Close profile" while a file is open. "Waterfall" and "Ranked" show only with a profile. While recording a polite live region reads "Recording… <s> s, <n> activities".
+The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record" or "Stop", Ctrl+E), "Reload and profile" (Ctrl+Shift+E), "Clear" (Ctrl+L, disabled without a profile or while recording) and a "More actions" menu with "Save", "Load" and "Compare…", Save and Compare only with a profile. "Waterfall" and "Ranked" show only with a profile. While recording a polite live region reads "Recording… <s> s, <n> activities".
 
 #### Scenario: First visit [unit]
 - **WHEN** the Profiler opens without a profile
-- **THEN** the toolbar is Record, Reload and profile, Clear, Load; Clear is disabled and there is no "Save", "Waterfall", "Ranked" or filter
+- **THEN** the toolbar is Record, Reload and profile, Clear and More actions, whose menu holds only Load; Clear is disabled and there is no "Save", "Waterfall", "Ranked" or filter
 
 #### Scenario: Reload shortcut [unit]
 - **WHEN** the user presses Ctrl+Shift+E in the Profiler tab
@@ -46,7 +46,7 @@ The waterfall SHALL have one tab stop. Up and Down SHALL move between visible ro
 - **THEN** the row has `aria-expanded="true"` and its children are shown
 
 ### Requirement: Legend and zoom above the waterfall
-Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom in", "Zoom out" and "Fit". Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
+Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom in" and "Zoom out", as icons, and "Fit", with its word and disabled at full view. Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
 
 #### Scenario: Order [unit]
 - **WHEN** a profile with component and request rows is shown in the Waterfall view
@@ -311,7 +311,7 @@ The selected interaction SHALL offer "Show activity" (selects the first activity
 - **THEN** the activity overlapping the interaction is the selected Activities option
 
 ### Requirement: Compare with a saved profile
-With a profile shown, the Profiler toolbar SHALL show "Compare…" (title "Compare this profile with a saved one") after "Load", disabled while recording. It SHALL load a file with the same checks and error texts as Load; a valid file SHALL become "Before", the shown profile "After", and the tab SHALL show "Comparing with <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a button "Close comparison". No comparison SHALL call the page.
+With a profile shown, "Compare…" (title "Compare this profile with a saved one") SHALL stand after "Load", disabled while recording. It SHALL load a file with the same checks and error texts as Load; a valid file SHALL become "Before", the shown profile "After", and the tab SHALL show "Comparing with <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a button "Close comparison". No comparison SHALL call the page.
 
 #### Scenario: Comparing line [unit]
 - **WHEN** `aurelia-profile-localhost-2026-12-06-1412.json` saved at 2026-12-06 14:12 from `http://localhost:4173/users/1` is chosen with Compare…
@@ -719,11 +719,11 @@ While a Profiler start (Record, Ctrl+E or Reload and profile) waits for the page
 - **THEN** `startProfiling` is called a second time
 
 ### Requirement: Profiler toolbar in a narrow panel
-When the Profiler toolbar has no room for all its buttons on one line, Save, Load and Compare SHALL stand in a "More actions" menu in their place after Clear, each reachable by keyboard and once in the tab order: with a profile below 840 px, without one below 400 px of toolbar width. The toolbar SHALL NOT be squeezed below its own height.
+The "More actions" menu SHALL stand after Clear at every width, reachable by keyboard and once in the tab order, and hold Save, Load and Compare. After an entry runs, the focus SHALL be on the "More actions" button. The toolbar SHALL NOT be squeezed below its own height.
 
 #### Scenario: At 360 px [e2e]
-- **WHEN** the Profiler is 360 px wide with a profile
-- **THEN** the menu holds Save, Load and Compare and the toolbar does not
+- **WHEN** the Profiler is 360 px wide, and then 1,200 px, with a profile
+- **THEN** both times the menu holds Save, Load and Compare and the toolbar does not
 
 #### Scenario: Below 320 px [e2e]
 - **WHEN** the Profiler is 280 px wide
@@ -738,7 +738,7 @@ When the Profiler toolbar has no room for all its buttons on one line, Save, Loa
 - **THEN** Load and Compare stay buttons and there is no menu
 
 ### Requirement: Whole recording in Ranked
-When a profile has an activity, the activity list SHALL start with "All activities". Selecting it SHALL show Ranked over every activity of the profile, each component's numbers added up and each instance counted once. The Waterfall button SHALL then be `aria-disabled` with the title "Select one activity to see its Waterfall", and the view chosen before SHALL come back with the next activity. Compare SHALL select the longest activity first. A profile that was cut SHALL say so beside the shares.
+When a profile has two or more activities, the activity list SHALL start with "All activities": Ranked over every activity, each component's numbers added up and each instance counted once. The Waterfall button SHALL then be `aria-disabled` with the title "Select one activity to see its Waterfall", and the view chosen before SHALL come back with the next activity. Compare SHALL select the longest activity first. A profile that was cut SHALL say so beside the shares.
 
 #### Scenario: Two activities [unit]
 - **WHEN** `counter` has a total of 3 ms in one activity and 4 ms in another
@@ -747,6 +747,10 @@ When a profile has an activity, the activity list SHALL start with "All activiti
 #### Scenario: On both fixtures [e2e]
 - **WHEN** the user records two clicks on a counter and selects "All activities"
 - **THEN** `counter` has more updates than in one of the activities
+
+#### Scenario: One activity [unit]
+- **WHEN** a profile holds one activity
+- **THEN** it is selected and the list has no "All activities"
 
 ### Requirement: Sortable Ranked columns
 Every column header of Ranked SHALL sort by its column, a second press the other way round, and SHALL say the order in the header button's name ("Total, sorted descending"). When the sorted column is hidden or gone, the order SHALL be Total again. The list SHALL open sorted by Total, descending. Total SHALL be own time plus update time, without child components, with a bar that shows its part of the largest row; forced colors show no bar.
@@ -790,3 +794,10 @@ Ranked SHALL draw at most 500 rows, those first in the chosen order, followed by
 #### Scenario: 2,000 instances [unit]
 - **WHEN** an activity has 2,000 instances and "By instance" is pressed
 - **THEN** 500 rows and "and 1,500 more; filter to see them" are shown
+
+### Requirement: Toolbar while only a file is open
+When a saved profile is shown without an app, "Load", "Compare…" and "Close profile" SHALL be plain buttons and there SHALL be no menu and no Save.
+
+#### Scenario: File only [unit]
+- **WHEN** a profile is opened on a page without Aurelia
+- **THEN** the toolbar has Load, Compare… and Close profile and no "More actions"

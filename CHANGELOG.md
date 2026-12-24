@@ -38,6 +38,9 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - The *Columns* menu of the **i18n** keys lists *Untranslated in* only in a narrow panel, where that column can show.
 - In a narrow **Problems** detail, *Sources* and *Editor* start on the left when they wrap.
 - The **inspector** shows only what says something: no Dependency injection section when nothing is injected, no "custom element" behind the name, no Definition rows with "No", "none", 0 or "–". Containerless and shadow DOM stand in Definition only, the repeat flags such as `$even` in the scope chain only, and the Elements and Sources panes show `== $au0` on the title line. Aurelia 1 and 2.
+- **Profiler**: *Save*, *Load* and *Compare…* are in *More actions* at every width, *Zoom in* and *Zoom out* are icons, and *All activities* is listed only from two activities on. Aurelia 1 and 2.
+- **Memory** shows *Where objects are created* only while creations are recorded and with their result; the tooltip of *Record creations* says what it does and costs. Aurelia 1 and 2.
+- After an entry of a *More actions* menu in the **Profiler**, **Timeline** or **Store** ran, the focus is back on its button.
 - With Windows **high contrast** (forced colours) icons, dots and dividers are visible, and the active tab, pressed buttons and selected rows have an outline.
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
 - **Search** has the same keys everywhere, now also in Store and i18n: Ctrl+F or / to focus it, Esc to clear it, Esc again or ↓ to move to the list. The match is marked in the Timeline, Messaging, Store and i18n lists too.
@@ -47,7 +50,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - Column headers keep clear space on both sides of the dividers in every table with resizable columns, and start on the same line as the values under them.
 - The **Resources** column with the counts is named *In use* instead of *On page*.
 - **Updates** name the click, message or navigation that caused each update whenever *Track updates* is on; the Timeline no longer has to record. With a recording the cause links to its row, as before.
-- In a narrow **Timeline** or **Profiler**, *Save*, *Load* and *Compare…* move into *More actions* and no longer lie under the buttons below them. The Timeline hides *Duration* before names get shorter than 12 letters.
+- In a narrow **Timeline**, *Save* and *Load* move into *More actions* and no longer lie under the buttons below them. The Timeline hides *Duration* before names get shorter than 12 letters.
 - The *Save* and *Load* icons of the Timeline and the Profiler point the way Chrome's do: down to save, up to load.
 - The documentation site is the only full user guide; `docs/user-guide.md` keeps the introduction, the install steps and links to every page.
 - **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.

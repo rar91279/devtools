@@ -6,7 +6,7 @@
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
               aria-pressed="${recordingCreations}"
               aria-keyshortcuts="Control+E"
-              title="Record where components, views, bindings and subscriptions are created (Ctrl+E)"
+              title="Record where components, views, bindings and subscriptions are created. Slows the page until Stop. (Ctrl+E)"
               click.trigger="toggleCreations()"><span class="btn-text">${recordingCreations ? 'Stop' : 'Record creations'}</span></button>
       <button type="button" class="text-btn memory-clear" data-icon="clear" aria-keyshortcuts="Control+L" title="Clear snapshots and creations (Ctrl+L)" disabled.bind="!canClear" click.trigger="clear()">
         <span class="btn-text">Clear</span>
@@ -45,13 +45,12 @@
         </table>
       </div>
 
-      <section class="section memory-creations" role="region" aria-label="Where objects are created">
+      <section if.bind="showCreations" class="section memory-creations" role="region" aria-label="Where objects are created">
         <button type="button" class="section-header" aria-expanded="${creationsOpen}" click.trigger="creationsOpen = !creationsOpen">
           <span class="disclosure ${creationsOpen ? 'open' : ''}"></span>
           <span class="section-title">Where objects are created</span>
         </button>
         <div show.bind="creationsOpen" class="section-body">
-          <p if.bind="showCreationsNote" class="empty small memory-note memory-creations-note">${creationsNote}</p>
           <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
           <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
           <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>

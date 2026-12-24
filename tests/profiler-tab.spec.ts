@@ -102,7 +102,9 @@ async function settle() {
 
 const text = (root: Element) => root.textContent!.replace(/\s+/g, ' ');
 const NAV_LABELS: Record<string, string> = { 'Open in Sources': 'Sources', 'Open in editor': 'Editor' };
-const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => (b.querySelector('.btn-text') ?? b).textContent!.trim() === (NAV_LABELS[name] ?? name)) as HTMLButtonElement;
+const button = (root: Element, name: string) => [...root.querySelectorAll('button')].find((b) => [(b.querySelector('.btn-text') ?? b).textContent!.trim(), b.getAttribute('aria-label')].includes(NAV_LABELS[name] ?? name)) as HTMLButtonElement;
+const fileItems = (root: Element) => [...root.querySelectorAll<HTMLElement>('.profiler-toolbar [role="menuitem"]')];
+const openFileMenu = (root: Element) => click(root.querySelector('.profiler-toolbar more-menu button[aria-haspopup="menu"]')!);
 const recordBtn = (root: Element) => root.querySelector('button.record-btn') as HTMLButtonElement;
 const activityOptions = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Activities"] [role="option"]')] as HTMLElement[];
 const allActivities = (root: Element) => activityOptions(root).find((o) => o.id === 'profiler-activity-all')!;
@@ -146,16 +148,16 @@ afterEach(() => {
 });
 
 describe('profiler-tab states', () => {
-  it('orders the toolbar as Record, Load, Save, Clear, views once there is a profile', async () => {
+  it('orders the toolbar as Record, Reload and profile, Clear, More actions, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load', 'More actions']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
@@ -542,6 +544,7 @@ describe('profiler-tab waterfall', () => {
     const order = [...f.appHost.querySelectorAll('[role="toolbar"][aria-label="Row types"], [role="group"][aria-label="Zoom"], [role="tree"][aria-label="Waterfall"]')].map((el) => el.getAttribute('aria-label'));
     expect(order).toEqual(['Row types', 'Zoom', 'Waterfall']);
     expect(controlNames(f.appHost, '[role="group"][aria-label="Zoom"]')).toEqual(['Zoom in', 'Zoom out', 'Fit']);
+    expect(['Zoom in', 'Zoom out', 'Fit'].map((name) => button(f.appHost, name).textContent!.trim())).toEqual(['', '', 'Fit']);
     button(f.appHost, 'Ranked').click();
     await settle();
     expect(f.appHost.querySelectorAll('[aria-label="Row types"], [aria-label="Zoom"]')).toHaveLength(0);
@@ -1131,6 +1134,21 @@ describe('profiler-tab all activities and sorting', () => {
     await f.stop(true);
   });
 
+  it('selects a single activity and lists no All activities, also in a file loaded over All activities', async () => {
+    const one = snapshot([activity(0, 0, 10, 'click → a()', [update(1, 0, 3, 'counter')])], OTHER);
+    const options = (root: Element) => activityOptions(root).map((o) => [o.querySelector('.profiler-activity-text')!.textContent, o.getAttribute('aria-selected')]);
+    const expected = [['click → a()', 'true'], ['Other requests (3)', 'false']];
+    let f = await shown(one);
+    expect(options(f.appHost)).toEqual(expected);
+    await f.stop(true);
+    f = await all();
+    await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: new Date().toISOString(), page: { url: 'http://other.test/', aureliaVersion: 2 }, profile: one })], 'one.json'));
+    await settle();
+    expect(options(f.appHost)).toEqual(expected);
+    expect([f.tab.shownView, button(f.appHost, 'Waterfall').getAttribute('aria-disabled')]).toEqual(['waterfall', 'false']);
+    await f.stop(true);
+  });
+
   it('has no All activities entry when no activity was recorded', async () => {
     const f = await shown(snapshot([], OTHER));
     expect(activityOptions(f.appHost).map((o) => o.textContent!.trim())).toEqual(['Other requests (3)']);
@@ -1527,53 +1545,34 @@ describe('profiler-tab save and load', () => {
   const saved = (extra: object = {}) =>
     new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: AT.toISOString(), page: { url: 'http://localhost:4173/users/1', aureliaVersion: 2 }, profile: PROFILE, ...extra })], NAME, { type: 'application/json' });
 
-  it('shows Load always, Save after Load with a profile, and disables Load while recording', async () => {
+  it('holds Load, and with a profile Save and Compare…, in More actions, off while recording', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Load', 'More actions']);
-    expect(button(f.appHost, 'Load').title).toBe('Load a profile saved with Save');
-    recordBtn(f.appHost).click();
-    await settle();
-    expect(button(f.appHost, 'Load').disabled).toBe(true);
-    recordBtn(f.appHost).click();
-    await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
-    expect(button(f.appHost, 'Save').title).toBe("Save this profile as a JSON file. It contains this page's component names and request URLs.");
-    expect(button(f.appHost, 'Load').disabled).toBe(false);
-    await f.stop(true);
-  });
-
-  it('keeps the same commands in More actions for a toolbar without room, off while recording', async () => {
-    const f = await render();
-    const items = () => [...f.appHost.querySelectorAll<HTMLElement>('.profiler-toolbar [role="menuitem"]')];
-    const more = f.appHost.querySelector<HTMLElement>('.profiler-toolbar more-menu button[aria-haspopup="menu"]')!;
-    more.click();
-    await settle();
-    expect(items().map((item) => item.textContent!.trim())).toEqual(['Load']);
-    more.click();
+    const items = () => fileItems(f.appHost).map((item) => [item.textContent!.trim(), item.title, item.getAttribute('aria-disabled')]);
+    const load = (disabled: string) => ['Load', 'Load a profile saved with Save', disabled];
+    await openFileMenu(f.appHost);
+    expect(items()).toEqual([load('false')]);
+    await openFileMenu(f.appHost);
     await recordAndStop(f);
-    more.click();
-    await settle();
-    expect(items().map((item) => item.textContent!.trim())).toEqual(['Save', 'Load', 'Compare…']);
+    await openFileMenu(f.appHost);
+    expect(items()).toEqual([
+      ['Save', "Save this profile as a JSON file. It contains this page's component names and request URLs.", null],
+      load('false'),
+      ['Compare…', 'Compare this profile with a saved one', 'false'],
+    ]);
     const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
-    items()[2].click();
-    await settle();
+    await click(fileItems(f.appHost)[2]);
     expect([opened.mock.calls.length, items().length]).toEqual([1, 0]);
     recordBtn(f.appHost).click();
     await settle();
-    more.click();
-    await settle();
-    const load = items().find((item) => item.textContent!.trim() === 'Load')!;
-    expect(load.getAttribute('aria-disabled')).toBe('true');
-    load.click();
+    await openFileMenu(f.appHost);
+    expect(items()).toEqual([load('true')]);
+    await click(fileItems(f.appHost)[0]);
     expect(opened).toHaveBeenCalledTimes(1);
     await f.stop(true);
   });
 
-  it('shows either the buttons or the menu, never both', () => {
-    const css = readFileSync('src/panel/tabs/profiler-tab.css', 'utf8');
-    expect(readFileSync('src/panel/panel-app.css', 'utf8')).toMatch(/\.toolbar-more \{\s*display: none;/);
-    const rules = [...css.matchAll(/@container profiler-toolbar \(max-width: ([\d.]+)px\) \{([\s\S]*?)\n\}/g)].map(([, width, body]) => [width, /\.toolbar-file \{ display: none; \}/.test(body), /\.toolbar-more \{ display: inline-flex; \}/.test(body)]);
-    expect(rules).toEqual([['839.98', true, true], ['659.98', false, false], ['399.98', true, true], ['319.98', false, false]]);
+  it('shows the menu at every width', () => {
+    expect(readFileSync('src/panel/tabs/profiler-tab.css', 'utf8')).not.toMatch(/toolbar-(file|more)/);
   });
 
   it('saves the profile through a blob link and announces the file name', async () => {
@@ -1758,7 +1757,7 @@ describe('profiler-tab save and load', () => {
     const f = await render({ shell });
     shell.fileOnly = false;
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'Save', 'Load', 'Compare…', 'More actions', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
@@ -1961,18 +1960,6 @@ describe('profiler-tab compare', () => {
     await settle();
     return f;
   }
-
-  it('shows Compare… after Load only with a profile and opens the file input', async () => {
-    const f = await render({ host: makeHost(AFTER) });
-    expect(controlNames(f.appHost, '.profiler-toolbar')).not.toContain('Compare…');
-    await recordAndStop(f);
-    expect(controlNames(f.appHost, '.profiler-toolbar').slice(4, 6)).toEqual(['Load', 'Compare…']);
-    expect(button(f.appHost, 'Compare…').title).toBe('Compare this profile with a saved one');
-    const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
-    await click(button(f.appHost, 'Compare…'));
-    expect(opened).toHaveBeenCalledTimes(1);
-    await f.stop(true);
-  });
 
   it('says which file the profile is compared with and makes no page call', async () => {
     const f = await comparing();

@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CREATIONS_NOTE, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS, creationTotalsText } from '@/panel/tabs/memory-tab';
+import { MemoryTab, summaryText, EMPTY_TEXT, GC_TITLE, MEASURING, NOT_ISOLATED, MEASURE_POLL_MS, CAPPED_NOTE, RECORDING_RELOADED, CREATIONS_POLL_MS, creationTotalsText } from '@/panel/tabs/memory-tab';
 import { CreationFlame } from '@/panel/tabs/creation-flame';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -85,6 +85,7 @@ describe('MemoryTab', () => {
     expect(['.memory-record-btn', '.memory-clear'].map((sel) => t.el.querySelector(sel)!.getAttribute('aria-keyshortcuts'))).toEqual(['Control+E', 'Control+L']);
     expect(t.el.querySelector('.memory-toolbar [data-icon="gc"]')!.getAttribute('title')).toBe(GC_TITLE);
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
+    expect(EMPTY_TEXT).toBe('Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks.');
     expect(t.el.querySelector('table')).toBeNull();
   });
 
@@ -336,22 +337,49 @@ describe('MemoryTab creations', () => {
     expect(creationTotalsText(recording({ sampled: 360 }))).toBe('3 components, 5 views, 312 bindings and 40 subscriptions created.');
   });
 
-  it('shows the scope note only before anything is recorded', async () => {
+  const section = (el: Element) => el.querySelector('section.section.memory-creations[role="region"][aria-label="Where objects are created"]');
+
+  it('says in the title of Record creations what it does and shows the section only from the recording on', async () => {
     const t = await render(creationsHost());
-    const section = t.el.querySelector('section.section.memory-creations[role="region"][aria-label="Where objects are created"]')!;
-    expect(section.querySelector('.section-header')!.getAttribute('aria-expanded')).toBe('true');
-    expect(section.querySelector('.section-header .section-title')!.textContent!.trim()).toBe('Where objects are created');
-    expect(t.el.querySelector('h2')).toBeNull();
-    expect(t.text('.memory-creations-note')).toBe(CREATIONS_NOTE);
-    expect(CREATIONS_NOTE).toBe("Record creations to see where Aurelia creates components, views, bindings and subscriptions, with their stacks. Recording slows the page until Stop. For the whole JavaScript heap, use Chrome's Memory panel.");
+    expect(section(t.el)).toBeNull();
+    expect(recordButton(t.el).title).toBe('Record where components, views, bindings and subscriptions are created. Slows the page until Stop. (Ctrl+E)');
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     await t.tab.toggleCreations();
     await settle();
-    expect(t.el.querySelector('.memory-creations-note')).toBeNull();
+    expect(section(t.el)!.querySelector('.section-header')!.getAttribute('aria-expanded')).toBe('true');
+    expect(section(t.el)!.querySelector('.section-header .section-title')!.textContent!.trim()).toBe('Where objects are created');
+    expect(section(t.el)!.querySelector('p')).toBeNull();
+    expect(t.el.querySelector('h2')).toBeNull();
+    await t.tab.toggleCreations();
+    await settle();
+    expect(section(t.el)!.querySelector('creation-flame')).not.toBeNull();
+    t.tab.clear();
+    await settle();
+    expect(section(t.el)).toBeNull();
+    expect(t.announcer.message).toBe('Creations cleared');
+  });
+
+  it('keeps the section while Stop reads the recording, and Clear leaves it alone', async () => {
+    let answer!: (value: CreationRecording) => void;
+    const host = creationsHost();
+    host.stopCreations.mockImplementationOnce(() => new Promise<CreationRecording>((r) => (answer = r)));
+    const t = await render(host);
+    await t.tab.toggleCreations();
+    const stopping = t.tab.toggleCreations();
+    await settle();
+    expect(section(t.el)).not.toBeNull();
+    expect(t.tab.canClear).toBe(false);
+    answer(recording({ on: false, stacks: [STACK] }));
+    await stopping;
+    await settle();
+    expect(t.tab.canClear).toBe(true);
   });
 
   it('opens the collapsed creations section on Record creations', async () => {
     const t = await render(creationsHost());
+    await t.tab.toggleCreations();
+    await t.tab.toggleCreations();
+    await settle();
     const header = t.el.querySelector<HTMLButtonElement>('.memory-creations .section-header')!;
     header.click();
     await settle();
@@ -437,7 +465,10 @@ describe('MemoryTab creations', () => {
     expect(host.getCreations).toHaveBeenCalled();
     expect(t.text('.memory-creations-message')).toBe(RECORDING_RELOADED);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
-    expect(t.el.querySelector('.memory-creations-totals')).toBeNull();
+    expect(section(t.el)!.querySelector('.section-body')!.textContent!.trim()).toBe(RECORDING_RELOADED);
+    t.el.querySelector<HTMLButtonElement>('.memory-clear')!.click();
+    await settle();
+    expect(section(t.el)).toBeNull();
   });
 
   it('shows a hook error from start', async () => {

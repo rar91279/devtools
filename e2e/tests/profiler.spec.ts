@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
@@ -8,6 +8,11 @@ import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
 const profilerTab = (panel: Page) => panel.locator('#panel-profiler');
 const waterfall = (panel: Page) => profilerTab(panel).getByRole('tree', { name: 'Waterfall' });
+/** Presses an entry of the Profiler's More actions menu */
+const pressFile = async (tab: Locator, name: string) => {
+  await tab.getByRole('button', { name: 'More actions' }).click();
+  await tab.getByRole('menuitem', { name }).click();
+};
 /** Waits until the page's recording holds the activity the test just caused */
 const activityRecorded = (app: Page) => expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
 /** Event Timing reports a click after its next paint: waits until the page has the entry, which the recording takes on Stop */
@@ -174,13 +179,13 @@ test.describe('Profiler tab', () => {
     await expect(names.first()).toBeVisible();
     const recorded = await names.allTextContents();
     expect(recorded).toContain('Navigation to /users/1');
-    const [download] = await Promise.all([panel.waitForEvent('download'), tab.getByRole('button', { name: 'Save' }).click()]);
+    const [download] = await Promise.all([panel.waitForEvent('download'), pressFile(tab, 'Save')]);
     const name = download.suggestedFilename();
     expect(name).toMatch(/^aurelia-profile-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
 
     await tab.getByRole('button', { name: 'Clear' }).click();
     await expect(names).toHaveCount(0);
-    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), tab.getByRole('button', { name: 'Load', exact: true }).click()]);
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), pressFile(tab, 'Load')]);
     await chooser.setFiles({ name, mimeType: 'application/json', buffer: readFileSync(await download.path()) });
     await expect(names).toHaveText(recorded);
     const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;
@@ -210,7 +215,7 @@ test.describe('Profiler tab', () => {
       await expect(names.first()).toBeVisible();
     };
     await recordUser1();
-    const [download] = await Promise.all([panel.waitForEvent('download'), tab.getByRole('button', { name: 'Save' }).click()]);
+    const [download] = await Promise.all([panel.waitForEvent('download'), pressFile(tab, 'Save')]);
     const name = download.suggestedFilename();
     const buffer = readFileSync(await download.path());
 
@@ -218,7 +223,7 @@ test.describe('Profiler tab', () => {
     await expect(app.locator('p.about-page')).toBeVisible();
     await recordUser1();
     await tab.getByRole('listbox', { name: 'Activities' }).getByRole('option', { name: /^Navigation to \/users\/1/ }).click();
-    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), tab.getByRole('button', { name: 'Compare…' }).click()]);
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), pressFile(tab, 'Compare…')]);
     await chooser.setFiles({ name, mimeType: 'application/json', buffer });
 
     const line = tab.locator('.profiler-comparing [role="status"]');
@@ -280,6 +285,7 @@ test.describe('Profiler tab', () => {
     await expect(legend.locator('.wf-key:visible')).toHaveCount(0);
     const zoom = tab.getByRole('group', { name: 'Zoom' });
     await expect(zoom.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+    await expect(zoom.getByRole('button', { name: 'Zoom in' })).toHaveText('');
     await expect(zoom.getByRole('button', { name: /^(Zoom out|Fit)$/ })).toHaveCount(0);
     await zoom.getByRole('button', { name: 'Zoom in' }).click();
     await expect(zoom.getByRole('button', { name: 'Zoom out' })).toBeVisible();
