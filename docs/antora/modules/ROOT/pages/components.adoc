@@ -318,7 +318,6 @@ Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
 
-[#why-the-view-does-not-update]
 [#startup]
 == Startup
 
@@ -346,6 +345,7 @@ Aurelia 1 and 2.
 
 // QA: image::startup.png["Startup of user-detail: one row per step with its bar and time, loading marked async with the request it waited for, and the total"]
 
+[#why-the-view-does-not-update]
 == Names with a dotted underline
 
 A Bindables, Properties or Computed name with a dotted underline tells you why the view does not update, or how it updates; hover it for the reason and the fix.
