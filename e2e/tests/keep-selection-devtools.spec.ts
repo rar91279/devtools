@@ -85,6 +85,9 @@ for (const [version, url] of [['Aurelia 2', ''], ['Aurelia 1', 'http://localhost
       expect(await panel.eval<number>(SELECTED)).toBe(1);
       expect(await panel.eval<string | null>(`document.querySelector('#panel-components .inspector-note')?.textContent ?? null`)).toBeNull();
       expect(await panel.eval<string[]>('window.__notices')).toEqual(['Finding user-card on the reloaded page…']);
+      // DevTools selects an element of the new document itself, on a slow page (SLOW=4) after the restore
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      expect(await panel.eval<number>(SELECTED)).toBe(1);
       panel.close();
     });
 

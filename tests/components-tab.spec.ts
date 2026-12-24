@@ -86,6 +86,10 @@ describe('host tag of an attribute', () => {
     expect([load.label, bare.label, branch.label]).toEqual(['a[load]', 'load', 'if']);
   });
 
+  it('hides the attribute badge in a narrow tree only where the brackets say it', () => {
+    expect([load, bare].map((item) => item.badges!.map((b) => [b.text, b.className]))).toEqual([[['attribute', 'attribute-word']], [['attribute', undefined]]]);
+  });
+
   it('keeps the attribute name for file:, -word and the star', () => {
     expect(rowFilterOf(parseTreeQuery('file:load'), new Set(['load']))!(load)).toBe(true);
     expect([rowFilterOf(parseTreeQuery('-load'))!(load), rowFilterOf(parseTreeQuery('-a[load]'))!(load)]).toEqual([false, false]);

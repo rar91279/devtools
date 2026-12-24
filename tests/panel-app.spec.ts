@@ -964,6 +964,69 @@ describe('PanelApp (rendered)', () => {
   });
 });
 
+describe('PanelApp selection after a reload', () => {
+  const node = (componentId: string, name: string, children: any[] = []): any =>
+    ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+  const cards = (p: string) => ({ version: 2, apps: [node(`${p}1`, 'app', [node(`${p}2`, 'user-card'), node(`${p}3`, 'user-card')])], generatedAt: 0 });
+  const info = (id: string) => ({ customElementInfo: { name: 'user-card', key: 'user-card', instanceId: id, aliases: [], bindables: [], properties: [] }, customAttributesInfo: [] });
+  let app: any;
+  let tab: any;
+  let debugHost: any;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    jest.useFakeTimers();
+    debugHost = stubDebugHost({ getComponentTreeV2: mock().mockResolvedValue(cards('a')) });
+    debugHost.selectComponentByKey = mock((id: string) => app.onElementPicked(info(id)));
+    const container = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost));
+    app = container.get(PanelApp);
+    tab = container.get(ComponentsTab);
+    app.attaching();
+    tab.activate(app);
+    tab.attaching();
+    await tab.loadComponentTree();
+    tab.selectTreeNode('a3');
+    debugHost.getComponentTreeV2.mockResolvedValue(cards('b'));
+    app.onInspectedPageNavigated();
+  });
+  afterEach(() => {
+    tab.detaching();
+    app.detaching();
+    jest.useRealTimers();
+  });
+
+  // DevTools selects the <body> or the remembered element of the new document itself, on a slow page after the restore
+  const reports = { 'the app on <body>': { ...info('b1'), __selectedElement: 'body' }, 'no component': { customElementInfo: null, customAttributesInfo: [], __selectedElement: 'body' } };
+  for (const [name, report] of Object.entries(reports)) {
+    it(`stays on the restored component when Elements reports ${name} late`, async () => {
+      await tab.loadComponentTree();
+      expect(tab.selectedKey).toBe('b3');
+      app.onElementPicked(report);
+      expect([tab.selectedKey, app.selectedComponentKey]).toEqual(['b3', 'b3']);
+    });
+  }
+
+  it('keeps the row the user picked instead', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [node('b1', 'app')], generatedAt: 0 });
+    await tab.loadComponentTree();
+    tab.selectTreeNode('b1');
+    app.onElementPicked(reports['no component']);
+    expect(tab.selectedKey).toBe('b1');
+  });
+
+  it('follows Elements while the panel is hidden, and later again', async () => {
+    await tab.loadComponentTree();
+    app.setVisible(false);
+    app.onElementPicked({ ...info('b2'), __selectedElement: 'user-card' });
+    expect(tab.selectedKey).toBe('b2');
+    app.setVisible(true);
+    tab.selectTreeNode('b3');
+    jest.advanceTimersByTime(5001);
+    app.onElementPicked({ ...info('b2'), __selectedElement: 'user-card' });
+    expect(tab.selectedKey).toBe('b2');
+  });
+});
+
 describe('PanelApp saved profile without an app', () => {
   const PROFILE = { version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 10, truncated: false, otherRequests: [], activities: [{ index: 0, start: 0, end: 9, trigger: { kind: 'event', text: 'click → increment()' }, spans: [] }] };
   const savedFile = () =>

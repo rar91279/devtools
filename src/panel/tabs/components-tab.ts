@@ -83,7 +83,7 @@ export type ComponentsShell = DevtoolsShell & {
 const BADGE_WORDS: Record<string, TreeBadge> = {
   containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
   shadow: { text: 'shadow DOM', word: 'shadow DOM', title: 'Rendered inside a shadow root' },
-  attr: { text: 'attribute', word: 'attribute', className: 'attribute-word', title: 'Custom attribute' },
+  attr: { text: 'attribute', word: 'attribute', title: 'Custom attribute' },
 };
 
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
@@ -138,7 +138,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   const badges: TreeBadge[] = [];
   if (node.tag) badges.push({ text: `as ${node.name}`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
   if (starred?.has(starKeyOf(node))) badges.push(STAR_BADGE);
-  if (node.kind === 'custom-attribute') badges.push(BADGE_WORDS.attr);
+  if (node.kind === 'custom-attribute') badges.push(node.hostTag ? { ...BADGE_WORDS.attr, className: 'attribute-word' } : BADGE_WORDS.attr);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
   if (node.name === 'repeat') badges.push({ text: `${node.children.length} items`, word: `${node.children.length} items` });
@@ -360,6 +360,7 @@ export class ComponentsTab {
   private selectedPath: PathStep[] | null = null;
   private restore: { path: PathStep[]; found: { id: string; depth: number } | null } | null = null;
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
+  private keptUntil = 0;
   private lastCount: number | null = null;
   kindCounts: KindCounts = { elements: 0, attributes: 0 };
   // The tree refresh an inspector edit causes is not news: the edited row reports the result
@@ -624,6 +625,7 @@ export class ComponentsTab {
 
   private startRestore(): void {
     this.endRestore();
+    this.keptUntil = 0;
     if (!this.selectedPath) return;
     this.restore = { path: this.selectedPath, found: null };
     this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
@@ -664,6 +666,7 @@ export class ComponentsTab {
   private endRestore(): void {
     if (this.restoreTimer) clearTimeout(this.restoreTimer);
     this.restoreTimer = null;
+    if (this.restore) this.keptUntil = Date.now() + RESTORE_MS;
     this.restore = null;
   }
 
@@ -897,6 +900,11 @@ export class ComponentsTab {
     const shellKey = this.shell?.selectedComponentKey ?? null;
     if (this.selectedId !== null && shellKey === this.choiceShellKey) return this.selectedId;
     return shellKey === null ? null : frameKey(shellKey, this.shell?.selectedFrame ?? null);
+  }
+
+  /** Just after a reload brought a selection back or the user made one instead */
+  get keepsSelection(): boolean {
+    return this.selectedKey !== null && Date.now() < this.keptUntil;
   }
 
   get frameRowSelected(): boolean {

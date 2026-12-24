@@ -403,6 +403,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   override onElementPicked(info: PickedElementInfo | null): void {
+    // DevTools selects an element of a reloaded page by itself, on a slow page after the restore; only Elements reports name the element
+    if (this.visible && info?.__selectedElement !== undefined && this.componentsTab?.keepsSelection) return;
     super.onElementPicked(info);
     const key = this.selectedComponentKey;
     // While the panel shows, a selection comes from DevTools itself (on Aurelia 1 the default <body> hosts an app), not the user
