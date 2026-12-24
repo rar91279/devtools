@@ -27,10 +27,10 @@ export function savedAtText(savedAt: string): string {
   return Number.isNaN(at.getTime()) ? savedAt : `${day(at)} ${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
-export function saveProfileFile(profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date): string {
-  const saved: SavedProfile = { format: 'aurelia-devtools-profile', version: 1, savedAt: at.toISOString(), page, profile };
-  return JSON.stringify(saved, null, 2);
-}
+export const savedProfile = (profile: ProfileSnapshotV3, page: SavedProfile['page'], at = new Date()): SavedProfile =>
+  ({ format: 'aurelia-devtools-profile', version: 1, savedAt: at.toISOString(), page, profile });
+
+export const saveProfileFile = (profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date): string => JSON.stringify(savedProfile(profile, page, at), null, 2);
 
 const MAX_SPAN_DEPTH = 64;
 const TRIGGER_KINDS = new Set(['navigation', 'event', 'activation', 'updates']);

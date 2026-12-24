@@ -5,7 +5,7 @@ import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
-import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '../profile-file';
+import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
@@ -666,7 +666,7 @@ export class ProfilerTab {
     this.recordingPage = null;
     if (isHookCallError(result)) return this.show({ version: 3, timeOrigin: 0, startedAt: 0, stoppedAt: 0, truncated: false, activities: [], otherRequests: [] });
     this.show(result);
-    this.pageProfile = { format: 'aurelia-devtools-profile', version: 1, savedAt: new Date().toISOString(), page: this.page, profile: result };
+    this.pageProfile = savedProfile(result, this.page);
     await this.refreshPresent();
   }
 

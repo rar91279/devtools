@@ -235,7 +235,7 @@ The Profiler toolbar SHALL have a button "Reload and profile" (title "Reload the
 - **THEN** the host receives `reloadAndRecord` with `profile: true` and Record reads "Stop" once the page reports recording
 
 ### Requirement: Save a profile
-With a profile shown, "Save" (title "Save this profile as a JSON file. It contains this page's component names and request URLs.") SHALL download `aurelia-profile-<host>-<yyyy-mm-dd-hhmm>.json` holding `{ format: 'aurelia-devtools-profile', version: 1, savedAt, page: { url, aureliaVersion }, profile }` and announce "Saved <file name>".
+With a profile shown, "Save" (title "Save this profile as a JSON file. It contains this page's component names and request URLs.") SHALL download `aurelia-profile-<host>-<yyyy-mm-dd-hhmm>.json` holding `{ format: 'aurelia-devtools-profile', version: 1, savedAt, page: { url, aureliaVersion }, profile }` and announce "Saved <file name>". A profile kept for Compare and one measured by "Measure startup" SHALL have the same form, built in one place.
 
 #### Scenario: File name [unit]
 - **WHEN** a profile of `http://localhost:4173/users/1` is saved at 2026-12-06 14:12 local time
