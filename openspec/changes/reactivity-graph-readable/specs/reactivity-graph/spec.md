@@ -1,7 +1,18 @@
 ## ADDED Requirements
 
+### Requirement: Reason in two lines
+A reason in a box SHALL break at a word, and inside a name at a capital only when the whole reason fits two lines that way. What two lines cannot hold SHALL be cut, and the title of the box SHALL hold all of it.
+
+#### Scenario: Long reason [unit]
+- **WHEN** `selectedCustomerName` is not observed
+- **THEN** its box reads "Not observed: changing selectedCustomerName does not update the view." in two lines, without "…"
+
+#### Scenario: Too long for two lines [unit]
+- **WHEN** `selectedCustomerName` is not read by the view, whose reason is longer than two lines
+- **THEN** the second line ends with "…" and the title of the box holds the whole sentence
+
 ### Requirement: Words of an arrow stay readable
-The word of an arrow SHALL stand on its own arrow and SHALL NOT be crossed by another arrow.
+The word of an arrow SHALL stand at its own arrow, where no other arrow and no other word of the same gap is, if there is such a place. Otherwise it SHALL cover the arrows behind it with the canvas colour. No arrow SHALL be drawn over a word, also while it is dimmed.
 
 #### Scenario: Two arrows side by side [unit]
 - **WHEN** two arrows with words run through the same gap
@@ -32,6 +43,3 @@ Each box SHALL show its kind, its name, its current value when known, and its re
 - **WHEN** the graph shows a child component and nothing is selected or focused
 - **THEN** no box or arrow uses the accent colour
 
-#### Scenario: Long reason [unit]
-- **WHEN** `selectedCustomerName` is not observed
-- **THEN** its box reads "Not observed: changing selectedCustomerName does not update the view." in two lines, without "…"
