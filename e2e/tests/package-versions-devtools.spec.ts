@@ -21,6 +21,19 @@ const FIXTURES = [
 const NO_PROOF = 'No loaded file path or Vite dev server names one exact version.';
 const LIBRARIES = `document.querySelector('#panel-overview .overview-libraries')?.textContent.replace(/\\s+/g, ' ').trim() ?? null`;
 const TILE_PLACES = `[...document.querySelectorAll('#panel-overview .overview-tile')].map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(' '); })`;
+// The panel is just high enough without the libraries, so they bring the scrollbar
+const TILES_WITH_SCROLLBAR = `(() => {
+  const app = document.querySelector('panel-app');
+  const tab = document.querySelector('#panel-overview .overview-tab');
+  const libraries = tab.querySelector('.overview-libraries');
+  const look = () => ({ scrolls: tab.scrollHeight > tab.clientHeight, tiles: ${TILE_PLACES} });
+  libraries.style.display = 'none';
+  app.style.height = '300px';
+  app.style.height = 301 - tab.clientHeight + tab.scrollHeight + 'px';
+  const before = look();
+  libraries.style.display = '';
+  return { before, after: look() };
+})()`;
 
 /** The fixture behind the URLs of a Vite dev server: its client, pre-bundled deps and package.json files; HTML for unknown packages */
 async function viteLike(origin: string, deps: string[], installed: Record<string, string>, client = true, delay = 0) {
@@ -145,6 +158,9 @@ test.describe('Exact Aurelia version in real DevTools', () => {
         expect(await panel.eval<boolean[]>(beside)).toEqual([true, false]);
         await panel.eval(`(document.querySelector('panel-app').style.width = '500px', true)`);
         await expect.poll(() => panel.eval<boolean[]>(beside)).toEqual([false, true]);
+        const narrow = await panel.eval<Record<'before' | 'after', { scrolls: boolean; tiles: string[] }>>(TILES_WITH_SCROLLBAR);
+        expect([narrow.before.scrolls, narrow.after.scrolls]).toEqual([false, true]);
+        expect(narrow.after.tiles).toEqual(narrow.before.tiles);
         panel.close();
       } finally {
         server.close();

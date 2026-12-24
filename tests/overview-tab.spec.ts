@@ -481,6 +481,10 @@ describe('Overview look', () => {
     expect(own.css).toMatch(/\.overview-body \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) var\(--overview-side\);\s*align-items: start;/);
   });
 
+  it('keeps room for a scrollbar, so a list that makes the page taller moves no tile', () => {
+    expect(own.css).toMatch(/\.overview-tab \{[^}]*overflow: auto;\s*scrollbar-gutter: stable;/);
+  });
+
   it('shows no gradient in forced colours', () => {
     expect(own.css).toMatch(/forced-colors: active\) \{\s*\.overview-hero \{\s*background: none/);
   });

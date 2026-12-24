@@ -15,6 +15,7 @@
   --overview-inset: max(var(--space-5), calc((100% - var(--overview-width)) / 2));
   height: 100%;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 :root.dark .overview-tab {

@@ -44,7 +44,7 @@ The Overview SHALL draw as soon as the apps and the tree are read. Installed ver
 
 #### Scenario: Stalled dev server [unit]
 - **WHEN** the versions take 2 seconds
-- **THEN** the tiles are shown before that and the heading changes from "Aurelia 2" to the exact version, and no tile moves
+- **THEN** the tiles are shown before that and the heading changes from "Aurelia 2" to the exact version, and no tile moves, also when the library list brings a scrollbar
 
 #### Scenario: Another page [unit]
 - **WHEN** the page reloads and its versions are not read yet
