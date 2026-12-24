@@ -2226,3 +2226,84 @@ Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150),
 | `open-template-devtools.spec.ts:81` | watch | cause not known |
 | Copy for AI | ruled out | until the user says otherwise |
 | `CLAUDE.md` line on the docs | reported | the file holds the user's instructions, and its line stays true |
+
+## Round 94
+
+Planned on 2026-12-24 by the Project Owner with the Architect, the UX expert and the DevEx expert, on HEAD `cd223d70`.
+
+Context:
+- The user approved items 0 to 8 ("take all of them"), then added items 9 to 13 with references, and freed the graph from the round 93 prototype: the experts may change its look, no function may get lost.
+- Round 93 is archived. Checked again: the main specs hold every delta (two are removals), `openspec validate --all --strict` passed 58 of 58 before the plan.
+- Look mock of the graph: `docs/team/prototypes/reactivity-graph-look.html`. Pictures before the round: `.playwright-mcp/r94-before-*.png` (282).
+
+Bytes at HEAD (`dist/build`):
+
+| File | Size | Bar |
+|---|---|---|
+| `hook.js` | 258,957 | 260,000 (1,043 left) |
+| `hook-plugins.js` | 16,707 | 20,000 (3,293 left) |
+| `prehook.js` | 3,714 | 4,096 (382 left) |
+
+Hook sketches, measured for size only and not run: dirty-check list 152; startup steps `hydrating`, `hydrated`, `created` 61 (Aurelia 2) and 145 (Aurelia 1), constructor on Aurelia 2 320. Problems, Overview and Profiler need none. Round budget: item 0 200, item 6 400, item 10 900; the headroom item comes first.
+
+### Checked against HEAD
+
+| Item | State at HEAD | Hook bytes | Pick |
+|---|---|---|---|
+| 0 Round 93 leftovers | D1 and D2 fixed; the others are true; new: the palette fails from the second opening, yellow marks in Services | up to 200 | 94/0 `round-93-followups` |
+| 3 Hook headroom | true. Creations is the only on-demand module that fits into `hook-plugins.js` (2,181) | -3,000 goal | 94/1 `hook-headroom-round-94` |
+| 2 Search row | true: Escape behaves in four ways; Store log and i18n have no Find shortcut | 0 | 94/2 `search-row-one-behaviour` |
+| Hole beside the funnel (user, picture 10A5824A) | fixed in cd223d70: it was the invisible Expand all with Track updates on. No test yet | 0 | 94/2, test |
+| 4 Not in use | true: the number is in each row, no filter | 0 | 94/3 `small-ui-round-94` |
+| 5 One order for Sources and Editor | already true in every template, Messaging included | 0 | 94/3, only a test and two places without Editor |
+| 6 Narrow toolbars | true: Save and Load lie under the chips at 280 px | 0 | 94/3 |
+| 1 Graph | true, and it gives a wrong answer: a two-way source is missing under "Goes to" | 0 | 94/4 `reactivity-graph-answers`, 94/5 `reactivity-graph-look` |
+| 7 Dirty-check filter | possible on both versions | up to 400 | 94/6 `dirty-checked-filter` |
+| 12 Problems | errors are kept without a recording; Aurelia warnings are not, on purpose | 0 | 94/7 `problems-tab` |
+| 11 Overview | true: almost empty; also waits up to 2 s for versions | 0 | 94/8 `overview-page` |
+| 13 Profiler by component | grouping exists; the whole recording, sorting and Total are missing | 0 | 94/9 `profiler-components-table` |
+| 10 Startup of a component | true: constructor, `created`, `hydrating`, `hydrated` are not timed | up to 900 | 94/10 `component-startup` |
+| 8 Plugin types | true: none | 0 | 94/11 `plugin-types` |
+| 9 Record origins, measure | no numbers exist | 0 | 94/12 `record-origins-cost` |
+
+### Where the experts disagreed
+
+The full tables with reasons are in the design of each change.
+
+| Question | Decision |
+|---|---|
+| Problems: always in the bar, or hidden until the first problem | hidden, then last in the bar (DevEx): empty means hidden, no tab moves |
+| Overview: six tiles or four | four (DevEx): Services and Resources cost a read each for a number that leads to nothing |
+| Search icon: 8 px everywhere, or in line with the first thing below | in line (DevEx), as the user asked |
+| Expand all while there is text: hide or keep | keep (DevEx): nothing jumps |
+| Framework in Messaging: sub-tab bar or search row | search row (DevEx): the same place in all three tabs |
+| Graph: opening zoom, colours, page part names | UX: 100 %, four role colours, tag and target on their own lines |
+| Profiler: Total | own time plus update time, and the title says so. It holds no children, so the UX concern does not apply |
+| Profiler: a toggle or two buttons | two buttons (UX): the user asked for a switch by component or by instance |
+
+### Noise pass (UX expert, 2026-12-24)
+
+| # | Surface | Noise risk | Result |
+|---|---|---|---|
+| NR1 | Search rows | words of "Components only" | only where there is room |
+| NR2 | Resources | one more chip | asked for by the user |
+| NR3 | Graph | details column, `toView` words | shown on demand |
+| NR4 | Problems | one more tab | hidden until there is a problem; no badge |
+| NR5 | Overview | much more content | asked for by the user; nothing without a value is drawn |
+| NR6 | Profiler | more columns | two of them stay in the column menu |
+| NR7 | Lifecycle hooks | one button | inside a collapsed section |
+| NR8 | Dirty checking | none | a search word |
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Framework name lists out of `hook.js` (about 4,900 bytes) | ASK USER | they would still be sent to the page, only past the bar |
+| Graph: frames per component, filter by kind, coloured arrows | rejected | both experts; the graph shows one component, and hiding a kind breaks the chain |
+| Graph: "Elements" for a page part | out | needs new hook code |
+| Aurelia warnings without a recording | rejected | Chrome would name our hook as the source of every warning of the page |
+| Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
+| Record origins on by default | after 94/12 | the user decides with the numbers |
+| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| `CLAUDE.md` line about the docs | open | waits for the user's yes to the new wording |
+| Copy for AI | ruled out | until the user says otherwise |
