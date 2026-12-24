@@ -33,6 +33,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 ### Changed
 
 - The counts on the chips of **Problems** and the **Timeline** stand in parentheses, as behind section titles: "Errors (2)".
+- In the **Reactivity graph** a reason takes a second line instead of being cut, and no arrow runs over the word of another arrow. Aurelia 1 and 2.
 - **Measure startup** draws all bars in one colour, keeps its progress line after *Stop* until the page has answered, and reads the component tree only when something changed.
 - The *Columns* menu of the **i18n** keys lists *Untranslated in* only in a narrow panel, where that column can show.
 - In a narrow **Problems** detail, *Sources* and *Editor* start on the left when they wrap.

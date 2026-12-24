@@ -157,6 +157,27 @@ for (const fixture of FIXTURES) {
       panel.close();
     });
 
+    test('draws the words of the arrows over the arrows, and a long reason whole in two lines', async () => {
+      const { panel } = await openCounter();
+      await activate(panel, `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`);
+      await expect.poll(() => panel.eval<string[]>(BOXES)).toContain('value');
+      const parts = await panel.eval<string[]>(`[...document.querySelector('.graph-edge').parentElement.children].map((part) => part.classList[0])`);
+      expect(parts).toContain('graph-word');
+      expect(parts.lastIndexOf('graph-edge')).toBeLessThan(parts.indexOf('graph-word'));
+      if (fixture.name === 'Aurelia 2') {
+        const reason = await panel.eval<{ lines: string[]; inside: boolean }>(`(() => {
+          const box = ${BOX('parity')};
+          const right = box.querySelector('.graph-shape').getBoundingClientRect().right;
+          const lines = [...box.querySelectorAll('.graph-reason')];
+          return { lines: lines.map((line) => line.textContent), inside: lines.every((line) => line.getBoundingClientRect().right < right) };
+        })()`);
+        expect(reason.lines).toHaveLength(2);
+        expect(reason).toEqual({ lines: reason.lines, inside: true });
+        expect(reason.lines.join(' ')).toBe('Written by the view (fromView); changing it in code updates nothing.');
+      }
+      panel.close();
+    });
+
     test('in forced colours every box says its kind in the system text colour', async () => {
       const { panel } = await openCounter();
       await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });

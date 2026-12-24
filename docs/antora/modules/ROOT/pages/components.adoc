@@ -464,11 +464,11 @@ The Elements and Sources panes have the rows only.
 image::reactivity-graph.png["Graph of Main Counter's value over the whole panel: app · counter on the left, value in the middle, and doubled, the callbacks, the page parts and counter-badge on the right, with the details of value in the column at the side"]
 
 Arrows run from where a value comes from to what it reaches.
-A box says its kind, name, current value and, when the view does not follow it, the reason.
+A box says its kind, name, current value and, when the view does not follow it, the reason in up to two lines.
 The kind is the word at the right: source, bindable, property, getter, callback, watcher, page part, controller (a template controller such as `if`) or child (a property of a child component).
 The dot has one of four colours: blue for a source, grey for the component's own properties, purple for its code, green for what it reaches in the page.
 A page part names what it sets on its second line, such as `text` or `title`.
-A box that cuts a long name shows it whole in its tooltip and its details.
+A box that cuts a long name or reason shows it whole in its tooltip and its details.
 An arrow with two heads is a two-way binding: a change on either side reaches the other, so its boxes stand under both *Comes from* and *Goes to*.
 An arrow names its binding mode; `toView`, the usual one, shows only while the arrow is highlighted.
 A `from-view` bindable has its arrow from the component to the parent.

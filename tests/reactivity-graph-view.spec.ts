@@ -8,6 +8,8 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { previewValue } from '@/shared/value-preview';
 import type { ComputedPropertyInfo, DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
+import { measureBox } from '@/panel/reactivity-graph/graph-drawing';
+import { buildGraph } from '@/panel/reactivity-graph/graph-model';
 import { MAX_BOXES, ReactivityGraph, type GraphSource } from '@/panel/reactivity-graph/reactivity-graph';
 import { defineElement } from './helpers';
 import snapshots from './fixtures/data-flow.json';
@@ -129,18 +131,46 @@ describe('reactivity-graph', () => {
     expect([note.getAttribute('class'), sum.getAttribute('class')]).toEqual(['graph-box kind-property', 'graph-box kind-getter']);
     expect([note, sum].map((box) => box.querySelector('.graph-kind')!.textContent)).toEqual(['property', 'getter']);
     expect(note.getAttribute('aria-label')).toBe('note, property, value "hi", Not observed: changing note does not update the view., goes to sum');
-    expect(sum.querySelectorAll('.graph-reason')).toHaveLength(1);
     expect(sum.querySelector('.graph-reason')!.textContent).toStartWith('Dirty-checked');
     expect(note.querySelector('title')!.textContent).toContain('make it @observable');
   });
 
-  it('draws every box as the same rounded box on the grid, with a dot, a word and at most three lines', async () => {
+  describe('the reason in a box', () => {
+    const reasonOf = async (name: string, rest: Partial<DataFlowChain>) => {
+      view = await render({ chains: [chain(name, rest)] });
+      return [...view.one('.graph-box').querySelectorAll('.graph-reason')].map((line) => line.textContent!);
+    };
+
+    it('breaks at a word onto a second line when it does not fit one, and the box grows by that line', async () => {
+      const [node] = buildGraph(new FlowChains({ chains: [chain('a')] }).rows, () => '').nodes;
+      expect(measureBox({ ...node, reason: 'Not observed.' }).lines.map((line) => line.text)).toEqual(['a', 'Not observed.']);
+      expect(await reasonOf('total', { observe: 'none' })).toEqual(['Not observed: changing total does', 'not update the view.']);
+      const box = view.one('.graph-box');
+      expect([box.querySelector('.graph-shape')!.getAttribute('width'), box.querySelector('.graph-shape')!.getAttribute('height')]).toEqual(['264', '64']);
+      expect([...box.querySelectorAll('.graph-reason')].map((line) => line.getAttribute('y'))).toEqual(['36', '52']);
+      expect(box.getAttribute('aria-label')).toBe('total, property, Not observed: changing total does not update the view.');
+    });
+
+    it('breaks a long name at a capital when the reason needs that to fit', async () => {
+      expect(await reasonOf('customerNumber', { observe: 'none' })).toEqual(['Not observed: changing customer', 'Number does not update the view.']);
+      await view.stop(true);
+      expect(await reasonOf('customer', { observe: 'none' })).toEqual(['Not observed: changing customer', 'does not update the view.']);
+    });
+
+    it('cuts only what two lines cannot hold', async () => {
+      const lines = await reasonOf('selectedCustomerName', { observe: 'unread' });
+      expect(lines).toEqual(["Not read by this component's view:", 'changing selectedCustomerName runs…']);
+      expect(view.one('.graph-box title').textContent).toContain('but updates nothing here.');
+    });
+  });
+
+  it('draws every box as the same rounded box on the grid, with a dot, a word and at most four lines', async () => {
     view = await render(order, { values: [value('discount', 'x'.repeat(200))] });
     const shapes = view.boxes().map((box) => box.querySelector('.graph-shape')!);
     expect(new Set(shapes.map((shape) => `${shape.tagName} ${shape.getAttribute('rx')}`))).toEqual(new Set(['rect 6']));
     for (const shape of shapes) {
       expect([144, 184, 224, 264]).toContain(Number(shape.getAttribute('width')));
-      expect([32, 48, 64]).toContain(Number(shape.getAttribute('height')));
+      expect([32, 48, 64, 80]).toContain(Number(shape.getAttribute('height')));
     }
     expect(view.boxes().every((box) => box.querySelectorAll('.graph-dot').length === 1 && !!box.querySelector('.graph-kind')!.textContent)).toBe(true);
     const words = (kind: string) => view.one(`.kind-${kind} .graph-kind`).textContent;
@@ -203,17 +233,30 @@ describe('reactivity-graph', () => {
 
   it('names the mode of an arrow and gives a two-way arrow two heads', async () => {
     view = await render(v2.counter);
-    const arrow = [...view.appHost.querySelectorAll('.graph-edge')].find((edge) => edge.querySelector('text')?.textContent === 'twoWay')!;
+    const { id } = [...view.appHost.querySelectorAll<SVGElement>('.graph-word')].find((word) => word.textContent === 'twoWay')!.dataset;
+    const arrow = view.one(`.graph-edge[data-id="${id}"]`);
     expect(arrow.querySelector('path')!.getAttribute('marker-start')).toBe('url(#graph-arrow)');
     expect(view.appHost.querySelectorAll('[marker-start]')).toHaveLength(1);
   });
 
   it('names toView only while the chain is lit, and every other mode always', async () => {
     view = await render(v2.counter);
-    const words = [...view.appHost.querySelectorAll('.graph-edge text')];
+    const words = [...view.appHost.querySelectorAll('.graph-word')];
     expect(words.filter((word) => word.matches('.graph-default')).every((word) => word.textContent === 'toView')).toBe(true);
     expect(words.filter((word) => !word.matches('.graph-default')).map((word) => word.textContent).sort()).toEqual(['fromView', 'twoWay']);
-    expect(css).toMatch(/\.graph-edge \.graph-default \{\s*visibility: hidden;\s*\}\s*\.graph-edge\.on \.graph-default \{\s*visibility: visible;/);
+    expect(css).toMatch(/\.graph-word\.graph-default \{\s*visibility: hidden;\s*\}\s*\.graph-word\.graph-default\.on \{\s*visibility: visible;/);
+  });
+
+  it('draws the words over all arrows, on the canvas colour, and lights and dims them with their arrow', async () => {
+    view = await render(v2.counter, { property: '' });
+    const parts = [...view.one('.graph-edge').parentElement!.children].map((element) => element.getAttribute('class')!.split(' ')[0]);
+    expect(parts.lastIndexOf('graph-edge')).toBeLessThan(parts.indexOf('graph-word'));
+    expect(css).toMatch(/\.graph-word \{[^}]*paint-order: stroke;\s*stroke: var\(--bg\);/);
+    view.box('doubled').focus();
+    const state = (element: Element) => [element.classList.contains('on'), element.classList.contains('dim')];
+    const words = [...view.appHost.querySelectorAll<SVGElement>('.graph-word')];
+    expect(new Set(words.map((word) => String(state(word))))).toEqual(new Set(['true,false', 'false,true']));
+    for (const word of words) expect(state(word)).toEqual(state(view.one(`.graph-edge[data-id="${word.dataset.id}"]`)));
   });
 
   it('hides the value of a secret name in the box, the details and the accessible name', async () => {
@@ -801,8 +844,8 @@ describe('reactivity-graph styles', () => {
 
   it('animates only without reduced motion and has colours for forced colours', () => {
     const [before, motion] = css.split('@media (prefers-reduced-motion: no-preference)');
-    expect([before.includes('transition'), motion.split('transition').length]).toEqual([false, 3]);
-    expect(motion).toMatch(/^ \{\s*\.graph-box,\s*\.graph-edge \{ transition: opacity 120ms; \}\s*\.graph-glide \{ transition: transform 160ms ease-out; \}\s*\}/);
+    expect([before.includes('transition'), motion.split('transition').length]).toEqual([false, 4]);
+    expect(motion).toMatch(/^ \{\s*\.graph-box,\s*\.graph-edge \{ transition: opacity 120ms; \}\s*\.graph-word \{ transition: fill 120ms; \}\s*\.graph-glide \{ transition: transform 160ms ease-out; \}\s*\}/);
     expect(css).toMatch(/forced-colors: active\) \{[\s\S]*--text: CanvasText/);
   });
 

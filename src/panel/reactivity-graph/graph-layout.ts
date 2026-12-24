@@ -12,9 +12,8 @@ export interface PlacedEdge extends GraphEdge {
   d: string;
   endX: number;
   endY: number;
-  /** The middle of the binding mode's word, in the gap before the end */
-  wordX: number;
-  wordY: number;
+  /** The middle and the baseline of the binding mode's word, in the gap before the end; null without a mode */
+  word: { x: number; y: number } | null;
 }
 
 export interface GraphLayout<S extends Size = Size> extends Size {
@@ -38,6 +37,14 @@ const BACK_MARGIN = 48;
 const SWEEPS = 12;
 const PASSES = 24;
 const MAX_STACKS = 8;
+/** A mode's word, near enough: the layout knows no fonts */
+const WORD_LETTER = 6;
+const WORD_HEIGHT = 12;
+/** From the middle of a word to its baseline */
+const WORD_DROP = 4;
+const ABOVE = 10;
+/** Along the gap, as shares of the room the word leaves */
+const WORD_SHIFTS = [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1];
 
 /** A box, or the place where a long arrow passes a column */
 interface Slot extends Size {
@@ -291,19 +298,116 @@ function pathOf({ stops, offset }: Route): string {
   return d;
 }
 
-/** Above a straight arrow, on a bent one */
-function wordOf({ stops, offset, back }: Route): { wordX: number; wordY: number } {
+/** A part of an arrow in the gap before a column: a curve across it, or a vertical line at `x` */
+interface GapLine {
+  route: Route;
+  from: number;
+  to: number;
+  x?: number;
+}
+
+/** The middle of a word, with its ends from the left of the gap */
+interface WordPlace {
+  left: number;
+  right: number;
+  /** The shares of `dropAt` at both ends */
+  drops: [number, number];
+  y: number;
+}
+
+/** How far down a curve of `pathOf` is at `x` in the gap, as a share of its height */
+function dropAt(x: number): number {
+  let [low, high] = [0, 1];
+  for (let step = 0; step < 16; step++) {
+    const t = (low + high) / 2;
+    if (t * (1.5 - 1.5 * t + t * t) < x / COLUMN_GAP) low = t;
+    else high = t;
+  }
+  return low * low * (3 - 2 * low);
+}
+
+/** The places along the gap for a word of this length, the middle first; its height is a share of the arrow's */
+function gapPlaces(letters: number): WordPlace[] {
+  const half = (letters * WORD_LETTER) / 2;
+  return WORD_SHIFTS.map((shift) => {
+    const x = COLUMN_GAP / 2 + shift * (COLUMN_GAP / 2 - half);
+    return { left: x - half, right: x + half, drops: [dropAt(x - half), dropAt(x + half)], y: dropAt(x) };
+  });
+}
+
+/** Where the word can stand, best first: above a straight arrow, on a bent one */
+function wordPlaces({ stops, offset, back }: Route, along: WordPlace[]): WordPlace[] {
   const [before, end] = stops.slice(-2);
   const [from, to] = [middle(before) + (stops.length === 2 ? offset : 0), middle(end)];
   const isStraight = back !== null || Math.abs(from - to) < 1;
-  return { wordX: end.x - COLUMN_GAP / 2, wordY: isStraight ? to - 6 : (from + to) / 2 + 4 };
+  if (!isStraight) return along.map((place) => ({ ...place, y: from + (to - from) * place.y }));
+  return [-ABOVE, ABOVE, 0].flatMap((lift) => along.map((place) => ({ ...place, y: to + lift })));
+}
+
+function linesOf({ routes, floor }: Piece<Size>): Map<number, GapLine[]> {
+  const lines = new Map<number, GapLine[]>();
+  const add = (gap: number, line: GapLine) => {
+    const list = lines.get(gap);
+    if (list) list.push(line);
+    else lines.set(gap, [line]);
+  };
+  for (const route of routes) {
+    const { stops, offset, back } = route;
+    if (back === null) {
+      for (let i = 1; i < stops.length; i++) add(stops[i].column, { route, from: middle(stops[i - 1]) + (i === 1 ? offset : 0), to: middle(stops[i]) });
+      continue;
+    }
+    const [start, end] = stops;
+    const { right, left, lane } = turnsOf(route, floor);
+    const [y1, y2] = [middle(start) + offset, middle(end)];
+    add(start.column + 1, { route, from: y1, to: y1 });
+    add(start.column + 1, { route, from: y1, to: lane, x: right - start.edge });
+    add(end.column, { route, from: y2, to: y2 });
+    add(end.column, { route, from: y2, to: lane, x: left - end.x + COLUMN_GAP });
+  }
+  return lines;
+}
+
+/** The place of each word: free of other arrows and words, else free of words, for the canvas colour behind it covers the arrows */
+function placeWords(piece: Piece<Size>): Map<Route, { x: number; y: number }> {
+  const placed = new Map<Route, { x: number; y: number }>();
+  const worded = piece.routes.filter(({ edge }) => edge.mode);
+  if (!worded.length) return placed;
+  const lines = linesOf(piece);
+  const along = new Map(worded.map(({ edge }) => [edge.mode, gapPlaces(edge.mode.length)]));
+  const words = new Map<number, WordPlace[]>();
+  for (const route of worded) {
+    const end = route.stops[route.stops.length - 1];
+    const others = words.get(end.column) ?? [];
+    words.set(end.column, others);
+    const gap = lines.get(end.column)!;
+    const isClear = ({ left, right, y }: WordPlace) => !others.some((other) => Math.abs(y - other.y) < WORD_HEIGHT && left < other.right && other.left < right);
+    const isCrossed = ({ left, right, drops, y }: WordPlace) =>
+      gap.some(({ route: other, from, to, x }) => {
+        if (other === route || (x !== undefined && (x <= left || x >= right))) return false;
+        const a = x === undefined ? from + (to - from) * drops[0] : from;
+        const b = x === undefined ? from + (to - from) * drops[1] : to;
+        return Math.min(a, b) < y + WORD_HEIGHT / 2 && Math.max(a, b) > y - WORD_HEIGHT / 2;
+      });
+    const places = wordPlaces(route, along.get(route.edge.mode)!);
+    const place = places.find((item) => !isCrossed(item) && isClear(item)) ?? places.find(isClear) ?? places[0];
+    others.push(place);
+    placed.set(route, { x: end.x - COLUMN_GAP + (place.left + place.right) / 2, y: place.y + WORD_DROP });
+  }
+  return placed;
+}
+
+/** Where an arrow against the reading direction runs down, back and up */
+function turnsOf({ stops: [start, end], back }: Route, floor: number): { right: number; lane: number; left: number } {
+  const shift = (back! % 4) * 5;
+  return { right: start.edge + 16 + shift, lane: floor + ROW_GAP + back! * LANE, left: end.x - 24 - shift };
 }
 
 /** Around the boxes: down in the gap after its column, back below the piece, up in the gap before the target */
-function backPathOf({ stops: [start, end], offset, back }: Route, floor: number): string {
-  const shift = (back! % 4) * 5;
-  const [y1, y2, lane] = [middle(start) + offset, middle(end), floor + ROW_GAP + back! * LANE];
-  const [right, left] = [start.edge + 16 + shift, end.x - 24 - shift];
+function backPathOf(route: Route, floor: number): string {
+  const { stops: [start, end], offset } = route;
+  const [y1, y2] = [middle(start) + offset, middle(end)];
+  const { right, lane, left } = turnsOf(route, floor);
   return [
     `M${start.x + start.width},${y1}H${right - BEND}`,
     `Q${right},${y1} ${right},${y1 + BEND}V${lane - BEND}`,
@@ -399,11 +503,12 @@ export function layoutGraph<S extends Size>(model: GraphModel, measure: (node: G
     ...size,
     pieces: pieces.length,
     nodes: pieces.flatMap(({ boxes }) => boxes.map(({ node, size: measured, slot }) => ({ ...node, ...measured, x: slot.x, y: slot.y }))),
-    edges: pieces.flatMap(({ routes, floor }) =>
-      routes.map((route) => {
+    edges: pieces.flatMap((piece) => {
+      const words = placeWords(piece);
+      return piece.routes.map((route) => {
         const end = route.stops[route.stops.length - 1];
-        return { ...route.edge, d: route.back === null ? pathOf(route) : backPathOf(route, floor), endX: end.x, endY: middle(end), ...wordOf(route) };
-      }),
-    ),
+        return { ...route.edge, d: route.back === null ? pathOf(route) : backPathOf(route, piece.floor), endX: end.x, endY: middle(end), word: words.get(route) ?? null };
+      });
+    }),
   };
 }

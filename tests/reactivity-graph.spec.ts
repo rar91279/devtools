@@ -234,11 +234,30 @@ function problems({ nodes, edges, width, height }: GraphLayout): string[] {
     const [first, last] = [points[0], points[points.length - 1]];
     if (first[0] !== start.x + start.width || first[1] < start.y || first[1] > start.y + start.height) found.push(`${edge.id} does not start at its box`);
     if (last[0] !== end.x || last[1] !== end.y + end.height / 2 || last[0] !== edge.endX || last[1] !== edge.endY) found.push(`${edge.id} does not end at its box`);
-    if (edge.wordX >= end.x || edge.wordX < end.x - 56) found.push(`${edge.id} has its word elsewhere`);
+    if (!!edge.word !== !!edge.mode || (edge.word && (edge.word.x >= end.x || edge.word.x < end.x - 56))) found.push(`${edge.id} has its word elsewhere`);
     if (points.some(([x, y]) => x < 0 || y < 0 || x > width || y > height)) found.push(`${edge.id} leaves the surface`);
     for (const node of nodes) if (points.some(([x, y]) => x > node.x && x < node.x + node.width && y > node.y && y < node.y + node.height)) found.push(`${edge.id} runs through ${node.name}`);
   }
   return found;
+}
+
+type Rect = [left: number, right: number, top: number, bottom: number];
+const wordBox = ({ mode, word }: GraphLayout['edges'][number]): Rect => [word!.x - mode.length * 3, word!.x + mode.length * 3, word!.y - 10, word!.y + 2];
+
+/** The words that another arrow crosses, and those that lie on another word */
+function coveredWords({ nodes, edges }: GraphLayout): { crossed: string[]; stacked: string[] } {
+  const names = new Map(nodes.map((node) => [node.id, node.name]));
+  const words = edges.filter((edge) => edge.word);
+  const nameOf = (edge: GraphLayout['edges'][number]) => `${names.get(edge.from)} -> ${names.get(edge.to)}`;
+  const crossed = words.filter((edge) => {
+    const [left, right, top, bottom] = wordBox(edge);
+    return edges.some((other) => other !== edge && pointsOf(other.d).some(([x, y]) => x > left && x < right && y > top && y < bottom));
+  });
+  const stacked = words.filter((edge, i) => {
+    const [left, right, top, bottom] = wordBox(edge);
+    return words.slice(i + 1).map(wordBox).some((other) => left < other[1] && other[0] < right && top < other[3] && other[2] < bottom);
+  });
+  return { crossed: crossed.map(nameOf), stacked: stacked.map(nameOf) };
 }
 
 /** The same model for the same seed */
@@ -310,6 +329,30 @@ describe('Reactivity graph layout', () => {
       expect(problems(layout)).toEqual([]);
       expect(layout.pieces).toBe(1);
     }
+  });
+
+  it('moves the word of an arrow along the arrow to where no other arrow runs', () => {
+    const boxSize = (node: GraphNode): Size => ({ width: 264, height: 16 + 16 * [node.name, node.value || node.binding, node.reason].filter(Boolean).length });
+    for (const { app } of [snapshots.v1, snapshots.v2]) expect(coveredWords(layoutGraph(buildGraph(new FlowChains(app as DataFlowSnapshot).rows, () => '1'), boxSize, VIEW))).toEqual({ crossed: [], stacked: [] });
+    const { edges, nodes } = lay(graph(chain('name', { bindable: true, mode: 'twoWay', from: [source('user', { mode: 'twoWay' })] })));
+    const [{ endY, word }] = edges;
+    expect([nodes.length, word]).toEqual([2, { x: edges[0].endX - 28, y: endY - 6 }]);
+  });
+
+  it.each(real)('never puts one word on another in %s', (_, snapshot) => {
+    expect(coveredWords(lay(graphOf(snapshot, { value: '0' }))).stacked).toEqual([]);
+  });
+
+  it('keeps the words of two crossing arrows apart, and off the arrows that run back', () => {
+    const { nodes } = graph(chain('a'), chain('b'), chain('c'), chain('d'));
+    const edges = nodes.slice(0, 2).flatMap(({ id: from }) => nodes.slice(2).map(({ id: to }) => ({ id: `${from}>${to}`, from, to, mode: 'toView' as const, writes: false })));
+    const layout = lay({ nodes, edges });
+    expect(problems(layout)).toEqual([]);
+    expect(coveredWords(layout).stacked).toEqual([]);
+
+    const back = lay(graph(chain('a', { to: [part('a')] }), getter('b', ['a', 'c'], { to: [part('b')] }), getter('c', ['b'])));
+    expect(problems(back)).toEqual([]);
+    expect(coveredWords(back).stacked).toEqual([]);
   });
 
   it.each([50, 150, 300])('lays out %d generated boxes, with cycles and unconnected boxes', (count) => {

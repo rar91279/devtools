@@ -53,6 +53,25 @@ function cut(text: string, font: string, room: number): string {
   return `${text.slice(0, fits)}…`;
 }
 
+const AT_WORDS = /(?<= )/;
+/** Also inside a name such as `selectedCustomerName` */
+const AT_CAPITALS = /(?<= )|(?<=[a-z\d])(?=[A-Z])/;
+
+/** Up to two lines. A name is broken only when the whole reason fits that way; what two lines cannot hold is cut */
+function reasonLines(text: string, room: number): string[] {
+  if (widthOf(text, UI) <= room) return [text];
+  const splits = [AT_WORDS, AT_CAPITALS].map((breaks) => {
+    let first = '';
+    for (const word of text.split(breaks)) {
+      if (widthOf((first + word).trimEnd(), UI) > room) break;
+      first += word;
+    }
+    return [first.trimEnd(), text.slice(first.length)];
+  });
+  const [first, second] = splits.find(([, rest]) => widthOf(rest, UI) <= room) ?? splits[0];
+  return [first, cut(second, UI, room)];
+}
+
 /** The class a property row gives the same value */
 export function valueClass(text: string): string {
   if (text === HIDDEN) return 'graph-quiet';
@@ -78,12 +97,13 @@ export function measureBox(node: GraphNode): BoxSize {
   const texts = [
     { className: 'graph-name', text: name, font: NAME, beside: Number(kindRoom) },
     { ...secondLine(node), font: CODE, beside: 0 },
-    { className: 'graph-reason', text: node.reason, font: UI, beside: 0 },
   ].filter(({ text }) => text);
-  const wanted = TEXT_X + PAD + Math.max(...texts.map(({ text, font, beside }) => widthOf(text, font) + beside));
+  const wanted = TEXT_X + PAD + Math.max(widthOf(node.reason, UI), ...texts.map(({ text, font, beside }) => widthOf(text, font) + beside));
   const width = WIDTHS.find((step) => step >= wanted) ?? MAX_WIDTH;
   const room = width - TEXT_X - PAD;
-  return { width, height: 2 * PAD + texts.length * LINE, lines: texts.map(({ className, text, font, beside }) => ({ className, text: cut(text, font, room - beside) })) };
+  const lines = texts.map(({ className, text, font, beside }) => ({ className, text: cut(text, font, room - beside) }));
+  if (node.reason) lines.push(...reasonLines(node.reason, room).map((text) => ({ className: 'graph-reason', text })));
+  return { width, height: 2 * PAD + lines.length * LINE, lines };
 }
 
 export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number> = {}, ...children: Array<Node | string>): SVGElementTagNameMap[K] {
@@ -141,11 +161,9 @@ export function arrowMarker(): SVGMarkerElement {
   return svg('marker', { id: ARROW_ID, viewBox: '0 0 6 6', refX: 7, refY: 3, markerWidth: 6, markerHeight: 6, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0L6,3L0,6z', fill: 'context-stroke' }));
 }
 
-/** One group per arrow. The usual mode has its word only while the arrow is lit */
-export function arrowElements(edges: GraphLayout['edges']): SVGGElement[] {
-  return edges.map(({ id, mode, d, wordX, wordY }) => {
-    const group = svg('g', { class: 'graph-edge', 'data-id': id }, svg('path', { d, 'marker-end': `url(#${ARROW_ID})`, ...(mode === 'twoWay' ? { 'marker-start': `url(#${ARROW_ID})` } : {}) }));
-    if (mode) group.append(svg('text', { x: wordX, y: wordY, ...(mode === 'toView' ? { class: 'graph-default' } : {}) }, mode));
-    return group;
-  });
+/** All arrows, then their words, so no arrow runs over a word. The usual mode has its word only while the arrow is lit */
+export function arrowElements(edges: GraphLayout['edges']): SVGElement[] {
+  const arrows = edges.map(({ id, mode, d }) => svg('g', { class: 'graph-edge', 'data-id': id }, svg('path', { d, 'marker-end': `url(#${ARROW_ID})`, ...(mode === 'twoWay' ? { 'marker-start': `url(#${ARROW_ID})` } : {}) })));
+  const words = edges.flatMap(({ id, mode, word }) => (word ? svg('text', { class: mode === 'toView' ? 'graph-word graph-default' : 'graph-word', 'data-id': id, ...word }, mode) : []));
+  return [...arrows, ...words];
 }

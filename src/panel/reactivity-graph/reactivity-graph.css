@@ -300,7 +300,8 @@
   stroke-width: 1.25;
 }
 
-.graph-edge text {
+/* The canvas colour around the letters covers an arrow behind them */
+.graph-word {
   fill: var(--text-muted);
   font-size: var(--size-small);
   text-anchor: middle;
@@ -310,11 +311,11 @@
   stroke-linejoin: round;
 }
 
-.graph-edge .graph-default {
+.graph-word.graph-default {
   visibility: hidden;
 }
 
-.graph-edge.on .graph-default {
+.graph-word.graph-default.on {
   visibility: visible;
 }
 
@@ -328,9 +329,16 @@
   opacity: 0.4;
 }
 
+/* Not opacity: the arrows would show through */
+.graph-word.dim {
+  fill: color-mix(in srgb, var(--text-muted) 40%, var(--bg));
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .graph-box,
   .graph-edge { transition: opacity 120ms; }
+
+  .graph-word { transition: fill 120ms; }
 
   .graph-glide { transition: transform 160ms ease-out; }
 }
