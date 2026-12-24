@@ -45,10 +45,12 @@ test.describe('Overview tab in real DevTools', () => {
       await expect(app.locator('.second-note')).toBeVisible();
       await expect.poll(() => panel.eval<string[]>(APPS), { timeout: 15000 }).toHaveLength(2);
       const [first, second] = await apps(panel);
-      expect(first).toMatch(/^app( <[a-z-]+>)? Route \/\S* \d+ routes? Store 1 store · default Components \d+ components?( · \d+ attributes?)?/);
-      expect(second).toMatch(/^second-app( <[a-z-]+>)? Components [1-9]\d* components?/);
+      expect(first).toMatch(/^app( <[a-z-]+>)? Aurelia [12] Route \/\S* \d+ routes? Store 1 store · default Components \d+ components?( · \d+ attributes?)?/);
+      expect(second).toMatch(/^second-app( <[a-z-]+>)? Aurelia [12] Components [1-9]\d* components?/);
       expect(second).not.toContain('No router');
-      expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Aurelia [12]/);
+      expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Libraries/);
+      const links = await panel.eval<string[][]>(`[...document.querySelectorAll('#panel-overview .overview-links a')].map((a) => [a.textContent.trim(), a.getAttribute('href')])`);
+      expect(links).toEqual([['Aurelia home page', 'https://aurelia.io'], ['Aurelia docs', label === 'Aurelia 1' ? 'https://aurelia.io/docs' : 'https://docs.aurelia.io']]);
       await expect.poll(() => page(panel)).toBe('');
       expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);
       expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] refresh-button button').getAttribute('aria-label')`)).toBe('Refresh apps');

@@ -1,10 +1,14 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import fs from 'fs';
+import http from 'http';
+import type { AddressInfo } from 'net';
 import path from 'path';
 import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // The fixtures are bundled, so DevTools shows the major version only. Served at a path that names the
 // package and the version their node_modules really hold, the same code proves its exact version.
+// A Vite dev server answers with the installed package.json instead; a small server plays that part, since the
+// extension page asks it and context.route does not see requests of the DevTools panel.
 
 const fixtureVersion = (fixture: string, name: string): string =>
   JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', fixture, 'node_modules', name, 'package.json'), 'utf8')).version;
@@ -13,6 +17,36 @@ const FIXTURES = [
   { label: 'Aurelia 2', origin: 'http://localhost:4192', major: 2, entry: '/assets/', fixture: 'aurelia-app', name: 'aurelia', prefix: '/cdn/npm/aurelia@' },
   { label: 'Aurelia 1', origin: 'http://localhost:4175', major: 1, entry: '/dist/', fixture: 'aurelia1-app', name: 'aurelia-framework', prefix: '/jspm_packages/npm/aurelia-framework@' },
 ] as const;
+
+const NO_PROOF = 'No loaded file path or Vite dev server names one exact version.';
+const LIBRARIES = `(() => { const dt = [...document.querySelectorAll('#panel-overview .overview-app dt')].find((d) => d.textContent.trim() === 'Libraries'); return dt ? dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim() : null; })()`;
+
+/** The fixture behind the URLs of a Vite dev server: its client, pre-bundled deps and package.json files; HTML for unknown packages */
+async function viteLike(origin: string, deps: string[], installed: Record<string, string>, client = true) {
+  const asked: string[] = [];
+  const server = http.createServer(async (request, response) => {
+    const url = request.url ?? '/';
+    if (url === '/@vite/client' || url.startsWith('/node_modules/.vite/deps/')) {
+      response.setHeader('Content-Type', 'text/javascript');
+      return response.end('export {};');
+    }
+    const name = /^\/node_modules\/(.+)\/package\.json$/.exec(url)?.[1];
+    if (name) {
+      asked.push(name);
+      response.setHeader('Content-Type', installed[name] ? 'application/json' : 'text/html');
+      return response.end(installed[name] ? JSON.stringify({ name, version: installed[name] }) : '<!doctype html>');
+    }
+    const answer = await fetch(origin + url);
+    const type = answer.headers.get('Content-Type') ?? '';
+    response.statusCode = answer.status;
+    response.setHeader('Content-Type', type);
+    if (!client || !type.includes('text/html')) return response.end(Buffer.from(await answer.arrayBuffer()));
+    const scripts = ['/@vite/client', ...deps.map((file) => `/node_modules/.vite/deps/${file}.js?v=1a2b3c4d`)].map((src) => `<script type="module" src="${src}"></script>`).join('');
+    response.end((await answer.text()).replace('</head>', `${scripts}</head>`));
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  return { url: `http://localhost:${(server.address() as AddressInfo).port}/`, asked, close: () => { server.closeAllConnections(); server.close(); } };
+}
 
 const HEADER_VERSIONS = `[...document.querySelectorAll('#panel-overview .overview-app .overview-header .overview-muted')].filter((s) => /^Aurelia /.test(s.textContent.trim())).map((s) => [s.textContent.trim(), s.getAttribute('title')])`;
 const PAGE_LINE = `(() => { const s = document.querySelectorAll('.settings-about > span')[2]; return s ? [s.textContent.trim(), s.getAttribute('title')] : null; })()`;
@@ -45,9 +79,10 @@ test.describe('Exact Aurelia version in real DevTools', () => {
   }
 
   for (const { label, origin, major, entry, fixture, name, prefix } of FIXTURES) {
-    test(`${label} as built: the footer and Overview show the major version only`, async () => {
+    test(`${label} as built: the footer and Overview show the major version and why`, async () => {
       const panel = await openOverview(`${origin}/`);
-      expect(await panel.eval<string[][]>(HEADER_VERSIONS)).toEqual([]);
+      expect(await panel.eval<string[][]>(HEADER_VERSIONS)).toEqual([[`Aurelia ${major}`, NO_PROOF]]);
+      expect(await panel.eval<string | null>(LIBRARIES)).toBeNull();
       await openSettings(panel);
       await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`Aurelia ${major} on this page`, null]);
       panel.close();
@@ -70,6 +105,42 @@ test.describe('Exact Aurelia version in real DevTools', () => {
       await openSettings(panel);
       await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`Aurelia ${version} on this page`, expect.stringContaining(source)]);
       panel.close();
+    });
+  }
+
+  for (const { label, origin, deps, installed, asked, version, libraries } of [
+    { label: 'Aurelia 2', origin: 'http://localhost:4192', deps: ['aurelia_development', '@aurelia_state', '@aurelia_router_development', '@aurelia_dialog'], installed: { aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0-rc.2' }, asked: ['@aurelia/dialog', '@aurelia/router', '@aurelia/state', 'aurelia'], version: ['Aurelia 2.0.0', 'Installed: aurelia 2.0.0'], libraries: 'state 2.0.0 router 2.0.0-rc.2 differs' },
+    { label: 'Aurelia 1', origin: 'http://localhost:4175', deps: ['aurelia-i18n', 'aurelia-store'], installed: { 'aurelia-framework': '1.4.1', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0' }, asked: ['aurelia-framework', 'aurelia-i18n', 'aurelia-store'], version: ['Aurelia 1.4.1', 'Installed: aurelia-framework 1.4.1'], libraries: 'i18n 4.0.4 · store 1.7.0' },
+  ] as Array<{ label: string; origin: string; deps: string[]; installed: Record<string, string>; asked: string[]; version: string[]; libraries: string }>) {
+    test(`${label} on a Vite dev server: the installed versions show, each asked once`, async () => {
+      const server = await viteLike(origin, deps, installed);
+      try {
+        const panel = await openOverview(server.url);
+        await expect.poll(() => panel.eval<string[][]>(HEADER_VERSIONS), { timeout: 10000 }).toEqual([version]);
+        expect(await panel.eval<string | null>(LIBRARIES)).toBe(libraries);
+        await openSettings(panel);
+        await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`${version[0]} on this page`, version[1]]);
+        expect([...server.asked].sort()).toEqual(asked);
+        const app = context.pages()[0];
+        expect(await app.evaluate(() => performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('/package.json')).length)).toBe(0);
+        panel.close();
+      } finally {
+        server.close();
+      }
+    });
+
+    test(`${label} without a Vite client: no package.json is asked for`, async () => {
+      const server = await viteLike(origin, deps, installed, false);
+      try {
+        const panel = await openOverview(server.url);
+        await expect.poll(() => panel.eval<string[][]>(HEADER_VERSIONS), { timeout: 10000 }).toEqual([[`${label}`, NO_PROOF]]);
+        await openSettings(panel);
+        await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`${label} on this page`, null]);
+        expect(server.asked).toEqual([]);
+        panel.close();
+      } finally {
+        server.close();
+      }
     });
   }
 });
