@@ -11,3 +11,8 @@ Measured at HEAD with a build of the sketch: 253,587 to 253,148 bytes. Container
 
 ## Noise review
 Nothing to see.
+
+## As built
+- hook.js 253,590 to 253,143 bytes (-447).
+- The unused types `RepeatItem.key` and `TemplateInstructionInfo` are gone too; the hook never answered the first.
+- Containerless and Shadow DOM stay covered on both versions by `hook-definition`.
