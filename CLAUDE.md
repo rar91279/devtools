@@ -87,7 +87,7 @@ The extension uses Chrome's message passing system:
 - `src/sidebar/styles/` - Shared component styles, one file per area, imported in order by `sidebar-app.css`
 - `src/sidebar/sidebar-debug-host.ts` - Core debugging interface and message handling
 - `src/shared/` - Types and utilities shared between extension components
-- `docs/user-guide.md`, `docs/antora/` - User guide and its illustrated Antora site; `docs/store/` - Chrome Web Store listing and images
+- `docs/antora/` - the full user guide; `docs/user-guide.md` - a short start page that links to it; `docs/store/` - Chrome Web Store listing and images
 
 ### Testing Setup
 - `bun test` (config in `bunfig.toml`); `tests/dom.ts` preloads a happy-dom DOM and `tests/setup.ts` is preloaded for the console spies and `chrome.*` mock. Import test APIs from `bun:test` (`mock`, `spyOn`, `jest.useFakeTimers()`); use `importFresh()` from `tests/helpers.ts` instead of `jest.resetModules()`
