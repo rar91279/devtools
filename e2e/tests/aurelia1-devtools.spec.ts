@@ -657,14 +657,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Navigation to /users/locked was cancelled');
     await expect.poll(() => panel.eval<string[]>(history)).toContainEqual(expect.stringMatching(/users\/locked cancelled$/));
-    await expect(app).toHaveURL(/\/users\/1$/);
+    // Aurelia 1 puts back the address before the redirect
+    await expect(app).toHaveURL(/\/old-users$/);
 
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check which route matches without navigating"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
-    await expect(app).toHaveURL(/\/users\/1$/);
+    await expect(app).toHaveURL(/\/old-users$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
 
     await panel.eval(`(${route('about')}.click(), true)`);
@@ -672,7 +673,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${useInNavigate}`)).toBe(true);
     await panel.eval(`(${useInNavigate}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-router .navigate-input').value`)).toBe('/about');
-    await expect(app).toHaveURL(/\/users\/1$/);
+    await expect(app).toHaveURL(/\/old-users$/);
     panel.close();
   });
 

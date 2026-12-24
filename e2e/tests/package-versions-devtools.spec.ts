@@ -153,7 +153,8 @@ test.describe('Exact Aurelia version in real DevTools', () => {
         await expect.poll(() => panel.eval<number>(`document.querySelector('#panel-overview .overview-tab').clientWidth`)).toBeGreaterThan(850);
         const before = await panel.eval<string[]>(TILE_PLACES);
         await expect.poll(() => panel.eval<string | null>(LIBRARIES), { timeout: 10000 }).toBe(libraries);
-        expect(await panel.eval<string[]>(TILE_PLACES)).toEqual(before);
+        // Mixed versions are a problem, so a Problems tile can join at the end
+        expect((await panel.eval<string[]>(TILE_PLACES)).slice(0, before.length)).toEqual(before);
         const beside = `(() => { const libraries = document.querySelector('#panel-overview .overview-libraries').getBoundingClientRect(); const main = document.querySelector('#panel-overview .overview-main').getBoundingClientRect(); return [libraries.left >= main.right, libraries.top >= main.bottom]; })()`;
         expect(await panel.eval<boolean[]>(beside)).toEqual([true, false]);
         await panel.eval(`(document.querySelector('panel-app').style.width = '500px', true)`);

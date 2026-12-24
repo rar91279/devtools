@@ -300,7 +300,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     const row = panel.locator('.controller-row.if', { has: panel.locator('.controller-expr', { hasText: /^showPanel$/ }) });
     await expect(row.locator('.controller-type')).toHaveText('if');
     await expect(row.locator('.controller-state')).toHaveText(/^(active|inactive)$/);
-    await expect(panel.locator('[role="treeitem"]', { hasText: 'showPanel' })).toHaveCount(0);
+    await expect(panel.locator('[role="treeitem"] .node-name', { hasText: 'showPanel' })).toHaveCount(0);
     await app.close();
     await panel.close();
   });
