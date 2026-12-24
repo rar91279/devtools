@@ -7,7 +7,7 @@ All points are true at HEAD `ade3a7dd` (read in code, not run): `chips` in `prob
 
 ## Decisions
 - Chips: `label (n)`, no parentheses without a count. The accessible name reads "Errors 2", brackets silent, as section titles do. The Profiler's chips have no counts.
-- Startup reads: `look()` asks the page only when something changed since the last read. The two timers built on repeated reads ("attached twice in a row", "settled for 1.8 s") count on from the last answer, so the end of a measurement does not move. The first read after the reload always runs.
+- Startup reads: `look()` asks the page only when something changed since the last read. The two timers built on repeated reads ("attached twice in a row", "settled for 1.8 s") count on from the last answer, so the end of a measurement does not move. The first read after the reload always runs. Built differently in one point: "attached twice in a row" does ask twice, because the page reports a long activation only 0.5 to 1 s after its start, so one read and silence would end a measurement too early. Reads also go on where no push can come: hidden panel, or an activation the page did not see start or has not reported yet.
 - After Stop the progress line stays, its Stop button `aria-disabled`, until `stopProfiling()` and the page address are there. Then the result or the message takes its place, so nothing jumps.
 - One colour: `--startup-color` no longer depends on the row type. Own time, inner time and waiting stay apart by strength and hatching, and each row's title says them in words. The word "async" and the names stay.
 - i18n: the entry is left out of the menu while the column cannot show, instead of a second meaning for wide panels. The judge kept the column itself as it is (ruling 15).
