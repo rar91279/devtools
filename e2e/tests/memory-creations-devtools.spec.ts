@@ -7,7 +7,7 @@ const js = JSON.stringify;
 const TAB = '#panel-memory';
 const RECORD = `document.querySelector('${TAB} .memory-record-btn')`;
 const SECTION = `document.querySelector('${TAB} .memory-creations')`;
-const TOTALS = `document.querySelectorAll('footer[aria-label="Status"] .status-item')[1]?.textContent.trim() ?? ''`;
+const TOTALS = `document.querySelector('footer[aria-label="Status"] .status-item')?.textContent.trim() ?? ''`;
 const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
 

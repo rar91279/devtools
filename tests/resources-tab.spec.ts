@@ -134,19 +134,21 @@ describe('ResourcesTab', () => {
     expect(again.framework).toBe(true);
   });
 
-  it('gives the status bar the listed resources, the hidden framework rows and the match count while filtering', async () => {
+  it('gives the status bar the listed resources, the Framework chip what it hides, and the search row the match count', async () => {
     await start();
     const listed = tab.statusItems;
     const total = tab.rows.length;
     const shown = tab.rows.filter((r) => !r.framework).length;
     expect(shown).toBeLessThan(total);
-    expect(listed).toEqual([`${shown} resources`, `${total - shown} hidden`]);
+    expect(listed).toEqual([`${shown} resources`]);
+    const title = "Show Aurelia's own resources (if, repeat, au-compose, ...)";
+    expect(tab.frameworkTitle).toBe(`${title} (${total - shown} hidden)`);
     expect(tab.matchText).toBe('');
     tab.filterText = 'card';
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
-    expect([tab.statusItems, tab.matchText]).toEqual([listed, '1 match']);
+    expect([tab.statusItems, tab.matchText, tab.frameworkTitle]).toEqual([listed, '1 match', `${title} (${total - shown} hidden)`]);
     tab.toggleFramework();
-    expect(tab.statusItems).toEqual([`${total} resources`]);
+    expect([tab.statusItems, tab.frameworkTitle]).toEqual([[`${total} resources`], title]);
   });
 
   it('Not in use leaves only the rows without a use, with and without Framework, and keeps the choice', async () => {
@@ -158,7 +160,8 @@ describe('ResourcesTab', () => {
       ['Value converters (1)', 'spare, not used'],
     ]);
     const framework = ROWS.filter((r) => r.framework).length;
-    expect(tab.statusItems).toEqual(['2 resources', `${framework} hidden`]);
+    expect(tab.statusItems).toEqual(['2 resources']);
+    expect(tab.frameworkTitle).toEndWith(` (${framework} hidden)`);
     tab.toggleFramework();
     expect(labels(tab)[0]).toEqual(['Custom elements (2)', 'au-compose, not rendered', 'local-badge, local to user-detail, not rendered']);
     expect(tab.statusItems).toEqual(['3 resources']);
@@ -587,6 +590,7 @@ describe('ResourcesTab rendering', () => {
     const { fixture, root, view } = await renderTab();
     const chips = [...root.querySelectorAll<HTMLElement>('.search-actions .layer-chip')];
     expect(chips.map((chip) => [chip.textContent!.trim(), chip.getAttribute('aria-pressed')])).toEqual([['Not in use', 'false'], ['Framework', 'false']]);
+    expect(chips[1].title).toMatch(/^Show Aurelia's own resources \(if, repeat, au-compose, \.\.\.\) \(\d+ hidden\)$/);
     expect(chips[0].title).toBe('Show only resources that nothing on the page uses right now');
     view.rows = view.rows.filter((r) => r.rendered);
     chips[0].click();

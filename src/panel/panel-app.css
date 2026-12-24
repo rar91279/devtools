@@ -279,10 +279,6 @@ button.crumb:hover {
   white-space: nowrap;
 }
 
-@container (max-width: 719.98px) {
-  .panel-bar .toolbar-version { display: none; }
-}
-
 /* The text switcher costs two tabs below 900 px, the icon at most one */
 @container (max-width: 899.98px) {
   .app-switcher-label { display: none; }
@@ -356,7 +352,7 @@ button.crumb:hover {
   color: var(--text);
 }
 
-/* One status bar for the panel, like the Network panel's summary bar: the active tab's match count and totals */
+/* One status bar for the panel, like the Network panel's summary bar: the active tab's totals and Refresh; absent when a tab has neither */
 .status-bar {
   flex: 0 0 auto;
   display: flex;

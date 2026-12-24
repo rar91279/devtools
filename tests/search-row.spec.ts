@@ -236,7 +236,7 @@ describe('search-row', () => {
     expect(root.querySelector('.search-actions > [aria-label="Only mine"]')!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('Never hides a switch: a narrow row with text hides only the plain buttons and the words', async () => {
+  it('Never hides a switch: a narrow row with text hides only the plain buttons', async () => {
     const css = readFileSync('src/sidebar/styles/search.css', 'utf8');
     const hidden = /@container search-row \(max-width: 319\.98px\) \{\s*([^{]+)\{ display: none; \}/.exec(css)![1].trim();
     const { root, type } = await render('', `<template au-slot>
@@ -248,6 +248,19 @@ describe('search-row', () => {
       <button type="button" class="layer-chip" id="chip" aria-pressed="true"></button></template>`);
     const hiddenIds = () => [...root.querySelectorAll('.search-actions [id]')].filter((el) => el.matches(hidden)).map((el) => el.id);
     await type('a');
-    expect(hiddenIds()).toEqual(['expand', 'word']);
+    expect(hiddenIds()).toEqual(['expand']);
+  });
+
+  it('A switch loses its words only at the measured limits, later with text and with Still activating', () => {
+    const css = readFileSync('src/sidebar/styles/search.css', 'utf8');
+    const limits = [...css.matchAll(/@container search-row \(max-width: ([\d.]+)px\) \{\s*([^{]+) \{ --switch: icon; \}/g)].map(([, width, selector]) => [width, selector]);
+    expect(limits).toEqual([
+      ['275.98', '.search-row:has(> .filter-regex) > .search-actions'],
+      ['348.98', '.search-row > .search-actions:has(> .pending-only)'],
+      ['380.98', '.search-row.has-text > .search-actions'],
+      ['491.98', '.search-row.has-text > .search-actions:has(> .pending-only)'],
+    ]);
+    expect(css).toMatch(/@container style\(--switch: icon\) \{\s*\.switch-word \{ display: none; \}/);
+    expect(css.match(/\.switch-word \{ display: none; \}/g)).toHaveLength(1);
   });
 });

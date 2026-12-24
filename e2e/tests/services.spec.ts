@@ -304,7 +304,8 @@ test.describe('Services tab acceptance details', () => {
     await framework.click();
 
     await expect(option(panel, names.AuthService)).toHaveCount(1);
-    await expect(status(panel)).toHaveText([/^\d+ services?$/, /^\d+ hidden$/]);
+    await expect(status(panel)).toHaveText([/^\d+ services?$/]);
+    await expect(servicesTab(panel).getByRole('button', { name: 'Framework', exact: true })).toHaveAttribute('title', /^Show registrations made by Aurelia \(\d+ hidden\)$/);
     await filter(panel).fill('zzz-no-such-service');
     await expect(servicesTab(panel)).toContainText('No services match "zzz-no-such-service".');
     await filter(panel).press('Escape');

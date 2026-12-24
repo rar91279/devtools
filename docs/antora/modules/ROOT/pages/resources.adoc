@@ -21,7 +21,8 @@ The Components tree has no such column.
 == Filtering
 
 * *Framework* (off at first, remembered) shows Aurelia's own resources (`if`, `repeat`, `au-compose`, `sanitize`, `debounce`...).
-* *Not in use* (off at first, remembered) shows only resources that nothing on the page uses right now: elements and attributes that are not rendered, converters and behaviors in no binding.
+While it is off, its tooltip ends with how many it hides, such as "(68 hidden)".
+* *Not in use* (off at first, remembered) shows only resources that nothing on the page uses right now: elements and attributes that are not rendered, converters and behaviors in no binding. In a narrow list it shows as an icon.
 It works together with Framework and the filter, on Aurelia 1 and 2.
 A resource of another route or a closed `if` counts as not in use, so open those views before you delete one.
 In a narrow panel the button shows its icon.

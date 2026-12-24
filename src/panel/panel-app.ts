@@ -312,6 +312,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     return (this.statusSource?.statusItems ?? []).map((item: StatusItem) => (typeof item === 'string' ? { text: item, title: item } : item));
   }
 
+  /** A tab with neither a total nor a Refresh has no bar */
+  @computed({ deps: ['statusEntries.length', 'statusSource.statusRefresh'] })
+  get statusShown(): boolean {
+    return !!this.statusEntries.length || !!this.statusSource?.statusRefresh;
+  }
+
   /** Every item's full text, also the ones a narrow panel hides */
   get statusTitle(): string {
     return this.statusEntries.map((entry) => entry.text).join(' · ');

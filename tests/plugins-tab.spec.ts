@@ -92,10 +92,10 @@ describe('PluginsTab', () => {
     await stop(true);
   });
 
-  it('counts its panels for the status bar, whose Refresh pulls again, and keeps none in the toolbar', async () => {
+  it('gives the status bar no count and a Refresh that pulls again, and keeps none in the toolbar', async () => {
     const { appHost, host, shell, stop } = await render();
     expect(appHost.querySelectorAll('.plugins-detail > .pane-toolbar button')).toHaveLength(0);
-    expect(shell.pluginsTab!.statusItems).toEqual(['2 panels']);
+    expect(shell.pluginsTab!.statusItems).toEqual([]);
     expect(shell.pluginsTab!.statusRefresh.things).toBe('plugin data');
     void shell.pluginsTab!.statusRefresh.run();
     await settle();
@@ -154,7 +154,7 @@ describe('PluginsTab rows for plugins with their own tab', () => {
     const host = makeHost([panel('cart', 'Cart'), panel('au:dialog', 'Dialogs', 200)]);
     const { appHost, shell, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
     expect(options(appHost).map(text)).toEqual(['Cart', 'Dialogs built-in', 'i18n own tab', 'Validation own tab']);
-    expect(shell.pluginsTab!.statusItems).toEqual(['2 panels']);
+    expect(shell.pluginsTab!.statusItems).toEqual([]);
     await stop(true);
   });
 

@@ -1,7 +1,6 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { focusSelected, listboxMove } from '../listbox';
-import { count } from '../status';
 import { isHookCallError, type PluginActionResult, type PluginResult } from '../../shared/types';
 import { pluginPackageVersion, versionTitle, type PackageVersions } from '../../shared/package-versions';
 
@@ -67,9 +66,7 @@ export class PluginsTab {
 
   readonly statusRefresh = { things: 'plugin data', run: this.refresh };
 
-  get statusItems(): string[] {
-    return this.panels.length ? [count(this.panels.length, 'panel')] : [];
-  }
+  readonly statusItems: string[] = [];
 
   private get isActive(): boolean {
     return this.shell?.activeTab === 'plugins' && !this.shell.settingsOpen;

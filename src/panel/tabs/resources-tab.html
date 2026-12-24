@@ -26,7 +26,7 @@
             <button type="button"
                     class="layer-chip"
                     aria-pressed="${framework}"
-                    title="Show Aurelia's own resources (if, repeat, au-compose, ...)"
+                    title.bind="frameworkTitle"
                     click.trigger="toggleFramework()">Framework</button>
           </template>
         </search-row>

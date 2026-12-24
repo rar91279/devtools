@@ -91,23 +91,35 @@ search-row[hidden] {
 
 .icon-when-narrow::before { display: none; }
 
-/* With the count and the steps in the row, the words of the switches go first */
-@container search-row (max-width: 479.98px) {
-  .search-row.has-text .switch-word { display: none; }
-  .search-row.has-text .icon-when-narrow::before { display: block; }
-  .search-row.has-text > .search-actions > :has(> .switch-word) { padding: 0 var(--space-2); }
+/* The words of the switches go where the field would get narrower than 80 px beside them. Each limit is the measured width of a full row, without its padding */
+@container search-row (max-width: 275.98px) {
+  .search-row:has(> .filter-regex) > .search-actions { --switch: icon; }
 }
 
-/* Too narrow for all: plain buttons leave while there is text, then the words. A switch changes what is listed, so it stays */
-@container search-row (max-width: 319.98px) {
-  .search-row.has-text > .search-actions > :not([aria-pressed]),
-  .search-count-full,
-  .switch-word,
-  .filter-regex-word { display: none; }
+@container search-row (max-width: 348.98px) {
+  .search-row > .search-actions:has(> .pending-only) { --switch: icon; }
+}
 
-  .search-count::before { content: attr(data-short); }
+@container search-row (max-width: 380.98px) {
+  .search-row.has-text > .search-actions { --switch: icon; }
+}
+
+@container search-row (max-width: 491.98px) {
+  .search-row.has-text > .search-actions:has(> .pending-only) { --switch: icon; }
+}
+
+@container style(--switch: icon) {
+  .switch-word { display: none; }
   .icon-when-narrow::before { display: block; }
   .search-actions > :has(> .switch-word) { padding: 0 var(--space-2); }
+}
+
+/* Too narrow for all: plain buttons leave while there is text, and the count is its number. A switch changes what is listed, so it stays */
+@container search-row (max-width: 319.98px) {
+  .search-row.has-text > .search-actions > :not([aria-pressed]),
+  .search-count-full { display: none; }
+
+  .search-count::before { content: attr(data-short); }
 }
 
 /* In the toolbar of the Elements pane, which has the hairline */
@@ -164,10 +176,6 @@ component-search {
   color: var(--text-faint);
   font: var(--size-small) / 1 var(--font-code);
   cursor: pointer;
-}
-
-.filter-regex-word {
-  font-family: var(--font-ui);
 }
 
 .filter-regex:hover {

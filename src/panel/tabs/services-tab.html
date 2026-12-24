@@ -18,7 +18,7 @@
                   type="button"
                   class="layer-chip"
                   aria-pressed="${filters.framework}"
-                  title="Show registrations made by Aurelia"
+                  title.bind="frameworkTitle"
                   click.trigger="toggleFilter('framework')">Framework</button>
         </search-row>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services…</div>

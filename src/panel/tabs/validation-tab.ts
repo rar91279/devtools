@@ -1,6 +1,6 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
-import { count, type StatusItem, type StatusSource } from '../status';
+import { count, type StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
 
@@ -111,16 +111,8 @@ export class ValidationTab implements StatusSource {
 
   readonly statusRefresh = { things: 'validation data', run: this.refresh };
 
-  get statusItems(): StatusItem[] {
-    const snapshot = this.snapshot;
-    if (!snapshot) return [];
-    const rows = snapshot.controllers;
-    const items: StatusItem[] = [count(rows.length, 'controller')];
-    if (rows.length) {
-      items.push(count(rows.reduce((sum, row) => sum + row.fieldCount, 0), 'field'), count(rows.reduce((sum, row) => sum + row.errors.length, 0), 'error'));
-    }
-    if (snapshot.more) items.push(`and ${snapshot.more} more`);
-    return items;
+  get statusItems(): string[] {
+    return this.snapshot?.more ? [`and ${this.snapshot.more} more`] : [];
   }
 
   async load(): Promise<void> {

@@ -34,7 +34,6 @@
         <p id="app-menu-note" class="app-menu-note">Scopes Components, Services and Messaging.</p>
       </div>
     </div>
-    <span if.bind="status.isDetected && versionLabel" class="toolbar-version" title="Aurelia version detected on the page">${versionLabel}</span>
     <span if.bind="frameLabel" class="toolbar-frame" title.bind="frameTitle">App in ${frameLabel}</span>
     <div class="panel-actions" role="toolbar" aria-label="Panel actions">
       <button if.bind="status.isDetected && !settingsOpen"
@@ -113,7 +112,7 @@
                    hide-keys.bind="hideKeys"
                    on-change.bind="onSettingChange"></settings-page>
   </div>
-  <footer if.bind="statusSource" class="status-bar" aria-label="Status" title.bind="statusTitle">
+  <footer if.bind="statusShown" class="status-bar" aria-label="Status" title.bind="statusTitle">
     <span repeat.for="entry of statusEntries" class="status-item" title.bind="entry.title">${entry.text}</span>
     <span class="status-spacer"></span>
     <refresh-button if.bind="statusSource.statusRefresh" things.bind="statusSource.statusRefresh.things" refresh.bind="statusSource.statusRefresh.run"></refresh-button>

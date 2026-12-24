@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, connectSidebar, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, connectSidebar, frontend, launchWithDevTools, PANEL_VM, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Aurelia apps inside iframes in real DevTools: inspectedWindow.eval with frameURL only exists there.
 // frames.html (v2 fixture) has no app of its own, a same-origin iframe (4192) and a cross-origin one (4174); frames-v1.html embeds the v1 fixture (4175).
@@ -66,7 +66,7 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     expect(await panel.eval<string | null>(`document.querySelector('#panel-components .tree-node.frame-row .node-kind')?.textContent.trim()`)).toBe('Aurelia 1');
     await selectRow(panel, V1, 'counter');
     await expect.poll(() => panel.eval<string | null>(FRAME_LABEL)).toBe('App in localhost:4175/');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar .toolbar-version')?.textContent.trim()`)).toBe('Aurelia 1');
+    await expect.poll(() => panel.eval<string>(`${PANEL_VM}.versionLabel`)).toBe('Aurelia 1');
     expect(await panel.eval<number>(`document.querySelectorAll('.panel-bar select').length`)).toBe(0);
     panel.close();
   });

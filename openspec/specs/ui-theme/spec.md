@@ -233,7 +233,7 @@ In every search row Escape SHALL clear the text and, in an empty field, move the
 - **THEN** the text is empty and the drop-down is closed
 
 ### Requirement: Search row at narrow width
-Below 320 px a search row with text SHALL shorten the count to its number, with the full text in the title, and SHALL leave out the word "Regex", Expand all and Clear counts. A button that changes which rows are shown SHALL NOT be hidden at any width. No invisible control SHALL keep space between two visible ones.
+Below 320 px a search row with text SHALL shorten the count to its number, with the full text in the title, and SHALL leave out Expand all and Clear counts. A switch with an icon SHALL show its words as long as the field keeps 80 px beside them. A button that changes which rows are shown SHALL NOT be hidden at any width. No invisible control SHALL keep space between two visible ones.
 
 #### Scenario: Framework at 280 px [e2e]
 - **WHEN** Resources is 280 px wide and the filter has text
@@ -242,6 +242,10 @@ Below 320 px a search row with text SHALL shorten the count to its number, with 
 #### Scenario: Track updates on [e2e]
 - **WHEN** Track updates is on in Components with and without text
 - **THEN** every button in the row is visible and the space between two buttons is the same
+
+#### Scenario: Not in use with room [e2e]
+- **WHEN** Resources is 420 px wide and the filter has no text
+- **THEN** "Not in use" shows its words
 
 ### Requirement: Search words and marks
 A search that steps through matches SHALL be called "Find …" (Components, Router); a search that hides the other rows SHALL be called "Filter …". The match SHALL be marked in the row names with one shared colour. Regular expressions SHALL be offered in every list filter; not in Components, which has search words, nor in Router, Filter properties and Filter state, which search small sets.

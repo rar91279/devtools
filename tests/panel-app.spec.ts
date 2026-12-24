@@ -1990,6 +1990,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
   const mount = async (detected = true) => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
+      defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html'),
       defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
       defineElement('plugins-tab', PluginsTab, 'src/panel/tabs/plugins-tab.html'),
       defineElement('plugin-content', PluginContent, 'src/sidebar/components/plugin-content.html'),
@@ -2081,6 +2082,12 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     await tasksSettled();
     expect(items(appHost)).toEqual([]);
     expect(barRefresh(appHost)).toBe('Refresh plugin data');
+
+    vm.activeTab = 'profiler';
+    await tasksSettled();
+    await tasksSettled();
+    expect(appHost.querySelectorAll('profiler-tab')).toHaveLength(1);
+    expect(bar(appHost)).toBeNull();
 
     vm.activeTab = 'components';
     vm.toggleSettings();
@@ -2188,18 +2195,17 @@ describe('PanelApp app switcher', () => {
     return { ...fixture, vm, host, button, text };
   };
 
-  it('One app shows the version: no switcher and the label reads Aurelia 2', async () => {
+  it('One app shows no switcher and no version', async () => {
     const { appHost, button, text, stop } = await mount([TWO_APPS[0]]);
     expect(button()).toBeNull();
-    expect(text(appHost.querySelector('.panel-bar .toolbar-version'))).toBe('Aurelia 2');
+    expect(text(appHost.querySelector('.panel-bar'))).not.toContain('Aurelia 2');
     await stop(true);
   });
 
-  it('Two apps show the switcher before the version, and its menu lists the apps with a fact line each', async () => {
+  it('Two apps show the switcher, and its menu lists the apps with a fact line each', async () => {
     const { appHost, button, text, stop } = await mount(TWO_APPS);
     expect(text(button())).toBe('All apps ▾');
     expect([button()!.getAttribute('aria-haspopup'), button()!.getAttribute('aria-expanded')]).toEqual(['menu', 'false']);
-    expect(button()!.closest('.app-switcher')!.nextElementSibling!.className).toContain('toolbar-version');
     button()!.click();
     for (let i = 0; i < 4; i++) await Promise.resolve();
     await tasksSettled();

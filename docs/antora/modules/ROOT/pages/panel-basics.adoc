@@ -1,7 +1,7 @@
 = Panel basics
 :description: The Aurelia panel header, app switcher, tab list, status bar, toolbars, tab keys and command palette.
 
-The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), the detected version (for example `Aurelia 2`; nothing until the version is known), and the *Panel actions* toolbar: the picker and the Settings gear.
+The panel header holds the tab list, whose first tab is the Aurelia logo (the Overview tab; screen readers hear "Overview"), and the *Panel actions* toolbar: the picker and the Settings gear.
 
 When the inspected frame runs two or more apps, an *app switcher* sits before the version: *All apps ▾*, or the picked app's root name with its place, such as *second-app ▾ 2 of 2*.
 Picking an app narrows Components, Services and Messaging to it; every other tab still shows the whole page.
@@ -16,9 +16,10 @@ Thin lines group the tabs: Overview; Components, Services and Resources (what th
 The panel opens on the tab you had open last, or on Overview the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
-A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services" and "174 hidden", "40 events" and "6 shown", "3 activities", "2 snapshots", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "3 panels", "2 apps". An item that would read 0 is left out.
+A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services", "40 events" and "6 shown", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "2 apps". An item that would read 0 is left out.
 The bar ends, at the bottom right, with the tab's *Refresh*: the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging Subscribers, Router Routes, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
 Timeline, Profiler and Memory record instead and have no Refresh.
+A tab with neither totals nor a Refresh has no status bar: the Profiler, and Memory until creations are recorded.
 Below 360 px only the first item and Refresh show; the bar's tooltip lists every item.
 Settings has no status bar.
 
@@ -28,6 +29,7 @@ A toolbar that does not fit wraps onto a second line instead of scrolling.
 
 The search or filter is the first row of the tree or list it narrows, in every tab that has one.
 While it has text, the right end of the row shows the match count ("2 matches"), the arrows to the previous and next match where the search steps (then "1 of 2"), and *Clear text*.
+The `.*` button (Use regular expression) reads the text as a regular expression.
 Screen readers are pointed at that count, and the panel says it once you stop typing.
 
 kbd:[Alt+[] and kbd:[Alt+\]] switch to the previous and next tab from anywhere in the panel except text fields.

@@ -27,7 +27,7 @@ image::overview.png["Overview tab: the logo, Aurelia 2 and the links, then the a
 [#app-switcher]
 == App switcher
 
-With two or more apps in the inspected frame, the panel toolbar shows an app switcher before the version: *All apps ▾* by default, and the picked app's root name with its place, such as *second-app ▾ 2 of 2*, once one is picked.
+With two or more apps in the inspected frame, the panel toolbar shows an app switcher: *All apps ▾* by default, and the picked app's root name with its place, such as *second-app ▾ 2 of 2*, once one is picked.
 Its menu lists *All apps* and each app by its root name with one line of facts (components, router, store names), read when the menu opens, and ends with "Scopes Components, Services and Messaging."
 
 [cols="1,4"]

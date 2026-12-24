@@ -518,10 +518,6 @@ export class ProfilerTab {
     return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedMatches.length);
   }
 
-  get statusItems(): string[] {
-    return [plural(this.profile?.activities.length ?? 0, 'activity', 'activities')];
-  }
-
   get rankedEmptyText(): string | null {
     const query = this.filterText.trim();
     return query && !this.rankedItems.length ? `No component matches "${query}".` : null;

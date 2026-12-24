@@ -85,7 +85,7 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       panel.close();
     });
 
-    test('at 280 px the Components field stays usable and Components only stays in sight', async ({ baseURL }) => {
+    test('at 280 px the Components field stays usable and Components only stays in sight, with its words only without text', async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
       const panel = await openPanelReady(port, app);
@@ -93,11 +93,14 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components [role=treeitem]')`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('panel-app').style.width = '280px', true)`);
       await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Collapse all', 'Components only']);
+      const words = () => panel.eval<boolean>(`${row}.querySelector('.components-only .switch-word').checkVisibility()`);
+      expect([await words(), (await look(panel, row)).field >= 80]).toEqual([true, true]);
       await type(panel, row, 'user');
       await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Previous match', 'Next match', 'Clear text', 'Components only']);
       const narrow = await look(panel, row);
       expect(narrow.field).toBeGreaterThanOrEqual(80);
       expect(narrow.outside).toBe(0);
+      expect(await words()).toBe(false);
       expect(await panel.eval<boolean>(`${row}.querySelector('.search-count-full').checkVisibility()`)).toBe(false);
       await expect.poll(() => panel.eval<string>(`${row}.querySelector('.search-count').title`)).toMatch(/match/);
       panel.close();
@@ -116,6 +119,26 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
         const narrow = await look(panel, row);
         expect(narrow.field).toBeGreaterThanOrEqual(80);
         expect(narrow.outside).toBe(0);
+      }
+      panel.close();
+    });
+
+    test('Not in use keeps its words while the field has 80 px beside them, and is an icon below that', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      await panel.eval(`(${PANEL_VM}.activeTab = 'resources', true)`);
+      const row = ROW('resources', '.resources-start > search-row');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-resources [role=treeitem]')`), { timeout: 10000 }).toBe(true);
+      const words = () => panel.eval<boolean>(`${row}.querySelector('.switch-word').checkVisibility()`);
+      for (const [width, text, shown] of [[420, '', true], [300, '', true], [260, '', false], [420, 'user', true], [340, 'user', false]] as const) {
+        await panel.eval(`(document.querySelector('.resources-start').style.width = '${width}px', true)`);
+        await type(panel, row, text);
+        await expect.poll(async () => (await look(panel, row)).width).toBe(width);
+        await expect.poll(words, { message: `${width} px, "${text}"` }).toBe(shown);
+        const line = await look(panel, row);
+        expect([line.field >= 80, line.outside]).toEqual([true, 0]);
+        expect(line.buttons).toContain('Not in use');
       }
       panel.close();
     });

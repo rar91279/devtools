@@ -10,7 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
 import { keepProperties } from '../../sidebar/components/property-list';
-import { matchesText } from '../status';
+import { matchesText, withHidden } from '../status';
 import { Fact, facts } from '../facts';
 import {
   ConsoleLogTarget,
@@ -408,11 +408,14 @@ export class ServicesTab {
     return this.query ? matchesText(this.visibleRegistrations.length) : '';
   }
 
-  /** The selected container's services the chips show, and how many the Framework chip hides */
+  /** The selected container's services the chip shows */
   get statusItems(): string[] {
-    const all = this.registrations.filter((r) => r.origin !== 'resource');
-    const shown = all.filter((r) => this.filters[r.origin]).length;
-    return [servicesWord(shown), ...(shown < all.length ? [`${all.length - shown} hidden`] : [])];
+    return [servicesWord(this.registrations.filter((r) => r.origin !== 'resource' && this.filters[r.origin]).length)];
+  }
+
+  get frameworkTitle(): string {
+    const hidden = this.filters.framework ? 0 : this.registrations.filter((r) => r.origin === 'framework').length;
+    return withHidden('Show registrations made by Aurelia', hidden);
   }
 
   readonly columns = new TableColumns('services', 'name', [

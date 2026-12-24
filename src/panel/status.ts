@@ -15,4 +15,7 @@ export interface StatusSource {
 
 export const count = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 
+/** The title of a chip that hides rows while it is off */
+export const withHidden = (title: string, hidden: number): string => (hidden ? `${title} (${hidden} hidden)` : title);
+
 export { matchesText } from '../sidebar/text-match';

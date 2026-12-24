@@ -568,11 +568,11 @@ Selecting a Ranked row by instance SHALL show the list's Own time as the key num
 - **THEN** the key number Own time shows the row's Own time text
 
 ### Requirement: Profiler counts in the status bar
-The status bar SHALL show "N activities" for the shown profile; the component filter's count SHALL stand in its search row.
+The Profiler SHALL have no status bar. The component filter's count SHALL stand in its search row.
 
 #### Scenario: Profile shown [unit]
 - **WHEN** a profile with 3 activities is shown
-- **THEN** the status bar reads "3 activities"
+- **THEN** there is no status bar
 
 ### Requirement: Waterfall row duration
 Each waterfall row SHALL end its name cell with the span's duration as muted text ("12.3 ms"); the name SHALL ellipsize before it.

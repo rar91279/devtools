@@ -1244,6 +1244,7 @@ describe('SidebarApp toolbar and not-following strip (rendered)', () => {
     const toolbar = appHost.querySelector('[role="toolbar"]')!;
     expect([...toolbar.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Pick a component on the page', 'Settings']);
     expect(toolbar.querySelector('component-search')).not.toBeNull();
+    expect(toolbar.textContent).not.toContain('Aurelia');
     expect(readFileSync('src/sidebar/sidebar-app.html', 'utf8')).toMatch(/<button if\.bind="!settingsOpen"\s+type="button"\s+class="tool-btn \$\{isElementPickerActive/);
     expect(appHost.querySelector('[aria-label="Follow Elements selection"]')).toBeNull();
     expect(appHost.querySelector('.not-following')).toBeNull();

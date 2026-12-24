@@ -204,7 +204,7 @@ describe('ServicesTab view model', () => {
     expect(tab.visibleRegistrations).toHaveLength(3);
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
-    expect([tab.statusItems, tab.matchText]).toEqual([['3 services', '2 hidden'], '1 match']);
+    expect([tab.statusItems, tab.matchText]).toEqual([['3 services'], '1 match']);
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
@@ -607,7 +607,10 @@ describe('ServicesTab view model', () => {
       ...['R1', 'R2', 'R3', 'R4'].map((n) => reg(n, { origin: 'resource' })),
     ]);
     await start();
-    expect(tab.statusItems).toEqual(['2 services', '3 hidden']);
+    expect(tab.statusItems).toEqual(['2 services']);
+    expect(tab.frameworkTitle).toBe('Show registrations made by Aurelia (3 hidden)');
+    tab.toggleFilter('framework');
+    expect([tab.statusItems, tab.frameworkTitle]).toEqual([['5 services'], 'Show registrations made by Aurelia']);
   });
 
   it('Counts follow the text filter in every container row', async () => {
@@ -701,7 +704,7 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('.services-row .services-origin')).toBeNull();
     expect(root.querySelector('[role="toolbar"]')).toBeNull();
     const chips = [...root.querySelectorAll('.layer-chip')];
-    expect(chips.map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed'), b.getAttribute('title')])).toEqual([['Framework', 'false', 'Show registrations made by Aurelia']]);
+    expect(chips.map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed'), b.getAttribute('title')])).toEqual([['Framework', 'false', 'Show registrations made by Aurelia (2 hidden)']]);
     expect(root.querySelector('.chip-check')).toBeNull();
     expect(root.querySelector('input[aria-label="Filter services"]')).not.toBeNull();
     await stop(true);
@@ -714,7 +717,8 @@ describe('ServicesTab rendering', () => {
       'Filter services', 'Use regular expression', 'Collapse all', 'Framework',
     ]);
     expect((shell as any).servicesTab.statusRefresh.things).toBe('services');
-    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);
+    expect(root.querySelector('.services-start .layer-chip')!.getAttribute('title')).toMatch(/^Show registrations made by Aurelia \(\d+ hidden\)$/);
+    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.*']);
     await stop(true);
   });
 

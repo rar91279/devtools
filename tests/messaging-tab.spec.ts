@@ -173,7 +173,7 @@ describe('MessagingTab rendered: tree and states', () => {
     expect(own.filter((b) => !b.closest('[hidden]'))).toHaveLength(1);
     const clear = root.querySelector('button[aria-label="Clear the message log"]')!;
     expect([clear.textContent!.trim(), clear.className, clear.getAttribute('data-icon')]).toEqual(['Clear', 'text-btn', 'clear']);
-    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex', '.* Regex']);
+    expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.*', '.*']);
     await click(subTab('subscribers'));
     expect(barRefresh()).toEqual(['Refresh channels and signals']);
     await click(subTab('messages'));

@@ -139,11 +139,15 @@ The Resource detail's Class, Registered in and Aliases rows SHALL have the same 
 - **THEN** the button's bounding box never moves by more than 0.5 px and the "Registered in" row is as tall as the Class row (± 1 px)
 
 ### Requirement: Resources counts in the status bar
-The status bar SHALL show "N resources" for the listed rows (framework rows only while Framework is on), "N hidden" for the framework rows while Framework is off and hides some, and no match count. The filter field's `aria-describedby` SHALL name the count in its search row.
+The status bar SHALL show "N resources" for the listed rows (framework rows only while Framework is on) and no match count. While Framework is off and hides some, its title SHALL end with "(N hidden)". The filter field's `aria-describedby` SHALL name the count in its search row.
 
 #### Scenario: Filter [unit]
 - **WHEN** the user types `card` and one listed resource matches
-- **THEN** the status bar reads "1 match" and the unchanged "N resources"
+- **THEN** the search row reads "1 match" and the status bar the unchanged "N resources"
+
+#### Scenario: Hidden by Framework [unit]
+- **WHEN** Framework is off and hides 68 resources
+- **THEN** its title ends with "(68 hidden)" and the status bar does not say so
 
 ### Requirement: Resources filter and counts
 The "Filter resources" field SHALL follow `devtools-panel` "One filter field" (regex toggle, "N matches" announcement, Esc to clear and then to the list). The status bar SHALL show "N resources" for the listed rows; the match count SHALL stand in the search row.
@@ -208,7 +212,7 @@ The search row of Resources SHALL have a chip "Not in use" (`aria-pressed`, titl
 - **THEN** the list says `No resources that are not in use match "card".` with "Clear filter" and "Show all resources"
 
 #### Scenario: No room for the words [e2e]
-- **WHEN** the search row is 280 px wide
+- **WHEN** the search row is 260 px wide
 - **THEN** the chip shows its icon, as "Components only" does, and keeps its name and title
 
 #### Scenario: Both fixtures [e2e]

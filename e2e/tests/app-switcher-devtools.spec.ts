@@ -49,7 +49,9 @@ test.describe('App switcher in real DevTools', () => {
     test(`Switcher in Chrome (${label}): shown with ?twoApps, absent without`, async () => {
       await openApp(context, base, '');
       let panel = await openPanel(port);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar .toolbar-version')?.textContent.trim() ?? ''`), { timeout: 15000 }).toBe(label);
+      await expect.poll(() => panel.eval<string>(`${VM}.versionLabel`), { timeout: 15000 }).toBe(label);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#tab-components')`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('.panel-bar').textContent`)).not.toContain(label);
       expect(await panel.eval<boolean>(`!!${SWITCHER}`)).toBe(false);
       panel.close();
 

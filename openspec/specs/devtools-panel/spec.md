@@ -175,11 +175,15 @@ The devtools page SHALL handle `inspect-request` events from its inspected tab b
 - **THEN** the devtools page does nothing
 
 ### Requirement: Version label only when known
-The panel and pane headers SHALL show "Aurelia <n>" when the Aurelia version is known and no version label before that. The detection announcement SHALL stay "Aurelia <n> app detected", or "Aurelia app detected" when the version is unknown.
+The panel and pane headers SHALL show no Aurelia version; the Overview heading and Settings show it. The detection announcement SHALL stay "Aurelia <n> app detected", or "Aurelia app detected" when the version is unknown.
+
+#### Scenario: Known version [unit]
+- **WHEN** the shell is detected with version 2
+- **THEN** neither the panel bar nor the Elements toolbar shows "Aurelia 2", and "Aurelia 2 app detected" is announced
 
 #### Scenario: Unknown version [unit]
 - **WHEN** the shell is detected without a version
-- **THEN** the header has no version label and "Aurelia app detected" is announced
+- **THEN** "Aurelia app detected" is announced
 
 ### Requirement: Pick only while detected
 The Pick button SHALL be rendered in the panel and the Elements pane only while an Aurelia app is detected; while it is not rendered, Alt+P SHALL do nothing and announce nothing.
@@ -505,7 +509,7 @@ The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cm
 - **THEN** it has the row "Ctrl+K / Cmd+K" for "Panel" after the Alt+[ / Alt+] row
 
 ### Requirement: Status bar
-The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; every tab SHALL render it, also at zero.
+The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; a tab with neither a total nor a Refresh SHALL have no bar. A tab SHALL NOT count what its list just shows.
 
 #### Scenario: Totals of the active tab [unit]
 - **WHEN** the Timeline tab is active with 12 events kept and no filter
@@ -513,7 +517,7 @@ The panel SHALL show one status bar (`<footer>` named "Status") under the tab pa
 
 #### Scenario: Plugins bar [unit]
 - **WHEN** the Plugins tab is active with 3 panels
-- **THEN** the status bar reads "3 panels" and holds "Refresh plugin data"
+- **THEN** the status bar holds "Refresh plugin data" and no count
 
 #### Scenario: No bar without stats [unit]
 - **WHEN** Settings is open
@@ -522,6 +526,10 @@ The panel SHALL show one status bar (`<footer>` named "Status") under the tab pa
 #### Scenario: Not a live region [unit]
 - **WHEN** the status bar is rendered
 - **THEN** neither it nor any ancestor below the panel root has `aria-live`
+
+#### Scenario: Nothing to say [unit]
+- **WHEN** the Profiler is active
+- **THEN** no element named "Status" is rendered
 
 ### Requirement: Refresh in the status bar
 The status bar SHALL end with the active tab's Refresh (the shared `refresh-button`) when the tab reads data from the page, and that tab's toolbar SHALL hold none. Timeline, Profiler and Memory SHALL have no Refresh.
@@ -628,11 +636,11 @@ A palette entry whose action has a shortcut in `src/shared/shortcuts.ts` SHALL s
 - **THEN** the entry reads "Turn on Track updates" and its detail slot shows "Alt+U"
 
 ### Requirement: App switcher
-When the selected frame runs two or more Aurelia apps, the toolbar SHALL show an app switcher before the version label, reading "All apps ▾" while no app is picked and "<root name> ▾ 1 of 2" once one is. It SHALL open a menu with "All apps" and one item per app, each with its root name and one fact line, read when the menu opens. With one app the toolbar SHALL show the version label alone, as before.
+When the selected frame runs two or more Aurelia apps, the toolbar SHALL show an app switcher, reading "All apps ▾" while no app is picked and "<root name> ▾ 1 of 2" once one is. It SHALL open a menu with "All apps" and one item per app, each with its root name and one fact line, read when the menu opens. With one app there SHALL be none.
 
 #### Scenario: One app [unit]
 - **WHEN** `getApps()` answers one app
-- **THEN** no switcher is rendered and the toolbar reads "Aurelia 2"
+- **THEN** no switcher is rendered
 
 #### Scenario: Two apps [unit]
 - **WHEN** `getApps()` answers two apps whose roots are `app` and `second-app`
@@ -702,7 +710,7 @@ Each tab's status bar item SHALL hold one fact, and a secondary item that would 
 
 #### Scenario: Other tabs [unit]
 - **WHEN** Messaging Subscribers lists channels and message types, Resources hides framework rows, and the Router shows History
-- **THEN** Messaging has one item per group, Resources adds "N hidden", and the Router sub-tab reads "History" without a count
+- **THEN** Messaging has one item per group, Resources adds nothing for them, and the Router sub-tab reads "History" without a count
 
 #### Scenario: Components counts [unit]
 - **WHEN** the scope holds 20 custom elements, 2 custom attributes and 5 template controllers

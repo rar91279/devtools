@@ -89,7 +89,7 @@ describe('Validation tab', () => {
     expect(rows(appHost, '.validation-rules')).toEqual([['name', '1. required', '', '']]);
     expect(appHost.querySelector('.validation-objects')).toBeNull();
     expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe('No errors.');
-    expect(tab().statusItems).toEqual(['1 controller', '1 field', '0 errors']);
+    expect(tab().statusItems).toEqual([]);
     await stop(true);
   });
 
@@ -178,7 +178,7 @@ describe('Validation tab', () => {
   it('names the v2 way to create a controller when there is none', async () => {
     const { appHost, tab, stop } = await render(makeHost(snapshotOf([])));
     expect(appHost.querySelector('.validation-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No validation controller on this page. Controllers appear when a component creates one with newInstanceForScope(IValidationController).');
-    expect(tab().statusItems).toEqual(['0 controllers']);
+    expect(tab().statusItems).toEqual([]);
     await stop(true);
   });
 
@@ -221,7 +221,7 @@ describe('Validation tab', () => {
 
   it('says how many controllers are past the cap', async () => {
     const { tab, stop } = await render(makeHost(snapshotOf([FORMS], { more: 4 })));
-    expect(tab().statusItems).toEqual(['1 controller', '1 field', '0 errors', 'and 4 more']);
+    expect(tab().statusItems).toEqual(['and 4 more']);
     await stop(true);
   });
 });

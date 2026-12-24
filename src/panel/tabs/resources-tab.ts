@@ -9,7 +9,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import { ContainerLookup, ConverterCalls, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
-import { count, matchesText } from '../status';
+import { count, matchesText, withHidden } from '../status';
 
 export const TREE_COALESCE_MS = 250;
 export const LOADING_DELAY_MS = 300;
@@ -260,9 +260,11 @@ export class ResourcesTab {
   }
 
   get statusItems(): string[] {
-    const listed = this.listedRows.length;
-    const hidden = this.rows.length - this.shownRows.length;
-    return [count(listed, 'resource'), ...(hidden ? [`${hidden} hidden`] : [])];
+    return [count(this.listedRows.length, 'resource')];
+  }
+
+  get frameworkTitle(): string {
+    return withHidden("Show Aurelia's own resources (if, repeat, au-compose, ...)", this.rows.length - this.shownRows.length);
   }
 
   get treeItems(): TreeItem[] {

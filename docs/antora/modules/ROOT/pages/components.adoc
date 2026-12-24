@@ -108,7 +108,7 @@ image::cached-component.png["Components tree with a muted cached toggled-panel r
 The search row has the same switches in place: the *Components only* chip turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
 The button next to it expands and collapses: its tooltip reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
 Neither reads the page again.
-In a narrow pane *Components only* shows as a funnel icon and *Still activating (2)* as *(2)*; below 320 px the match count is a number only, and Expand all and Clear counts make room while the search has text.
+Where the search field would get too narrow, *Components only* shows as a funnel icon and *Still activating (2)* as *(2)*; below 320 px the match count is a number only, and Expand all and Clear counts make room while the search has text.
 *Clear counts* follows it while Track updates is on.
 Rows indent 12 px per level, in every tree of the panel.
 

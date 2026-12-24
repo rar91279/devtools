@@ -40,7 +40,7 @@ test.describe('Plugins tab', () => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
     await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*i18n\s*own tab\s*$/, /^\s*Validation\s*own tab\s*$/]);
-    await expect(panel.locator('footer[aria-label="Status"]')).toContainText('2 panels');
+    await expect(panel.locator('footer[aria-label="Status"] .status-item')).toHaveCount(0);
     await expect(panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
     await pluginsTab(panel).getByRole('button', { name: 'Add item' }).click();
@@ -173,7 +173,8 @@ test.describe('Validation tab', () => {
     await validation.locator('.section[aria-label="Rules"] .section-header').click();
     await expect(cells('.validation-rules')).toHaveText(['name', '1. required', '', '']);
     await expect(validation.locator('.validation-orphans')).toHaveCount(0);
-    await expect(panel.locator('.status-bar')).toContainText('1 controller');
+    await expect(panel.locator('.status-bar').getByRole('button', { name: 'Refresh validation data' })).toBeVisible();
+    await expect(panel.locator('.status-bar .status-item')).toHaveCount(0);
     await validation.getByRole('button', { name: 'Validate', exact: true }).click();
     await expect(cells('.validation-errors')).toHaveText(['name', /\S/, 'required', '']);
     await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '1']);

@@ -24,7 +24,7 @@
       <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="stepTo(1)"></button>
     </template>
     <button if.bind="hasText" type="button" class="icon-btn search-clear" data-icon="close" aria-label="Clear text" title="Clear text (Esc)" click.trigger="clear()"></button>
-    <button if.bind="toggleRegex" type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>
+    <button if.bind="toggleRegex" type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.*</button>
     <span class="search-actions"><button if.bind="canExpand" type="button" class="icon-btn tree-expand" data-icon.bind="expandIcon" aria-label.bind="expandLabel" title.bind="expandLabel" click.trigger="toggleExpand()"></button><au-slot></au-slot></span>
   </div>
 </template>

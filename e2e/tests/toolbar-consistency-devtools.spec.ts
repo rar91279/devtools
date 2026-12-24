@@ -24,7 +24,7 @@ test.describe('Toolbars in real DevTools', () => {
     await context.close();
   });
 
-  test('every reloading tab ends the status bar with the shared Refresh and keeps none in the tab', async ({ baseURL }) => {
+  test('every reloading tab ends the status bar with the shared Refresh and keeps none in the tab; Profiler and Memory have no bar', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(new URL('/forms?plugins', baseURL!).href);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -50,6 +50,7 @@ test.describe('Toolbars in real DevTools', () => {
     for (const tab of ['timeline', 'profiler', 'memory']) {
       await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('footer[aria-label="Status"] refresh-button').length`)).toBe(0);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('footer[aria-label="Status"]')`)).toBe(tab === 'timeline');
     }
     panel.close();
   });
