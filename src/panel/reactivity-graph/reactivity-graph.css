@@ -158,13 +158,18 @@
   text-align: start;
 }
 
-.graph-details .text-btn {
+.graph-details .text-btn,
+.graph-details .open-actions {
   margin-left: calc(-1 * var(--space-2));
 }
 
 .graph-details code {
   font-family: var(--font-code);
   font-size: var(--size-code);
+}
+
+.graph-open-error {
+  color: var(--danger);
 }
 
 .graph-muted {

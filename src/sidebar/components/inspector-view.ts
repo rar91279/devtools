@@ -414,6 +414,8 @@ export class InspectorView {
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
   computedProperties: ComputedPropertyInfo[] = [];
+  /** The rows read since the last change of the component. The section keeps showing older values; the graph does not */
+  currentComputed: ComputedPropertyInfo[] = [];
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
   injectedServices: InjectedService[] = [];
@@ -512,6 +514,7 @@ export class InspectorView {
     this.watchesOpen = false;
     this.clearReactivityTimer();
     this.clearPluginTimer();
+    this.currentComputed = [];
     this.dataFlow = null;
     this.flow = new FlowChains(null);
     this.flowExpanded = {};
@@ -739,6 +742,7 @@ export class InspectorView {
       return;
     }
     this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
+    this.currentComputed = [...this.currentComputed.filter((row) => row.name !== result.name), result];
   }
 
   private apply(section: LoadedSection, result: unknown): void {
@@ -751,6 +755,7 @@ export class InspectorView {
         break;
       case 'computed':
         this.computedProperties = ((data as ComputedPropertyInfo[] | null) ?? []).map(kindTagged);
+        this.currentComputed = this.computedProperties;
         break;
       case 'dependencies':
         this.applyDI(data as EnhancedDISnapshot | DISnapshot | null);
@@ -984,6 +989,7 @@ export class InspectorView {
 
   notifyPropertyChanged(componentKey: string): void {
     if (componentKey !== this.componentKey) return;
+    if (this.currentComputed.length) this.currentComputed = [];
     this.schedulePluginRefresh();
     // Throttled like the plugin refresh: values pushed in every stream batch would hold a debounce off forever
     if (!this.canLoadReactivity || this.reactivityTimer) return;
@@ -1090,8 +1096,20 @@ export class InspectorView {
   private async openFlowMember(member: string): Promise<void> {
     const id = this.componentKey;
     if (!id || this.readonly) return;
+    const error = await this.openMember(member, 'sources');
+    if (error) this.announcer.announce(error);
+  }
+
+  /** Opens a method or getter of the component; answers what went wrong */
+  async openMember(member: string, place: 'sources' | 'editor'): Promise<string | null> {
+    const id = this.componentKey;
+    if (!id) return DETACHED_NOTICE;
+    if (place === 'editor') {
+      const opened = await this.editor.open({ kind: 'member', id, member, componentName: this.component?.name });
+      return opened.ok ? null : `Could not open ${member} in your editor: ${opened.message}`;
+    }
     const result = await this.debugHost.openMemberSource(id, member);
-    if (result !== true) this.announcer.announce(`Could not open ${member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`);
+    return result === true ? null : `Could not open ${member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`;
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
@@ -1118,6 +1136,7 @@ export class InspectorView {
     this.sectionErrors = { ...emptyErrors(), reactivity: this.sectionErrors.reactivity };
     this.lifecycleHooks = null;
     this.computedProperties = [];
+    this.currentComputed = [];
     this.dependencies = null;
     this.enhancedDI = null;
     this.injectedServices = [];

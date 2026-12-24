@@ -150,6 +150,10 @@ export const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME :
 /** Only the first sentence: the advice stays in the title */
 export const firstSentence = (text: string | null) => text?.match(/^.*?\.(?=\s[A-Z]|$)/)?.[0] ?? text;
 
+/** The words before the explanation, such as "not observed"; empty when Aurelia follows the property */
+export const shortReason = ({ observeTitle: title, mode }: FlowRow) =>
+  [title, oneTime(mode)].filter((text) => text !== null).map((text) => text.split(/[:;(]/)[0].trim().toLowerCase()).join(', ');
+
 const emptyStep = (key: string, text: string): FlowStep => ({
   key,
   text,

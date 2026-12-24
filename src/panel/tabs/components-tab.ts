@@ -17,7 +17,7 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
 import { matchesText } from '../status';
-import type { GraphSource } from '../reactivity-graph/reactivity-graph';
+import type { GraphSource, OpenPlace } from '../reactivity-graph/reactivity-graph';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const LOOKING_DELAY_MS = 300;
@@ -952,9 +952,11 @@ export class ComponentsTab {
 
   readonly showGraphRow = (property: string): void => this.shell?.inspector?.showFlowRow(property);
 
+  readonly openGraphMember = async (member: string, place: OpenPlace): Promise<string | null> => (await this.shell?.inspector?.openMember(member, place)) ?? null;
+
   get graphSource(): GraphSource | null {
     const inspector = this.shell?.inspector;
-    return inspector?.component && inspector.dataFlow ? { component: inspector.component, rows: inspector.flow.rows } : null;
+    return inspector?.component && inspector.dataFlow ? { component: inspector.component, rows: inspector.flow.rows, computed: inspector.currentComputed } : null;
   }
 
   get graphNotice(): string | null {

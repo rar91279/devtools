@@ -679,6 +679,38 @@ describe('Reactivity section (rendered)', () => {
   });
 });
 
+describe('What the graph takes from the inspector', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('hands out the getter values read since the last change, also while Computed is collapsed, and runs no getter', async () => {
+    const readComputed = mock();
+    const { app, host, stop } = await render({ host: stubDebugHost({ readComputed, getComputedProperties: mock().mockResolvedValue([{ name: 'doubled', value: '4', type: 'number', hasGetter: true, hasSetter: false }]) }) });
+    const names = () => app.inspector.currentComputed.map((row) => row.name);
+    expect(names()).toEqual(['doubled']);
+    app.inspector.notifyPropertyChanged('aui-9');
+    expect(names()).toEqual(['doubled']);
+    app.inspector.notifyPropertyChanged('aui-4');
+    expect(names()).toEqual([]);
+    expect(app.inspector.computedProperties.map((row) => row.name)).toEqual(['doubled']);
+    await app.inspector.retry('computed');
+    expect(names()).toEqual(['doubled']);
+    expect([readComputed.mock.calls.length, host.getComputedProperties.mock.calls.length]).toEqual([0, 2]);
+    await stop(true);
+  });
+
+  it('answers what went wrong when a member does not open', async () => {
+    const { app, host, stop } = await render();
+    expect(await app.inspector.openMember('doubled', 'sources')).toBeNull();
+    expect(host.openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
+    host.openMemberSource.mockResolvedValue({ error: 'gone' });
+    expect(await app.inspector.openMember('doubled', 'sources')).toBe('Could not open doubled in Sources: gone');
+    expect(await app.inspector.openMember('doubled', 'editor')).toStartWith('Could not open doubled in your editor: Open in editor needs your project folder.');
+    await stop(true);
+  });
+});
+
 describe('Reactivity refresh on property changes', () => {
   let view: any;
   let host: ReturnType<typeof stubDebugHost>;

@@ -1,11 +1,11 @@
 import { bindable, watch } from 'aurelia';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
-import type { IControllerInfo, Property } from '../../shared/types';
-import type { FlowRow } from '../../sidebar/flow-chains';
+import type { ComputedPropertyInfo, IControllerInfo } from '../../shared/types';
+import { shortReason, type FlowRow } from '../../sidebar/flow-chains';
 import { modeTitle, shownValue } from '../../sidebar/format';
 import { readHidePattern } from '../../sidebar/preferences';
 import { GraphCanvas, ZOOM_IN, ZOOM_OUT } from './graph-canvas';
-import { KIND_WORDS, buildGraph, chainOf, cutChain, isOwn, neighbours, ownId, structureOf, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
+import { KIND_WORDS, buildGraph, chainOf, cutChain, isOwn, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
 
 interface GraphNeighbour {
   id: string;
@@ -31,6 +31,7 @@ const LEADS_TO: Array<{ kinds: GraphNodeKind[]; one: string; many: string }> = [
   { kinds: ['callback', 'watcher'], one: 'callback', many: 'callbacks' },
   { kinds: ['page', 'controller'], one: 'page part', many: 'page parts' },
   { kinds: ['child'], one: 'child property', many: 'child properties' },
+  { kinds: ['source'], one: 'parent property', many: 'parent properties' },
 ];
 
 /** A whole component with more is slow to read before it is slow to draw */
@@ -39,17 +40,30 @@ const NOTHING: GraphModel = { nodes: [], edges: [] };
 const MAX_VALUE = 300;
 
 /** The text a property row shows, cut when very long. Objects and Maps arrive as preview text, so one secret key in it hides the whole value */
-function valueText({ name, value, type }: Property, hide: RegExp | null): string {
+function valueText(name: string, full: string, type: string | undefined, hide: RegExp | null): string {
   if (hide?.test(name)) return HIDDEN;
-  const full = shownValue(value, type);
   const text = full.length > MAX_VALUE ? `${full.slice(0, MAX_VALUE)}…` : full;
   return hide && type !== 'string' && previewHolds(text, hide) ? HIDDEN : text;
+}
+
+function choiceOf(row: FlowRow): PropertyChoice {
+  const reason = shortReason(row);
+  return { property: row.property, text: reason ? `${row.property} (${reason})` : row.property };
 }
 
 /** The rows of the Reactivity section with the component they belong to */
 export interface GraphSource {
   component: IControllerInfo;
   rows: readonly FlowRow[];
+  /** Getter values read since the last change of the component; the graph itself never runs a getter */
+  computed: readonly ComputedPropertyInfo[];
+}
+
+export type OpenPlace = 'sources' | 'editor';
+
+interface PropertyChoice {
+  property: string;
+  text: string;
 }
 
 /** The Reactivity section of the selected component as a graph over the whole panel */
@@ -66,17 +80,22 @@ export class ReactivityGraph {
   @bindable close: () => void = () => {};
   @bindable showRow: (property: string) => void = () => {};
   @bindable selectComponent: (componentId: string) => void = () => {};
+  /** Opens a method or getter of the component and answers what went wrong, or null */
+  @bindable openMember: (member: string, place: OpenPlace) => Promise<string | null> = async () => null;
+  /** Why the editor cannot open anything yet: opening then leads to Settings */
+  @bindable editorReason: string | null = null;
 
   dialog: HTMLDialogElement | null = null;
   svg: SVGSVGElement | null = null;
   select: HTMLSelectElement | null = null;
   name = '';
-  properties: string[] = [];
+  choices: PropertyChoice[] = [];
   /** Stands in for the graph when there is none to draw */
   message = '';
   scope = '';
   zoomText = '';
   details: GraphDetails | null = null;
+  openError: string | null = null;
   private readonly hide = readHidePattern();
   private structure: string | null = null;
   private model: GraphModel = NOTHING;
@@ -102,14 +121,22 @@ export class ReactivityGraph {
   /** The texts of all values, so that a pushed value shows at once and without a new snapshot */
   get values(): Array<[name: string, text: string]> {
     const { properties = [], bindables = [] } = this.source?.component ?? {};
-    return [...properties, ...bindables].map((property) => [property.name, valueText(property, this.hide)]);
+    return [...properties, ...bindables].map(({ name, value, type }) => [name, valueText(name, shownValue(value, type), type, this.hide)]);
   }
 
-  @watch((graph: ReactivityGraph) => JSON.stringify(graph.values))
+  /** The hook sends these as text, with the quotes of a string */
+  get getterValues(): Array<[name: string, text: string]> {
+    return (this.source?.computed ?? []).filter(({ type }) => type).map(({ name, value, type }) => [name, valueText(name, String(value), type, this.hide)]);
+  }
+
+  @watch((graph: ReactivityGraph) => JSON.stringify([graph.values, graph.getterValues]))
   refresh(): void {
     const { canvas, source } = this;
     if (!canvas || !source) return;
-    const values = new Map(this.values);
+    const { properties = [], bindables = [] } = source.component;
+    const types = new Map([...properties, ...bindables].map(({ name, type }) => [name, type]));
+    const tracked = trackedGetters(source.rows, (name) => types.get(name));
+    const values = new Map([...this.getterValues.filter(([name]) => tracked.has(name)), ...this.values]);
     const model = buildGraph(source.rows, (name) => values.get(name) ?? '');
     const structure = structureOf(model);
     const isFirst = this.structure === null;
@@ -120,7 +147,7 @@ export class ReactivityGraph {
       this.structure = structure;
       this.name = source.component.name;
       this.joined = neighbours(model);
-      if (!sameStructure) this.properties = source.rows.map((row) => row.property);
+      if (!sameStructure) this.choices = source.rows.map(choiceOf);
       if (!sameComponent || !this.canShow(this.scope)) {
         this.show(isFirst ? this.property : '');
         if (isFirst) this.focusFirst();
@@ -135,7 +162,7 @@ export class ReactivityGraph {
   private focusFirst(): void {
     if (document.activeElement !== this.svg) return;
     if (this.scope) this.canvas!.focus(ownId(this.scope));
-    else if (this.message && this.properties.length) this.select!.focus();
+    else if (this.message && this.choices.length) this.select!.focus();
   }
 
   detaching(): void {
@@ -247,8 +274,17 @@ export class ReactivityGraph {
     this.selectComponent(componentId);
   }
 
+  async open(member: string, place: OpenPlace): Promise<void> {
+    // Settings opens below the dialog
+    if (place === 'editor' && this.editorReason) this.finish();
+    const id = this.details?.node.id;
+    this.openError = null;
+    const error = await this.openMember(member, place);
+    if (this.details?.node.id === id) this.openError = error;
+  }
+
   private hasRow(property: string): boolean {
-    return this.properties.includes(property);
+    return this.choices.some((choice) => choice.property === property);
   }
 
   /** An empty name stands for the whole component */
@@ -257,6 +293,7 @@ export class ReactivityGraph {
   }
 
   private describe(id: string | null): void {
+    if (id !== this.details?.node.id) this.openError = null;
     const node = this.model.nodes.find((item) => item.id === id);
     if (!node) {
       this.details = null;

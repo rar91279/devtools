@@ -75,7 +75,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'openMember' | 'memberEditorReason'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -727,11 +727,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const snapshot = await this.debugHost.getPropertySnapshot(key);
     if (!snapshot || key !== this.selectedComponentKey || !this.selectedElement) return;
     const rows = [...(this.selectedElement.bindables ?? []), ...(this.selectedElement.properties ?? [])];
-    let readAgain = false;
+    let [changed, readAgain] = [false, false];
     for (const { name, value, type } of [...snapshot.bindables, ...snapshot.properties]) {
       const row = rows.find((p) => p.name === name);
-      if (row && (row.type !== pushedType(value, row.type, type) || JSON.stringify(row.value) !== JSON.stringify(pushedValue(value, row.type)))) readAgain = applyPushedValue(row, value, type) || readAgain;
+      if (!row || (row.type === pushedType(value, row.type, type) && JSON.stringify(row.value) === JSON.stringify(pushedValue(value, row.type)))) continue;
+      changed = true;
+      readAgain = applyPushedValue(row, value, type) || readAgain;
     }
+    if (changed) this.inspector?.notifyPropertyChanged(key);
     if (readAgain) this.readSelectedAgain();
   }
 

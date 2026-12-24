@@ -1,11 +1,11 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { PANEL_VM, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
+import { PANEL_VM, SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 import { waitForRow } from '../helpers/row-wait';
 
 // The Reactivity graph over the whole Aurelia panel in real DevTools: opening, focus return, keys, live refresh, reload and size.
 
 const js = JSON.stringify;
-const FIXTURES = [{ name: 'Aurelia 2', url: 'http://localhost:4174/' }, { name: 'Aurelia 1', url: 'http://localhost:4175/' }];
+const FIXTURES = [{ name: 'Aurelia 2', url: 'http://localhost:4174/', codeUrl: 'http://localhost:4192/', file: /counter\.ts / }, { name: 'Aurelia 1', url: 'http://localhost:4175/', codeUrl: 'http://localhost:4175/', file: /counter\.js / }];
 const ROW = (property: string) => `document.querySelector('section.reactivity [data-flow-property=${js(property)}]')`;
 const DIALOG = `document.querySelector('.graph-dialog[open]')`;
 const TITLE = `${DIALOG}?.querySelector('#graph-title').textContent.trim() ?? ''`;
@@ -39,9 +39,9 @@ for (const fixture of FIXTURES) {
       await context.close();
     });
 
-    async function openCounter(): Promise<{ app: Page; panel: Cdp }> {
+    async function openCounter(url = fixture.url): Promise<{ app: Page; panel: Cdp }> {
       const app = context.pages()[0] ?? (await context.newPage());
-      await app.goto(fixture.url);
+      await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await openPanelReady(port, app, ['getDataFlow']);
       await waitForRow(panel, 'counter');
@@ -116,6 +116,35 @@ for (const fixture of FIXTURES) {
       expect(await panel.eval<boolean>(`window.__box === ${BOX('value')}`)).toBe(true);
       expect(await panel.eval<string>(FOCUSED)).toBe('value');
       expect(await panel.eval<string>(CAMERA)).toBe(camera);
+      panel.close();
+    });
+
+    test('lists the two-way source on both sides of value, and shows the getter value until the component changes', async () => {
+      const { app, panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      for (const side of ['from', 'to']) expect(await panel.eval<string[]>(`[...document.querySelectorAll('.graph-${side} li button')].map((b) => b.textContent.trim())`)).toContain('app · counter');
+      const text = (property: string) => `${BOX(property)}?.querySelector('.graph-value')?.textContent ?? ''`;
+      const value = Number(await panel.eval<string>(text('value')));
+      await expect.poll(() => panel.eval<string>(text('doubled')), { timeout: 10000 }).toBe(String(value * 2));
+      await app.locator('counter').first().locator('button').last().click();
+      await expect.poll(() => panel.eval<string>(text('value')), { timeout: 10000 }).toBe(String(value + 1));
+      await expect.poll(() => panel.eval<string>(text('doubled'))).toBe('');
+      panel.close();
+    });
+
+    test('Sources in the details of valueChanged() shows the method, with Editor beside it', async () => {
+      const { panel } = await openCounter(fixture.codeUrl);
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string[]>(BOXES)).toContain('valueChanged()');
+      await panel.eval(`([...document.querySelectorAll('.graph-box')].find((box) => (${NAME})(box) === 'valueChanged()').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })), true)`);
+      await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('.graph-details .nav-action')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Open valueChanged in Sources', 'Open valueChanged in editor']);
+      await activate(panel, `document.querySelector('.graph-details .nav-sources')`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');
+      await expectAppSource(devtools, fixture.file);
+      await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION)).toMatch(/valueChanged\(\) \{/);
+      devtools.close();
       panel.close();
     });
 

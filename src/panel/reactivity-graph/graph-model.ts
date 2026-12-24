@@ -24,6 +24,10 @@ export interface GraphNode {
   name: string;
   /** Set when the box is a property or getter of the component, which can have a row */
   property: string;
+  /** The method or getter to open in Sources or the editor */
+  member: string;
+  /** What a page part sets, such as `title`: the end of its name, which the box never cuts */
+  target: string;
   /** The component behind a source or child box, to select it */
   componentId: string | null;
   component: string;
@@ -44,7 +48,7 @@ export interface GraphEdge {
   from: string;
   to: string;
   mode: BindingModeName | '';
-  /** The page part at `to` also writes the property at `from` */
+  /** Two-way: `to` also writes `from` */
   writes: boolean;
 }
 
@@ -70,7 +74,8 @@ export const isOwn = (node: GraphNode) => node.property !== '';
 const sourceId = (hop: SourceHop) =>
   `source:${hop.componentId ?? hop.componentName}:${hop.path ? `${hop.expression} of ${hop.path.replace(/\[\d+\]/g, '[]')}` : hopText(hop)}`;
 
-const emptyNode = { property: '', componentId: null, component: '', value: '', binding: '', inside: '', note: '', reason: '', advice: '', detail: '' };
+const emptyNode = { property: '', member: '', target: '', componentId: null, component: '', value: '', binding: '', inside: '', note: '', reason: '', advice: '', detail: '' };
+const memberOf = (property: string, kind: GraphNodeKind) => (kind === 'getter' ? property : '');
 const andMore = (count: number) => `and ${count} more`;
 
 /** One box per source, property, getter, callback and page part. `valueOf` gives the text the rows show, already hidden where they hide it */
@@ -87,11 +92,11 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
     const id = `${from}>${to}`;
     if (!edges.has(id)) edges.set(id, { id, from, to, mode, writes });
   };
-  const own = (property: string, kind: 'property' | 'getter') => add(ownId(property), { kind, name: property, property, value: valueOf(property) }).id;
+  const own = (property: string, kind: 'property' | 'getter') => add(ownId(property), { kind, name: property, property, member: memberOf(property, kind), value: valueOf(property) }).id;
 
   for (const { property, kind, observeTitle, notBound, mode } of rows) {
     const reasons = (advice: string | null) => [advice, oneTime(mode)].filter(Boolean).join(' ');
-    add(ownId(property), { kind, name: property, property, value: valueOf(property), note: notBound ? 'not bound' : '', reason: reasons(firstSentence(observeTitle)), advice: reasons(observeTitle) });
+    add(ownId(property), { kind, name: property, property, member: memberOf(property, kind), value: valueOf(property), note: notBound ? 'not bound' : '', reason: reasons(firstSentence(observeTitle)), advice: reasons(observeTitle) });
   }
 
   const addSources = (id: string, hops: DataFlowHop[], more: number) => {
@@ -111,7 +116,8 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
         detail: hop.repeats?.join('\n') ?? '',
       });
       if (source.binding !== (hop.binding ?? '')) source.binding = '';
-      link(source.id, next, hop.mode);
+      if (hop.mode === 'fromView') link(next, source.id, hop.mode);
+      else link(source.id, next, hop.mode, hop.mode === 'twoWay');
       next = source.id;
     });
     if (more) link(add(`more:from:${id}`, { kind: 'more', name: andMore(more) }).id, next);
@@ -142,6 +148,7 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
       const target = add(unique(`to:${[hop.componentId ?? '', hop.componentName, hop.mark ?? '', hop.property, hop.expression, around].join(':')}`), {
         kind: hop.controller ? 'controller' : hop.componentId ? 'child' : 'page',
         name: hopText(hop),
+        target: isPart ? hop.property : '',
         componentId: hop.componentId,
         component: hop.componentId ? hop.componentName : '',
         binding: !hop.controller && hop.property && hop.expression !== property ? hop.expression : '',
@@ -162,14 +169,14 @@ export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string)
     addSources(id, chain.from, chain.more ?? 0);
     for (const { kind, member, label } of chain.reacts) {
       const isWatch = kind === 'watch';
-      link(id, kind === 'getter' ? own(member, 'getter') : add(`${kind}:${member}`, { kind: isWatch ? 'watcher' : 'callback', name: label.replace('@watch ', '') }).id);
+      link(id, kind === 'getter' ? own(member, 'getter') : add(`${kind}:${member}`, { kind: isWatch ? 'watcher' : 'callback', name: label.replace('@watch ', ''), member }).id);
     }
     addTargets(id, property, chain.to);
   }
   return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 
-/** What each box comes from and goes to; a two-way page part stands on both sides, as in the rows, unless `oneWay` */
+/** What each box comes from and goes to; the ends of a two-way binding stand on both sides of each other, unless `oneWay` */
 export function neighbours({ nodes, edges }: GraphModel, oneWay = false): Neighbours {
   const to = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
   const from = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
@@ -186,7 +193,26 @@ export function neighbours({ nodes, edges }: GraphModel, oneWay = false): Neighb
 
 /** The same for two models that differ in nothing but the values, which need no new layout */
 export function structureOf({ nodes, edges }: GraphModel): string {
-  return JSON.stringify([nodes.map(({ value, ...rest }) => [rest, !!value]), edges]);
+  return JSON.stringify([nodes.map(({ value, ...rest }) => rest), edges]);
+}
+
+const SIMPLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'symbol', 'null', 'undefined']);
+
+/** The getters that change only when a property of the component is set, which the panel hears of. One that is polled or reads from an object can change unheard, so a value read before may be old */
+export function trackedGetters(rows: readonly FlowRow[], typeOf: (property: string) => string | undefined): Set<string> {
+  const chains = new Map<string, FlowRow['chain']>();
+  for (const { property, chain } of rows) if (!chains.has(property)) chains.set(property, chain);
+  const known = new Map<string, boolean>();
+  const isTracked = (name: string): boolean => {
+    const chain = chains.get(name);
+    if (!chain?.getter) return SIMPLE_TYPES.has(typeOf(name) ?? '');
+    if (!known.has(name)) {
+      known.set(name, false);
+      known.set(name, chain.observe !== 'dirty' && !!chain.reads?.length && chain.reads.every(isTracked));
+    }
+    return known.get(name)!;
+  };
+  return new Set([...chains.keys()].filter((name) => chains.get(name)!.getter && isTracked(name)));
 }
 
 function reach(map: Map<string, string[]>, id: string): Set<string> {

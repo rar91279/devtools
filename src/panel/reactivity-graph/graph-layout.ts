@@ -65,11 +65,14 @@ interface Piece<S extends Size> extends Size {
 
 const middle = (slot: Slot) => slot.y + slot.height / 2;
 
-/** The component's boxes stand after all they read; sources stand right before what reads them */
+/** The component's boxes stand after all they read, and so does a source that the component writes; other sources stand right before what reads them */
 function columnsOf(nodes: GraphNode[], { to, from }: Neighbours): Map<string, number> {
   const column = new Map<string, number>();
   const busy = new Set<string>();
-  const upstream = new Set(nodes.filter((node) => node.kind === 'source' || (!from.get(node.id)!.length && !isOwn(node))).map((node) => node.id));
+  // The Set grows while it is walked
+  const reached = new Set(nodes.filter(isOwn).map((node) => node.id));
+  for (const id of reached) for (const next of to.get(id)!) reached.add(next);
+  const upstream = new Set(nodes.filter((node) => (node.kind === 'source' ? !reached.has(node.id) : !from.get(node.id)!.length && !isOwn(node))).map((node) => node.id));
   const forward = (id: string): number => {
     if (column.has(id)) return column.get(id)!;
     if (busy.has(id)) return 0;
@@ -320,11 +323,18 @@ function pack<S extends Size>(pieces: Piece<S>[], view: Size): Size {
   return best.size;
 }
 
+/** Parts with a reason first, then the larger ones: that is where a problem is looked for */
+function byImportance<S extends Size>({ boxes: a }: Piece<S>, { boxes: b }: Piece<S>): number {
+  const reasons = (boxes: Piece<S>['boxes']) => Number(boxes.some(({ node }) => node.reason));
+  const [first, second] = [a[0].node.name, b[0].node.name];
+  return reasons(b) - reasons(a) || b.length - a.length || (first < second ? -1 : Number(first > second));
+}
+
 /** Boxes in columns from source to effect; the same model gives the same layout. What `measure` returns stays on the box */
 export function layoutGraph<S extends Size>(model: GraphModel, measure: (node: GraphNode) => S, view: Size): GraphLayout<S> {
   const pieces = piecesOf(model)
     .map(({ nodes, edges }) => layoutPiece(nodes, edges, measure))
-    .sort((a, b) => b.boxes.length - a.boxes.length);
+    .sort(byImportance);
   const size = pack(pieces, view);
   return {
     ...size,

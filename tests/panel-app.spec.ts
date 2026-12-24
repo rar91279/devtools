@@ -229,6 +229,21 @@ describe('PanelApp', () => {
     expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
   });
 
+  it('tells the inspector of a value that changed while hidden, and of nothing when none did', async () => {
+    app.attaching();
+    app.onElementPicked({ customElementInfo: { name: 'counter', key: 'counter', instanceId: 'aui-3', aliases: [], bindables: [{ name: 'value', value: 0, type: 'number' }], properties: [] }, customAttributesInfo: [] });
+    const notifyPropertyChanged = mock();
+    app.inspector = { notifyPropertyChanged };
+    debugHost.getPropertySnapshot.mockResolvedValue({ componentKey: 'aui-3', bindables: [{ name: 'value', value: 1, type: 'number' }], properties: [], timestamp: 0 });
+    for (let i = 0; i < 2; i++) {
+      visibility(false);
+      visibility(true);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    expect(notifyPropertyChanged.mock.calls).toEqual([['aui-3']]);
+  });
+
   it('shows the side effects of a write, such as a changed handler counting, without selecting again', async () => {
     app.attaching();
     app.onElementPicked({
@@ -2288,6 +2303,24 @@ describe('Reactivity graph in the panel (rendered)', () => {
     expect(texts('.graph-notice')).toEqual(['']);
     await press('Escape');
     expect(document.activeElement === one('[data-section="reactivity"]')).toBe(true);
+  });
+
+  it('shows the getter value of the inspector until the component changes, and opens the getter from the details', async () => {
+    const { vm, texts, one, host } = panel;
+    host.getComputedProperties.mockResolvedValue([{ name: 'doubled', value: '2', type: 'number', hasGetter: true, hasSetter: false }]);
+    const openMemberSource = mock().mockResolvedValue({ error: 'gone' });
+    Object.assign(host, { openMemberSource });
+    await vm.inspector.retry('computed');
+    vm.componentsTab.showGraph('doubled');
+    await settle();
+    expect(texts('.graph-details code')).toEqual(['2']);
+    one('.graph-details .nav-sources').click();
+    await settle();
+    expect(openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
+    expect(texts('.graph-open-error')).toEqual(['Could not open doubled in Sources: gone']);
+    vm.applyPropertyPush({ componentId: 'aui-4', propertyName: 'value', newValue: 42, newType: 'number' });
+    await settle();
+    expect(texts('.graph-details code')).toEqual([]);
   });
 
   it('says that the component was detached, keeps the graph and reads no more', async () => {

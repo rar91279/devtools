@@ -6,7 +6,7 @@
         <label>Show
           <select ref="select" value.bind="scope" change.trigger="show(scope)">
             <option value="">Whole component</option>
-            <option repeat.for="name of properties" value.bind="name">Chain of ${name}</option>
+            <option repeat.for="choice of choices" value.bind="choice.property">Chain of ${choice.text}</option>
           </select>
         </label>
         <span class="graph-spacer"></span>
@@ -35,6 +35,13 @@
             <div if.bind="details.hasRow && !isDimmed"><button type="button" class="text-btn" data-icon="go-to" click.trigger="leaveToRow(details.node.property)">Show row</button></div>
             <div if.bind="details.canNarrow"><button type="button" class="text-btn" data-icon="branch" click.trigger="narrow(details.node.property)">Show only this chain</button></div>
             <div if.bind="details.node.componentId && !isDimmed"><button type="button" class="text-btn" data-icon="select" click.trigger="leaveToComponent(details.node.componentId)">Select ${details.node.component}</button></div>
+            <template if.bind="details.node.member && !isDimmed">
+              <div class="open-actions">
+                <nav-action kind="sources" subject.bind="details.node.member" action.bind="() => open(details.node.member, 'sources')"></nav-action>
+                <nav-action kind="editor" subject.bind="details.node.member" tip.bind="editorReason || ''" action.bind="() => open(details.node.member, 'editor')"></nav-action>
+              </div>
+              <p if.bind="openError" class="graph-open-error" role="alert">${openError}</p>
+            </template>
             <template if.bind="details.from.length">
               <h4>Comes from</h4>
               <ul class="graph-from" role="list">

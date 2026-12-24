@@ -156,7 +156,7 @@ export class GraphCanvas {
     if (before && !this.has(before.id)) this.focusNear(before);
   }
 
-  /** Shows the values of a model with the same structure; false when a value needs a wider box */
+  /** Shows the values of a model with the same structure; false when a value needs a wider box or its first line */
   update(model: GraphModel): boolean {
     if (!this.drawing || !this.layout) return false;
     const values = new Map(model.nodes.map((node) => [node.id, node.value]));

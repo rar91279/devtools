@@ -6,13 +6,13 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { previewValue } from '@/shared/value-preview';
-import type { DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
+import type { ComputedPropertyInfo, DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
 import { MAX_BOXES, ReactivityGraph, type GraphSource } from '@/panel/reactivity-graph/reactivity-graph';
 import { defineElement } from './helpers';
 import snapshots from './fixtures/data-flow.json';
 
-const template = `<reactivity-graph if.bind="open" source.bind="source" notice.bind="notice" loading.bind="loading" live.bind="live" property.bind="property" close.bind="close" show-row.bind="showRow" select-component.bind="selectComponent"></reactivity-graph>`;
+const template = `<reactivity-graph if.bind="open" source.bind="source" notice.bind="notice" loading.bind="loading" live.bind="live" property.bind="property" close.bind="close" show-row.bind="showRow" select-component.bind="selectComponent" open-member.bind="openMember" editor-reason.bind="editorReason"></reactivity-graph>`;
 
 const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
 const part = (expression: string, rest: Partial<DataFlowHop> = {}): DataFlowHop => ({ componentId: null, componentName: 'span', property: 'text', expression, mode: 'toView', listeners: [], ...rest });
@@ -21,21 +21,23 @@ const value = (name: string, content: unknown, type: string = typeof content): P
 const CANVAS = { left: 0, top: 0, width: 900, height: 600 };
 const originals = { getContext: HTMLCanvasElement.prototype.getContext, rect: Element.prototype.getBoundingClientRect };
 
-const sourceOf = (snapshot: DataFlowSnapshot, name: string, properties: Property[] = []): GraphSource => ({ component: { name, key: name, aliases: [], bindables: [], properties }, rows: new FlowChains(snapshot).rows });
+const sourceOf = (snapshot: DataFlowSnapshot, name: string, properties: Property[] = [], computed: ComputedPropertyInfo[] = []): GraphSource => ({ component: { name, key: name, aliases: [], bindables: [], properties }, rows: new FlowChains(snapshot).rows, computed });
+const computedRow = (name: string, rest: Partial<ComputedPropertyInfo> = {}): ComputedPropertyInfo => ({ name, hasGetter: true, hasSetter: false, ...rest });
 
 interface Options {
   name?: string;
   property?: string;
   values?: Property[];
+  computed?: ComputedPropertyInfo[];
   loaded?: boolean;
 }
 
-async function render(snapshot: DataFlowSnapshot, { name = 'counter', property = '', values = [], loaded = true }: Options = {}) {
+async function render(snapshot: DataFlowSnapshot, { name = 'counter', property = '', values = [], computed = [], loaded = true }: Options = {}) {
   const element = await defineElement('reactivity-graph', ReactivityGraph, 'src/panel/reactivity-graph/reactivity-graph.html');
   const calls: string[] = [];
   const app = class {
     open = false;
-    source: GraphSource | null = loaded ? sourceOf(snapshot, name, values) : null;
+    source: GraphSource | null = loaded ? sourceOf(snapshot, name, values, computed) : null;
     notice: string | null = null;
     loading = false;
     live = true;
@@ -46,6 +48,12 @@ async function render(snapshot: DataFlowSnapshot, { name = 'counter', property =
     };
     showRow = (row: string) => calls.push(`row ${row}`);
     selectComponent = (id: string) => calls.push(`component ${id}`);
+    answer: string | null = null;
+    openMember = async (member: string, place: string) => {
+      calls.push(`${place} ${member}`);
+      return this.answer;
+    };
+    editorReason: string | null = null;
   };
   const fixture = createFixture(template, app, [element, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
@@ -104,7 +112,7 @@ describe('reactivity-graph', () => {
   it('opens on the chain of one property with its box focused and described', async () => {
     view = await render(v2.counter, { property: 'value' });
     expect(view.focused()).toBe('value');
-    expect(view.boxes().map(view.nameOf).sort()).toEqual(['<span class="counter-value"> text', '<span class="counter-value"> title', 'app · counter', 'counter-badge · count', 'doubled', 'logValue()', 'value', 'valueChanged()'].map((name) => (name.length > 31 ? `${name.slice(0, 30)}…` : name)).sort());
+    expect(view.boxes().map(view.nameOf).sort()).toEqual(['<span class="counter-valu… text', '<span class="counter-val… title', 'app · counter', 'counter-badge · count', 'doubled', 'logValue()', 'value', 'valueChanged()'].sort());
     expect(view.one('.graph-canvas').getAttribute('aria-label')).toBe('Chain of value');
     expect(view.one<HTMLSelectElement>('select').value).toBe('value');
     expect(view.one('h3').textContent).toBe('value');
@@ -171,6 +179,60 @@ describe('reactivity-graph', () => {
     expect(view.appHost.innerHTML.length).toBeLessThan(20_000);
   });
 
+  it('shows the getter value the inspector holds, and none for a pending getter', async () => {
+    const values = [value('value', 2)];
+    view = await render(v2.counter, { property: 'doubled', values, computed: [computedRow('doubled', { value: '4', type: 'number' })] });
+    expect(view.box('doubled').querySelector('.graph-value')!.textContent).toBe('4');
+    expect(view.box('doubled').getAttribute('aria-label')).toContain('value 4');
+    expect(view.texts('.graph-details code')).toEqual(['4']);
+    await view.stop(true);
+    view = await render(v2.counter, { property: 'doubled', values, computed: [computedRow('doubled', { pending: true })] });
+    expect(view.box('doubled').querySelector('.graph-value') === null).toBe(true);
+    expect(view.calls).toEqual([]);
+  });
+
+  it('shows a text getter with one pair of quotes and hides a secret one', async () => {
+    const snapshot = { chains: [chain('name'), chain('initials', { getter: true, reads: ['name'] }), chain('apiKey', { getter: true, reads: ['name'] })] };
+    view = await render(snapshot, { values: [value('name', 'Ann')], computed: [computedRow('initials', { value: '"A"', type: 'string' }), computedRow('apiKey', { value: '"hunter2"', type: 'string' })] });
+    expect(['initials', 'apiKey'].map((name) => view.box(name).querySelector('.graph-value')!.textContent)).toEqual(['"A"', '[hidden]']);
+    expect(view.appHost.innerHTML).not.toContain('hunter2');
+  });
+
+  it('opens a callback, watcher or getter in Sources and the editor, and says in the details what went wrong', async () => {
+    view = await render(v2.counter);
+    const opens = () => [...view.appHost.querySelectorAll('.graph-details .nav-action')].map((button) => button.getAttribute('aria-label'));
+    for (const [name, member] of [['valueChanged()', 'valueChanged'], ['logValue()', 'logValue'], ['doubled', 'doubled']]) {
+      await view.click(view.box(name));
+      expect(opens()).toEqual([`Open ${member} in Sources`, `Open ${member} in editor`]);
+    }
+    await view.click(view.button('Open doubled in Sources')!);
+    await view.click(view.button('Open doubled in editor')!);
+    expect(view.calls).toEqual(['sources doubled', 'editor doubled']);
+    expect(view.appHost.querySelector('.graph-open-error') === null).toBe(true);
+    view.component.answer = 'Could not open doubled in Sources: gone';
+    await view.click(view.button('Open doubled in Sources')!);
+    await tasksSettled();
+    expect(view.texts('.graph-open-error')).toEqual(['Could not open doubled in Sources: gone']);
+    await view.click(view.box('value'));
+    expect([opens(), view.texts('.graph-open-error')]).toEqual([[], []]);
+    await view.click(view.box('doubled'));
+    expect(view.texts('.graph-open-error')).toEqual([]);
+  });
+
+  it('closes before Editor leads to Settings, which would open below it', async () => {
+    view = await render(v2.counter, { property: 'doubled' });
+    view.component.editorReason = 'Set your project folder.';
+    await tasksSettled();
+    expect(view.button('Open doubled in editor')!.getAttribute('title')).toBe('Set your project folder.');
+    await view.click(view.button('Open doubled in editor')!);
+    expect(view.calls).toEqual(['close', 'editor doubled']);
+  });
+
+  it('says in the choice of a property which ones have a reason', async () => {
+    view = await render({ chains: [chain('ok'), chain('price', { observe: 'none' }), chain('sum', { getter: true, observe: 'dirty', reads: [] }), chain('rate', { bindable: true, mode: 'oneTime', observe: 'unread', from: [part('rate', { componentId: 'aui-1', mode: 'oneTime', binding: 'rate.one-time="rate"' })] })] });
+    expect(view.texts('option')).toEqual(['Whole component', 'Chain of ok', 'Chain of price (not observed)', 'Chain of sum (dirty-checked)', "Chain of rate (not read by this component's view, one time)"]);
+  });
+
   it('lights up everything a box comes from and leads to on focus and hover, and dims the rest', async () => {
     view = await render(order);
     const all = view.boxes().length;
@@ -194,7 +256,8 @@ describe('reactivity-graph', () => {
     expect(view.texts('.graph-details h4')).toEqual(['Comes from', 'Goes to']);
     expect(view.texts('.graph-from li')).toEqual(['app · counter twoWay']);
     expect(view.texts('.graph-to li')).toContain('doubled');
-    expect(view.texts('.graph-leads')).toEqual(['Leads to 1 getter, 2 callbacks, 2 page parts, 1 child property.']);
+    expect(view.texts('.graph-to li')).toContain('app · counter twoWay');
+    expect(view.texts('.graph-leads')).toEqual(['Leads to 1 getter, 2 callbacks, 2 page parts, 1 child property, 1 parent property.']);
     await view.click(view.button('doubled')!);
     expect([view.focused(), view.one('h3').textContent]).toEqual(['doubled', 'doubled']);
     expect(view.box('value').getAttribute('aria-pressed')).toBe('false');
@@ -389,6 +452,18 @@ describe('reactivity-graph', () => {
       expect(view.box('value').querySelector('.graph-value')!.textContent).toBe('7');
       expect(view.texts('.graph-details code')).toEqual(['7']);
       expect(sameNodes(before)).toBe(before.size);
+    });
+
+    it('empties the box of a getter whose value is no longer known without moving anything, and fills it again', async () => {
+      const counted = (content: number, computed: ComputedPropertyInfo[]) => sourceOf(copy(v2.counter), 'counter', [value('value', content)], computed);
+      const four = [computedRow('doubled', { value: '4', type: 'number' })];
+      view = await render(v2.counter, { values: [value('value', 2)], computed: four });
+      const [before, path] = [elements(), arrow()];
+      const shown = () => view.box('doubled').querySelector('.graph-value')!.textContent;
+      await update((app) => (app.source = counted(3, [])));
+      expect([shown(), view.box('doubled').getAttribute('aria-label')!.includes('value 4'), sameNodes(before), arrow() === path]).toEqual(['', false, 12, true]);
+      await update((app) => (app.source = counted(2, four)));
+      expect([shown(), arrow() === path]).toEqual(['4', true]);
     });
 
     it('widens a box for a longer value and keeps elements, focus, selection, highlight and position', async () => {

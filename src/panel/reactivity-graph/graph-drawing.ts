@@ -3,6 +3,7 @@ import { KIND_WORDS, type GraphNode, type GraphNodeKind, type Neighbours } from 
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TEXT_WIDTH = 210;
+const MIN_TAG = 50;
 const LINE = 14;
 /** The fonts of the box texts in reactivity-graph.css: the layout needs the widths before anything is drawn */
 const UI = '11px system-ui, sans-serif';
@@ -43,6 +44,13 @@ function cut(text: string, font: string, room = TEXT_WIDTH): string {
   return `${text.slice(0, fits)}…`;
 }
 
+/** Two parts of one element differ only in their target, so the tag gives way and the target stays whole */
+function cutName({ name, target }: GraphNode): string {
+  if (!target) return cut(name, NAME);
+  const end = ` ${target}`;
+  return cut(name.slice(0, -end.length), NAME, Math.max(MIN_TAG, TEXT_WIDTH - widthOf(end, NAME))) + end;
+}
+
 function wrap(text: string, font: string): string[] {
   const lines: string[] = [];
   for (const word of text.split(' ').filter(Boolean)) {
@@ -66,7 +74,7 @@ export function measureBox(node: GraphNode): BoxSize {
   const lines: BoxLine[] = [];
   for (const [className, whole, font] of texts) {
     if (!whole) continue;
-    const text = cut(whole, font);
+    const text = className === 'graph-name' ? cutName(node) : cut(whole, font);
     widest = Math.max(widest, widthOf(text, font));
     lines.push({ className, text });
   }
@@ -107,8 +115,8 @@ const tooltip = (box: GraphNode) => [box.name, box.value, box.binding, box.insid
 
 const roomOf = (box: Box) => box.width - paddingOf(box).reduce((sum, side) => sum + side);
 
-/** Whether the box can show the value as well as a box measured for it would */
-export const fitsValue = (box: Box, value: string) => roomOf(box) >= TEXT_WIDTH || widthOf(value, CODE) <= roomOf(box);
+/** Whether the box has a line for the value and can show it as well as a box measured for it would */
+export const fitsValue = (box: Box, value: string) => box.lines.some(({ className }) => className === 'graph-value') && (roomOf(box) >= TEXT_WIDTH || widthOf(value, CODE) <= roomOf(box));
 
 /** Shows `box.value` in the box that is already drawn */
 export function updateValue(element: SVGGElement, box: Box, joined: Neighbours, nameOf: (id: string) => string): void {

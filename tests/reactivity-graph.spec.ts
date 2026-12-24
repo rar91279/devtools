@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '@/shared/types';
 import { FlowChains } from '@/sidebar/flow-chains';
 import { layoutGraph, type GraphLayout, type Size } from '@/panel/reactivity-graph/graph-layout';
-import { KIND_WORDS, buildGraph, chainOf, cutChain, neighbours, ownId, structureOf, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
+import { KIND_WORDS, buildGraph, chainOf, cutChain, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
 import snapshots from './fixtures/data-flow.json';
 
 const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
@@ -129,6 +129,59 @@ describe('Reactivity graph model', () => {
     expect(arrows(model)).toHaveLength(3);
   });
 
+  it('counts a two-way source in both directions, on every hop and on both versions', () => {
+    for (const { counter } of [snapshots.v1, snapshots.v2]) {
+      const model = graphOf(counter as DataFlowSnapshot);
+      const parent = box(model, 'app · counter').id;
+      const { to, from } = neighbours(model);
+      expect([to.get(ownId('value'))!.includes(parent), from.get(ownId('value'))]).toEqual([true, [parent]]);
+      expect(arrows(model).filter((arrow) => arrow.includes('app · counter'))).toEqual(['app · counter -twoWay-> value']);
+      expect(chainOf(model, ownId('value')).down.has(parent)).toBe(true);
+    }
+    const model = graph(chain('value', { bindable: true, mode: 'twoWay', from: [source('count', { mode: 'twoWay' }), source('total', { componentId: 'aui-0', componentName: 'root', mode: 'twoWay' })] }));
+    expect([...chainOf(model, ownId('value')).down]).toEqual([box(model, 'app · count').id, box(model, 'root · total').id]);
+    expect([...chainOf(model, box(model, 'root · total').id).down].sort()).toEqual([box(model, 'app · count').id, ownId('value')].sort());
+  });
+
+  it('turns the arrow of a from-view source, on every hop, and lets the values that go down alone', () => {
+    const selected = chain('selected', { bindable: true, mode: 'fromView', from: [source('current', { mode: 'fromView' }), source('picked', { componentId: 'aui-0', componentName: 'root', mode: 'fromView' })] });
+    const model = graph(selected, chain('label', { bindable: true, mode: 'toView', from: [source('current')] }));
+    expect(arrows(model)).toEqual(['selected -fromView-> app · current', 'app · current -fromView-> root · picked', 'app · current -toView-> label']);
+    expect(neighbours(model).from.get(ownId('selected'))).toEqual([]);
+    expect([...chainOf(model, ownId('selected')).down].map((id) => model.nodes.find((node) => node.id === id)!.name).sort()).toEqual(['app · current', 'label', 'root · picked']);
+    const layout = lay(model);
+    const x = (name: string) => layout.nodes.find((node) => node.name === name)!.x;
+    expect(problems(layout)).toEqual([]);
+    expect(x('selected') < x('app · current') && x('app · current') < x('root · picked') && x('app · current') < x('label')).toBe(true);
+
+    const fed = lay(graph(chain('selected', { bindable: true, mode: 'fromView', from: [source('current', { mode: 'fromView' }), source('first', { componentName: 'root' })] })));
+    expect(problems(fed)).toEqual([]);
+    expect(fed.nodes.find((node) => node.name === 'root · first')!.x).toBeLessThan(fed.nodes.find((node) => node.name === 'app · current')!.x);
+  });
+
+  it('names the method or getter to open for callbacks, watchers and getters only', () => {
+    const model = graphOf(snapshots.v2.counter as DataFlowSnapshot);
+    expect(model.nodes.filter((node) => node.member).map((node) => `${node.kind} ${node.member}`)).toEqual(['getter doubled', 'callback valueChanged', 'watcher logValue']);
+  });
+
+  it('trusts a getter value only when every input is a simple property whose change is reported', () => {
+    const chains = [
+      chain('name'),
+      chain('items'),
+      getter('initials', ['name']),
+      getter('greeting', ['initials']),
+      getter('count', ['items']),
+      getter('summary', ['name', 'count']),
+      getter('polled', [], { observe: 'dirty' }),
+      getter('blind', []),
+      getter('unlisted', ['_private']),
+      getter('a', ['b']),
+      getter('b', ['a']),
+    ];
+    const types: Record<string, string> = { name: 'string', items: 'array' };
+    expect([...trackedGetters(new FlowChains({ chains }).rows, (name) => types[name])]).toEqual(['initials', 'greeting']);
+  });
+
   it('is empty without rows', () => {
     expect(graph()).toEqual({ nodes: [], edges: [] });
   });
@@ -227,10 +280,10 @@ describe('Reactivity graph limits and refresh', () => {
     }
   });
 
-  it('has the same structure for other values, and another one for another reason or a first value', () => {
+  it('has the same structure for other values, and another one for another reason', () => {
     const at = (values: Record<string, string>, observe?: 'none') => structureOf(graphOf({ chains: [chain('a', { observe })] }, values));
     expect(at({ a: '1' })).toBe(at({ a: '2' }));
-    expect(at({ a: '1' })).not.toBe(at({}));
+    expect(at({ a: '1' })).toBe(at({}));
     expect(at({ a: '1' })).not.toBe(at({ a: '1' }, 'none'));
   });
 });
@@ -289,6 +342,16 @@ describe('Reactivity graph layout', () => {
     expect(wide.width / wide.height).toBeGreaterThan(tall.width / tall.height);
     expect(wide.pieces).toBeGreaterThan(10);
     expect(wide.nodes.every((node) => node.lines[0] === node.name)).toBe(true);
+  });
+
+  it('puts the part with a reason at the top left, then larger parts, whatever the values are', () => {
+    const chains = [...Array.from({ length: 8 }, (_, i) => chain(`p${8 - i}`, { to: Array.from({ length: i === 3 ? 4 : 1 }, (_, n) => part(`p${8 - i} + ${n}`)) })), chain('price', { observe: 'none', to: [part('price')] })];
+    const order = (values: Record<string, string>) =>
+      layoutGraph(graphOf({ chains }, values), measure, { width: 100, height: 100_000 }).nodes.filter((node) => node.property).sort((a, b) => a.y - b.y).map((node) => node.name);
+    expect(order({})).toEqual(['price', 'p5', 'p1', 'p2', 'p3', 'p4', 'p6', 'p7', 'p8']);
+    expect(order({ p8: '"long enough to need a line"', p2: '1' })).toEqual(order({}));
+    const first = lay(graphOf({ chains })).nodes.find((node) => node.name === 'price')!;
+    expect([first.x, first.y]).toEqual([0, 0]);
   });
 
   it('is empty for an empty model', () => {
