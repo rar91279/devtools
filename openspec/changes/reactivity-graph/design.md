@@ -63,3 +63,4 @@ Header button and row button are approved by the user. The row button stands onl
 - Panel and inspector shortcuts (`shortcutsOff`, `graphOpen`) do nothing while the view is open. Escape still stops a running picker first.
 - After a reload or a selection of another instance with the same component name, the shown chain stays. Another component starts whole.
 - Drawing time: `e2e/tests/reactivity-graph-devtools.spec.ts` opens 150 and 300 boxes five times in real DevTools and logs the median; QA records it here.
+- Bytes: `panel.js` 519,573 (+5,972), `panel.css` 110,334 (+325), shared chunk 524,727 (+1,586), hook 0.

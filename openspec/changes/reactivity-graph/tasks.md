@@ -13,7 +13,7 @@
 ## 4. Opening, refresh, limits and docs (round item 4)
 - [x] 4.1 `show-graph` callback, header and row buttons, palette entry, focus return
 - [x] 4.2 Keyed refresh, selection change, reload, detach
-- [x] 4.3 Limit of 300 boxes; time for 150 and 300 recorded in the design
+- [ ] 4.3 Limit of 300 boxes (built); time for 150 and 300 recorded in the design (open: QA runs `reactivity-graph-devtools`, which logs it)
 - [x] 4.4 e2e spec for both fixtures (written, not run) and a screenshot step for the Components page
 - [x] 4.5 Components page, shortcuts page if keys are listed there, store text, CHANGELOG (Unreleased)
 - [x] 4.6 Delete the prototype and its test in `tests/release-files.spec.ts`; mark the decision in `docs/team/reactivity-graph-exploration.md`
