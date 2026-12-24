@@ -2307,3 +2307,67 @@ The full tables with reasons are in the design of each change.
 | `open-template-devtools.spec.ts:81` | watch | cause not known |
 | `CLAUDE.md` line about the docs | open | waits for the user's yes to the new wording |
 | Copy for AI | ruled out | until the user says otherwise |
+
+## Round 95
+
+Planned on 2026-12-24 by the Project Owner with the Architect, on HEAD `ade3a7dd`.
+
+Context:
+- The user asked for less noise in the sense of "Simple. Powerful. Unobtrusive.", without losing answers. Two experts argued 27 points, a judge ruled, the user decided the open ones. The rulings are in the roadmap, "Next: round 95", and are not reopened here.
+- Round 94 is archived; its two defects are fixed (0cb30e49). `openspec validate --all --strict`: 72 of 72 with the plan.
+
+Bytes at HEAD (`dist/build`): `hook.js` 253,587 of 260,000, `hook-plugins.js` 18,965 of 20,000, `prehook.js` 3,714 of 4,096.
+
+Hook sketches, each built once with the real build and taken back:
+
+| Sketch | `hook.js` | Difference |
+|---|---|---|
+| Unread template fields and repeat flags out (17) | 253,148 | -439 |
+| No stack while the Store log is paused (5) | 253,590 | +3 |
+| `reason` on cancel events (21) | 253,648 | +61 |
+| Conditions of `if` and `switch` in the tree (22) | 253,908 | +321 |
+
+Tree read with and without conditions, `TREE_BENCH=1` in Bun, three runs, one `if` per component: 1,000 components 5.3 to 5.7 ms before, 5.1 to 6.9 ms after; 5,000 components 39.4 to 44.2 ms before, 40.4 to 43.0 ms after. No difference beyond noise. Not measured: Chrome, and many `if` side by side in one view.
+
+### Checked against HEAD
+
+Read in code unless a measurement is named.
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Leftovers: chips, Problems when narrow, Startup, i18n menu, saved profile | true; the profile object is built in three places | 95/0 `round-94-followups` |
+| Leftovers: graph warnings and words | true: a box is at most 264 px wide, a reason up to about 80 characters long | 95/1 `reactivity-graph-readable` |
+| Leftover: high contrast | true: icons are a mask over a background, which forced colours replace | 95/2 `high-contrast` |
+| 8, 9, 14, 19, 27 Overview | true | 95/3 `overview-quieter` |
+| 2, 11, 12, 16, 17, 18, 24, 26 Inspector | true; the scope chain code reads the repeat flags on both versions | 95/4 `inspector-quieter` |
+| 4, 6, 13, 20, 25 Memory and Profiler | true, two parts partly done: the menu exists below 840 px, "Fit" is already disabled at full view | 95/5 `recording-tabs-quieter` |
+| 1, 7, 9, 10 and "Not in use" | true | 95/6 `quiet-bars` |
+| Leftover: selection after a reload | two possible causes found in code, none proven | 95/7 `selection-after-slow-reload` |
+| 5 Record origins | true; the default stands in two places | 95/8 `record-origins-on` |
+| 17 Snapshot fields | true: only the three tags and two flags read them | 95/9 `template-snapshot-fields` |
+| 21 Router | true: rc.2 sends "guardsResult is false", "… is true" or "… is <route>" | 95/10 `router-cancel-reason` |
+| 22 Conditions | possible: the binding is in `controller.parent.bindings`, and that is the real parent, not the row above | 95/11 `tree-conditions` |
+| Leftover: Overview screenshot | true | QA, with the other pictures |
+
+### Where the code adds to a ruling
+
+- **5:** with the setting on by default, "recorded before the setting was on" is often wrong, for example for an action that is not an object. The sentence becomes "Origin not recorded".
+- **8:** the single store name moves into the tile's title, so it is not lost.
+- **9:** the Profiler, and Memory without creation totals, have neither items nor Refresh, so they have no bar at all.
+- **17:** a template with neither bindings nor controllers has no Template section any more; Definition holds its facts.
+- **27:** two apps of the same major have no proven versions, as today, so they have no library list.
+- The main spec "Memory toolbar" said Check for leaks is Aurelia 2 only. It is offered on both; corrected with item 5.
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Points 3, 15, 23 | kept as they are | ruling |
+| Conditions on Aurelia 1 | open | ruling: Aurelia 2 first |
+| Cancel reason in Timeline and Profiler | ASK USER | not in the ruling; the docs page is the user's unfinished edit |
+| Agent tools | round 96 | user decision |
+| Manual check of the agent tools through chrome-devtools-mcp | round 96, item 0 | the same question |
+| Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
+| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| `CLAUDE.md` line about the docs | open | waits for the user's yes to the new wording |
+| Copy for AI | ruled out | until the user says otherwise |
