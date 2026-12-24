@@ -17,9 +17,9 @@ const moreButton = (name: string) => `${row(name)}?.querySelector(${js(`button[a
 const menuItem = (label: string) => `[...document.querySelectorAll(${js(`${C} [role=menu] [role^=menuitem]`)})].find((i) => i.textContent.trim() === ${js(label)})`;
 const BADGE: Record<string, string> = { 'Log changes to console': 'logs changes', 'Pause when it changes': 'pauses on change' };
 
-async function pageTarget(port: string): Promise<Cdp> {
+async function pageTarget(port: string, url: string): Promise<Cdp> {
   let target: { webSocketDebuggerUrl: string } | undefined;
-  await expect.poll(async () => (target = (await targets(port)).find((t) => t.type === 'page' && t.url.startsWith(PROD_URL)))).toBeTruthy();
+  await expect.poll(async () => (target = (await targets(port)).find((t) => t.type === 'page' && t.url.startsWith(url)))).toBeTruthy();
   const page = await connect(target!.webSocketDebuggerUrl);
   await page.send('Runtime.enable');
   return page;
@@ -34,18 +34,18 @@ function watchLines(page: Cdp) {
   return lines;
 }
 
-async function openCounter(context: BrowserContext, port: string) {
+async function openCounter(context: BrowserContext, port: string, url = PROD_URL) {
   const app: Page = context.pages()[0] ?? (await context.newPage());
-  await app.goto(PROD_URL);
+  await app.goto(url);
   await expect(app.locator('counter').first()).toBeVisible();
-  const page = await pageTarget(port);
+  const page = await pageTarget(port, url);
   const lines = watchLines(page);
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
   const counterId = await panel.eval<string>(ROW_ID('counter'));
   await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${moreButton('value')}`), { timeout: 10000 }).toBe(true);
-  const badge = () => panel.eval<string>(`${row('value')}.querySelector('.watch-badge')?.textContent.trim() ?? ''`);
+  const badge = () => panel.eval<string>(`${row('value')}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`);
   const pressed = async (label: string) => String((await badge()).includes(BADGE[label]));
   const choose = async (label: string) => {
     await panel.eval(`(${moreButton('value')}.click(), true)`);
@@ -225,5 +225,81 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     expect(pauses).toBe(0);
     await expect.poll(shown).toBe('5');
+  });
+});
+
+test.describe('Watches after a reload', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const [version, url] of [
+    [2, PROD_URL],
+    [1, 'http://localhost:4175/'],
+  ] as const) {
+    test(`Log and pause come back on counter.value after a reload on Aurelia ${version}`, async () => {
+      const { app, page, lines, panel, pressed, choose } = await openCounter(context, port, url);
+      await choose('Log changes to console');
+      await expect.poll(() => pressed('Log changes to console')).toBe('true');
+      await choose('Pause when it changes');
+      await expect.poll(() => pressed('Pause when it changes')).toBe('true');
+
+      await app.reload();
+      await expect(app.locator('counter').first()).toBeVisible();
+      await expect.poll(() => panel.eval<string>(`${row('value')}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('logs changes, pauses on change');
+      expect(await panel.eval<boolean>(`[...document.querySelectorAll('${C} .watched-count')].some((c) => c.title === '1 watched')`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent`)).not.toContain('Stopped');
+
+      await page.send('Debugger.enable');
+      const paused = new Promise((resolve) => page.on('Debugger.paused', resolve));
+      // not awaited: the evaluation only answers once the page resumes
+      void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
+      await paused;
+      expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+      await page.send('Debugger.resume');
+    });
+  }
+
+  test('no watch comes back after DevTools was closed and opened again', async () => {
+    const { app, page, lines, panel, pressed, choose } = await openCounter(context, port);
+    await choose('Pause when it changes');
+    await expect.poll(() => pressed('Pause when it changes')).toBe('true');
+    panel.close();
+
+    const pageId = ((await targets(port)).find((t) => t.type === 'page' && t.url.startsWith(PROD_URL)) as unknown as { id: string }).id;
+    const devtools = (await targets(port)).find((t) => t.url.startsWith('devtools://')) as unknown as { id: string };
+    await fetch(`http://127.0.0.1:${port}/json/close/${devtools.id}`);
+    await expect.poll(async () => (await targets(port)).some((t) => t.url.startsWith('devtools://'))).toBe(false);
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    const browser = await connect(webSocketDebuggerUrl);
+    const opened = await browser.send('Target.openDevTools', { targetId: pageId });
+    test.skip(!!opened.error, 'this Chrome cannot open DevTools over CDP; checked by hand (docs/team/release-checks.md)');
+
+    const again = await showPanel(port, 'Aurelia', '/panel.html');
+    await app.reload();
+    await expect(app.locator('counter').first()).toBeVisible();
+    await expect.poll(() => again.eval<string>(ROW_ID('counter')), { timeout: 10000 }).toBeTruthy();
+    await again.eval(`([...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter').querySelector('.node-name').click(), true)`);
+    await expect.poll(() => again.eval<boolean>(`!!${moreButton('value')}`), { timeout: 10000 }).toBe(true);
+    // a check that nothing comes back: the restore looks for 5 seconds
+    await app.waitForTimeout(5500);
+    expect(await again.eval<boolean>(`!!document.querySelector('${C} .watch-badge')`)).toBe(false);
+    let pauses = 0;
+    await page.send('Debugger.enable');
+    page.on('Debugger.paused', () => {
+      pauses++;
+      void page.send('Debugger.resume');
+    });
+    await app.locator('counter').first().locator('.increment').click();
+    await expect(app.locator('counter .counter-value').first()).toHaveText('1');
+    expect(pauses).toBe(0);
+    expect(lines).toHaveLength(0);
   });
 });
