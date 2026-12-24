@@ -93,28 +93,15 @@ After the apps, *This page* lists only what is going on:
 * "Timeline is recording", with a link to the xref:timeline.adoc[Timeline]
 * "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
 * the apps in iframes, with the frame names
-* a tag in a component's template that nothing registered, for example "<user-crad> in app is not registered", with a link that selects the component
 
 On a quiet page it is not shown.
 Lifecycle errors show only on their app, as the "N errors" button.
+Every error of the page, and each tag that nothing registered, is in the xref:problems.adoc[Problems] tab.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
 The last line links to the *Aurelia home page* (https://aurelia.io[aurelia.io^]) and the *Aurelia docs* (https://docs.aurelia.io[docs.aurelia.io^], or https://aurelia.io/docs[aurelia.io/docs^] on a page with only Aurelia 1 apps), also while no app has started.
 Each opens in a new browser tab.
-
-[#unregistered-elements]
-=== Elements that are not registered
-
-A misspelled tag, or a component whose `<import>` (Aurelia 1: `<require>`) or registration is missing, stays an empty element on the page without any error.
-The Overview lists each such tag once per component, for the first 50; the tooltip says how many are on the page.
-Only hyphenated tags that a component's own template contains are listed, and only when neither Aurelia nor the browser (`customElements`) knows them, so content set through `innerHTML` and elements added by other scripts are left out.
-
-The list has these limits:
-
-* A tag in a branch that is not rendered, such as an `if` that is false, is not found.
-* A web component whose script loads later is listed until the next read; *Refresh apps* reads again.
-* The page of an `enhance()` app is not checked, because its template is the live page itself. The components inside it are checked on Aurelia 2 only; on Aurelia 1 nothing in an `enhance()` app is.
 
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
 The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.

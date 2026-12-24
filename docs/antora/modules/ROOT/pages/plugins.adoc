@@ -21,7 +21,7 @@ Only these two well-known plugins get a tab of their own.
 * The detail header shows a version, muted after the panel name, when one is known: for Dialogs, i18n and Validation the package version a script URL or a Vite dev server proves (`@aurelia/i18n 2.0.0-rc.2`, its source in the tooltip; see xref:settings.adoc#exact-versions[Exact versions]), and for a plugin that registers a `version` that text with ", reported by the plugin".
 The list rows do not change.
 * A page without plugin panels has no Plugins tab; register a plugin as shown in <<_plugin_api_experimental>> to add one.
-When the Plugins tab is open and the last panel goes, the panel switches to Overview and says "Plugins tab closed: no plugin panels on this page" (the Router, Store, i18n and Validation tabs do the same).
+When the Plugins tab is open and the last panel goes, the panel switches to Overview and says "Plugins tab closed: no plugin panels on this page" (the Router, Store, i18n, Validation and Problems tabs do the same).
 After a reload the tab follows the new page.
 
 == Inspector sections

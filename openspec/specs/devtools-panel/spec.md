@@ -189,7 +189,7 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 - **THEN** no "Pick a component on the page" button exists in either shell
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins, in that order. It SHALL leave out Router or Store when no app of the frame has one, i18n without `au:i18n`, Validation without `au:validation`, and Plugins without a plugin panel, i18n or validation, as read by `getApps()` and `getPlugins()`. A tab SHALL be kept while its presence is unknown and it is active.
+The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation, Plugins and Problems, in that order. It SHALL leave out Router or Store when no app of the frame has one, i18n without `au:i18n`, Validation without `au:validation`, and Plugins without a plugin panel, i18n or validation, and Problems without a problem. A tab SHALL be kept while its presence is unknown and it is active.
 
 #### Scenario: v2 without plugins [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels, i18n or validation, with a router and a store
@@ -219,8 +219,26 @@ The panel SHALL render one `role=tablist` with Overview, Components, Services, R
 - **WHEN** `getApps()` returns two apps and only the first has a store and a router
 - **THEN** Store and Router are listed
 
+### Requirement: Problems tab appears with the first problem
+The Problems tab SHALL be the last tab, in its own group, and SHALL be left out until the frame has a problem. Once shown it SHALL stay until the page is left. It SHALL have no badge.
+
+#### Scenario: First error [unit]
+- **WHEN** the panel shows Components and the page throws
+- **THEN** the tab list ends with Problems, the active tab and the focus do not change
+
+#### Scenario: Clear [unit]
+- **WHEN** the user clears the last problem
+- **THEN** the tab stays until the page is left
+
+### Requirement: When the panel reads problems
+The panel SHALL read the problems once per page, follow the pushed errors, and read again when Problems is shown, without polling. Unregistered elements SHALL be read again after the first tree change of the page, and after later ones only while Overview or Problems is shown.
+
+#### Scenario: Tree changes behind another tab [unit]
+- **WHEN** Components is shown and the tree changes twice, more than 250 ms apart
+- **THEN** the unregistered elements are read again once
+
 ### Requirement: Tab groups
-Each panel tab SHALL belong to one group: Overview; Inspect (Components, Services, Resources); Performance (Timeline, Messaging, Profiler, Memory); App state (Router, Store, i18n, Validation); Plugins. Among the tabs shown in the bar, a tab whose group differs from the tab shown before it, other than the first shown tab, SHALL start with a 1 px `--divider` line inside its own padding.
+Each panel tab SHALL belong to one group: Overview; Inspect (Components, Services, Resources); Performance (Timeline, Messaging, Profiler, Memory); App state (Router, Store, i18n, Validation); Plugins; Problems. Among the tabs shown in the bar, a tab whose group differs from the tab shown before it, other than the first shown tab, SHALL start with a 1 px `--divider` line inside its own padding.
 
 #### Scenario: Lines at full width [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels and every tab fits

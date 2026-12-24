@@ -34,8 +34,8 @@ The page stayed open while the extension was updated.
 Use *Reload page*; the extension does not replace the old inspector itself.
 
 A component renders nothing and there is no error::
-Open the xref:overview.adoc#unregistered-elements[Overview].
-"<user-crad> in app is not registered" under This page means the tag is misspelled, or its import or registration is missing.
+Open the xref:problems.adoc#unregistered-elements[Problems] tab, the last one.
+"<user-crad> is not registered" means the tag is misspelled, or its import or registration is missing.
 
 My view does not update::
 Select the component and hover the property's name: a dotted underline says Aurelia does not observe it or polls it, and what to do (see xref:components.adoc#why-the-view-does-not-update[Names with a dotted underline]).

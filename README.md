@@ -22,7 +22,7 @@ New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-int
 
 ## Features
 
-- **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation and Plugins (the last five only when the page uses them); the [user guide](https://rar91279.github.io/devtools/) describes each tab
+- **Aurelia panel**: Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation, Plugins and Problems (the last six only when the page has them); the [user guide](https://rar91279.github.io/devtools/) describes each tab
 - **Elements pane**: the same inspector for the element selected in Elements
 - **Sources pane**: at a debugger pause, the component the paused code belongs to, or else the last selected one
 - **Performance panel track**: an Aurelia track group in Chrome Performance recordings

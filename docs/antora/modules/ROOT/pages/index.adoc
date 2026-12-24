@@ -12,7 +12,7 @@ The Aurelia logo only shows which framework the extension was made for.
 Aurelia DevTools is a Chrome DevTools extension for inspecting Aurelia 2 and Aurelia 1 applications.
 It adds three things to DevTools:
 
-* the *Aurelia panel*, a top-level DevTools tab with the xref:overview.adoc[Overview], xref:components.adoc[Components], xref:services.adoc[Services], xref:resources.adoc[Resources], xref:timeline.adoc[Timeline], xref:messaging.adoc[Messaging], xref:profiler.adoc[Profiler], xref:memory.adoc[Memory], xref:router.adoc[Router] and xref:store.adoc[Store] tabs, plus xref:i18n.adoc[i18n], xref:validation.adoc[Validation] and xref:plugins.adoc[Plugins] when the page registers those plugins
+* the *Aurelia panel*, a top-level DevTools tab with the xref:overview.adoc[Overview], xref:components.adoc[Components], xref:services.adoc[Services], xref:resources.adoc[Resources], xref:timeline.adoc[Timeline], xref:messaging.adoc[Messaging], xref:profiler.adoc[Profiler], xref:memory.adoc[Memory], xref:router.adoc[Router] and xref:store.adoc[Store] tabs, plus xref:i18n.adoc[i18n], xref:validation.adoc[Validation] and xref:plugins.adoc[Plugins] when the page registers those plugins, and xref:problems.adoc[Problems] once something is wrong
 * the *Aurelia pane* in the Elements panel, a quick inspector for the element selected in Elements (`$0`), see xref:elements-pane.adoc[]
 * the *Aurelia pane* in the Sources panel, which shows the last selected component at each pause, see xref:sources-pane.adoc[]
 
