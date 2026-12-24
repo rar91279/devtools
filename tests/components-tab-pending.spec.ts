@@ -154,7 +154,7 @@ describe('ComponentsTab pending activations', () => {
     expect(tab.activatingToggleShown).toBe(false);
     activations([{ componentId: 'a4', since: 9_000 }, { componentId: 'a2', since: 9_500 }], []);
     expect(tab.activatingToggleShown).toBe(true);
-    expect(tab.activatingToggleText).toBe('Still activating (2)');
+    expect(tab.activatingCount).toBe(2);
   });
 
   it('Still activating keeps activating rows and their ancestors, and turns off when the last settles', async () => {

@@ -87,7 +87,7 @@ Every tree and list that can be searched SHALL start with one shared `search-row
 
 #### Scenario: Narrow row [e2e]
 - **WHEN** the Components pane is 280 px wide and its search has text
-- **THEN** the field is at least 90 px wide, the count, the steps and "Clear text" are inside the row, and of the view options only a pressed "Components only" is shown
+- **THEN** the field is at least 90 px wide (80 px with a pressed "Still activating"), the count, the steps and "Clear text" are inside the row, and of the view options only a pressed "Components only" or "Still activating" is shown, the latter as its number "(<n>)"
 
 ### Requirement: Filter field colours
 A focused search field SHALL turn the hairline of its row into a 2 px line in `--filter-focus` (light `#0b57d0`, dark `#a8c7fa`), and in forced colors the row SHALL get an outline in the system highlight colour. An invalid pattern SHALL draw that line in `--danger`.

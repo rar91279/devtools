@@ -108,7 +108,7 @@ image::cached-component.png["Components tree with a muted cached toggled-panel r
 The search row has the same switches in place: the funnel button (*Components only*) turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
 The button next to it expands and collapses: its tooltip reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
 Neither reads the page again.
-In a narrow pane these buttons make room while the search has text; a pressed funnel stays in sight.
+In a narrow pane these buttons make room while the search has text; a pressed funnel stays in sight, and so does a pressed *Still activating (2)*, shortened to *(2)*.
 *Clear counts* follows it while Track updates is on.
 Rows indent 12 px per level, in every tree of the panel.
 

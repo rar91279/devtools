@@ -735,11 +735,11 @@ export class ComponentsTab {
   }
 
   get activatingToggleShown(): boolean {
-    return this.snapshot?.version !== 1 && Object.keys(this.pendingStarts).length > 0;
+    return this.snapshot?.version !== 1 && this.activatingCount > 0;
   }
 
-  get activatingToggleText(): string {
-    return `Still activating (${Object.keys(this.pendingStarts).length})`;
+  get activatingCount(): number {
+    return Object.keys(this.pendingStarts).length;
   }
 
   togglePendingOnly(): void {

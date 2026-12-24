@@ -75,8 +75,11 @@ search-row[hidden] {
 
 /* Too narrow for both: while there is text the field wins, and only a switch that is on stays to be seen */
 @container search-row (max-width: 319.98px) {
-  .search-row.has-text > .search-actions > :not(.icon-btn[aria-pressed="true"]),
+  .search-row.has-text > .search-actions > :not(.icon-btn[aria-pressed="true"], .pending-only[aria-pressed="true"]),
+  .search-row.has-text .pending-word,
   .filter-regex-word { display: none; }
+
+  .search-row.has-text > .search-actions > .pending-only { padding: 0 var(--space-1); }
 }
 
 /* In the toolbar of the Elements pane, which has the hairline */

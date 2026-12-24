@@ -241,6 +241,23 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     const shown = panel.locator('[role=tree][aria-label=Components] [role=treeitem]');
     await expect.poll(() => shown.evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')!.split(',')[0]))).toEqual(['app', 'if', 'if', 'slow-panel']);
 
+    const field = panel.getByRole('searchbox', { name: 'Find component' });
+    await panel.setViewportSize({ width: 280, height: 720 });
+    await field.fill('slow');
+    await expect(panel.getByRole('button', { name: 'Components only' })).toBeHidden();
+    await expect(toggle).toBeVisible();
+    await expect(toggle.locator('.pending-word')).toBeHidden();
+    const row = await panel.locator('components-tab .tree-search').boundingBox();
+    const chip = await toggle.boundingBox();
+    expect(chip!.x + chip!.width).toBeLessThanOrEqual(row!.x + row!.width);
+    expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(80);
+    await toggle.click();
+    await expect(toggle).toBeHidden();
+    await field.fill('');
+    await toggle.click();
+    await expect(toggle.locator('.pending-word')).toBeVisible();
+    await panel.setViewportSize({ width: 1280, height: 720 });
+
     await app.click('.finish-loading-btn');
     await expect(badge).toHaveCount(0);
     await expect(toggle).toHaveCount(0);

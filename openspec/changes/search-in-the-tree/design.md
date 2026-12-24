@@ -3,7 +3,7 @@
 2. **26 px.** The same height as the toolbar or breadcrumb of the pane beside it, so the lines of both panes meet.
 3. **"N matches" until the first step, then "k of N".** Before a step no match is the current one. Lists without stepping always say "N matches".
 4. **Focus** is a 2 px line on the hairline in the focus colour, an outline in forced colors. An invalid pattern draws the line in the danger colour.
-5. **Narrow rows** (under 320 px, with text) hide the slotted buttons and the word "Regex". A pressed icon button stays, so nobody searches a reduced tree without seeing it. The hidden buttons (Expand/Collapse all, Clear counts, the Framework chips) return when the text is cleared or the pane is wider; Escape clears it.
+5. **Narrow rows** (under 320 px, with text) hide the slotted buttons and the word "Regex". A pressed *Components only* or *Still activating* stays, the latter as its number "(2)" with name and tooltip unchanged, so nobody searches a reduced tree without seeing it. The hidden buttons (Expand/Collapse all, Clear counts, the Framework chips) return when the text is cleared or the pane is wider; Escape clears it.
 6. **Clear text** empties the field and sends the same `input` event as typing. Escape does what it did.
 
 ## Every search field

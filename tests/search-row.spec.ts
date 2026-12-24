@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, mock, afterEach } from 'bun:test';
 import { createFixture, setPlatform } from '@aurelia/testing';
 import { BrowserPlatform } from '@aurelia/platform-browser';
@@ -114,5 +115,20 @@ describe('search-row', () => {
     await type('a');
     expect(controlNames(root, 'search-row')).toEqual(['Find thing', 'Clear text', 'Only mine']);
     expect(root.querySelector('.search-actions > [aria-label="Only mine"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('hides the owner\'s buttons in a narrow row with text, except the switches that reduce the list and are on', async () => {
+    const css = readFileSync('src/sidebar/styles/search.css', 'utf8');
+    const hidden = /@container search-row \(max-width: 319\.98px\) \{\s*([^{]+)\{ display: none; \}/.exec(css)![1].trim();
+    const { root, type } = await render('', `<template au-slot>
+      <button type="button" class="icon-btn" id="funnel-on" aria-pressed="true"></button>
+      <button type="button" class="icon-btn" id="funnel-off" aria-pressed="false"></button>
+      <button type="button" class="icon-btn" id="expand"></button>
+      <button type="button" class="layer-chip pending-only" id="activating-on" aria-pressed="true"><span class="pending-word" id="word">Still activating</span> (2)</button>
+      <button type="button" class="layer-chip pending-only" id="activating-off" aria-pressed="false"></button>
+      <button type="button" class="layer-chip" id="chip" aria-pressed="true"></button></template>`);
+    const hiddenIds = () => [...root.querySelectorAll('.search-actions [id]')].filter((el) => el.matches(hidden)).map((el) => el.id);
+    await type('a');
+    expect(hiddenIds()).toEqual(['funnel-off', 'expand', 'word', 'activating-off', 'chip']);
   });
 });
