@@ -8,6 +8,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details after a click, zoom and arrow keys. It opens at 100 %. The parts with a reason come first, and callbacks, watchers and getters open in Sources or your editor. It follows the page while it is open. Aurelia 1 and 2.
 
+- **Measure startup** in Components, at the end of Lifecycle hooks, reloads the page once and shows how the selected component starts: constructor, hooks, template, children and total, each with its time and what it waited for. It waits for a component behind a route or button, and *Show in Profiler* opens the recording beside your own. The Profiler times the constructor, `created`, `hydrating` and `hydrated` too. Aurelia 1 and 2.
+
 - **Boolean values** have a checkbox in their open editor, so a click switches them; typing `true` or `false` still works.
 
 - **Overview** starts with the Aurelia logo, links to the home page, docs, GitHub and the community, and a box with the Aurelia version, "Vite dev server" and the page address. Each app has tiles for its components, routes, stores and problems that open their tab, and below them the most frequent component, components that are still activating, plugins and libraries. The page no longer waits for a slow dev server. The version is the exact one also on a Vite dev server, where DevTools reads the installed packages, else the major with the reason in the tooltip, and a library of another version is marked. Settings and the Plugins tab show the installed versions too.

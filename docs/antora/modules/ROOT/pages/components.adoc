@@ -281,6 +281,7 @@ Each hook has *Open in Sources* and *Open in editor* at the right end of its row
 On Aurelia 2, each hook also lists, one step in, the `@lifecycleHooks` classes that run it for this component ("also runs AuditHooks.loading()", or "runs AuditHooks.loading()" when the component has no such method itself, which then lists the hook too), each with its own *Open in Sources* and *Open in editor*.
 A class's router hooks are listed only on a component a route renders, since the router calls them on no other.
 Aurelia 1 and 2.
+In the Aurelia panel, *Measure startup* at the end of the section times how the component starts; see <<startup>>.
 
 image::lifecycle-hooks.png["Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row \"also runs AuditHooks.loading()\", each row with Open in Sources and Open in editor at the right end"]
 
@@ -318,6 +319,33 @@ Tags show slots, shadow DOM mode and containerless (Aurelia 1 and 2); a template
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
 
 [#why-the-view-does-not-update]
+[#startup]
+== Startup
+
+*Measure startup* in Internals › Lifecycle hooks shows how long the selected component takes to start, step by step.
+It reloads the page once, records its start with the xref:profiler.adoc[Profiler], stops by itself when the component is attached and selects the component again.
+When the Profiler's recording of this page already holds the component's start, it shows at once, without a reload.
+
+Each step the component has is one row in the order they ran, with a bar on a common axis and its time: `constructor`, `hydrating`, `compile`, `hydrated`, `render`, `created`, `binding`, `bound`, `attaching` and `attached` on Aurelia 2, `constructor`, `render`, `created`, `bind` and `attached` on Aurelia 1, and the router hooks of a component behind a route.
+
+* The solid part of a bar is the step's own time, the lighter part what ran inside it, and the hatched part the time it waited for a promise.
+An asynchronous step says "async", and the line under it says what it waited for, such as "waited for GET /users/1.json (295 ms)".
+The row's tooltip has the times of the parts.
+* `constructor` includes the services it created. A constructor too short to measure has no row, and neither has the root component's on Aurelia 2.
+* "Children (3)" adds up the components inside. "Total" is the time from the first step to the last; steps and children overlap, so the rows do not add up to it.
+* *Measure again* measures anew, and *Show in Profiler* opens the recording there. A profile you recorded or loaded stays: *Close* goes back to it.
+
+A component that is not on the page after the reload is waited for: "Waiting for user-card to start. Open the view that shows it."
+Open that view, or press *Stop*; the page is not reloaded again.
+Otherwise the measurement ends after 30 s at the latest.
+Of several equal components, the one at the same place in the tree is measured; when only the name is found, the result says "Measured the first user-card found; it may be another instance."
+
+The button is disabled while the Profiler records and for a component in an iframe.
+It is only in the Aurelia panel, and only for components with lifecycle hooks.
+Aurelia 1 and 2.
+
+// QA: image::startup.png["Startup of user-detail: one row per step with its bar and time, loading marked async with the request it waited for, and the total"]
+
 == Names with a dotted underline
 
 A Bindables, Properties or Computed name with a dotted underline tells you why the view does not update, or how it updates; hover it for the reason and the fix.

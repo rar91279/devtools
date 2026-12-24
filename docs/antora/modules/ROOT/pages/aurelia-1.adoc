@@ -34,7 +34,7 @@ Timeline::
 A navigation's Trigger is what aurelia-router reports, so the navigation of a full page load or a refresh has none.
 Warnings are aurelia-logging `WARN [logger]` messages.
 Names::
-Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows).
+Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows); the Profiler and xref:components.adoc#startup[Measure startup] also time the constructor and `created`.
 Aurelia 1 has no `@lifecycleHooks` classes, so Lifecycle hooks lists only the view-model's own.
 A custom attribute required under an `as` name keeps its registered name in the tree (`p[highlight]` for an `hl` on a `p`) and the inspector; an element shows both (see xref:components.adoc#_component_tree[Component tree]).
 Webpack keeps no view file in its source maps, so Open template is not shown on an Aurelia 1 webpack build.
