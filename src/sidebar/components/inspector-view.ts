@@ -1032,6 +1032,20 @@ export class InspectorView {
     return !!this.dataFlow?.v1Note;
   }
 
+  get canExpandFlow(): boolean {
+    return this.expandedSections.reactivity && this.flow.rows.length > 1;
+  }
+
+  get flowCollapsed(): boolean {
+    return this.flow.rows.some((row) => !this.flowExpanded[row.property]);
+  }
+
+  toggleAllFlow(): void {
+    const open = this.flowCollapsed;
+    for (const row of this.flow.rows) this.flowExpanded[row.property] = open;
+    this.announcer.announce(open ? 'All rows expanded' : 'All rows collapsed');
+  }
+
   toggleFlow(property: string): void {
     this.flowExpanded[property] = !this.flowExpanded[property];
   }

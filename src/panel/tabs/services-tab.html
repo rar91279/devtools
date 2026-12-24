@@ -3,6 +3,7 @@
     <split-pane storage-key="services" min-start="240" label="Resize service lists">
       <div au-slot="start" class="services-start">
         <search-row placeholder="Filter services"
+                    tree.bind="treeView"
                     hint.bind="filterTitle"
                     controls="services-list"
                     field.from-view="filterInput"

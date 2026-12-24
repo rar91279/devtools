@@ -16,7 +16,6 @@ const open = (chains: DataFlowChain[], property: string, v1 = false): FlowGroups
   const flow = flowOf(chains, v1);
   return flow.groups(flow.rows.find((row) => row.property === property)!);
 };
-const summary = (chains: DataFlowChain[], property: string) => flowOf(chains).rows.find((row) => row.property === property)!.summary;
 
 const cart = (): DataFlowChain[] => [
   chain('items', { bindable: true, mode: 'toView', from: [cartHop], reacts: [{ kind: 'changed', label: 'itemsChanged()', member: 'itemsChanged' }, ...get('subtotal')], to: [child('order-list', 'items', 'items')] }),
@@ -87,7 +86,6 @@ describe('Reactivity steps', () => {
     expect(tree(open(chains, 'label').from)).toEqual(['reads nick', '> <input> value']);
     expect(open(chains, 'label').from!.steps[0].note).toBe('not bound');
     expect(tree(open(chains, 'service.count').from)).toEqual(['<input> value']);
-    expect(summary(chains, 'nick')).toBe('not bound; Reacts here: none; Goes to: 1');
   });
 
   it('names the property whose value a reads step can show', () => {
@@ -166,10 +164,9 @@ describe('Reactivity steps', () => {
       two('user.tags | sort', items('user', 'users', 0));
     });
 
-    it('is one step below a reads step and in the closed row, and keeps its key when the item moves', () => {
+    it('is one step below a reads step, and keeps its key when the item moves', () => {
       const at = (index: number) => [chain('email', { bindable: true, mode: 'toView', from: [read('user.email'), items('user', 'users', index)] }), getter('mail', ['email'])];
       expect(tree(open(at(0), 'mail').from)).toEqual(['reads email', '> app · users[0].email']);
-      expect(summary(at(1), 'email')).toStartWith('Comes from app · users[1].email;');
       expect(open(at(0), 'email').from!.steps[0].key).toBe(open(at(1), 'email').from!.steps[0].key);
     });
   });
@@ -231,22 +228,6 @@ describe('Reactivity steps', () => {
     const keys = () => open([chain('a', { to: [part('a'), part('a'), part('a')] })], 'a').to!.steps.map((s) => s.key);
     expect(new Set(keys()).size).toBe(3);
     expect(keys()).toEqual(keys());
-  });
-
-  it('counts in the summary what only getters reach', () => {
-    expect(summary(cart(), 'items')).toBe('Comes from app · cart; Reacts here: 2; Goes to: 1, 2 more through getters');
-    expect(summary(cart(), 'total')).toBe('Reacts here: none; Goes to: 2');
-  });
-
-  it('counts a binding that reads two getters once and leaves out what the property reaches itself', () => {
-    const both = part('`${a} ${b} ${items}`');
-    const watch = { kind: 'watch' as const, label: '@watch save()', member: 'save' };
-    const chains = [
-      chain('items', { reacts: [watch, ...get('a', 'b')], to: [both] }),
-      getter('a', ['items'], { reacts: [watch], to: [both, part('a'), part('a')] }),
-      getter('b', ['items'], { to: [both] }),
-    ];
-    expect(summary(chains, 'items')).toBe('Reacts here: 3; Goes to: 1, 2 more through getters');
   });
 
   it('builds 40 open getter rows in less than 5 ms', () => {

@@ -148,6 +148,22 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
+  it('one header button expands or collapses every row', async () => {
+    const { appHost, stop } = await render({ expanded: true });
+    const all = () => appHost.querySelector<HTMLButtonElement>('.reactivity .tree-expand')!;
+    const open = () => [...appHost.querySelectorAll('.flow-head')].map((h) => h.getAttribute('aria-expanded'));
+    if (all().title === 'Expand all') { all().click(); await settle(); }
+    expect(all().title).toBe('Collapse all');
+    all().click();
+    await settle();
+    expect(open()).toEqual(['false', 'false', 'false']);
+    expect(all().getAttribute('aria-label')).toBe('Expand all Reactivity rows');
+    all().click();
+    await settle();
+    expect(open()).toEqual(['true', 'true', 'true']);
+    await stop(true);
+  });
+
   describe('Show graph', () => {
     const buttons = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('[data-icon="branch"]')];
 
@@ -225,17 +241,14 @@ describe('Reactivity section (rendered)', () => {
     await stop(true);
   });
 
-  it('starts more than 8 rows collapsed with a summary, and keeps a row state across refreshes', async () => {
+  it('starts more than 8 rows collapsed with only name, kind and mode, and keeps a row state across refreshes', async () => {
     const many: DataFlowSnapshot = { chains: [...counterFlow().chains, ...appFlow().chains] };
     const { appHost, app, host, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(many) }) });
     expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('false');
-    expect(text(head(appHost, 'value').querySelector('.flow-summary'))).toBe('Comes from app · counter; Reacts here: 3; Goes to: 2');
-    expect(text(head(appHost, 'label').querySelector('.flow-summary'))).toBe('not bound; Reacts here: none; Goes to: 1');
-    expect(text(head(appHost, 'note').querySelector('.flow-summary'))).toBe('Reacts here: none; Goes to: none');
+    expect(text(head(appHost, 'value'))).toBe('value bindable twoWay');
     head(appHost, 'value').click();
     await settle();
     expect(head(appHost, 'value').getAttribute('aria-expanded')).toBe('true');
-    expect(head(appHost, 'value').querySelector('.flow-summary')).toBeNull();
     await app.inspector.retry('reactivity');
     await settle();
     expect(host.getDataFlow).toHaveBeenCalledTimes(2);
@@ -332,18 +345,6 @@ describe('Reactivity section (rendered)', () => {
     expect(lines(group(appHost, 'mixed', 'Goes to'))).toEqual(['<span> text toView']);
     expect(head(appHost, 'mixed').querySelector('.flow-name')!.getAttribute('title')).toStartWith('Not observed: changing mixed');
     expect(app.inspector.fromViewFields).toEqual(['parity']);
-    await stop(true);
-  });
-
-  it('summarises a fromView-only row with its Comes from and no Goes to', async () => {
-    const many: DataFlowSnapshot = {
-      chains: [
-        ...appFlow().chains,
-        { property: 'parity', bindable: false, mode: null, expression: null, from: [], reacts: [], to: [{ componentId: 'aui-9', componentName: 'counter-badge', property: 'parity', expression: 'parity', mode: 'fromView', listeners: [] }] },
-      ],
-    };
-    const { appHost, stop } = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(many) }) });
-    expect(text(head(appHost, 'parity').querySelector('.flow-summary'))).toBe('Comes from counter-badge · parity; Reacts here: none; Goes to: none');
     await stop(true);
   });
 
@@ -493,7 +494,6 @@ describe('Reactivity section (rendered)', () => {
     expect(hops[2].querySelector('.flow-note-item')!.previousElementSibling!.classList.contains('binding-mode')).toBe(true);
     head(appHost, 'value').click();
     await settle();
-    expect(text(head(appHost, 'value').querySelector('.flow-summary'))).toBe('Reacts here: none; Goes to: 2');
     await stop(true);
   });
 

@@ -97,6 +97,7 @@
 
         <div id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" class="messaging-view" hidden.bind="!subscribersShown">
           <search-row placeholder="Filter subscribers"
+                      tree.bind="treeView"
                       label="Filter channels and signals"
                       hint.bind="filterTitle"
                       shortcuts="Control+F Meta+F"

@@ -298,6 +298,7 @@
             <span class="section-title">Reactivity</span>
             <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
           </button>
+          <button if.bind="canExpandFlow" type="button" class="icon-btn tree-expand" data-icon.bind="flowCollapsed ? 'expand' : 'collapse'" aria-label="${flowCollapsed ? 'Expand' : 'Collapse'} all Reactivity rows" title="${flowCollapsed ? 'Expand' : 'Collapse'} all" click.trigger="toggleAllFlow()"></button>
           <button if.bind="canShowGraph" type="button" class="text-btn" data-icon="branch" title="Show the reactivity of the whole component as a graph" click.trigger="showGraph('')">Show graph</button>
         </div>
         <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
@@ -312,7 +313,6 @@
                 <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
                 <span class="flow-kind">${row.kind}</span>
                 <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
-                <span if.bind="!flowExpanded[row.property]" class="flow-summary">${row.summary}</span>
               </button>
               <button if.bind="showGraph" type="button" class="row-action" data-icon="branch" aria-label="Show graph of ${row.property}" title="Show everything ${row.property} comes from and reaches as a graph" click.trigger="showGraph(row.property)"></button>
               </div>

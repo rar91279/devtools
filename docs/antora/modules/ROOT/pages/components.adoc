@@ -378,7 +378,7 @@ When that parent property is itself a bindable, the next line shows where it com
 A hop's mode is shown only when it differs from the row's own mode; hovering the hop shows it.
 A literal or an expression ends the chain.
 A bindable with no binding reads "not bound (default value or a plain attribute)".
-A `fromView` binding in this component's own template is listed here first, as "<child> · <property>" with `fromView`, since the child writes the value: for counter's `<counter-badge parity.from-view="parity">`, `parity` comes from `counter-badge · parity`, and the one-line summary reads "Comes from counter-badge · parity".
+A `fromView` binding in this component's own template is listed here first, as "<child> · <property>" with `fromView`, since the child writes the value: for counter's `<counter-badge parity.from-view="parity">`, `parity` comes from `counter-badge · parity`.
 A two-way binding of this template on the property itself is listed after the parent, since it writes the value too: for `<input value.two-way="name">`, `name` comes from `<input> value` and goes to it.
 Through a `repeat` over an array, one line shows the path to the item: for the second `<user-card repeat.for="user of users" name.bind="user.name">`, `name` comes from `app · users[1].name`, with the index starting at 0 as in code, and goes on from where `users` comes from.
 Hover the line for the `repeat.for` and "item 2 of 2"; the link opens app's `users` row.
@@ -415,8 +415,7 @@ Steps nest up to 8 levels, and a nested list shows up to 20 steps; what is left 
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
 In the Elements and Sources panes it shows that component in the pane.
-With more than 8 rows, rows start closed and show a one-line summary, for example "Comes from app · counter; Reacts here: 3; Goes to: 2, 1 more through getters".
-The last part counts the page parts, child properties and callbacks that the property reaches only through getters; it is left out when there are none.
+With more than 8 rows, rows start closed and show only name, kind and mode; the button that appears in the section header while you point at the section opens or closes them all.
 A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.

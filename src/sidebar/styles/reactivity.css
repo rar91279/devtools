@@ -37,11 +37,22 @@
   cursor: pointer;
 }
 
+/* code and text fonts share one baseline */
+.flow-head > :not(.disclosure) {
+  align-self: baseline;
+  line-height: var(--row);
+}
+
 .flow-line:hover {
   background: var(--bg-hover);
 }
 
 .flow-head:focus-visible {
+  outline: none;
+}
+
+/* the frame goes around the whole line, with the graph icon */
+.flow-line:has(> .flow-head:focus-visible) {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
@@ -51,15 +62,6 @@
 }
 
 .flow-kind {
-  color: var(--text-muted);
-}
-
-.flow-summary {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--text-muted);
 }
 

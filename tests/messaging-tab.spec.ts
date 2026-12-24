@@ -160,7 +160,7 @@ describe('MessagingTab rendered: tree and states', () => {
       'Pause', 'Clear the message log', 'Preserve log',
     ]);
     expect(controlNames(root, '#panel-messages > search-row')).toEqual(['Filter messages', 'Use regular expression']);
-    expect(controlNames(root, '#panel-subscribers > search-row')).toEqual(['Filter channels and signals', 'Use regular expression']);
+    expect(controlNames(root, '#panel-subscribers > search-row')).toEqual(['Filter channels and signals', 'Use regular expression', 'Collapse all']);
     expect(root.querySelector('#panel-subscribers > .pane-toolbar')).toBeNull();
     const own = [...root.querySelectorAll('.messaging-tab .layer-chip')];
     expect(own.map((b) => [b.tagName, b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual([['BUTTON', 'layer-chip', 'Framework', "Show Aurelia's own messages (router, i18n)"]]);

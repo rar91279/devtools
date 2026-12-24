@@ -59,6 +59,7 @@
           <search-row class="tree-search"
                       hidden.bind="subTab === 'history'"
                       placeholder="Find route"
+                      tree.bind="treeView"
                       shortcuts="Control+F Meta+F"
                       field.from-view="searchInput"
                       value.two-way="searchText"

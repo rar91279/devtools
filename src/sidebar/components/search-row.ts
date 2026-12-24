@@ -1,4 +1,6 @@
-import { BindingMode, bindable } from 'aurelia';
+import { BindingMode, bindable, resolve } from 'aurelia';
+import { IAnnouncer } from '../announcer';
+import type { TreeView } from './tree-view';
 
 let rows = 0;
 
@@ -19,11 +21,35 @@ export class SearchRow {
   @bindable stepDisabled = false;
   @bindable regex = false;
   @bindable toggleRegex: (() => void) | null = null;
+  /** The tree below, for one button that expands or collapses all its rows */
+  @bindable tree: TreeView | null = null;
+
+  private readonly announcer = resolve(IAnnouncer);
 
   readonly countId = `search-count-${++rows}`;
 
   get hasText(): boolean {
     return !!this.value;
+  }
+
+  /** A filter opens the rows itself, so there is nothing to toggle while there is text */
+  get canExpand(): boolean {
+    return !this.hasText && !!this.tree?.anyExpandable;
+  }
+
+  get expandLabel(): string {
+    return this.tree?.anyCollapsed ? 'Expand all' : 'Collapse all';
+  }
+
+  get expandIcon(): string {
+    return this.tree?.anyCollapsed ? 'expand' : 'collapse';
+  }
+
+  toggleExpand(): void {
+    const expand = !!this.tree?.anyCollapsed;
+    if (expand) this.tree?.expandAll();
+    else this.tree?.collapseAll();
+    this.announcer.announce(expand ? 'All rows expanded' : 'All rows collapsed');
   }
 
   /** As if the user had deleted the text, so whoever listens to the field hears of it */

@@ -133,6 +133,7 @@ export class TreeView {
   matchIds: string[] = [];
   /** A rendered row with children is collapsed; any hidden collapsed row has a rendered collapsed ancestor */
   anyCollapsed = false;
+  anyExpandable = false;
   range = { start: 0, end: 0 };
   rowHeight = FALLBACK_ROW_PX;
   body: HTMLElement | null = null;
@@ -253,6 +254,7 @@ export class TreeView {
     this.visibleRows = this.rows.filter((row) => !row.hidden);
     this.matchIds = this.rows.filter((row) => row.matched).map((row) => row.id);
     this.anyCollapsed = this.rows.some((row) => row.expanded === false);
+    this.anyExpandable = this.rows.some((row) => row.expanded !== undefined);
     this.positions = new Map(this.visibleRows.map((row, i) => [row.id, i]));
     this.updateWindow();
   }
@@ -428,9 +430,11 @@ export class TreeView {
     this.refresh();
   }
 
-  /** Collapses every row below the roots; the roots stay expanded */
+  /** Collapses every row below the roots; the roots stay expanded unless nothing below them can collapse */
   collapseAll(): void {
-    for (const [id, { parentId }] of this.index) this.collapse(id, parentId !== null);
+    const parents = new Set([...this.index.values()].map(({ parentId }) => parentId));
+    const nested = [...this.index].some(([id, { parentId }]) => parentId !== null && parents.has(id));
+    for (const [id, { parentId }] of this.index) this.collapse(id, parentId !== null || !nested);
     this.refresh();
   }
 

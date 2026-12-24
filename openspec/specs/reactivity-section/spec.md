@@ -93,11 +93,11 @@ An expanded row SHALL show the groups "Comes from", "Reacts here" and "Goes to" 
 - **THEN** Goes to lists "if · parity" and, one step in, "counter-badge · parity" with "fromView", and Comes from is left out
 
 ### Requirement: fromView hops come from the child
-A `fromView` binding in the component's own template SHALL be listed first under Comes from as "<child> · <property>" with `fromView`. A non-bindable row with such a hop SHALL show Comes from and its summary SHALL start "Comes from <child> · <property>".
+A `fromView` binding in the component's own template SHALL be listed first under Comes from as "<child> · <property>" with `fromView`. A non-bindable row with such a hop SHALL show Comes from.
 
-#### Scenario: Summary [unit]
-- **WHEN** the collapsed `parity` row has only the `counter-badge` `fromView` hop
-- **THEN** its summary reads "Comes from counter-badge · parity; Reacts here: none; Goes to: none"
+#### Scenario: Child writes [unit]
+- **WHEN** the open `parity` row has only the `counter-badge` `fromView` hop
+- **THEN** Comes from lists "counter-badge · parity"
 
 ### Requirement: Hops select components
 Each "<component> · <property>" hop SHALL be a button that selects that component and expands and focuses that property's row in its Reactivity section, announcing "Showing <property> of <component>". Callback and getter names SHALL be buttons named "Open <name> in Sources", except a getter with its own row (see "Reacts here goes to the getter row").
@@ -253,16 +253,12 @@ Inside an expanded row, a property or getter step that is not observed or is dir
 - **WHEN** the row of a property that is not observed is expanded
 - **THEN** its reason stands before the "Comes from" label and not inside that group
 
-### Requirement: Summary counts indirect effects
-The collapsed summary SHALL add ", <n> more through getters" after "Goes to: <n>" when getters lead to page parts, child component properties or callbacks that the property does not reach directly, and SHALL leave it out otherwise.
+### Requirement: Closed rows stay short
+A closed row SHALL show only the property name, its kind and its binding mode, without a summary of sources, reactions and targets.
 
-#### Scenario: Through a getter [unit]
-- **WHEN** `items` goes to one child and, through `get subtotal`, to two page parts
-- **THEN** its summary ends "Goes to: 1, 2 more through getters"
-
-#### Scenario: Nothing more [unit]
-- **WHEN** no getter reads the property
-- **THEN** the summary ends "Goes to: <n>"
+#### Scenario: Closed bindable [unit]
+- **WHEN** the row of the two-way bindable `value` is closed
+- **THEN** its line reads "value bindable twoWay"
 
 ### Requirement: Steps survive a refresh
 A Data flow refresh that brings the same steps SHALL keep their elements, so keyboard focus stays on a step's link.

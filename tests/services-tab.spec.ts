@@ -690,7 +690,7 @@ describe('ServicesTab rendering', () => {
     const { root, shell, stop } = await render();
     expect(root.querySelector('.services-start > .pane-toolbar')).toBeNull();
     expect(controlNames(root, '.services-start > search-row')).toEqual([
-      'Filter services', 'Use regular expression', 'Framework',
+      'Filter services', 'Use regular expression', 'Collapse all', 'Framework',
     ]);
     expect((shell as any).servicesTab.statusRefresh.things).toBe('services');
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex']);

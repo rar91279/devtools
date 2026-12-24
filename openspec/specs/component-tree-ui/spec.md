@@ -424,6 +424,17 @@ The Components search row SHALL hold one icon button (not while `sort:updates` i
 - **WHEN** a `user-card` is selected and the user presses "Collapse all"
 - **THEN** only app root rows are expanded and the app root row is selected
 
+### Requirement: Expand all and Collapse all in the other trees
+The search rows of Services, Resources, Messaging (Subscribers) and Router SHALL hold the same icon button while a row can expand and the field is empty, and the open Reactivity section SHALL hold one for its rows. Where nothing below the roots can collapse, Collapse all SHALL collapse the roots. In every pane the button SHALL show only while the pointer is in that pane or section or the search row or button has the focus.
+
+#### Scenario: Flat groups [unit]
+- **WHEN** only root rows have children and the user presses "Collapse all"
+- **THEN** the roots are collapsed and the button reads "Expand all"
+
+#### Scenario: Reactivity rows [unit]
+- **WHEN** every Reactivity row is open and the user presses the button in the section header
+- **THEN** every row is closed and the button reads "Expand all"
+
 ### Requirement: Show a hidden selection
 The note "The selected component is hidden by a tree setting." SHALL have a button "Show it" (aria-label "Show the selected component in the tree"). Pressing it SHALL turn off only the Hide settings that hide the selected row (a kind setting and the name rule when both match) and focus that row.
 

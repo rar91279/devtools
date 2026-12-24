@@ -47,7 +47,6 @@ export interface FlowRow {
   observeTitle: string | null;
   mode: string | null;
   modeTitle: string;
-  summary: string;
   notBound: boolean;
   chain: DataFlowChain;
 }
@@ -74,7 +73,6 @@ interface Pending {
 }
 
 const andMore = (n: number) => (n ? `and ${n} more` : null);
-const count = (n: number) => (n ? String(n) : 'none');
 
 /** A hop into the component, with the repeats over an Array it reads through folded into `path` */
 export interface SourceHop extends DataFlowHop {
@@ -208,12 +206,6 @@ export class FlowChains {
 
   private row(chain: DataFlowChain, index: number): FlowRow {
     const from = sourceHops(chain);
-    const indirect = this.throughGetters(chain);
-    const parts = [
-      `Reacts here: ${count(chain.reacts.length)}`,
-      `Goes to: ${count(targetHops(chain).filter((hop) => !hop.controller && !hop.more).length)}${indirect ? `, ${indirect} more through getters` : ''}`,
-    ];
-    if (chain.bindable || from.length) parts.unshift(from.length ? `Comes from ${hopText(from[0])}` : 'not bound');
     return {
       key: this.byName.get(chain.property) === chain ? chain.property : `${chain.property}#${index}`,
       property: chain.property,
@@ -221,7 +213,6 @@ export class FlowChains {
       observeTitle: this.observeTitle(chain),
       mode: chain.mode,
       modeTitle: modeTitle(chain.mode),
-      summary: parts.join('; '),
       notBound: chain.bindable && !from.length,
       chain,
     };
@@ -233,21 +224,6 @@ export class FlowChains {
 
   private getters(chain: DataFlowChain): DataFlowChain[] {
     return chain.reacts.flatMap((listener) => (listener.kind === 'getter' ? this.byName.get(listener.member) ?? [] : []));
-  }
-
-  /** Page parts, child properties and callbacks that only the getters reading `chain` reach */
-  private throughGetters(chain: DataFlowChain): number {
-    const visited = new Set([chain]);
-    const direct = ends(chain);
-    const reached = new Set<string>();
-    const queue = this.getters(chain);
-    for (const getter of queue) {
-      if (visited.has(getter)) continue;
-      visited.add(getter);
-      for (const end of ends(getter)) if (!direct.has(end)) reached.add(end);
-      queue.push(...this.getters(getter));
-    }
-    return reached.size;
   }
 
   private sources(chain: DataFlowChain, rowMode: string | null, own = false): Pending[] {
@@ -348,19 +324,6 @@ export class FlowChains {
 
 const size = (pending: Pending[]) => pending.reduce((sum, item) => sum + (item.more ?? 1), 0);
 const cut = (more: number): Pending => ({ step: emptyStep('more', ''), more });
-
-/** Where a chain ends in this component; two bindings of one chain with the same text count twice, one binding that reads two getters once */
-function ends(chain: DataFlowChain): Set<string> {
-  const found = new Set<string>();
-  const add = (key: string) => {
-    let nth = 0;
-    while (found.has(`${key}#${nth}`)) nth++;
-    found.add(`${key}#${nth}`);
-  };
-  for (const listener of chain.reacts) if (listener.kind !== 'getter') add(`${listener.kind}:${listener.member}`);
-  for (const hop of targetHops(chain)) if (!hop.controller && !hop.more) add(`${hop.componentId ?? hop.componentName}:${hop.property}:${hop.expression}`);
-  return found;
-}
 
 /** A part of the component's own template as a source: what reacts to it there belongs to Goes to */
 const ownWriter = (hop: DataFlowHop, rowMode: string | null): Pending => ({ step: { ...hopStep(hop, true, rowMode), reacts: null }, expression: hop.expression });

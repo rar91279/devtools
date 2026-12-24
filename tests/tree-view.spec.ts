@@ -434,6 +434,21 @@ describe('tree-view', () => {
     await stop(true);
   });
 
+  it('collapses the roots too when nothing below them can collapse', async () => {
+    const { appHost, app, stop } = await render();
+    const tree = app.tree as TreeView;
+    app.nodes = [{ id: 'a', label: 'a', children: [{ id: 'a1', label: 'a1', children: [] }] }, { id: 'b', label: 'b', children: [] }];
+    await tasksSettled();
+    expect(tree.anyExpandable).toBe(true);
+    tree.collapseAll();
+    await tasksSettled();
+    expect(row(appHost, 'a').getAttribute('aria-expanded')).toBe('false');
+    app.nodes = [{ id: 'b', label: 'b', children: [] }];
+    await tasksSettled();
+    expect(tree.anyExpandable).toBe(false);
+    await stop(true);
+  });
+
   it('Tree indent: a row indents 12 px per level', async () => {
     const { appHost, stop } = await render();
     expect([row(appHost, 'app').style.paddingLeft, row(appHost, 'u1').style.paddingLeft]).toEqual(['4px', '28px']);
