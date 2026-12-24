@@ -163,14 +163,18 @@ export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null
   });
 }
 
+type RowTest = (item: TreeItem, dirtyIds?: Set<string> | null) => boolean;
+const withBadge = (test: (badge: TreeBadge) => boolean): RowTest => (item) => !!item.badges?.some(test);
+
 const QUALIFIERS = {
-  'is:starred': (b: TreeBadge) => b === STAR_BADGE,
-  'is:activating': (b: TreeBadge) => b.className === 'pending',
-  'is:cached': (b: TreeBadge) => b === CACHED_BADGE,
-  'has:errors': (b: TreeBadge) => b.className === 'count errors',
-  'has:warnings': (b: TreeBadge) => b.className === 'count warnings',
-  'is:updated': (b: TreeBadge) => !!b.count && b.word.startsWith('updated'),
-};
+  'is:starred': withBadge((b) => b === STAR_BADGE),
+  'is:activating': withBadge((b) => b.className === 'pending'),
+  'is:cached': withBadge((b) => b === CACHED_BADGE),
+  'has:errors': withBadge((b) => b.className === 'count errors'),
+  'has:warnings': withBadge((b) => b.className === 'count warnings'),
+  'has:dirty': (item, dirtyIds) => !!dirtyIds?.has(item.id),
+  'is:updated': withBadge((b) => !!b.count && b.word.startsWith('updated')),
+} satisfies Record<string, RowTest>;
 
 const SEARCH_WORDS = [...Object.keys(QUALIFIERS), 'sort:updates', 'file:<path>'].join(', ') + ' or -word';
 
@@ -210,15 +214,16 @@ const REGISTERED = 'registered as ';
 const foldedNames = (item: TreeItem) => [item.name ?? item.label, ...(item.badges ?? []).filter((b) => b.word.startsWith(REGISTERED)).map((b) => b.word.slice(REGISTERED.length))]
   .map((name) => name.toLowerCase().replace(/-/g, ''));
 
-/** One test per row for the qualifiers, exclusions and file names (undefined while they load, null without source maps); null when there are none */
-export function rowFilterOf(query: TreeQuery, files?: Set<string> | null): ((item: TreeItem) => boolean) | null {
+/** One test per row for the qualifiers, exclusions, file names (undefined while they load, null without source maps) and dirty-checked rows (undefined while they load, null when unreadable); null when there are none */
+export function rowFilterOf(query: TreeQuery, files?: Set<string> | null, dirtyIds?: Set<string> | null): ((item: TreeItem) => boolean) | null {
   const byFile = query.files && files !== undefined;
-  if (!query.include.length && !query.exclude.length && !query.sort && !byFile) return null;
-  const tests = query.include.map((q) => QUALIFIERS[q]);
+  const include = dirtyIds === undefined ? query.include.filter((q) => q !== 'has:dirty') : query.include;
+  if (!include.length && !query.exclude.length && !query.sort && !byFile) return null;
+  const tests: RowTest[] = include.map((q) => QUALIFIERS[q]);
   const excluded = query.exclude.map((word) => nameMatcher(word));
   return (item) => {
     const badges = item.badges ?? [];
-    return tests.every((test) => badges.some(test)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m))
+    return tests.every((test) => test(item, dirtyIds)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m))
       && (!byFile || (!!files && foldedNames(item).some((name) => files.has(name))));
   };
 }
@@ -330,6 +335,10 @@ export class ComponentsTab {
   search: TreeSearch = { text: '', test: null };
   fileSearching = false;
   private fileNames?: Set<string> | null;
+  dirtySearching = false;
+  /** Rows has:dirty matches; undefined while they load, null when no frame answered */
+  private dirtyIds?: Set<string> | null;
+  private dirtyReads = 0;
   @observable filter = '';
   matchId: string | null = null;
   treeView: TreeView | null = null;
@@ -548,6 +557,7 @@ export class ComponentsTab {
     this.previousTree = false;
     this.topApps = result.apps;
     this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
+    if (this.query.include.includes('has:dirty')) void this.readDirty();
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
   }
@@ -1165,6 +1175,10 @@ export class ComponentsTab {
 
   get noMatchText(): string {
     if (this.query.files && this.fileNames === null) return 'file: needs source maps; none were found on this page.';
+    if (this.query.include.includes('has:dirty')) {
+      if (this.dirtyIds === null) return 'Could not read which components have a dirty-checked property.';
+      if (this.dirtyIds?.size === 0) return 'No component has a dirty-checked property.';
+    }
     const warnings = this.query.include.includes('has:warnings') ? ' Warnings are counted only while the Timeline records them.' : '';
     return `No components match "${this.filter}". Try ${SEARCH_WORDS}.${warnings}`;
   }
@@ -1172,7 +1186,7 @@ export class ComponentsTab {
   readonly searchTitle = `Find by name or badge. Also: ${SEARCH_WORDS}`;
 
   get treeBusy(): boolean {
-    return this.busy || this.fileSearching;
+    return this.busy || this.fileSearching || this.dirtySearching;
   }
 
   get breadcrumb(): Array<{ id: string; name: string }> {
@@ -1251,8 +1265,37 @@ export class ComponentsTab {
     this.sortByUpdates = this.query.sort === 'updates';
     this.fileNames = undefined;
     this.fileSearching = !!this.query.files;
-    this.search = { text: this.query.text, test: rowFilterOf(this.query) };
+    const dirty = this.query.include.includes('has:dirty');
+    if (!dirty) {
+      this.dirtyReads++;
+      this.dirtyIds = undefined;
+      this.dirtySearching = false;
+    }
+    this.applySearch();
     if (this.query.files) void this.readFiles(this.query.files, this.filter);
+    if (dirty && this.dirtyIds === undefined && !this.dirtySearching) void this.readDirty();
+  }
+
+  private applySearch(): void {
+    this.search = { text: this.query.text, test: rowFilterOf(this.query, this.fileNames, this.dirtyIds) };
+  }
+
+  /** Asks the top frame and every frame whose rows are loaded; a frame without the hook has no rows to match */
+  private async readDirty(): Promise<void> {
+    const read = ++this.dirtyReads;
+    this.dirtySearching = this.dirtyIds === undefined;
+    const answers = await Promise.all([null, ...this.frameTrees.keys()].map(async (frame) => {
+      const ids = await this.debugHost.getDirtyChecked(frame);
+      return isHookCallError(ids) ? null : ids.map((id) => frameKey(id, frame));
+    }));
+    if (read !== this.dirtyReads) return;
+    this.dirtySearching = false;
+    const next = answers.some((ids) => ids) ? new Set(answers.flatMap((ids) => ids ?? [])) : null;
+    const now = this.dirtyIds;
+    // The same answer keeps the search, so rows the user closed in the filtered tree stay closed
+    if (now === next || (now && next && now.size === next.size && [...next].every((id) => now.has(id)))) return;
+    this.dirtyIds = next;
+    this.applySearch();
   }
 
   /** The locator reads the page's maps once; each word is then matched over the cached maps */
@@ -1261,7 +1304,7 @@ export class ComponentsTab {
     if (filter !== this.filter) return;
     this.fileSearching = false;
     this.fileNames = sets.some((set) => !set) ? null : sets.reduce((all, set) => new Set([...all!].filter((name) => set!.has(name))));
-    this.search = { text: this.query.text, test: rowFilterOf(this.query, this.fileNames) };
+    this.applySearch();
   }
 
   searchTextChanged(): void {

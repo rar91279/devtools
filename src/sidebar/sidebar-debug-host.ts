@@ -1681,6 +1681,11 @@ export class SidebarDebugHost {
     return this.evalHook<UnknownElement[]>('getUnknownElements').then(orUnavailable);
   }
 
+  /** Ids of the components in one frame (null: the top frame) with a property Aurelia polls */
+  getDirtyChecked(frameURL: string | null): Promise<string[] | HookCallError> {
+    return this.evalHookAt<string[]>(frameURL, 'getDirtyChecked').then(orUnavailable);
+  }
+
   getWarningCounts(): Promise<Record<string, number> | HookCallError> {
     return this.evalHook<Record<string, number>>('getWarningCounts').then(orUnavailable);
   }

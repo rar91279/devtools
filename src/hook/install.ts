@@ -7,7 +7,7 @@ import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
 import { componentName, eventAggregatorOf, isEventAggregator, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
@@ -653,6 +653,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getErrorCounts: errors.counts,
     getWarningCounts: timeline.warningCounts,
     getUnknownElements: () => unknownElements(v2Roots(), v1Roots(appRecords()), getInstanceId),
+    getDirtyChecked: guarded(() => dirtyCheckedIds(v2Roots(), v1Roots(appRecords()), getInstanceId)),
     clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
     getRouteSource: guarded((routeId: string, target?: RouteSourceTarget) => router.getRouteSource(appRecords(), routerDeps, routeId, target)),

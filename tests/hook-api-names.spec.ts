@@ -40,6 +40,7 @@ const PINNED = [
   'getDataFlow',
   'getDefinition',
   'getDependencies',
+  'getDirtyChecked',
   'getEnhancedDISnapshot',
   'getErrorCounts',
   'getErrors',

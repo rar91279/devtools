@@ -1,5 +1,5 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
-import { componentName, v1HostTag, v2HostTag } from './v1';
+import { componentName, observersOf, observeState, v1HostTag, v2HostTag } from './v1';
 import { errorOf } from './error-text';
 import { isArray } from './natives';
 
@@ -279,6 +279,12 @@ const v1KindOf = (behavior: any): ComponentNode['kind'] => {
   if (behavior.liftsContent) return 'template-controller';
   return behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element';
 };
+
+/** Rendered components with a property Aurelia polls, by the observers it already created, so no getter runs; $ and _ names are not marked in the inspector either */
+export const dirtyCheckedIds = (v2Roots: Controller[], v1Roots: Controller[], getId: (c: Controller) => string): string[] =>
+  [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots)]
+    .filter(({ controller }) => Object.entries(observersOf(controller) ?? {}).some(([name, o]) => observeState(o) === 'dirty' && !/^[$_]/.test(name)))
+    .map(({ controller }) => getId(controller));
 
 // null when no root is a v1 controller
 export function buildV1Tree(roots: Controller[], getId: (c: Controller) => string, cached = false): ComponentTreeSnapshot | null {

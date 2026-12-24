@@ -681,20 +681,20 @@ describe('ComponentsTab', () => {
     jest.advanceTimersByTime(1);
     expect(tab.filter).toBe('zzz');
     expect(tab.noMatches).toBe(true);
-    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word.');
+    expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, has:warnings, has:dirty, is:updated, sort:updates, file:<path> or -word.');
     tab.clearSearch();
     expect(tab.filter).toBe('');
   });
 
   it('No warnings recorded: the has:warnings no-match line says warnings are counted only while the Timeline records', () => {
     tab.filter = 'has:warnings';
-    expect(tab.noMatchText).toBe('No components match "has:warnings". Try is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word. Warnings are counted only while the Timeline records them.');
+    expect(tab.noMatchText).toBe('No components match "has:warnings". Try is:starred, is:activating, is:cached, has:errors, has:warnings, has:dirty, is:updated, sort:updates, file:<path> or -word. Warnings are counted only while the Timeline records them.');
     tab.filter = 'zzz';
     expect(tab.noMatchText).not.toContain('Timeline');
   });
 
   it('One hint list: the search title lists the same words as the hint lines', () => {
-    expect(tab.searchTitle).toBe('Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word');
+    expect(tab.searchTitle).toBe('Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, has:warnings, has:dirty, is:updated, sort:updates, file:<path> or -word');
   });
 
   it('Sorted by updates: the search row has nothing to expand while sort:updates is on', () => {
@@ -732,6 +732,82 @@ describe('ComponentsTab', () => {
     expect(tab.noMatchText).toBe('file: needs source maps; none were found on this page.');
   });
 
+  describe('has:dirty', () => {
+    const rowsMatched = () => toTreeItems([node('app', 'app'), node('u1', 'user-card'), node('u2', 'user-card')]).filter((item) => tab.search.test!(item)).map((item) => item.id);
+
+    it('Polled getter: matches the rows the page names, and shows the busy state until it answers', async () => {
+      let answer!: (ids: string[]) => void;
+      debugHost.getDirtyChecked = mock(() => new Promise((resolve) => (answer = resolve)));
+      tab.setSearch('has:dirty');
+      expect([tab.treeBusy, tab.search.test]).toEqual([true, null]);
+      answer(['u2']);
+      await flush();
+      expect(tab.treeBusy).toBe(false);
+      expect(debugHost.getDirtyChecked.mock.calls).toEqual([[null]]);
+      expect(rowsMatched()).toEqual(['u2']);
+    });
+
+    it('reads once while the word stays in the field, combines with the other words and forgets the answer with the word', async () => {
+      debugHost.getDirtyChecked = mock(async () => ['app', 'u2']);
+      tab.setSearch('has:dirty');
+      await flush();
+      tab.filter = 'HAS:Dirty -user';
+      expect(rowsMatched()).toEqual(['app']);
+      expect(debugHost.getDirtyChecked).toHaveBeenCalledTimes(1);
+      tab.filter = 'user';
+      tab.filter = 'has:dirty';
+      expect(debugHost.getDirtyChecked).toHaveBeenCalledTimes(2);
+    });
+
+    it('Without the word: a tree change reads the page again only while the word is in the field', async () => {
+      debugHost.getDirtyChecked = mock(async () => ['u1']);
+      tab.filter = 'user';
+      await tab.loadComponentTree();
+      await flush();
+      expect(debugHost.getDirtyChecked).not.toHaveBeenCalled();
+      tab.filter = 'has:dirty';
+      await flush();
+      const { search } = tab;
+      await tab.loadComponentTree();
+      await flush();
+      expect(debugHost.getDirtyChecked).toHaveBeenCalledTimes(2);
+      expect(tab.search === search).toBe(true);
+      debugHost.getDirtyChecked.mockImplementation(async () => ['u2']);
+      await tab.loadComponentTree();
+      await flush();
+      expect(rowsMatched()).toEqual(['u2']);
+    });
+
+    it('drops an older answer that arrives last', async () => {
+      const answers: Array<(ids: string[]) => void> = [];
+      debugHost.getDirtyChecked = mock(() => new Promise((resolve) => answers.push(resolve)));
+      tab.filter = 'has:dirty';
+      tab.filter = '';
+      tab.filter = 'has:dirty';
+      answers[1](['u2']);
+      await flush();
+      answers[0](['u1']);
+      await flush();
+      expect(rowsMatched()).toEqual(['u2']);
+    });
+
+    it('words the no-match line: none on the page, none with the other words, page not readable', async () => {
+      debugHost.getDirtyChecked = mock(async () => []);
+      tab.filter = 'has:dirty';
+      await flush();
+      expect(tab.noMatchText).toBe('No component has a dirty-checked property.');
+      debugHost.getDirtyChecked.mockImplementation(async () => ['u1']);
+      await tab.loadComponentTree();
+      await flush();
+      expect(tab.noMatchText).toStartWith('No components match "has:dirty". Try ');
+      debugHost.getDirtyChecked.mockImplementation(async () => ({ error: 'unavailable' }));
+      await tab.loadComponentTree();
+      await flush();
+      expect(rowsMatched()).toEqual([]);
+      expect(tab.noMatchText).toBe('Could not read which components have a dirty-checked property.');
+    });
+  });
+
   it('Errors filter: a search from another tab fills the box and filters at once', () => {
     tab.setSearch('has:errors');
     expect([tab.searchText, tab.filter, tab.query.include]).toEqual(['has:errors', 'has:errors', ['has:errors']]);
@@ -754,7 +830,7 @@ describe('ComponentsTab', () => {
 
   it('Unknown qualifier: says so instead of no matches and passes only the known parts to the tree', () => {
     tab.filter = 'is:foo user';
-    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word.');
+    expect(tab.unknownFilterText).toBe('Unknown filter is:foo. Use is:starred, is:activating, is:cached, has:errors, has:warnings, has:dirty, is:updated, sort:updates, file:<path> or -word.');
     expect(tab.query.text).toBe('user');
     tab.treeView = { matchIds: [], matchCount: 0 } as any;
     expect(tab.noMatches).toBe(false);

@@ -20,6 +20,10 @@ const NAME = (scope: string, name: string) =>
   `[...document.querySelectorAll(${js(`${INSPECTOR} ${scope}`)})].find((n) => n.textContent.trim() === ${js(name)})`;
 const MARK = (scope: string, name: string) => `(() => { const n = ${NAME(scope, name)}; return n ? [n.classList.contains('not-observed'), n.getAttribute('title') ?? ''] : null; })()`;
 
+const TREE = `document.querySelector('#component-tree').$au['au:resource:custom-element'].viewModel`;
+const MATCH_NAMES = `[...new Set(${TREE}.matchIds.map((id) => ${TREE}.rows.find((r) => r.id === id).label))]`;
+const NO_MATCH = `document.querySelector('.tree-pane .empty')?.textContent.trim() ?? ''`;
+
 async function select(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 10000 }).toBeTruthy();
   const id = await panel.eval<string>(COMPONENT_ID(name));
@@ -58,5 +62,36 @@ test.describe('Not observed marks in real DevTools', () => {
       await expect.poll(() => panel.eval<[boolean, string] | null>(MARK('.property-row .property-name', 'ea'))).toEqual([false, expect.not.stringContaining('Not observed')]);
       panel.close();
     });
+
+    test(`has:dirty finds the components the inspector marks as dirty-checked on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('flow-card p')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<string>(COMPONENT_ID('flow-card')), { timeout: 10000 }).toBeTruthy();
+
+      await panel.eval(`(document.querySelector('.tree-search input').focus(), true)`);
+      await panel.send('Input.insertText', { text: 'has:dirty' });
+      await expect.poll(() => panel.eval<string[]>(MATCH_NAMES), { timeout: 10000 }).toContain('flow-card');
+      await expect.poll(() => panel.eval<string[]>(MATCH_NAMES)).not.toContain('counter');
+      for (const name of await panel.eval<string[]>(MATCH_NAMES)) {
+        await select(panel, name);
+        await expect.poll(() => panel.eval<string>(expandSection('computed'))).toBe('true');
+        await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${INSPECTOR} [title*="Dirty-checked"]').length`), { timeout: 10000, message: name }).toBeGreaterThan(0);
+      }
+      panel.close();
+    });
   }
+
+  test('has:dirty says so when no component has a dirty-checked property', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4174/');
+    await expect(app.locator('user-card').first()).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(COMPONENT_ID('counter')), { timeout: 10000 }).toBeTruthy();
+    await panel.eval(`(document.querySelector('.tree-search input').focus(), true)`);
+    await panel.send('Input.insertText', { text: 'has:dirty' });
+    await expect.poll(() => panel.eval<string>(NO_MATCH), { timeout: 10000 }).toContain('No component has a dirty-checked property.');
+    panel.close();
+  });
 });

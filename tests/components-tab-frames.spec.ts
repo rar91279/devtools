@@ -117,6 +117,18 @@ describe('ComponentsTab frame rows', () => {
     expect(find(tab.items, `frame@${SAME}`)!.children).toEqual([]);
   });
 
+  it('has:dirty asks the top frame and each expanded frame, and keys the answers by frame', async () => {
+    debugHost.getDirtyChecked = mock(async (frameURL: string | null) => (frameURL ? ['aui-3'] : { error: 'unavailable' }));
+    await tab.loadComponentTree();
+    tab.onToggle(`frame@${SAME}`, true);
+    await flush();
+    tab.setSearch('has:dirty');
+    await flush();
+    expect(debugHost.getDirtyChecked.mock.calls).toEqual([[null], [SAME]]);
+    const matches = (id: string) => tab.search.test!(find(tab.items, id)!);
+    expect([matches('aui-3'), matches(`aui-3@${SAME}`), matches(`aui-1@${SAME}`)]).toEqual([false, true, false]);
+  });
+
   it('paletteRows lists the shown component rows in tree order, frame rows named as detail', async () => {
     await tab.loadComponentTree();
     tab.onToggle(`frame@${SAME}`, true);
