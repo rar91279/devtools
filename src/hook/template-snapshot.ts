@@ -1,7 +1,6 @@
 import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
-import { definitionInfo } from './definition';
 import { isArray } from './natives';
 
 interface TemplateSnapshotDeps {
@@ -15,28 +14,9 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
 
     try {
       const version = detectControllerVersion(controller);
-      const componentKey = controller.definition?.key || controller.definition?.name ||
-                          controller.behavior?.elementName || controller.behavior?.attributeName || 'unknown';
-      const componentName = controller.definition?.name ||
-                           controller.behavior?.elementName || controller.behavior?.attributeName || 'unknown';
-
-      const bindings = extractTemplateBindings(controller, version);
-      const controllers = extractTemplateControllers(controller, version);
-
-      const def = definitionInfo(controller);
-      const hasSlots = !!def?.hasSlots;
-      const shadowMode = def?.shadow ?? 'none';
-      const isContainerless = !!def?.containerless;
-
       return {
-        componentKey,
-        componentName,
-        bindings,
-        controllers,
-        instructions: [],
-        hasSlots,
-        shadowMode,
-        isContainerless
+        bindings: extractTemplateBindings(controller, version),
+        controllers: extractTemplateControllers(controller, version)
       };
     } catch {
       return null;
@@ -169,22 +149,14 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
               const itemValue = normalizedItems[i];
               items.push({
                 index: i,
-                value: formatPreview(itemValue),
-                isFirst: i === 0,
-                isLast: i === total - 1,
-                isEven: i % 2 === 0,
-                isOdd: i % 2 === 1
+                value: formatPreview(itemValue)
               });
             }
 
             if (total > maxItems) {
               items.push({
                 index: maxItems,
-                value: `... and ${total - maxItems} more`,
-                isFirst: false,
-                isLast: true,
-                isEven: false,
-                isOdd: false
+                value: `... and ${total - maxItems} more`
               });
             }
           }

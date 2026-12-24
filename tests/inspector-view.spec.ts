@@ -156,7 +156,7 @@ describe('InspectorView', () => {
       debugHost.getEnhancedDISnapshot.mockResolvedValue({ version: 2, dependencies: [{ name: 'A' }], containerHierarchy: { current: { id: 1 }, ancestors: [{ id: 0, isRoot: true }] }, availableServices: [{ name: 'S' }] });
       debugHost.getRouteInfo.mockResolvedValue({ currentRoute: '/users', params: [] });
       debugHost.getSlotInfo.mockResolvedValue({ slots: [{ name: 'default', hasContent: true }, { name: 'x', hasContent: false }] });
-      debugHost.getTemplateSnapshot.mockResolvedValue({ bindings: [], controllers: [], hasSlots: true, shadowMode: 'none', isContainerless: false });
+      debugHost.getTemplateSnapshot.mockResolvedValue({ bindings: [], controllers: [] });
       view.component = ci('c', 'key');
 
       await view.loadEnhancedInfo();
@@ -178,7 +178,7 @@ describe('InspectorView', () => {
     });
 
     it('has no Template section for a template without bindings and controllers', () => {
-      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: true, shadowMode: 'open', isContainerless: true };
+      view.templateSnapshot = { bindings: [], controllers: [] };
       expect(view.showTemplate).toBe(false);
     });
 
@@ -1274,7 +1274,7 @@ describe('InspectorView (rendered)', () => {
       getRouteInfo: mock().mockResolvedValue({ currentRoute: '/users', params: [] }),
       getSlotInfo: mock().mockResolvedValue({ slots: [{ name: '', hasContent: true }] }),
       getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }),
-      getTemplateSnapshot: mock().mockResolvedValue({ bindings: [{ id: 'b1', type: 'property', target: 'text', expression: 'value', mode: 'toView', value: 1, valueType: 'number', isBound: true }], controllers: [], hasSlots: false, shadowMode: 'none', isContainerless: false }),
+      getTemplateSnapshot: mock().mockResolvedValue({ bindings: [{ id: 'b1', type: 'property', target: 'text', expression: 'value', mode: 'toView', value: 1, valueType: 'number', isBound: true }], controllers: [] }),
     });
 
     async function renderFull(sections: Record<string, boolean> | null) {
@@ -3416,7 +3416,7 @@ describe('InspectorView member sources (rendered)', () => {
     watches: [{ expression: 'value', callback: 'onValue', callbackIsMember: true }, { expression: 'function', callback: 'logTotal', callbackIsMember: false }],
   };
   const template = {
-    componentKey: 'counter', componentName: 'counter', controllers: [], instructions: [], hasSlots: false, shadowMode: 'none', isContainerless: false,
+    controllers: [],
     bindings: [
       { id: 'binding-0', type: 'listener', expression: 'increment()', target: 'click', value: undefined, valueType: 'undefined', mode: 'toView', isBound: true, member: 'increment' },
       { id: 'binding-1', type: 'listener', expression: 'count = 1', target: 'click', value: undefined, valueType: 'undefined', mode: 'toView', isBound: true },

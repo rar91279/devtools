@@ -1657,3 +1657,10 @@ A Definition row that would say "No", "none", 0 or "–" SHALL be left out. Name
 #### Scenario: Plain element [unit]
 - **WHEN** the definition has only a name, no slot, no shadow DOM, no resources and no watches
 - **THEN** Name is the only row, and the section still shows
+
+### Requirement: Template snapshot holds only what is shown
+`getTemplateSnapshot` SHALL answer the bindings and the template controllers of a component and no field that no surface reads.
+
+#### Scenario: Shape [unit]
+- **WHEN** the snapshot of a component on Aurelia 1 and on Aurelia 2 is read
+- **THEN** it has the keys `bindings` and `controllers` only, and a repeat item has `index` and `value`

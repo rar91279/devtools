@@ -416,12 +416,7 @@ export interface DataFlowSnapshot {
 
 export interface RepeatItem {
   index: number;
-  key?: string;
   value: unknown;
-  isFirst: boolean;
-  isLast: boolean;
-  isEven: boolean;
-  isOdd: boolean;
 }
 
 export interface TemplateControllerInfo {
@@ -437,22 +432,9 @@ export interface TemplateControllerInfo {
   cachedViews?: number;
 }
 
-export interface TemplateInstructionInfo {
-  type: string;
-  description: string;
-  target?: string;
-  details?: Record<string, unknown>;
-}
-
 export interface TemplateSnapshot {
-  componentKey: string;
-  componentName: string;
   bindings: TemplateBinding[];
   controllers: TemplateControllerInfo[];
-  instructions: TemplateInstructionInfo[];
-  hasSlots: boolean;
-  shadowMode: 'open' | 'closed' | 'none';
-  isContainerless: boolean;
 }
 
 // main-world-early-hook

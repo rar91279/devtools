@@ -2464,14 +2464,8 @@ describe('SidebarDebugHost', () => {
   describe('getTemplateSnapshot', () => {
     it('returns template snapshot from hook', async () => {
       const mockSnapshot = {
-        componentKey: 'test-key',
-        componentName: 'test',
         bindings: [{ id: 'b1', type: 'property', expression: 'foo' }],
         controllers: [],
-        instructions: [],
-        hasSlots: false,
-        shadowMode: 'none',
-        isContainerless: false,
       };
       ChromeTest.setEvalToReturn([{ result: mockSnapshot }]);
 
