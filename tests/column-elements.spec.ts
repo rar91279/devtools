@@ -72,6 +72,12 @@ describe('column spacing', () => {
   });
 });
 
+describe('column divider', () => {
+  it('is one line between two columns of a table: the handle of the next column draws it', () => {
+    expect(css('column-handle.css')).toMatch(/th:not\(:last-child\) > column-handle > \.column-handle\.end:not\(:hover, :focus-visible\)::after \{\s*background: none;/);
+  });
+});
+
 describe('column-handle', () => {
   let rect: ReturnType<typeof spyOn>;
   beforeEach(() => {

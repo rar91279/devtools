@@ -40,6 +40,11 @@
   background: var(--divider);
 }
 
+/* the next column's handle draws the one line between two table columns */
+th:not(:last-child) > column-handle > .column-handle.end:not(:hover, :focus-visible)::after {
+  background: none;
+}
+
 .column-handle:hover::after,
 .column-handle:focus-visible::after {
   background: var(--accent);

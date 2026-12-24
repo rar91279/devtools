@@ -167,12 +167,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       void this.refreshSelectedValues();
     }
   };
-  // Capture phase, so Escape cancels the picker before any view's own Escape handling
+
   /** While a view covers the surface */
   protected get shortcutsOff(): boolean {
     return false;
   }
 
+  // Capture phase, so Escape cancels the picker before any view's own Escape handling
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && this.isElementPickerActive) {
       event.preventDefault();
