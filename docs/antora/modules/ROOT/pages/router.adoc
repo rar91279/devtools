@@ -9,7 +9,7 @@ image::router.png["Router tab: current path /about, the route tree with old-user
 
 * The Navigate row starts with the current path, followed by "navigating" while a navigation runs. Hover the path to read the URL (only when it differs from the path, for example with a query) and the title; click it to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
-A cancelled or failed navigation shows a message under the field; if the page lost its router meanwhile, it says "This page has no router.".
+A cancelled or failed navigation shows a message with the reason under the field, for example "Navigation to /foo was cancelled: no route matches"; if the page lost its router meanwhile, it says "This page has no router.".
 * *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo"; when the page cannot answer it says "Could not check …".
 A path into a child route names every level, on Aurelia 1 and Aurelia 2: "Matches reports/:quarter · quarter = q1".
 Child routes can only be asked while their parent route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes" on Aurelia 1, and "Matches about · no route in about matches x" on Aurelia 2, whose router fails that navigation.
@@ -68,7 +68,9 @@ Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Colum
 When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes, once more when the new app has started; a reload of the same app keeps them.
 A running navigation reads "Navigating…"; when it ends the same row shows where it went and, in Details, the duration, "redirected from /old-users" when a redirect route moved it (Aurelia 1 and 2), and what started it: "8 ms · redirected from /old-users · by link or code" ("by back or forward" for Back or Forward).
 Hover a cut-off Details to read all of it.
-A cancelled navigation says "cancelled", a failed one "failed: <message>".
+A failed navigation says "failed: <message>".
+A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected by a guard" when a guard returned another route; that navigation has its own row.
+It says only "cancelled" when the router gives no reason, as on Aurelia 1, and when the router goes back to the old route after a failed navigation.
 The clear button empties the list.
 Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now, the home route for a "/" row (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 

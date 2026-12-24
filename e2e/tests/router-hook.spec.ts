@@ -151,7 +151,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
     await collectPushed(page);
     expect(await navigate(page, '/nope')).toBe(true);
     await expect.poll(async () => (await pushed(page, 'navigation')).map((e) => e.channel)).toContain('au:router:navigation-cancel');
-    expect((await pushed(page, 'navigation')).find((e) => e.channel === 'au:router:navigation-cancel').instructions).toBe('nope');
+    expect((await pushed(page, 'navigation')).find((e) => e.channel === 'au:router:navigation-cancel')).toMatchObject({ instructions: 'nope', reason: 'guardsResult is true' });
     expect(errors).toEqual([]);
     await page.close();
   });

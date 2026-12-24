@@ -653,6 +653,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'History');
     await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 \d+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
 
+    await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/locked'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Navigation to /users/locked was cancelled');
+    await expect.poll(() => panel.eval<string[]>(history)).toContainEqual(expect.stringMatching(/users\/locked cancelled$/));
+    await expect(app).toHaveURL(/\/users\/1$/);
+
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);

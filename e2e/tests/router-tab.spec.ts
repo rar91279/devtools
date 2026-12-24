@@ -44,7 +44,8 @@ test.describe('Router tab', () => {
     await expect(error).toContainText('failed: User fail could not be loaded');
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/nope'));
-    await expect(historyRows(panel).filter({ hasText: 'cancelled' }).filter({ hasText: 'nope' })).toHaveCount(1);
+    await expect(historyRows(panel).filter({ hasText: 'cancelled: no route matches' }).filter({ hasText: 'nope' })).toHaveCount(1);
+    await expect(historyRows(panel).filter({ hasText: 'users/fail' }).filter({ hasText: 'no route matches' })).toHaveCount(0);
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
     const timeline = panel.locator('#panel-timeline');
@@ -242,8 +243,20 @@ test.describe('Router tab', () => {
 
     await input.fill('/nope');
     await go.click();
-    await expect(line).toHaveText('Navigation to /nope was cancelled');
+    await expect(line).toHaveText('Navigation to /nope was cancelled: no route matches');
     await expect(line).not.toHaveAttribute('role', 'alert');
+
+    await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    for (const [path, words] of [
+      ['users/locked', 'cancelled: canLoad or canUnload returned false'],
+      ['users/guest', 'redirected by a guard'],
+    ]) {
+      await input.fill(`/${path}`);
+      await go.click();
+      await expect(line).toHaveText(`Navigation to /${path} was ${words}`);
+      await expect(historyRows(panel).filter({ hasText: path }).locator('.history-extra')).toHaveText(words);
+    }
+    await expect(app).toHaveURL(/\/about$/);
     await app.close();
     await panel.close();
   });

@@ -359,6 +359,7 @@ function toEvent(channel: string, e: any): RouterNavigationEvent {
     trigger: e?.trigger ?? null,
   };
   if (channel.endsWith('error')) event.error = messageOf(e?.error);
+  if (channel.endsWith('cancel') && isString(e?.reason)) event.reason = e.reason;
   const redirect = channel.endsWith('end') ? redirectOf(e) : null;
   if (redirect) {
     event.instructions = redirect.to;

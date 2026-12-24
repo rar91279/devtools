@@ -224,6 +224,23 @@ describe('RouterTab view model', () => {
     expect(tab.history).toEqual([]);
   });
 
+  it('says in Details why a navigation was cancelled', async () => {
+    await start();
+    shell.push(nav('start', 1, 0), nav('cancel', 1, 1, { reason: 'guardsResult is false' }));
+    shell.push(nav('start', 2, 2), nav('cancel', 2, 3, { reason: "guardsResult is [VPI(c:'about')]" }));
+    shell.push(nav('start', 3, 4), nav('cancel', 3, 5, { reason: 'guardsResult is true' }));
+    expect(tab.history.map((h) => h.extra)).toEqual(['cancelled: canLoad or canUnload returned false', 'redirected by a guard', 'cancelled: no route matches']);
+  });
+
+  it('gives no reason when the old route comes back after an error, and forgets the error when the id starts again after a reload', async () => {
+    await start();
+    shell.push(nav('start', 4, 0), nav('error', 4, 1, { error: 'boom' }), nav('cancel', 4, 2, { reason: 'guardsResult is true' }));
+    expect(tab.history.map((h) => h.extra)).toEqual(['failed: boom', 'cancelled']);
+    tab.clearHistory();
+    shell.push(nav('start', 4, 3), nav('cancel', 4, 4, { reason: 'guardsResult is true' }));
+    expect(tab.history.map((h) => h.extra)).toEqual(['cancelled: no route matches']);
+  });
+
   it('reads Navigating… while a navigation runs and keeps its row key when it ends', async () => {
     await start();
     shell.push(nav('start', 4, 1000));
@@ -368,6 +385,7 @@ describe('RouterTab view model', () => {
     await tab.go();
     shell.push(nav('start', 5, 0, { instructions: 'admin' }), nav('cancel', 5, 1, { instructions: 'admin' }));
     expect(tab.result).toEqual({ kind: 'cancel', text: 'Navigation to /admin was cancelled' });
+    expect(announcer.message).toBe('Navigation cancelled');
     tab.onNavigateInput();
     expect(tab.result).toBeNull();
 
@@ -381,6 +399,19 @@ describe('RouterTab view model', () => {
     shell.push(nav('start', 7, 0), nav('end', 7, 1));
     expect(tab.result).toBeNull();
     expect(announcer.message).toBe('Navigated to /about');
+  });
+
+  it.each([
+    ['guardsResult is false', 'cancelled: canLoad or canUnload returned false'],
+    ['guardsResult is true', 'cancelled: no route matches'],
+    ["guardsResult is [VPI(c:'about')]", 'redirected by a guard'],
+  ])('says under Navigate and to screen readers what %p means', async (reason, words) => {
+    await start();
+    tab.navigateValue = '/admin';
+    await tab.go();
+    shell.push(nav('start', 5, 0), nav('cancel', 5, 1, { reason }));
+    expect(tab.result).toEqual({ kind: 'cancel', text: `Navigation to /admin was ${words}` });
+    expect(announcer.message).toBe(`Navigation ${words}`);
   });
 
   it('reports a navigation that did not start within 5 s', async () => {

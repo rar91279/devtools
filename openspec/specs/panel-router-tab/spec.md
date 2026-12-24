@@ -48,7 +48,7 @@ The tab SHALL re-read the router snapshot when a navigation ends, is cancelled o
 - **THEN** no snapshot calls are made until it is shown again
 
 ### Requirement: Navigation history
-The History sub tab SHALL list one row per navigation id in start order, updated in place when the navigation ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled" or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History", without a count.
+The History sub tab SHALL list one row per navigation id in start order, updated in place when the navigation ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled", with the reason when it is known, or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History", without a count.
 
 #### Scenario: Start and end rows
 - **WHEN** the page navigates to `/users/2`
@@ -75,6 +75,25 @@ The History sub tab SHALL list one row per navigation id in start order, updated
 #### Scenario: Running navigation [unit]
 - **WHEN** a `start` event for id 4 arrives and no end yet
 - **THEN** the row for id 4 reads "Navigating…" in Details, and after the `end` event the same row shows the duration
+
+### Requirement: Why a navigation was cancelled
+On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
+
+#### Scenario: Guard says no [e2e]
+- **WHEN** a `canLoad` returns false
+- **THEN** Details read "cancelled: canLoad or canUnload returned false"
+
+#### Scenario: Guard redirects [e2e]
+- **WHEN** a `canLoad` returns another route, which the router reports as "guardsResult is [VPI(c:'about')]"
+- **THEN** Details read "redirected by a guard" and the new navigation has its own row
+
+#### Scenario: Unknown route [e2e]
+- **WHEN** the user navigates to `/nope`
+- **THEN** Details read "cancelled: no route matches"
+
+#### Scenario: Old route restored after an error [unit]
+- **WHEN** a cancel event with "guardsResult is true" follows an error event with the same id
+- **THEN** it reads "cancelled"
 
 ### Requirement: Route detail
 Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (Path only when it differs from the header name; Final path only when it differs from Path; Component; Title only when it differs from the header name; each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
@@ -126,11 +145,15 @@ The tab SHALL have a text input labelled "Navigate to path" and a Go button. Ent
 - **THEN** the host's eval string contains the value only as a `JSON.stringify` literal argument (unit test on the host)
 
 ### Requirement: Navigate result line
-After a Navigate call, a navigation that is cancelled SHALL show the muted line "Navigation to <path> was cancelled" under the input. A failed navigation SHALL show "Navigation to <path> failed: <message>" with `role=alert`. The line SHALL clear on the next edit.
+After a Navigate call, a navigation that is cancelled SHALL show the muted line "Navigation to <path> was cancelled" under the input, followed by the reason when it is known (": no route matches"), or "Navigation to <path> was redirected by a guard". A failed navigation SHALL show "Navigation to <path> failed: <message>" with `role=alert`. The line SHALL clear on the next edit.
 
 #### Scenario: Failed navigation via input
 - **WHEN** the user navigates to `/users/fail` through the input
 - **THEN** an alert line containing "Navigation to /users/fail failed" is shown under the input
+
+#### Scenario: Cancelled navigation via input [e2e]
+- **WHEN** the user navigates to `/nope` through the input on Aurelia 2
+- **THEN** the muted line reads "Navigation to /nope was cancelled: no route matches", and "Navigation cancelled: no route matches" is announced
 
 #### Scenario: Line clears on edit
 - **WHEN** a result line is shown and the user types in the input

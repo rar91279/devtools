@@ -32,6 +32,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Router** says why a navigation was cancelled, in History and under Navigate: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches" or "redirected by a guard". Aurelia 2; the router of Aurelia 1 gives no reason.
 - The counts on the chips of **Problems** and the **Timeline** stand in parentheses, as behind section titles: "Errors (2)".
 - In the **Reactivity graph** a reason takes a second line instead of being cut, and no arrow runs over the word of another arrow. Aurelia 1 and 2.
 - **Measure startup** draws all bars in one colour, keeps its progress line after *Stop* until the page has answered, and reads the component tree only when something changed.

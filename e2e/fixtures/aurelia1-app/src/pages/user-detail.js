@@ -4,8 +4,9 @@ export class UserDetail {
     this.user = null;
   }
 
-  canActivate() {
-    return true;
+  // users/locked is the e2e route of a guard that says no
+  canActivate(params) {
+    return params.id !== 'locked';
   }
 
   // users/fail is the route whose navigation errors

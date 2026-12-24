@@ -517,12 +517,12 @@ describe('installRouterTap', () => {
     expect(installRouterTap(fakeContainer([[IEventAggregator, ea]]), emit)).toBe(true);
     ea.publish(CHANNELS[0], { id: 7, instructions: tree('users/2'), trigger: 'api' });
     ea.publish(CHANNELS[1], { id: 7, instructions: tree('users/2'), finalInstructions: tree('users/2') });
-    ea.publish(CHANNELS[2], { id: 8, instructions: tree('admin'), reason: 'guard' });
+    ea.publish(CHANNELS[2], { id: 8, instructions: tree('admin'), reason: 'guardsResult is false' });
     ea.publish(CHANNELS[3], { id: 9, instructions: 'nope', error: new Error('no route') });
     expect(emit.mock.calls).toEqual([
       ['navigation', { channel: CHANNELS[0], id: 7, instructions: 'users/2', trigger: 'api' }],
       ['navigation', { channel: CHANNELS[1], id: 7, instructions: 'users/2', trigger: null }],
-      ['navigation', { channel: CHANNELS[2], id: 8, instructions: 'admin', trigger: null }],
+      ['navigation', { channel: CHANNELS[2], id: 8, instructions: 'admin', trigger: null, reason: 'guardsResult is false' }],
       ['navigation', { channel: CHANNELS[3], id: 9, instructions: 'nope', trigger: null, error: 'no route' }],
     ]);
   });
@@ -537,6 +537,15 @@ describe('installRouterTap', () => {
     installRouterTap(fakeContainer([[IEventAggregator, ea]]), emit);
     ea.publish('au:router:navigation-error', { id: 1, instructions: tree('x'), error });
     expect(emit.mock.calls[0][1].error).toBe(message);
+  });
+
+  it('passes the reason of a cancel event only, and none when the router gives none', () => {
+    const ea = fakeEa();
+    const emit = mock();
+    installRouterTap(fakeContainer([[IEventAggregator, ea]]), emit);
+    ea.publish(CHANNELS[1], { id: 1, instructions: tree('a'), reason: 'guardsResult is true' });
+    ea.publish(CHANNELS[2], { id: 2, instructions: tree('b') });
+    expect(emit.mock.calls.map(([, event]) => 'reason' in event)).toEqual([false, false]);
   });
 
   it('hands the raw navigation error to onError', () => {

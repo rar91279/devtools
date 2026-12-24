@@ -9,6 +9,7 @@ import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
 import { count, matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
+import { cancelText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
@@ -223,6 +224,8 @@ export class RouterTab {
   private visible = true;
   private load: { path: string; id: number | null } | null = null;
   private readonly starts = new Map<number, { t: number; trigger: string | null }>();
+  /** Ids of failed navigations; an id counts again from 1 after a reload, so its next start removes it */
+  private readonly failed = new Set<number>();
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -786,20 +789,26 @@ export class RouterTab {
 
   /** One row per navigation: its end, cancel or error replaces the start's row in place */
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
-    const { channel, id, instructions, trigger, error, redirectedFrom } = event.payload;
+    const { channel, id, instructions, trigger, error, redirectedFrom, reason } = event.payload;
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
     if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start') {
-      if (id != null) this.starts.set(id, { t: event.t, trigger: trigger ?? null });
+      if (id != null) {
+        this.starts.set(id, { t: event.t, trigger: trigger ?? null });
+        this.failed.delete(id);
+      }
       return this.pushHistory(event, { id, kind, channel, instructions, extra: 'Navigating…' });
     }
     const started = id != null ? this.starts.get(id) : undefined;
-    if (id != null) this.starts.delete(id);
+    if (id != null) {
+      this.starts.delete(id);
+      if (kind === 'error') this.failed.add(id);
+    }
     const by = trigger ?? started?.trigger;
     const extra =
       kind === 'error' ? `failed: ${error ?? ''}`
-      : kind === 'cancel' ? 'cancelled'
+      : kind === 'cancel' ? cancelText(reason, id != null && this.failed.has(id))
       : [started ? `${event.t - started.t} ms` : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
     let at = -1;
     if (started) for (let i = this.history.length - 1; i >= 0 && at < 0; i--) if (this.history[i].id === id && this.history[i].kind === 'start') at = i;
@@ -945,8 +954,8 @@ export class RouterTab {
       this.finishLoad(null);
       this.announcer.announce(`Navigated to ${load.path}`);
     } else if (item.kind === 'cancel') {
-      this.finishLoad({ kind: 'cancel', text: `Navigation to ${load.path} was cancelled` });
-      this.announcer.announce('Navigation cancelled');
+      this.finishLoad({ kind: 'cancel', text: `Navigation to ${load.path} was ${item.extra}` });
+      this.announcer.announce(`Navigation ${item.extra}`);
     } else if (item.kind === 'error') {
       this.finishLoad({ kind: 'error', text: `Navigation to ${load.path} failed: ${payload.error ?? ''}` });
     }

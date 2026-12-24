@@ -7,8 +7,10 @@ export class UserDetail {
   name = '';
   private readonly http = resolve(IHttpClient);
 
-  canLoad() {
-    return true;
+  // users/locked and users/guest are the e2e routes of a guard that says no and of one that redirects
+  canLoad(params: Params) {
+    if (params.id === 'locked') return false;
+    return params.id === 'guest' ? 'about' : true;
   }
 
   // users/fail is the e2e route whose navigation errors: @aurelia/router cancels unknown paths instead
