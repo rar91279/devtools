@@ -19,3 +19,11 @@ Does it use shadow DOM, is it containerless, does it capture: Definition, when t
 
 ## Noise review
 Gone: up to seven Definition rows, one section, one label, three tags, one line. New: nothing.
+
+## As built
+- Verified: Repeat context and the scope chain read their values with the same code (`valuesOf` in `src/hook/scope-chain.ts`), so the scope chain lists the five flags on both versions, for a component in the item and for an element of the repeat view. Unit tests cover all four cases.
+- "== $au0" stands last on the line, after the Star button, as in Elements; the kind gives way before the name.
+- With an empty Dependency injection hidden, its own open state per component had no use left and is gone: the section uses the remembered state like every other one. A component that injects nothing on the first read and something later now shows the section open.
+- After Retry the focus moves once the view has rendered, and to the header when the section is gone.
+- `detection-status-ui` said the section is never hidden and named "Injects no services."; it is changed too.
+- `isFirst`, `isLast` and the three template fields are still in the snapshot; `template-snapshot-fields` removes them.

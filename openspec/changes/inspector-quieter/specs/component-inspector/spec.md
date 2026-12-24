@@ -58,7 +58,7 @@ On Aurelia 2, a Definition Watches row with a count above 0 SHALL expand to one 
 - **THEN** the Watches row shows 2 and expands to two lines whose buttons ask `openMemberSource` and `openWatchSource`
 
 ### Requirement: Empty Dependency injection
-When the component injects nothing and the section has no error, the Dependency injection section SHALL NOT be shown. "Not available for this build." SHALL still show. With rows the section SHALL be expanded on the component's first selection; a state the user set SHALL be kept as today.
+When the component injects nothing and the section has no error, the Dependency injection section SHALL NOT be shown. "Not available for this build." SHALL still show. With rows the section SHALL be expanded until the user collapses it; a state the user set SHALL be kept.
 
 #### Scenario: First selection with nothing injected [unit]
 - **WHEN** the inspector renders a component whose Injected services list is empty
@@ -67,6 +67,25 @@ When the component injects nothing and the section has no error, the Dependency 
 #### Scenario: Read failed [unit]
 - **WHEN** reading the dependencies fails
 - **THEN** the section shows the error with Retry
+
+#### Scenario: Retry finds nothing [unit]
+- **WHEN** Retry then finds that nothing is injected
+- **THEN** the section is gone and the focus is on the inspector header
+
+### Requirement: Injected services in the inspector
+The Dependency injection section SHALL show one list "Injected services": declared and held services merged, one row per key, each row one line as in "Answered-by line on injected rows". When the list is empty there SHALL be no section (see "Empty Dependency injection").
+
+#### Scenario: Injected service found in a field [unit]
+- **WHEN** the inspector renders a snapshot whose held services hold `ea` → `IEventAggregator` from Root, singleton
+- **THEN** "Injected services" shows one row `ea`, `IEventAggregator`, "singleton · Root"
+
+#### Scenario: Nothing injected [e2e]
+- **WHEN** the user selects `second-note` in the panel on the v2 fixture with `?twoApps`
+- **THEN** there is no Dependency injection section
+
+#### Scenario: resolve() component in the panel [e2e]
+- **WHEN** the user selects `second-app` in the panel
+- **THEN** "Injected services" lists `service` and `events`, and activating `IEventAggregator` opens the Services tab with that registration selected
 
 ### Requirement: Kind label for every way of selecting
 The inspector's kind label SHALL read "template controller" for a selected component that has force info or a built-in template controller name (`if`, `else`, `repeat`, `with`, `switch`, `case`, `default-case`, `promise`, `pending`, `then`, `catch`, `portal`, `virtual-repeat`, `replaceable`), whether it was picked in the Elements panel, the Components tree or the Sources pane; an attribute SHALL read "custom attribute". A custom element SHALL have no kind label.

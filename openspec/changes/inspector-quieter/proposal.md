@@ -14,7 +14,7 @@ Aurelia 1 and 2 alike.
 
 ## Capabilities
 ### Modified Capabilities
-- `component-inspector`, `console-references`, `reactivity-section`, `property-watch-and-break`.
+- `component-inspector`, `console-references`, `detection-status-ui`, `reactivity-section`, `property-watch-and-break`.
 
 ## Impact
 `src/sidebar/components/inspector-view.*`, `property-list.html`, `src/sidebar/styles/`. 0 hook bytes.
