@@ -341,3 +341,18 @@ See the backlog, "Round 94", "Not in this round". Out by the user: Firefox, a st
 ### Testing rule (user, 2026-12-18)
 
 Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 94 touched spec once `HEADED=1` and once `SLOW=4`; it also checks the orchestrator's commits of 2026-12-24 (0935dec8..cd223d70) in the real panel. QA takes the `r94-after-*` pictures with the capture scripts, regenerates the docs screenshots once, runs `HOOK_MEASURE` and the origins benchmark alone, runs ponytail-review on the round's commits and hands over a manual checklist.
+
+## Next: round 95 (collected, not planned yet)
+
+Chosen by the user:
+
+- **Overview, wide:** the libraries with their versions fill the empty space on the right, as a list in a second column. The data is already read. In a narrow panel the list goes below the tiles; without any known library there is no column.
+
+Open from round 94:
+
+- **Graph:** warnings in a box are cut off before the point; labels sit on the curves where two arrows run side by side.
+- **Windows high contrast:** button icons, the active tab line and the pressed chip are invisible.
+- **Problems:** counts in the chips in parentheses, as in section titles, together with the Timeline chips; Sources and Editor align left when they wrap.
+- **Resources:** "Not in use" turns into an icon although there is room.
+- **Startup:** one bar colour instead of three without a legend; keep the progress line after Stop until the page answers; read the tree only when it changed.
+- **Code:** one helper builds the saved profile object, which is built in three places.
