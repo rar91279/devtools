@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Memory states
-Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed." "To find what leaks, use Check for leaks." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
+Before the first snapshot the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the user takes a snapshot on the v1 fixture, presses Add User and takes another
@@ -38,10 +38,10 @@ The creations block SHALL be a shared collapsible section named "Where objects a
 
 #### Scenario: Reload while recording [unit]
 - **WHEN** the page reloads while creations are recorded
-- **THEN** the section shows "Recording stopped: page reloaded"
+- **THEN** the section shows only "Recording stopped: page reloaded", and Clear removes it
 
 ### Requirement: Memory toolbar
-The Memory toolbar SHALL have, in this order, "Record creations", "Clear" (Ctrl+L, clears snapshots and creations, disabled without either), "Take snapshot", "Collect garbage" and "Check for leaks". "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", announce "Garbage collected", and not be rendered without the DevTools Command Line API.
+The Memory toolbar SHALL have, in this order, "Record creations", "Clear" (Ctrl+L, clears snapshots, creations and the message of a recording that ended, disabled without any of them), "Take snapshot", "Collect garbage" and "Check for leaks". "Collect garbage" SHALL have the title "Runs a full garbage collection. It may print an empty list in the Console.", announce "Garbage collected", and not be rendered without the DevTools Command Line API.
 
 #### Scenario: Collect garbage [e2e]
 - **WHEN** the user presses "Collect garbage" in real DevTools

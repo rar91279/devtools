@@ -21,7 +21,7 @@ The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record"
 - **THEN** Reload and profile runs
 
 ### Requirement: Profiler toolbar in a narrow panel
-The "More actions" menu SHALL stand after Clear at every width, reachable by keyboard and once in the tab order, and hold Save, Load and Compare. The toolbar SHALL NOT be squeezed below its own height.
+The "More actions" menu SHALL stand after Clear at every width, reachable by keyboard and once in the tab order, and hold Save, Load and Compare. After an entry runs, the focus SHALL be on the "More actions" button. The toolbar SHALL NOT be squeezed below its own height.
 
 #### Scenario: At 360 px [e2e]
 - **WHEN** the Profiler is 360 px wide, and then 1,200 px, with a profile
@@ -68,3 +68,14 @@ When a profile has two or more activities, the activity list SHALL start with "A
 #### Scenario: One activity [unit]
 - **WHEN** a profile holds one activity
 - **THEN** it is selected and the list has no "All activities"
+
+### Requirement: Compare with a saved profile
+With a profile shown, "Compare…" (title "Compare this profile with a saved one") SHALL stand after "Load", disabled while recording. It SHALL load a file with the same checks and error texts as Load; a valid file SHALL become "Before", the shown profile "After", and the tab SHALL show "Comparing with <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a button "Close comparison". No comparison SHALL call the page.
+
+#### Scenario: Comparing line [unit]
+- **WHEN** `aurelia-profile-localhost-2026-12-06-1412.json` saved at 2026-12-06 14:12 from `http://localhost:4173/users/1` is chosen with Compare…
+- **THEN** the line reads "Comparing with aurelia-profile-localhost-2026-12-06-1412.json (saved 2026-12-06 14:12 from http://localhost:4173/users/1)."
+
+#### Scenario: Broken file [unit]
+- **WHEN** a file that is not JSON is chosen with Compare…
+- **THEN** "This file is not an Aurelia DevTools profile." is shown and the waterfall stays
