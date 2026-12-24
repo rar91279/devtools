@@ -162,9 +162,9 @@ export class GraphCanvas {
       return;
     }
     const { hovered, selected } = this;
+    this.hovered = hovered && this.has(hovered) ? hovered : null;
     this.setTabStop(this.tabStop && this.has(this.tabStop) ? this.tabStop : first);
     this.select(selected && this.has(selected) ? selected : null);
-    this.highlight(this.resting(), hovered && this.has(hovered) ? hovered : null);
     this.applyCamera();
     if (before && !this.has(before.id)) this.focusNear(before);
   }
@@ -192,12 +192,12 @@ export class GraphCanvas {
     return this.boxes.has(id);
   }
 
-  /** `centre` starts out selected without a highlight: its chain is all there is */
+  /** The centre is selected without a highlight, unless it has the focus: its chain is all there is */
   select(id: string | null): void {
     if (this.selected) this.boxes.get(this.selected)?.setAttribute('aria-pressed', 'false');
     this.selected = id;
     if (id) this.boxes.get(id)?.setAttribute('aria-pressed', 'true');
-    this.highlight(id === this.drawing?.centre ? null : id, this.hovered);
+    this.highlight(this.resting(), this.hovered);
   }
 
   focus(id: string | null = null): void {

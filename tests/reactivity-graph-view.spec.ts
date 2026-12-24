@@ -358,6 +358,26 @@ describe('reactivity-graph', () => {
     expect([view.isOpen(), view.box('doubled').getAttribute('aria-pressed'), view.focused()]).toEqual([false, 'false', 'doubled']);
   });
 
+  it('keeps the chain of the focused box lit while Enter opens and closes the details', async () => {
+    view = await render(v2.counter);
+    view.box('doubled').focus();
+    const chainOfDoubled = view.on();
+    expect(chainOfDoubled).toContain('doubled');
+    expect(chainOfDoubled.length).toBeLessThan(view.boxes().length);
+    for (const open of [true, false]) {
+      await view.press('Enter');
+      expect([view.isOpen(), view.on(), view.lit()]).toEqual([open, chainOfDoubled, chainOfDoubled]);
+    }
+    await view.stop(true);
+    view = await render(v2.counter, { property: 'value' });
+    const all = view.boxes().map(view.nameOf);
+    expect([view.focused(), view.on()]).toEqual(['value', all]);
+    for (const open of [true, false]) {
+      await view.press('Enter');
+      expect([view.isOpen(), view.on()]).toEqual([open, all]);
+    }
+  });
+
   it('keeps the details closed through a refresh of an opened chain', async () => {
     view = await render(v2.counter, { property: 'value', values: [value('value', 1)] });
     view.component.source!.component.properties[0].value = 7 as never;
