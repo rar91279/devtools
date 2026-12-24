@@ -12,7 +12,7 @@ There is no setting for it; clearing the extension's storage shows it again.
 The screenshot below shows a panel that has been used, so it has no hint.
 
 .Two apps in one document
-image::overview.png["Overview tab: the app section with route /, 5 routes, Store 1 store · default and 20 components · 27 attributes, the facts inset like the section title; the second-app section with 2 components"]
+image::overview.png["Overview tab: the app section with its version Aurelia 2, route /, 5 routes, Store 1 store · default and 20 components · 7 attributes, the facts inset like the section title; the second-app section with 2 components; below them the links to the Aurelia home page and docs"]
 
 [#app-switcher]
 == App switcher

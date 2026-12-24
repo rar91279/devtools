@@ -137,7 +137,7 @@ Its rows link back with *Show in Profiler*.
 
 Under the selected row, *Long frames* lists the long animation frames (Chrome's frames of 50 ms or more) that overlap the selected activity: up to five, longest first.
 
-image::profiler-long-frames.png["Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of 302 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end"]
+image::profiler-long-frames.png["Profiler with an Updates activity selected: under Selected row, Long frames lists one frame of about 300 ms with its longest script busyScript, and Open in Sources and Open in editor at the right end"]
 
 Each line, for example `302 ms frame · Longest script: busyScript (300 ms)`, gives the frame's length and the script that ran longest in it, with *Open in Sources* and *Open in editor* at the right end.
 Hover the line for how long the frame blocked input and the script's file.
