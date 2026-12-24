@@ -3,7 +3,7 @@
     <template if.bind="startup">
       <p class="startup-title">Startup</p>
       <ol class="startup-rows" aria-label="Startup of ${name}">
-        <li repeat.for="row of rows; key: key" class="startup-row startup-${row.type}" title.bind="row.title">
+        <li repeat.for="row of rows; key: key" class="startup-row" title.bind="row.title">
           <span class="startup-name"><span class="startup-label">${row.name}</span><span if.bind="row.isAsync" class="hook-async">async</span></span>
           <span class="startup-track" aria-hidden="true"><span class="startup-bar" css="left: ${row.bar.left}; width: ${row.bar.width}"><span class="startup-own" css="width: ${row.bar.own}"></span><span class="startup-inner" css="width: ${row.bar.inner}"></span><span class="startup-wait" css="width: ${row.bar.wait}"></span></span></span>
           <span class="startup-time ${row.failed ? 'startup-failed' : ''}">${row.time}</span>

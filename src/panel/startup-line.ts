@@ -1,5 +1,5 @@
 import { bindable } from 'aurelia';
-import { duration, formatMs, type RowType } from '../shared/profile';
+import { duration, formatMs } from '../shared/profile';
 import type { Startup, StartupStep } from './startup';
 
 interface StartupBar {
@@ -13,7 +13,6 @@ interface StartupBar {
 export interface StartupRow {
   key: string;
   name: string;
-  type: RowType;
   isAsync: boolean;
   time: string;
   /** What assistive technology hears after the name and the time, and the tooltip below them */
@@ -58,7 +57,7 @@ export class StartupLine {
     const { children } = startup;
     if (children) {
       const time = ms(children.time);
-      rows.push({ key: 'children', name: `Children (${children.count})`, type: 'component', isAsync: false, time, parts: '', title: `Children (${children.count}): ${time}`, waits: [], failed: false, bar: this.bar(children.start, children.end, startup, 1, 0) });
+      rows.push({ key: 'children', name: `Children (${children.count})`, isAsync: false, time, parts: '', title: `Children (${children.count}): ${time}`, waits: [], failed: false, bar: this.bar(children.start, children.end, startup, 1, 0) });
     }
     return rows;
   }
@@ -88,7 +87,6 @@ export class StartupLine {
     return {
       key: step.key,
       name: step.name,
-      type: step.type,
       isAsync: step.isAsync,
       time: ms(time),
       parts,

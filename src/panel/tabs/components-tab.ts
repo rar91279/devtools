@@ -368,6 +368,7 @@ export class ComponentsTab {
     announcer: this.announcer,
     version: () => this.shell?.status?.version ?? null,
     select: (id) => this.selectMeasured(id),
+    hidden: () => this.hidden,
   });
   startupStop: HTMLButtonElement | null = null;
   private parents = new Map<string, string | null>();
@@ -751,6 +752,7 @@ export class ComponentsTab {
   }
 
   private onActivations(pending: ActivationsPendingPayload['items'], settled: ActivationSettledPayload[]): void {
+    this.startup.onTreeChanged();
     const starts = { ...this.pendingStarts };
     const frame = this.shell?.selectedFrame ?? null;
     for (const { componentId, since } of pending) starts[frameKey(componentId, frame)] = since;

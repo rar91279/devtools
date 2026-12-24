@@ -85,7 +85,7 @@
       </div>
       <div if.bind="startup.running" class="inspector-note startup-progress">
         <span role="status">${startup.progressText}</span>
-        <button type="button" class="text-btn startup-stop" data-icon="stop" ref="startupStop" title="Stop measuring" click.trigger="startup.stop()">Stop</button>
+        <button type="button" class="text-btn startup-stop" data-icon="stop" ref="startupStop" title="Stop measuring" aria-disabled="${startup.stopping}" click.trigger="startup.stop()">Stop</button>
       </div>
       <p if.bind="startup.error" class="inspector-note startup-error">${startup.error}</p>
       <p if.bind="inspectorNote" class="inspector-note">${inspectorNote}</p>

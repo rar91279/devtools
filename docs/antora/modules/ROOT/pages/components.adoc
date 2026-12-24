@@ -327,7 +327,7 @@ When the Profiler's recording of this page already holds the component's start, 
 
 Each step the component has is one row in the order they ran, with a bar on a common axis and its time: `constructor`, `hydrating`, `compile`, `hydrated`, `render`, `created`, `binding`, `bound`, `attaching` and `attached` on Aurelia 2, `constructor`, `render`, `created`, `bind` and `attached` on Aurelia 1, and the router hooks of a component behind a route.
 
-* The solid part of a bar is the step's own time, the lighter part what ran inside it, and the hatched part the time it waited for a promise.
+* All bars have one colour. The solid part of a bar is the step's own time, the lighter part what ran inside it, and the hatched part the time it waited for a promise.
 An asynchronous step says "async", and the line under it says what it waited for, such as "waited for GET /users/1.json (295 ms)".
 The row's tooltip has the times of the parts.
 * `constructor` includes the services it created. A constructor too short to measure has no row, and neither has the root component's on Aurelia 2.
@@ -335,7 +335,7 @@ The row's tooltip has the times of the parts.
 * *Measure again* measures anew, and *Show in Profiler* opens the recording there. A profile you recorded or loaded stays: *Close* goes back to it.
 
 A component that is not on the page after the reload is waited for: "Waiting for user-card to start. Open the view that shows it."
-Open that view, or press *Stop*; the page is not reloaded again.
+Open that view, or press *Stop*; the page is not reloaded again. The line stays until the page has answered, then the result takes its place.
 Otherwise the measurement ends after 30 s at the latest.
 Of several equal components, the one at the same place in the tree is measured; when only the name is found, the result says "Measured the first user-card found; it may be another instance."
 

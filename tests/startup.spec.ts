@@ -100,12 +100,13 @@ describe('measuring a startup', () => {
         }),
         getProfilingStatus: mock(async () => ({ recording, activities: 1, spans: 1, truncated: false as const })),
         stopProfiling: mock(async () => SLOW),
-        getComponentTreeV2: mock(async () => ({ version: 2 as const, apps: tree, generatedAt: 0 })),
+        getComponentTreeV2: mock(async () => ({ version: 2 as const, apps: tree, generatedAt: 9000 })),
         getPageUrl: mock(async () => 'http://app.test/'),
       },
       announcer: { announce: mock() },
       version: () => 2,
       select: mock(async (_id: string | null) => {}),
+      hidden: () => false,
     };
   }
   const polls = async (count: number) => {
@@ -114,6 +115,7 @@ describe('measuring a startup', () => {
       for (let n = 0; n < 12; n++) await Promise.resolve();
     }
   };
+  const treeReads = () => host.debugHost.getComponentTreeV2.mock.calls.length;
   const begin = async () => {
     await measure.start(PATH);
     recording = true;
@@ -165,6 +167,80 @@ describe('measuring a startup', () => {
     await polls(2);
     expect(measure.measured!.id).toBe('aui-2');
     expect(host.debugHost.reloadAndRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the tree of a quiet page once and gives up looking at the same moment', async () => {
+    tree = [node('aui-1', 'app')];
+    await begin();
+    await polls(SETTLED_MS / MEASURE_POLL_MS);
+    expect([treeReads(), measure.waiting]).toEqual([1, true]);
+    await polls(2);
+    expect(treeReads()).toBe(1);
+  });
+
+  it('ends when only the end of the activation is pushed', async () => {
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card', [], { pendingSince: 1 })])];
+    await begin();
+    await polls(5);
+    expect(treeReads()).toBe(1);
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card')])];
+    measure.onTreeChanged();
+    await polls(2);
+    expect(measure.measured!.id).toBe('aui-2');
+  });
+
+  it('asks again before it takes a component for attached, since a long activation is reported late', async () => {
+    await begin();
+    await polls(1);
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card', [], { pendingSince: 8400 })])];
+    await polls(1);
+    expect(measure.running).toBe('user-card');
+    expect(host.debugHost.stopProfiling).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Partial<ComponentNode>, boolean]>([
+    ['whose start the page did not see', { pending: true }, false],
+    ['the page has not reported yet', { pendingSince: 8400 }, false],
+    ['while the panel is hidden', { pendingSince: 1 }, true],
+  ])('keeps reading for an activation %s, as no push tells its end', async (_, extra, hidden) => {
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card', [], extra)])];
+    host.hidden = () => hidden;
+    await begin();
+    await polls(3);
+    expect(treeReads()).toBe(3);
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card')])];
+    await polls(2);
+    expect(measure.measured!.id).toBe('aui-2');
+  });
+
+  it('keeps the progress line after Stop until the page has answered', async () => {
+    tree = [node('aui-1', 'app', [node('aui-2', 'user-card', [], { pendingSince: 1 })])];
+    await begin();
+    await polls(2);
+    let answer!: (profile: ProfileSnapshotV3) => void;
+    host.debugHost.stopProfiling.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const stopped = measure.stop();
+    void measure.stop();
+    await polls(2);
+    expect([measure.running, measure.stopping, measure.measured, measure.error]).toEqual(['user-card', true, null, null]);
+    answer(SLOW);
+    await stopped;
+    expect([measure.running, measure.stopping]).toEqual([null, false]);
+    expect(measure.measured!.notes).toEqual(['Stopped before user-card had finished starting.']);
+    expect(host.debugHost.stopProfiling).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the answer when the page is left or another row is picked after Stop', async () => {
+    for (const leave of [() => measure.onPageNavigated(), () => measure.cancel()]) {
+      await begin();
+      await polls(1);
+      const stopped = measure.stop();
+      leave();
+      await stopped;
+      expect([measure.running, measure.stopping, measure.measured]).toEqual([null, false, null]);
+    }
+    expect(host.select).not.toHaveBeenCalled();
+    expect(host.debugHost.stopProfiling).toHaveBeenCalledTimes(2);
   });
 
   it('says that it is a guess when only the name matches', async () => {
@@ -297,6 +373,11 @@ describe('startup time line', () => {
     expect(fixture.appHost.querySelectorAll('startup-line')).toHaveLength(1);
     expect(fixture.appHost.querySelector('.pane .hook-name')?.textContent).toBe('attaching');
     await fixture.stop(true);
+  });
+
+  it('gives all bars one colour', () => {
+    const css = readFileSync('src/panel/startup-line.css', 'utf8');
+    expect(css.match(/--startup-color:[^;]+/g)).toEqual(['--startup-color: var(--wf-component)']);
   });
 
   it('is disabled with the reason while a recording runs', async () => {

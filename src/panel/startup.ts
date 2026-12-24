@@ -1,10 +1,9 @@
 import type { ProfileSnapshotV3, WaterfallSpan } from '../shared/types';
-import { childrenOf, duration, isActivation, isHookRow, ownTime, rowType, unionLength, waitedFor, type RowType } from '../shared/profile';
+import { childrenOf, duration, isActivation, isHookRow, ownTime, unionLength, waitedFor } from '../shared/profile';
 
 export interface StartupStep {
   key: string;
   name: string;
-  type: RowType;
   start: number;
   end: number;
   /** The step's own work; the rest of its time it waited or other components worked in it */
@@ -48,7 +47,6 @@ export function startupOf(profile: ProfileSnapshotV3, componentId: string, v1: b
     .map(([key, span]) => ({
       key,
       name: stepName(span),
-      type: rowType(span.kind),
       start: span.start,
       end: span.end,
       own: ownTime(span, kids),
