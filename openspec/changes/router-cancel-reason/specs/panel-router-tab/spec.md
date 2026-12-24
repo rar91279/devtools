@@ -1,15 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Why a navigation was cancelled
-On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled".
+On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
 
 #### Scenario: Guard says no [e2e]
 - **WHEN** a `canLoad` returns false
 - **THEN** Details read "cancelled: canLoad or canUnload returned false"
 
-#### Scenario: Guard redirects [unit]
-- **WHEN** the reason is "guardsResult is login"
-- **THEN** Details read "redirected by a guard"
+#### Scenario: Guard redirects [e2e]
+- **WHEN** a `canLoad` returns another route, which the router reports as "guardsResult is [VPI(c:'about')]"
+- **THEN** Details read "redirected by a guard" and the new navigation has its own row
 
 #### Scenario: Unknown route [e2e]
 - **WHEN** the user navigates to `/nope`
@@ -56,6 +56,10 @@ After a Navigate call, a navigation that is cancelled SHALL show the muted line 
 #### Scenario: Failed navigation via input
 - **WHEN** the user navigates to `/users/fail` through the input
 - **THEN** an alert line containing "Navigation to /users/fail failed" is shown under the input
+
+#### Scenario: Cancelled navigation via input [e2e]
+- **WHEN** the user navigates to `/nope` through the input on Aurelia 2
+- **THEN** the muted line reads "Navigation to /nope was cancelled: no route matches", and "Navigation cancelled: no route matches" is announced
 
 #### Scenario: Line clears on edit
 - **WHEN** a result line is shown and the user types in the input
