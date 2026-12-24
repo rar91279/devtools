@@ -216,7 +216,7 @@ export function toJson(value: unknown, secret: RegExp | null = null, max = Infin
       if (max < Infinity && 'nodeType' in v) return `<${(v as Element).localName}>`;
       if (seen.has(v)) return '[Circular]';
       seen.add(v);
-      if (v instanceof Map) return Object.fromEntries(v);
+      if (v instanceof Map) return Object.fromEntries([...v].map(([k, e]) => [String(k), e]));
       if (v instanceof Set) return [...v];
       if (typedArrayTag(v)) return Array.from((v as Uint8Array).subarray(0, MAX_JSON / 2));
       const kind = builtinKind(v);

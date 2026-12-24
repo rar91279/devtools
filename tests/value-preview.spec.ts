@@ -74,6 +74,10 @@ describe('toJson', () => {
     expect(toJson([1])).toBe('[\n  1\n]');
   });
 
+  it('keeps Map entries with a Symbol key', () => {
+    expect(JSON.parse(toJson(new Map<unknown, unknown>([[Symbol('token'), 'abc'], ['a', 1]])))).toEqual({ 'Symbol(token)': 'abc', a: 1 });
+  });
+
   it('stops at 1 MB', () => {
     expect(toJson('x'.repeat(2_000_000)).length).toBeLessThanOrEqual(1_000_001);
   });

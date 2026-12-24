@@ -106,7 +106,7 @@ describe('agent tools', () => {
     document.body.innerHTML = '';
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const hooks: any = install({}).hooks;
-    const fixture = createFixture('<span>${password}</span>', class { password = 'p4ss'; label = 'x'; user = { name: 'a', token: 'x' }; deep = new Map([['k', { session: 's' }]]); plain = { name: 'a' }; }, [Registration.instance(IPlatform, PLATFORM)]);
+    const fixture = createFixture('<span>${password}</span>', class { password = 'p4ss'; label = 'x'; user = { name: 'a', token: 'x' }; deep = new Map([['k', { session: 's' }]]); keyed = new Map([[Symbol('token'), 'x']]); plain = { name: 'a' }; }, [Registration.instance(IPlatform, PLATFORM)]);
     await fixture.startPromise;
     (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
     const respondWith = mock((_group: any) => {});
@@ -123,6 +123,7 @@ describe('agent tools', () => {
     const value = (name: string) => run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === name).value;
     expect(value('user')).toBe('[hidden]');
     expect(value('deep')).toBe('[hidden]');
+    expect(value('keyed')).toBe('[hidden]');
     expect(value('plain')).toContain('name');
     expect(run('aurelia_set_property', { id: appId, name: 'user', value: {} })).toEqual({ error: 'user is hidden by Hide values.' });
     expect(run('aurelia_set_property', { id: appId, name: 'deep', value: {} })).toEqual({ error: 'deep is hidden by Hide values.' });
