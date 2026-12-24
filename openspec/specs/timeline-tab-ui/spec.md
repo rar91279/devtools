@@ -7,7 +7,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 ## Requirements
 
 ### Requirement: Timeline toolbar
-The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "Start recording" or "Stop recording", text "Record" or "Stop", Ctrl+E), "Reload and record" (Ctrl+Shift+E), "Clear" named "Clear timeline" (Ctrl+L), the "Filter events" field and a `toolbar` "Layers" of `layer-chip` chips Events, Messages, Navigation, Errors and Warnings, without check glyphs, with their row count above 0 and dimmed at 0. There SHALL be no `shown/buffer` count in the toolbar.
+The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "Start recording" or "Stop recording", text "Record" or "Stop", Ctrl+E), "Reload and record" (Ctrl+Shift+E), "Clear" named "Clear timeline" (Ctrl+L), Save and Load, then a `toolbar` "Layers" of `layer-chip` chips Events, Messages, Navigation, Errors and Warnings, without check glyphs, with their row count above 0 and dimmed at 0. "Filter events" SHALL be the search row above the list.
 
 #### Scenario: Record label follows the state [unit]
 - **WHEN** the user activates Record
@@ -637,11 +637,11 @@ While Timeline rules exist, a list labelled "Not recorded" under the toolbar SHA
 - **THEN** the rule is removed from the saved rules and the chip list is hidden
 
 ### Requirement: Timeline counts in the status bar
-The status bar SHALL show "N events" for the kept rows and, while chips or the filter hide rows, "N shown"; while the filter has text the match item SHALL come first.
+The status bar SHALL show "N events" for the kept rows and, while chips or the filter hide rows, "N shown"; the filter's count SHALL stand in its search row.
 
 #### Scenario: Filtered [unit]
 - **WHEN** 40 events are kept and the filter `click` matches 6
-- **THEN** the status bar reads "6 matches", "40 events" and "6 shown"
+- **THEN** the count in the search row reads "6 matches" and the status bar "40 events" and "6 shown"
 
 ### Requirement: Blank component cell
 A row without a component SHALL leave the Component cell blank, not "-".

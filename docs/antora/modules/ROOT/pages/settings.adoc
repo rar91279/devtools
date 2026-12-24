@@ -33,7 +33,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 
 |Hide in the tree: Hide template controllers, Hide custom attributes, Hide framework elements
 |Off
-|Hides those rows in the Components tree; their children move up a level. Panel only. The Components toolbar's *Components only* switches all three at once. See xref:components.adoc#_component_tree[Component tree].
+|Hides those rows in the Components tree; their children move up a level. Panel only. The *Components only* button in the tree's search row switches all three at once. See xref:components.adoc#_component_tree[Component tree].
 
 |Hide in the tree: Hide components whose name matches
 |Off, empty
@@ -136,7 +136,7 @@ The first render, an `if` turning on and new `repeat` items do not count.
 A `value.bind` from a parent to a child is a binding in the parent's template, so the *parent* flashes; the child flashes only when its own template then changes.
 * Several writes in one frame give one flash; each write still adds to the count.
 At most 50 outlines are drawn per frame; counts stay exact.
-* *Clear counts* in the Components tree toolbar resets every count.
+* *Clear counts* in the Components search row resets every count.
 It is there only while tracking is on, disabled while nothing was counted.
 The count badge is not a button: clicking it selects the row.
 * The count badge's tooltip names the last update and its values, for example "Updated 3 times. Last: text ← value (2 → 3)".

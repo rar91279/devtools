@@ -18,11 +18,11 @@ image::i18n.png["i18n tab, Keys view: the key table with one column per locale, 
 * One row per key in the loaded locales, with Key, Namespace (only with two or more namespaces) and one column per locale.
 A cell reads "untranslated" where that locale lacks a key another locale has, and "missing" in every locale for a key the page uses that no locale has; both are red.
 Values are cut at 120 characters.
-* *Filter keys*, *Namespace* (shown with more than one namespace) and the *Untranslated only* chip (keys the active locale lacks) narrow the list.
+* *Filter keys*, the first row of the list, and, in the toolbar, *Namespace* (shown with more than one namespace) and the *Untranslated only* chip (keys the active locale lacks) narrow the list.
 The page does the filtering, so it also finds keys past the first 5,000.
 * The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
 * At most 5,000 keys are listed; the footer then adds "and N more".
-The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere" (the untranslated item only when there are some), and while a filter is on the match count, such as "1 match", which screen readers announce.
+The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere" (the untranslated item only when there are some), and, while only Namespace or Untranslated only narrows the list, "1 shown". The match count of *Filter keys*, such as "1 match", stands in its row, and screen readers announce it.
 * Select a key to see it as the detail's header, its value per locale, a line only when another locale or the key itself answers for the active one ("de falls back to en" or "de shows the key") and the collapsible *Used on page* section with its count: each element that uses the key, such as `input.forms-name [title]`, with *Reveal in Elements*.
 On Aurelia 2 the panel reads literal keys (`t="key"`); a key bound through an expression shows "(expression)" when its current value names the key.
 On Aurelia 1 it reads the `t` and `i18n` attributes (or the configured ones).

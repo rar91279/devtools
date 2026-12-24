@@ -10,7 +10,7 @@ image::profiler.png["Profiler tab with the Activities list, the waterfall of the
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
-* The toolbar reads, as in the Timeline, *Record*, *Reload and profile*, *Clear*, then the filter, then *Save*, *Load* and *Compare…*.
+* The toolbar reads, as in the Timeline, *Record*, *Reload and profile*, *Clear*, then *Save*, *Load* and *Compare…*.
 * *Reload and profile* (kbd:[Ctrl+Shift+E]) reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
@@ -155,7 +155,7 @@ A row's own time adds up all of the component's rows in the activity (template c
 *Group by component*, a toggle in the toolbar while Ranked is shown (remembered), adds up all instances of each component in one row with a *Count* column: own time, update time and requests are summed, and time when several instances waited at once counts only once.
 Selecting a grouped row says, for example, "24 instances of user-card in this activity."; *Show instances* releases the toggle and lists only those instances (not `user-card-list`); edit the filter text to match parts of names again.
 
-*Filter components*, in the main toolbar, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), grouped or not, and stays when you select another activity.
+*Filter components*, the row above the Waterfall and Ranked rows, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), grouped or not, and stays when you select another activity.
 In the Waterfall it keeps the matching rows and the rows above them.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 With no match the Ranked list says "No component matches "<text>"."

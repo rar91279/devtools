@@ -7,7 +7,7 @@ The Messaging tab of the Aurelia panel shows the messages published on the event
 ## Requirements
 
 ### Requirement: Messages and Subscribers views
-The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a toolbar, a filter and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. There SHALL be no "More actions" menu.
+The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. There SHALL be no "More actions" menu.
 
 #### Scenario: Default view (unit)
 - **WHEN** the Messaging tab is first shown
@@ -30,7 +30,7 @@ The Messages view SHALL list the messages published on the event aggregator, new
 - **THEN** `counter:changed` is first with `0` in the warning colour, `user:saved` second with `2`, and the count is "2 messages"
 
 ### Requirement: Message log toolbar and empty state
-The Messages view toolbar SHALL show, in this order, Pause, Clear and a Filter field (matching channel and preview); the "Aurelia's own" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers) and the match item while the filter has text. With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
+The Messages view toolbar SHALL show, in this order, Pause, Clear and Preserve log; a search row above the list SHALL hold "Filter messages" (matching channel and preview); the "Aurelia's own" chip sits by the views (see "Aurelia's own messages checkbox"). The status bar SHALL show "N messages" (one item per non-empty group in Subscribers). With no messages it SHALL say "No messages yet. Publish something in the page, or switch to Subscribers to see who is listening."
 
 #### Scenario: Counter publish (panel e2e and CDP e2e)
 - **WHEN** the user clicks + on the fixture's About page

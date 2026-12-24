@@ -14,6 +14,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
+- In **Components**, *Components only*, *Expand all* / *Collapse all* and *Clear counts* are icon buttons at the end of the search row, so the tree starts one line higher.
 - Custom attribute rows in the **Components** tree name the tag they stand on, such as `a[load]`; search still finds them by the attribute name.
 - Column headers keep clear space on both sides of the dividers in every table with resizable columns, and start on the same line as the values under them.
 - The **Resources** column with the counts is named *In use* instead of *On page*.

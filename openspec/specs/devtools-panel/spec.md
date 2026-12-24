@@ -479,7 +479,7 @@ The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cm
 - **THEN** it has the row "Ctrl+K / Cmd+K" for "Panel" after the Alt+[ / Alt+] row
 
 ### Requirement: Status bar
-The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its match item first while its search or filter has text, then its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; every tab SHALL render it, also at zero.
+The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; every tab SHALL render it, also at zero.
 
 #### Scenario: Totals of the active tab [unit]
 - **WHEN** the Timeline tab is active with 12 events kept and no filter
@@ -508,23 +508,23 @@ The status bar SHALL end with the active tab's Refresh (the shared `refresh-butt
 - **WHEN** the Timeline, Profiler or Memory tab is active
 - **THEN** the status bar holds no Refresh button
 
-### Requirement: Match counts in the status bar
-While a tab's search or filter has text, the status bar's first item (id `status-match`) SHALL read "N matches", or "k of N" once the user has stepped in a step-through search (Components, Router routes). Previous and next buttons SHALL stay by the search box. The input SHALL have `aria-describedby="status-match"`, and the tab SHALL announce "N matches" (throttled) once the filter settles and "Match k of N: <name>" on each step.
+### Requirement: Match counts in the search row
+While a search or filter has text, its search row SHALL show "N matches", or "k of N" once the user has stepped in a step-through search (Components, Router routes), followed by the previous and next buttons where the search steps. The status bar SHALL NOT repeat the count. The input's `aria-describedby` SHALL name the count's element, and the panel SHALL announce "N matches" (throttled) once the filter settles and "Match k of N: <name>" on each step.
 
 #### Scenario: Before and after a step [unit]
 - **WHEN** the Components search matches 2 rows, then the user presses Enter
-- **THEN** the match item reads "2 matches", then "1 of 2", and "Match 1 of 2: <name>" is announced
+- **THEN** the count in the search row reads "2 matches", then "1 of 2", the status bar holds no match count,, and "Match 1 of 2: <name>" is announced
 
 #### Scenario: Described by the count [unit]
 - **WHEN** the Services filter has text
-- **THEN** the filter input's `aria-describedby` is `status-match` and that element's text is the match count
+- **THEN** the filter input's `aria-describedby` is the id of the count in its search row and that element's text is the match count
 
 ### Requirement: Status bar at narrow width
 Below a 360 px panel width (container query) the status bar SHALL show only its first item and the active tab's Refresh; the hidden items' text SHALL be in the bar's title. The panel SHALL have no horizontal scroll.
 
 #### Scenario: Narrow dock [e2e]
 - **WHEN** the panel is 340 px wide with a Components search that matches
-- **THEN** only the match item and "Refresh components" are visible in the status bar and `scrollWidth <= clientWidth`
+- **THEN** the count stands in the search row, only the first total and "Refresh components" are visible in the status bar and `scrollWidth <= clientWidth`
 
 ### Requirement: Aurelia logo is the Overview tab
 The Overview tab SHALL show the 16 px Aurelia logo (`alt=""`) instead of a visible label, with "Overview" as screen-reader-only text inside the tab and in its title; its accessible name SHALL be "Overview" and the "More tabs" menu SHALL show the word. A separate decorative logo SHALL show left of the bar only while no Overview tab is in it (not detected, Settings open, a file-only profile).
@@ -549,7 +549,7 @@ Every on/off filter in a tab toolbar SHALL be a `layer-chip` button with `aria-p
 - **THEN** it has the class `chip-empty` and can still be pressed
 
 ### Requirement: One filter field
-Every tab list filter SHALL be a `filter-field` with the `.*` regex toggle (see `ui-theme` "Filter regular expression toggle"), a 150 ms debounce, the match announcement of "Match counts in the status bar", Ctrl/Cmd+F to focus it, Esc to clear it, and Esc in an empty field to move focus to the list's tab stop.
+Every tab list filter SHALL be a search row (`ui-theme` "One search row above every tree and list") with the `.*` regex toggle (see `ui-theme` "Filter regular expression toggle"), a 150 ms debounce, the match announcement of "Match counts in the search row", Ctrl/Cmd+F to focus it, Esc to clear it, and Esc in an empty field to move focus to the list's tab stop.
 
 #### Scenario: Esc twice [unit]
 - **WHEN** the Resources filter holds "user" and the user presses Esc twice
@@ -577,7 +577,7 @@ A detail pane SHALL have one toolbar row in the order: name and summary, in-pane
 - **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then the filter, then Save, Load, Compare, with the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then Save, Load, Compare, with the filter in the search row above the list, and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered

@@ -104,15 +104,15 @@ When the selected component is listed in a `tree-changed` `removed` list or is a
 - **THEN** the nearest ancestor still present (the `if` row) becomes selected and focused
 
 ### Requirement: Panel search filters the tree in place
-The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree and `aria-describedby="status-match"`. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>`, their ancestors stay visible and all other rows get `hidden`. The match count SHALL be in the status bar, not the toolbar. Clearing SHALL restore the previous expanded state.
+The panel search SHALL be an `input type=search` (`role=searchbox`) with `aria-controls` pointing at the tree and `aria-describedby` pointing at the count in its search row. After a 150 ms debounce it SHALL filter case-insensitively by name and badge words: matching rows get a `<mark>`, their ancestors stay visible and all other rows get `hidden`. The match count SHALL be in the search row, not in the status bar. Clearing SHALL restore the previous expanded state.
 
 #### Scenario: Search for user
 - **WHEN** the user types `user` into the panel search and waits 150 ms
-- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the status bar match item reads "2 matches" for the two fixture users
+- **THEN** `user-card` rows contain `mark`, the `repeat` and `app` rows are visible, the `counter` rows have `hidden`, and the count in the search row reads "2 matches" for the two fixture users
 
 #### Scenario: No matches
 - **WHEN** the user searches for `zzz`
-- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown, the match item reads "No matches" and the step buttons are `aria-disabled`
+- **THEN** the text `No components match "zzz".` and a "Clear search" button are shown, the count reads "No matches" and the step buttons are `aria-disabled`
 
 #### Scenario: Keyboard from search
 - **WHEN** the user presses Down in the search
@@ -123,7 +123,7 @@ While the search has text, the Components tab SHALL show ↑ and ↓ buttons (`a
 
 #### Scenario: Cycling three matches
 - **WHEN** three rows match and the user presses Enter four times, then Shift+Enter
-- **THEN** the selection goes 1, 2, 3, 1 and then 3, and the status bar match item reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
+- **THEN** the selection goes 1, 2, 3, 1 and then 3, and the count in the search row reads "1 of 3", "2 of 3", "3 of 3", "1 of 3"
 
 #### Scenario: Empty search
 - **WHEN** the search box is empty
@@ -395,7 +395,11 @@ When no tree within the 5 seconds has the path, the Components tab SHALL select 
 - **THEN** `app` is selected and the note reads "user-detail is not on the reloaded page. Selected its closest ancestor app." unless `app` is its parent, then "… Selected its parent app."
 
 ### Requirement: Components only switch
-The panel's Components toolbar SHALL show a chip "Components only" (`layer-chip`, `aria-pressed`, title "Hide template controllers, custom attributes and framework elements"). It SHALL be pressed when all three tree Hide settings are on. Pressing it SHALL turn all three on and releasing it SHALL turn all three off, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
+The panel's Components search row SHALL end with an icon button (funnel) named "Components only" (`aria-pressed`, title "Components only: hide template controllers, custom attributes and framework elements"). It SHALL be pressed when all three tree Hide settings are on; pressing or releasing it SHALL switch all three, stored in `au-devtools.tree.hide` like the Settings checkboxes. The Elements pane SHALL NOT show it.
+
+#### Scenario: Narrow row [e2e]
+- **WHEN** the search has text in a 280 px wide pane and "Components only" is pressed
+- **THEN** the button stays in sight
 
 #### Scenario: Check [unit]
 - **WHEN** the user presses "Components only"
@@ -410,7 +414,7 @@ The panel's Components toolbar SHALL show a chip "Components only" (`layer-chip`
 - **THEN** no `if`, `repeat` or `au-viewport` row is left
 
 ### Requirement: Expand all and Collapse all
-The Components toolbar SHALL show one button (not while `sort:updates` is on) that reads "Expand all" (title "Expand every row of the tree") while any row with children is collapsed, and "Collapse all" (title "Collapse every row below the app roots") otherwise. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
+The Components search row SHALL hold one icon button (not while `sort:updates` is on) that is named "Expand all" (title "Expand every row of the tree") while any row with children is collapsed, and "Collapse all" (title "Collapse every row below the app roots") otherwise. They SHALL change only which rows are expanded, without a call to the page, and announce "All rows expanded" or "All rows collapsed". When Collapse all hides the selected row, the selection SHALL move to its app root row.
 
 #### Scenario: Expand all [unit]
 - **WHEN** the user presses "Expand all"
@@ -967,7 +971,7 @@ The search title, the unknown-filter line and the no-match line SHALL list the s
 - **THEN** each lists `is:starred`, `is:activating`, `is:cached`, `has:errors`, `has:warnings`, `is:updated`, `sort:updates`, `file:<path>` and `-word`
 
 ### Requirement: No Expand toggle in the flat list
-While the search holds `sort:updates`, the Components toolbar SHALL NOT render the Expand all / Collapse all button.
+While the search holds `sort:updates`, the Components search row SHALL NOT render the Expand all / Collapse all button.
 
 #### Scenario: Sorted by updates [unit]
 - **WHEN** the search is `sort:updates`

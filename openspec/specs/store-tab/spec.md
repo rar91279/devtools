@@ -400,29 +400,29 @@ Above the State tree a field "Find in state" (title "Find keys and values in thi
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user types `count` in Find in state on the v2 fixture's store, or `filter` on the v1 fixture's store
-- **THEN** only that row is shown, the line says "1 match" and the status bar reads "0 actions"
+- **THEN** only that row is shown, the count reads "1 match" and the status bar reads "0 actions"
 
 ### Requirement: Find keeps a key match's children
 In Find in state, a row that matches by key SHALL keep all its children in order: children holding a match expanded down to it, the other children shown collapsed and not marked. Counts and the 200 cap SHALL be unchanged.
 
 #### Scenario: Key and descendant match [unit]
 - **WHEN** the state is `{ user: { name: 'user1', tags: ['a'] } }` and the user types `user`
-- **THEN** `user` is expanded with `name` (marked) and `tags` (collapsed, not marked), and the line says "2 matches"
+- **THEN** `user` is expanded with `name` (marked) and `tags` (collapsed, not marked), and the count reads "2 matches"
 
 #### Scenario: Value-only parent [unit]
 - **WHEN** the state is `{ list: { name: 'ada', age: 3 } }` and the user types `ada`
 - **THEN** `list` shows only `name`
 
 ### Requirement: Find in state results
-A polite line under the field SHALL say "<n> matches" ("1 match"), "Showing the first 200 matches." above 200, or "No key or value matches "<text>"."
+The search row SHALL show the count: "<n> matches" ("1 match"), "200+ matches" above 200, or "No matches", announced like every search count. A line under the field SHALL say "Showing the first 200 matches." above 200, or "No key or value matches "<text>"."
 
 #### Scenario: Counts [unit]
 - **WHEN** the text matches one value, then nothing (`zzz`)
-- **THEN** the line says "1 match", then "No key or value matches "zzz"."
+- **THEN** the count reads "1 match", then "No matches" with the line "No key or value matches "zzz"."
 
 #### Scenario: Cap [unit]
 - **WHEN** the text matches 250 values
-- **THEN** 200 are shown and the line says "Showing the first 200 matches."
+- **THEN** 200 are shown, the count reads "200+ matches" and the line says "Showing the first 200 matches."
 
 ### Requirement: State size
 From 100 KB, the status bar SHALL give the selected state's JSON size as "State <size>" with the title "Largest: <key> <size>, …" for its three largest top-level keys (no title for an array or primitive state); below 100 KB, and while the state is not kept, it SHALL show no size. Sizes are whole "<n> KB" below 1 MB and "<n.n> MB" above. The state pane SHALL have no size line.

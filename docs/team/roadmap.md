@@ -314,6 +314,9 @@ If the round runs short, finished items stay complete and the rest is reported a
 **5b. Overview: versions and links.** `overview-versions-links`, S/M, 0 hook bytes (user request, 2026-12-24).
 - Installed versions from a Vite dev server, asked by the extension page; the version always in the app header; a Libraries row that marks mixed versions; links to the Aurelia home page and docs.
 
+**5c. Search in the tree.** `search-in-the-tree`, M, 0 hook bytes (user request, 2026-12-24).
+- One shared search row as the first line of every tree and list with a Find or Filter field, as in Angular DevTools: no box, the count, the steps and Clear text at its right end.
+
 **6. Update causes without the Timeline.** `update-causes-without-timeline`, M, up to 900 hook bytes.
 - A flag opens the event, message and navigation gates while Track updates is on, without rows. The hint goes. Unit benchmark before and after.
 

@@ -34,7 +34,7 @@ The status bar reads, for example, "19 components" and "4 attributes": the first
 *Refresh components* re-reads the tree by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it; kbd:[/] not while you type in a text field).
-Matching rows are marked, their ancestors stay visible, other rows are hidden, and the status bar shows "5 matches", and "2 of 5" once you step.
+Matching rows are marked, their ancestors stay visible, other rows are hidden, and the right end of the search row shows "5 matches", and "2 of 5" once you step.
 You can also search by badge words such as `no host element`, `shadow DOM` or `attribute` (the older words `containerless` and `pending` still match).
 The search ignores case and hyphens, so a class name such as `UserCard` finds `<user-card>` (not in regex mode).
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
@@ -105,9 +105,10 @@ The Elements pane never lists cached components.
 
 image::cached-component.png["Components tree with a muted cached toggled-panel row under its if, and the read-only inspector with the Hidden by if note"]
 
-The Components toolbar has the same switches in place: the *Components only* chip turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
-One button expands and collapses: it reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
+The search row has the same switches in place: the funnel button (*Components only*) turns all three Hide settings on (pressed) or off; it is pressed only while all three are on.
+The button next to it expands and collapses: its tooltip reads *Expand all* while any row is closed and opens every row, otherwise *Collapse all*, which closes every row below the app roots and, when the selected row ends up inside a closed row, selects its app root.
 Neither reads the page again.
+In a narrow pane these buttons make room while the search has text; a pressed funnel stays in sight.
 *Clear counts* follows it while Track updates is on.
 Rows indent 12 px per level, in every tree of the panel.
 
@@ -120,7 +121,7 @@ A component that started activating before DevTools was opened shows `activating
 The badge goes away as soon as the activation finishes, without a tree reload.
 Ancestors that wait for the same child are activating too.
 
-* *Still activating (2)* appears in the tree toolbar only while something is activating.
+* *Still activating (2)* appears in the search row only while something is activating.
 It shows only those components and their ancestors; when the last one finishes, the button turns off and goes away.
 It never appears on Aurelia 1.
 * A `promise` row (`promise.bind`) shows which branch is rendered: `pending`, `resolved` or `rejected`.
@@ -198,7 +199,7 @@ Internals is one collapsed group for the framework details: Controller, Lifecycl
 Reactivity and Internals start collapsed.
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
-*Filter* above the sections narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
+*Filter properties*, the row above the sections, narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
 Section headers then show `n of m` and sections without a match are hidden.
 Internals opens while you filter, so matching Controller and Computed rows show.
 Updates, Route, Slots, Lifecycle hooks, Reactivity, Dependency injection, Definition and Template are hidden until the filter is empty; Evaluate stays.

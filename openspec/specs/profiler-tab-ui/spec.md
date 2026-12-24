@@ -7,7 +7,7 @@ The Profiler tab of the Aurelia panel records activities (what the app did after
 ## Requirements
 
 ### Requirement: Profiler toolbar
-The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record" or "Stop", Ctrl+E), "Reload and profile" (Ctrl+Shift+E), "Clear" (Ctrl+L, disabled without a profile or while recording), then with a profile the "Filter components" field and "Save", then "Load", "Compare…" with a profile, and "Close profile" while a file is open. "Waterfall" and "Ranked" show only with a profile. While recording a polite live region reads "Recording… <s> s, <n> activities".
+The Profiler toolbar SHALL have, in this order, Record (`aria-pressed`, "Record" or "Stop", Ctrl+E), "Reload and profile" (Ctrl+Shift+E), "Clear" (Ctrl+L, disabled without a profile or while recording), then with a profile "Save", then "Load", "Compare…" with a profile, and "Close profile" while a file is open. "Waterfall" and "Ranked" show only with a profile. While recording a polite live region reads "Recording… <s> s, <n> activities".
 
 #### Scenario: First visit [unit]
 - **WHEN** the Profiler opens without a profile
@@ -177,7 +177,7 @@ After "Show instances", Ranked SHALL list only rows whose component name equals 
 - **THEN** `user-card` and `user-card-list` instances are listed
 
 ### Requirement: Filter components
-While a profile is shown, a field "Filter components" in the main toolbar SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No component matches "<text>"."
+While a profile is shown, a search row "Filter components" above the rows SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No component matches "<text>"."
 
 #### Scenario: Filter [unit]
 - **WHEN** the activity has `app`, `user-list` and `user-card`, Ranked is shown and the user types `USER`
@@ -572,7 +572,7 @@ Selecting a Ranked row (not grouped) SHALL show as the first "Selected row" line
 - **THEN** the first Selected row line shows the row's Own time text followed by "in this activity"
 
 ### Requirement: Profiler counts in the status bar
-The status bar SHALL show "N activities" for the shown profile and the match item while the component filter has text.
+The status bar SHALL show "N activities" for the shown profile; the component filter's count SHALL stand in its search row.
 
 #### Scenario: Profile shown [unit]
 - **WHEN** a profile with 3 activities is shown
@@ -607,7 +607,7 @@ Detail lines SHALL use the UI font; interaction rows SHALL read "<type> on <targ
 - **THEN** its row name reads `click on button "Slow click"`, then the muted "312 ms"
 
 ### Requirement: One match pass per filter
-The status bar match count and the Waterfall rows SHALL share one `spansMatching` pass per spans array and filter text.
+The match count and the Waterfall rows SHALL share one `spansMatching` pass per spans array and filter text.
 
 #### Scenario: Shared pass [unit]
 - **WHEN** `spansMatching` is called twice with the same spans array and filter
