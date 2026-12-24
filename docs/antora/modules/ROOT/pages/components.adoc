@@ -40,7 +40,7 @@ The search ignores case and hyphens, so a class name such as `UserCard` finds `<
 kbd:[Enter] (or the ↓ button) selects the next match and wraps around, kbd:[Shift+Enter] (or ↑) the previous one; focus stays in the search box.
 kbd:[↓] moves focus into the tree at the current match, and kbd:[Esc] clears the search; in the empty field kbd:[Esc] moves into the tree too.
 Clearing restores the expanded rows you had.
-Search words:: `is:starred` (starred components), `is:activating` (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `has:warnings` (a warnings count; warnings are counted only while the Timeline records), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
+Search words:: `is:starred` (starred components), `is:activating` (still activating), `is:cached` (hidden, cached components), `has:errors` (a red error count), `has:warnings` (a warnings count; warnings are counted only while the Timeline records), `has:dirty` (a property that Aurelia polls, see <<why-the-view-does-not-update>>), `is:updated` (an update count, with Track updates on) and `-word` (leave out rows whose name or badge matches the word) narrow the search.
 Words combine, so `is:starred -compose user` finds starred rows named like "user" that are not "compose".
 When nothing matches, the tree says so and lists these words; the search box tooltip lists them too.
 A left-out row stays visible when a match is inside it.

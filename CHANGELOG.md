@@ -18,6 +18,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.
 
+- **Components**: the search word `has:dirty` finds the components with a property that Aurelia polls (dirty checking). Aurelia 1 and 2.
+
 - *Open in editor* stands beside every *Open in Sources*: now also for the longest script of a slow interaction, a route's `fallback` function and hooks, and the subscribers under *Received by*.
 
 - **Agent tools** read inside an object by path, a part of the component tree by root and depth, and one component's recent updates with their causes and its reactivity. Hidden keys stay hidden at every depth. Aurelia 1 and 2.
