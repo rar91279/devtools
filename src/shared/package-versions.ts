@@ -40,7 +40,7 @@ export function provenForApps(versions: PackageVersions, apps: Array<{ version: 
 const CORE: Record<number, string[]> = { 1: ['aurelia-framework'], 2: ['@aurelia/runtime-html', '@aurelia/kernel', 'aurelia', '@aurelia/runtime'] };
 
 // The base path ends before Vite's own path; a pre-bundled dep file is the import path with "/" written as "_"
-const VITE_URL = /^(https?:\/\/[^?#]*?\/)(?:@vite\/client(?=[?#]|$)|node_modules\/\.vite[^/]*\/deps\/(?:(@aurelia_[a-z0-9-]+|aurelia(?:-[a-z0-9-]+)*)(?:_[^/?#]*)?\.js)?)/;
+const VITE_URL = /^(https?:\/\/[^?#]*?\/)(?:@vite\/client(?=[?#]|$)|node_modules\/\.vite[^/]*\/deps\/(?:(@aurelia_[a-z0-9-]+|aurelia(?:-[a-z0-9-]+)?)(?:_[^/?#]*)?\.js)?)/;
 
 // The core packages an app installs itself, asked for when it loads them only through another package
 const DIRECT_CORE: Record<number, string[]> = { 1: ['aurelia-framework'], 2: ['@aurelia/runtime-html', 'aurelia'] };

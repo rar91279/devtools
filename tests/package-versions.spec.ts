@@ -142,6 +142,13 @@ describe('installedPackageUrls', () => {
     expect([CLIENT, `${CLIENT}?t=1`, dep('x'), `${ORIGIN}/node_modules/.vite-e2e/deps/aurelia.js`].map(isViteUrl)).toEqual([true, true, true, true]);
     expect([`${ORIGIN}/@vite/clients`, `${ORIGIN}/a.js?from=/@vite/client`, 'webpack:///@vite/client'].map(isViteUrl)).toEqual([false, false, false]);
   });
+
+  it('checks a dep name with many hyphens in linear time', () => {
+    const start = performance.now();
+    // A nested repetition doubles the time with each hyphen: bun gives up after half a second, Chrome hangs
+    expect(isViteUrl(`${ORIGIN}/node_modules/.vite/deps/aurelia${'-a'.repeat(40)}.css`)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
 });
 
 describe('installedVersion', () => {
