@@ -12,7 +12,7 @@ A two-way binding between a source and a bindable SHALL count in both directions
 - **THEN** the arrow runs from `selected` to `app · current`
 
 ### Requirement: Getter values in the graph
-The box of a getter SHALL show the value that the inspector already holds. The graph SHALL NOT run a getter. Without a current value the box SHALL show none.
+The box of a getter SHALL show the value that the inspector already holds. The graph SHALL NOT run a getter. Without a current value the box SHALL show none: after a change of the component, for a getter that is polled, and for one that reads an object or array. A value that goes away SHALL NOT move a box.
 
 #### Scenario: Known value [unit]
 - **WHEN** the inspector holds 4 for the getter `doubled`
@@ -22,8 +22,12 @@ The box of a getter SHALL show the value that the inspector already holds. The g
 - **WHEN** the value of a getter is pending
 - **THEN** its box has no value and the getter was not called
 
+#### Scenario: Component changed [e2e]
+- **WHEN** `doubled` shows a value and `value` changes on the page, on both fixtures
+- **THEN** the box of `doubled` shows no value and no box moves
+
 ### Requirement: From the graph to the code
-The details of a callback, watcher or getter SHALL offer Sources and Editor, in this order, with the calls the Reactivity rows use.
+The details of a callback, watcher or getter SHALL offer Sources and Editor, in this order, with the calls the Reactivity rows use. A failure SHALL be said in the details. When Editor leads to Settings the graph SHALL close first.
 
 #### Scenario: Callback [e2e]
 - **WHEN** the user selects the box of `valueChanged` and activates Sources, on both fixtures

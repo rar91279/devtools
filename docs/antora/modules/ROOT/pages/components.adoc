@@ -438,12 +438,20 @@ image::reactivity-graph.png["Graph of Main Counter's value over the whole panel:
 Arrows run from where a value comes from to what it reaches.
 A box says its kind, name, current value and, when the view does not follow it, the reason.
 Each kind has its own shape: source, bindable, property, getter, callback, watcher, page part, template controller and child component.
-An arrow with two heads is a two-way binding.
+An arrow with two heads is a two-way binding: a change on either side reaches the other, so its boxes stand under both *Comes from* and *Goes to*.
+A `from-view` bindable has its arrow from the component to the parent.
+In the graph of a whole component, the parts that hold a reason come first, at the top left.
+
+A getter shows the value that DevTools read when you selected the component; the graph itself never runs a getter.
+The value goes away when the component changes.
+A getter that Aurelia polls, or that reads an object or array, shows none, because its value could be old.
+
 Values of secret names, and objects that hold one, read `[hidden]`.
 
 Point at a box, or move the focus to it, to see everything it comes from and reaches; the rest fades.
 Click it, or press kbd:[Enter], for its details: *Comes from* and *Goes to* with links to the next boxes, what it leads to in total, *Show row* (closes the graph and goes to the row), *Show only this chain*, and *Select <component>* on the box of another component.
-*Show* at the top switches between the whole component and one property's chain.
+A callback, watcher or getter also has *Sources* and *Editor*, which open its code.
+*Show* at the top switches between the whole component and one property's chain, and names the reason behind a property that the view does not follow, such as "price (not observed)".
 
 [cols="2,4"]
 |===
