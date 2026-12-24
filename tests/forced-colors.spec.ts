@@ -16,6 +16,10 @@ describe('Forced colours', () => {
     expect(base).toMatch(/:is\(:disabled, \[aria-disabled="true"\]\)\[data-icon\]::before \{ background: GrayText; \}/);
   });
 
+  it('keeps the triangle of an open or closed row, whose transparent borders would turn solid', () => {
+    expect(base).toContain('.disclosure::before { border-left-color: ButtonText; forced-color-adjust: none; }');
+  });
+
   it('outlines the active tab, the selected row and every pressed button, and keeps the focus apart', () => {
     const on = ':where([aria-selected="true"], button[aria-pressed="true"], .tool-btn.active)';
     expect(base).toContain(`${on} { outline: 1px solid Highlight;`);

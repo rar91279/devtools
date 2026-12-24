@@ -390,6 +390,7 @@ code,
   [data-icon]::before { background: ButtonText; }
   a[data-icon]::before { background: LinkText; }
   :is(:disabled, [aria-disabled="true"])[data-icon]::before { background: GrayText; }
+  .disclosure::before { border-left-color: ButtonText; forced-color-adjust: none; }
 
   :is(button, .icon-btn, .tool-btn, .text-btn, .more-item):is(:disabled, [aria-disabled="true"]) {
     color: GrayText;

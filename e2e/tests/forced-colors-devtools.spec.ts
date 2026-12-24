@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PANEL_VM, launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 import { waitForRow } from '../helpers/row-wait';
 
-// Windows high contrast in real DevTools: icons, the active tab, pressed chips and the selected row keep a system colour of their own.
+// Windows high contrast in real DevTools: icons, the row triangles, the active tab, pressed chips and the selected row keep a system colour of their own.
 
 interface Colours {
   system: Record<'Canvas' | 'ButtonText' | 'GrayText' | 'Highlight', string>;
@@ -10,6 +10,7 @@ interface Colours {
   tabs: { id: string; outline: string }[];
   chips: { pressed: boolean; outline: string }[];
   row: string;
+  triangle: { point: string; edges: string[] };
 }
 
 const OUTLINE = `(element) => { const style = getComputedStyle(element); return style.outlineStyle === 'none' ? '' : style.outlineColor; }`;
@@ -36,12 +37,14 @@ for (const fixture of [{ name: 'Aurelia 2', url: 'http://localhost:4174/' }, { n
         const probe = document.body.appendChild(document.createElement('span'));
         const system = Object.fromEntries(['Canvas', 'ButtonText', 'GrayText', 'Highlight'].map((name) => [name, (probe.style.color = name, getComputedStyle(probe).color)]));
         probe.remove();
+        const triangle = getComputedStyle(document.querySelector('#panel-components [role=treeitem] .disclosure'), '::before');
         return {
           system,
           icon: getComputedStyle(document.querySelector('#panel-timeline [data-icon="clear"]'), '::before').backgroundColor,
           tabs: [...document.querySelectorAll('.panel-bar [role=tab]')].map((tab) => ({ id: tab.id, outline: outline(tab) })),
           chips: [...document.querySelectorAll('#panel-timeline .timeline-layers .layer-chip')].map((chip) => ({ pressed: chip.getAttribute('aria-pressed') === 'true', outline: outline(chip) })),
           row: outline(document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')),
+          triangle: { point: triangle.borderLeftColor, edges: [triangle.borderTopColor, triangle.borderBottomColor] },
         };
       })()`);
 
@@ -51,6 +54,7 @@ for (const fixture of [{ name: 'Aurelia 2', url: 'http://localhost:4174/' }, { n
       expect(new Set(colours.chips.map((chip) => chip.pressed)).size).toBe(2);
       for (const chip of colours.chips) expect(chip.outline).toBe(chip.pressed ? colours.system.Highlight : '');
       expect(colours.row).toBe(colours.system.Highlight);
+      expect(colours.triangle).toEqual({ point: colours.system.ButtonText, edges: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'] });
       panel.close();
     } finally {
       await context.close();
