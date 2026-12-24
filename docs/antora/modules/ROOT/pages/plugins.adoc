@@ -71,7 +71,7 @@ const register = () => window.dispatchEvent(new CustomEvent('aurelia-devtools-pl
       viewModel.cartLine ? { sections: [{ title: 'Line', rows: [{ label: 'Sku', value: viewModel.cartLine.sku }] }] } : null,
     onAction: (actionId, value, context) => { if (actionId === 'clear') cart.clear(); },
     onEdit: (editId, value, context) => {
-      if (!Number.isInteger(value) || value < 0) throw new Error('Items must be a whole number');
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new Error('Items must be a whole number');
       cart.resize(value);
     },
     timeline: (record) => { cart.record = record; },
@@ -81,29 +81,18 @@ register();
 window.addEventListener('aurelia-devtools-ready', register);
 ----
 
-The shapes, as TypeScript:
+The types are in xref:attachment$aurelia-devtools-plugin.d.ts[aurelia-devtools-plugin.d.ts]: copy the file into your project, which also types the three window events in `addEventListener`.
+In TypeScript, import `PluginRegistration` from it and write `new CustomEvent<PluginRegistration>(...)`, so the compiler checks your plugin.
+In JavaScript, put the `detail` object in a constant with `+/** @type {import('./aurelia-devtools-plugin').PluginRegistration} */+` above it.
 
+[%collapsible]
+.Show the types
+====
 [source,ts]
 ----
-interface PluginRegistration {
-  id: string;
-  label: string;
-  api: 2;
-  order?: number;
-  version?: string;
-  panel?: () => PluginContent | null;
-  inspector?: (context: PluginContext) => PluginContent | null;
-  onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
-  onEdit?: (editId: string, value: string | number | boolean | null, context: PluginContext | null) => unknown;
-  timeline?: (record: ((row: { title: string; detail?: unknown; duration?: number }) => void) | null) => unknown;
-}
-interface PluginContext { componentId: string; name: string; viewModel: object; host: Element | null; version: 1 | 2 }
-interface PluginContent { summary?: string; sections: PluginSection[]; actions?: PluginAction[] }
-interface PluginSection { title: string; rows?: PluginRow[]; table?: PluginTable }
-interface PluginRow { label: string; value: unknown; hint?: string; edit?: string }
-interface PluginTable { columns: string[]; rows: unknown[][] }
-interface PluginAction { id: string; label: string; choices?: string[]; value?: string }
+include::attachment$aurelia-devtools-plugin.d.ts[]
 ----
+====
 
 Registering the same id again replaces the plugin.
 Without the extension the event has no listener, so the code is safe to ship.

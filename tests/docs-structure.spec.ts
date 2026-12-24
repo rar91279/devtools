@@ -143,7 +143,7 @@ describe('docs structure', () => {
 
   it('gives the Plugin API types, the replace and the ship sentences, and no badge', () => {
     const page = read(`${ROOT}/pages/plugins.adoc`);
-    expect(/\[source,ts\]\n----\n[^]*?interface /.test(page)).toBe(true);
+    expect(/\[source,ts\]\n----\ninclude::attachment\$[\w-]+\.d\.ts\[\]\n----/.test(page)).toBe(true);
     expect(page.includes('Registering the same id again replaces the plugin')).toBe(true);
     expect(page.includes('so the code is safe to ship')).toBe(true);
     expect(page.includes('badge, starts collapsed')).toBe(false);

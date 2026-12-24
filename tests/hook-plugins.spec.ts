@@ -1,5 +1,5 @@
 import { describe, it, expect, mock, spyOn } from 'bun:test';
-import { createPlugins, MAX_BYTES, MAX_ROWS, MAX_SECTIONS, type PluginContext, type PluginRegistration } from '@/hook/plugins';
+import { createPlugins, MAX_BYTES, MAX_ROWS, MAX_SECTIONS, type PluginContext, type PluginRegistration, type PluginTimelineRow } from '@/hook/plugins';
 
 function setup(opts: { builtIns?: PluginRegistration[]; contexts?: Record<string, PluginContext>; recordTimeline?: (label: string, row: unknown) => void; sanitize?: (value: unknown) => unknown } = {}) {
   const target = new EventTarget();
@@ -356,8 +356,8 @@ describe('plugin Timeline rows', () => {
   function timelineSetup() {
     const recorded: Array<{ label: string; row: unknown }> = [];
     const s = setup({ recordTimeline: (label, row) => recorded.push({ label, row }) });
-    const records: Array<((row: unknown) => void) | null> = [];
-    const timeline = mock((record: ((row: unknown) => void) | null) => { records.push(record); });
+    const records: Array<((row: PluginTimelineRow) => void) | null> = [];
+    const timeline = mock((record: ((row: PluginTimelineRow) => void) | null) => { records.push(record); });
     return { ...s, recorded, records, timeline };
   }
 

@@ -8,8 +8,12 @@ export const MAX_ROWS = 200;
 export const MAX_BYTES = 64 * 1024;
 export const SLOW_MS = 50;
 
-export interface PluginContext { componentId: string; name: string; viewModel: object; host: Element | null; version: 1 | 2 }
+export interface PluginTimelineRow { title: string; detail?: object; duration?: number }
+export interface PluginContext { componentId: string; name: string; viewModel: any; host: Element | null; version: 1 | 2 }
 
+type ProvidedContent = Omit<PluginContent, 'truncated'>;
+
+/** Plugin authors copy these types from docs/antora/modules/ROOT/attachments/aurelia-devtools-plugin.d.ts */
 export interface PluginRegistration {
   id: string;
   label: string;
@@ -17,11 +21,11 @@ export interface PluginRegistration {
   order?: number;
   /** The plugin's own version, at most 32 characters */
   version?: string;
-  panel?: () => PluginContent | null;
-  inspector?: (ctx: PluginContext) => PluginContent | null;
+  panel?: () => ProvidedContent | null;
+  inspector?: (ctx: PluginContext) => ProvidedContent | null;
   onAction?: (actionId: string, value: string | undefined, ctx: PluginContext | null) => unknown;
   onEdit?: (editId: string, value: string | number | boolean | null, ctx: PluginContext | null) => unknown;
-  timeline?: (record: ((row: unknown) => void) | null) => unknown;
+  timeline?: (record: ((row: PluginTimelineRow) => void) | null) => unknown;
 }
 
 export interface PluginDeps {
