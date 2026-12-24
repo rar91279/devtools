@@ -21,7 +21,7 @@ export interface MeasuredStartup {
 }
 
 export interface StartupMeasureHost {
-  debugHost: Pick<SidebarDebugHost, 'reloadAndRecord' | 'getProfilingStatus' | 'stopProfiling' | 'getComponentTreeV2' | 'getPageUrl'>;
+  debugHost: Pick<SidebarDebugHost, 'reloadAndRecord' | 'reloads' | 'getProfilingStatus' | 'stopProfiling' | 'getComponentTreeV2' | 'getPageUrl'>;
   announcer: Pick<Announcer, 'announce'>;
   version(): number | null;
   /** The measurement ended; null when the component did not start */
@@ -65,8 +65,8 @@ export class StartupMeasure {
 
   private run: Run | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Ended before the reload came: the new page starts to record all the same and is stopped then */
-  private dropRecording = false;
+  /** Ended before this reload came: the new page starts to record all the same and is stopped then, unless a later request replaced the reload */
+  private droppedReload: number | null = null;
 
   constructor(private readonly host: StartupMeasureHost) {}
 
@@ -101,13 +101,13 @@ export class StartupMeasure {
     const run = this.end();
     if (!run) return;
     if (run.navigated) void this.host.debugHost.stopProfiling();
-    else this.dropRecording = true;
+    else this.droppedReload = this.host.debugHost.reloads;
     this.host.announcer.announce('Startup measurement stopped');
   }
 
   onPageNavigated(): void {
-    if (this.dropRecording) void this.host.debugHost.stopProfiling();
-    this.dropRecording = false;
+    if (this.droppedReload === this.host.debugHost.reloads) void this.host.debugHost.stopProfiling();
+    this.droppedReload = null;
     if (!this.run) this.measured = this.error = null;
     else if (!this.run.navigated) this.run.navigated = true;
     else {

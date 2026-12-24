@@ -93,7 +93,11 @@ describe('measuring a startup', () => {
   function makeHost() {
     return {
       debugHost: {
-        reloadAndRecord: mock(async () => true),
+        reloads: 0,
+        reloadAndRecord: mock(async function (this: { reloads: number }) {
+          this.reloads++;
+          return true;
+        }),
         getProfilingStatus: mock(async () => ({ recording, activities: 1, spans: 1, truncated: false as const })),
         stopProfiling: mock(async () => SLOW),
         getComponentTreeV2: mock(async () => ({ version: 2 as const, apps: tree, generatedAt: 0 })),
@@ -188,6 +192,23 @@ describe('measuring a startup', () => {
     expect(host.debugHost.stopProfiling).not.toHaveBeenCalled();
     measure.onPageNavigated();
     expect(host.debugHost.stopProfiling).toHaveBeenCalledTimes(1);
+  });
+
+  it('measured again before the cancelled reload came, it keeps the recording of the new page', async () => {
+    await measure.start(PATH);
+    await measure.stop();
+    await begin();
+    expect(host.debugHost.stopProfiling).not.toHaveBeenCalled();
+    await polls(4);
+    expect(measure.measured!.id).toBe('aui-2');
+  });
+
+  it("leaves another tab's reload and record alone when the cancelled reload never came", async () => {
+    await measure.start(PATH);
+    measure.cancel();
+    await host.debugHost.reloadAndRecord();
+    measure.onPageNavigated();
+    expect(host.debugHost.stopProfiling).not.toHaveBeenCalled();
   });
 
   it('ends when the page is left and forgets a result with its page', async () => {

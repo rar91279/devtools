@@ -458,8 +458,12 @@ export class SidebarDebugHost {
     chrome?.devtools?.inspectedWindow?.reload?.();
   }
 
+  /** Reload and record requests so far, by any tab */
+  reloads = 0;
+
   // The pre-hook copy is a no-op when the content script's ran first; otherwise it keeps app capture and the Redux shim working
   async reloadAndRecord(config: RecordOnStart): Promise<boolean> {
+    this.reloads++;
     try {
       const read = (path: string) => fetch(chrome.runtime.getURL(path)).then((response) => response.text());
       const [prehook, hook] = await Promise.all([read('build/prehook.js'), read('build/hook.js')]);
