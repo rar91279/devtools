@@ -19,9 +19,9 @@ const COMPONENT_ID = (name: string) =>
 const ATTRIBUTE_NAMES = `[...document.querySelectorAll(${js(`${INSPECTOR} .attribute-name`)})].map((n) => n.textContent.trim())`;
 const HAS_ATTRIBUTES_SECTION = `[...document.querySelectorAll(${js(`${INSPECTOR} .section-title`)})].some((t) => t.textContent.trim() === 'Custom attributes')`;
 
-async function select(panel: Cdp, name: string) {
-  await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 10000 }).toBeTruthy();
-  const id = await panel.eval<string>(COMPONENT_ID(name));
+async function select(panel: Cdp, name: string, row = name) {
+  await expect.poll(() => panel.eval<string>(COMPONENT_ID(row)), { timeout: 10000 }).toBeTruthy();
+  const id = await panel.eval<string>(COMPONENT_ID(row));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
 }
@@ -255,8 +255,8 @@ test.describe('Components inspector in real DevTools', () => {
   }
 
   const DEFINITION_ROWS = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row:not(.template-file-row)`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
-  async function definition(panel: Cdp, name: string) {
-    await select(panel, name);
+  async function definition(panel: Cdp, name: string, row = name) {
+    await select(panel, name, row);
     await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(DEFINITION_ROWS)).toHaveLength(8);
@@ -281,7 +281,7 @@ test.describe('Components inspector in real DevTools', () => {
     expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: No', 'Capture: –', 'Registered resources: 0', 'Watches: –']);
     expect(await definition(panel, 'service-scope')).toContain('Registered resources: 1');
     expect(await panel.eval<string>(`[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Registered resources')).title`)).toContain('local-tag');
-    expect(await definition(panel, 'highlight')).toEqual(expect.arrayContaining(['Name: highlight', 'Aliases: hl']));
+    expect(await definition(panel, 'highlight', 'counter[highlight]')).toEqual(expect.arrayContaining(['Name: highlight', 'Aliases: hl']));
     panel.close();
   });
 

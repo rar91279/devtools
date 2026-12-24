@@ -189,6 +189,8 @@ test.describe('Reactivity section in real DevTools', () => {
       [0, '<input class="flow-chain-name"> value twoWay'],
     ]);
     expect(await panel.eval<[number, string][]>(STEPS('name', 'to'))).toEqual([[0, '<input class="flow-chain-name"> value twoWay']]);
+    // Aurelia 1 has no row for a getter that only other getters read
+    if (fixture === 'Aurelia 1') return panel.close();
 
     await panel.eval(OPEN_ROW('upper'));
     const value = `${ROW('upper')}.querySelector('.flow-from .flow-value')?.textContent.trim()`;
@@ -200,9 +202,10 @@ test.describe('Reactivity section in real DevTools', () => {
     panel.close();
   });
 
-  for (const [fixture, url] of [['Aurelia 2', PROD_URL], ['Aurelia 1', V1_URL]]) test(`every nested level starts further right in the Elements pane at 280 px on ${fixture}`, async () => {
+  // Aurelia 2 only: on Aurelia 1 the chain ends at the first getter that only another getter reads
+  test('every nested level starts further right in the Elements pane at 280 px on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto(`${url}?flow`);
+    await app.goto(`${PROD_URL}?flow`);
     await expect(app.locator('.flow-chain-line')).toBeVisible();
     const devtools = await inspectInElements(port, 'flow-chain');
     const pane = await connectSidebar(port);

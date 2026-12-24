@@ -70,7 +70,7 @@ for (const fixture of FIXTURES) {
       const { panel } = await openCounter();
       const button = `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`;
       await activate(panel, button);
-      await expect.poll(() => panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['value', 'label', 'parity']));
+      await expect.poll(() => panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(fixture.name === 'Aurelia 2' ? ['value', 'label', 'parity'] : ['value', 'label']));
       await activate(panel, `${DIALOG}.querySelector('.graph-bar [data-icon="close"]')`);
       await expect.poll(() => panel.eval<boolean>(`!${DIALOG} && document.activeElement === ${button}`)).toBe(true);
       panel.close();

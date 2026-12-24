@@ -142,7 +142,7 @@ test.describe('Agent tools in real DevTools', () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
-      await showPanel(port, 'Aurelia', '/panel.html');
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await waitForHook(app);
       await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
 
@@ -169,12 +169,13 @@ test.describe('Agent tools in real DevTools', () => {
       expect(flow.chains.map((chain: { property: string }) => chain.property)).toContain('value');
       const updates = () => runTool(app, 'aurelia_read', { area: 'updates', id: counter.id });
       expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
-      await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.enableUpdateHighlight(true, false));
+      // through the panel, because the panel sends its own state and would turn a direct hook call off again
+      await panel.eval(`(${VM}.toggleUpdateHighlight(), true)`);
+      await expect.poll(async () => (await updates()).trackUpdates).toBe(true);
       const increment = app.locator('counter .increment').first();
       await increment.scrollIntoViewIfNeeded();
       await increment.click();
       await expect.poll(async () => (await updates()).updates.some((update: { value?: string; cause?: { label: string } }) => update.value === '1' && update.cause?.label.startsWith('click'))).toBe(true);
-      expect((await updates()).trackUpdates).toBe(true);
     });
 
     test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {
