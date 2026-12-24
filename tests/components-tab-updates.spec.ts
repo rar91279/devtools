@@ -261,13 +261,13 @@ describe('ComponentsTab update counts', () => {
     pushErrors([entry]);
     shell.selectedFrame = frame;
     pushErrors([entry]);
-    expect(tab.errorCounts).toEqual({ a2: 1, [`a2@${frame}`]: 1 });
+    expect((tab as any).errorCounts).toEqual({ a2: 1, [`a2@${frame}`]: 1 });
     tab.onAllErrorsCleared();
-    expect(tab.errorCounts).toEqual({ a2: 1 });
+    expect((tab as any).errorCounts).toEqual({ a2: 1 });
     pushErrors([entry]);
     shell.selectedFrame = null;
     tab.onAllErrorsCleared();
-    expect(tab.errorCounts).toEqual({ [`a2@${frame}`]: 1 });
+    expect((tab as any).errorCounts).toEqual({ [`a2@${frame}`]: 1 });
   });
 
   it('pulls error counts again when the panel is shown, for errors thrown before the page streamed', async () => {
