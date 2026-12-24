@@ -233,7 +233,7 @@
         </section>
         <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
           <div class="section-header-row origin-note">
-            <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
+            <button if.bind="origin.header" type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
               <span class="${origin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
               <span class="section-title">${origin.header}</span>
             </button>

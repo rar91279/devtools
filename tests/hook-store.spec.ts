@@ -851,6 +851,28 @@ describe('dispatch origins', () => {
     expect(stack).not.toHaveBeenCalled();
   });
 
+  it('takes no stack while the log is paused, on Aurelia 1 and 2', () => {
+    const stack = mock(() => APP_STACK);
+    const origins = capture(stack);
+    origins.set(true);
+    const v2 = setup({ origins });
+    v2.snapshot();
+    v2.inspector.configureStoreLog({ recording: false });
+    v2.store.dispatch({ type: 'increment' });
+    const v1 = setupV1({ origins });
+    v1.store.registerAction('increment', increment);
+    v1.snapshot();
+    v1.inspector.configureStoreLog({ recording: false });
+    v1.store.dispatch(increment, 1);
+    expect([v2.store.getState().count, v1.store.current().count, stack.mock.calls.length]).toEqual([1, 1, 0]);
+
+    v2.inspector.configureStoreLog({ recording: true });
+    v2.store.dispatch({ type: 'increment' });
+    v1.inspector.configureStoreLog({ recording: true });
+    v1.store.dispatch(increment, 1);
+    expect([v2, v1].map(({ snapshot }) => snapshot().actions.at(-1)!.stack)).toEqual([expect.stringContaining('store-panel.ts'), expect.stringContaining('store-panel.ts')]);
+  });
+
   it('marks the Store tab Dispatch instead of a stack', () => {
     const origins = capture();
     origins.set(true);

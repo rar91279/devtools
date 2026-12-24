@@ -94,7 +94,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   performanceTrackError: string | null = null;
   updateHighlight = false;
   updateOutline = false;
-  recordOrigins = false;
+  recordOrigins = true;
   updateHighlightError: string | null = null;
   extensionVersion = '';
   treeHide: TreeHide = SHOW_ALL_ROWS;
@@ -918,7 +918,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.performanceTrack = readPref(PREF_PERFORMANCE_TRACK, parseBoolean, false);
     this.updateHighlight = readPref(PREF_UPDATE_HIGHLIGHT, parseBoolean, false);
     this.updateOutline = readPref(PREF_UPDATE_OUTLINE, parseBoolean, false);
-    this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, false);
+    this.recordOrigins = readPref(PREF_RECORD_ORIGINS, parseBoolean, true);
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);
     this.hideKeys = readHideKeys();

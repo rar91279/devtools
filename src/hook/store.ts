@@ -251,7 +251,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     if (!isFunction(orig)) return;
     store[method] = function (this: unknown, first: any) {
       const key = v1 ? first?.[0]?.params : first;
-      if (isObject(key)) {
+      if (recording && isObject(key)) {
         const origin = origins.take();
         if (origin) originOf.set(key, origin);
       }

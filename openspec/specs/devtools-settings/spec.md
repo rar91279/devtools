@@ -199,11 +199,19 @@ With an equal root or nothing detected the Editor group SHALL show no extra row.
 - **THEN** `au-devtools.editor-root.<origin>` stores `C:\dev\my-app`, the hint row disappears and "Project root set to C:\dev\my-app" is announced
 
 ### Requirement: Record origins setting
-The panel's Settings > General SHALL show the checkbox "Record where actions and messages come from" with the hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.", off by default and stored under the pref key `recordOrigins`. Its value SHALL be sent to the hook with `setOriginCapture` on connect, after a reload and on change. The Elements pane's Settings SHALL NOT show it.
+The panel's Settings > General SHALL show the checkbox "Record where actions and messages come from" with the hint "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower.", on by default and stored under the pref key `recordOrigins`. Its value SHALL be sent to the hook with `setOriginCapture` on connect, after a reload and on change. The Elements pane's Settings SHALL NOT show it.
 
 #### Scenario: Pushed to the hook [unit]
 - **WHEN** the user turns the setting on
 - **THEN** the debug host calls `setOriginCapture(true)` and the pref `recordOrigins` is saved
+
+#### Scenario: Never chosen [unit]
+- **WHEN** nothing is stored under `recordOrigins`
+- **THEN** the checkbox is on and the hook gets `setOriginCapture(true)`, also without an open panel
+
+#### Scenario: Turned off before [unit]
+- **WHEN** `false` is stored
+- **THEN** it stays off
 
 ### Requirement: Settings covers views without losing them
 Settings SHALL never be a tab: the tab list is hidden while it is open and Alt+[ / Alt+] do nothing. Covered views SHALL stay mounted (panel tabs with `visibility: hidden`, the pane restores its scroll position) and their shortcuts SHALL not act. Every change SHALL apply at once through `onSettingChange` with the existing keys and defaults. At 200 px wide the page SHALL not scroll horizontally.

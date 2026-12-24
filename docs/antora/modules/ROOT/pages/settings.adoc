@@ -62,7 +62,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Each kept event uses memory in the page and in DevTools (the field's tooltip). Panel only.
 
 |Record where actions and messages come from
-|Off
+|On
 |Keeps a stack trace with each Store action and published message, for Dispatched from and Published from. Panel only. See <<origins>>.
 
 3+|*Privacy*
@@ -223,9 +223,8 @@ Interactions after the app has started are recorded.
 == Record where actions and messages come from
 
 Shows which code dispatched a Store action or published a message.
+It is on by default; a choice you made before stays.
 
-. Turn on *Record where actions and messages come from* in the panel's Settings > Recording, or press *Record origins* in Dispatched from or Published from.
-The hint reads "Adds a stack trace to each Store action and published message. Makes dispatch and publish slightly slower."
 . Dispatch or publish in the app.
 . In the xref:store.adoc[Store tab] select the action, or in xref:messaging.adoc[Messaging] > Messages the message.
 *Dispatched from* or *Published from* lists the stack frames, the first app frame on top.
@@ -233,7 +232,10 @@ The hint reads "Adds a stack trace to each Store action and published message. M
 Notes:
 
 * Only actions and messages recorded while the setting is on have a stack.
-Older ones say "Origin not recorded · recorded before the setting was on".
+Others say "Origin not recorded", for example an action that is not an object.
+* It makes each `dispatch` and `publish` slightly slower, about 0.01 to 0.04 ms.
+Turn it off in the panel's Settings > Recording; *Record origins* in Dispatched from or Published from turns it on again.
+* While the Store or Messaging is paused, no stack is taken.
 * The stack is taken synchronously, in the call to `dispatch` or `publish`.
 A dispatch from a promise callback or a timer shows the frames up to that callback, not the code that scheduled it (no async stacks).
 * Frames of the extension, of `node_modules`, of `jspm_packages` (the Aurelia 1 jspm skeleton) and of Aurelia package files (`@aurelia/…`, `aurelia-<name>/dist/…` or `/src/…`, also from a CDN with a version) are dropped or listed after the app frame.

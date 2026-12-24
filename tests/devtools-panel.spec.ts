@@ -415,8 +415,13 @@ describe('devtools page: preferences applied to the hook', () => {
     expect(updateCalls(chrome)).toEqual(['true, false']);
   });
 
-  it('applies the record origins pref after every hook install, including navigation', async () => {
-    localStorage.setItem('au-devtools.recordOrigins', 'true');
+  it.each([
+    [null, 'true'],
+    ['true', 'true'],
+    ['false', 'false'],
+  ])('with record origins stored as %p, sends %s after every hook install, including navigation', async (stored, sent) => {
+    if (stored) localStorage.setItem('au-devtools.recordOrigins', stored);
+    else localStorage.removeItem('au-devtools.recordOrigins');
     const originCalls = (chrome: any) =>
       chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]).match(/setOriginCapture\((true|false)\)/)?.[1]).filter(Boolean);
     const { chrome } = installChrome();
@@ -424,13 +429,13 @@ describe('devtools page: preferences applied to the hook', () => {
     const state = withHookInstall(chrome);
     await importFresh('@/devtools/devtools');
     await tick();
-    expect(originCalls(chrome)).toEqual(['true']);
+    expect(originCalls(chrome)).toEqual([sent]);
 
     state.installed = false;
     chrome.devtools.inspectedWindow.eval.mockClear();
     chrome.devtools.network.onNavigated.fire('http://x/');
     await tick();
-    expect(originCalls(chrome)).toEqual(['true']);
+    expect(originCalls(chrome)).toEqual([sent]);
     localStorage.removeItem('au-devtools.recordOrigins');
   });
 

@@ -18,6 +18,7 @@
 .section-header-row {
   display: flex;
   align-items: center;
+  min-height: 24px;
 }
 
 .section-header-row > .section-header {
@@ -28,6 +29,10 @@
 .section-header-row > .text-btn {
   flex: 0 0 auto;
   margin-right: var(--space-3);
+}
+
+.section-header-row > .text-btn:first-child {
+  margin-left: var(--space-2);
 }
 
 .section-header:hover {

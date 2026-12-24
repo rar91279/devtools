@@ -339,7 +339,7 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **THEN** the first and last texts are shown
 
 ### Requirement: Published from
-The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), first app frame first. Without a stack the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", or "Origin not recorded" with the reason or a "Record origins" button.
+The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), first app frame first. Without a stack the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Origin not recorded" while the setting is on, or only a "Record origins" button while it is off.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter
@@ -351,7 +351,7 @@ The message detail SHALL show a section "Published from" after "Payload", listin
 
 #### Scenario: Not recorded [unit]
 - **WHEN** a message without a stack is selected while the setting is off
-- **THEN** the section header reads "Origin not recorded" with "Record origins" and the section is collapsed
+- **THEN** the section shows only the button "Record origins"
 
 ### Requirement: Subscribers in every label
 Messaging SHALL call receivers "subscribers" in every visible label, empty text and accessible name: "No subscribers.", "Received by", "No subscribers received it.", "Loading subscribers…", "<n> subscribers". The words "listener" and "Delivered to" SHALL not appear.
@@ -365,11 +365,11 @@ Messaging SHALL call receivers "subscribers" in every visible label, empty text 
 - **THEN** the detail says "No subscribers received it."
 
 ### Requirement: Record origins from Messaging
-"Record origins" (title "Record where actions and messages come from. Makes dispatch and publish slightly slower.") SHALL turn the setting on like the Store's button and replace the text with "Recording origins from now on. Publish again to see where it came from."; the section SHALL NOT link to Settings.
+"Record origins" (title "Record where actions and messages come from. Makes dispatch and publish slightly slower.") SHALL turn the setting on like the Store's button, and the section SHALL then read "Origin not recorded · Publish again to record it"; the section SHALL NOT link to Settings.
 
 #### Scenario: Record origins [unit]
 - **WHEN** a message without a stack is selected while the setting is off and the user presses "Record origins"
-- **THEN** the debug host calls `setOriginCapture(true)` and the section says "Recording origins from now on. Publish again to see where it came from."
+- **THEN** the debug host calls `setOriginCapture(true)` and the section says "Origin not recorded · Publish again to record it"
 
 ### Requirement: No stale version notice
 The Messaging tab SHALL NOT say that it supports only Aurelia 2 and SHALL NOT show "Not supported in this version". Any error answer of the hook's messaging snapshot, `{ error: 'unsupported' }` included, SHALL show the tab's existing error state with Retry.

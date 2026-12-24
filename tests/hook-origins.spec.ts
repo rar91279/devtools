@@ -85,8 +85,8 @@ describe('deepStack', () => {
   });
 });
 
-describe('Record origins default', () => {
-  it('creates no Error for a publish or a dispatch until it is turned on', () => {
+describe('Record origins off', () => {
+  it('creates no Error for a publish or a dispatch, nor for a dispatch while the Store log is paused', () => {
     const container = DI.createContainer();
     let after = (_state: unknown, _action: unknown): unknown => undefined;
     const store = {
@@ -116,6 +116,9 @@ describe('Record origins default', () => {
       expect(act()).toEqual({ created: 0, stacks: [false, false] });
       hook.setOriginCapture(true);
       expect(act()).toEqual({ created: 2, stacks: [true, true] });
+      hook.configureStoreLog({ recording: false });
+      store.dispatch({ type: 'increment' });
+      expect(created).toBe(2);
       hook.setOriginCapture(false);
     } finally {
       globalThis.Error = PageError;

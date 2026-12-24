@@ -1264,10 +1264,10 @@ describe('MessagingTab Published from', () => {
     await stop(true);
   });
 
-  it('offers Record origins in place while the setting is off', async () => {
+  it('shows only Record origins while the setting is off', async () => {
     const { root, shell, stop } = await renderWith({});
-    expect(note(root)).toBe('Origin not recorded Record origins');
-    expect([region(root)!.querySelector('.section-header')!.getAttribute('aria-expanded'), region(root)!.querySelector('.section-body')]).toEqual(['false', null]);
+    expect(note(root)).toBe('Record origins');
+    expect([region(root)!.querySelectorAll('button').length, region(root)!.querySelectorAll('.section-body').length]).toEqual([1, 0]);
     const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record origins')!;
     expect(button.getAttribute('title')).toBe('Record where actions and messages come from. Makes dispatch and publish slightly slower.');
     expect([...region(root)!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open Settings')).toBe(false);
@@ -1279,9 +1279,10 @@ describe('MessagingTab Published from', () => {
     await stop(true);
   });
 
-  it('explains a missing stack for a message recorded before the setting was on', async () => {
+  it('gives no reason for a missing stack while the setting is on', async () => {
     const { root, stop } = await renderWith({}, true);
-    expect(note(root)).toBe('Origin not recorded · recorded before the setting was on');
+    expect(note(root)).toBe('Origin not recorded');
+    expect([region(root)!.querySelector('.section-header')!.getAttribute('aria-expanded'), region(root)!.querySelectorAll('.section-body').length]).toEqual(['false', 0]);
     await stop(true);
   });
 });

@@ -264,10 +264,10 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('with Record where actions and messages come from on, the counter message is published from counter.ts', async () => {
+  test('with nothing chosen in Settings, the counter message is published from counter.ts', async () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port, app);
-    await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.messagingTab.subTab = 'messages', true)`);
+    await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
     await messageLogRecording(app);
     await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
     const message = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;

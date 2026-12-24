@@ -1360,10 +1360,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Record where actions and messages come from: an addTodo and a counter publish list their app frames', async () => {
+  test('with nothing chosen in Settings, an addTodo and a counter publish list their app frames; with the setting off there is only Record origins', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
-    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('recordOrigins', true), true)`);
     await showTab(panel, 'Store');
     const storeLabels = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
     try {
@@ -1388,6 +1387,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${message}.click(), true)`);
     const messageFrame = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li .stack-fn')`;
     await expect.poll(() => panel.eval<string>(`${messageFrame}?.textContent ?? ''`)).toContain('increment');
+
+    await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('recordOrigins', false), true)`);
+    await showTab(panel, 'Store');
+    await app.locator('.add-todo-btn').click();
+    await expect.poll(() => storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
+    await panel.eval(`(document.querySelector('#panel-store [role="option"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .origin-note')?.textContent.trim() ?? ''`)).toBe('Record origins');
     panel.close();
   });
 });

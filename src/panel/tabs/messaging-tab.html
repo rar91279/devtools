@@ -178,7 +178,7 @@
             </section>
             <section class="section" role="region" aria-label="Published from">
               <div class="section-header-row origin-note">
-                <button type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleDetail('origin')">
+                <button if.bind="messageOrigin.header" type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleDetail('origin')">
                   <span class="${messageOrigin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
                   <span class="section-title">${messageOrigin.header}</span>
                 </button>

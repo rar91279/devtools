@@ -15,7 +15,7 @@ export type OriginKind = keyof typeof WORDS;
 export interface OriginView {
   /** The stack with the app frame first, or '' when there is none */
   stack: string;
-  /** The section header: its title with a stack, else one line on where the record came from */
+  /** The section header: its title with a stack, else one line on where the record came from, or '' while the section is only its button */
   header: string;
   /** The setting is off, so the note offers Record origins */
   offerRecord: boolean;
@@ -26,7 +26,6 @@ export function originView(record: { stack?: string; origin?: RecordOrigin }, re
   const { title, again, tab } = WORDS[kind];
   if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false };
   if (record.origin) return { stack: '', header: `${title} the ${tab} tab`, offerRecord: false };
-  if (!recording) return { stack: '', header: NOT_RECORDED, offerRecord: true };
-  if (turnedOnHere) return { stack: '', header: `${NOT_RECORDED} · ${again} again to record it`, offerRecord: false };
-  return { stack: '', header: `${NOT_RECORDED} · recorded before the setting was on`, offerRecord: false };
+  if (!recording) return { stack: '', header: '', offerRecord: true };
+  return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : NOT_RECORDED, offerRecord: false };
 }

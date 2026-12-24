@@ -195,7 +195,7 @@ No store middleware, connection or log SHALL exist before the full hook is insta
 - **THEN** the hook global has no store methods and the shim lists no connection made by this extension
 
 ### Requirement: Dispatch stacks
-While origin capture is on, each recorded Store action SHALL carry `stack` (the caller's stack, hook frames removed, at most 20 lines). Actions sent by the Store tab's Dispatch SHALL carry `origin: 'store-tab'` instead of a stack, also while capture is off. While off, no stack SHALL be taken. For `aurelia-store`, which queues actions, the stack SHALL be taken when the action is queued and paired with the record through the action's parameters.
+While origin capture is on, each recorded Store action SHALL carry `stack` (the caller's stack, hook frames removed, at most 20 lines). Actions sent by the Store tab's Dispatch SHALL carry `origin: 'store-tab'` instead of a stack, also while capture is off. While off, or while the Store log is paused, no stack SHALL be taken. For `aurelia-store`, which queues actions, the stack SHALL be taken when the action is queued and paired with the record through the action's parameters.
 
 #### Scenario: Stack on [unit]
 - **WHEN** origin capture is on and app code dispatches `increment`
@@ -204,6 +204,10 @@ While origin capture is on, each recorded Store action SHALL carry `stack` (the 
 #### Scenario: Off [unit]
 - **WHEN** origin capture is off
 - **THEN** records have no `stack` and no `Error` is created
+
+#### Scenario: Paused log [unit]
+- **WHEN** origin capture is on, the Store log is paused and app code dispatches, on Aurelia 1 and 2
+- **THEN** no `Error` is created
 
 ### Requirement: State size budget
 Each store SHALL keep at most 8 MiB of state JSON (sum of the JSON string lengths). Past it, the oldest records after row 0 SHALL lose their state and get `stateDropped: true`, keeping their action and index; row 0, the newest record and the current record (after a jump) SHALL keep their state. When the new or the previous state JSON is longer than 1 MiB, the record SHALL get `tooLarge: true` and no `changes`, and no diff SHALL be computed.

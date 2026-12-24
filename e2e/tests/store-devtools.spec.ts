@@ -63,11 +63,11 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
-  test('with Record where actions and messages come from on, a dispatch from code lists its store-panel.ts frame, which opens Sources', async ({ baseURL }) => {
+  test('with nothing chosen in Settings, a dispatch from code lists its store-panel.ts frame, which opens Sources', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
     const panel = await openPanelReady(port, app);
-    await panel.eval(`(${VM}.applySetting('recordOrigins', true), ${VM}.activeTab = 'store', true)`);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
 
     await app.locator('.store-code-btn').click();
@@ -86,7 +86,7 @@ test.describe('Store tab in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
     const panel = await openPanelReady(port, app);
-    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await panel.eval(`(${VM}.applySetting('recordOrigins', false), ${VM}.activeTab = 'store', true)`);
     await expect.poll(() => labels(panel)).toEqual(['@init']);
     const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
     const selectNewest = () => panel.eval(`(document.querySelector('#panel-store [role="option"]').click(), true)`);
@@ -94,7 +94,7 @@ test.describe('Store tab in real DevTools', () => {
     await app.locator('.store-add-btn').click();
     await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
     await selectNewest();
-    await expect.poll(() => panel.eval<string>(`${region}?.querySelector('.origin-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Origin not recorded Record origins');
+    await expect.poll(() => panel.eval<string>(`${region}?.querySelector('.origin-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Record origins');
     await panel.eval(`([...${region}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Record origins').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${region}.querySelector('.origin-note')?.textContent.trim() ?? ''`)).toBe('Origin not recorded · Dispatch again to record it');
     expect(await panel.eval<string | null>(`localStorage.getItem('au-devtools.recordOrigins')`)).toBe('true');

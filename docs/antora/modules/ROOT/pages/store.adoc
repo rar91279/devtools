@@ -53,8 +53,8 @@ The Timeline must have been recording: with no row within one second it says "Th
 `@init` has no moment, so it has no such button.
 * *Dispatched from* (above Filter state) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link and an *Editor* button.
-It needs xref:settings.adoc#origins[Record where actions and messages come from]; without a stack the section stays collapsed with one line in its header: "Origin not recorded" with *Record origins* while the setting is off (it turns the setting on in place: "Origin not recorded · Dispatch again to record it"), "Origin not recorded · recorded before the setting was on" for older actions, and "Dispatched from the Store tab" for the tab's own *Dispatch…*.
-Actions from the tab's own *Dispatch…* read "Dispatched from the Store tab."
+An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab".
+While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, which turns it on ("Origin not recorded · Dispatch again to record it").
 * *Caused by* (after Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
 The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
 Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.

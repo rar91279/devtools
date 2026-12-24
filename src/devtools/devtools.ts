@@ -25,10 +25,10 @@ const HIDE_KEYS_PREF: typeof PREF_HIDE_KEYS = 'au-devtools.hideKeys';
 const EXCLUDE_RULES_PREF: typeof PREF_EXCLUDE_RULES = 'au-devtools.excludeRules';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
-const PREF_HOOK_CALLS: Array<{ key: string; also?: string; method: string; args: (on: boolean) => unknown[] }> = [
+const PREF_HOOK_CALLS: Array<{ key: string; also?: string; fallback?: boolean; method: string; args: (on: boolean) => unknown[] }> = [
   { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => [{ enabled: on }] },
   { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF)] },
-  { key: RECORD_ORIGINS_PREF, method: 'setOriginCapture', args: (on) => [on] },
+  { key: RECORD_ORIGINS_PREF, fallback: true, method: 'setOriginCapture', args: (on) => [on] },
   { key: HIDE_KEYS_PREF, method: 'setHideKeys', args: () => [readHideKeys()] },
   { key: EXCLUDE_RULES_PREF, method: 'setExcludeRules', args: () => [readExcludeRules()] },
 ];
@@ -67,7 +67,7 @@ const hookCall = (method: string, args: unknown[]) => `(function() {
     } catch (e) {}
   })()`;
 
-function applyPref(row: (typeof PREF_HOOK_CALLS)[number], frames = activeFrames(), on = readFlag(row.key)) {
+function applyPref(row: (typeof PREF_HOOK_CALLS)[number], frames = activeFrames(), on = readFlag(row.key, row.fallback)) {
   frames.forEach((frame) => evalIn(frame, hookCall(row.method, row.args(on))));
 }
 

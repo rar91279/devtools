@@ -423,9 +423,9 @@ When a publish comes from an event aggregator that the cached child aggregator l
 - **WHEN** that aggregator publishes
 - **THEN** the publish counts under the child container, and its Subscribers row shows "1 published"
 
-### Requirement: Origins are off by default
-Record origins SHALL be off until the user turns it on. While it is off no stack SHALL be taken for a publish or a dispatch. The measured cost of leaving it on SHALL stand in `docs/team/record-origins-cost.md`.
+### Requirement: Origins on by default
+Record origins SHALL be on until the user turns it off. While it is off no stack SHALL be taken for a publish or a dispatch, and while a log is paused none SHALL be taken for that log. The measured cost of leaving it on SHALL stand in `docs/team/record-origins-cost.md`.
 
 #### Scenario: Off [unit]
-- **WHEN** a message is published and an action dispatched with the default setting
+- **WHEN** a message is published and an action dispatched while origin capture is off
 - **THEN** no `Error` is created for either

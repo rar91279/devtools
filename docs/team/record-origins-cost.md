@@ -1,13 +1,13 @@
 # What Record origins costs
 
-Round 94, item 12 (`record-origins-cost`). Measured only: the setting stays off by default, and the user decides.
+Round 94, item 12 (`record-origins-cost`). User decision, 2026-12-24: on by default (built in round 95, `record-origins-on`).
 
 **Status: complete. QA measured Chrome on 2026-12-24. The Chrome columns count; Bun runs JavaScriptCore, Chrome runs V8.**
 
 ## When a stack is taken
 
 - **Publish:** only while the message log records. That starts when the Messaging tab is opened, or with a reload that records from page start, and stops with Pause. The framework's own messages (router, i18n) take a stack too; a message an exclude rule drops does not.
-- **Dispatch:** from the moment the store is read, so once the Store tab is opened, the Performance panel track is on, or a reload records from page start. Pausing the Store log does not stop the stacks: the stack is taken in `dispatch`, before the log decides whether to keep the action. An action that is not an object takes none.
+- **Dispatch:** from the moment the store is read, so once the Store tab is opened, the Performance panel track is on, or a reload records from page start. It stops while the Store log is paused (since round 95). An action that is not an object takes none.
 - **Off:** one flag check. A unit test in `tests/hook-origins.spec.ts` proves that no `Error` is created.
 - Publish and Dispatch from the extension's own tabs never take a stack.
 
@@ -70,13 +70,12 @@ That is about 2,100 characters per record and 2 MB for both logs, just over the 
 
 ## Recommendation
 
-QA recommends **on**. The rule set before the measurement was: on when, in Chrome, every median difference stays under 50 µs and the heap grows by less than 3 MB. The largest difference is 41 µs and the heap grows by 2.0 MB. Not measured: a call deeper than 40 frames and a slow computer. The default stays off until the user decides.
+QA recommends **on**. The rule set before the measurement was: on when, in Chrome, every median difference stays under 50 µs and the heap grows by less than 3 MB. The largest difference is 41 µs and the heap grows by 2.0 MB. Not measured: a call deeper than 40 frames and a slow computer.
 
-What the user would notice if it were on:
+What the user notices with it on:
 
 - "Dispatched from" and "Published from" are filled for every record, without turning anything on first.
 - An app that sends thousands of messages at once gets slower while DevTools is open and the tab has been used.
-- If the default changes, the Store's stacks should also stop while its log is paused.
 
 ## Run it again
 
