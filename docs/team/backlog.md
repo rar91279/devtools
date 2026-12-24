@@ -2234,7 +2234,7 @@ Planned on 2026-12-24 by the Project Owner with the Architect, the UX expert and
 Context:
 - The user approved items 0 to 8 ("take all of them"), then added items 9 to 13 with references, and freed the graph from the round 93 prototype: the experts may change its look, no function may get lost.
 - Round 93 is archived. Checked again: the main specs hold every delta (two are removals), `openspec validate --all --strict` passed 58 of 58 before the plan.
-- Look mock of the graph: `docs/team/prototypes/reactivity-graph-look.html`. Pictures before the round: `.playwright-mcp/r94-before-*.png` (282).
+- Look mock of the graph: `git show a583cd62:docs/team/prototypes/reactivity-graph-look.html` (deleted when item 5 was built). Pictures before the round: `.playwright-mcp/r94-before-*.png` (282).
 
 Bytes at HEAD (`dist/build`):
 

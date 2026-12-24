@@ -138,6 +138,8 @@ Timeline                                         Router / Store
 
 No cards, no rounded panels, no padding-heavy layouts. It must read as a native DevTools panel.
 
+**Graphs (round 94):** one box shape, radius `--graph-radius`, fill `--graph-surface`, a dot and a word per kind, at most four role colours, magenta only for selection, focus and the lit chain, open at 100 %, details after a click, text never below 10 px on opening. Box widths come from a grid, so a changed value moves nothing. Hover lights a chain and dims nothing. The word of a kind carries the meaning in forced colours.
+
 ## 5. Interaction constraints
 
 - **Hover highlight:** hovering (or keyboard-focusing) a tree row, a search result, or a timeline row with a target highlights the element on the page with an **overlay** (absolutely positioned box + name/size label in magenta), not a class on the page element. Clears on mouseleave/blur and when the panel hides. Toggle in toolbar ("hl") and in settings.

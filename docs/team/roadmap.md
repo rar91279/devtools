@@ -280,7 +280,7 @@ Decided on 2026-12-24 by the Project Owner, with the Architect, the UX expert an
 
 Inputs:
 - The user's approval of items 0 to 8 and the requests of 2026-12-24 (items 9 to 13), each checked at HEAD (`docs/team/backlog.md`, "Round 94", with the decisions where the experts disagreed).
-- The look mock `docs/team/prototypes/reactivity-graph-look.html` and the captures `.playwright-mcp/r94-before-*.png`.
+- The look mock (`git show a583cd62:docs/team/prototypes/reactivity-graph-look.html`, deleted when item 5 was built) and the captures `.playwright-mcp/r94-before-*.png`.
 
 Thirteen OpenSpec changes in thirteen items, validated strict (71 of 71). Nothing to archive.
 

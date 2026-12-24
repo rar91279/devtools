@@ -437,8 +437,12 @@ image::reactivity-graph.png["Graph of Main Counter's value over the whole panel:
 
 Arrows run from where a value comes from to what it reaches.
 A box says its kind, name, current value and, when the view does not follow it, the reason.
-Each kind has its own shape: source, bindable, property, getter, callback, watcher, page part, template controller and child component.
+The kind is the word at the right: source, bindable, property, getter, callback, watcher, page part, controller (a template controller such as `if`) or child (a property of a child component).
+The dot has one of four colours: blue for a source, grey for the component's own properties, purple for its code, green for what it reaches in the page.
+A page part names what it sets on its second line, such as `text` or `title`.
+A box that cuts a long name shows it whole in its tooltip and its details.
 An arrow with two heads is a two-way binding: a change on either side reaches the other, so its boxes stand under both *Comes from* and *Goes to*.
+An arrow names its binding mode; `toView`, the usual one, shows only while the arrow is highlighted.
 A `from-view` bindable has its arrow from the component to the parent.
 In the graph of a whole component, the parts that hold a reason come first, at the top left.
 
@@ -448,8 +452,9 @@ A getter that Aurelia polls, or that reads an object, an array or a property not
 
 Values of secret names, and objects that hold one, read `[hidden]`.
 
-Point at a box, or move the focus to it, to see everything it comes from and reaches; the rest fades.
+Point at a box to highlight everything it comes from and reaches; when it has the focus or is selected, the rest fades too.
 Click it, or press kbd:[Enter], for its details: *Comes from* and *Goes to* with links to the next boxes, what it leads to in total, *Show row* (closes the graph and goes to the row), *Show only this chain*, and *Select <component>* on the box of another component.
+Click beside the boxes, or press kbd:[Enter] again, to close the details.
 A callback, watcher or getter also has *Sources* and *Editor*, which open its code.
 *Show* at the top switches between the whole component and one property's chain, and names the reason behind a property that the view does not follow, such as "price (not observed)".
 
@@ -462,6 +467,9 @@ A callback, watcher or getter also has *Sources* and *Editor*, which open its co
 
 |kbd:[Home] / kbd:[End]
 |First / last box
+
+|kbd:[Enter]
+|Open or close the details of the box
 
 |kbd:[Shift] + arrow keys, drag, wheel
 |Move the graph
@@ -477,6 +485,8 @@ A callback, watcher or getter also has *Sources* and *Editor*, which open its co
 |===
 
 The other shortcuts of the panel do nothing while the graph is open.
+
+The graph opens at 100 %, or a little smaller when all of it fits then; *Fit* shows a larger one whole.
 
 The graph follows the page: values change in place, and the box you are on, the zoom and the position stay.
 It follows the selection too, for example when you click another element in Elements.
