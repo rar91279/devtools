@@ -10,5 +10,5 @@
 ## 3. QA
 - [x] 3.1 e2e on both fixtures; the four icons against Chrome
 - [x] 3.2 Manual checklist entry: edit a boolean with mouse and with keyboard
-- [ ] 3.3 Measure the header gaps in the real panel in every listed tab, light and dark; screenshot of the Resources header as `r93-columns-resources`
+- [x] 3.3 Measure the header gaps in the real panel in every listed tab, light and dark; screenshot of the Resources header as `r93-columns-resources`
 - [ ] 3.4 UX expert: a clearer word than "In use", true for all four groups?
