@@ -552,6 +552,15 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage: errorText });
   const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
+  const byKey = <T,>(read: (controller: any) => T) => (componentKey: string) => read(findControllerByKey(componentKey));
+  /** A read that throws answers { error } */
+  const guarded = <A extends unknown[], T>(read: (...args: A) => T) => (...args: A) => {
+    try {
+      return read(...args);
+    } catch (error) {
+      return errorOf(error);
+    }
+  };
   const hooks = {
     getApps: () => getApps(window, pre, (r, c = r.aurelia?.root) => ({ rootId: (c = c?.controller ?? (c?.behavior && c)) && getInstanceId(c), router: (router.findRouter([r]) as { status?: string }).status != 'no-router', stores: appStores(r, getByName).map(([n]) => n), plugins: builtInPlugins([r]).map((p) => p.label), hydrated: !!c?.ssrScope || undefined })),
     setStreaming: (on: boolean) => {
@@ -606,14 +615,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getConverterCalls: timeline.converters.read,
     converterCall: timeline.converters.paused,
     configurePerformanceTrack,
-    enableUpdateHighlight: (on: boolean, outline?: boolean) => {
-      try {
-        timeline.causes(!!on);
-        return updates.enable(!!on, outline !== false);
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    enableUpdateHighlight: guarded((on: boolean, outline?: boolean) => {
+      timeline.causes(!!on);
+      return updates.enable(!!on, outline !== false);
+    }),
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
     getUpdateFlashes: updates.flashes,
@@ -650,13 +655,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUnknownElements: () => unknownElements(v2Roots(), v1Roots(appRecords()), getInstanceId),
     clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
-    getRouteSource: (routeId: string, target?: RouteSourceTarget) => {
-      try {
-        return router.getRouteSource(appRecords(), routerDeps, routeId, target);
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    getRouteSource: guarded((routeId: string, target?: RouteSourceTarget) => router.getRouteSource(appRecords(), routerDeps, routeId, target)),
     routerLoad: (path: unknown) => router.routerLoad(appRecords(), path),
     testRoute: (path: unknown) => router.testRoute(appRecords(), path),
     listContainers: services.listContainers,
@@ -743,27 +742,23 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return [];
       }
     },
-    getComponentTreeV2: (options?: { cached?: boolean }) => {
-      try {
-        treeObserver.flush();
-        const cached = options?.cached === true;
-        const records = appRecords();
-        let tree;
-        if (!records.some((record) => record.version === 2) && records.length) {
-          const roots = records.map((record) => record.aurelia?.root);
-          records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
-          tree = buildV1Tree(roots, getInstanceId, cached) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
-        } else {
-          tree = buildTree(v2Roots(), getInstanceId, pending.annotate, cached);
-        }
-        // Only the Components tab passes the option; other tree reads (Profiler, Timeline, search) keep its ids
-        if (options) cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
-        if ('apps' in tree) markForced(tree.apps, forceBranches.forcedIds());
-        return tree;
-      } catch (e) {
-        return errorOf(e);
+    getComponentTreeV2: guarded((options?: { cached?: boolean }) => {
+      treeObserver.flush();
+      const cached = options?.cached === true;
+      const records = appRecords();
+      let tree;
+      if (!records.some((record) => record.version === 2) && records.length) {
+        const roots = records.map((record) => record.aurelia?.root);
+        records.forEach((record, i) => record.host && roots[i]?.behavior && overlay.v1Id(record.host, roots[i]));
+        tree = buildV1Tree(roots, getInstanceId, cached) ?? adaptV1Tree(hooks.getComponentTree(), (node) => getInstanceId(node));
+      } else {
+        tree = buildTree(v2Roots(), getInstanceId, pending.annotate, cached);
       }
-    },
+      // Only the Components tab passes the option; other tree reads (Profiler, Timeline, search) keep its ids
+      if (options) cachedIds = cached && 'apps' in tree ? inactiveIds(tree.apps) : new Set();
+      if ('apps' in tree) markForced(tree.apps, forceBranches.forcedIds());
+      return tree;
+    }),
     getCustomElementInfo: (element, traverse = true) => {
       let customElement;
       let customAttributes = [];
@@ -951,33 +946,26 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
 
-    getNodeBindingInfo(node) {
+    getNodeBindingInfo: guarded((node: any) => {
       if (!node) return null;
-      try {
-        let element = node.nodeType === 3 ? node.parentElement : node;
-        let controller = null;
-        while (element && !controller) {
-          controller = hostedV2(element) || v1Refs(element)?.controller;
-          element = element.parentElement;
-        }
-        const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view);
-        for (const binding of view?.bindings ?? []) {
-          const target = binding?.target || binding?.targetNode;
-          const targetsNode = target === node || (node.nodeType === 3 && target === node.parentElement) || target?.contains?.(node) || (node.nodeType === 1 && target?.nodeType === 3 && target.parentElement === node);
-          const scope = targetsNode && scopeOf(binding);
-          const item = scope && scopeChain.itemContextOfScope(scope, controller);
-          if (item) return { overrideContext: readRoot('node#binding', () => convertObjectToDebugInfo(item)) };
-        }
-        return { overrideContext: null };
-      } catch (e) {
-        return errorOf(e);
+      let element = node.nodeType === 3 ? node.parentElement : node;
+      let controller = null;
+      while (element && !controller) {
+        controller = hostedV2(element) || v1Refs(element)?.controller;
+        element = element.parentElement;
       }
-    },
+      const view = controller && (controller.view || controller.viewModel?.view || controller.viewModel?.$view);
+      for (const binding of view?.bindings ?? []) {
+        const target = binding?.target || binding?.targetNode;
+        const targetsNode = target === node || (node.nodeType === 3 && target === node.parentElement) || target?.contains?.(node) || (node.nodeType === 1 && target?.nodeType === 3 && target.parentElement === node);
+        const scope = targetsNode && scopeOf(binding);
+        const item = scope && scopeChain.itemContextOfScope(scope, controller);
+        if (item) return { overrideContext: readRoot('node#binding', () => convertObjectToDebugInfo(item)) };
+      }
+      return { overrideContext: null };
+    }),
 
-    getLifecycleHooks: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractLifecycleHooks(controller);
-    },
+    getLifecycleHooks: byKey(extractLifecycleHooks),
     getLifecycleHookSource: (componentKey: string, hook: string, classIndex?: number) => lifecycleHookSource(findControllerByKey(componentKey), String(hook), classIndex === undefined ? undefined : Number(classIndex)),
 
     getComputedProperties: (componentKey) => {
@@ -998,47 +986,30 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return entry;
     },
 
-    getDependencies: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractDependencies(controller);
-    },
+    getDependencies: byKey(extractDependencies),
 
-    getEnhancedDISnapshot: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractEnhancedDISnapshot(controller);
-    },
+    getEnhancedDISnapshot: byKey(extractEnhancedDISnapshot),
 
-    getRouteInfo: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractRouteInfo(controller);
-    },
+    getRouteInfo: byKey(extractRouteInfo),
 
-    getDefinition: (componentKey) => definitionInfo(findControllerByKey(componentKey)),
+    getDefinition: byKey(definitionInfo),
 
-    getSlotInfo: (componentKey) => slotInfo(findControllerByKey(componentKey)),
+    getSlotInfo: byKey(slotInfo),
     getSlotNode: (componentKey: string, slotIndex: number) => slotNode(findControllerByKey(componentKey), Number(slotIndex)),
 
-    getDataFlow: (componentId: string, secret: RegExp | null = null) => {
-      try {
-        const controller = getControllerByInstanceId(componentId);
-        if (!controller) return { error: `Unknown component ${componentId}` };
-        return buildDataFlow(controller, { ...dataFlowDeps, secret });
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
-    getScopeChain: (target: ScopeChainTarget) => {
-      try {
-        if (target && 'nodeId' in target) return readRoot(`node:${target.nodeId}#scope`, () => nodeScopeChain(String(target.nodeId)));
-        const { componentId } = target as { componentId: string };
-        const controller = findControllerByKey(componentId);
-        if (!controller) return { error: `Unknown component ${componentId}` };
-        const id = getInstanceId(controller);
-        return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    getDataFlow: guarded((componentId: string, secret: RegExp | null = null) => {
+      const controller = getControllerByInstanceId(componentId);
+      if (!controller) return { error: `Unknown component ${componentId}` };
+      return buildDataFlow(controller, { ...dataFlowDeps, secret });
+    }),
+    getScopeChain: guarded((target: ScopeChainTarget) => {
+      if (target && 'nodeId' in target) return readRoot(`node:${target.nodeId}#scope`, () => nodeScopeChain(String(target.nodeId)));
+      const { componentId } = target as { componentId: string };
+      const controller = findControllerByKey(componentId);
+      if (!controller) return { error: `Unknown component ${componentId}` };
+      const id = getInstanceId(controller);
+      return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
+    }),
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),
     getWatchSource: (componentId: string, index: number) => watchSource(getControllerByInstanceId(componentId), Number(index)),
 
@@ -1048,10 +1019,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return controller ? bindingsOn(node, controller) : null;
     },
 
-    getTemplateSnapshot: (componentKey) => {
-      const controller = findControllerByKey(componentKey);
-      return extractTemplateSnapshot(controller);
-    },
+    getTemplateSnapshot: byKey(extractTemplateSnapshot),
 
     // The Sources pane's paused frame this; a view-model unknown so far (Aurelia 1) gets ids from one tree walk per pause read
     componentIdOf: (target) =>
