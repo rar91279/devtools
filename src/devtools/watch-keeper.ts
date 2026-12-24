@@ -29,6 +29,7 @@ export interface WatchKeeperOptions {
 }
 
 export const RETRY_MS = 100;
+const MAX_RETRY_MS = 1000;
 export const REFRESH_MS = 1000;
 
 const sameFrame = (a: Frame, b: Frame) => a?.split('#')[0] === b?.split('#')[0];
@@ -113,8 +114,9 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
     new Set(watches.map((w) => w.frame)).forEach((frame) => void look(frame, current));
   }
 
-  async function look(frame: Frame, current: number, installed = false): Promise<void> {
+  async function look(frame: Frame, current: number, installed = false, wait = RETRY_MS): Promise<void> {
     const waiting = () => watches.filter((w) => w.frame === frame && !w.id);
+    if (!waiting().length) return;
     const tree = await readTree(frame);
     if (current !== load) return;
     if (tree === null && frame && !installed) {
@@ -134,7 +136,7 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
       if (!watches.some((w) => w.frame === frame && w.id === found.id && keyOf(w.path) === keyOf(watch.path))) watches.push(watch);
       onRestored(frame, found.id);
     }
-    if (waiting().length) setTimeout(() => current === load && void look(frame, current, installed), RETRY_MS);
+    if (waiting().length) setTimeout(() => current === load && void look(frame, current, installed, Math.min(2 * wait, MAX_RETRY_MS)), wait);
   }
 
   return { report, refresh, treeChanged, stopped, reloaded };

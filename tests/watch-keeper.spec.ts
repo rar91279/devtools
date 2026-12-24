@@ -80,7 +80,7 @@ describe('watch keeper', () => {
     trees[''] = page(2, node('new', 'counter'));
     await pass(RETRY_MS);
     expect(onRestored).not.toHaveBeenCalled();
-    await pass(RETRY_MS);
+    await pass(800);
     expect(setWatch).toHaveBeenCalledTimes(2);
     expect(onRestored).toHaveBeenCalledTimes(1);
     expect(installIn).not.toHaveBeenCalled();
@@ -95,6 +95,20 @@ describe('watch keeper', () => {
     await reload(page(3, node('new', 'counter')));
     await pass(RESTORE_MS);
     expect(setWatch).not.toHaveBeenCalled();
+  });
+
+  it('waits longer after each miss, up to one second', async () => {
+    await watch();
+    readTree.mockClear();
+    const start = Date.now();
+    const reads: number[] = [];
+    readTree.mockImplementation(async () => {
+      reads.push(Date.now() - start);
+      return page(2);
+    });
+    await reload(page(2));
+    await pass(RESTORE_MS + REFRESH_MS);
+    expect(reads).toEqual([0, 100, 300, 700, 1500, 2500, 3500, 4500]);
   });
 
   it('forgets a component that was removed before the reload', async () => {
@@ -231,7 +245,7 @@ describe('watch keeper', () => {
     await pass(300);
     expect(installIn.mock.calls).toEqual([[FRAME]]);
     trees[FRAME] = page(2, node('new', 'counter'));
-    await pass(RETRY_MS);
+    await pass(400);
     expect(setWatch.mock.calls).toEqual([[FRAME, 'new', 'value', LOG]]);
   });
 
