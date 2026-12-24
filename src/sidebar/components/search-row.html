@@ -20,8 +20,8 @@
            keydown.trigger="onKeydown($event)">
     <span if.bind="hasText" id.bind="countId" class="search-count" data-short.bind="shortCount" title.bind="count"><span class="search-count-full">${count}</span></span>
     <template if.bind="hasText && step">
-      <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(-1)"></button>
-      <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="step(1)"></button>
+      <button type="button" class="icon-btn" data-icon="up" aria-label="Previous match" title="Previous match (Shift+Enter)" aria-disabled.bind="stepDisabled" click.trigger="stepTo(-1)"></button>
+      <button type="button" class="icon-btn" data-icon="down" aria-label="Next match" title="Next match (Enter)" aria-disabled.bind="stepDisabled" click.trigger="stepTo(1)"></button>
     </template>
     <button if.bind="hasText" type="button" class="icon-btn search-clear" data-icon="close" aria-label="Clear text" title="Clear text (Esc)" click.trigger="clear()"></button>
     <button if.bind="toggleRegex" type="button" class="filter-regex" aria-pressed="${regex}" aria-label="Use regular expression" title="Use regular expression" click.trigger="toggleRegex()">.* <span class="filter-regex-word">Regex</span></button>

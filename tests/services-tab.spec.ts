@@ -19,7 +19,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { ServiceContainerInfo, ServiceRegistration } from '@/shared/types';
-import { controlNames, defineElement } from './helpers';
+import { controlNames, defineElement, typeAndPress } from './helpers';
 
 const CONTAINERS: ServiceContainerInfo[] = [
   { containerId: 'root:0', label: 'Root container', componentId: null, parentId: null, ownNames: { app: ['ApiClient', 'AuthService', 'IAppConfig'], framework: ['IEventAggregator', 'IContainer'] } },
@@ -883,6 +883,13 @@ describe('ServicesTab rendering', () => {
     expect(root.querySelector('[role="tree"]')).not.toBeNull();
     expect(host.listContainers).toHaveBeenCalled();
     await stop(true);
+  });
+
+  it('Enter before the typing pause ends goes to the first matching service', async () => {
+    const { root, stop } = await render();
+    expect(await typeAndPress(root, 'Filter services', 'auth', 'Enter')).toContain('AuthService');
+    await stop(true);
+    root.remove();
   });
 
   it('clears a query that matches nothing from the no-match line and focuses the filter', async () => {

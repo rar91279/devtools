@@ -11,7 +11,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nSnapshot } from '@/shared/types';
-import { defineElement } from './helpers';
+import { defineElement, typeAndPress } from './helpers';
 
 const TabElement = await defineElement('i18n-tab', I18nTab, 'src/panel/tabs/i18n-tab.html');
 const deps = [
@@ -82,6 +82,11 @@ async function render(host = makeHost(), activeTab = 'i18n', view = 'missing') {
   await settle();
   return Object.assign(fixture, { host, shell, tab: () => shell.i18nTab! });
 }
+
+const type = (tab: I18nTab, text: string) => {
+  tab.filterText = text;
+  void tab.pending.flush();
+};
 
 const button = (root: Element, text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
 const cells = (root: Element) => [...root.querySelectorAll('.i18n-missing-table tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent!.trim()));
@@ -306,29 +311,42 @@ describe('i18n tab Keys and Config views', () => {
     const host = makeHost();
     const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
     host.state.snapshot = snapshotOf('en', [KEYS[0]]);
-    tab().filter = 'title';
+    type(tab(), 'title');
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', regex: false, ns: '', untranslated: false });
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
     expect(tab().matchText).toBe('1 match');
     expect(appHost.querySelector('.i18n-keys-pane .search-count')!.textContent).toBe('1 match');
     host.state.snapshot = snapshotOf('en', []);
-    tab().filter = 'nope';
+    type(tab(), 'nope');
     await settle();
     expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No keys match "nope".');
     expect(tab().matchText).toBe('No matches');
     await stop(true);
   });
 
+  it('Enter before the page has answered waits for the filtered keys', async () => {
+    const host = makeHost();
+    const { appHost, stop } = await render(host, 'i18n', 'keys');
+    host.i18nSnapshot.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      return snapshotOf('en', [KEYS[3]]);
+    });
+    expect(await typeAndPress(appHost, 'Filter keys', 'hint', 'Enter')).toContain('forms.hint');
+    expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.hint']);
+    await stop(true);
+    appHost.remove();
+  });
+
   it('filters by a regular expression with the toggle, marks the match, asks for every key while the pattern is invalid and remembers the toggle', async () => {
     const host = makeHost();
     const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
     tab().toggleRegex();
-    tab().filter = 'T.tle';
+    type(tab(), 'T.tle');
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'T.tle', regex: true, ns: '', untranslated: false });
     expect(appHost.querySelector('.i18n-key mark')!.textContent).toBe('title');
-    tab().filter = 'T(';
+    type(tab(), 'T(');
     await settle();
     expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: true, ns: '', untranslated: false });
     expect([tab().filterTitle, tab().matchText]).toEqual(['Invalid regular expression', '']);

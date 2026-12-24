@@ -50,6 +50,13 @@ describe('Search row', () => {
     expect(css.match(/(^|[\s,>])mark\b[^{;]*\{/g)).toHaveLength(1);
   });
 
+  it('hands every typing pause to its search row, so a key never acts on the list of the old text', () => {
+    const tabs = readdirSync(resolvePath(__dirname, '../src/panel/tabs')).filter((file) => file.endsWith('.ts') && read(`panel/tabs/${file}`).includes('new TypingPause'));
+    expect(tabs).toHaveLength(8);
+    for (const file of tabs) expect([file, read(`panel/tabs/${file.replace('.ts', '.html')}`).match(/pending\.bind=/g)?.length]).toEqual([file, 1]);
+    for (const file of Object.keys(rows)) expect([file, searchRows(file).some((tag) => tag.includes('debounce'))]).toEqual([file, false]);
+  });
+
   it('has its keyboard in one place: no pane handles Escape or the Find shortcut of its search itself', () => {
     const users = ['panel/tabs', 'sidebar/components'].flatMap((dir) => readdirSync(resolvePath(__dirname, '../src', dir)).filter((file) => file.endsWith('.ts') && read(`${dir}/${file}`).includes('isFindShortcut')));
     expect(users).toEqual(['search-row.ts']);

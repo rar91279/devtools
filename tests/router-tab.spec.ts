@@ -18,7 +18,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { checkColumns, controlNames, defineElement, stubDebugHost } from './helpers';
+import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress } from './helpers';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
@@ -652,6 +652,15 @@ describe('RouterTab rendered', () => {
     expect((shell as any).routerTab.statusItems).toEqual(['1 navigation']);
     expect(clear().disabled).toBe(false);
     await stop(true);
+  });
+
+  it('Enter before the typing pause ends steps to the first match, ArrowDown focuses it', async () => {
+    const { root, shell, stop } = await render();
+    await typeAndPress(root, 'Find route', 'about', 'Enter');
+    expect((shell as any).routerTab.selectedId).toBe('//about');
+    expect(await typeAndPress(root, 'Find route', 'home', 'ArrowDown')).toContain('home');
+    await stop(true);
+    root.remove();
   });
 
   it('gives a History row its full Details text as the cell title', async () => {

@@ -16,7 +16,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { checkColumns, controlNames, defineElement } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress } from './helpers';
 
 const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
   store: 'default',
@@ -1339,6 +1339,15 @@ describe('StoreTab rendered', () => {
     await settle();
     expect(picker().value).toBe('cart');
     await stop(true);
+  });
+
+  it('Enter before the typing pause ends goes to the first row of the filtered state', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 3, users: [{ name: 'Ada' }] })], currentIndex: 0 }));
+    const { root, stop } = await render(host);
+    expect(await typeAndPress(root, 'Filter state', 'ada', 'Enter')).toContain('users');
+    await stop(true);
+    root.remove();
   });
 
   it('filters the state with a labelled field, marks the match and shows no size line', async () => {

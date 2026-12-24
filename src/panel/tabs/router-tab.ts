@@ -229,7 +229,7 @@ export class RouterTab {
   private stopEvents: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private pageOrigin: string | null = null;
-  private readonly typing = new TypingPause((text) => this.applyFilter(text));
+  readonly typing = new TypingPause((text) => this.applyFilter(text));
   private originTimer: ReturnType<typeof setTimeout> | null = null;
   /** Each snapshot read takes the next number; an answer whose number is no longer the latest is dropped */
   private snapshotRead = 0;

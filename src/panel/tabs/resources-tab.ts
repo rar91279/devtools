@@ -82,7 +82,7 @@ export class ResourcesTab {
   private stale = true;
   private stopTree: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
-  private readonly typing = new TypingPause((text) => (this.query = text));
+  readonly typing = new TypingPause((text) => (this.query = text));
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;

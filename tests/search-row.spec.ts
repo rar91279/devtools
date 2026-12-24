@@ -18,6 +18,8 @@ class Owner {
   keys: string[] = [];
   lists: boolean[] = [];
   inputs = 0;
+  answer: (() => void) | null = null;
+  pending = { flush: () => new Promise<void>((resolve) => (this.answer = resolve)) };
   step = (direction: 1 | -1) => void this.steps.push(direction);
   toggle = () => (this.regex = !this.regex);
 }
@@ -132,6 +134,27 @@ describe('search-row', () => {
     press(input, 'Enter', { shiftKey: true });
     expect([press(input, 'Enter', { altKey: true }).defaultPrevented, press(input, 'b').defaultPrevented]).toEqual([false, false]);
     expect([owner.steps, owner.lists]).toEqual([[1, -1], []]);
+  });
+
+  it('waits for the list of the typed text, and drops the key when the user types on meanwhile', async () => {
+    const { input, type, click, owner } = await render('pending.bind="pending" step.bind="step"');
+    const answered = async () => {
+      owner.answer!();
+      await Promise.resolve();
+      await tasksSettled();
+    };
+    await type('a');
+    press(input, 'Enter');
+    expect(owner.steps).toEqual([]);
+    await answered();
+    expect(owner.steps).toEqual([1]);
+    await click('Previous match');
+    await answered();
+    expect(owner.steps).toEqual([1, -1]);
+    press(input, 'Enter');
+    await type('ab');
+    await answered();
+    expect(owner.steps).toEqual([1, -1]);
   });
 
   it('leaves a key alone that the owner has used', async () => {

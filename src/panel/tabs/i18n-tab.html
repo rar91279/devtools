@@ -25,10 +25,11 @@
         <div au-slot="start" class="i18n-keys-pane">
           <search-row class="list-search"
                       placeholder="Filter keys"
-                      value.two-way="filter & debounce:150"
+                      value.two-way="filterText"
                       hint.bind="filterTitle"
                       count.bind="matchText"
                       invalid.bind="matcher.invalid"
+                      pending.bind="pending"
                       focus-list.bind="(first) => focusKeys(first)"
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()">

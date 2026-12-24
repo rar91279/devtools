@@ -288,7 +288,7 @@ export class TimelineTab {
   private pullAgain = false;
   private timeOrigin: number | undefined;
   private retryAction: (() => void) | null = null;
-  private readonly typing = new TypingPause((text) => (this.filter = text));
+  readonly typing = new TypingPause((text) => (this.filter = text));
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private stopRecordingEvents: (() => void) | null = null;

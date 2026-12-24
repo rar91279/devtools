@@ -31,7 +31,7 @@ const requestOpen = (message: object) => {
   (window as any)[OPEN_REQUEST_KEY] = message;
   window.dispatchEvent(new Event(OPEN_REQUEST_EVENT));
 };
-import { controlNames, defineElement } from './helpers';
+import { controlNames, defineElement, typeAndPress } from './helpers';
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -1903,6 +1903,19 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
   const bar = (root: Element) => root.querySelector<HTMLElement>('footer[aria-label="Status"]');
   const items = (root: Element) => [...root.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent!.trim());
   const barRefresh = (root: Element) => bar(root)?.querySelector('refresh-button button')?.getAttribute('aria-label') ?? null;
+
+  it('Enter before the typing pause ends steps to the first match in Components, ArrowDown focuses it', async () => {
+    const { appHost, vm, stop } = await mount();
+    const node = (componentId: string, name: string, children: unknown[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
+    vm.debugHost.getComponentTreeV2.mockResolvedValue({ version: 2, apps: [node('a', 'my-app', [node('b', 'user-card'), node('c', 'wizard-step')])], generatedAt: 0 });
+    await vm.componentsTab.loadComponentTree();
+    await tasksSettled();
+    await typeAndPress(appHost, 'Find component', 'wizard', 'Enter');
+    expect(vm.componentsTab.selectedId).toBe('c');
+    expect(await typeAndPress(appHost, 'Find component', 'user', 'ArrowDown')).toContain('user-card');
+    await stop(true);
+    appHost.remove();
+  });
 
   it("ends the bar with the active tab's Refresh, none in its toolbar and none on a recorder", async () => {
     const { appHost, vm, stop } = await mount();

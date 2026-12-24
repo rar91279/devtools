@@ -39,6 +39,7 @@
                       value.two-way="messageFilterText"
                       count.bind="matchText"
                       invalid.bind="messageMatcher.invalid"
+                      pending.bind="typing"
                       focus-list.bind="(first) => focusMessages(first)"
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()">

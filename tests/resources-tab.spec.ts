@@ -8,7 +8,7 @@ import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { NavAction } from '@/sidebar/components/nav-action';
-import { checkColumns, defineElement, readSharedStyles } from './helpers';
+import { checkColumns, defineElement, readSharedStyles, typeAndPress } from './helpers';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS } from '@/panel/tabs/resources-tab';
@@ -540,6 +540,13 @@ describe('ResourcesTab rendering', () => {
     await settle();
     expect(root.querySelector('.resources-calls')).toBeNull();
     await fixture.stop(true);
+  });
+
+  it('Enter before the typing pause ends goes to the first row of the filtered tree', async () => {
+    const { fixture, root } = await renderTab();
+    expect(await typeAndPress(root, 'Filter resources', 'money', 'Enter')).toContain('Value converters');
+    await fixture.stop(true);
+    root.remove();
   });
 
   it('says which query matches nothing and clears it with focus back in the filter', async () => {

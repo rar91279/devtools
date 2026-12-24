@@ -96,6 +96,19 @@ export interface ColumnsCase {
   hideId: string;
 }
 
+/** Types into the labelled search and presses the key before the typing pause ends; answers with the text of what has the focus then. */
+export async function typeAndPress(root: HTMLElement, label: string, text: string, key: string): Promise<string> {
+  document.body.append(root);
+  const input = root.querySelector<HTMLInputElement>(`.search-field[aria-label="${label}"]`)!;
+  input.focus();
+  input.value = text;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
+  const active = document.activeElement!;
+  return active === input ? 'search' : (active.getAttribute('aria-label') ?? active.textContent!).replace(/\s+/g, ' ').trim();
+}
+
 /** Drives a panel table header built on TableColumns: labels, handles, a keyboard resize that keeps the rows, and hiding a column from the header context menu. */
 export async function checkColumns(root: ParentNode, c: ColumnsCase, settle: () => Promise<void>): Promise<void> {
   const { expect } = await import('bun:test');

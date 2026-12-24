@@ -353,7 +353,7 @@ export class ComponentsTab {
   /** From a new document until its first tree: the rows are the previous page's */
   private previousTree = false;
   private frameRows = '[]';
-  private readonly typing = new TypingPause((text) => {
+  readonly typing = new TypingPause((text) => {
     this.filter = text;
     this.matchId = null;
   });

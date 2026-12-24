@@ -190,7 +190,7 @@ export class MessagingTab {
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
   messageFilterInput: HTMLInputElement | null = null;
-  private readonly typing = new TypingPause((text) => (this.messageFilter = text));
+  readonly typing = new TypingPause((text) => (this.messageFilter = text));
   list: HTMLElement | null = null;
   messageList: HTMLElement | null = null;
   messageScroller: HTMLElement | null = null;

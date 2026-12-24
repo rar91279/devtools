@@ -3,6 +3,8 @@ import { IDebugHost } from '../../sidebar/di';
 import { count, matchesText, type StatusItem, type StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { TableColumns } from '../table-columns';
+import type { PendingText } from '../../sidebar/components/search-row';
+import { TypingPause } from '../../sidebar/typing-pause';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -48,6 +50,7 @@ export class I18nTab implements StatusSource {
   view: I18nView = 'keys';
   snapshot: I18nSnapshot | null = null;
   rows: I18nRow[] = [];
+  @observable filterText = '';
   @observable filter = '';
   @observable ns = '';
   @observable untranslatedOnly = false;
@@ -66,6 +69,15 @@ export class I18nTab implements StatusSource {
   keysColumns = keysColumnsFor([], false);
   keysList: HTMLElement | null = null;
 
+  private readonly typing = new TypingPause((text) => (this.filter = text));
+  private reading: Promise<unknown> | null = null;
+  /** The page filters the keys, so the list shows the text only once its answer is in */
+  readonly pending: PendingText = {
+    flush: () => {
+      this.typing.flush();
+      return this.reading ?? false;
+    },
+  };
   private keysLocales = '';
   private keysRead = 0;
   private usesRead = 0;
@@ -92,6 +104,7 @@ export class I18nTab implements StatusSource {
   }
 
   detaching(): void {
+    this.typing.cancel();
     this.stopNavigation?.();
     this.active = false;
     this.poll(false);
@@ -248,8 +261,16 @@ export class I18nTab implements StatusSource {
     return true;
   }
 
+  filterTextChanged(): void {
+    this.typing.run(this.filterText);
+  }
+
   filterChanged(): void {
-    if (this.snapshot) void this.loadKeys();
+    if (!this.snapshot) return;
+    const reading: Promise<unknown> = this.loadKeys().finally(() => {
+      if (this.reading === reading) this.reading = null;
+    });
+    this.reading = reading;
   }
 
   nsChanged(): void {

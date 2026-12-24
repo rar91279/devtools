@@ -186,7 +186,7 @@ export class ServicesTab {
   /** Each read takes the next number; an answer whose number is no longer the latest is dropped */
   private readonly reads = { containers: 0, registrations: 0, state: 0 };
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
-  private readonly typing = new TypingPause((text) => (this.query = text));
+  readonly typing = new TypingPause((text) => (this.query = text));
   private typed = '';
   private typedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) => {

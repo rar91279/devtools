@@ -16,7 +16,7 @@ import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
-import { controlNames, defineElement } from './helpers';
+import { controlNames, defineElement, typeAndPress } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
@@ -584,6 +584,15 @@ describe('timeline-tab list', () => {
     const again = await render();
     expect(byLabel(again.appHost, 'Use regular expression').getAttribute('aria-pressed')).toBe('true');
     await again.stop(true);
+  });
+
+  it('Enter before the typing pause ends goes to the first matching event', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row({ title: 'wizard:step' }), row({ title: 'user:login' }));
+    await settle();
+    expect(await typeAndPress(appHost, 'Filter events', 'wizard', 'Enter')).toContain('wizard:step');
+    expect(options(appHost)).toHaveLength(1);
+    await stop(true);
   });
 
   it('names options "time, Type, title, component" with a type word', async () => {

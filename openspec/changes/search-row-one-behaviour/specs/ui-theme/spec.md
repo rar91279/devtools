@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: One keyboard for every search row
-In every search row Escape SHALL clear the text and, in an empty field, move the focus to the list below; it SHALL always be handled, so DevTools never sees it. ArrowDown SHALL move the focus to the first match or the list's tab stop. Enter and Shift+Enter SHALL step where the search steps; elsewhere Enter SHALL move to the first row. This SHALL be code of `search-row`, not of the tabs.
+In every search row Escape SHALL clear the text and, in an empty field, move the focus to the list below; it SHALL always be handled, so DevTools never sees it. ArrowDown SHALL move the focus to the first match or the list's tab stop. Enter and Shift+Enter SHALL step where the search steps; elsewhere Enter SHALL move to the first row. A key pressed before the typing pause ends or before the page has answered SHALL act on the list of the typed text, and SHALL do nothing when the user types on or moves the focus meanwhile. This SHALL be code of `search-row`, not of the tabs.
 
 #### Scenario: Every pane [unit]
 - **WHEN** each pane with a search row gets Escape with text, Escape without text and ArrowDown
 - **THEN** the text goes, then the list has the focus, then again the list has the focus, and every key event was default-prevented
+
+#### Scenario: Enter straight after typing [unit]
+- **WHEN** the user types "wizard" in Filter messages and presses Enter within 150 ms
+- **THEN** the first message that matches "wizard" is selected and has the focus
 
 #### Scenario: Elements pane [unit]
 - **WHEN** the drop-down of Find component is open and the user presses Escape

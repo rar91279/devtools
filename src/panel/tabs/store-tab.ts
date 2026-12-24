@@ -225,7 +225,7 @@ export class StoreTab {
   private retriesLeft = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   statePane: HTMLElement | null = null;
-  private readonly finding = new TypingPause((text) => this.applyFind(text));
+  readonly finding = new TypingPause((text) => this.applyFind(text));
   /** The inspected page's origin, for the kept pins; undefined until read, null when the address cannot be read */
   private pinOrigin: string | null | undefined = undefined;
   private pinSynced = false;

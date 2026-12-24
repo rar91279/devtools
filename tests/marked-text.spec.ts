@@ -48,5 +48,10 @@ describe('TypingPause', () => {
     typing.cancel();
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(seen).toEqual(['ab', '']);
+    expect(typing.flush()).toBe(false);
+    typing.run(' y ');
+    expect([typing.flush(), typing.flush()]).toEqual([true, false]);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect(seen).toEqual(['ab', '', 'y']);
   });
 });

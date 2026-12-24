@@ -64,6 +64,7 @@
                       field.from-view="searchInput"
                       value.two-way="searchText"
                       count.bind="matchText"
+                      pending.bind="typing"
                       focus-list.bind="() => focusTree()"
                       before-find.bind="() => showRoutes()"
                       step.bind="(direction) => step(direction)"

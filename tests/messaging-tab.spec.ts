@@ -17,7 +17,7 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { checkColumns, controlNames, defineElement } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
@@ -998,6 +998,13 @@ describe('MessagingTab messages', () => {
     expect(detail.textContent).toContain('Received by');
     expect(detail.textContent).toContain('No subscribers received it.');
     expect(detail.textContent).not.toContain('Delivered to');
+    await stop(true);
+  });
+
+  it.each(['Enter', 'ArrowDown'])('%s before the typing pause ends selects the first matching message', async (keyName) => {
+    const { root, vm, messages, stop } = await render(withLog([entry(1, 'wizard:step'), entry(2, 'user:saved')]));
+    expect(await typeAndPress(root, 'Filter messages', 'wizard', keyName)).toContain('wizard:step');
+    expect([messages().map(nameOf), vm.selectedMessageKey === vm.messageRows[0].key]).toEqual([['wizard:step'], true]);
     await stop(true);
   });
 
