@@ -9,5 +9,5 @@
 - [x] 2.5 Known value on reads steps; expression in the title of equal parts
 - [x] 2.6 Update the e2e specs `reactivity-devtools` and `reactivity` (not run), the Components page and CHANGELOG (Unreleased); lint, unit tests, build
 ## 3. QA
-- [ ] 3.1 e2e on both fixtures, once headed and once with SLOW=4
-- [ ] 3.2 UX check of the open rows at 280 px, light and dark
+- [x] 3.1 e2e on both fixtures, once headed and once with SLOW=4
+- [x] 3.2 UX check of the open rows at 280 px, light and dark

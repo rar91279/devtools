@@ -7,7 +7,7 @@
 - [x] 2.3 Links at the end; constants in `src/shared/docs-url.ts`
 - [x] 2.4 e2e specs (not run), Antora pages, CHANGELOG (Unreleased); lint, unit tests, build
 ## 3. QA
-- [ ] 3.1 `package-versions-devtools`, `overview-devtools`, `hydrated-app-devtools`
+- [x] 3.1 `package-versions-devtools`, `overview-devtools`, `hydrated-app-devtools`
 - [ ] 3.2 Once against a real Vite dev server of the fixture on a free port, never 5173
-- [ ] 3.3 Regenerate `overview.png`; its alt text in `overview.adoc` follows the new picture
+- [x] 3.3 Regenerate `overview.png`; its alt text in `overview.adoc` follows the new picture
 - [ ] 3.4 UX expert: the result next to the Vue picture, light, dark and narrow; suggestions only

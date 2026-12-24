@@ -7,4 +7,4 @@
 - [x] 2.3 Areas `updates` and `reactivity`; descriptions within 200 characters
 - [x] 2.4 e2e in `agent-tools-devtools` for both fixtures (not run); Agent tools page, CHANGELOG (Unreleased); lint, unit tests, build
 ## 3. QA
-- [ ] 3.1 e2e on both fixtures; try to read a hidden key by every new way
+- [x] 3.1 e2e on both fixtures; try to read a hidden key by every new way

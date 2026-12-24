@@ -7,4 +7,4 @@
 - [x] 2.3 Remove the hint and its tests; e2e specs `update-causes`, `update-highlighting`, `aurelia1-devtools` (not run)
 - [x] 2.4 Components page, CHANGELOG (Unreleased); lint, unit tests, build; hook bytes at most +900
 ## 3. QA
-- [ ] 3.1 e2e on both fixtures; `HOOK_MEASURE` alone, off against on
+- [x] 3.1 e2e on both fixtures; `HOOK_MEASURE` alone, off against on

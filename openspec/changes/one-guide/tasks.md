@@ -8,6 +8,6 @@
 - [x] 2.4 Follow the anchors in README, `docs/antora/README.md`, CHANGELOG, store texts, release notes and the Purpose of `property-watch-and-break`
 - [x] 2.5 Unit tests, lint, build; the comparison list goes into this change folder as `comparison.md`
 ## 3. QA
-- [ ] 3.1 Spot check ten moved facts and every dropped one against the old file
-- [ ] 3.2 Antora build without warnings; every link of the short guide opens a page
-- [ ] 3.3 `timeline.adoc` unchanged by the round's commits
+- [x] 3.1 Spot check ten moved facts and every dropped one against the old file
+- [x] 3.2 Antora build without warnings; every link of the short guide opens a page
+- [x] 3.3 `timeline.adoc` unchanged by the round's commits

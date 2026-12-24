@@ -30,7 +30,7 @@ Layout time of the prototype code, measured with Bun on generated models (second
 - Differs from the prototype: arrows that close a cycle run around the boxes (the prototype drew them through); a two-way page part also counts as a source, as the rows do since `reactivity-row-reasons`; "and <n> more" boxes; names from `flow-chains.ts`; one-time reasons; a source with two different bindings shows none on its box.
 - Box ids leave out the item index, so a moved repeat item keeps its box.
 - Test data: `tests/fixtures/data-flow.json`, read on 2026-12-24 with `dist/build/hook.js` from the built fixtures in happy-dom, plus the prototype's made-up order-editor.
-- Time in Bun: 300 boxes and 345 arrows in a median of 5 to 6 ms. The 200 ms limit with drawing is still to be measured in the panel.
+- Time in Bun: 300 boxes and 345 arrows in a median of 5 to 6 ms. In the real panel (round 93 QA, headless Chrome) opening takes a median of 27 to 29 ms (longest 48) for 150 boxes and 38 to 53 ms (longest 83) for 300; the limit is 200 ms. With the page changing every 50 ms the panel is never blocked longer than 31 ms (150 boxes) and 59 ms (300 boxes).
 
 ## Built: view
 - `reactivity-graph.ts|html|css` is the element: dialog, header and details column. `graph-canvas.ts` holds the SVG with camera, pointer, wheel and keys, `graph-drawing.ts` measures and draws boxes and arrows. The SVG is plain DOM, not Aurelia bindings, because of 300 boxes.

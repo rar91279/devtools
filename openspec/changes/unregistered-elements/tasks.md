@@ -7,5 +7,5 @@
 - [x] 2.3 e2e: empty on both fixtures, and one test that adds a component with an unknown tag (not run)
 - [x] 2.4 Overview and Troubleshooting pages, CHANGELOG (Unreleased); lint, unit tests, build
 ## 3. QA
-- [ ] 3.1 e2e on both fixtures; UX check of the wording
-- [ ] 3.2 Manual checklist entry: remove an import in a real app and open the Overview
+- [x] 3.1 e2e on both fixtures; UX check of the wording
+- [x] 3.2 Manual checklist entry: remove an import in a real app and open the Overview
