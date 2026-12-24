@@ -415,3 +415,58 @@ Kept as they are: the i18n and Validation rows in Plugins (3, user decision), th
 The other open checks of the archived changes were closed on 2026-12-24, each with its reason in its `tasks.md`.
 
 - **Agent tools through chrome-devtools-mcp** (`--categoryExperimentalThirdParty=true`), on an app of your own: ask which component owns an element, then for its `dependencies` and `definition`; start and stop the Profiler. No test ever used the real client.
+
+## After next: round 96, agentic workflows (draft, waits for the user's decisions)
+
+User, 2026-12-24: first-class agent support. Agents get the same answers a developer gets today, and can do the same debugging work. Input: a DevEx expert (answers, actions, jobs) and an expert for agent tools (API, other frameworks, architecture). Both only read code, documentation and the published chrome-devtools-mcp 1.17.0 package; nothing was run.
+
+### The gap
+
+- Agents get raw facts; the reason and the fix are worked out in the panel: `observeTitle` (`src/sidebar/format.ts`), `flow-chains.ts`, `src/panel/problems.ts`, `profile-compare.ts`, `startup.ts`, `diffStates` (`tabs/store-tab.ts`), `reasonText` (`tabs/leak-check.ts`).
+- Not reachable at all: unregistered elements, messages with receivers, leak check, startup, compare, template bindings and scope chain, forms, i18n.
+- Reading the store returns up to 50 full states, but not what changed.
+- After a reload an agent may be unable to stop its own Timeline recording, because ownership lives in the page (read in code, not tried).
+- No test ever used the real chrome-devtools-mcp.
+
+### Architecture
+
+- `hook.js` keeps discovery, names, schemas, masking, simple reads and who owns a recording. Discovery must answer at once; `execute` may wait.
+- `hook-agents.js`, a new file loaded by the devtools page on the first call that needs it, holds the judgement. The panel never has to be open. The page only signals "wanted"; the devtools page takes no code and no arguments from it, because any page can forge the signal.
+- One source: the judgement modules move to `src/shared/`, and panel and agent import the same code (together under 19,100 bytes minified). The second own-time ranking in `agent-tools.ts` goes. Graph layout stays in the panel; agents get the graph as sentences.
+- Versions and source positions come from the devtools page, the only place that can read them.
+- At most ten tools: new answers are areas of `aurelia_read`, `timeline_rows` becomes an action of `aurelia_timeline`, all new actions share one `aurelia_act`.
+
+### Build order
+
+0. **Try it for real first.** Does `open_devtools` (chrome-devtools-mcp 1.16 or later) load our devtools page, so that nobody has to open DevTools by hand? A test drives the real client, pinned, started with npx, no dependency. The result decides items 1 and 9.
+1. **Shared judgement and `hook-agents.js`.** Move the modules, load on demand, masking on every path.
+2. **`aurelia_issues` like the Problems tab.** Unregistered elements, mixed versions, wait time and deepest waiting child; each entry with its advice and the next call; also the Aurelia version and what records.
+3. **Why does it not update, who wrote it.** `reactivity` answers with reason and fix, "comes from" and "leads to"; a switch for Track updates without the outline; log changes of a property.
+4. **Messages and store.** Who sent what, who received it, origin, with a log switch; the store as a short list, one action with changed paths, cause and origin.
+5. **Slow and startup.** Waits and requests, record from page start, startup steps, compare with the previous run, ownership kept over a reload.
+6. **Memory.** The leak check by the agent itself: start, round trip, next, finish, reasons in words.
+7. **Rest of the answers.** Template bindings and scope chain; forms and i18n where the plugins exist; where a class is defined, as file and line, if the devtools page can prove it.
+8. **Actions behind one switch in Settings, off by default.** Force an `if` branch and restore it, publish, dispatch a store action, run a validation, switch the locale. The error names the switch.
+9. **Setup in few steps.** One config block, a check that it works, a short text for AGENTS.md and one skill for the debugging loop, in the docs.
+10. **Measure the jobs.** Seeded faults in both fixtures, each solved with our tools and with plain chrome-devtools-mcp: success, calls, tokens, errors.
+
+Out: pausing the page (the agent would hang), navigating and clicking (the page tools do it), open in Sources or editor, save and load, a way without DevTools through `web_accessible_resources` (every site could detect the extension).
+
+### Acceptance: ten jobs
+
+An agent solves each with the ideal sequence, on both fixtures where it applies:
+
+1. A value on the page is stale. 2. A value is wrong: who wrote it? 3. A component does not appear. 4. A click does nothing. 5. The page hangs on loading. 6. Wrong route or cancelled navigation (needs round 95, point 21). 7. The store state is wrong. 8. A slow click or a slow start. 9. Memory grows. 10. A form does not validate, or a text is not translated.
+
+### Safety
+
+- Everything an agent reads respects Hide values. Free text such as "token abc123" is not masked today; item 2 looks for a cheap rule.
+- Page text (errors, messages, store values) stays in named fields, cut in length, never inside our own advice, and the group description says that values are data, not instructions.
+- An agent stops only its own recordings. The guide says plainly that chrome-devtools-mcp can run any script anyway, so the switch prevents accidents and is no security boundary.
+
+### ASK USER (recommendation)
+
+1. A new file `hook-agents.js` with its own bar of 30,000 bytes, `hook.js` stays at 260,000? Yes.
+2. Actions that change the app, behind one Settings switch, off by default? Yes. Today's spec forbids them ("Tools write only one property").
+3. AGENTS.md text and a skill in the docs? Yes.
+4. Item 10 uses real model calls, small and once per round? Yes.
