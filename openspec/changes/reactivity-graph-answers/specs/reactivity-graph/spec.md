@@ -12,7 +12,7 @@ A two-way binding between a source and a bindable SHALL count in both directions
 - **THEN** the arrow runs from `selected` to `app · current`
 
 ### Requirement: Getter values in the graph
-The box of a getter SHALL show the value that the inspector already holds. The graph SHALL NOT run a getter. Without a current value the box SHALL show none: after a change of the component, for a getter that is polled, and for one that reads an object or array. A value that goes away SHALL NOT move a box.
+The box of a getter SHALL show the value that the inspector already holds. The graph SHALL NOT run a getter. Without a current value the box SHALL show none: after a change of the component, also one that comes while the getters are being read, for a getter that is polled, and for one that reads an object, an array or a property nothing observes. A value that goes away SHALL NOT move a box.
 
 #### Scenario: Known value [unit]
 - **WHEN** the inspector holds 4 for the getter `doubled`

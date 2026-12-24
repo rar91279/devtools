@@ -198,14 +198,14 @@ export function structureOf({ nodes, edges }: GraphModel): string {
 
 const SIMPLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'symbol', 'null', 'undefined']);
 
-/** The getters that change only when a property of the component is set, which the panel hears of. One that is polled or reads from an object can change unheard, so a value read before may be old */
+/** The getters that change only when a property of the component is set, which the panel hears of. One that is polled, or reads from an object or a property nothing observes, can change unheard, so a value read before may be old */
 export function trackedGetters(rows: readonly FlowRow[], typeOf: (property: string) => string | undefined): Set<string> {
   const chains = new Map<string, FlowRow['chain']>();
   for (const { property, chain } of rows) if (!chains.has(property)) chains.set(property, chain);
   const known = new Map<string, boolean>();
   const isTracked = (name: string): boolean => {
     const chain = chains.get(name);
-    if (!chain?.getter) return SIMPLE_TYPES.has(typeOf(name) ?? '');
+    if (!chain?.getter) return chain?.observe !== 'none' && SIMPLE_TYPES.has(typeOf(name) ?? '');
     if (!known.has(name)) {
       known.set(name, false);
       known.set(name, chain.observe !== 'dirty' && !!chain.reads?.length && chain.reads.every(isTracked));

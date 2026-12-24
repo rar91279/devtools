@@ -700,6 +700,43 @@ describe('What the graph takes from the inspector', () => {
     await stop(true);
   });
 
+  const doubled = { name: 'doubled', value: '4', type: 'number', hasGetter: true, hasSetter: false };
+  const held = () => {
+    let release!: (value: unknown) => void;
+    return { pending: new Promise((resolve) => (release = resolve)), release: (value: unknown) => release(value) };
+  };
+
+  it('hands out no getter value when the component changed while the sections loaded', async () => {
+    const lifecycle = held();
+    const { app, stop } = await render({ host: stubDebugHost({ getComputedProperties: mock().mockResolvedValue([doubled]), getLifecycleHooks: mock(() => lifecycle.pending) }) });
+    app.inspector.notifyPropertyChanged('aui-4');
+    lifecycle.release(null);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(app.inspector.computedProperties.map((row) => row.name)).toEqual(['doubled']);
+    expect(app.inspector.currentComputed.length).toBe(0);
+    await stop(true);
+  });
+
+  it('hands out no getter value when the component changed while Computed or one getter was read', async () => {
+    const section = held();
+    const single = held();
+    const getComputedProperties = mock().mockResolvedValue([doubled]);
+    const { app, stop } = await render({ host: stubDebugHost({ getComputedProperties, readComputed: mock(() => single.pending) }) });
+    getComputedProperties.mockReturnValueOnce(section.pending);
+    const retried = app.inspector.retry('computed');
+    app.inspector.notifyPropertyChanged('aui-4');
+    section.release([doubled]);
+    await retried;
+    expect(app.inspector.currentComputed.length).toBe(0);
+    const read = app.inspector.readComputed(app.inspector.computedProperties[0]);
+    app.inspector.notifyPropertyChanged('aui-4');
+    single.release({ ...doubled, value: '6' });
+    await read;
+    expect(app.inspector.computedProperties.map((row) => row.value)).toEqual(['6']);
+    expect(app.inspector.currentComputed.length).toBe(0);
+    await stop(true);
+  });
+
   it('answers what went wrong when a member does not open', async () => {
     const { app, host, stop } = await render();
     expect(await app.inspector.openMember('doubled', 'sources')).toBeNull();

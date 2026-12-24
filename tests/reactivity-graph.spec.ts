@@ -168,6 +168,8 @@ describe('Reactivity graph model', () => {
     const chains = [
       chain('name'),
       chain('items'),
+      chain('idle', { observe: 'none' }),
+      chain('unread', { observe: 'unread' }),
       getter('initials', ['name']),
       getter('greeting', ['initials']),
       getter('count', ['items']),
@@ -175,11 +177,14 @@ describe('Reactivity graph model', () => {
       getter('polled', [], { observe: 'dirty' }),
       getter('blind', []),
       getter('unlisted', ['_private']),
+      getter('oneTime', ['idle']),
+      getter('stale', ['oneTime']),
+      getter('heard', ['unread']),
       getter('a', ['b']),
       getter('b', ['a']),
     ];
-    const types: Record<string, string> = { name: 'string', items: 'array' };
-    expect([...trackedGetters(new FlowChains({ chains }).rows, (name) => types[name])]).toEqual(['initials', 'greeting']);
+    const types: Record<string, string> = { name: 'string', items: 'array', idle: 'number', unread: 'number' };
+    expect([...trackedGetters(new FlowChains({ chains }).rows, (name) => types[name])].sort()).toEqual(['greeting', 'heard', 'initials']);
   });
 
   it('is empty without rows', () => {

@@ -416,6 +416,8 @@ export class InspectorView {
   computedProperties: ComputedPropertyInfo[] = [];
   /** The rows read since the last change of the component. The section keeps showing older values; the graph does not */
   currentComputed: ComputedPropertyInfo[] = [];
+  /** Counts the changes of the selected component, so that a getter read before a change is not taken as current after it */
+  private changes = 0;
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
   injectedServices: InjectedService[] = [];
@@ -514,6 +516,7 @@ export class InspectorView {
     this.watchesOpen = false;
     this.clearReactivityTimer();
     this.clearPluginTimer();
+    this.changes++;
     this.currentComputed = [];
     this.dataFlow = null;
     this.flow = new FlowChains(null);
@@ -688,13 +691,14 @@ export class InspectorView {
     }
 
     this.isLoading = true;
+    const changes = this.changes;
     try {
       const results = await Promise.all(LOADED_SECTIONS.map((section) => LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag)));
       if (componentKey !== this.componentKey) return;
 
       this.expandedBindingIds = {};
       this.expandedControllerIds = {};
-      LOADED_SECTIONS.forEach((section, index) => this.apply(section, results[index]));
+      LOADED_SECTIONS.forEach((section, index) => this.apply(section, results[index], changes));
     } catch {
       this.clearEnhancedInfo();
     } finally {
@@ -712,9 +716,10 @@ export class InspectorView {
   private async reload(section: LoadedSection): Promise<boolean> {
     const componentKey = this.componentKey;
     if (!componentKey) return false;
+    const changes = this.changes;
     const result = await LOADERS[section](this.debugHost, componentKey, this.component, !!this.contextTag);
     if (componentKey !== this.componentKey) return false;
-    this.apply(section, result);
+    this.apply(section, result, changes);
     return true;
   }
 
@@ -734,6 +739,7 @@ export class InspectorView {
     const instanceId = this.component?.instanceId;
     if (!instanceId || computed.reading) return;
     computed.reading = true;
+    const changes = this.changes;
     const result = await withinTimeout(this.debugHost.readComputed(instanceId, computed.name));
     computed.reading = false;
     if (instanceId !== this.component?.instanceId) return;
@@ -742,10 +748,10 @@ export class InspectorView {
       return;
     }
     this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
-    this.currentComputed = [...this.currentComputed.filter((row) => row.name !== result.name), result];
+    if (changes === this.changes) this.currentComputed = [...this.currentComputed.filter((row) => row.name !== result.name), result];
   }
 
-  private apply(section: LoadedSection, result: unknown): void {
+  private apply(section: LoadedSection, result: unknown, changes = this.changes): void {
     const error = isHookCallError(result) ? result.error : null;
     this.sectionErrors[section] = error;
     const data = error ? null : result;
@@ -755,7 +761,7 @@ export class InspectorView {
         break;
       case 'computed':
         this.computedProperties = ((data as ComputedPropertyInfo[] | null) ?? []).map(kindTagged);
-        this.currentComputed = this.computedProperties;
+        this.currentComputed = changes === this.changes ? this.computedProperties : [];
         break;
       case 'dependencies':
         this.applyDI(data as EnhancedDISnapshot | DISnapshot | null);
@@ -989,6 +995,7 @@ export class InspectorView {
 
   notifyPropertyChanged(componentKey: string): void {
     if (componentKey !== this.componentKey) return;
+    this.changes++;
     if (this.currentComputed.length) this.currentComputed = [];
     this.schedulePluginRefresh();
     // Throttled like the plugin refresh: values pushed in every stream batch would hold a debounce off forever

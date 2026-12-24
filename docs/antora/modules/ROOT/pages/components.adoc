@@ -444,7 +444,7 @@ In the graph of a whole component, the parts that hold a reason come first, at t
 
 A getter shows the value that DevTools read when you selected the component; the graph itself never runs a getter.
 The value goes away when the component changes.
-A getter that Aurelia polls, or that reads an object or array, shows none, because its value could be old.
+A getter that Aurelia polls, or that reads an object, an array or a property nothing observes, shows none, because its value could be old.
 
 Values of secret names, and objects that hold one, read `[hidden]`.
 
