@@ -83,7 +83,7 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       panel.close();
     });
 
-    test('at 280 px the Components field stays usable and Components only stays in sight while it is on', async ({ baseURL }) => {
+    test('at 280 px the Components field stays usable and Components only stays in sight', async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
       const panel = await openPanelReady(port, app);
@@ -92,14 +92,106 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       await panel.eval(`(document.querySelector('panel-app').style.width = '280px', true)`);
       await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Components only', 'Collapse all']);
       await type(panel, row, 'user');
-      await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Previous match', 'Next match', 'Clear text']);
-      const off = await look(panel, row);
-      expect(off.field).toBeGreaterThanOrEqual(100);
-      expect(off.outside).toBe(0);
-      await panel.eval(`(${row}.querySelector('.components-only').click(), true)`);
       await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Previous match', 'Next match', 'Clear text', 'Components only']);
-      expect((await look(panel, row)).field).toBeGreaterThanOrEqual(90);
+      const narrow = await look(panel, row);
+      expect(narrow.field).toBeGreaterThanOrEqual(80);
+      expect(narrow.outside).toBe(0);
+      expect(await panel.eval<boolean>(`${row}.querySelector('.search-count-full').checkVisibility()`)).toBe(false);
+      expect(await panel.eval<string>(`${row}.querySelector('.search-count').title`)).toMatch(/match/);
+      panel.close();
+    });
+
+    test('at 280 px Framework stays in sight in Resources and Messaging while the filter has text', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      for (const [tab, selector] of [['resources', '.resources-start > search-row'], ['messaging', '#panel-messages > search-row']]) {
+        await panel.eval(`(${PANEL_VM}.activeTab = ${js(tab)}, document.querySelector('panel-app').style.width = '280px', true)`);
+        const row = ROW(tab, selector);
+        await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+        await type(panel, row, 'user');
+        await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Clear text', 'Use regular expression', 'Framework']);
+        const narrow = await look(panel, row);
+        expect(narrow.field).toBeGreaterThanOrEqual(80);
+        expect(narrow.outside).toBe(0);
+      }
+      panel.close();
+    });
+
+    test('with Track updates on no hidden button leaves a gap in the Components row, with and without text', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      const row = ROW('components', '.tree-pane > search-row');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components [role=treeitem]')`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${PANEL_VM}.applySetting('updateHighlight', true), document.querySelector('panel-app').style.width = '1200px', true)`);
+      const gaps = () => panel.eval<{ names: string[]; gaps: number[]; hidden: number }>(`(() => {
+        const all = [...${row}.querySelectorAll('.search-actions button')];
+        const boxes = all.map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        return {
+          names: all.map((el) => el.getAttribute('aria-label').replace('Expand all', 'Collapse all')).sort(),
+          gaps: boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right)),
+          hidden: all.filter((el) => !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })).length,
+        };
+      })()`);
+      for (const text of ['', 'user']) {
+        await type(panel, row, text);
+        await expect.poll(async () => (await gaps()).names).toEqual(['Clear counts', 'Collapse all', 'Components only']);
+        const shown = await gaps();
+        expect(shown.hidden).toBe(0);
+        expect(new Set(shown.gaps).size).toBe(1);
+      }
+      panel.close();
+    });
+
+    test('Ctrl+F reaches the search of the active tab, Escape clears it and then moves to the list', async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      const press = (key: string, ctrlKey = false) =>
+        panel.eval<boolean>(`!document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: ${js(key)}, ctrlKey: ${ctrlKey}, bubbles: true, cancelable: true }))`);
+      for (const [tab, selector, label] of LISTS.filter(([name]) => name !== 'timeline' && name !== 'messaging')) {
+        await panel.eval(`(${PANEL_VM}.activeTab = ${js(tab)}, true)`);
+        const row = ROW(tab, selector);
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-${tab} :is([role=treeitem], [role=option])')`), { timeout: 10000 }).toBe(true);
+        await panel.eval(`(document.activeElement.blur(), true)`);
+        expect(await press('f', true)).toBe(true);
+        expect(await panel.eval<string | null>(`document.activeElement.getAttribute('aria-label')`)).toBe(label);
+        await type(panel, row, 'a');
+        await expect.poll(() => panel.eval<boolean>(`!!${row}.querySelector('.search-count')`)).toBe(true);
+        expect(await press('Escape')).toBe(true);
+        await expect.poll(() => panel.eval<string>(`${row}.querySelector('input').value`)).toBe('');
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-${tab} :is([role=treeitem], [role=option])')`)).toBe(true);
+        expect(await press('Escape')).toBe(true);
+        await expect.poll(() => panel.eval<string | null>(`document.activeElement.getAttribute('role')`)).toMatch(/^(treeitem|option)$/);
+      }
       panel.close();
     });
   });
 }
+
+test('i18n keys: the same row at 280 px with "Untranslated only" in it, whole view names, and a focus line in forced colors', async () => {
+  const { context, port } = await launchWithDevTools();
+  try {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4192/?plugins');
+    const panel = await openPanelReady(port, app);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#tab-i18n')`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(${PANEL_VM}.activeTab = 'i18n', true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-i18n #tab-keys')`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-i18n #tab-keys').click(), true)`);
+    const row = ROW('i18n', '.i18n-keys-pane > search-row');
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-i18n .i18n-key')`), { timeout: 10000 }).toBe(true);
+    await panel.eval(`(document.querySelector('panel-app').style.width = '280px', true)`);
+    expect(await panel.eval<number>(`[...document.querySelectorAll('#panel-i18n .i18n-toolbar [role=tab]')].filter((tab) => tab.getBoundingClientRect().right > tab.closest('.tablist').getBoundingClientRect().right + 0.5).length`)).toBe(0);
+    await type(panel, row, 'subtitle');
+    await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Clear text', 'Use regular expression', 'Untranslated only']);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-key mark')?.textContent ?? ''`)).toBe('subtitle');
+    expect((await look(panel, row)).outside).toBe(0);
+    await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    await expect.poll(() => panel.eval<string>(`getComputedStyle(${row}.querySelector('.search-row')).outlineStyle`)).toBe('solid');
+    panel.close();
+  } finally {
+    await context.close();
+  }
+});

@@ -1,5 +1,5 @@
 <template>
-  <div class="router-tab" ref="root">
+  <div class="router-tab" ref="root" data-find="tab">
     <span id="route-active-desc" class="sr-only">active</span>
     <div if.bind="loadingShown" class="empty" aria-live="polite">Loading routes…</div>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
@@ -64,7 +64,8 @@
                       field.from-view="searchInput"
                       value.two-way="searchText"
                       count.bind="matchText"
-                      on-key.bind="(event) => onSearchKeydown(event)"
+                      focus-list.bind="() => focusTree()"
+                      before-find.bind="() => showRoutes()"
                       step.bind="(direction) => step(direction)"
                       step-disabled.bind="stepDisabled"></search-row>
           <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">

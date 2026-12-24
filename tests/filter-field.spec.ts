@@ -15,12 +15,13 @@ describe('Search row', () => {
     'panel/tabs/components-tab.html': ['Find component'],
     'panel/tabs/i18n-tab.html': ['Filter keys'],
     'panel/tabs/messaging-tab.html': ['Filter messages', 'Filter subscribers'],
-    'panel/tabs/profiler-tab.html': ['Filter components'],
+    'panel/tabs/profiler-tab.html': ['Filter components', 'Filter components'],
     'panel/tabs/resources-tab.html': ['Filter resources'],
     'panel/tabs/router-tab.html': ['Find route'],
     'panel/tabs/services-tab.html': ['Filter services'],
-    'panel/tabs/store-tab.html': ['Filter actions', 'Find in state'],
+    'panel/tabs/store-tab.html': ['Filter actions', 'Filter state'],
     'panel/tabs/timeline-tab.html': ['Filter events'],
+    'sidebar/components/component-search.html': ['Find component'],
     'sidebar/components/inspector-view.html': ['Filter properties'],
   };
 
@@ -33,7 +34,6 @@ describe('Search row', () => {
   it('is the only search field of the panes', () => {
     const own = [...templates('panel'), ...templates('sidebar'), ...templates('sources')].filter((file) => read(file).includes('type="search"'));
     expect(own).toEqual(['sidebar/components/search-row.html']);
-    expect(read('sidebar/components/component-search.html')).toContain('class="search-row"');
   });
 
   it('is borderless with a magnifier, and shows the focus on its line and in forced colors', () => {
@@ -42,6 +42,22 @@ describe('Search row', () => {
     expect(css).toMatch(/\.search-row:has\(> \.search-field:focus\)\s*\{[^}]*border-bottom-color: var\(--filter-focus\)/);
     expect(css).toMatch(/forced-colors: active\)\s*\{\s*\.search-row:has\(> \.search-field:focus\)\s*\{[^}]*outline: 2px solid Highlight/);
     expect(read('sidebar/tokens.css').match(/--search-icon:/g)).toHaveLength(2);
+    expect(read('panel/command-palette.css')).toMatch(/\.palette-field \{[^}]*border-bottom: 1px solid var\(--filter-focus\);[^}]*var\(--search-icon\)/);
+  });
+
+  it('marks matches with one rule', () => {
+    const css = [readSharedStyles(), ...readdirSync(resolvePath(__dirname, '../src/panel/tabs')).filter((file) => file.endsWith('.css')).map((file) => read(`panel/tabs/${file}`)), read('panel/panel-app.css')].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css.match(/(^|[\s,>])mark\b[^{;]*\{/g)).toHaveLength(1);
+  });
+
+  it('has its keyboard in one place: no pane handles Escape or the Find shortcut of its search itself', () => {
+    const users = ['panel/tabs', 'sidebar/components'].flatMap((dir) => readdirSync(resolvePath(__dirname, '../src', dir)).filter((file) => file.endsWith('.ts') && read(`${dir}/${file}`).includes('isFindShortcut')));
+    expect(users).toEqual(['search-row.ts']);
+    for (const file of Object.keys(rows)) {
+      if (file.includes('component-search')) continue;
+      expect([file, read(file).match(/focus-list\.bind=/g)?.length]).toEqual([file, rows[file].length]);
+      expect([file, read(file).includes(file.startsWith('panel/') ? 'data-find="tab"' : 'data-find')]).toEqual([file, true]);
+    }
   });
 });
 

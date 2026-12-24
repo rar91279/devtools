@@ -5,7 +5,8 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS, PREF_SERVICES_FILTERS, parseFilters, lifetimeLabel } from '@/panel/tabs/services-tab';
+import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, PREF_SERVICES_FILTERS, parseFilters, lifetimeLabel } from '@/panel/tabs/services-tab';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
@@ -201,22 +202,41 @@ describe('ServicesTab view model', () => {
     await start();
     tab.filterText = 'AUTH';
     expect(tab.visibleRegistrations).toHaveLength(3);
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Auth', 'Service']]);
     expect([tab.statusItems, tab.matchText]).toEqual([['3 services', '2 hidden'], '1 match']);
     expect(tab.treeItems[0].badges[0].text).toBe('1 service');
     tab.filterText = 'zzz';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.emptyMessage).toBe('No services match "zzz".');
     tab.filterText = 'event';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.showFrameworkButton).toBe(true);
     tab.showFramework();
     expect(tab.visibleRegistrations.map((r) => r.name)).toEqual(['IEventAggregator']);
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    tab.onFilterKeydown(escape);
-    expect(tab.filterText).toBe('');
+    tab.filterText = '';
     expect(tab.query).toBe('');
+  });
+
+  it('While filtering, the tree keeps the containers with matches, their parents and the selected one', async () => {
+    host.listContainers.mockResolvedValue([...CONTAINERS, { ...CONTAINERS[1], containerId: 'scope:9' }]);
+    await start();
+    const listed = (items = tab.treeItems): string[] => items.flatMap((item) => [item.id, ...listed(item.children)]);
+    const all = listed();
+    const withMatch = all.at(-1)!;
+    tab.containers = tab.containers.map((c) => ({ ...c, ownNames: { app: [c.containerId === withMatch ? 'OnlyHere' : 'Other'], framework: [] } }));
+    tab.filterText = 'onlyhere';
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    const kept = listed();
+    const parents = new Set([withMatch, tab.selectedContainerId!]);
+    for (const id of parents) {
+      const parent = tab.containers.find((c) => c.containerId === id)?.parentId;
+      if (parent) parents.add(parent);
+    }
+    expect(all.length).toBeGreaterThan(kept.length);
+    expect(kept).toEqual(all.filter((id) => parents.has(id)));
+    tab.filterText = '';
+    expect(listed()).toEqual(all);
   });
 
   it('filters by a regular expression with the toggle, keeps all rows for an invalid one and remembers the toggle', async () => {
@@ -224,10 +244,10 @@ describe('ServicesTab view model', () => {
     tab.toggleRegex();
     expect(localStorage.getItem('au-devtools.filter-regex.services')).toBe('true');
     tab.filterText = '^api|^AUTH';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.visibleRegistrations.map((r) => [r.matchBefore, r.match, r.matchAfter])).toEqual([['', 'Api', 'Client'], ['', 'Auth', 'Service']]);
     tab.filterText = 'Api(';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.filterTitle).toBe('Invalid regular expression');
     expect(tab.visibleRegistrations).toHaveLength(3);
     create();
@@ -593,12 +613,12 @@ describe('ServicesTab view model', () => {
   it('Counts follow the text filter in every container row', async () => {
     await start();
     tab.filterText = 'e';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     const [root] = tab.treeItems;
     expect([root.badges[0].text, root.children[0].badges[0].text]).toEqual(['2 services', '1 service']);
     tab.filterText = 'zzz';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
-    expect([tab.treeItems[0].badges[0].text, tab.treeItems[0].children[0].badges[0].text]).toEqual(['0 services', '0 services']);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect(tab.treeItems.map((item) => [item.badges[0].text, item.children.length])).toEqual([['0 services', 0]]);
   });
 
   it('Framework only: a container with only framework registrations says so while Framework is off and the filter is empty', async () => {
@@ -606,11 +626,12 @@ describe('ServicesTab view model', () => {
     await start();
     const badge = () => tab.treeItems[0].children[0].badges[0];
     expect(badge()).toEqual({ text: 'framework only', word: 'framework only' });
+    tab.selectedContainerId = CONTAINERS[1].containerId;
     tab.filterText = 'zzz';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(badge().text).toBe('0 services');
     tab.filterText = '';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     tab.toggleFilter('framework');
     expect(badge().text).toBe('1 service');
   });
@@ -869,7 +890,7 @@ describe('ServicesTab rendering', () => {
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter services"]')!;
     const tab = shell.servicesTab!;
     tab.filterText = 'zzz';
-    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await new Promise((r) => setTimeout(r, TYPING_PAUSE_MS + 20));
     await settle();
     const line = () => [...root.querySelectorAll('.empty')].find((e) => e.textContent!.includes('No services match'));
     expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No services match "zzz". Clear filter');
@@ -882,7 +903,7 @@ describe('ServicesTab rendering', () => {
   it('Message position: the no-match message sits right under the list header', async () => {
     const { root, shell, stop } = await render();
     shell.servicesTab!.filterText = 'zzz';
-    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await new Promise((r) => setTimeout(r, TYPING_PAUSE_MS + 20));
     await settle();
     const next = root.querySelector('.services-list-pane')!.firstElementChild!;
     expect(next.className).toBe('empty');
@@ -1338,7 +1359,7 @@ describe('ServicesTab rendering of names in more than one container', () => {
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter services"]')!;
     input.value = 'Scoped';
     input.dispatchEvent(new Event('input'));
-    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await new Promise((r) => setTimeout(r, TYPING_PAUSE_MS + 20));
     await settle();
     expect(root.querySelector('.empty')!.textContent!.replace(/\s+/g, ' ').trim()).toContain('No services match "Scoped". Found in service-scope.');
     root.querySelector<HTMLElement>('.services-found-in button')!.click();

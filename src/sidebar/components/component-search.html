@@ -1,32 +1,11 @@
 <template>
-  <div class="search">
-    <div class="search-row" has-text.class="searchQuery">
-    <input type="text"
-           class="search-field"
-           placeholder="Find component"
-           aria-label="Find component"
-           role="combobox"
-           aria-autocomplete="list"
-           aria-controls="component-search-listbox"
-           aria-expanded="${isListboxShown}"
-           aria-activedescendant.bind="activeOptionId"
-           aria-describedby="component-search-count"
-           autocomplete="off"
-           spellcheck="false"
-           value.bind="searchQuery"
-           keydown.trigger="onSearchKeydown($event)"
-           focus.trigger="openSearch()"
-           blur.trigger="closeSearch()">
-    <span if.bind="searchQuery" id="component-search-count" class="search-count">${matchText}</span>
-    <button if.bind="searchQuery"
-            type="button"
-            class="icon-btn search-clear"
-            data-icon="close"
-            title="Clear search (Esc)"
-            aria-label="Clear search"
-            mousedown.trigger="$event.preventDefault()"
-            click.trigger="clearSearch()"></button>
-    </div>
+  <div class="search" focusin.trigger="onFocusin($event)" focusout.trigger="closeSearch()">
+    <search-row placeholder="Find component"
+                controls="component-search-listbox"
+                value.two-way="searchQuery"
+                count.bind="matchText"
+                combobox.bind="combobox"
+                on-key.bind="(event) => onSearchKeydown(event)"></search-row>
 
     <div show.bind="isListboxShown" id="component-search-listbox" class="search-dropdown" role="listbox" aria-label="Components">
       <div repeat.for="result of searchResults"

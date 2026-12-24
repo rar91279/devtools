@@ -4,7 +4,7 @@ import { withinTimeout } from '../../sidebar/sidebar-debug-host';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { noServiceClass } from '../../sidebar/editor-open';
-import { isFindShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -30,7 +30,6 @@ export const LOADING_DELAY_MS = 300;
 export const TREE_COALESCE_MS = 250;
 export const POLL_MS = 2000;
 export const POLL_TIMEOUT_MS = POLL_MS * 2;
-export const FILTER_DEBOUNCE_MS = 150;
 export const PREF_SERVICES_FILTERS = 'au-devtools.services.filters';
 const TYPE_AHEAD_RESET_MS = 500;
 
@@ -187,7 +186,7 @@ export class ServicesTab {
   /** Each read takes the next number; an answer whose number is no longer the latest is dropped */
   private readonly reads = { containers: 0, registrations: 0, state: 0 };
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
-  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly typing = new TypingPause((text) => (this.query = text));
   private typed = '';
   private typedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) => {
@@ -214,8 +213,9 @@ export class ServicesTab {
     this.stopTree = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     this.stopTimers();
-    for (const timer of [this.filterTimer, this.typedTimer]) if (timer) clearTimeout(timer);
-    this.filterTimer = this.typedTimer = null;
+    this.typing.cancel();
+    if (this.typedTimer) clearTimeout(this.typedTimer);
+    this.typedTimer = null;
     if (this.shell?.servicesTab === this) this.shell.servicesTab = null;
   }
 
@@ -297,19 +297,21 @@ export class ServicesTab {
   }
 
   get treeItems(): TreeItem[] {
-    const toItem = (container: ServiceContainerInfo): TreeItem => {
+    const toItem = (container: ServiceContainerInfo): TreeItem[] => {
       const count = this.countFor(container);
+      const children = this.containers.filter((c) => c.parentId === container.containerId).flatMap(toItem);
+      if (this.query && !count && !children.length && container.containerId !== this.selectedContainerId) return [];
       const word = count === 0 && !this.query && !this.filters.framework && container.ownNames.framework.length ? 'framework only' : servicesWord(count);
-      return {
+      return [{
         id: container.containerId,
         label: container.label,
         badges: [{ text: word, word }],
-        children: this.containers.filter((c) => c.parentId === container.containerId).map(toItem),
+        children,
         highlightId: container.componentId,
-      };
+      }];
     };
     const root = this.scopeRoot;
-    return this.containers.filter((c) => c.parentId === null && (root === null || c.containerId === root)).map(toItem);
+    return this.containers.filter((c) => c.parentId === null && (root === null || c.containerId === root)).flatMap(toItem);
   }
 
   private get scopeRoot(): string | null {
@@ -481,8 +483,6 @@ export class ServicesTab {
   }
 
   clearFilter(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = null;
     this.filterText = this.query = '';
     this.filterInput?.focus();
   }
@@ -810,23 +810,11 @@ export class ServicesTab {
   }
 
   filterTextChanged(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = setTimeout(() => {
-      this.filterTimer = null;
-      this.query = this.filterText.trim();
-    }, FILTER_DEBOUNCE_MS);
+    this.typing.run(this.filterText);
   }
 
-  onFilterKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape') return true;
-    if (this.filterText) {
-      this.filterText = '';
-      this.query = '';
-    } else {
-      this.focusOption(this.tabStopName);
-    }
-    event.preventDefault();
-    return false;
+  focusList(first: boolean): void {
+    this.focusOption(first ? (this.visibleRegistrations[0]?.name ?? null) : this.tabStopName);
   }
 
   // Keyboard
@@ -866,16 +854,6 @@ export class ServicesTab {
     this.focusOption(this.selectedName);
     event.preventDefault();
     return false;
-  }
-
-  onKeydown(event: KeyboardEvent): boolean {
-    if (isFindShortcut(event)) {
-      this.filterInput?.focus();
-      event.preventDefault();
-      event.stopPropagation();
-      return false;
-    }
-    return true;
   }
 
   private focusOption(name: string | null): void {

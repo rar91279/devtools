@@ -1,4 +1,5 @@
-import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
+import { isClearShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -23,7 +24,6 @@ import { triggerWords } from '../../shared/trigger-words';
 import { Fact, facts } from '../facts';
 import { previewValue } from '../../shared/value-preview';
 
-export const FILTER_DEBOUNCE_MS = 150;
 export const QUIET_MS = 2000;
 const PAGE_ROWS = 10;
 const ROW_PX = 20;
@@ -288,7 +288,7 @@ export class TimelineTab {
   private pullAgain = false;
   private timeOrigin: number | undefined;
   private retryAction: (() => void) | null = null;
-  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly typing = new TypingPause((text) => (this.filter = text));
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private stopRecordingEvents: (() => void) | null = null;
@@ -335,7 +335,7 @@ export class TimelineTab {
     this.stopRecordingEvents?.();
     this.stopRows = this.stopPage = this.stopRecordingEvents = null;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
-    if (this.filterTimer) clearTimeout(this.filterTimer);
+    this.typing.cancel();
     if (this.quietTimer) clearTimeout(this.quietTimer);
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
@@ -1221,11 +1221,7 @@ export class TimelineTab {
   // Filter
 
   filterTextChanged(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = setTimeout(() => {
-      this.filterTimer = null;
-      this.filter = this.filterText.trim();
-    }, FILTER_DEBOUNCE_MS);
+    this.typing.run(this.filterText);
   }
 
   toggleRegex(): void {
@@ -1234,21 +1230,18 @@ export class TimelineTab {
   }
 
   clearFilter(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = null;
     this.filterText = '';
     this.filter = '';
   }
 
-  // Keyboard: the tab root handles list and detail keys; Record, Clear and Find run in window capture so they never reach the DevTools keyboard forwarder on document
+  // Keyboard: the tab root handles list and detail keys; Record and Clear run in window capture so they never reach the DevTools keyboard forwarder on document
 
   // Focus outside the tab root (tab bar, body) would hand Ctrl+E to Chrome's address bar
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
     const mod = event.ctrlKey || event.metaKey;
     const keyName = event.key.toLowerCase();
-    const inside = this.root.contains(event.target as Node);
-    if (!(mod && (keyName === 'e' || keyName === 'l')) && !(inside && isFindShortcut(event))) return;
+    if (!mod || (keyName !== 'e' && keyName !== 'l')) return;
     if (!this.onKeydown(event)) event.stopPropagation();
   };
 
@@ -1257,8 +1250,6 @@ export class TimelineTab {
     const keyName = event.key.toLowerCase();
     if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
     else if (isClearShortcut(event)) void this.clear();
-    else if (isFindShortcut(event)) this.filterInput?.focus();
-    else if (event.target === this.filterInput) return this.onFilterKey(event);
     else if (this.detail?.contains(event.target as Node)) return this.onDetailKey(event);
     else if (this.list?.contains(event.target as Node)) return this.onListKey(event, mod);
     else return true;
@@ -1266,12 +1257,9 @@ export class TimelineTab {
     return false;
   }
 
-  private onFilterKey(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape') return true;
-    if (this.filterText) this.clearFilter();
-    else this.filterInput?.blur();
-    event.preventDefault();
-    return false;
+  focusList(first: boolean): void {
+    const id = first ? this.visibleItems[0]?.row.id : this.tabStopId;
+    if (id) this.focusRow(id);
   }
 
   private onDetailKey(event: KeyboardEvent): boolean {

@@ -156,6 +156,8 @@ describe('i18n catalog', () => {
     const tool = tools(catalogService());
     expect(tool.i18nSnapshot({ filter: 'NAME' })!).toMatchObject({ matched: 1, total: 4, keys: [{ key: 'forms.name' }] });
     expect(tool.i18nSnapshot({ untranslated: true })!.keys.map((row) => row.key)).toEqual(['forms.subtitle']);
+    const keys = (filter: string, regex?: boolean) => tool.i18nSnapshot({ filter, regex })!.keys.map((row) => row.key);
+    expect([keys('S.SUB'), keys('s.*title$'), keys('^FORMS\\.sub', true)]).toEqual([['forms.subtitle'], [], ['forms.subtitle']]);
     expect(tool.i18nSnapshot({ ns: 'other' })!.matched).toBe(0);
   });
 

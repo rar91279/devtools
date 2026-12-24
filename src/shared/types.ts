@@ -101,7 +101,7 @@ export interface PluginInfo { id: string; label: string; order: number; builtIn:
 /** i18n tab, from the on-demand build/hook-plugins.js */
 /** values: one per loaded locale that has the key, cut at 120 characters */
 export interface I18nKeyRow { key: string; ns: string; values: Record<string, string> }
-export interface I18nQuery { filter?: string; ns?: string; untranslated?: boolean }
+export interface I18nQuery { filter?: string; regex?: boolean; ns?: string; untranslated?: boolean }
 /** keys: the first 5,000 of the matched, with the keys the page uses that no locale has (no values); total, untranslated (in the active locale) and missing (in every locale) count them all */
 export interface I18nSnapshot { locale: string; locales: string[]; loaded: string[]; chain: string[]; namespaces: string[]; keys: I18nKeyRow[]; total: number; matched: number; untranslated: number; missing: number; config: Array<{ label: string; value: string }> }
 /** n: the index i18nElement(n) reveals */

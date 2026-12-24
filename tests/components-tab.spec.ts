@@ -409,22 +409,6 @@ describe('ComponentsTab', () => {
       expect(shell.applySetting.mock.calls[1]).toEqual(['treeHide', none]);
     });
 
-    it('Expand all and Collapse all are one button that changes only the rows and announces it', () => {
-      const calls = () => Object.values(debugHost).reduce((n: number, fn: any) => n + fn.mock.calls.length, 0);
-      const before = calls();
-      tree.anyCollapsed = false;
-      expect([tab.expandLabel, tab.expandTitle]).toEqual(['Collapse all', 'Collapse every row below the app roots']);
-      tab.toggleExpand();
-      expect(tree.collapseAll).toHaveBeenCalledTimes(1);
-      expect(announcer.message).toBe('All rows collapsed');
-      tree.anyCollapsed = true;
-      expect([tab.expandLabel, tab.expandTitle]).toEqual(['Expand all', 'Expand every row of the tree']);
-      tab.toggleExpand();
-      expect(tree.expandAll).toHaveBeenCalledTimes(1);
-      expect(announcer.message).toBe('All rows expanded');
-      expect(calls()).toBe(before);
-    });
-
     it('Collapse all moves a selection inside a collapsed row to its app root', () => {
       tab.selectTreeNode('u1');
       tree.isShown = mock((id: string) => id !== 'u1');
@@ -713,10 +697,10 @@ describe('ComponentsTab', () => {
     expect(tab.searchTitle).toBe('Find by name or badge. Also: is:starred, is:activating, is:cached, has:errors, has:warnings, is:updated, sort:updates, file:<path> or -word');
   });
 
-  it('Sorted by updates: the template renders no Expand toggle while sort:updates is on', async () => {
-    const template = await Bun.file('src/panel/tabs/components-tab.html').text();
-    const toggle = template.split('\n').find((line) => line.includes('tree-expand'));
-    expect(toggle).toContain('if.bind="!sortByUpdates"');
+  it('Sorted by updates: the search row has nothing to expand while sort:updates is on', () => {
+    expect(tab.expander === tab).toBe(true);
+    tab.setSearch('sort:updates');
+    expect(tab.expander).toBeNull();
   });
 
   it('file: shows the busy state while the maps load, then filters by the files found', async () => {
@@ -760,49 +744,6 @@ describe('ComponentsTab', () => {
     expect(next.filter).toBe('has:errors');
   });
 
-  it('focuses the search on Ctrl+F and Cmd+F', () => {
-    tab.searchInput = { focus: mock() } as any;
-    for (const init of [{ ctrlKey: true }, { metaKey: true }]) {
-      const event = new KeyboardEvent('keydown', { key: 'f', cancelable: true, ...init });
-      tab.onKeydown(event);
-      expect(event.defaultPrevented).toBe(true);
-    }
-    expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(2);
-  });
-
-  it('Find stays in the tab: Ctrl+F on the tab root never reaches the DevTools forwarder on document, Ctrl+G does', () => {
-    tab.searchInput = { focus: mock() } as any;
-    const root = document.createElement('div');
-    const row = document.createElement('div');
-    root.append(row);
-    document.body.append(root);
-    root.addEventListener('keydown', (e) => tab.onKeydown(e));
-    const forwarded: string[] = [];
-    const forwarder = (e: KeyboardEvent) => forwarded.push(e.key);
-    document.addEventListener('keydown', forwarder);
-    try {
-      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, bubbles: true, cancelable: true }));
-      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', ctrlKey: true, bubbles: true, cancelable: true }));
-      expect(forwarded).toEqual(['g']);
-      expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(1);
-    } finally {
-      document.removeEventListener('keydown', forwarder);
-      root.remove();
-    }
-  });
-
-  it('Slash in Components: / on a tree row focuses the search and prevents the default', () => {
-    tab.searchInput = { focus: mock() } as any;
-    const row = document.createElement('div');
-    document.body.append(row);
-    const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
-    row.addEventListener('keydown', (e) => tab.onKeydown(e));
-    row.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
-    expect((tab.searchInput as any).focus).toHaveBeenCalledTimes(1);
-    row.remove();
-  });
-
   it('gives the status bar the component count, and the match count only while searching', async () => {
     await tab.loadComponentTree();
     expect([tab.statusItems, tab.matchText]).toEqual([['4 components'], '']);
@@ -834,11 +775,13 @@ describe('ComponentsTab', () => {
   describe('stepping through matches', () => {
     const rows = [{ id: 'm1', label: 'user-card' }, { id: 'm2', label: 'user-list' }, { id: 'm3', label: 'user-menu' }];
     let focusRow: ReturnType<typeof mock>;
-    const enter = (shiftKey = false) => tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey }));
+    let reveal: ReturnType<typeof mock>;
+    const enter = (back = false) => tab.step(back ? -1 : 1);
 
     beforeEach(() => {
       focusRow = mock();
-      tab.treeView = { matchIds: rows.map((r) => r.id), rows, focusRow, tabbableId: 'app', scrollToRow: () => {} } as any;
+      reveal = mock();
+      tab.treeView = { matchIds: rows.map((r) => r.id), rows, focusRow, tabbableId: 'app', scrollToRow: () => {}, isShown: (id: string) => id !== 'm3', reveal } as any;
       tab.searchText = tab.filter = 'user';
     });
 
@@ -854,6 +797,7 @@ describe('ComponentsTab', () => {
       expect(tab.selectedKey).toBe('m3');
       expect(announcer.message).toBe('Match 3 of 3: user-menu');
       expect(focusRow).not.toHaveBeenCalled();
+      expect(reveal.mock.calls).toEqual([['m3'], ['m3']]);
     });
 
     it('shows n matches before stepping and No matches with disabled steppers when nothing matches', () => {
@@ -875,15 +819,10 @@ describe('ComponentsTab', () => {
       expect(tab.selectedKey).toBe('m1');
     });
 
-    it('Alt+Enter in the search does not step', () => {
-      tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'Enter', altKey: true }));
-      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
-    });
-
-    it('ArrowDown moves focus to the current match', () => {
+    it('ArrowDown and Escape move the focus to the current match', () => {
       enter();
       enter();
-      tab.onSearchKeydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      tab.focusTree();
       expect(focusRow.mock.calls).toEqual([['m2']]);
     });
   });

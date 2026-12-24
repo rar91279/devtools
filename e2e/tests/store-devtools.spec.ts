@@ -159,14 +159,14 @@ test.describe('Store tab in real DevTools', () => {
     ['v2', '', 'count'],
     ['v1', 'http://localhost:4175/', 'filter'],
   ] as const) {
-    test(`Find in state leaves the ${key} row and the status bar counts the actions (${fixture})`, async ({ baseURL }) => {
+    test(`Filter state leaves the ${key} row and the status bar counts the actions (${fixture})`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url || baseURL!);
       const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
       expect(await panel.eval<string[]>(`[...document.querySelectorAll('footer[aria-label="Status"] .status-item')].map((item) => item.textContent.trim())`)).toEqual(['0 actions']);
-      await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Find in state"]'); input.value = '${key}'; input.dispatchEvent(new Event('input')); return true; })()`);
+      await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Filter state"]'); input.value = '${key}'; input.dispatchEvent(new Event('input')); return true; })()`);
       const names = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-find ~ property-list .property-name')].map((el) => el.textContent)`);
       await expect.poll(names).toEqual([key]);
       expect(await panel.eval<string>(`document.querySelector('#panel-store .store-find .search-count').textContent.trim()`)).toBe('1 match');
@@ -219,7 +219,7 @@ test.describe('Store tab in real DevTools', () => {
     await open('49999');
     await expect.poll(async () => (await names()).slice(-3)).toEqual(['49999', 'id', 'name']);
 
-    await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Find in state"]'); input.value = 'row 49999'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await panel.eval(`(() => { const input = document.querySelector('#panel-store input[aria-label="Filter state"]'); input.value = 'row 49999'; input.dispatchEvent(new Event('input')); return true; })()`);
     await expect.poll(names).toEqual(['rows', '[40000 … 49999]', '[49900 … 49999]', '49999', 'name']);
     expect(await panel.eval<string>(`document.querySelector('#panel-store .store-find .search-count').textContent.trim()`)).toBe('1 match');
     panel.close();

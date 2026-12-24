@@ -1,5 +1,5 @@
 <template>
-  <div class="profiler-tab" ref="root">
+  <div class="profiler-tab" ref="root" data-find="tab">
     <div class="pane-toolbar toolbar-wrap profiler-toolbar">
       <template if.bind="!fileOnly">
         <button type="button"
@@ -167,8 +167,32 @@
           </div>
 
           <p if.bind="activityCause" class="profiler-cause">Caused by <button if.bind="!loaded" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${activityCause.label}</button><template else>${activityCause.label}</template>${causeParentText}</p>
+          <profiler-waterfall if.bind="showWaterfall"
+                              spans.bind="currentSpans"
+                              filter.bind="spanFilter"
+                              v1.bind="v1"
+                              start.bind="axisStart"
+                              end.bind="axisEnd"
+                              selected-id.two-way="selectedSpanId">
+            <template au-slot>
+              <search-row class="list-search"
+                          if.bind="filterShown"
+                          placeholder="Filter components"
+                          hint.bind="filterTitle"
+                          shortcuts="Control+F"
+                          field.from-view="filterInput"
+                          value.two-way="filterText"
+                          count.bind="matchText"
+                          invalid.bind="matcher.invalid"
+                          input.trigger="onFilterInput()"
+                          focus-list.bind="(first) => focusList(first)"
+                          regex.bind="regex"
+                          toggle-regex.bind="() => toggleRegex()"></search-row>
+            </template>
+          </profiler-waterfall>
+
           <search-row class="list-search"
-                      if.bind="filterShown"
+                      if.bind="showRanked && filterShown"
                       placeholder="Filter components"
                       hint.bind="filterTitle"
                       shortcuts="Control+F"
@@ -177,17 +201,9 @@
                       count.bind="matchText"
                       invalid.bind="matcher.invalid"
                       input.trigger="onFilterInput()"
-                      on-key.bind="(event) => onFilterKey(event)"
+                      focus-list.bind="(first) => focusList(first)"
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()"></search-row>
-          <profiler-waterfall if.bind="showWaterfall"
-                              spans.bind="currentSpans"
-                              filter.bind="spanFilter"
-                              v1.bind="v1"
-                              start.bind="axisStart"
-                              end.bind="axisEnd"
-                              selected-id.two-way="selectedSpanId"></profiler-waterfall>
-
           <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
             <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
               <span aria-hidden="true">Component</span>

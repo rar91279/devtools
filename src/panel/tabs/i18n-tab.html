@@ -1,22 +1,15 @@
 <template>
-  <div class="i18n-tab">
+  <div class="i18n-tab" data-find="tab">
     <div class="pane-toolbar toolbar-wrap i18n-toolbar">
       <tab-bar tabs.bind="views" active.two-way="view" label="i18n views"></tab-bar>
       <span class="toolbar-spacer"></span>
-      <template if.bind="view === 'keys'">
-        <label if.bind="snapshot.namespaces.length > 1" class="i18n-locale i18n-ns-picker">
-          <span>Namespace</span>
-          <select value.bind="ns">
-            <option value="">all</option>
-            <option repeat.for="name of snapshot.namespaces" value.bind="name">${name}</option>
-          </select>
-        </label>
-        <button type="button"
-                class="layer-chip"
-                aria-pressed="${untranslatedOnly}"
-                title="List only the keys the active locale lacks"
-                click.trigger="toggleUntranslated()">Untranslated only</button>
-      </template>
+      <label if.bind="showNsPicker" class="i18n-locale i18n-ns-picker">
+        <span>Namespace</span>
+        <select value.bind="ns">
+          <option value="">all</option>
+          <option repeat.for="name of snapshot.namespaces" value.bind="name">${name}</option>
+        </select>
+      </label>
       <label if.bind="locales.length" class="i18n-locale">
         <span>Locale</span>
         <select title="Switch the app to this locale" change.trigger="setLocale($event.target.value)">
@@ -33,7 +26,19 @@
           <search-row class="list-search"
                       placeholder="Filter keys"
                       value.two-way="filter & debounce:150"
-                      count.bind="matchText"></search-row>
+                      hint.bind="filterTitle"
+                      count.bind="matchText"
+                      invalid.bind="matcher.invalid"
+                      focus-list.bind="(first) => focusKeys(first)"
+                      regex.bind="regex"
+                      toggle-regex.bind="() => toggleRegex()">
+            <button au-slot
+                    type="button"
+                    class="layer-chip"
+                    aria-pressed="${untranslatedOnly}"
+                    title="List only the keys the active locale lacks"
+                    click.trigger="toggleUntranslated()">Untranslated only</button>
+          </search-row>
           <div class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
             <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
             <table if.bind="showKeys" class="plugin-table i18n-keys-table" role="presentation">
@@ -53,7 +58,7 @@
                     aria-selected="${row.id === selectedId}"
                     tabindex="${row.id === tabStopId ? 0 : -1}"
                     click.trigger="select(row)">
-                  <td class="i18n-key">${row.key}</td>
+                  <td class="i18n-key" marked-text="text.bind: row.key; by.bind: matcher"></td>
                   <td if.bind="showNs" class="i18n-ns-cell">${row.ns}</td>
                   <td repeat.for="cell of row.cells" if.bind="!keysColumns.hidden[cell.col]" class="i18n-locale-cell ${cell.active ? 'i18n-active-cell' : ''} ${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</td>
                   <td class="i18n-untranslated-in">${row.untranslatedIn}</td>

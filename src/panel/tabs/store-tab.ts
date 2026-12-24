@@ -15,6 +15,7 @@ import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PREF_STORE_KEEP_ON_RELOAD, parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
+import { TypingPause } from '../../sidebar/typing-pause';
 import {
   ConsoleLogTarget,
   ConsolePathSegment,
@@ -30,7 +31,6 @@ import {
 } from '../../shared/types';
 
 export const LOADING_DELAY_MS = 300;
-export const FIND_DEBOUNCE_MS = 150;
 const PAGE_ROWS = 10;
 // Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
 const STATE_TAIL = 50;
@@ -79,7 +79,6 @@ export interface LogRow {
   /** The pinned path's value after this action */
   pinned: string;
   /** The first record of its page, kept through every filter as the base of each diff */
-  base?: true;
 }
 
 export interface ChangeRow {
@@ -225,7 +224,8 @@ export class StoreTab {
   private stopNavigation: (() => void) | null = null;
   private retriesLeft = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private findTimer: ReturnType<typeof setTimeout> | null = null;
+  statePane: HTMLElement | null = null;
+  private readonly finding = new TypingPause((text) => this.applyFind(text));
   /** The inspected page's origin, for the kept pins; undefined until read, null when the address cannot be read */
   private pinOrigin: string | null | undefined = undefined;
   private pinSynced = false;
@@ -257,7 +257,7 @@ export class StoreTab {
     this.stopNavigation?.();
     this.stopNavigation = null;
     this.clearRetry();
-    if (this.findTimer) clearTimeout(this.findTimer);
+    this.finding.cancel();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     this.clearLoadingTimer();
     this.resizeObserver?.disconnect();
@@ -377,7 +377,7 @@ export class StoreTab {
     for (const record of records) {
       // the store picker shows one store; a kept page may hold rows of another
       if (record.store !== this.storeName && page !== this.page) continue;
-      if (filtering && record !== records[0] && !matcher.test(actionLabel(record.action))) continue;
+      if (filtering && !matcher.test(actionLabel(record.action))) continue;
       for (const note of filtering ? [] : notes) {
         if (note.before === record.index) rows.push(noteRow(`note-${page}-${note.before}-${note.text}`, note.text, page));
       }
@@ -394,7 +394,6 @@ export class StoreTab {
         changesWord: record.changes ? plural(record.changes, 'change', 'changes') : '',
         changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
         pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
-        ...(record === records[0] && { base: true }),
       });
     }
   }
@@ -410,9 +409,7 @@ export class StoreTab {
 
   get matchText(): string {
     if (!this.filterText.trim() || this.matcher.invalid) return '';
-    let matches = 0;
-    for (const row of this.rows) if (row.isOption && !row.base) matches++;
-    return matchesText(matches);
+    return matchesText(this.optionCount);
   }
 
   /** This page's action count, the actions kept from before a reload, and the selected state's size once it is large enough to slow things down */
@@ -426,7 +423,7 @@ export class StoreTab {
   }
 
   get noActionMatches(): boolean {
-    return !!this.filterText.trim() && !this.matcher.invalid && !this.noActions && this.rows.every((row) => !row.isOption || row.base);
+    return !!this.filterText.trim() && !this.matcher.invalid && !this.noActions && !this.optionCount;
   }
 
   get noActionMatchText(): string {
@@ -902,24 +899,15 @@ export class StoreTab {
   }
 
   findTextChanged(): void {
-    if (this.findTimer) clearTimeout(this.findTimer);
-    this.findTimer = setTimeout(() => this.applyFind(), FIND_DEBOUNCE_MS);
+    this.finding.run(this.findText);
   }
 
-  onFindKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || !this.findText) return true;
-    this.findText = '';
-    this.applyFind();
-    event.preventDefault();
-    event.stopPropagation();
-    return false;
+  focusState(first: boolean): void {
+    this.statePane?.querySelector<HTMLElement>(`.store-state .property-row${first ? '' : '[tabindex="0"]'}`)?.focus();
   }
 
   // The expansion from before the first character is kept in `expanded` and comes back when the field is emptied
-  private applyFind(): void {
-    if (this.findTimer) clearTimeout(this.findTimer);
-    this.findTimer = null;
-    const query = this.findText.trim();
+  private applyFind(query: string): void {
     if (!this.findQuery && query) expandedPaths(this.stateProperties, this.expanded);
     this.findQuery = query;
     this.showState();
@@ -1198,6 +1186,15 @@ export class StoreTab {
 
   onLogFocus(event: FocusEvent): void {
     if (event.target === event.currentTarget) this.focusSelected();
+  }
+
+  /** The selection follows the focus here, as with the arrow keys */
+  focusLog(first: boolean): void {
+    const options = this.rows.filter((row) => row.isOption);
+    const row = (first ? null : options.find((r) => r.index === this.selectedIndex && r.page === this.selectedPage)) ?? options[0];
+    if (!row) return;
+    this.select(row.index, row.page);
+    this.focusSelected();
   }
 
   /** Scrolls the selected row of a long log into the rendered window, then focuses it */

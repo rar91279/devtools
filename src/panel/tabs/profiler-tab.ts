@@ -1,4 +1,4 @@
-import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
+import { isClearShortcut } from '../../shared/shortcuts';
 import { computed, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
@@ -737,12 +737,9 @@ export class ProfilerTab {
     this.instancesOf = null;
   }
 
-  onFilterKey(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape') return true;
-    if (this.filterText) this.filterText = '';
-    else this.root?.querySelector<HTMLElement>('#profiler-ranked-list [tabindex="0"], [aria-label="Waterfall"] [tabindex="0"]')?.focus();
-    event.preventDefault();
-    return false;
+  focusList(first: boolean): void {
+    const row = first ? '[role]' : '[tabindex="0"]';
+    this.root?.querySelector<HTMLElement>(`#profiler-ranked-list ${row}, [aria-label="Waterfall"] ${row}`)?.focus();
   }
 
   toggleRegex(): void {
@@ -994,7 +991,6 @@ export class ProfilerTab {
   private readonly onWindowKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
     if (isClearShortcut(event) && !this.recording && !this.fileOnly) this.clear();
-    else if (isFindShortcut(event) && this.filterShown) this.filterInput?.focus();
     else if (!this.fileOnly && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'e') void (event.shiftKey ? this.reloadAndProfile() : this.toggleRecording());
     else return;
     event.preventDefault();

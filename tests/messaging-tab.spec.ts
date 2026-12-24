@@ -6,6 +6,7 @@ import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MessagingTab, LOADING_DELAY_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { IHighlightService } from '@/sidebar/highlight-service';
 import { SplitPane } from '@/sidebar/components/split-pane';
@@ -142,6 +143,11 @@ async function render(host = makeHost(), shell = makeShell()) {
   return Object.assign(fixture, { host, shell, root, row, button, options, messages, subTab, click, dblclick, announcer, vm });
 }
 
+const typingPause = async () => {
+  await new Promise((resolve) => setTimeout(resolve, TYPING_PAUSE_MS + 20));
+  await settle();
+};
+
 const press = (target: EventTarget, init: KeyboardEventInit) => {
   const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(event);
@@ -152,19 +158,19 @@ describe('MessagingTab rendered: tree and states', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => mock.restore());
 
-  it('keeps Pause and Clear in the toolbar and gives each list one search row, with one Framework chip by the views and Refresh in the bar on Subscribers only', async () => {
+  it('keeps Pause and Clear in the toolbar and gives each list one search row with the Framework chip, and Refresh in the bar on Subscribers only', async () => {
     const { root, subTab, click, stop } = await render();
     const barRefresh = () => [...root.querySelectorAll('footer refresh-button button')].map((b) => b.getAttribute('aria-label'));
     expect(barRefresh()).toEqual([]);
     expect(controlNames(root, '.messaging-log-toolbar')).toEqual([
       'Pause', 'Clear the message log', 'Preserve log',
     ]);
-    expect(controlNames(root, '#panel-messages > search-row')).toEqual(['Filter messages', 'Use regular expression']);
-    expect(controlNames(root, '#panel-subscribers > search-row')).toEqual(['Filter channels and signals', 'Use regular expression', 'Collapse all']);
+    expect(controlNames(root, '#panel-messages > search-row')).toEqual(['Filter messages', 'Use regular expression', 'Framework']);
+    expect(controlNames(root, '#panel-subscribers > search-row')).toEqual(['Filter channels and signals', 'Use regular expression', 'Collapse all', 'Framework']);
     expect(root.querySelector('#panel-subscribers > .pane-toolbar')).toBeNull();
     const own = [...root.querySelectorAll('.messaging-tab .layer-chip')];
-    expect(own.map((b) => [b.tagName, b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual([['BUTTON', 'layer-chip', 'Framework', "Show Aurelia's own messages (router, i18n)"]]);
-    expect(own[0].parentElement!.classList.contains('messaging-subtabs')).toBe(true);
+    expect(own.map((b) => [b.className, b.textContent!.trim(), b.getAttribute('title')])).toEqual(Array(2).fill(['layer-chip', 'Framework', "Show Aurelia's own messages (router, i18n)"]));
+    expect(own.filter((b) => !b.closest('[hidden]'))).toHaveLength(1);
     const clear = root.querySelector('button[aria-label="Clear the message log"]')!;
     expect([clear.textContent!.trim(), clear.className, clear.getAttribute('data-icon')]).toEqual(['Clear', 'text-btn', 'clear']);
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.* Regex', '.* Regex']);
@@ -229,7 +235,7 @@ describe('MessagingTab rendered: tree and states', () => {
 
   it('hides the framework group by default, shows it with the chip and remembers it', async () => {
     const first = await render();
-    const chip = first.root.querySelector<HTMLButtonElement>('.messaging-subtabs .layer-chip')!;
+    const chip = first.root.querySelector<HTMLButtonElement>('search-row .layer-chip')!;
     expect(chip.getAttribute('aria-pressed')).toBe('false');
     expect(first.row('Framework channels')).toBeUndefined();
     expect(first.row('au:router:navigation-end')).toBeUndefined();
@@ -1001,10 +1007,11 @@ describe('MessagingTab messages', () => {
     const { root, vm, messages, stop } = await render(host);
     expect(root.querySelector('#panel-messages button[aria-label="Use regular expression"]')!.getAttribute('aria-pressed')).toBe('true');
     vm.messageFilterText = 'counter|wizard';
-    await settle();
+    await typingPause();
+    expect([...root.querySelectorAll('.messaging-message mark')].map((m) => m.textContent)).toEqual(['wizard', 'counter']);
     expect(messages().map(nameOf)).toEqual(['wizard:step', 'counter:changed']);
     vm.messageFilterText = '[';
-    await settle();
+    await typingPause();
     expect(root.querySelector('#panel-messages input[type="search"]')!.getAttribute('aria-invalid')).toBe('true');
     expect(messages()).toHaveLength(3);
     await stop(true);
@@ -1045,7 +1052,7 @@ describe('MessagingTab messages', () => {
     const { root, messages, click, stop } = await render(host);
     expect(messages().map(nameOf)).toEqual(['md']);
     expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
-    await click(root.querySelector('.messaging-subtabs .layer-chip')!);
+    await click(root.querySelector('search-row .layer-chip')!);
     expect(messages().map(nameOf)).toEqual(['md', 'au:router:navigation-end']);
     host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });
     await click(root.querySelector('button[aria-label="Clear the message log"]')!);
@@ -1306,7 +1313,7 @@ describe('MessagingTab cached lists', () => {
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter messages"]')!;
     input.value = 'zzz';
     input.dispatchEvent(new Event('input'));
-    await settle();
+    await typingPause();
     expect(root.querySelector('.messaging-log-scroller .empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No messages match "zzz". Clear filter');
     root.querySelector<HTMLButtonElement>('.messaging-log-scroller .empty button')!.click();
     await settle();

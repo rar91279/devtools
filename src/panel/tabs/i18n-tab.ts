@@ -3,6 +3,8 @@ import { IDebugHost } from '../../sidebar/di';
 import { count, matchesText, type StatusItem, type StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { TableColumns } from '../table-columns';
+import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
+import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
 
@@ -49,6 +51,7 @@ export class I18nTab implements StatusSource {
   @observable filter = '';
   @observable ns = '';
   @observable untranslatedOnly = false;
+  regex = readPref(regexPrefKey('i18n'), parseBoolean, false);
   selectedId: string | null = null;
   uses: I18nUse[] | null = null;
   revealNote = '';
@@ -157,7 +160,19 @@ export class I18nTab implements StatusSource {
 
   get matchText(): string {
     const snapshot = this.snapshot;
-    return snapshot && this.filter.trim() ? matchesText(snapshot.matched) : '';
+    return snapshot && this.filter.trim() && !this.matcher.invalid ? matchesText(snapshot.matched) : '';
+  }
+
+  get matcher(): TextMatcher {
+    return textMatcher(this.filter, this.regex);
+  }
+
+  get filterTitle(): string {
+    return this.matcher.invalid ? INVALID_REGEX : '';
+  }
+
+  get showNsPicker(): boolean {
+    return this.view === 'keys' && this.showNs;
   }
 
   get showNs(): boolean {
@@ -213,7 +228,7 @@ export class I18nTab implements StatusSource {
   /** Reads the catalog with the current filters; an older answer that arrives late is dropped */
   async loadKeys(): Promise<boolean> {
     const read = ++this.keysRead;
-    const snapshot = await this.debugHost.i18nSnapshot({ filter: this.filter.trim(), ns: this.ns, untranslated: this.untranslatedOnly });
+    const snapshot = await this.debugHost.i18nSnapshot({ filter: this.matcher.invalid ? '' : this.filter.trim(), regex: this.regex, ns: this.ns, untranslated: this.untranslatedOnly });
     if (read !== this.keysRead) return false;
     if (this.failed(snapshot)) return false;
     this.snapshot = snapshot;
@@ -247,6 +262,16 @@ export class I18nTab implements StatusSource {
 
   toggleUntranslated(): void {
     this.untranslatedOnly = !this.untranslatedOnly;
+  }
+
+  toggleRegex(): void {
+    this.regex = !this.regex;
+    writePref(regexPrefKey('i18n'), String(this.regex));
+    if (this.filter.trim()) this.filterChanged();
+  }
+
+  focusKeys(first: boolean): void {
+    this.keysList?.querySelector<HTMLElement>(first ? '[role="option"]' : '[tabindex="0"]')?.focus();
   }
 
   onKeysKeydown(event: KeyboardEvent): boolean {

@@ -80,13 +80,14 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       panel.close();
     });
 
-    test('Counts follow the text filter in Chrome: zzz reads 0 services on every container and the message sits under the header', async () => {
+    test('Counts follow the text filter in Chrome: zzz leaves only the selected container, with 0 services, and the message sits under the header', async () => {
       const { panel } = await openAuthState(context, port, url);
       const COUNTS = `[...document.querySelectorAll('#panel-services [role=treeitem]')].map((el) => el.getAttribute('aria-label').replace(/^.*, /, ''))`;
       expect((await panel.eval<string[]>(COUNTS)).length).toBeGreaterThan(2);
       const filter = `document.querySelector('#panel-services input[aria-label="Filter services"]')`;
       await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
-      await expect.poll(() => panel.eval<string[]>(`[...new Set(${COUNTS})]`)).toEqual(['0 services']);
+      await expect.poll(async () => [...new Set(await panel.eval<string[]>(COUNTS))]).toEqual(['0 services']);
+      expect(await panel.eval<number>(`document.querySelectorAll('#panel-services [role=treeitem][aria-selected="true"]').length`)).toBe(1);
       const next = `document.querySelector('#panel-services .services-list-pane > .empty:first-child, #panel-services .services-list-pane > .services-notice:first-child + .empty')`;
       expect(await panel.eval<string>(`${next}.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('No services match "zzz". Clear filter');
       panel.close();

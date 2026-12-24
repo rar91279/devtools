@@ -11,7 +11,8 @@ import { NavAction } from '@/sidebar/components/nav-action';
 import { checkColumns, defineElement, readSharedStyles } from './helpers';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
-import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS, FILTER_DEBOUNCE_MS } from '@/panel/tabs/resources-tab';
+import { ResourcesTab, PREF_RESOURCES_FRAMEWORK, TREE_COALESCE_MS } from '@/panel/tabs/resources-tab';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { PANEL_TABS } from '@/panel/panel-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -142,7 +143,7 @@ describe('ResourcesTab', () => {
     expect(listed).toEqual([`${shown} resources`, `${total - shown} hidden`]);
     expect(tab.matchText).toBe('');
     tab.filterText = 'card';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect([tab.statusItems, tab.matchText]).toEqual([listed, '1 match']);
     tab.toggleFramework();
     expect(tab.statusItems).toEqual([`${total} resources`]);
@@ -151,11 +152,11 @@ describe('ResourcesTab', () => {
   it('filters by name and says when nothing matches', async () => {
     await start();
     tab.filterText = 'card';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(labels(tab)).toEqual([['Custom elements (1)', 'user-card, 2 rendered']]);
     expect(tab.emptyMessage).toBeNull();
     tab.filterText = 'zzz';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.treeItems).toEqual([]);
     expect(tab.emptyMessage).toBe('No resources match "zzz".');
   });
@@ -164,18 +165,18 @@ describe('ResourcesTab', () => {
     await start();
     tab.toggleRegex();
     tab.filterText = '^user-';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(labels(tab)).toEqual([['Custom elements (1)', 'user-card, 2 rendered']]);
     expect(tab.matchText).toBe('1 match');
     tab.filterText = '[';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.filterTitle).toBe('Invalid regular expression');
   });
 
   it('names the Aurelia resources a filter matches while Framework is off and shows them on request', async () => {
     await start();
     tab.filterText = 'repeat';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     expect(tab.emptyMessage).toBe('No app resources match "repeat". Aurelia has 1.');
     expect(tab.showFrameworkButton).toBe(true);
     tab.toggleFramework();
@@ -545,7 +546,7 @@ describe('ResourcesTab rendering', () => {
     const { fixture, root, view } = await renderTab();
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter resources"]')!;
     view.filterText = 'zzz';
-    await new Promise((r) => setTimeout(r, FILTER_DEBOUNCE_MS + 20));
+    await new Promise((r) => setTimeout(r, TYPING_PAUSE_MS + 20));
     await settle();
     const line = () => root.querySelector('.resources-tree .empty');
     expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No resources match "zzz". Clear filter');
@@ -560,6 +561,7 @@ describe('ResourcesTab rendering', () => {
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter resources"]')!;
     input.focus();
     view.filterText = 'user';
+    await settle();
     const esc = () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     esc();
     await settle();

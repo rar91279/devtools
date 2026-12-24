@@ -44,6 +44,8 @@ export interface TreeItem {
   collapsed?: boolean;
   /** Set on rows whose children load on expand (frame rows): true shows the row expandable before they load, and its toggles reach onToggle */
   lazy?: boolean;
+  /** Names a group and is never a match itself */
+  heading?: boolean;
 }
 
 export interface TreeRow {
@@ -126,12 +128,15 @@ export class TreeView {
   @bindable hoverId: string | null = null;
 
   collapsed: Record<string, boolean> = {};
+  /** Rows closed while a filter opens every other one; the next filter starts open again */
+  private closed: Record<string, boolean> = {};
+  private filterOn = false;
   focusedId: string | null = null;
   rows: TreeRow[] = [];
   visibleRows: TreeRow[] = [];
   /** A field, not a getter: observing a getter would subscribe to every row of every search */
   matchIds: string[] = [];
-  /** A rendered row with children is collapsed; any hidden collapsed row has a rendered collapsed ancestor */
+  /** A visible row with children is collapsed; any collapsed row out of sight has a visible collapsed ancestor */
   anyCollapsed = false;
   anyExpandable = false;
   range = { start: 0, end: 0 };
@@ -191,15 +196,16 @@ export class TreeView {
   }
 
   filterChanged(): void {
+    this.closed = {};
     this.refresh();
   }
 
   regexChanged(): void {
-    this.refresh();
+    this.filterChanged();
   }
 
   searchChanged(): void {
-    this.refresh();
+    this.filterChanged();
   }
 
   setCollapsed(id: string, collapsed: boolean): void {
@@ -207,7 +213,16 @@ export class TreeView {
     this.refresh();
   }
 
+  // An unloaded row has nothing a filter could open
+  private isCollapsed(item: TreeItem): boolean {
+    return !!(this.filterOn && !item.lazy ? this.closed : this.collapsed)[item.id];
+  }
+
   private collapse(id: string, collapsed: boolean): void {
+    if (this.filterOn && !this.index.get(id)?.item.lazy) {
+      this.closed[id] = collapsed;
+      return;
+    }
     const was = !!this.collapsed[id];
     this.collapsed[id] = collapsed;
     if (was !== collapsed && this.index.get(id)?.item.lazy !== undefined) this.onToggle?.(id, !collapsed);
@@ -250,11 +265,12 @@ export class TreeView {
   }
 
   private refresh(): void {
+    this.filterOn = this.filtering;
     this.rows = this.flatten();
     this.visibleRows = this.rows.filter((row) => !row.hidden);
     this.matchIds = this.rows.filter((row) => row.matched).map((row) => row.id);
-    this.anyCollapsed = this.rows.some((row) => row.expanded === false);
-    this.anyExpandable = this.rows.some((row) => row.expanded !== undefined);
+    this.anyCollapsed = this.visibleRows.some((row) => row.expanded === false);
+    this.anyExpandable = this.visibleRows.some((row) => row.expanded !== undefined);
     this.positions = new Map(this.visibleRows.map((row, i) => [row.id, i]));
     this.updateWindow();
   }
@@ -264,20 +280,20 @@ export class TreeView {
     const rowFilter = this.search?.test;
     const filtering = !!matcher || !!rowFilter;
     const rows: TreeRow[] = [];
-    const visit = (items: TreeItem[], level: number, parentId: string | null): boolean => {
-      let anyVisible = false;
+    // Answers whether anything below matches; a filter also walks closed rows, for the count and the way to their matches
+    const visit = (items: TreeItem[], level: number, parentId: string | null, shown: boolean): boolean => {
+      let anyMatch = false;
       items.forEach((item, i) => {
         const badges = item.badges ?? [];
         const hasChildren = item.children.length > 0 || !!item.lazy;
-        const hit = matcher?.find(item.label) ?? null;
-        const matches = filtering && (!matcher || !!hit || (!!item.name && matcher.test(item.name)) || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
-        const shown = matches && matcher && !hit ? markBadge(badges, matcher) : badges;
-        const open = filtering || !this.collapsed[item.id];
+        const hit = item.heading ? null : matcher?.find(item.label) ?? null;
+        const matches = filtering && !item.heading && (!matcher || !!hit || (!!item.name && matcher.test(item.name)) || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
+        const open = !this.isCollapsed(item);
         const row: TreeRow = {
           id: item.id,
           label: item.label,
           name: item.name ?? item.label,
-          badges: shown,
+          badges: matches && matcher && !hit ? markBadge(badges, matcher) : badges,
           level,
           setsize: items.length,
           posinset: i + 1,
@@ -298,13 +314,13 @@ export class TreeView {
           className: item.className ?? '',
         };
         rows.push(row);
-        const childVisible = hasChildren && open ? visit(item.children, level + 1, item.id) : false;
-        row.hidden = filtering && !matches && !childVisible;
-        anyVisible ||= !row.hidden;
+        const childMatch = hasChildren && (open || filtering) && visit(item.children, level + 1, item.id, shown && open);
+        row.hidden = filtering && (!shown || (!matches && !childMatch));
+        anyMatch ||= matches || childMatch;
       });
-      return anyVisible;
+      return anyMatch;
     };
-    visit(this.nodes ?? [], 1, null);
+    visit(this.nodes ?? [], 1, null, true);
     return rows;
   }
 
@@ -402,6 +418,7 @@ export class TreeView {
 
   focusRow(id: string | null): void {
     if (!id) return;
+    if (!this.positions.has(id) && this.index.has(id)) this.reveal(id);
     this.focusedId = id;
     this.scrollToRow(id);
     // scrollToRow placed a virtual row already, and its window offset may not be applied yet
@@ -413,6 +430,11 @@ export class TreeView {
     this.onFocus?.(id);
   }
 
+  /** The first row, or the row Tab goes to */
+  focusList(first: boolean): void {
+    this.focusRow(first ? (this.visibleRows[0]?.id ?? null) : this.tabbableId);
+  }
+
   focusLater(id: string | null): void {
     queueTask(() => this.focusRow(id));
   }
@@ -420,7 +442,7 @@ export class TreeView {
   /** Expands every ancestor of id so its row is rendered. */
   reveal(id: string): void {
     for (let parent = this.index.get(id)?.parentId; parent; parent = this.index.get(parent)?.parentId) {
-      this.collapsed[parent] = false;
+      this.collapsed[parent] = this.closed[parent] = false;
     }
     this.refresh();
   }
@@ -438,9 +460,15 @@ export class TreeView {
     this.refresh();
   }
 
-  /** The row is rendered, so none of its ancestors is collapsed */
+  /** None of its ancestors is collapsed */
   isShown(id: string): boolean {
-    return this.rows.some((row) => row.id === id);
+    let place = this.index.get(id);
+    if (!place) return false;
+    while (place?.parentId) {
+      place = this.index.get(place.parentId);
+      if (place && this.isCollapsed(place.item)) return false;
+    }
+    return true;
   }
 
   rootOf(id: string): string | null {
@@ -464,7 +492,8 @@ export class TreeView {
 
   toggle(id: string, event?: Event): void {
     event?.stopPropagation();
-    this.setCollapsed(id, !this.collapsed[id]);
+    const item = this.index.get(id)?.item;
+    if (item) this.setCollapsed(id, !this.isCollapsed(item));
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -487,7 +516,7 @@ export class TreeView {
         else if (row.hasChildren) target = visible[at + 1]?.id;
         break;
       case 'ArrowLeft':
-        if (row.hasChildren && row.expanded && !this.filtering) this.setCollapsed(row.id, true);
+        if (row.hasChildren && row.expanded) this.setCollapsed(row.id, true);
         else target = row.parentId;
         break;
       case 'Home':

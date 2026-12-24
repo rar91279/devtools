@@ -1,8 +1,9 @@
 <template>
-  <div class="resources-tab" keydown.trigger="onKeydown($event)">
+  <div class="resources-tab" data-find="tab">
     <split-pane storage-key="resources" min-start="240" label="Resize resource list">
       <div au-slot="start" class="resources-start">
-        <search-row placeholder="Filter resources"
+        <search-row class="list-search"
+                    placeholder="Filter resources"
                     tree.bind="treeView"
                     hint.bind="filterTitle"
                     controls="resource-tree"
@@ -10,7 +11,7 @@
                     value.two-way="filterText"
                     count.bind="matchText"
                     invalid.bind="matcher.invalid"
-                    on-key.bind="(event) => onFilterKeydown(event)"
+                    focus-list.bind="(first) => treeView.focusList(first)"
                     regex.bind="regex"
                     toggle-regex.bind="() => toggleRegex()">
           <button au-slot
@@ -32,6 +33,8 @@
                      id="resource-tree"
                      nodes.bind="treeItems"
                      selected-id.bind="selectedKey"
+                     filter.bind="query"
+                     regex.bind="regex"
                      label="Resources"
                      busy.bind="busy"
                      on-select.bind="onSelect"></tree-view>

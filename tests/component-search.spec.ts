@@ -85,18 +85,6 @@ describe('ComponentSearch', () => {
     expect(app.isSearchOpen).toBe(false);
   });
 
-  it('Escape closes the listbox first, then clears the search', () => {
-    app.searchQuery = 'x';
-    app.searchResults = [{ key: 'a', name: 'a', type: 'custom-element' }];
-    app.isSearchOpen = true;
-    app.onSearchKeydown({ key: 'Escape', preventDefault: mock() } as any);
-    expect(app.isSearchOpen).toBe(false);
-    expect(app.searchQuery).toBe('x');
-    app.onSearchKeydown({ key: 'Escape', preventDefault: mock() } as any);
-    expect(app.searchQuery).toBe('');
-    expect(app.searchResults).toEqual([]);
-  });
-
   it('selectSearchResult prevents the input from losing focus first', () => {
     const event = { preventDefault: mock() } as any;
     app.selectSearchResult({ key: 'comp-key', name: 'my-comp', type: 'custom-element' }, event);
@@ -219,7 +207,7 @@ describe('ComponentSearch typing (rendered)', () => {
   const keydown = (input: HTMLInputElement, key: string) =>
     input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 
-  it('keeps the dropdown closed when Escape is pressed during the pause', async () => {
+  it('clears the text and closes the dropdown with one Escape, also during the pause', async () => {
     const { host, input, typeKeys, stop } = await render();
     host.searchComponents.mockResolvedValue([{ key: 'aui-1', name: 'user-card', type: 'custom-element' }]);
     await typeKeys('user');
@@ -230,7 +218,7 @@ describe('ComponentSearch typing (rendered)', () => {
     keydown(input, 'Escape');
     await sleep(SEARCH_PAUSE_MS);
     expect(input.getAttribute('aria-expanded')).toBe('false');
-    expect(input.value).toBe('user-c');
+    expect([input.value, host.searchComponents.mock.calls.length]).toEqual(['', 1]);
     await stop(true);
   });
 

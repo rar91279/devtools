@@ -814,6 +814,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -843,11 +844,11 @@ describe('PanelApp (rendered)', () => {
     expect(panels()).toHaveLength(13);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
-    expect(controlNames(appHost, 'components-tab .tree-pane > search-row')).toEqual(['Find component', 'Components only', 'Collapse all']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > search-row')).toEqual(['Find component', 'Components only']);
     vm.status.version = 1;
     vm.updateHighlight = true;
     await tasksSettled();
-    expect(controlNames(appHost, 'components-tab .tree-pane > search-row')).toEqual(['Find component', 'Components only', 'Collapse all', 'Clear counts']);
+    expect(controlNames(appHost, 'components-tab .tree-pane > search-row')).toEqual(['Find component', 'Components only', 'Clear counts']);
     vm.updateHighlight = false;
     vm.status.version = 2;
     await tasksSettled();
@@ -901,6 +902,7 @@ describe('PanelApp (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -1871,6 +1873,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
       defineElement('plugins-tab', PluginsTab, 'src/panel/tabs/plugins-tab.html'),
       defineElement('plugin-content', PluginContent, 'src/sidebar/components/plugin-content.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -2025,6 +2028,7 @@ describe('PanelApp app switcher', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html'),
       defineElement('store-tab', StoreTab, 'src/panel/tabs/store-tab.html'),
       defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -2189,6 +2193,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     const elements = await Promise.all([
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
+      defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
       defineElement('flow-steps', FlowSteps, 'src/sidebar/components/flow-steps.html'),
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),

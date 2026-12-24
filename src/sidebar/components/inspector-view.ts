@@ -9,7 +9,6 @@ import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
-import { isFindShortcut } from '../../shared/shortcuts';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
 import { matchesText } from '../text-match';
@@ -455,6 +454,7 @@ export class InspectorView {
 
   propertyFilter = '';
   filterInput: HTMLInputElement | null = null;
+  sections: HTMLElement | null = null;
   private filterOwnerKey: string | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
@@ -1168,24 +1168,13 @@ export class InspectorView {
     return (query ? matching(flags, query) : flags).map((row) => row.name).join(' ');
   }
 
-  onFilterKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || !this.propertyFilter) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.clearFilter();
+  focusFirstRow(): void {
+    this.sections?.querySelector<HTMLElement>('.property-row[tabindex="0"], .section-header')?.focus();
   }
 
   clearFilter(): void {
     this.propertyFilter = '';
     this.filterInput?.focus();
-  }
-
-  onInspectorKeydown(event: KeyboardEvent): void {
-    if (!isFindShortcut(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.filterInput?.focus();
-    this.filterInput?.select();
   }
 
   // Watch and Break counts

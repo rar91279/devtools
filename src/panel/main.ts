@@ -5,6 +5,7 @@ import { PluginContent } from '../sidebar/components/plugin-content';
 import { StateNotice } from '../sidebar/components/state-notice';
 import { InspectorView } from '../sidebar/components/inspector-view';
 import { SearchRow } from '../sidebar/components/search-row';
+import { MarkedText } from '../sidebar/components/marked-text';
 import { FlowSteps } from '../sidebar/components/flow-steps';
 import { TreeView } from '../sidebar/components/tree-view';
 import { TabBar } from '../sidebar/components/tab-bar';
@@ -38,6 +39,6 @@ import { ReactivityGraph } from './reactivity-graph/reactivity-graph';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph)
   .app(PanelApp)
   .start();

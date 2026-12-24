@@ -3,8 +3,7 @@ import { IDebugHost } from '../di';
 import type { SearchResult } from '../sidebar-debug-host';
 import { IHighlightService } from '../highlight-service';
 import { matchesText } from '../text-match';
-
-const SEARCH_PAUSE_MS = 150;
+import { TypingPause } from '../typing-pause';
 
 export class ComponentSearch {
   @observable searchQuery = '';
@@ -15,17 +14,18 @@ export class ComponentSearch {
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
   private searchSequence = 0;
-  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly typing = new TypingPause((text) => {
+    if (!text) this.releaseActive();
+    void this.runSearch();
+  });
   private resultsQuery = '';
 
   searchQueryChanged(): void {
-    clearTimeout(this.searchTimer);
-    if (this.searchQuery.trim()) this.searchTimer = setTimeout(() => void this.runSearch(), SEARCH_PAUSE_MS);
-    else void this.runSearch();
+    this.typing.run(this.searchQuery);
   }
 
   detaching(): void {
-    clearTimeout(this.searchTimer);
+    this.typing.cancel();
   }
 
   async runSearch(): Promise<void> {
@@ -49,18 +49,23 @@ export class ComponentSearch {
     this.activeSearchIndex = results.length ? 0 : -1;
   }
 
+  onFocusin(event: FocusEvent): void {
+    if (event.target instanceof HTMLInputElement) this.openSearch();
+  }
+
   openSearch(): void {
-    clearTimeout(this.searchTimer);
+    this.typing.cancel();
     if (this.searchQuery.trim()) void this.runSearch();
   }
 
   closeSearch(): void {
-    clearTimeout(this.searchTimer);
+    this.typing.cancel();
     this.searchSequence++;
     this.releaseActive();
     this.isSearchOpen = false;
   }
 
+  /** The keys of the drop-down; the search row handles the rest */
   onSearchKeydown(event: KeyboardEvent): void {
     switch (event.key) {
       case 'ArrowDown':
@@ -77,18 +82,13 @@ export class ComponentSearch {
         event.preventDefault();
         void this.selectActiveResult();
         break;
-      case 'Escape':
-        event.preventDefault();
-        if (this.isSearchOpen) this.closeSearch();
-        else this.clearSearch();
-        break;
     }
   }
 
   private async selectActiveResult(): Promise<void> {
     const query = this.searchQuery.trim();
     if (query !== this.resultsQuery) {
-      clearTimeout(this.searchTimer);
+      this.typing.cancel();
       await this.runSearch();
       if (query !== this.resultsQuery || query !== this.searchQuery.trim()) return;
     }
@@ -123,6 +123,10 @@ export class ComponentSearch {
   get activeOptionId(): string | null {
     const result = this.isListboxShown ? this.searchResults[this.activeSearchIndex] : undefined;
     return result ? optionId(result) : null;
+  }
+
+  get combobox(): { expanded: boolean; active: string | null } {
+    return { expanded: this.isListboxShown, active: this.activeOptionId };
   }
 
   optionId(result: SearchResult): string {

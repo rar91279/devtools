@@ -76,7 +76,7 @@ test('a 5000-action Store log and a 500-message log render a window of rows and 
     await endAndHome(panel, STORE_ROWS, 5000);
 
     await panel.eval(`(${STORE}.filterText = 'zzz', true)`);
-    await expect.poll(() => panel.eval<string[]>(`[...${STORE_ROWS}].map((r) => r.getAttribute('aria-setsize'))`)).toEqual(['1']);
+    await expect.poll(() => panel.eval<string[]>(`[...${STORE_ROWS}].map((r) => r.getAttribute('aria-setsize'))`)).toEqual([]);
     await panel.eval(`(${STORE}.filterText = '', true)`);
     await expectWindowed(panel, STORE_ROWS, 5000);
 

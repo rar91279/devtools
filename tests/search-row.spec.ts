@@ -16,6 +16,7 @@ class Owner {
   on = true;
   steps: number[] = [];
   keys: string[] = [];
+  lists: boolean[] = [];
   inputs = 0;
   step = (direction: 1 | -1) => void this.steps.push(direction);
   toggle = () => (this.regex = !this.regex);
@@ -102,6 +103,101 @@ describe('search-row', () => {
     expect(owner.keys).toEqual(['Escape']);
   });
 
+  const press = (target: EventTarget, key: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  };
+
+  it.each([
+    ['Escape', {}, 'a', [], ''],
+    ['Escape', {}, '', [false], ''],
+    ['ArrowDown', {}, 'a', [false], 'a'],
+    ['Enter', {}, 'a', [true], 'a'],
+    ['Enter', { shiftKey: true }, 'a', [true], 'a'],
+  ] as const)('%s %p with the text "%s" moves the focus into the list: %p, and keeps the key from DevTools', async (key, init, text, moves, left) => {
+    const { root, input, type, owner } = await render('focus-list.bind="(first) => lists.push(first)"');
+    const passed: string[] = [];
+    root.addEventListener('keydown', (event) => passed.push((event as KeyboardEvent).key));
+    if (text) await type(text);
+    const event = press(input, key, init);
+    await tasksSettled();
+    expect([owner.lists, owner.text, event.defaultPrevented, passed]).toEqual([[...moves], left, true, []]);
+  });
+
+  it('Enter and Shift+Enter step where the owner has steps, Alt+Enter and other keys pass', async () => {
+    const { input, type, owner } = await render('step.bind="step" focus-list.bind="(first) => lists.push(first)"');
+    await type('a');
+    press(input, 'Enter');
+    press(input, 'Enter', { shiftKey: true });
+    expect([press(input, 'Enter', { altKey: true }).defaultPrevented, press(input, 'b').defaultPrevented]).toEqual([false, false]);
+    expect([owner.steps, owner.lists]).toEqual([[1, -1], []]);
+  });
+
+  it('leaves a key alone that the owner has used', async () => {
+    const { input, type, owner } = await render('on-key.bind="(event) => event.preventDefault()" step.bind="step"');
+    await type('a');
+    press(input, 'Escape');
+    press(input, 'Enter');
+    expect([owner.text, owner.steps]).toEqual(['a', []]);
+  });
+
+  it('Ctrl+F, Cmd+F and / go to the search of the area with the focus, else to the visible tab, and never to a hidden one', async () => {
+    const element = await defineElement('search-row', SearchRow, 'src/sidebar/components/search-row.html');
+    const fixture = createFixture(`
+      <button id="outside"></button>
+      <div data-find="tab" hidden.bind="on"><search-row label="other"></search-row></div>
+      <div data-find="tab" hidden.bind="!on"><button id="list"></button><search-row label="tab"></search-row>
+        <div data-find><button id="detail"></button><search-row label="detail"></search-row></div></div>`, Owner, [element]);
+    await fixture.startPromise;
+    document.body.append(fixture.appHost);
+    stop = async () => {
+      await fixture.stop(true);
+      fixture.appHost.remove();
+    };
+    const passed: string[] = [];
+    const forwarder = (event: KeyboardEvent) => passed.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    const from = (id: string, key: string, init: KeyboardEventInit = {}) => {
+      const start = fixture.appHost.querySelector<HTMLElement>(`#${id}`)!;
+      start.focus();
+      press(start, key, init);
+      return document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.id;
+    };
+    try {
+      expect([from('outside', 'f', { ctrlKey: true }), from('list', 'f', { metaKey: true }), from('list', '/'), from('detail', 'f', { ctrlKey: true }), from('detail', '/')]).toEqual(['tab', 'tab', 'tab', 'detail', 'detail']);
+      expect(from('list', 'g', { ctrlKey: true })).toBe('list');
+      expect(passed).toEqual(['g']);
+      fixture.component.on = false;
+      await tasksSettled();
+      expect(from('outside', 'f', { ctrlKey: true })).toBe('other');
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+    }
+  });
+
+  it('leaves Ctrl+F to Chrome where only a detail pane has a search and the focus is outside', async () => {
+    const { root, input } = await render('');
+    expect([press(root, 'f', { ctrlKey: true }).defaultPrevented, document.activeElement === input]).toEqual([false, false]);
+  });
+
+  it('counts in a narrow row with a number', async () => {
+    const { root, type, owner } = await render('');
+    await type('a');
+    const shown = async (count: string) => {
+      owner.count = count;
+      await tasksSettled();
+      const element = root.querySelector('.search-count')!;
+      return [element.getAttribute('data-short'), element.getAttribute('title'), element.textContent];
+    };
+    expect([await shown('No matches'), await shown('1 match'), await shown('2 of 14')]).toEqual([['0', 'No matches', 'No matches'], ['1', '1 match', '1 match'], ['2 of 14', '2 of 14', '2 of 14']]);
+  });
+
+  it('No hole: no control of the row is hidden by visibility or opacity', () => {
+    const css = readFileSync('src/sidebar/styles/search.css', 'utf8') + readFileSync('src/sidebar/styles/component-tree.css', 'utf8');
+    expect(css.match(/\.(search-actions|tree-expand|clear-counts|components-only|switch-word)[^{}]*\{[^}]*(visibility|opacity)[^}]*\}/g)).toBeNull();
+  });
+
   it('offers the regex switch only where the owner has one, and marks an invalid pattern', async () => {
     const { root, input, click, owner } = await render('regex.bind="regex" toggle-regex.bind="toggle" invalid.bind="regex"');
     const button = root.querySelector('.filter-regex')!;
@@ -117,18 +213,18 @@ describe('search-row', () => {
     expect(root.querySelector('.search-actions > [aria-label="Only mine"]')!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('hides the owner\'s buttons in a narrow row with text, except the switches that reduce the list and are on', async () => {
+  it('Never hides a switch: a narrow row with text hides only the plain buttons and the words', async () => {
     const css = readFileSync('src/sidebar/styles/search.css', 'utf8');
     const hidden = /@container search-row \(max-width: 319\.98px\) \{\s*([^{]+)\{ display: none; \}/.exec(css)![1].trim();
     const { root, type } = await render('', `<template au-slot>
       <button type="button" class="icon-btn" id="funnel-on" aria-pressed="true"></button>
       <button type="button" class="icon-btn" id="funnel-off" aria-pressed="false"></button>
       <button type="button" class="icon-btn" id="expand"></button>
-      <button type="button" class="layer-chip pending-only" id="activating-on" aria-pressed="true"><span class="pending-word" id="word">Still activating</span> (2)</button>
+      <button type="button" class="layer-chip pending-only" id="activating-on" aria-pressed="true"><span class="switch-word" id="word">Still activating</span> (2)</button>
       <button type="button" class="layer-chip pending-only" id="activating-off" aria-pressed="false"></button>
       <button type="button" class="layer-chip" id="chip" aria-pressed="true"></button></template>`);
     const hiddenIds = () => [...root.querySelectorAll('.search-actions [id]')].filter((el) => el.matches(hidden)).map((el) => el.id);
     await type('a');
-    expect(hiddenIds()).toEqual(['funnel-off', 'expand', 'word', 'activating-off', 'chip']);
+    expect(hiddenIds()).toEqual(['expand', 'word']);
   });
 });

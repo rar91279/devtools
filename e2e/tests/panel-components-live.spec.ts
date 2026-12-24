@@ -244,19 +244,19 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     const field = panel.getByRole('searchbox', { name: 'Find component' });
     await panel.setViewportSize({ width: 280, height: 720 });
     await field.fill('slow');
-    await expect(panel.getByRole('button', { name: 'Components only' })).toBeHidden();
+    await expect(panel.getByRole('button', { name: 'Components only' })).toBeVisible();
     await expect(toggle).toBeVisible();
-    await expect(toggle.locator('.pending-word')).toBeHidden();
+    await expect(toggle.locator('.switch-word')).toBeHidden();
     const row = await panel.locator('components-tab .tree-search').boundingBox();
     const chip = await toggle.boundingBox();
     expect(chip!.x + chip!.width).toBeLessThanOrEqual(row!.x + row!.width);
     expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(80);
     await toggle.click();
-    await expect(toggle).toBeHidden();
+    await expect(toggle).toBeVisible();
     await field.fill('');
     await toggle.click();
-    await expect(toggle.locator('.pending-word')).toBeVisible();
     await panel.setViewportSize({ width: 1280, height: 720 });
+    await expect(toggle.locator('.switch-word')).toBeVisible();
 
     await app.click('.finish-loading-btn');
     await expect(badge).toHaveCount(0);

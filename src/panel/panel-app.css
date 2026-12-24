@@ -194,11 +194,6 @@ refresh-button {
   z-index: 5;
 }
 
-/* The rows of a list start further in than a tree's first arrow */
-.list-search {
-  --search-edge: var(--space-3);
-}
-
 .tree-pane .tree-body {
   max-height: none;
 }

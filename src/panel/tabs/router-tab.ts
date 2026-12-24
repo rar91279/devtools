@@ -3,7 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp } from '../../sidebar/format';
-import { isFindShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
@@ -26,7 +26,6 @@ import {
 export const LOADING_DELAY_MS = 300;
 export const REFRESH_COALESCE_MS = 100;
 export const LOAD_START_TIMEOUT_MS = 5000;
-export const SEARCH_DEBOUNCE_MS = 150;
 const NOT_LOADED = 'Component is not loaded yet';
 const REDIRECT_NO_COMPONENT = 'Redirect routes have no component';
 const CHANNEL_PREFIX = 'au:router:navigation-';
@@ -230,7 +229,7 @@ export class RouterTab {
   private stopEvents: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private pageOrigin: string | null = null;
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly typing = new TypingPause((text) => this.applyFilter(text));
   private originTimer: ReturnType<typeof setTimeout> | null = null;
   /** Each snapshot read takes the next number; an answer whose number is no longer the latest is dropped */
   private snapshotRead = 0;
@@ -247,8 +246,7 @@ export class RouterTab {
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (this.root?.closest('[hidden]') || !this.isReady) return;
     const mod = event.ctrlKey || event.metaKey;
-    if (isFindShortcut(event)) this.focusSearch();
-    else if (event.altKey && !mod && !event.shiftKey && event.code === 'KeyO') void this.openSource();
+    if (event.altKey && !mod && !event.shiftKey && event.code === 'KeyO') void this.openSource();
     else if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'c') this.selectInComponents();
     else return;
     event.preventDefault();
@@ -276,8 +274,9 @@ export class RouterTab {
     if (this.shell?.routerTab === this) this.shell.routerTab = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onShortcut, true);
-    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.searchTimer, this.originTimer]) if (timer) clearTimeout(timer);
-    this.refreshTimer = this.loadingTimer = this.loadTimer = this.searchTimer = this.originTimer = null;
+    for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.originTimer]) if (timer) clearTimeout(timer);
+    this.refreshTimer = this.loadingTimer = this.loadTimer = this.originTimer = null;
+    this.typing.cancel();
   }
 
   // Derived view state
@@ -719,11 +718,7 @@ export class RouterTab {
   }
 
   searchTextChanged(): void {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      this.searchTimer = null;
-      this.applyFilter(this.searchText.trim());
-    }, SEARCH_DEBOUNCE_MS);
+    this.typing.run(this.searchText);
   }
 
   private applyFilter(filter: string): void {
@@ -733,8 +728,6 @@ export class RouterTab {
   }
 
   clearSearch(): void {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = null;
     this.searchText = '';
     this.applyFilter('');
   }
@@ -745,6 +738,7 @@ export class RouterTab {
     if (!id) return;
     this.matchId = id;
     this.select(id);
+    if (!this.treeView?.isShown(id)) this.treeView?.reveal(id);
     this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${this.labelOf(id)}`);
     queueTask(() => this.treeView?.scrollToRow(id));
   }
@@ -753,26 +747,12 @@ export class RouterTab {
     return this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
   }
 
-  private focusTree(): void {
-    this.root?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
+  focusTree(): void {
+    this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
   }
 
-  focusSearch(): void {
+  showRoutes(): void {
     this.subTab = 'routes';
-    queueTask(() => {
-      this.searchInput?.focus();
-      this.searchInput?.select();
-    });
-  }
-
-  onSearchKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Enter') this.step(event.shiftKey ? -1 : 1);
-    else if (event.key === 'Escape' && this.searchText) this.clearSearch();
-    else if (event.key === 'Escape') this.focusTree();
-    else if (event.key === 'ArrowDown') this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
-    else return true;
-    event.preventDefault();
-    return false;
   }
 
   async openSource(target?: RouteSourceTarget): Promise<void> {

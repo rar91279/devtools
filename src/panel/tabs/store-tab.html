@@ -1,5 +1,5 @@
 <template>
-  <div class="store-tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
+  <div class="store-tab" data-find="tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
     <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store…</div>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
     <div if.bind="noStore" class="notice">
@@ -60,7 +60,8 @@
                       count.bind="matchText"
                       invalid.bind="matcher.invalid"
                       regex.bind="regex"
-                      toggle-regex.bind="() => toggleRegex()"></search-row>
+                      toggle-regex.bind="() => toggleRegex()"
+                      focus-list.bind="(first) => focusLog(first)"></search-row>
         </div>
         <div if.bind="dispatchOpen" id="store-dispatch" class="messaging-publish">
           <template if.bind="isV1Store">
@@ -124,7 +125,7 @@
                    click.trigger="select(row.index, row.page)"
                    dblclick.trigger="jump(row.index)">
                 <span class="store-index">${row.index}</span>
-                <span class="store-label" title.bind="row.label">${row.label}</span>
+                <span class="store-label" title.bind="row.label" marked-text="text.bind: row.label; by.bind: matcher"></span>
                 <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
                 <span if.bind="marks[row.key].marker" class="store-marker" aria-hidden="true">current</span>
                 <span class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
@@ -141,7 +142,7 @@
         <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>
 
-      <div au-slot="end" class="store-pane ${dimClass}">
+      <div au-slot="end" class="store-pane ${dimClass}" data-find ref="statePane">
         <div class="pane-toolbar store-toolbar">
           <span class="store-title">${paneTitle}</span>
           <span class="store-spacer"></span>
@@ -245,15 +246,15 @@
         <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
         <div if.bind="showFind" class="store-find">
           <search-row class="list-search"
-                      placeholder="Find in state"
+                      placeholder="Filter state"
                       hint="Find keys and values in this state"
                       value.two-way="findText"
                       count.bind="findCount"
-                      on-key.bind="(event) => onFindKeydown(event)"></search-row>
+                      focus-list.bind="(first) => focusState(first)"></search-row>
           <p if.bind="findNote" class="store-find-note">${findNote}</p>
         </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
-        <property-list else properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>
+        <property-list else class="store-state" properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>
       </div>
     </split-pane>
   </div>

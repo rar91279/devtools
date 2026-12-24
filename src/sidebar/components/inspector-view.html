@@ -1,7 +1,7 @@
 <template>
   <state-notice if.bind="!component" state="empty" message="Select a component in the tree or pick one on the page."></state-notice>
 
-  <div else class="inspector" aria-busy.attr="busy" keydown.trigger="onInspectorKeydown($event)">
+  <div else class="inspector" aria-busy.attr="busy" data-find>
     <div class="component-header" tabindex="-1">
       <div class="component-identity">
         <div class="component-title">
@@ -108,13 +108,13 @@
                 field.from-view="filterInput"
                 value.two-way="propertyFilter"
                 count.bind="filterCount"
-                on-key.bind="(event) => onFilterKeydown(event)"></search-row>
+                focus-list.bind="() => focusFirstRow()"></search-row>
     <div if.bind="filtered.none" class="empty small no-property-match">
       No properties match "${filtered.query}".
       <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
     </div>
 
-    <div class="sections ${filtered.query ? 'filtering' : ''}" console-detached.trigger="onConsoleDetached()">
+    <div ref="sections" class="sections ${filtered.query ? 'filtering' : ''}" console-detached.trigger="onConsoleDetached()">
       <section if.bind="hasErrors" class="section errors-section">
         <button type="button" class="section-header" aria-expanded="${expandedSections.errors}" click.trigger="toggleSection('errors')">
           <span class="disclosure ${expandedSections.errors ? 'open' : ''}"></span>

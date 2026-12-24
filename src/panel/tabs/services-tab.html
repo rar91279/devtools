@@ -1,5 +1,5 @@
 <template>
-  <div class="services-tab" keydown.trigger="onKeydown($event)">
+  <div class="services-tab" data-find="tab">
     <split-pane storage-key="services" min-start="240" label="Resize service lists">
       <div au-slot="start" class="services-start">
         <search-row placeholder="Filter services"
@@ -10,7 +10,7 @@
                     value.two-way="filterText"
                     count.bind="matchText"
                     invalid.bind="matcher.invalid"
-                    on-key.bind="(event) => onFilterKeydown(event)"
+                    focus-list.bind="(first) => focusList(first)"
                     regex.bind="regex"
                     toggle-regex.bind="() => toggleRegex()">
           <button au-slot

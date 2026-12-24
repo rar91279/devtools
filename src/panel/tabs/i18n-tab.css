@@ -15,6 +15,11 @@ i18n-tab {
   gap: var(--space-2);
 }
 
+/* The pickers wrap to a second line before a view's word is cut */
+.i18n-toolbar > tab-bar {
+  flex: 0 0 auto;
+}
+
 .i18n-locale {
   display: inline-flex;
   align-items: center;

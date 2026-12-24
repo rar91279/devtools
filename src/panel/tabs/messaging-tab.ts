@@ -1,5 +1,6 @@
 import { hideInJson } from '../../shared/hide-secrets';
-import { isClearShortcut, isFindShortcut } from '../../shared/shortcuts';
+import { isClearShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -189,6 +190,7 @@ export class MessagingTab {
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
   messageFilterInput: HTMLInputElement | null = null;
+  private readonly typing = new TypingPause((text) => (this.messageFilter = text));
   list: HTMLElement | null = null;
   messageList: HTMLElement | null = null;
   messageScroller: HTMLElement | null = null;
@@ -229,8 +231,7 @@ export class MessagingTab {
     const mod = event.ctrlKey || event.metaKey;
     const alt = event.altKey && !mod && !event.shiftKey;
     const subscribers = this.subTab === 'subscribers';
-    if (isFindShortcut(event)) this.focusFilter();
-    else if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
+    if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
     else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
     else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();
     else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage) void this.logPayload();
@@ -279,6 +280,7 @@ export class MessagingTab {
     window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
     this.loadingTimer = this.navigationTimer = this.retryTimer = null;
+    this.typing.cancel();
     if (this.shell?.messagingTab === this) this.shell.messagingTab = null;
   }
 
@@ -747,7 +749,7 @@ export class MessagingTab {
   }
 
   messageFilterTextChanged(): void {
-    this.messageFilter = this.messageFilterText.trim();
+    this.typing.run(this.messageFilterText);
   }
 
   clearMessageFilter(): void {
@@ -755,13 +757,11 @@ export class MessagingTab {
     this.messageFilterInput?.focus();
   }
 
-  onMessageFilterKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Escape' && this.messageFilterText) this.messageFilterText = '';
-    else if (event.key === 'ArrowDown' && this.messageRows.length) {
-      this.selectMessage(this.messageTabStop!);
-    } else return true;
-    event.preventDefault();
-    return false;
+  /** The selection follows the focus here, as with the arrow keys */
+  focusMessages(first: boolean): void {
+    const rows = this.messageRows.filter((row) => !row.divider);
+    const row = (first ? null : rows.find((r) => r.key === this.selectedMessageKey)) ?? rows[0];
+    if (row) this.selectMessage(row.key);
   }
 
   private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
@@ -1286,26 +1286,6 @@ export class MessagingTab {
   clearFilter(): void {
     this.filterText = '';
     this.applyFilter();
-  }
-
-  focusFilter(): void {
-    const input = this.subTab === 'messages' ? this.messageFilterInput : this.filterInput;
-    queueTask(() => {
-      input?.focus();
-      input?.select();
-    });
-  }
-
-  private focusTree(): void {
-    this.treeView?.focusRow(this.treeView.tabbableId);
-  }
-
-  onFilterKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Escape' && this.filterText) this.clearFilter();
-    else if (event.key === 'Escape' || event.key === 'ArrowDown') this.focusTree();
-    else return true;
-    event.preventDefault();
-    return false;
   }
 
   /** Cross-tab entry point from the Timeline: filter to one channel, select and focus it. */

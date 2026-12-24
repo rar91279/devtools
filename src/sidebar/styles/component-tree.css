@@ -142,12 +142,6 @@
   color: var(--warn);
 }
 
-.text-btn.clear-counts,
-.text-btn.tree-expand {
-  flex: none;
-  white-space: nowrap;
-}
-
 .pending-only,
 .components-only {
   flex: none;

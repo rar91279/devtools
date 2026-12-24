@@ -3,7 +3,8 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { StoreTab, LOADING_DELAY_MS, FIND_DEBOUNCE_MS } from '@/panel/tabs/store-tab';
+import { StoreTab, LOADING_DELAY_MS } from '@/panel/tabs/store-tab';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { flattenProperties } from '@/sidebar/format';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -672,7 +673,7 @@ describe('StoreTab view model', () => {
     const names = () => flattenProperties(tab.stateProperties).map((r) => r.property.name);
     const type = (text: string) => {
       tab.findText = text;
-      jest.advanceTimersByTime(FIND_DEBOUNCE_MS);
+      jest.advanceTimersByTime(TYPING_PAUSE_MS);
     };
 
     beforeEach(() => {
@@ -683,7 +684,7 @@ describe('StoreTab view model', () => {
       await start();
       tab.findText = 'ada';
       expect(names()).toEqual(['users', 'todos', 'count']);
-      jest.advanceTimersByTime(FIND_DEBOUNCE_MS);
+      jest.advanceTimersByTime(TYPING_PAUSE_MS);
       expect(names()).toEqual(['users', '0', 'name']);
       expect(tab.findCount).toBe('1 match');
       type('o');
@@ -707,13 +708,10 @@ describe('StoreTab view model', () => {
       await start();
       tab.stateProperties.find((p) => p.name === 'todos')!.isExpanded = true;
       type('ada');
-      const event = key('Escape');
-      expect(tab.onFindKeydown(event)).toBe(false);
-      expect(tab.findText).toBe('');
+      tab.findText = '';
       expect(tab.findNote).toBe('');
       expect(names()).toEqual(['users', 'todos', '0', 'count']);
       expect(tab.stateProperties.find((p) => p.name === 'users')!.isExpanded).toBe(false);
-      expect(tab.onFindKeydown(key('a'))).toBe(true);
     });
 
     it('follows the selected row', async () => {
@@ -962,11 +960,15 @@ describe('StoreTab view model', () => {
 
     beforeEach(() => localStorage.removeItem('au-devtools.filter-regex.store'));
 
-    it('shows only matching rows and always keeps the first row', async () => {
+    it('shows only matching rows, the first one too only when it matches', async () => {
       host.getStoreSnapshot.mockResolvedValue(filtered());
       await start();
       tab.filterText = 'incr';
-      expect(labels()).toEqual(['3 increment', '1 increment', '0 @init']);
+      expect(labels()).toEqual(['3 increment', '1 increment']);
+      expect(tab.matchText).toBe('2 matches');
+      tab.filterText = 'init';
+      expect(labels()).toEqual(['0 @init']);
+      expect([tab.matchText, tab.noActionMatches]).toEqual(['1 match', false]);
     });
 
     it('matches a regular expression and hides nothing for an invalid one', async () => {
@@ -975,7 +977,7 @@ describe('StoreTab view model', () => {
       tab.toggleRegex();
       expect(localStorage.getItem('au-devtools.filter-regex.store')).toBe('true');
       tab.filterText = '^add';
-      expect(labels()).toEqual(['2 addItem', '0 @init']);
+      expect(labels()).toEqual(['2 addItem']);
       tab.filterText = '(';
       expect(tab.matcher.invalid).toBe(true);
       expect(tab.filterTitle).toBe('Invalid regular expression');
@@ -989,7 +991,7 @@ describe('StoreTab view model', () => {
       tab.onLogKeydown(key('ArrowDown'));
       expect(tab.selectedIndex).toBe(1);
       tab.onLogKeydown(key('ArrowDown'));
-      expect(tab.selectedIndex).toBe(0);
+      expect(tab.selectedIndex).toBe(1);
     });
   });
 
@@ -1303,7 +1305,7 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
-  it('keeps @init above a no-match line for the action filter and clears it with focus', async () => {
+  it('shows a no-match line for the action filter and clears it with focus', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {})], currentIndex: 1 }));
     const { root, stop } = await render(host);
@@ -1314,7 +1316,7 @@ describe('StoreTab rendered', () => {
     input.value = 'zzz';
     input.dispatchEvent(new Event('input'));
     await settle();
-    expect([...root.querySelectorAll('.store-log [role="option"] .store-label')].map((l) => l.textContent)).toEqual(['@init']);
+    expect([...root.querySelectorAll('.store-log [role="option"] .store-label')].map((l) => l.textContent)).toEqual([]);
     expect(line()!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No actions match "zzz". Clear filter');
     line()!.querySelector<HTMLButtonElement>('button')!.click();
     await settle();
@@ -1339,12 +1341,12 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('finds in state with a labelled field, marks the match and shows no size line', async () => {
+  it('filters the state with a labelled field, marks the match and shows no size line', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { users: [{ name: 'Ada' }], count: 3 })], currentIndex: 0 }));
     const { root, stop } = await render(host);
-    const input = root.querySelector<HTMLInputElement>('input[aria-label="Find in state"]')!;
-    expect([input.placeholder, input.title]).toEqual(['Find in state', 'Find keys and values in this state']);
+    const input = root.querySelector<HTMLInputElement>('input[aria-label="Filter state"]')!;
+    expect([input.placeholder, input.title]).toEqual(['Filter state', 'Find keys and values in this state']);
     expect(root.querySelector('.store-size')).toBeNull();
     input.value = 'ada';
     input.dispatchEvent(new Event('input'));
@@ -1358,14 +1360,14 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('shows Find in state once an omitted selected state arrives', async () => {
+  it('shows Filter state once an omitted selected state arrives', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'big', undefined, { prev: 0, stateOmitted: true })], currentIndex: 1 }));
     const { root, stop } = await render(host);
     await settle();
     expect([...root.querySelectorAll('.property-name')].map((n) => n.textContent)).toEqual(['value', 'big']);
 
-    expect(root.querySelectorAll('input[aria-label="Find in state"]')).toHaveLength(1);
+    expect(root.querySelectorAll('input[aria-label="Filter state"]')).toHaveLength(1);
     await stop(true);
   });
 
@@ -1683,7 +1685,7 @@ describe('StoreTab Dispatched from', () => {
     await stop(true);
   });
 
-  it('Origin before the state tree: the origin section precedes Find in state', async () => {
+  it('Origin before the state tree: the origin section precedes Filter state', async () => {
     const { root, stop } = await renderWith({});
     const find = root.querySelector('.store-find')!;
     expect(region(root)!.compareDocumentPosition(find) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1866,10 +1868,10 @@ describe('StoreTab cached lists', () => {
     expect(texts(root)).toEqual(['increment', 'reset', '@init']);
     vm.filterText = 're.et';
     await settle();
-    expect(texts(root)).toEqual(['@init']);
+    expect(texts(root)).toEqual([]);
     vm.regex = true;
     await settle();
-    expect(texts(root)).toEqual(['reset', '@init']);
+    expect(texts(root)).toEqual(['reset']);
     vm.filterText = '';
     await settle();
     vm.currentIndex = 1;
@@ -1999,7 +2001,7 @@ describe('StoreTab long action log', () => {
     filter.value = 'increment';
     filter.dispatchEvent(new Event('input'));
     await settle();
-    expect(root.querySelector<HTMLElement>('.store-spacer-rows')!.style.height).toBe(`${2501 * 20}px`);
+    expect(root.querySelector<HTMLElement>('.store-spacer-rows')!.style.height).toBe(`${2500 * 20}px`);
     await scrollTo(1000 * 20);
     expect(root.querySelectorAll('[role="option"]').length).toBeLessThanOrEqual(400 / 20 + 40);
     expect(root.querySelector('.store-log')!.classList.contains('virtual')).toBe(true);

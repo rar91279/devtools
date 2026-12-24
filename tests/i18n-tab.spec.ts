@@ -278,7 +278,7 @@ describe('i18n tab Keys and Config views', () => {
     expect([...appHost.querySelectorAll('.i18n-keys-table thead th')].map((th) => th.textContent!.trim())).toEqual(['Key', 'Namespace', 'en', 'de', 'Untranslated in']);
     expect(keyCells(appHost)[0]).toEqual(['forms.title', 'translation', 'Forms', 'Formulare', '']);
     expect(tab().keysColumns.columns.map((c) => c.id)).toEqual(['key', 'ns', 'lng-en', 'lng-de', 'untranslated']);
-    expect(appHost.querySelectorAll('.i18n-toolbar .i18n-ns-picker, .i18n-toolbar .layer-chip')).toHaveLength(2);
+    expect(appHost.querySelectorAll('.i18n-toolbar .i18n-ns-picker, .i18n-keys-pane search-row .layer-chip')).toHaveLength(2);
     await stop(true);
   });
 
@@ -308,7 +308,7 @@ describe('i18n tab Keys and Config views', () => {
     host.state.snapshot = snapshotOf('en', [KEYS[0]]);
     tab().filter = 'title';
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', ns: '', untranslated: false });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', regex: false, ns: '', untranslated: false });
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
     expect(tab().matchText).toBe('1 match');
     expect(appHost.querySelector('.i18n-keys-pane .search-count')!.textContent).toBe('1 match');
@@ -320,15 +320,32 @@ describe('i18n tab Keys and Config views', () => {
     await stop(true);
   });
 
+  it('filters by a regular expression with the toggle, marks the match, asks for every key while the pattern is invalid and remembers the toggle', async () => {
+    const host = makeHost();
+    const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
+    tab().toggleRegex();
+    tab().filter = 'T.tle';
+    await settle();
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'T.tle', regex: true, ns: '', untranslated: false });
+    expect(appHost.querySelector('.i18n-key mark')!.textContent).toBe('title');
+    tab().filter = 'T(';
+    await settle();
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: true, ns: '', untranslated: false });
+    expect([tab().filterTitle, tab().matchText]).toEqual(['Invalid regular expression', '']);
+    expect(localStorage.getItem('au-devtools.filter-regex.i18n')).toBe('true');
+    localStorage.removeItem('au-devtools.filter-regex.i18n');
+    await stop(true);
+  });
+
   it('asks only for keys the active locale lacks with Untranslated only', async () => {
     const host = makeHost(answer(false), snapshotOf('de'));
     const { appHost, stop } = await render(host, 'i18n', 'keys');
     host.state.snapshot = snapshotOf('de', [KEYS[2]]);
-    const chip = appHost.querySelector('.i18n-toolbar .layer-chip') as HTMLButtonElement;
+    const chip = appHost.querySelector('.i18n-keys-pane search-row .layer-chip') as HTMLButtonElement;
     expect(chip.textContent!.trim()).toBe('Untranslated only');
     chip.click();
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', ns: '', untranslated: true });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: false, ns: '', untranslated: true });
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.subtitle']);
     await stop(true);

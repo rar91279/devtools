@@ -434,6 +434,56 @@ describe('tree-view', () => {
     await stop(true);
   });
 
+  it('While a filter is on, Collapse all closes the matching rows too, keeps every match counted and leaves the own expansion alone', async () => {
+    const { appHost, app, stop } = await render();
+    const tree = app.tree as TreeView;
+    app.filter = 'user';
+    await tasksSettled();
+    const visible = () => rows(appHost).filter((r) => !r.hidden).map((r) => r.id);
+    const open = visible();
+    expect(tree.anyCollapsed).toBe(false);
+    tree.collapseAll();
+    await tasksSettled();
+    expect(visible()).toEqual(['tree-app', 'tree-repeat']);
+    expect([tree.anyCollapsed, tree.matchIds.length, tree.isShown('u1')]).toEqual([true, 2, false]);
+    tree.reveal('u1');
+    await tasksSettled();
+    expect(visible()).toEqual(open);
+    tree.toggle('repeat');
+    await tasksSettled();
+    expect(row(appHost, 'u1').hidden).toBe(true);
+    app.filter = 'user-';
+    await tasksSettled();
+    expect(row(appHost, 'u1').hidden).toBe(false);
+    tree.collapseAll();
+    app.filter = '';
+    await tasksSettled();
+    expect(rows(appHost).filter((r) => r.hasAttribute('aria-expanded')).map((r) => r.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true', 'true']);
+    await stop(true);
+  });
+
+  it('A frame whose rows are not loaded is shown closed under a filter, and opening it loads it', async () => {
+    const { appHost, app, stop } = await render([{ id: 'frame', label: 'frame shop', lazy: true, collapsed: true, children: [] }]);
+    const tree = app.tree as TreeView;
+    const toggles: unknown[] = [];
+    tree.onToggle = (...args) => void toggles.push(args);
+    app.filter = 'shop';
+    await tasksSettled();
+    expect(row(appHost, 'frame').getAttribute('aria-expanded')).toBe('false');
+    tree.toggle('frame');
+    expect(toggles).toEqual([['frame', true]]);
+    await stop(true);
+  });
+
+  it('A heading row is never a match', async () => {
+    const { appHost, app, stop } = await render([{ id: 'g', label: 'Elements (1)', heading: true, children: [leaf('e', 'element-list')] }]);
+    app.filter = 'element';
+    await tasksSettled();
+    expect(app.tree.matchIds).toEqual(['e']);
+    expect(row(appHost, 'g').querySelector('mark')).toBeNull();
+    await stop(true);
+  });
+
   it('collapses the roots too when nothing below them can collapse', async () => {
     const { appHost, app, stop } = await render();
     const tree = app.tree as TreeView;

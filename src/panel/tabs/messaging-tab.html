@@ -1,15 +1,9 @@
 <template>
-  <div class="messaging-tab" ref="root">
+  <div class="messaging-tab" ref="root" data-find="tab">
     <split-pane storage-key="messaging" min-start="220" label="Resize message list">
       <div au-slot="start" class="messaging-start">
         <div class="pane-toolbar messaging-subtabs">
           <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Messaging views"></tab-bar>
-          <span class="toolbar-spacer"></span>
-          <button type="button"
-                  class="layer-chip"
-                  aria-pressed="${showFramework}"
-                  title="Show Aurelia's own messages (router, i18n)"
-                  click.trigger="toggleFramework()">Framework</button>
         </div>
 
         <div id="panel-messages" role="tabpanel" aria-labelledby="tab-messages" class="messaging-view ${messageColumns.hiddenClass}" style.bind="messageColumns.style" hidden.bind="!messagesShown">
@@ -45,9 +39,16 @@
                       value.two-way="messageFilterText"
                       count.bind="matchText"
                       invalid.bind="messageMatcher.invalid"
-                      on-key.bind="(event) => onMessageFilterKeydown(event)"
+                      focus-list.bind="(first) => focusMessages(first)"
                       regex.bind="regex"
-                      toggle-regex.bind="() => toggleRegex()"></search-row>
+                      toggle-regex.bind="() => toggleRegex()">
+            <button au-slot
+                    type="button"
+                    class="layer-chip"
+                    aria-pressed="${showFramework}"
+                    title="Show Aurelia's own messages (router, i18n)"
+                    click.trigger="toggleFramework()">Framework</button>
+          </search-row>
           <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
             <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
@@ -85,7 +86,7 @@
                        tabindex="${row.key === messageTabStop ? 0 : -1}"
                        click.trigger="selectMessage(row.key)">
                     <span class="timeline-time">${row.time}</span>
-                    <span class="messaging-message-name" title.bind="row.title">${row.label}</span>
+                    <span class="messaging-message-name" title.bind="row.title" marked-text="text.bind: row.label; by.bind: messageMatcher"></span>
                     <span class="messaging-preview">${row.preview}</span>
                     <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
                   </div>
@@ -105,9 +106,16 @@
                       value.two-way="filterText"
                       count.bind="matchText"
                       invalid.bind="channelMatcher.invalid"
-                      on-key.bind="(event) => onFilterKeydown(event)"
+                      focus-list.bind="(first) => treeView.focusList(first)"
                       regex.bind="regex"
-                      toggle-regex.bind="() => toggleRegex()"></search-row>
+                      toggle-regex.bind="() => toggleRegex()">
+            <button au-slot
+                    type="button"
+                    class="layer-chip"
+                    aria-pressed="${showFramework}"
+                    title="Show Aurelia's own messages (router, i18n)"
+                    click.trigger="toggleFramework()">Framework</button>
+          </search-row>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
           <div class="messaging-tree">
             <div if.bind="loadingShown" class="empty" aria-live="polite">Loading subscribers…</div>

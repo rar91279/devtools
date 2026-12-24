@@ -11,7 +11,8 @@ import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type TimelineRow, type UpdateCountsPayload } from '../../shared/types';
 import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
-import { isFindShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
+import type { Expandable } from '../../sidebar/components/search-row';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
@@ -19,7 +20,6 @@ import { matchesText } from '../status';
 import type { GraphSource } from '../reactivity-graph/reactivity-graph';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
-export const SEARCH_DEBOUNCE_MS = 150;
 export const LOOKING_DELAY_MS = 300;
 const OWN_WRITE_QUIET_MS = 1000;
 export const COUNTS_FLUSH_MS = 250;
@@ -353,7 +353,10 @@ export class ComponentsTab {
   /** From a new document until its first tree: the rows are the previous page's */
   private previousTree = false;
   private frameRows = '[]';
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly typing = new TypingPause((text) => {
+    this.filter = text;
+    this.matchId = null;
+  });
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
   private retryId: string | null = null;
@@ -455,8 +458,9 @@ export class ComponentsTab {
     this.recentTimers.clear();
     this.stopPendingTicker();
     this.endRestore();
-    for (const timer of [this.treeTimer, this.searchTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
-    this.treeTimer = this.searchTimer = this.lookingTimer = null;
+    for (const timer of [this.treeTimer, this.lookingTimer]) if (timer) clearTimeout(timer);
+    this.treeTimer = this.lookingTimer = null;
+    this.typing.cancel();
     if (this.shell?.componentsTab === this) this.shell.componentsTab = null;
   }
 
@@ -1073,26 +1077,21 @@ export class ComponentsTab {
     this.shell?.applySetting('treeHide', { ...(this.shell.treeHide ?? SHOW_ALL_ROWS), templateControllers: on, attributes: on, framework: on });
   }
 
-  private get expanding(): boolean {
+  /** What the search row's Expand all acts on: this tab, because Collapse all also moves a selection out of a closed row */
+  get expander(): Expandable | null {
+    return this.sortByUpdates ? null : this;
+  }
+
+  get anyCollapsed(): boolean {
     return !!this.treeView?.anyCollapsed;
   }
 
-  get expandLabel(): string {
-    return this.expanding ? 'Expand all' : 'Collapse all';
-  }
-
-  get expandTitle(): string {
-    return this.expanding ? 'Expand every row of the tree' : 'Collapse every row below the app roots';
-  }
-
-  toggleExpand(): void {
-    if (this.expanding) this.expandAll();
-    else this.collapseAll();
+  get anyExpandable(): boolean {
+    return !!this.treeView?.anyExpandable;
   }
 
   expandAll(): void {
     this.treeView?.expandAll();
-    this.announcer.announce('All rows expanded');
   }
 
   collapseAll(): void {
@@ -1102,7 +1101,6 @@ export class ComponentsTab {
     const id = this.selectedKey;
     const root = id && !tree.isShown(id) ? tree.rootOf(id) : null;
     if (root) this.selectTreeNode(root);
-    this.announcer.announce('All rows collapsed');
   }
 
   /** Turns off only the Hide settings that hide the selected row, then focuses it */
@@ -1265,12 +1263,7 @@ export class ComponentsTab {
   }
 
   searchTextChanged(): void {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      this.searchTimer = null;
-      this.filter = this.searchText.trim();
-      this.matchId = null;
-    }, SEARCH_DEBOUNCE_MS);
+    this.typing.run(this.searchText);
   }
 
   /** A search from another tab: shown in the box and applied without the typing debounce */
@@ -1280,8 +1273,7 @@ export class ComponentsTab {
   }
 
   clearSearch(): void {
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = null;
+    this.typing.cancel();
     this.searchText = '';
     this.filter = '';
     this.matchId = null;
@@ -1293,24 +1285,13 @@ export class ComponentsTab {
     if (!id) return;
     this.matchId = id;
     this.pickTreeRow(id);
+    if (!this.treeView?.isShown(id)) this.treeView?.reveal(id);
     const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
     this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${label}`);
     queueTask(() => this.treeView?.scrollToRow(id));
   }
 
-  onSearchKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.altKey) this.step(event.shiftKey ? -1 : 1);
-    else if (event.key === 'ArrowDown') this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
-    else if (event.key === 'Escape') this.clearSearch();
-    else return;
-    event.preventDefault();
-  }
-
-  onKeydown(event: KeyboardEvent): void {
-    if (isFindShortcut(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.searchInput?.focus();
-    }
+  focusTree(): void {
+    this.treeView?.focusRow(this.matchId ?? this.searchMatches[0] ?? this.treeView.tabbableId);
   }
 }

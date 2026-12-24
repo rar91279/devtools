@@ -1,10 +1,38 @@
-import { BindingMode, bindable, resolve } from 'aurelia';
+import { BindingMode, bindable, INode, queueTask, resolve } from 'aurelia';
+import { isFindShortcut } from '../../shared/shortcuts';
 import { IAnnouncer } from '../announcer';
-import type { TreeView } from './tree-view';
 
-let rows = 0;
+/** What one button expands or collapses: a tree, or an owner that does more than its tree */
+export interface Expandable {
+  readonly anyCollapsed: boolean;
+  readonly anyExpandable: boolean;
+  expandAll(): void;
+  collapseAll(): void;
+}
 
-/** The one search row above every tree and list; while it has text it shows the count, the steps and Clear */
+/** Moves the focus into the list below: to its first row, or to its first match or tab stop */
+export type FocusList = (first: boolean) => void;
+
+let ids = 0;
+const rows = new Set<SearchRow>();
+
+/**
+ * Ctrl+F and / go to the row whose `data-find` area holds the focus, else to the visible tab's (`data-find="tab"`).
+ * One window capture listener for all rows, so a handled key never reaches the DevTools keyboard forwarder on document.
+ */
+function onFind(event: KeyboardEvent): void {
+  if (event.defaultPrevented || !isFindShortcut(event)) return;
+  const usable = [...rows].filter((row) => row.canFind);
+  const target = event.target instanceof Node ? event.target : null;
+  const around = usable.filter((row) => row.area!.contains(target));
+  const row = around.find((r) => !around.some((other) => other !== r && r.area!.contains(other.area))) ?? usable.find((r) => r.area!.getAttribute('data-find') === 'tab');
+  if (!row) return;
+  event.preventDefault();
+  event.stopPropagation();
+  row.find();
+}
+
+/** The one search row above every tree and list, with its keyboard; while it has text it shows the count, the steps and Clear */
 export class SearchRow {
   @bindable({ mode: BindingMode.twoWay }) value = '';
   /** The field element, handed to the owner for its shortcuts and focus */
@@ -16,25 +44,63 @@ export class SearchRow {
   @bindable shortcuts: string | null = null;
   @bindable count = '';
   @bindable invalid = false;
+  @bindable focusList: FocusList | null = null;
+  /** Brings a hidden row into view before the Find shortcut focuses it; without it a hidden row is skipped */
+  @bindable beforeFind: (() => void) | null = null;
+  /** The owner's own keys, asked first; a key it prevents is not handled here */
   @bindable onKey: ((event: KeyboardEvent) => unknown) | null = null;
+  /** Set when the results open as a list under the field: whether it is open and which option is active */
+  @bindable combobox: { expanded: boolean; active: string | null } | null = null;
   @bindable step: ((direction: 1 | -1) => void) | null = null;
   @bindable stepDisabled = false;
   @bindable regex = false;
   @bindable toggleRegex: (() => void) | null = null;
   /** The tree below, for one button that expands or collapses all its rows */
-  @bindable tree: TreeView | null = null;
+  @bindable tree: Expandable | null = null;
+
+  area: Element | null = null;
 
   private readonly announcer = resolve(IAnnouncer);
+  private readonly host = resolve(INode) as HTMLElement;
 
-  readonly countId = `search-count-${++rows}`;
+  readonly countId = `search-count-${++ids}`;
+
+  attached(): void {
+    this.area = this.host.closest('[data-find]');
+    if (!this.area) return;
+    if (!rows.size) window.addEventListener('keydown', onFind, true);
+    rows.add(this);
+  }
+
+  detaching(): void {
+    if (rows.delete(this) && !rows.size) window.removeEventListener('keydown', onFind, true);
+  }
+
+  get canFind(): boolean {
+    return !(this.beforeFind ? this.area! : this.host).closest('[hidden]');
+  }
+
+  find(): void {
+    const focus = () => {
+      this.field?.focus();
+      this.field?.select();
+    };
+    if (!this.beforeFind) return focus();
+    this.beforeFind();
+    queueTask(focus);
+  }
 
   get hasText(): boolean {
     return !!this.value;
   }
 
-  /** A filter opens the rows itself, so there is nothing to toggle while there is text */
+  /** The count as a number, for a row too narrow for its words */
+  get shortCount(): string {
+    return this.count.replace('No', '0').replace(/ match(es)?$/, '');
+  }
+
   get canExpand(): boolean {
-    return !this.hasText && !!this.tree?.anyExpandable;
+    return !!this.tree?.anyExpandable;
   }
 
   get expandLabel(): string {
@@ -50,6 +116,20 @@ export class SearchRow {
     if (expand) this.tree?.expandAll();
     else this.tree?.collapseAll();
     this.announcer.announce(expand ? 'All rows expanded' : 'All rows collapsed');
+  }
+
+  // Always handled: a key that got through would end up in DevTools, where Escape opens the drawer
+  onKeydown(event: KeyboardEvent): void {
+    this.onKey?.(event);
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'Escape' && this.hasText) this.clear();
+    else if (event.key === 'Escape' || event.key === 'ArrowDown') this.focusList?.(false);
+    else if (event.key === 'Enter' && !event.altKey) {
+      if (this.step) this.step(event.shiftKey ? -1 : 1);
+      else this.focusList?.(true);
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   /** As if the user had deleted the text, so whoever listens to the field hears of it */

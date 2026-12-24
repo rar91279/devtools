@@ -143,7 +143,8 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
       }
     });
     const namespaces = new Set(list(options.ns));
-    const filter = query.filter?.trim().toLowerCase() ?? '';
+    const filter = query.filter?.trim() ?? '';
+    const pattern = new RegExp(query.regex ? filter : filter.replace(/[^\w\s]/g, '\\$&'), 'im');
     const keys: I18nKeyRow[] = [];
     let matched = 0;
     let untranslated = 0;
@@ -154,7 +155,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
       const lacks = !nowhere && !(locale in row.values);
       if (lacks) untranslated++;
       if (nowhere) missing++;
-      if ((filter && !row.key.toLowerCase().includes(filter)) || (query.ns && row.ns !== query.ns) || (query.untranslated && !lacks)) continue;
+      if (!pattern.test(row.key) || (query.ns && row.ns !== query.ns) || (query.untranslated && !lacks)) continue;
       if (++matched > MAX_KEYS) continue;
       const values: Record<string, string> = {};
       for (const lng of Object.keys(row.values)) values[lng] = cut(row.values[lng]);

@@ -43,14 +43,16 @@ let freshSeq = 0;
 /** Stand-in for jest.resetModules(): a unique query makes bun evaluate the module (not its deps) again. */
 export const importFresh = <T = any>(path: string): Promise<T> => import(`${path}?fresh=${++freshSeq}`);
 
-/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action, more-menu, column-handle, column-menu, flow-steps or search-row get them as dependencies, as main.ts registers them globally. */
+/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action, more-menu, column-handle, column-menu, flow-steps, search-row or marked-text get them as dependencies, as main.ts registers them globally. */
 export async function defineElement<T extends new (...args: any[]) => any>(name: string, type: T, templatePath: string) {
   const { CustomElement } = await import('aurelia');
   const { readFileSync } = await import('node:fs');
   const { resolve } = await import('node:path');
   const template = readFileSync(resolve(__dirname, '..', templatePath), 'utf8');
   const dependencies = ['nav-action', 'more-menu', 'column-handle', 'column-menu', 'flow-steps', 'search-row'].filter((tag) => tag !== name && template.includes(`<${tag}`));
-  return CustomElement.define({ name, template, dependencies: await Promise.all(dependencies.map(sharedElement)) }, type);
+  const elements = await Promise.all(dependencies.map(sharedElement));
+  if (template.includes('marked-text=')) elements.push((await import('../src/sidebar/components/marked-text')).MarkedText);
+  return CustomElement.define({ name, template, dependencies: elements }, type);
 }
 
 const shared = new Map<string, any>();

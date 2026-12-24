@@ -7,12 +7,11 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { ContainerLookup, ConverterCalls, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
-import { isFindShortcut } from '../../shared/shortcuts';
+import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
 import { count, matchesText } from '../status';
 
 export const TREE_COALESCE_MS = 250;
-export const FILTER_DEBOUNCE_MS = 150;
 export const LOADING_DELAY_MS = 300;
 export const PREF_RESOURCES_FRAMEWORK = 'au-devtools.resourcesFramework';
 
@@ -83,7 +82,7 @@ export class ResourcesTab {
   private stale = true;
   private stopTree: (() => void) | null = null;
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
-  private filterTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly typing = new TypingPause((text) => (this.query = text));
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
@@ -107,8 +106,9 @@ export class ResourcesTab {
     this.stopTree?.();
     this.stopTree = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    for (const timer of [this.treeTimer, this.filterTimer, this.loadingTimer]) if (timer) clearTimeout(timer);
-    this.treeTimer = this.filterTimer = this.loadingTimer = null;
+    for (const timer of [this.treeTimer, this.loadingTimer]) if (timer) clearTimeout(timer);
+    this.treeTimer = this.loadingTimer = null;
+    this.typing.cancel();
     if (this.shell?.resourcesTab === this) this.shell.resourcesTab = null;
   }
 
@@ -262,7 +262,7 @@ export class ResourcesTab {
     const shown = this.matchedRows;
     return GROUPS.map(([kind, label]) => {
       const children = shown.filter((r) => r.kind === kind).map((r): TreeItem => ({ id: r.key, label: r.name, badges: badgesOf(r), children: [], title: r.className ? `${r.name} (${r.className})` : r.name }));
-      return { id: `group:${kind}`, label: `${label} (${children.length})`, children };
+      return { id: `group:${kind}`, label: `${label} (${children.length})`, heading: true, children };
     }).filter((group) => group.children.length);
   }
 
@@ -336,11 +336,7 @@ export class ResourcesTab {
   }
 
   filterTextChanged(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = setTimeout(() => {
-      this.filterTimer = null;
-      this.query = this.filterText.trim();
-    }, FILTER_DEBOUNCE_MS);
+    this.typing.run(this.filterText);
   }
 
   toggleRegex(): void {
@@ -349,18 +345,8 @@ export class ResourcesTab {
   }
 
   clearFilter(): void {
-    if (this.filterTimer) clearTimeout(this.filterTimer);
-    this.filterTimer = null;
     this.filterText = this.query = '';
     this.filterInput?.focus();
-  }
-
-  onFilterKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape') return true;
-    if (this.filterText) this.filterText = this.query = '';
-    else this.treeView?.focusRow(this.treeView.tabbableId);
-    event.preventDefault();
-    return false;
   }
 
   onTreeKeydown(event: KeyboardEvent): boolean {
@@ -372,14 +358,6 @@ export class ResourcesTab {
     if (event.key !== 'Escape') return true;
     this.treeView?.focusRow(this.selectedKey);
     event.preventDefault();
-    return false;
-  }
-
-  onKeydown(event: KeyboardEvent): boolean {
-    if (!isFindShortcut(event)) return true;
-    this.filterInput?.focus();
-    event.preventDefault();
-    event.stopPropagation();
     return false;
   }
 

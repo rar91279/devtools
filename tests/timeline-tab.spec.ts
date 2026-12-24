@@ -5,7 +5,8 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { TimelineTab, FILTER_DEBOUNCE_MS, QUIET_MS } from '@/panel/tabs/timeline-tab';
+import { TimelineTab, QUIET_MS } from '@/panel/tabs/timeline-tab';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
@@ -531,18 +532,18 @@ describe('timeline-tab list', () => {
     const calls = host.configureTimeline.mock.calls.length;
     jest.useFakeTimers();
     tab.filterText = 'CHANG';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS - 1);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS - 1);
     await settle();
     expect(options(appHost)).toHaveLength(2);
     jest.advanceTimersByTime(1);
     await settle();
     expect(options(appHost).map((o) => o.getAttribute('aria-label')!.split(', ')[2])).toEqual(['counter:changed']);
     tab.filterText = 'INCREMENT';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
     expect(options(appHost)).toHaveLength(1);
     tab.filterText = 'zzz';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
     expect(appHost.textContent).toContain('No events match "zzz" in the selected layers.');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
@@ -564,7 +565,7 @@ describe('timeline-tab list', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     jest.useFakeTimers();
     tab.filterText = 'counter|wizard';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
     expect(options(appHost)).toHaveLength(0);
     toggle.click();
@@ -573,7 +574,7 @@ describe('timeline-tab list', () => {
     expect(localStorage.getItem('au-devtools.filter-regex.timeline')).toBe('true');
     expect(options(appHost)).toHaveLength(2);
     tab.filterText = 'counter(';
-    jest.advanceTimersByTime(FILTER_DEBOUNCE_MS);
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
     const input = q(appHost, 'search-row input')!;
     expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -977,7 +978,7 @@ describe('timeline-tab keyboard', () => {
       key(document.body, 'f', { ctrlKey: true });
       await settle();
       expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
-      expect(forwarded).toEqual(['g', 'f']);
+      expect(forwarded).toEqual(['g']);
     } finally {
       document.removeEventListener('keydown', forwarder);
       await stop(true);
@@ -997,6 +998,7 @@ describe('timeline-tab keyboard', () => {
     const filter = byLabel(appHost, 'Filter events');
     expect(document.activeElement).toBe(filter);
     tab.filterText = 'abc';
+    await settle();
     key(filter, 'Escape');
     expect(tab.filterText).toBe('');
     await stop(true);
