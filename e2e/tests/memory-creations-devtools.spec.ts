@@ -71,6 +71,17 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       panel.close();
     });
 
+    test(`${name}: a reload ends the recording, and Record creations works in the new page`, async () => {
+      const { app, panel } = await openMemory(url);
+      await panel.eval(`(${RECORD}.click(), true)`);
+      await expect.poll(() => panel.eval<string | null>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
+      await app.reload();
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${TAB} .memory-creations-message')?.textContent.trim() ?? ''`), { timeout: 15000 }).toBe('Recording stopped: page reloaded');
+      await expect(app.locator('user-card').first()).toBeVisible();
+      expect(await recordAddUser(app, panel)).toMatch(/[1-9][\d,]* components?/);
+      panel.close();
+    });
+
     test(`${name}: a selected frame opens in Sources at its line`, async () => {
       const { app, panel } = await openMemory(url);
       await recordAddUser(app, panel);

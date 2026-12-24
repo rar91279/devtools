@@ -49,7 +49,7 @@ function makeHost(report: LeakReport | { error: string } = leakyReport(), comman
     openLeakSource: mock(async (_name: string) => true),
     openInEditor: mock(async (_target: unknown, _prefs: unknown): Promise<unknown> => ({ ok: true, message: 'Opened' })),
     logLeak: mock(async (_name: string) => ({ ok: true, found: true })),
-    getCreations: mock(async (_full: boolean) => ({ error: 'not recording' })),
+    getCreations: mock(async () => ({ error: 'not recording' })),
   };
 }
 

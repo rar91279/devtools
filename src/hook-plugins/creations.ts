@@ -1,11 +1,10 @@
 import type { CreationKind, CreationRecording, CreationStack } from '../shared/types';
-import { parseStack } from '../shared/stack';
-import type { AppRecord } from './apps';
-import { registeredInstance } from './di';
-import { deepStack, trimStack } from './origins';
-import { methodOwner } from './patch';
-import { eventAggregatorOf, v1Instance, v1Records } from './v1';
-import { createPatches } from './vm-hooks';
+import type { AppRecord } from '../hook/apps';
+import type { registeredInstance } from '../hook/di';
+import type { callerStack } from '../hook/origins';
+import { methodOwner } from '../hook/patch';
+import type { eventAggregatorOf, v1Instance, v1Records } from '../hook/v1';
+import type { createPatches, Patches } from '../hook/vm-hooks';
 
 export const CREATION_RATE = 1;
 export const MAX_CREATION_STACKS = 2000;
@@ -13,18 +12,22 @@ export const MAX_CREATION_SAMPLES = 20_000;
 const MAX_FRAMES = 32;
 const KINDS: CreationKind[] = ['component', 'view', 'binding', 'subscription'];
 
-export interface CreationDeps {
-  records: () => AppRecord[];
-  stack?: () => string | undefined;
+/** The hook's own helpers, handed over by pluginKit() so they are not bundled twice */
+export interface CreationKit {
+  appRecords: () => AppRecord[];
+  callerStack: typeof callerStack;
+  createPatches: typeof createPatches;
+  eventAggregatorOf: typeof eventAggregatorOf;
+  registeredInstance: typeof registeredInstance;
+  v1Instance: typeof v1Instance;
+  v1Records: typeof v1Records;
 }
 
 const isV1Locator = (value: any): boolean => typeof value.getObserver === 'function' && typeof value.getArrayObserver === 'function';
 
 /** Where Aurelia creates components, views, bindings and subscriptions: every creation counted and kept with its stack while recording, up to the limits. */
-export function createCreations(deps: CreationDeps) {
-  const stackOf = deps.stack ?? (() => deepStack(MAX_FRAMES + 10));
-  const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
-  const patches = createPatches();
+export function creationTools({ appRecords, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }: CreationKit) {
+  let patches: Patches | undefined;
   let on = false;
   let totals: Record<CreationKind, number> = { component: 0, view: 0, binding: 0, subscription: 0 };
   let stacks = new Map<string, CreationStack>();
@@ -37,7 +40,7 @@ export function createCreations(deps: CreationDeps) {
     totals[kind] = before + n;
     const samples = Math.ceil(totals[kind] / CREATION_RATE) - Math.ceil(before / CREATION_RATE);
     if (!samples || capped) return;
-    const stack = trimStack(stackOf(), ownUrl, MAX_FRAMES);
+    const stack = callerStack(MAX_FRAMES);
     const key = `${kind}\n${stack}`;
     const known = stacks.get(key);
     if ((!known && stacks.size >= MAX_CREATION_STACKS) || sampled + samples > MAX_CREATION_SAMPLES) {
@@ -52,14 +55,14 @@ export function createCreations(deps: CreationDeps) {
   const count = (target: any, key: string, kind: CreationKind, found: Set<CreationKind>): void => {
     if (typeof target?.[key] !== 'function') return;
     found.add(kind);
-    patches.wrap(target, key, (orig, self, args) => (hit(kind), orig.apply(self, args)));
+    patches!.wrap(target, key, (orig, self, args) => (hit(kind), orig.apply(self, args)));
   };
 
   /** A subscribe that answers false added nothing */
   const countAdded = (target: any, key: string, found: Set<CreationKind>): void => {
     if (typeof target?.[key] !== 'function') return;
     found.add('subscription');
-    patches.wrap(target, key, (orig, self, args) => {
+    patches!.wrap(target, key, (orig, self, args) => {
       const added = orig.apply(self, args);
       if (added !== false) hit('subscription');
       return added;
@@ -87,7 +90,7 @@ export function createCreations(deps: CreationDeps) {
     const factory = methodOwner(root.view?.viewFactory, 'create');
     if (factory) {
       found.add('view').add('binding');
-      patches.wrap(factory, 'create', (orig, self, args) => {
+      patches!.wrap(factory, 'create', (orig, self, args) => {
         hit('view');
         const view = orig.apply(self, args);
         const bindings = view?.bindings?.length;
@@ -113,14 +116,15 @@ export function createCreations(deps: CreationDeps) {
     }
   };
 
-  const start = (): CreationRecording => {
-    patches.restore();
+  const startCreations = (): CreationRecording => {
+    patches?.restore();
+    patches = createPatches();
     totals = { component: 0, view: 0, binding: 0, subscription: 0 };
     stacks = new Map();
     sampled = 0;
     capped = false;
     const found = new Set<CreationKind>();
-    const records = deps.records();
+    const records = appRecords();
     for (const record of records) {
       if (record.version === 2) patchV2(record, found);
       const ea = eventAggregatorOf(record, registeredInstance);
@@ -129,16 +133,16 @@ export function createCreations(deps: CreationDeps) {
     for (const record of v1Records(records)) patchV1(record, found);
     unavailable = KINDS.filter((kind) => !found.has(kind));
     on = true;
-    return get(false);
+    return getCreations(false);
   };
 
-  const stop = (): CreationRecording => {
-    patches.restore();
+  const stopCreations = (): CreationRecording => {
+    patches?.restore();
     on = false;
-    return get();
+    return getCreations();
   };
 
-  const get = (full = true): CreationRecording => ({
+  const getCreations = (full = true): CreationRecording => ({
     on,
     rate: CREATION_RATE,
     totals: { ...totals },
@@ -148,5 +152,5 @@ export function createCreations(deps: CreationDeps) {
     unavailable,
   });
 
-  return { start, stop, get };
+  return { startCreations, stopCreations, getCreations };
 }

@@ -489,9 +489,9 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const { app, panel } = await open(context, extensionId, 'memory');
     await panel.evaluate(() => {
       const w = window as any;
-      w.__vm.debugHost.startCreations = () => w.__hookCall('startCreations', []);
-      w.__vm.debugHost.stopCreations = () => w.__hookCall('stopCreations', []);
-      w.__vm.debugHost.getCreations = (full: boolean) => w.__hookCall('getCreations', [full]);
+      w.__vm.debugHost.startCreations = () => w.__pluginCall('startCreations', []);
+      w.__vm.debugHost.stopCreations = () => w.__pluginCall('stopCreations', []);
+      w.__vm.debugHost.getCreations = () => w.__pluginCall('getCreations', [false]);
     });
     const memory = tab(panel, 'memory');
     const record = memory.locator('.memory-record-btn');

@@ -2,6 +2,7 @@ import { describe, it, expect, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { creationTools } from '@/hook-plugins/creations';
 import { install } from '@/hook/install';
 
 describe('pluginKit', () => {
@@ -20,6 +21,15 @@ describe('pluginKit', () => {
     expect(kit.appRecords().some((record: any) => record.aurelia?.root?.controller === controller)).toBe(true);
     expect(typeof kit.listen).toBe('function');
     await fixture.stop(true);
+  });
+
+  it('gives Record creations every helper it needs', () => {
+    spyOn(console, 'log').mockImplementation(() => {});
+    const hooks: any = install({}).hooks;
+    const { startCreations, stopCreations } = creationTools({ ...hooks.pluginKit(), appRecords: () => [] });
+    expect(startCreations()).toMatchObject({ on: true });
+    expect(stopCreations()).toMatchObject({ on: false });
+    expect(hooks.pluginKit().callerStack(1).split('\n').length).toBe(1);
   });
 
   it('Row function: records plugins rows unbound only while recording', () => {

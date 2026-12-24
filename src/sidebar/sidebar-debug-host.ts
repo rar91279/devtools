@@ -163,6 +163,9 @@ const HOOK_INSTALLING = '__au_installing__';
 const INSTALL_WAIT_MS = 3000;
 const INSTALL_POLL_MS = 100;
 
+const CREATIONS_STATUS =
+  '(() => { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; return h?.__au_devtools_installed__ ? (h.getCreations?.(false) ?? { on: false }) : null; })()';
+
 const PLUGIN_SCRIPT_PRESENT = '!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__au_plugins__';
 
 export const withinTimeout = <T>(call: Promise<T>, ms = STORE_CALL_TIMEOUT_MS): Promise<T | HookCallError> =>
@@ -1549,16 +1552,16 @@ export class SidebarDebugHost {
   }
 
   startCreations(): Promise<CreationRecording | HookCallError> {
-    return this.evalHook<CreationRecording>('startCreations').then(orUnavailable);
+    return this.evalPlugin<CreationRecording>('startCreations');
   }
 
   stopCreations(): Promise<CreationRecording | HookCallError> {
-    return this.evalHook<CreationRecording>('stopCreations').then(orUnavailable);
+    return this.evalPlugin<CreationRecording>('stopCreations');
   }
 
-  /** Without full only the totals come back, so polling while recording stays small */
-  getCreations(full: boolean): Promise<CreationRecording | HookCallError> {
-    return this.evalHook<CreationRecording>('getCreations', full).then(orUnavailable);
+  /** The totals without the stacks. Never loads the script: a page without it (never recorded, or reloaded) is not recording */
+  getCreations(): Promise<CreationRecording | { on: false } | HookCallError> {
+    return this.evalCode<CreationRecording | { on: false }>(CREATIONS_STATUS).then(orUnavailable);
   }
 
   getLeakCheckStatus(): Promise<LeakCheckStatus | HookCallError> {

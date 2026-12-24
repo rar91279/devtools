@@ -261,7 +261,7 @@ export class MemoryTab {
 
   // A tab that mounts while the page records shows Stop
   private async resumeCreations(): Promise<void> {
-    const result = await this.debugHost.getCreations(false);
+    const result = await this.debugHost.getCreations();
     if (!isHookCallError(result) && result.on && !this.recordingCreations) this.startCreationsState(result);
   }
 
@@ -286,7 +286,7 @@ export class MemoryTab {
   // A reload installs a new hook that is not recording
   private async pollCreations(): Promise<void> {
     if (!this.recordingCreations) return;
-    const result = await this.debugHost.getCreations(false);
+    const result = await this.debugHost.getCreations();
     if (!this.recordingCreations || isHookCallError(result)) return;
     if (result.on) {
       this.creations = result;

@@ -1,8 +1,9 @@
+import { creationTools } from './creations';
 import { i18nTools, recordI18n } from './i18n';
 import { timelineTools } from './timeline';
 import { validationTools } from './validation';
 
-/** Adds the plugin tabs' methods to the installed hook, once per build; a second evaluation changes nothing */
+/** Adds the on-demand methods of the plugin tabs and Record creations to the installed hook, once per build; a second evaluation changes nothing */
 export function installPlugins(win: any): void {
   const hook = win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
   if (typeof hook?.pluginKit !== 'function' || hook.__au_plugins__ === __HOOK_BUILD__) return;
@@ -13,9 +14,12 @@ export function installPlugins(win: any): void {
   const validation = validationTools(kit);
   const timeline = timelineTools({ ...kit, controllers: validation.validationControllers });
   Object.assign(hook, i18nTools(kit), validation, timeline, { __au_plugins__: __HOOK_BUILD__ });
+  // methods already there may be recording, so an older build's stay
+  if (!hook.startCreations) Object.assign(hook, creationTools(kit));
   if (rows) timeline.pluginTimeline(true);
   kit.listen(win, 'message', (event: MessageEvent) => {
     if (event.source !== win || event.data?.source !== 'aurelia-devtools-content' || event.data.type !== 'devtools-closed') return;
+    hook.stopCreations();
     recordI18n(null);
     timeline.pluginTimeline(false);
   });

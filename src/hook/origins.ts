@@ -31,12 +31,13 @@ export function deepStack(frames = MAX_FRAMES + 10): string | undefined {
   }
 }
 
+const OWN_URL = parseStack(new Error().stack)[0]?.site?.url;
+
 /** The page's frames leading to the current call, without the hook's own. */
-export const callerStack = (): string => trimStack(deepStack(), parseStack(new Error().stack)[0]?.site?.url);
+export const callerStack = (maxFrames = MAX_FRAMES): string => trimStack(deepStack(maxFrames + 10), OWN_URL, maxFrames);
 
 export function createOriginCapture(deps: { stack?: () => string | undefined }) {
   const stack = deps.stack ?? deepStack;
-  const ownUrl = parseStack(new Error().stack)[0]?.site?.url;
   let on = false;
   let own: RecordOrigin | null = null;
   return {
@@ -47,7 +48,7 @@ export function createOriginCapture(deps: { stack?: () => string | undefined }) 
     /** Origin fields for a record made now; nothing (and no Error) while off, unless the extension itself is calling. */
     take(): OriginFields | undefined {
       if (own) return { origin: own };
-      return on ? { stack: trimStack(stack(), ownUrl) } : undefined;
+      return on ? { stack: trimStack(stack(), OWN_URL) } : undefined;
     },
     runAs<T>(origin: RecordOrigin, run: () => T): T {
       const previous = own;

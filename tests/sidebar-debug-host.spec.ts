@@ -358,6 +358,17 @@ describe('SidebarDebugHost', () => {
       });
     });
 
+    it('loads the script once for Record creations', async () => {
+      jest.useRealTimers();
+      await withFetch(async () => {
+        const state = page();
+        await host.startCreations();
+        await host.stopCreations();
+        expect(state.evaluated).toBe(1);
+        expect(state.calls).toEqual(['startCreations', 'stopCreations']);
+      });
+    });
+
     it('runs the validation calls through the same script', async () => {
       jest.useRealTimers();
       await withFetch(async () => {
@@ -2007,17 +2018,19 @@ describe('SidebarDebugHost', () => {
         expect(await host.startLeakCheck()).toEqual({ error: 'DevTools hook not available' });
       });
 
-      it('creation recording calls reach the hook', async () => {
-        for (const [method, code] of [['startCreations', 'hook.startCreations()'], ['stopCreations', 'hook.stopCreations()']] as const) {
-          ChromeTest.setEvalToReturn([{ result: { on: false } }]);
-          expect(await host[method]()).toEqual({ on: false } as never);
-          expect(lastCode()).toContain(code);
-        }
+      it('reads the creation totals without loading the on-demand script', async () => {
         ChromeTest.setEvalToReturn([{ result: { on: true } }]);
-        expect(await host.getCreations(false)).toEqual({ on: true } as never);
-        expect(lastCode()).toContain('hook.getCreations(false)');
+        expect(await host.getCreations()).toEqual({ on: true } as never);
+        const asked: unknown[] = [];
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: 'x', getCreations: (full: boolean) => (asked.push(full), { on: true }) };
+        expect(eval(lastCode())).toEqual({ on: true });
+        expect(asked).toEqual([false]);
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: 'x' };
+        expect(eval(lastCode())).toEqual({ on: false });
+        g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {};
+        expect(eval(lastCode())).toBeNull();
         ChromeTest.setEvalToReturn([{ result: null }]);
-        expect(await host.getCreations(true)).toEqual({ error: 'DevTools hook not available' });
+        expect(await host.getCreations()).toEqual({ error: 'DevTools hook not available' });
       });
 
       it('hasCommandLineApi checks queryObjects and getEventListeners', async () => {

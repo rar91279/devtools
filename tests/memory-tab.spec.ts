@@ -34,7 +34,7 @@ function makeHost(results: Array<MemoryCounts | { error: string }>, commandLine 
     hasCommandLineApi: mock(async () => commandLine),
     startCreations: mock(async () => ({ error: 'unused' }) as CreationRecording | { error: string }),
     stopCreations: mock(async () => ({ error: 'unused' }) as CreationRecording | { error: string }),
-    getCreations: mock(async (_full: boolean) => ({ error: 'not recording' }) as CreationRecording | { error: string }),
+    getCreations: mock(async () => ({ error: 'not recording' }) as CreationRecording | { error: string }),
   };
 }
 
@@ -283,7 +283,7 @@ describe('MemoryTab creations', () => {
       originsOf: mock(async (_sites: unknown[]) => origins),
       startCreations: mock(async () => first as CreationRecording | { error: string }),
       stopCreations: mock(async () => last as CreationRecording | { error: string }),
-      getCreations: mock(async (_full: boolean) => recording({ on: false, totals: { component: 0, view: 0, binding: 0, subscription: 0 } }) as CreationRecording | { error: string }),
+      getCreations: mock(async () => recording({ on: false, totals: { component: 0, view: 0, binding: 0, subscription: 0 } }) as CreationRecording | { error: string }),
     });
   }
   const recordButton = (el: Element) => el.querySelector<HTMLButtonElement>('.memory-record-btn')!;
@@ -434,7 +434,7 @@ describe('MemoryTab creations', () => {
     await t.tab.toggleCreations();
     jest.advanceTimersByTime(CREATIONS_POLL_MS);
     await settle();
-    expect(host.getCreations.mock.calls.at(-1)).toEqual([false]);
+    expect(host.getCreations).toHaveBeenCalled();
     expect(t.text('.memory-creations-message')).toBe(RECORDING_RELOADED);
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     expect(t.el.querySelector('.memory-creations-totals')).toBeNull();

@@ -65,6 +65,17 @@ On Aurelia 1 the counts SHALL come from one walk of every app's bound controller
 - **WHEN** recording is on in an Aurelia 1 fake app that composes a component with a view, bindings and a subscription
 - **THEN** `totals` counts each kind and no kind is listed in `unavailable`
 
+### Requirement: Creation recording on demand
+The three creation methods SHALL be part of the on-demand `build/hook-plugins.js`: the first start loads it, opening the Memory tab does not, a second evaluation keeps a running recording and closing DevTools stops it.
+
+#### Scenario: Loaded by the first start [unit]
+- **WHEN** the Memory tab asks whether a page records that lacks the on-demand script
+- **THEN** the answer is off and the script is not loaded; Record creations then loads it once
+
+#### Scenario: Second evaluation and DevTools close [unit]
+- **WHEN** a recording runs and the script is evaluated again, then DevTools closes
+- **THEN** the recording still runs after the evaluation, and after the close every patched method is the original again
+
 ### Requirement: Creation sampling limits and idle cost
 Before the first `startCreations()` no creation point SHALL be patched. `stopCreations()` SHALL restore every patch; a patch that another wrapper installed later still covers SHALL do one flag check and call the original. Sampling SHALL stop at 2000 distinct stacks or 20 000 samples and set `capped`, while totals keep counting; a stack SHALL keep at most 32 frames.
 

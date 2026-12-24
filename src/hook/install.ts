@@ -2,10 +2,10 @@
 // page (world: MAIN) as a self-contained IIFE bundle; it must not reference
 // anything outside the page environment.
 import { listen } from './listen';
-import { listRegistrations, getByName, protoOf, resolverInstance } from './di';
+import { listRegistrations, getByName, protoOf, registeredInstance, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
-import { componentName, isEventAggregator, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
+import { componentName, eventAggregatorOf, isEventAggregator, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
@@ -34,13 +34,13 @@ import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
 import { createMemory } from './memory';
 import { createLeakCheck } from './leaks';
-import { createCreations } from './creations';
 import { createPendingActivations } from './pending';
 import * as messaging from './messaging';
 import { createMessageLog } from './message-log';
 import { createExcludeRules } from './exclude-rules';
 import { callerStack, createOriginCapture } from './origins';
 import { warningText, wrapConsoleWarn } from './warnings';
+import { createPatches } from './vm-hooks';
 import { hasDevtoolsOptedOut } from '../shared/devtools-optout';
 import { slotInfo, slotNode } from './slots';
 import { previewValue, toJson } from '../shared/value-preview';
@@ -509,7 +509,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => origins.set(false),
       () => profiler.drop(),
       () => leakCheck.cancel(),
-      () => creations.stop(),
       () => forceBranches.restoreAll(),
       () => hooks.configureTimeline({ recording: false }),
       () => watcher.unwatchAll(),
@@ -545,8 +544,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     now: Date.now,
     pageLog,
   });
-
-  const creations = createCreations({ records: () => appRecords() });
 
   const routerDeps: router.SnapshotDeps = {
     controllers: () => collectIds(v2Roots(), getInstanceId).controllers,
@@ -591,7 +588,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getComponentType: overlay.getComponentType,
     getPlugins: plugins.list,
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
-    pluginKit: () => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin }),
+    pluginKit: () => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
@@ -644,9 +641,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     cancelLeakCheck: leakCheck.cancel,
     getLeakCheckStatus: leakCheck.status,
-    startCreations: creations.start,
-    stopCreations: creations.stop,
-    getCreations: (full?: boolean) => creations.get(full !== false),
     getLeakSource: leakCheck.source,
     getLastLeaks: leakCheck.lastLeaks,
     logLeak: leakCheck.log,
