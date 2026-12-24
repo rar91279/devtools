@@ -10,7 +10,7 @@ Aurelia 1 and 2. A choice the user has already stored stays.
 
 ## Capabilities
 ### Modified Capabilities
-- `devtools-settings`, `state-store-inspection`, `store-tab`, `messaging-tab`.
+- `devtools-settings`, `state-store-inspection`, `store-tab`, `messaging-tab`, `message-bus-inspection` (its requirement "Origins are off by default" said the opposite).
 
 ## Impact
 `devtools-shell.ts`, `devtools.ts`, `origin-note.ts`, `store-tab.html`, `messaging-tab.html`, `src/hook/store.ts`. About 3 hook bytes (sketch: 253,590).

@@ -13,4 +13,11 @@ The message detail SHALL show a section "Published from" after "Payload", listin
 
 #### Scenario: Not recorded [unit]
 - **WHEN** a message without a stack is selected while the setting is off
-- **THEN** the section shows only "Record origins" and is collapsed
+- **THEN** the section shows only the button "Record origins"
+
+### Requirement: Record origins from Messaging
+"Record origins" (title "Record where actions and messages come from. Makes dispatch and publish slightly slower.") SHALL turn the setting on like the Store's button, and the section SHALL then read "Origin not recorded · Publish again to record it"; the section SHALL NOT link to Settings.
+
+#### Scenario: Record origins [unit]
+- **WHEN** a message without a stack is selected while the setting is off and the user presses "Record origins"
+- **THEN** the debug host calls `setOriginCapture(true)` and the section says "Origin not recorded · Publish again to record it"

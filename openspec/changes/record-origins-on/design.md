@@ -8,7 +8,7 @@ Two places read the setting with the default "off": `readPref(PREF_RECORD_ORIGIN
 ## Decisions
 - Default on in both places; `PREF_HOOK_CALLS` gets the default per entry, since the other settings stay off.
 - **Hook:** no stack when `recording` is false. `own` origins ("from the Store tab") need no stack and are not logged while paused.
-- **Off:** `header` is empty and the section is only the button. Its title says what it records and that it slows dispatch and publish slightly. The section keeps its accessible name.
+- **Off:** `header` is empty and the section is only the button. The collapse toggle goes too: without text it would be a button without a name, and there is nothing to open. Its title says what it records and that it slows dispatch and publish slightly. The section keeps its accessible name.
 - **On, but no stack:** "Origin not recorded" without a reason we do not know. After pressing the button in this tab the text stays as today ("Dispatch again to record it").
 - The setting's hint keeps its words. `docs/team/record-origins-cost.md` gets the decision in one line.
 
