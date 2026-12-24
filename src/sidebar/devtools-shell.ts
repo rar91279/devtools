@@ -518,6 +518,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.consoleSlots = mapped;
   }
 
+  /** Also after dropped events, which may have been such a change */
   onTreeChanged(listener: (payload: TreeChangedPayload) => void): () => void {
     this.treeListeners.add(listener);
     return () => this.treeListeners.delete(listener);
@@ -691,6 +692,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.errorListeners.forEach((listener) => listener(errors));
       this.inspector?.notifyErrors(errors);
     }
+    if (dropped && !events.some((event) => event.kind === 'tree-changed')) this.treeListeners.forEach((listener) => listener({ added: [], removed: [] }));
     let readAgain = false;
     for (const event of events) {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));

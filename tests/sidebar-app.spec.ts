@@ -494,6 +494,16 @@ describe('SidebarApp', () => {
       expect(listener.mock.calls).toEqual([[{ added: ['a'], removed: [] }]]);
     });
 
+    it('takes dropped events as a possible tree change, once per batch', () => {
+      const listener = mock();
+      app.onTreeChanged(listener);
+      const timeline = { kind: 'timeline', seq: 1, t: 0, payload: {} };
+      app.onHookEvents([timeline], 3);
+      expect(listener.mock.calls).toEqual([[{ added: [], removed: [] }]]);
+      app.onHookEvents([timeline, { kind: 'tree-changed', seq: 2, t: 0, payload: { added: ['a'], removed: [] } }], 3);
+      expect(listener.mock.calls.slice(1)).toEqual([[{ added: ['a'], removed: [] }]]);
+    });
+
     it('hands navigation events with their t to navigation listeners in one call per batch', () => {
       const listener = mock();
       const stop = app.onNavigationEvents(listener);
