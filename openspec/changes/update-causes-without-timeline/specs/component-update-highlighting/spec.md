@@ -28,6 +28,14 @@ While Track updates is on, events, messages and navigations SHALL be followed as
 - **WHEN** Track updates is turned off or DevTools closes, and the Timeline does not record
 - **THEN** a handled event follows no cause
 
+#### Scenario: Other tabs unchanged [unit]
+- **WHEN** Track updates is on and a cause without a Timeline row is held
+- **THEN** Profiler activities, Store actions and Messaging entries get the cause they get with Track updates off
+
+#### Scenario: Excluded [unit]
+- **WHEN** an exclude rule names the event, the message or the component of the handler
+- **THEN** updates made in that handler get no cause from it
+
 #### Scenario: Without a recording in Chrome [e2e]
 - **WHEN** Track updates is on and the Timeline does not record, on both fixtures
 - **THEN** Recent updates read "after click …" after a click, and no hint asks to record
@@ -35,6 +43,10 @@ While Track updates is on, events, messages and navigations SHALL be followed as
 #### Scenario: One read per refresh [unit]
 - **WHEN** the Recent updates section refreshes
 - **THEN** the inspector makes one host call (`getRecentUpdates`) and no `configureTimeline` call
+
+#### Scenario: Older hook [unit]
+- **WHEN** `getRecentUpdates` returns a plain array (a hook from an older build)
+- **THEN** the updates show
 
 ## REMOVED Requirements
 

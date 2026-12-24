@@ -8,12 +8,27 @@
 
 ## Decisions
 - A `why` flag on the recorder opens the gates for events, messages and navigation. `note(layer, title, target)` runs `followCause` without a row id and never stores or emits.
+- Built as a second follower: `createCauses` in `timeline.ts` exists twice, once for causes with a row (`timeline.cause()`) and once for updates (`timeline.updateCause()`). One shared holder would let a cause without a row hide the recorded one from Store, Messaging and the Profiler when the Timeline leaves a layer out.
 - `timeline.causes(on)` is called from `enableUpdateHighlight` and off on the DevTools-closed message.
 - Exclude rules apply: an excluded event is no cause.
 - `timeline.cause()` for Profiler, Store and Messaging still returns only causes with a row id, since their links need a row. Only updates take causes without one.
 - "Record the Timeline to see which bindings call it." in Resources is another feature and stays.
 
-- `RecentUpdatesResult.recording` served only the hint. It goes if nothing else reads it.
+- `RecentUpdatesResult.recording` served only the hint and is gone; the result keeps its `{ updates }` shape.
+- A navigation during the page load is named "Navigated to …", not "Page loaded at …", so a later recording still gets its page load row.
+- Aurelia 1: `pushState` outside the router is no cause without a recording; it is recorded one task later, when its writes are done.
+
+## Measured
+`CAUSES_BENCH=1 bun test tests/hook-causes-bench.spec.ts` (Bun, happy-dom, median of 15 runs of 20,000 calls, two runs each):
+
+| State | Event before | Event after | Write before | Write after |
+|---|---|---|---|---|
+| All off | 0.20 µs | 0.19 to 0.20 µs | 0.12 µs | 0.10 to 0.11 µs |
+| Track updates on | 0.15 to 0.16 µs | 0.45 to 0.47 µs | 0.28 to 0.29 µs | 0.27 µs |
+| Track updates and Timeline on | 2.36 to 2.42 µs | 2.40 to 2.44 µs | 0.29 to 0.31 µs | 0.30 µs |
+| Timeline on | 2.34 to 2.49 µs | 2.41 to 2.45 µs | 0.14 to 0.16 µs | 0.13 to 0.14 µs |
+
+The page-level figure (`HOOK_MEASURE`) is QA's. hook.js grew by 657 bytes.
 
 ## Noise review
 One line less (the hint). The cause words stand where they stand today.

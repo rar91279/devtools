@@ -1,26 +1,60 @@
 import { describe, it, expect, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 
-describe('hook getRecentUpdates', () => {
-  it('returns the updates with whether the Timeline records', async () => {
-    document.body.innerHTML = '';
-    const log = spyOn(console, 'log').mockImplementation(() => {});
-    const hooks: any = install({}).hooks;
-    const fixture = createFixture('<span>${name}</span>', class { name = 'a'; }, [Registration.instance(IPlatform, PLATFORM)]);
-    await fixture.startPromise;
-    (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
-    const appId = hooks.getComponentTreeV2().apps[0].componentId;
-
-    expect(hooks.getRecentUpdates(appId)).toEqual({ updates: [], recording: false });
-    hooks.configureTimeline({ recording: true });
-    expect(hooks.getRecentUpdates(appId)).toEqual({ updates: [], recording: true });
-    expect(hooks.getRecentUpdates('aui-999999')).toEqual({ error: 'gone' });
-
-    hooks.configureTimeline({ recording: false });
+async function setup() {
+  document.body.innerHTML = '';
+  const log = spyOn(console, 'log').mockImplementation(() => {});
+  const hooks: any = install({}).hooks;
+  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>', class { count = 0; save() { this.count++; } }, [Registration.instance(IPlatform, PLATFORM)]);
+  await fixture.startPromise;
+  (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
+  const appId = hooks.getComponentTreeV2().apps[0].componentId;
+  const save = async () => {
+    fixture.appHost.querySelector<HTMLButtonElement>('.save')!.click();
+    await tasksSettled();
+    return hooks.getRecentUpdates(appId).updates[0];
+  };
+  const stop = async () => {
+    hooks.enableUpdateHighlight(false);
     log.mockRestore();
     await fixture.stop(true);
+  };
+  return { hooks, appId, button: fixture.appHost.querySelector('.save')!, save, stop };
+}
+
+describe('hook getRecentUpdates', () => {
+  it('returns the updates, or an error for a component that is gone', async () => {
+    const { hooks, appId, stop } = await setup();
+    expect(hooks.getRecentUpdates(appId)).toEqual({ updates: [] });
+    expect(hooks.getRecentUpdates('aui-999999')).toEqual({ error: 'gone' });
+    await stop();
+  });
+
+  it('names the click behind an update without a Timeline recording, stores no row, and follows none after DevTools closed', async () => {
+    // one hook: the first one to wrap a binding class keeps it
+    const { hooks, button, save, stop } = await setup();
+    hooks.enableUpdateHighlight(true, false);
+    expect(await save()).toMatchObject({ target: 'text', expression: 'count', cause: { label: 'click button.save' } });
+    expect(hooks.getTimeline().rows).toEqual([]);
+
+    hooks.configureTimeline({ recording: true });
+    const recorded = await save();
+    expect(recorded.cause).toEqual({ rowId: hooks.getTimeline().rows.at(-1).id, label: 'click button.save' });
+    hooks.configureTimeline({ recording: false });
+
+    // naming a cause reads the element's id
+    let reads = 0;
+    Object.defineProperty(button, 'id', { get: () => (reads++, '') });
+    await save();
+    expect(reads).toBeGreaterThan(0);
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window as any }));
+    reads = 0;
+    await save();
+    expect(reads).toBe(0);
+    await stop();
   });
 });

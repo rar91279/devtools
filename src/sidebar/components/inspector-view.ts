@@ -433,7 +433,6 @@ export class InspectorView {
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
-  timelineRecording = true;
   pendingActivation: PendingActivation | null = null;
   pendingNow = Date.now();
   isReactivityLoading = false;
@@ -912,10 +911,8 @@ export class InspectorView {
     }
     const result = await this.debugHost.getRecentUpdates(componentKey);
     if (componentKey !== this.componentKey) return;
-    // An array comes from a hook of an older build, which does not say whether the Timeline records
-    const { updates, recording } = Array.isArray(result) ? { updates: result, recording: true } : isHookCallError(result) ? { updates: [], recording: true } : result;
-    this.recentUpdates = updates;
-    this.timelineRecording = recording;
+    // An array comes from a hook of an older build
+    this.recentUpdates = Array.isArray(result) ? result : isHookCallError(result) ? [] : result.updates;
   }
 
   get updatesCount(): string {
@@ -924,12 +921,8 @@ export class InspectorView {
     return this.recentUpdates.length ? String(this.recentUpdates.length) : 'none';
   }
 
-  get showCauseHint(): boolean {
-    return !this.timelineRecording && this.recentUpdates.length > 0;
-  }
-
   showUpdateCause(update: RecentUpdate): void {
-    if (update.cause) this.showTimelineRow?.(update.cause.rowId, update.t);
+    if (update.cause?.rowId) this.showTimelineRow?.(update.cause.rowId, update.t);
   }
 
   notifyUpdateCounts(componentIds: string[]): void {

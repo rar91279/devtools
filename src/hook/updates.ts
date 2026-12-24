@@ -19,7 +19,7 @@ export interface UpdateHighlighterDeps {
   getRoots: () => Controller[];
   getV1Roots?: () => Controller[];
   getInstanceId: (controller: Controller) => string;
-  /** The Timeline cause held at a write, while the Timeline records */
+  /** The cause held at a write */
   cause?: () => UpdateCause | undefined;
   emit: (kind: 'update-counts', payload: UpdateCountsPayload) => void;
   raf: (fn: () => void) => number;

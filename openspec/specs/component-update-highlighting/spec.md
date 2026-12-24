@@ -277,7 +277,7 @@ On Aurelia 1, when added views hold no component (for example plain `repeat` row
 - **THEN** the tree count of the counter rises and there is no `au-devtools-updates` element in the document
 
 ### Requirement: Causes of recent updates
-A binding write recorded while a Timeline cause is held SHALL keep that cause in the component's recent updates and in `update-counts` `last`. The inspector's Recent updates SHALL show " after <label>" on such an entry: a link that shows the causing row in the Timeline in the Aurelia panel, plain text in the Elements and Sources panes. The component tree's update badge title SHALL name the cause of the last update. Aurelia 1 and Aurelia 2.
+A binding write recorded while a cause is held SHALL keep that cause in the component's recent updates and in `update-counts` `last`. The inspector's Recent updates SHALL show " after <label>" on such an entry: a link that shows the causing row in the Timeline in the Aurelia panel when the cause has a recorded row, otherwise and in the Elements and Sources panes plain text. The component tree's update badge title SHALL name the cause of the last update. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Write keeps its cause [unit]
 - **WHEN** a binding of a component writes while the cause `{ rowId: 'tl-4', label: 'click button.save' }` is held
@@ -291,12 +291,28 @@ A binding write recorded while a Timeline cause is held SHALL keep that cause in
 - **WHEN** Track updates is on, the Timeline records and the user clicks a button that changes a bound value, on both fixtures
 - **THEN** the component's Recent updates read "after click …", and in the panel the link selects the click row in the Timeline
 
-### Requirement: Cause hint while not recording
-While the Timeline does not record, the Recent updates section SHALL show once "Record the Timeline to see what caused each update." The recording state SHALL come from the same hook read as the recent updates (`getRecentUpdates` returns `{ updates, recording }`); reading it SHALL NOT call `configureTimeline`.
+### Requirement: Causes without a recording
+While Track updates is on, events, messages and navigations SHALL be followed as causes whether or not the Timeline records. Without a recording no Timeline row SHALL be stored or sent for them. Exclude rules SHALL apply. With Track updates off and no recording nothing SHALL be followed.
 
-#### Scenario: Hint while not recording [unit]
-- **WHEN** Recent updates are shown and the recent-updates read says `recording: false`
-- **THEN** the section shows "Record the Timeline to see what caused each update." once
+#### Scenario: Without a recording [unit]
+- **WHEN** Track updates is on, the Timeline does not record and a click handler changes a bound value, on Aurelia 1 and 2
+- **THEN** the recent update says "after click …", the Timeline holds no new row and the inspector shows the words without a link
+
+#### Scenario: Off means no work [unit]
+- **WHEN** Track updates is turned off or DevTools closes, and the Timeline does not record
+- **THEN** a handled event follows no cause
+
+#### Scenario: Other tabs unchanged [unit]
+- **WHEN** Track updates is on and a cause without a Timeline row is held
+- **THEN** Profiler activities, Store actions and Messaging entries get the cause they get with Track updates off
+
+#### Scenario: Excluded [unit]
+- **WHEN** an exclude rule names the event, the message or the component of the handler
+- **THEN** updates made in that handler get no cause from it
+
+#### Scenario: Without a recording in Chrome [e2e]
+- **WHEN** Track updates is on and the Timeline does not record, on both fixtures
+- **THEN** Recent updates read "after click …" after a click, and no hint asks to record
 
 #### Scenario: One read per refresh [unit]
 - **WHEN** the Recent updates section refreshes
@@ -304,7 +320,7 @@ While the Timeline does not record, the Recent updates section SHALL show once "
 
 #### Scenario: Older hook [unit]
 - **WHEN** `getRecentUpdates` returns a plain array (a hook from an older build)
-- **THEN** the updates show and no hint shows
+- **THEN** the updates show
 
 ### Requirement: Values of recent updates
 Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before, absent for its first write since tracking started. Values SHALL be held without copying objects: a primitive as it is (strings cut to 200 characters), an object or function through a weak reference. A write that passes no value (an Aurelia 2 attribute interpolation, `let`) SHALL hold none. On Aurelia 1 and Aurelia 2.

@@ -60,7 +60,6 @@ export interface Timeline {
   recordWarning(text: string, stack: () => string): void;
   /** Recorded warnings per component id, repeats included */
   warningCounts(): Record<string, number>;
-  readonly recording: boolean;
   /** Whether a warning would be recorded now, so the caller can skip building its text. */
   readonly recordsWarnings: boolean;
   /** A row a plugin passed to its record function: { title, detail?, duration? } */
@@ -72,6 +71,10 @@ export interface Timeline {
   onController(controller: Controller): void;
   /** The recorded event, publish or navigation whose task is running, while the Timeline records */
   cause(): UpdateCause | undefined;
+  /** Follows causes for updates while Track updates is on, also without a recording; no row is stored or sent for them */
+  causes(on: boolean): void;
+  /** The cause for an update: without rowId when its event, publish or navigation has no row; none while causes are off */
+  updateCause(): UpdateCause | undefined;
   /** The element whose lifecycle or recorded handler runs now, as id and name; empty outside one */
   owner(): { componentId?: string; componentName?: string };
   /** Value converter callers counted while recording: read(name), and paused() for the call running now */
@@ -137,12 +140,12 @@ function instructionsText(instructions: any): string {
   return String(instructions);
 }
 
-type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; plugins: boolean; tap?: boolean };
+type Flags = { events: boolean; bus: boolean; nav: boolean; errors: boolean; warnings: boolean; plugins: boolean; tap?: boolean; why?: boolean };
 type Gate = { events: boolean; busOrNav: boolean; lifecycle: boolean; nav: boolean };
 
 const gateFor = (rec: Flags, tracking: boolean): Gate => ({
-  events: rec.events || rec.warnings || tracking,
-  busOrNav: rec.bus || rec.nav || !!rec.tap || tracking,
+  events: rec.events || rec.warnings || !!rec.why || tracking,
+  busOrNav: rec.bus || rec.nav || !!rec.tap || !!rec.why || tracking,
   lifecycle: tracking || rec.warnings,
   nav: rec.nav,
 });
@@ -150,6 +153,48 @@ const gateFor = (rec: Flags, tracking: boolean): Gate => ({
 /** The pre-hook has not seen the app start while the page is loading or less than 10 s old, never past 60 s; an app that starts without au-started or aurelia-composed would otherwise keep the page loading for good */
 export const pageStillLoading = (pre: { pageLoad?: PageLoad } | undefined, doc: { readyState: string }, ms: number): boolean =>
   !!pre && !pre.pageLoad && ms < 6e4 && (doc.readyState != 'complete' || ms < 1e4);
+
+/** The cause of the running task. "later" runs in a later task. */
+function createCauses(later: (fn: () => void) => void) {
+  // strings only, so a row dropped from the buffer is freed
+  let cause: UpdateCause | undefined;
+  let ending = false;
+  // followed event and publish handlers running now; a cause started inside one is nested
+  let depth = 0;
+  return {
+    now: () => cause,
+    drop() {
+      cause = undefined;
+    },
+    // A top-level handler starts without a cause, so one it does not follow never inherits an earlier one of the task
+    enter(): UpdateCause | undefined {
+      if (!depth) cause = undefined;
+      return cause;
+    },
+    run() {
+      depth++;
+    },
+    // Back in an outer handler, its own cause applies again; the outermost keeps its cause until the task ends
+    leave(outer: UpdateCause | undefined) {
+      if (--depth) cause = outer;
+    },
+    /** Returns the cause it runs inside, if any. */
+    start(label: string, rowId?: string): UpdateCause | undefined {
+      const outer = depth ? cause : undefined;
+      if (!outer?.parent) cause = { rowId, label, parent: outer?.label };
+      // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none, and work the browser runs before that timer (a due interval, an animation frame) gets the cause too; upgrade with AsyncContext (Waiting 10)
+      if (!outer && !ending) {
+        ending = true;
+        // any timer task runs after the task that started the cause and its microtasks, where every binding write lands
+        later(() => {
+          ending = false;
+          cause = undefined;
+        });
+      }
+      return outer;
+    },
+  };
+}
 
 export function createTimeline(deps: TimelineDeps): Timeline {
   let config: TimelineConfig = { recording: false, layers: [...TIMELINE_LAYERS] as TimelineLayer[], bufferSize: 500 };
@@ -170,11 +215,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   let pageLoadPushed = false;
   let publishTap: PublishTap | null = null;
   let warnings = new Map<string, TimelineRow>();
-  // strings only, so a row dropped from the buffer is freed
-  let cause: UpdateCause | undefined;
-  let causeEnding = false;
-  // recorded event and publish handlers running now; a cause row inside one is nested
-  let depth = 0;
+  const later = (fn: () => void) => deps.setTimeout(fn, 0);
+  const causes = createCauses(later);
+  // followed apart from the rows' causes, so Profiler, Store and Messaging see the same with Track updates on or off
+  const updateCauses = createCauses(later);
   // the custom element whose lifecycle or recorded handler runs now, for warning rows
   let current: Controller | undefined;
   const swap = (next: Controller | undefined) => {
@@ -213,31 +257,24 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
   };
 
-  // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none, and work the browser runs before that timer (a due interval, an animation frame) gets the cause too; upgrade with AsyncContext (Waiting 10)
-  const endCauseWithTask = () => {
-    if (causeEnding) return;
-    causeEnding = true;
-    // any timer task runs after the task that started the cause and its microtasks, where every binding write lands
-    deps.setTimeout(() => {
-      causeEnding = false;
-      cause = undefined;
-    }, 0);
-  };
+  const causeLabel = (layer: TimelineLayer, title: string, target?: unknown) =>
+    (layer === 'event-bus' ? `publish ${title}` : target ? `${title} ${target}` : title).slice(0, CAUSE_LABEL_MAX);
 
   const followCause = (row: TimelineRow) => {
-    if (!CAUSE_LAYERS.has(row.layer) || row.detail?.change) {
-      if (cause) row.cause = cause;
-      return;
+    let cause = causes.now();
+    if (CAUSE_LAYERS.has(row.layer) && !row.detail?.change) {
+      const label = causeLabel(row.layer, row.title, row.layer === 'events' && row.detail?.target);
+      cause = causes.start(label, row.id);
+      if (rec.why) updateCauses.start(label, row.id);
     }
-    const target = row.layer === 'events' ? row.detail?.target : undefined;
-    const label = (row.layer === 'event-bus' ? `publish ${row.title}` : target ? `${row.title} ${target}` : row.title).slice(0, CAUSE_LABEL_MAX);
-    if (depth > 0 && cause) {
-      row.cause = cause;
-      if (!cause.parent) cause = { rowId: row.id, label, parent: cause.label };
-      return;
-    }
-    cause = { rowId: row.id, label };
-    endCauseWithTask();
+    if (cause) row.cause = cause;
+  };
+
+  /** Follows what no layer records as the cause of updates; returns whether it did. */
+  const note = (layer: TimelineLayer, title: string, target?: string, componentName?: string): boolean => {
+    if (!rec.why || deps.exclude?.timeline({ layer, title, componentName })) return false;
+    updateCauses.start(causeLabel(layer, title, target));
+    return true;
   };
 
   const push = (row: Omit<TimelineRow, 'id' | 'seq'>): TimelineRow => {
@@ -365,12 +402,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   type Routed = Array<{ name: string; controller: Controller | null }>;
   function pushNavigation(kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown, duration?: number): void {
     detail.path = path;
-    let component = {};
+    let component: { componentName?: string } = {};
     if (routed.length) {
       detail.components = routed.map((entry) => entry.name).join(' > ');
       component = componentOf(routed[routed.length - 1].controller);
     }
-    const row = push({ layer: 'navigation', t: deps.now(), title: navigationTitle(kind, path, detail), ...component, payload, detail });
+    const title = navigationTitle(kind, path, detail);
+    if (!rec.nav) return void note('navigation', title, undefined, component.componentName);
+    const row = push({ layer: 'navigation', t: deps.now(), title, ...component, payload, detail });
     if (duration !== undefined) row.duration = duration;
   }
 
@@ -395,7 +434,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const msg: any = message ?? {};
       if (profiler?.on) profiler.navigation(kind, msg.id, routerLabel(instructionsText(msg.instructions), false), msg.error);
       const duration = track.on || rec.nav ? spanNavigation(kind, msg) : undefined;
-      if (!rec.nav) return;
+      if (!rec.nav && !rec.why) return;
       const detail: Record<string, string | number | null> = {};
       if (msg.instructions != null) detail.instructions = String(msg.instructions);
       if (msg.trigger != null) detail.trigger = String(msg.trigger);
@@ -407,28 +446,19 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail.redirectedFrom = redirect.from;
       }
       const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
-      if (!navigationRow(kind, detail)) return;
+      if (rec.nav && !navigationRow(kind, detail)) return;
       const routed = kind === 'navigation-end' ? routedComponents(deps.getAppRecords(), deps.getByName) : [];
       pushNavigation(kind, path, detail, routed, deps.sanitize(message), duration);
       return;
     }
     if (track.on) spanMessage(ea, channel);
-    if (!rec.bus) return;
+    const title = isString ? channel : String(channel?.constructor?.name ?? typeof channel);
+    if (!rec.bus) return void note('event-bus', title);
     const detail: Record<string, string | number> = isString
       ? { channel, subscribers: ea.eventLookup?.[channel]?.length ?? 0 }
-      : { channel: String(channel?.constructor?.name ?? typeof channel) };
-    push({ layer: 'event-bus', t: deps.now(), title: String(detail.channel), payload: deps.sanitize(isString ? message : channel), detail });
+      : { channel: title };
+    push({ layer: 'event-bus', t: deps.now(), title, payload: deps.sanitize(isString ? message : channel), detail });
   }
-
-  // A top-level handler starts without a cause, so one it does not record never inherits an earlier one of the task
-  const enterHandler = (): UpdateCause | undefined => {
-    if (!depth) cause = undefined;
-    return cause;
-  };
-  // Back in an outer handler, its own cause applies again; the outermost keeps its cause until the task ends
-  const leaveHandler = (outer: UpdateCause | undefined) => {
-    if (--depth) cause = outer;
-  };
 
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
     function (this: any, event: any) {
@@ -437,17 +467,21 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       let row: TimelineRow | undefined;
       const tracking = track.on;
       const start = tracking ? track.now() : 0;
-      const outer = enterHandler();
+      const outer = causes.enter();
+      const outerUpdate = updateCauses.enter();
+      let noted = false;
       try {
         // Pushed before the handler runs, so rows it causes (a publish) come after it
-        const who = rec.events || rec.warnings ? owner(this) : undefined;
-        if (who) current = who;
+        const who = rec.events || rec.warnings || rec.why ? owner(this) : undefined;
+        if (who && (rec.events || rec.warnings)) current = who;
         if (rec.events) row = recordEvent(this, event, who);
+        else if (rec.why) noted = note('events', eventType(this, event), describeTarget(this.target ?? event?.currentTarget), who && componentName(who));
         // after the row, so an activity it opens takes the row as its cause
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       } catch {}
       // an unrecorded handler is no cause level, so a publish inside it keeps its cause for the writes after it
-      if (row?.id) depth++;
+      if (row?.id) causes.run();
+      if ((noted ||= !!row?.id)) updateCauses.run();
       try {
         return orig.apply(this, arguments as any);
       } catch (error) {
@@ -455,7 +489,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         throw error;
       } finally {
         current = outerOwner;
-        if (row?.id) leaveHandler(outer);
+        if (row?.id) causes.leave(outer);
+        if (noted) updateCauses.leave(outerUpdate);
         // The stream posts rows in a later task, so this still goes out with the row
         try {
           if (row) row.duration = deps.now() - row.t;
@@ -491,15 +526,18 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         publishTap?.(this, channel, message);
       } catch {}
-      const outer = enterHandler();
+      const outer = causes.enter();
+      const outerUpdate = updateCauses.enter();
       try {
         recordPublish(this, channel, message);
       } catch {}
-      depth++;
+      causes.run();
+      updateCauses.run();
       try {
         return orig.apply(this, arguments as any);
       } finally {
-        leaveHandler(outer);
+        causes.leave(outer);
+        updateCauses.leave(outerUpdate);
       }
     });
     return true;
@@ -554,6 +592,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     const name = componentName(controller);
     const end = track.now();
     const properties: Record<string, string> = { component: name, hook, id: deps.getInstanceId(controller) };
+    const cause = causes.now();
     if (cause) properties.cause = cause.label;
     const parent = parentName(controller);
     if (parent) properties.parent = parent;
@@ -615,7 +654,16 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   };
 
   return {
-    cause: () => cause,
+    cause: causes.now,
+    updateCause: updateCauses.now,
+    causes(on) {
+      rec.why = on;
+      updateCauses.drop();
+      Object.assign(gate, gateFor(rec, track.on));
+      try {
+        if (on) ensurePatches(gate, versionOf());
+      } catch {}
+    },
     owner: () => componentOf(current!),
     converters,
     configure(cfg) {
@@ -625,7 +673,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const was = config.recording;
         if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
         if (next.recording && !config.recording) v1.startRecording();
-        if (!next.recording) cause = undefined;
+        if (!next.recording) causes.drop();
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
         if (isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
         const flags = flagsFor(next);
@@ -710,9 +758,6 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
         payload: deps.sanitize({ oldValue, newValue }),
       });
-    },
-    get recording() {
-      return config.recording;
     },
     get recordsWarnings() {
       return rec.warnings;

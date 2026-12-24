@@ -249,7 +249,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getRoots: v2Roots,
     getV1Roots: () => v1Roots(appRecords()),
     getInstanceId,
-    cause: () => timeline.cause(),
+    cause: timeline.updateCause,
     emit: stream.emit,
     raf: (fn) => window.requestAnimationFrame(fn),
     cancelRaf: (handle) => window.cancelAnimationFrame(handle),
@@ -504,6 +504,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => treeObserver.setActive(false),
       () => timeline.configurePerformanceTrack({ enabled: false }),
       () => updates.onDevtoolsClosed(),
+      () => timeline.causes(false),
       () => origins.set(false),
       () => profiler.drop(),
       () => leakCheck.cancel(),
@@ -609,6 +610,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     configurePerformanceTrack,
     enableUpdateHighlight: (on: boolean, outline?: boolean) => {
       try {
+        timeline.causes(!!on);
         return updates.enable(!!on, outline !== false);
       } catch (error) {
         return errorOf(error);
@@ -619,7 +621,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getUpdateFlashes: updates.flashes,
     getRecentUpdates: (componentId: string) => {
       const recent = updates.recent(componentId);
-      return isArray(recent) ? { updates: recent, recording: timeline.recording } : recent;
+      return isArray(recent) ? { updates: recent } : recent;
     },
     setOriginCapture: origins.set,
     getPendingActivation: (componentId: string) => {

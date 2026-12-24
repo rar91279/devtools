@@ -264,9 +264,10 @@ After the expression comes what the binding wrote: `3 → 4` with the value it w
 Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
 A binding that writes without passing a value (an attribute interpolation on Aurelia 2, or `let`) shows no value.
 Refreshed when the component's count changes.
-While the Timeline records, an update ends with "after click button.save", the event that caused it; see xref:timeline.adoc#caused-by[Caused by].
-In the Aurelia panel the label opens the Timeline with that row selected (or the row nearest to the update's time when the buffer dropped it); in the Elements and Sources panes it is plain text.
-While the Timeline does not record, the section says "Record the Timeline to see what caused each update." above the list.
+An update ends with "after click button.save", the event, message or navigation that caused it, whether or not the Timeline records; see xref:timeline.adoc#caused-by[Caused by] for how far a cause reaches.
+Events, messages and components excluded from the Timeline are not named.
+When the Timeline recorded the event, the label in the Aurelia panel opens the Timeline with that row selected (or the row nearest to the update's time when the buffer dropped it).
+Without a recording, and in the Elements and Sources panes, it is plain text.
 
 
 |Internals › Controller

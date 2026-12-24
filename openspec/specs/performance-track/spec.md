@@ -250,7 +250,7 @@ While the Timeline holds a cause, a Components track entry SHALL carry a `cause`
 - **THEN** the `about-page activate` entry's properties include `cause` with the click label
 
 ### Requirement: Updates track
-While the Performance setting and Track updates are both on, the hook SHALL emit, once per outline frame, one zero-width entry per updated component on an `Updates` track of the Aurelia group, with the component, its id, the cause while the Timeline records, and up to 10 of the frame's writes with their old and new values. With either switch off there SHALL be no Updates entry. Aurelia 1 and 2.
+While the Performance setting and Track updates are both on, the hook SHALL emit, once per outline frame, one zero-width entry per updated component on an `Updates` track of the Aurelia group, with the component, its id, the cause of its last write when one is known, whether or not the Timeline records, and up to 10 of the frame's writes with their old and new values. With either switch off there SHALL be no Updates entry. Aurelia 1 and 2.
 
 #### Scenario: Entry format [unit]
 - **WHEN** a component updates in a frame

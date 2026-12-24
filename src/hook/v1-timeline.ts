@@ -17,7 +17,7 @@ type Wrapper = (orig: (...args: any[]) => any) => (...args: any[]) => any;
 
 export interface V1TimelineContext {
   deps: TimelineDeps;
-  rec: { nav: boolean };
+  rec: { nav: boolean; why?: boolean };
   track: PerformanceTrack;
   push: (row: Row) => TimelineRow;
   pushNavigation: (kind: string, path: string, detail: Record<string, string | number | null>, routed: Routed, payload: unknown, duration?: number) => void;
@@ -90,13 +90,13 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     const kind = event.channel.slice(ROUTER_PREFIX.length);
     if (profiler?.on) profiler.navigation(kind, event.id, routerLabel(event.instructions, false), event.error);
     const duration = track.on || rec.nav ? ctx.spanNavigation(kind, event) : undefined;
-    if (!rec.nav) return;
+    if (!rec.nav && !rec.why) return;
     const detail: Record<string, string | number | null> = { instructions: event.instructions };
     if (event.trigger != null) detail.trigger = event.trigger;
     if (event.id != null) detail.id = event.id;
     if (event.error != null) detail.error = event.error;
     if (event.redirectedFrom) detail.redirectedFrom = event.redirectedFrom;
-    if (!ctx.navigationRow(kind, detail)) return;
+    if (rec.nav && !ctx.navigationRow(kind, detail)) return;
     const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
     const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
     ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event), duration);

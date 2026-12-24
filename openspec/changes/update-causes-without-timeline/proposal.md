@@ -11,6 +11,7 @@ Aurelia 1: same, for events, EventAggregator messages and navigation, through `v
 ## Capabilities
 ### Modified Capabilities
 - `component-update-highlighting`: causes without recording, hint removed.
+- `performance-track`: entries on the Updates track name their cause without a recording.
 
 ## Impact
 `src/hook/timeline.ts`, `v1-timeline.ts`, `updates.ts`, `install.ts`; `inspector-view`; docs and tests that quote the hint. Budget 900 hook bytes (sketch: 637).

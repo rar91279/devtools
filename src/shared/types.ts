@@ -772,12 +772,11 @@ export interface StoreSnapshot {
 export type StoreCommandResult = { ok: true } | HookCallError;
 
 // update-highlighting
-/** The recorded event, publish or navigation row whose task made a row or a binding write; parent: the cause it ran inside */
-export interface UpdateCause { rowId: string; label: string; parent?: string }
+/** The event, publish or navigation whose task made a row or a binding write; parent: the cause it ran inside; rowId: its Timeline row, absent only on an update's cause that no recording kept */
+export interface UpdateCause { rowId?: string; label: string; parent?: string }
 /** value and previous: one-line previews (at most 60 characters) of what the binding wrote and wrote before */
 export interface RecentUpdate { t: number; target: string; expression: string; cause?: UpdateCause; value?: string; previous?: string }
-/** recording: whether the Timeline records, so the inspector can say causes need a recording */
-export interface RecentUpdatesResult { updates: RecentUpdate[]; recording: boolean }
+export interface RecentUpdatesResult { updates: RecentUpdate[] }
 export interface UpdateCountsPayload { counts: Record<string, number>; last?: Record<string, Omit<RecentUpdate, 't'>> }
 
 // pending-activations

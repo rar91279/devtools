@@ -51,15 +51,16 @@ one and press Enter. The page updates at once; Esc cancels.
 Press Alt+U to turn on **Track updates**, open the inspector's **Updates**
 section and click something in the page that changes the component. Each line
 is one binding write, such as `text ← value` followed by `3 → 4`: what was
-written, from which expression, and the old and new value.
+written, from which expression, and the old and new value. It ends with what
+caused it, such as "after click button.save".
 
 ### 6. Record the Timeline
 
 Open the Timeline tab, press **Record** and click in the page. Each event,
 message and navigation becomes a row; select a row that an event caused and its
 detail ends with "Caused by click button.save". While the Timeline records, the
-Updates lines from step 5 end with the event that caused them, such as "after
-click button.save". Press **Stop** when you are done.
+cause at the end of the Updates lines from step 5 is a link to its row. Press
+**Stop** when you are done.
 
 ### Next
 

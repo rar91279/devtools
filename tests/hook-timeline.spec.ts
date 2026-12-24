@@ -847,6 +847,116 @@ describe('timeline recorder: causes', () => {
   });
 });
 
+describe('timeline recorder: causes of updates without a recording', () => {
+  // what a binding write made by the handler, and one after it, would keep
+  const held = (s: ReturnType<typeof setup>, during: () => void = () => {}) => {
+    const seen: unknown[] = [];
+    s.binding.handler = () => {
+      during();
+      seen.push(s.timeline.updateCause());
+    };
+    s.binding.handleEvent(click(s.button));
+    seen.push(s.timeline.updateCause());
+    return seen;
+  };
+
+  it('Without a recording: a click is the cause, and no row is stored or sent', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    expect(held(s)).toEqual([{ label: 'click button.increment' }, { label: 'click button.increment' }]);
+    expect(s.rows()).toEqual([]);
+    expect(s.deps.emit).not.toHaveBeenCalled();
+    expect(s.deps.sanitize).not.toHaveBeenCalled();
+    s.run();
+    expect(s.timeline.updateCause()).toBeUndefined();
+  });
+
+  it('follows publishes and navigations, nested in the click, and goes back to the click', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    const inside: unknown[] = [];
+    s.ea.subscribe('saved', () => inside.push(s.timeline.updateCause()));
+    expect(held(s, () => s.ea.publish('saved'))).toEqual([{ label: 'click button.increment' }, { label: 'click button.increment' }]);
+    expect(inside).toEqual([{ label: 'publish saved', parent: 'click button.increment' }]);
+    s.run();
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: { toPath: () => 'users/1' } });
+    expect(s.timeline.updateCause()).toEqual({ label: 'Navigated to /users/1' });
+    expect(s.rows()).toEqual([]);
+  });
+
+  it('a navigation it follows does not take the page load row of a later recording', () => {
+    const s = setup({ pageLoad: { requestedUrl: 'http://x/home', finalUrl: 'http://x/home', t: 5 } });
+    s.timeline.causes(true);
+    s.ea.publish('au:router:navigation-end', { id: 2, instructions: { toPath: () => 'users/1' } });
+    s.record();
+    expect(s.rows().map((row) => row.title)).toEqual(['Page loaded at /home']);
+  });
+
+  it('Off means no work: a handled event follows no cause and schedules nothing', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.timeline.causes(false);
+    expect(held(s, () => s.ea.publish('saved'))).toEqual([undefined, undefined]);
+    expect(s.deps.setTimeout).not.toHaveBeenCalled();
+    s.timeline.causes(true);
+    s.binding.handleEvent(click(s.button));
+    s.timeline.causes(false);
+    expect(s.timeline.updateCause()).toBeUndefined();
+  });
+
+  it('gives Profiler, Store and Messaging only causes with a row', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    const others: unknown[] = [];
+    held(s, () => others.push(s.timeline.cause()));
+    expect(others).toEqual([undefined]);
+  });
+
+  it('keeps the row id while the Timeline records, and none for a layer it leaves out', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.record(['events']);
+    const inside: unknown[] = [];
+    s.ea.subscribe('saved', () => inside.push(s.timeline.updateCause(), s.timeline.cause()));
+    const cause = { rowId: 'tl-1', label: 'click button.increment' };
+    expect(held(s, () => s.ea.publish('saved'))).toEqual([cause, cause]);
+    expect(inside).toEqual([{ label: 'publish saved', parent: 'click button.increment' }, cause]);
+    s.timeline.configure({ recording: false });
+    s.run();
+    expect(held(s)[0]).toEqual({ label: 'click button.increment' });
+  });
+
+  it('an excluded event, message or component is no cause', () => {
+    const exclude = createExcludeRules();
+    const s = setup({ exclude });
+    s.timeline.causes(true);
+    exclude.set([{ on: 'event', layer: 'events', title: 'click' }, { on: 'event', layer: 'event-bus', title: 'saved' }]);
+    expect(held(s, () => s.ea.publish('saved'))).toEqual([undefined, undefined]);
+    exclude.set([{ on: 'component', name: 'counter' }]);
+    expect(held(s)).toEqual([undefined, undefined]);
+  });
+
+  it('survives a handler that throws', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.binding.handler = () => {
+      throw new Error('boom');
+    };
+    expect(() => s.binding.handleEvent(click(s.button))).toThrow('boom');
+    s.run();
+    s.ea.publish('later');
+    expect(s.timeline.updateCause()).toEqual({ label: 'publish later' });
+  });
+
+  it('Aurelia 1: follows a navigation without a row', () => {
+    const s = setupV1Router();
+    s.timeline.causes(true);
+    s.ea.publish('router:navigation:processing', { instruction: s.instruction('users/1') });
+    expect(s.timeline.updateCause()).toEqual({ label: 'Navigating to /users/1' });
+    expect(s.rows()).toEqual([]);
+  });
+});
+
 describe('timeline recorder: minified class names', () => {
   it('finds the prototypes by shape when constructor names are mangled', () => {
     const s = setup();
@@ -1879,6 +1989,16 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
       ['events', 'click', 'increment()', 'app', 'aui-4'],
     ]);
     expect(s.rows()[0].detail!.target).toBe('button.plus');
+  });
+
+  it('gives updates the click as cause without a recording', () => {
+    const s = setupV1Events();
+    s.timeline.causes(true);
+    let inside: unknown;
+    s.trigger.handler = () => (inside = s.timeline.updateCause());
+    s.trigger.handleEvent(click(s.plus));
+    expect(inside).toEqual({ label: 'click button.plus' });
+    expect(s.rows()).toEqual([]);
   });
 
   it('keeps the listener element as the row target for Reveal in Elements', () => {
