@@ -1495,12 +1495,14 @@ export class SidebarDebugHost {
     const cached = this.packageVersions.get(frame);
     if (cached) return { versions: cached, vite: [] };
     const { scripts, mapped, documents } = await resourceUrls();
-    const candidates = scripts.filter((url) => isViteUrl(url) || Object.keys(packageVersions([url])).length);
+    // After a reload DevTools lists a Vite file as the source-mapped original of itself
+    const viteUrls = [...new Set([...scripts, ...mapped])].filter(isViteUrl);
+    const candidates = [...viteUrls, ...scripts.filter((url) => !isViteUrl(url) && Object.keys(packageVersions([url])).length)];
     const loaded = candidates.length ? await new Promise<string[]>((resolve) => this.evalAt<string[]>(frame, `${JSON.stringify(candidates)}.filter((url) => performance.getEntriesByName(url).length > 0 || [...document.scripts].some((script) => script.src === url))`, (result) => resolve(Array.isArray(result) ? result : []), true)) : [];
     const single = documents === 1 && !frame;
     const versions = packageVersions([...loaded, ...(single ? mapped : [])]);
     // The page keeps only its first 250 resource entries, so a single document's deps are taken from the DevTools list
-    const vite = loaded.some(isViteUrl) ? (single ? scripts : loaded).filter(isViteUrl) : [];
+    const vite = loaded.some(isViteUrl) ? (single ? viteUrls : loaded.filter(isViteUrl)) : [];
     if (!vite.length && Object.keys(versions).length) this.packageVersions.set(frame, versions);
     return { versions, vite };
   }

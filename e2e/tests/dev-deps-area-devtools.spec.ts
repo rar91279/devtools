@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
@@ -101,4 +102,25 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
       panel.close();
     });
   }
+
+  test('Aurelia 2 dev server: the Overview still names the installed versions after a reload', async () => {
+    test.setTimeout(60000);
+    const { version } = JSON.parse(readFileSync(path.join(FIXTURE_V2, 'node_modules', 'aurelia', 'package.json'), 'utf8'));
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(FIXTURES[0][1]);
+    const panel: Cdp = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('tab-overview')`), { timeout: 15000 }).toBe(true);
+    await panel.eval(`(document.getElementById('tab-overview').click(), true)`);
+    const overview = () => panel.eval<string>(`document.querySelector('#panel-overview .overview-app')?.textContent ?? ''`);
+    const expectVersions = async () => {
+      await expect.poll(overview, { timeout: 15000 }).toContain(`Aurelia ${version}`);
+      expect(await overview()).toContain('Libraries');
+    };
+    await expectVersions();
+    await app.reload();
+    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+    await panel.eval(`document.querySelector('overview-tab').$au['au:resource:custom-element'].viewModel.refresh().then(() => true)`);
+    await expectVersions();
+    panel.close();
+  });
 });
