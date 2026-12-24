@@ -156,4 +156,6 @@
 
 @container tree-pane (max-width: 319.98px) {
   .tree-node:has(.count) .node-kind:not(.count) { display: none; }
+  /* the brackets in a[load] say it already */
+  .tree-node .attribute-word { display: none; }
 }

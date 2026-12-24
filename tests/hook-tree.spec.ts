@@ -221,6 +221,15 @@ describe('hook tree builder', () => {
     expect(byName(tree, 'tooltip')[0].node.kind).toBe('custom-attribute');
   });
 
+  it('names the element a custom attribute stands on, but not for elements and template controllers', () => {
+    const load = Object.assign(ca('load'), { host: document.createElement('a') });
+    const onComponent = Object.assign(ca('highlight'), { host: document.createElement('plain-note') });
+    const branch = Object.assign(ca('if', {}, true), { host: document.createElement('div') });
+    const tree = snap(buildTree([ce('app', { children: [load, onComponent, ca('bare'), branch, ce('counter')] })], getId));
+    expect(tree.apps[0].children.map((n) => ('hostTag' in n ? n.hostTag : null))).toEqual(['a', 'plain-note', null, null, null]);
+    expect('hostTag' in tree.apps[0]).toBe(false);
+  });
+
   it('returns { error } when a children getter throws', () => {
     const root = ce('app');
     Object.defineProperty(root, 'children', { get() { throw new Error('boom'); } });
@@ -399,6 +408,12 @@ describe('v1 controller walk', () => {
     const routed = el('home-page', { container: { element: Object.assign(document.createElement('router-view'), { au: { controller: {} } }) }, children: [] });
     const root = el('app', { dynamic: true, children: [same, containerless, asElement, routed] });
     expect(buildV1Tree([root], getId)!.apps[0].children.map((n) => 'tag' in n)).toEqual([false, false, false, false]);
+  });
+
+  it('names the element an Aurelia 1 custom attribute stands on, but not a comment anchor or a template controller', () => {
+    const on = (name: string, element: Node, extra: Fake = {}) => v1({ attributeName: name, ...extra }, { container: { element } });
+    const root = el('app', { dynamic: true, children: [on('route-href', document.createElement('a')), on('highlight', document.createComment('anchor')), on('if', document.createElement('div'), { liftsContent: true })] });
+    expect(buildV1Tree([root], getId)!.apps[0].children.map((n) => ('hostTag' in n ? n.hostTag : null))).toEqual(['a', null, null]);
   });
 
   it('returns null when no root is a v1 controller, so the DOM scan takes over', () => {

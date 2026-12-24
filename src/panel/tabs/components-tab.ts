@@ -84,7 +84,7 @@ export type ComponentsShell = DevtoolsShell & {
 const BADGE_WORDS: Record<string, TreeBadge> = {
   containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
   shadow: { text: 'shadow DOM', word: 'shadow DOM', title: 'Rendered inside a shadow root' },
-  attr: { text: 'attribute', word: 'attribute', title: 'Custom attribute' },
+  attr: { text: 'attribute', word: 'attribute', className: 'attribute-word', title: 'Custom attribute' },
 };
 
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
@@ -157,7 +157,8 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
 
 export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}): TreeItem[] {
   return nodes.map((node) => {
-    const item: TreeItem = { id: node.componentId, label: node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings) };
+    const item: TreeItem = { id: node.componentId, label: node.hostTag ? `${node.hostTag}[${node.name}]` : node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings) };
+    if (node.hostTag) item.name = node.name;
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });
@@ -207,7 +208,7 @@ export function parseTreeQuery(search: string, regex = false): TreeQuery {
 }
 
 const REGISTERED = 'registered as ';
-const foldedNames = (item: TreeItem) => [item.label, ...(item.badges ?? []).filter((b) => b.word.startsWith(REGISTERED)).map((b) => b.word.slice(REGISTERED.length))]
+const foldedNames = (item: TreeItem) => [item.name ?? item.label, ...(item.badges ?? []).filter((b) => b.word.startsWith(REGISTERED)).map((b) => b.word.slice(REGISTERED.length))]
   .map((name) => name.toLowerCase().replace(/-/g, ''));
 
 /** One test per row for the qualifiers, exclusions and file names (undefined while they load, null without source maps); null when there are none */

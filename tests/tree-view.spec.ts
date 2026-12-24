@@ -521,6 +521,32 @@ async function viewport(root: Element, height: number) {
   await scrollTo(root, 0);
 }
 
+describe('attribute rows with their host tag', () => {
+  it('are found and reached by the attribute name alone and by the shown text', async () => {
+    const nodes = [...toTreeItems([
+      { componentId: 'l', name: 'load', kind: 'custom-attribute', hostTag: 'a', containerless: false, inShadowRoot: false, appIndex: 0, children: [] },
+    ]), leaf('c', 'counter')];
+    const { appHost, app, stop } = await render(nodes);
+    const found = async (text: string, regex = false) => {
+      app.tree.regex = regex;
+      app.filter = text;
+      await tasksSettled();
+      return rows(appHost).filter((r) => !r.hidden).map((r) => r.id);
+    };
+    expect(await found('load')).toEqual(['tree-l']);
+    expect(row(appHost, 'l').querySelector('mark')!.textContent).toBe('load');
+    expect(await found('a[load]')).toEqual(['tree-l']);
+    expect(await found('^load$', true)).toEqual(['tree-l']);
+    expect(row(appHost, 'l').querySelector('.node-name')!.textContent).toBe('a[load]');
+    await found('');
+    row(appHost, 'c').focus();
+    row(appHost, 'c').dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true }));
+    await tasksSettled();
+    expect(activeId()).toBe('tree-l');
+    await stop(true);
+  });
+});
+
 describe('tree-view virtualisation', () => {
   it('renders a tree of 300 rows plainly, without spacers', async () => {
     const { appHost, stop } = await render(many(299));

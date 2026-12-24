@@ -587,6 +587,8 @@ export interface ComponentNode {
   inactive?: true | 'else';
   /** The tag the template wrote when it is not `name` (Aurelia 1 require as, Aurelia 2 aliases) */
   tag?: string;
+  /** Custom attributes: the tag of the element they stand on */
+  hostTag?: string;
   /** Its branch is forced from the inspector */
   forced?: true;
 }

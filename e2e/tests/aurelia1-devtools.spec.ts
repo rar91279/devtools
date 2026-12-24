@@ -107,15 +107,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<string>(`document.querySelector('panel-app').innerText`)).toContain('Aurelia 1');
     expect(await panel.eval<boolean>(`!!document.querySelector('panel-app [role=alert]')`)).toBe(false);
     const names = await panel.eval<string[]>(VISIBLE_ROWS);
-    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'highlight', 'plain-note']));
+    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'counter[highlight]', 'div[highlight]', 'p[highlight]', 'a[route-href]', 'plain-note']));
     const labels = await panel.eval<string[]>(`[...document.querySelectorAll('[role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     expect(labels.filter((l) => /no host element/.test(l))).toEqual([expect.stringContaining('plain-note')]);
     expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['no host element']);
-    expect(await panel.eval<string>(`${ROW('highlight')}.getAttribute('aria-label')`)).toContain('attribute');
+    expect(await panel.eval<string>(`${ROW('div[highlight]')}.getAttribute('aria-label')`)).toBe('div[highlight], attribute');
 
     await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'counter'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('user-card');
     expect(await panel.eval<string[]>(VISIBLE_ROWS)).toContain('counter');
+    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = 'route-href'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('counter');
+    expect(await panel.eval<string[]>(VISIBLE_ROWS)).toContain('a[route-href]');
     await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 
     await app.locator('a.nav-about').click();

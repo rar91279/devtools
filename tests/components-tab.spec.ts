@@ -75,6 +75,24 @@ describe('written tag', () => {
   });
 });
 
+describe('host tag of an attribute', () => {
+  const [load, bare, branch] = toTreeItems([
+    node('l', 'load', [], { kind: 'custom-attribute', hostTag: 'a' }),
+    node('b', 'load', [], { kind: 'custom-attribute' }),
+    node('i', 'if', [], { kind: 'template-controller' }),
+  ]);
+
+  it('reads as in the template, and an attribute without a known tag or a template controller keeps its name', () => {
+    expect([load.label, bare.label, branch.label]).toEqual(['a[load]', 'load', 'if']);
+  });
+
+  it('keeps the attribute name for file:, -word and the star', () => {
+    expect(rowFilterOf(parseTreeQuery('file:load'), new Set(['load']))!(load)).toBe(true);
+    expect([rowFilterOf(parseTreeQuery('-load'))!(load), rowFilterOf(parseTreeQuery('-a[load]'))!(load)]).toEqual([false, false]);
+    expect(badgesOf(node('l', 'load', [], { kind: 'custom-attribute', hostTag: 'a' }), null, {}, null, new Set(['load'])).map((b) => b.word)).toContain('starred');
+  });
+});
+
 describe('cached rows', () => {
   it('Muted row: a cached node is a muted row with the cached badge last, so its name ends ", cached", and no hover overlay', () => {
     const [item] = toTreeItems([node('p', 'toggled-panel', [], { inactive: true, containerless: true })]);

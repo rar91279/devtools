@@ -126,6 +126,11 @@ function branchOf(controller: Controller): ComponentNode['branch'] {
   return undefined;
 }
 
+// A comment (the anchor of a containerless element) has no localName
+const nameHost = (node: ComponentNode, element: any) => {
+  if (node.kind === 'custom-attribute' && element?.localName) node.hostTag = element.localName;
+};
+
 export type Annotate = (controller: Controller, node: ComponentNode) => void;
 
 export interface CollectedTree {
@@ -159,6 +164,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
     if (inactive) node.inactive = inactive;
     const tag = v2HostTag(controller);
     if (tag) node.tag = tag;
+    nameHost(node, controller.host);
     const branch = branchOf(controller);
     if (branch) {
       node.branch = branch;
@@ -292,6 +298,7 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
     if (inactive) node.inactive = true;
     const tag = v1HostTag(controller);
     if (tag) node.tag = tag;
+    nameHost(node, controller.container?.element);
     nodes.set(controller, node);
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }

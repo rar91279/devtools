@@ -30,6 +30,8 @@ function markBadge(badges: TreeBadge[], matcher: TextMatcher): TreeBadge[] {
 export interface TreeItem {
   id: string;
   label: string;
+  /** The name inside the label, for search and type-ahead, when the label says more */
+  name?: string;
   badges?: TreeBadge[];
   children: TreeItem[];
   current?: string;
@@ -47,6 +49,7 @@ export interface TreeItem {
 export interface TreeRow {
   id: string;
   label: string;
+  name: string;
   badges: TreeBadge[];
   level: number;
   setsize: number;
@@ -265,12 +268,13 @@ export class TreeView {
         const badges = item.badges ?? [];
         const hasChildren = item.children.length > 0 || !!item.lazy;
         const hit = matcher?.find(item.label) ?? null;
-        const matches = filtering && (!matcher || !!hit || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
+        const matches = filtering && (!matcher || !!hit || (!!item.name && matcher.test(item.name)) || searchable(badges, matcher)) && (!rowFilter || rowFilter(item));
         const shown = matches && matcher && !hit ? markBadge(badges, matcher) : badges;
         const open = filtering || !this.collapsed[item.id];
         const row: TreeRow = {
           id: item.id,
           label: item.label,
+          name: item.name ?? item.label,
           badges: shown,
           level,
           setsize: items.length,
@@ -521,7 +525,7 @@ export class TreeView {
     // a repeated single character cycles through rows starting with it
     const prefix = [...this.typed].every((c) => c === this.typed[0]) ? this.typed[0] : this.typed;
     const ordered = [...visible.slice(at + 1), ...visible.slice(0, at + 1)];
-    const hit = ordered.find((row) => row.label.toLowerCase().startsWith(prefix));
+    const hit = ordered.find((row) => row.label.toLowerCase().startsWith(prefix) || row.name.toLowerCase().startsWith(prefix));
     if (hit) this.focusRow(hit.id);
     return true;
   }
