@@ -43,7 +43,7 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
-  test('an action filter that matches nothing keeps @init, says so and Clear filter brings the actions back', async ({ baseURL }) => {
+  test('an action filter that matches nothing leaves no row, says so and Clear filter brings the actions back', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);
     await expect(app.locator('.store-count')).toHaveText('0');
@@ -56,7 +56,7 @@ test.describe('Store tab in real DevTools', () => {
     const line = `document.querySelector('#panel-store .store-no-match')`;
     await panel.eval(`(${filter}.value = 'zzz', ${filter}.dispatchEvent(new Event('input')), true)`);
     await expect.poll(() => panel.eval<string>(`${line}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('No actions match "zzz". Clear filter');
-    expect(await labels(panel)).toEqual(['@init']);
+    expect(await labels(panel)).toEqual([]);
     await panel.eval(`(${line}.querySelector('button').click(), true)`);
     await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
     expect(await panel.eval<[string, boolean, boolean]>(`[${filter}.value, document.activeElement === ${filter}, !!${line}]`)).toEqual(['', true, false]);

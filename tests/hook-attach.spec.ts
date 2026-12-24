@@ -494,7 +494,7 @@ describe('errors on the hook', () => {
 describe('record from startup', () => {
   afterEach(() => {
     delete w.__AURELIA_DEVTOOLS_RECORD_ON_START__;
-    for (const key of ['$au', '$aurelia']) delete (Node.prototype as any)[key];
+    for (const key of ['$au', '$aurelia', 'aurelia']) delete (Node.prototype as any)[key];
   });
 
   it('starts the timeline and the message log on install when armed, and clears the flag', async () => {

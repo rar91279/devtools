@@ -17,6 +17,9 @@ export const sectionIndents = (scope: string) => `(() => {
         const range = document.createRange();
         range.selectNodeContents(n);
         rect = range.getBoundingClientRect();
+        // an icon button starts with its icon, which is no node of its own
+        const button = n.parentElement.closest('button[data-icon]');
+        if (button) rect = { left: button.getBoundingClientRect().left + parseFloat(getComputedStyle(button).paddingLeft), width: rect.width, height: rect.height };
       } else if (n !== el && !n.children.length && !n.textContent.trim()) rect = n.getBoundingClientRect();
       else continue;
       if (rect.width > 0 && rect.height > 0) min = Math.min(min, rect.left);

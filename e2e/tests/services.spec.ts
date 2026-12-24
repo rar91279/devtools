@@ -224,6 +224,8 @@ test.describe('Services tab', () => {
     await expect(option(panel, names.AuthService)).toHaveAttribute('aria-label', /, created$/, { timeout: 3000 });
     await chips(panel).getByRole('button', { name: 'Use regular expression' }).focus();
     await panel.keyboard.press('Tab');
+    await expect(chips(panel).getByRole('button', { name: /^(Expand|Collapse) all$/ })).toBeFocused();
+    await panel.keyboard.press('Tab');
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toBeFocused();
     await panel.keyboard.press('Space');
     await expect(chips(panel).getByRole('button', { name: 'Framework' })).toHaveAttribute('aria-pressed', 'true');

@@ -344,7 +344,7 @@ test.describe('Profiler tab', () => {
 
   for (const fixture of [{ version: 2, url: '/' }, { version: 1, url: 'http://localhost:4175/' }]) {
     test(`Aurelia ${fixture.version}: All activities adds up the recording, sorts by a header and keeps Component and Total at 280 px`, async ({ context, extensionId }) => {
-      const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: fixture.url, width: 1280 });
+      const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: fixture.url, version: fixture.version, width: 1280 });
       const tab = profilerTab(panel);
       const record = tab.locator('button.record-btn');
       await record.click();
@@ -353,6 +353,8 @@ test.describe('Profiler tab', () => {
       for (let i = 1; i <= 2; i++) {
         await clickInPage(app, 'counter button.increment');
         await expect.poll(recorded).toBeGreaterThanOrEqual(i);
+        // an activity ends 100 ms after its last work; a click before that would join it
+        await app.waitForTimeout(400);
       }
       await record.click();
 

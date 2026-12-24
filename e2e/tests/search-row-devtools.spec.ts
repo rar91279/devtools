@@ -20,6 +20,7 @@ const type = (panel: Cdp, row: string, text: string) =>
 
 interface Look {
   height: number;
+  width: number;
   widthLeft: number;
   border: string;
   line: string;
@@ -36,6 +37,7 @@ const look = (panel: Cdp, row: string) => panel.eval<Look>(`(() => {
   const parts = [...line.querySelectorAll('input, button, .search-count')].filter((el) => el.checkVisibility());
   return {
     height: box.height,
+    width: box.width,
     widthLeft: Math.round(host.parentElement.clientWidth - box.width),
     border: getComputedStyle(input).borderTopWidth,
     line: getComputedStyle(line).borderBottomColor,
@@ -90,14 +92,14 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       const row = ROW('components', '.tree-pane > search-row');
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components [role=treeitem]')`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('panel-app').style.width = '280px', true)`);
-      await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Components only', 'Collapse all']);
+      await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Collapse all', 'Components only']);
       await type(panel, row, 'user');
       await expect.poll(async () => (await look(panel, row)).buttons).toEqual(['Previous match', 'Next match', 'Clear text', 'Components only']);
       const narrow = await look(panel, row);
       expect(narrow.field).toBeGreaterThanOrEqual(80);
       expect(narrow.outside).toBe(0);
       expect(await panel.eval<boolean>(`${row}.querySelector('.search-count-full').checkVisibility()`)).toBe(false);
-      expect(await panel.eval<string>(`${row}.querySelector('.search-count').title`)).toMatch(/match/);
+      await expect.poll(() => panel.eval<string>(`${row}.querySelector('.search-count').title`)).toMatch(/match/);
       panel.close();
     });
 
@@ -125,6 +127,7 @@ for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2'
       const row = ROW('components', '.tree-pane > search-row');
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-components [role=treeitem]')`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${PANEL_VM}.applySetting('updateHighlight', true), document.querySelector('panel-app').style.width = '1200px', true)`);
+      await expect.poll(async () => (await look(panel, row)).width).toBeGreaterThan(320);
       const gaps = () => panel.eval<{ names: string[]; gaps: number[]; hidden: number }>(`(() => {
         const all = [...${row}.querySelectorAll('.search-actions button')];
         const boxes = all.map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);

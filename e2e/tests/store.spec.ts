@@ -330,12 +330,12 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
-  test('Filter actions shows matching rows and keeps the first row', async ({ context, extensionId }) => {
+  test('Filter actions shows matching rows only', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
     await storeTab(panel).getByRole('searchbox', { name: 'Filter actions' }).fill('incr');
-    await expect(log(panel).locator('.store-label')).toHaveText(['increment', '@init']);
+    await expect(log(panel).locator('.store-label')).toHaveText(['increment']);
     await app.close();
     await panel.close();
   });
