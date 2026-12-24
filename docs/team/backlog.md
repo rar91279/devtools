@@ -2342,7 +2342,7 @@ Read in code unless a measurement is named.
 | 2, 11, 12, 16, 17, 18, 24, 26 Inspector | true; the scope chain code reads the repeat flags on both versions | 95/4 `inspector-quieter` |
 | 4, 6, 13, 20, 25 Memory and Profiler | true, two parts partly done: the menu exists below 840 px, "Fit" is already disabled at full view | 95/5 `recording-tabs-quieter` |
 | 1, 7, 9, 10 and "Not in use" | true | 95/6 `quiet-bars` |
-| Leftover: selection after a reload | two possible causes found in code, none proven | 95/7 `selection-after-slow-reload` |
+| Leftover: selection after a reload | neither suspected cause fits the failed run ("Selected app again…"); the remembered path could be older than the selection, fixed. Watch: a page whose first tree comes later than 5 s, and an Elements report later than 5 s after the restore, still lose the selection, as the spec allows | 95/7 `selection-after-slow-reload` |
 | 5 Record origins | true; the default stands in two places | 95/8 `record-origins-on` |
 | 17 Snapshot fields | true: only the three tags and two flags read them | 95/9 `template-snapshot-fields` |
 | 21 Router | true: rc.2 sends "guardsResult is false", "… is true" or "… is <route>" | 95/10 `router-cancel-reason` |
