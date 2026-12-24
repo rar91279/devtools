@@ -58,6 +58,26 @@ const overlaps = (panel: Cdp, row: string) => panel.eval<number>(`(() => {
   return cells.slice(1).filter((c, i) => c.left < cells[i].right - 1).length;
 })()`);
 
+/** The smallest space in px between a divider line and the header texts next to it; negative when a line crosses a text */
+const dividerSpace = (panel: Cdp, header: string) => panel.eval<number>(`(() => {
+  const root = ${header};
+  const texts = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent.trim() || node.parentElement.closest('column-menu') || !node.parentElement.checkVisibility({ checkVisibilityCSS: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    texts.push(range.getBoundingClientRect());
+  }
+  const lines = [...root.querySelectorAll('[role=separator]')].filter((s) => s.checkVisibility({ checkVisibilityCSS: true })).map((s) => { const r = s.getBoundingClientRect(); return r.x + r.width / 2; });
+  if (!lines.length || !texts.length) return -1000;
+  return Math.min(...lines.flatMap((x) => texts.map((t) => ((t.left + t.right) / 2 > x ? t.left - x - 1 : x - t.right))));
+})()`);
+const expectDividerSpace = (panel: Cdp, header: string) => expect.poll(() => dividerSpace(panel, header), { message: `divider space in ${header}` }).toBeGreaterThanOrEqual(4.5);
+
+/** Pixels between the left edges of a header cell and the row cell under it */
+const startShift = (panel: Cdp, headerCell: string, rowCell: string) => panel.eval<number>(`Math.abs((${headerCell}).getBoundingClientRect().left - (${rowCell}).getBoundingClientRect().left)`);
+
 interface ListCase { scope: string; header: string; cell: string; rowCell?: string; row: string; handle: string; dx: number; hide: string; hidden: string }
 
 /** Drags one header edge, checks the header and the first row cell grew together, then hides a column from a header right-click */
@@ -65,6 +85,8 @@ async function resizeAndHide(panel: Cdp, c: ListCase): Promise<void> {
   const header = `document.querySelector(${js(`${c.scope} ${c.header}`)})`;
   await expect.poll(() => panel.eval<boolean>(`!!${header}`), { timeout: 10000 }).toBe(true);
   const rowCell = `(${c.row}).querySelector(${js(c.rowCell ?? c.cell)})`;
+  await expectDividerSpace(panel, header);
+  expect(await startShift(panel, `${header}.querySelector(${js(c.cell)})`, rowCell)).toBeLessThanOrEqual(1);
   const before = await width(panel, rowCell);
   // the drag starts from the header cell, so a default width that differs from the row's would move the row by more or less than dx
   expect(await width(panel, `${header}.querySelector(${js(c.cell)})`)).toBe(before);
@@ -108,6 +130,8 @@ test.describe('Table columns in real DevTools', () => {
     test(`Timeline columns resize, hide, survive reopening and reset on ${name}`, async () => {
       const first = context.pages()[0] ?? (await context.newPage());
       let panel = await openTimeline(first, port, url, true);
+      await expectDividerSpace(panel, TL_HEADER);
+      for (const cell of ['.timeline-time', '.timeline-tag', '.timeline-duration', '.timeline-component']) expect(await startShift(panel, `${TL_HEADER}.querySelector('${cell}')`, `${TL_ROW}.querySelector('${cell}')`)).toBeLessThanOrEqual(1);
       const type = HANDLE('#panel-timeline', 'Type');
       const before = await width(panel, `${TL_HEADER}.querySelector('.timeline-tag')`);
       await drag(panel, type, 40);
@@ -227,6 +251,9 @@ test.describe('Table columns in real DevTools', () => {
 
       const created = HANDLE('#panel-services', 'Created');
       const row = `document.querySelector('#services-list [role=option]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
+      await expectDividerSpace(panel, SV_HEADER);
+      for (const cell of ['.services-lifetime', '.services-marker']) expect(await startShift(panel, `${SV_HEADER}.querySelector('${cell}')`, `${row}.querySelector('${cell}')`)).toBeLessThanOrEqual(1);
       const before = await width(panel, `${row}.querySelector('.services-marker')`);
       await drag(panel, created, -30);
       await expect.poll(() => width(panel, `${row}.querySelector('.services-marker')`)).toBe(before + 30);
@@ -237,6 +264,32 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => shown(panel, `${SV_HEADER}.querySelector('.services-lifetime')`)).toBe(false);
       expect(await panel.eval<number>(`[...document.querySelectorAll('#services-list .services-lifetime')].filter((c) => getComputedStyle(c).display !== 'none').length`)).toBe(0);
       expect(await overlaps(panel, row)).toBe(0);
+      panel.close();
+    });
+  }
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`Resources: the In use column keeps clear of its divider, starts where its counts do and resizes on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(${VM}.activeTab = 'resources', true)`);
+      const header = `document.querySelector('#panel-resources .resources-columns')`;
+      const headerCell = `${header}.querySelector('.resources-count')`;
+      const count = `[...document.querySelectorAll('#panel-resources [role=treeitem] .resources-count')].find((c) => c.textContent.trim())`;
+      await expect.poll(() => panel.eval<boolean>(`!!${header} && !!${count}`), { timeout: 15000 }).toBe(true);
+      expect(await panel.eval<string>(`${headerCell}.textContent.trim()`)).toBe('In use');
+      await expectDividerSpace(panel, header);
+      expect(await startShift(panel, headerCell, count)).toBeLessThanOrEqual(1);
+      const before = await width(panel, count);
+      await drag(panel, HANDLE('#panel-resources', 'In use'), -30);
+      await expect.poll(async () => Math.abs((await width(panel, count)) - before - 30) <= 1).toBe(true);
+      expect(await startShift(panel, headerCell, count)).toBeLessThanOrEqual(1);
+      await rightClick(panel, `${header}.querySelector('.resources-name')`);
+      await pick(panel, 'In use');
+      await expect.poll(() => shown(panel, headerCell)).toBe(false);
       panel.close();
     });
   }
@@ -260,6 +313,7 @@ test.describe('Table columns in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${nameHandle}`), { timeout: 10000 }).toBe(true);
     const wfName = `document.querySelector('#panel-profiler .wf-row .wf-name')`;
     await expect.poll(() => panel.eval<boolean>(`(() => { const s = document.querySelector('#panel-profiler .profiler-main .split'); return !!s && s.classList.contains(s.parentElement.getBoundingClientRect().width < 720 ? 'horizontal' : 'vertical'); })()`)).toBe(true);
+    await expectDividerSpace(panel, `document.querySelector('#panel-profiler .wf-ruler')`);
     const wfBefore = await width(panel, wfName);
     await drag(panel, nameHandle, 50);
     await expect.poll(() => width(panel, wfName)).toBe(wfBefore + 50);
@@ -269,6 +323,7 @@ test.describe('Table columns in real DevTools', () => {
     const head = `document.querySelector('#panel-profiler .ranked-head')`;
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#profiler-ranked-list [role=option]')`), { timeout: 10000 }).toBe(true);
     const own = `document.querySelector('#profiler-ranked-list [role=option] .ranked-own')`;
+    await expectDividerSpace(panel, head);
     const ownBefore = await width(panel, own);
     await drag(panel, HANDLE('#panel-profiler .ranked-head', 'Own time'), -24);
     await expect.poll(() => width(panel, own)).toBe(ownBefore + 24);
@@ -287,6 +342,7 @@ test.describe('Table columns in real DevTools', () => {
     const thead = `document.querySelector('#panel-profiler .profiler-compare-table thead')`;
     await expect.poll(() => panel.eval<boolean>(`!!${thead}`), { timeout: 10000 }).toBe(true);
     const step = `${thead}.querySelector('.pc-step')`;
+    await expectDividerSpace(panel, thead);
     const stepBefore = await width(panel, step);
     await drag(panel, HANDLE('#panel-profiler .profiler-compare-table', 'Step'), -60);
     await expect.poll(() => width(panel, step)).toBe(stepBefore + 60);
@@ -302,6 +358,7 @@ test.describe('Table columns in real DevTools', () => {
     // the page summary arrives after the table and pushes it down, so a drag before it presses where the handle was
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-memory .memory-summary')`), { timeout: 15000 }).toBe(true);
     const measure = `document.querySelector('#panel-memory .memory-table thead .memory-measure')`;
+    await expectDividerSpace(panel, `document.querySelector('#panel-memory .memory-table thead')`);
     const measureBefore = await width(panel, measure);
     await drag(panel, HANDLE('#panel-memory .memory-table', 'Measure'), 60);
     await expect.poll(() => width(panel, measure)).toBe(measureBefore + 60);
@@ -343,6 +400,7 @@ test.describe('Table columns in real DevTools', () => {
       // the locale columns reflow once their texts arrive, so the start width is read once it holds
       let keyBefore = -1;
       await expect.poll(async () => keyBefore === (keyBefore = await width(panel, keyCell)), { intervals: [500] }).toBe(true);
+      await expectDividerSpace(panel, I18N_KEYS);
       await drag(panel, HANDLE('#panel-i18n .i18n-keys-table', 'Key'), 40);
       await expect.poll(() => width(panel, keyCell)).toBeGreaterThanOrEqual(keyBefore + 39);
       const keyWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-keys-table', 'Key')}.getAttribute('aria-valuenow')`);
@@ -357,6 +415,7 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .record-btn').getAttribute('aria-pressed')`)).toBe('true');
       await produce(first, panel);
       await expect.poll(() => panel.eval<boolean>(`!!${I18N_MISSING}`), { timeout: 10000 }).toBe(true);
+      await expectDividerSpace(panel, I18N_MISSING);
       await drag(panel, HANDLE('#panel-i18n .i18n-missing-table', 'Key'), 40);
       const missingWidth = await panel.eval<string>(`${HANDLE('#panel-i18n .i18n-missing-table', 'Key')}.getAttribute('aria-valuenow')`);
       await rightClick(panel, `${I18N_MISSING}.querySelector('.i18n-key-cell')`);

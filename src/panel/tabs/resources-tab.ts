@@ -226,7 +226,7 @@ export class ResourcesTab {
 
   readonly columns = new TableColumns('resources', 'name', [
     { id: 'name', label: 'Name' },
-    { id: 'count', label: 'On page' },
+    { id: 'count', label: 'In use' },
   ]);
 
   private get listedRows(): ResourceRow[] {

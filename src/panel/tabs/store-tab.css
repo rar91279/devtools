@@ -71,7 +71,7 @@ store-tab {
 .store-columns {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--col-gap);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
@@ -146,8 +146,9 @@ store-tab {
   font-size: inherit;
 }
 
-/* the Time header cell takes the font of the row times, so 12ch is the same width in both; the label keeps the header font */
+/* a header cell sized in ch takes the font of its row cells, so both resolve the same width; the label keeps the header font */
 .store-columns > .store-col-time { font-family: var(--font-code); font-size: var(--size-code); }
+.store-columns > .store-col-changes { font-size: var(--size-small); }
 .store-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
 
 .col-hidden-index :is(.store-index, .store-col-index),

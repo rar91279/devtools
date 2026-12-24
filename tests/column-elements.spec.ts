@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, spyOn } from 'bun:test';
 import './setup';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
@@ -38,6 +40,33 @@ const handleOf = (host: Element, column: string) => host.querySelector(`.cell.${
 const key = (target: Element, k: string, shiftKey = false) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }));
 const pointer = (target: Element, type: string, clientX: number) =>
   target.dispatchEvent(Object.assign(new MouseEvent(type, { clientX, bubbles: true, cancelable: true }), { pointerId: 1 }));
+
+const css = (file: string) => readFileSync(resolvePath(__dirname, '../src/panel', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const bodyOf = (file: string, selector: string) => {
+  const rule = [...css(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1].split(',').some((part) => part.trim() === selector) && /(^|;|\s)(gap|--col-gap):/.test(m[2]));
+  return rule?.[2] ?? '';
+};
+
+describe('column spacing', () => {
+  it('comes from one gap of 12 px that every list with column handles uses for its header and its rows', () => {
+    expect(bodyOf('column-handle.css', ':root')).toContain('--col-gap: var(--space-4);');
+    for (const [file, selector] of [
+      ['tabs/resources-tab.css', '.resources-columns'],
+      ['tabs/store-tab.css', '.store-row'],
+      ['tabs/store-tab.css', '.store-columns'],
+      ['tabs/timeline-tab.css', '.timeline-header'],
+      ['tabs/timeline-tab.css', '.timeline-row'],
+      ['tabs/profiler-tab.css', '.ranked-row'],
+    ]) {
+      const body = bodyOf(file, selector);
+      expect([selector, body.includes('gap: var(--col-gap);'), body.includes('--col-gap:')]).toEqual([selector, true, false]);
+    }
+  });
+
+  it('pads the cells of a plugin table with column handles on both sides of the divider', () => {
+    expect(css('column-handle.css')).toMatch(/\.plugin-table:has\(column-handle\) :is\(th, td\):not\(:first-child\) \{\s*padding-left: var\(--space-3\);/);
+  });
+});
 
 describe('column-handle', () => {
   let rect: ReturnType<typeof spyOn>;

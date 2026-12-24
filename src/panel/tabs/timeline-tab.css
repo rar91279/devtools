@@ -99,7 +99,6 @@ timeline-tab {
 .timeline-row {
   display: flex;
   align-items: center;
-  --col-gap: var(--space-3);
   gap: var(--col-gap);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
@@ -112,6 +111,8 @@ timeline-tab {
   top: 0;
   background: var(--bg-toolbar);
   color: var(--text-muted);
+  /* as wide as the layer stripe of the rows, so labels and values start on one line */
+  border-left: 2px solid transparent;
   border-bottom: 1px solid var(--divider);
 }
 

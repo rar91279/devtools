@@ -629,7 +629,7 @@ describe('ResourcesTab rendering', () => {
 describe('ResourcesTab columns', () => {
   beforeEach(() => localStorage.clear());
 
-  it('puts Name and On page over the tree and hides the count column', async () => {
+  it('puts Name and In use over the tree and hides the count column', async () => {
     const shell = makeShell();
     const fixture = createFixture(
       '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -648,14 +648,14 @@ describe('ResourcesTab columns', () => {
     const localBadge = root.querySelector('[role="treeitem"][aria-label^="local-badge,"]');
     expect(localBadge?.getAttribute('aria-label')).toContain('not rendered');
     expect(localBadge?.querySelector('.resources-count')?.textContent?.trim()).toBe('');
-    expect(root.querySelector('.resources-columns > .resources-count')?.getAttribute('title')).toBe('Rendered now (elements and attributes) or bindings that use it now (converters and behaviors)');
+    expect(root.querySelector('.resources-columns > .resources-count')?.getAttribute('title')).toBe('How often each one is used right now: rendered instances of elements and attributes, bindings for converters and behaviors.');
     const treeId = root.querySelector('.resources-filter input')?.getAttribute('aria-controls');
     expect(treeId).toBe('resource-tree');
     expect(root.querySelector('#resource-tree [role="tree"]')).not.toBeNull();
     expect(root.querySelectorAll('.tree-node .node-kind:not(.resources-count)').length).toBeGreaterThan(0);
     await checkColumns(root, {
       table: 'resources', header: '.resources-columns', container: '.resources-tree', rows: '[role="treeitem"]',
-      labels: ['Name', 'On page'], handles: ['On page'], main: 'Name', hide: 'On page', hideId: 'count',
+      labels: ['Name', 'In use'], handles: ['In use'], main: 'Name', hide: 'In use', hideId: 'count',
     }, settle);
     await fixture.stop(true);
   });

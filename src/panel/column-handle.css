@@ -1,5 +1,19 @@
+/* the space between two columns; a handle draws its divider in the middle of it */
+:root {
+  --col-gap: var(--space-4);
+}
+
 :where(*):has(> column-handle) {
   position: relative;
+}
+
+/* table cells bring their own padding; the offset keeps the two handles of one edge apart */
+:where(th):has(> column-handle) {
+  --col-gap: var(--space-2);
+}
+
+.plugin-table:has(column-handle) :is(th, td):not(:first-child) {
+  padding-left: var(--space-3);
 }
 
 .column-handle {
@@ -13,8 +27,8 @@
   user-select: none;
 }
 
-.column-handle.end { right: calc(-0.5 * var(--col-gap, var(--space-2))); transform: translateX(50%); }
-.column-handle.start { left: calc(-0.5 * var(--col-gap, var(--space-2))); transform: translateX(-50%); }
+.column-handle.end { right: calc(-0.5 * var(--col-gap)); transform: translateX(50%); }
+.column-handle.start { left: calc(-0.5 * var(--col-gap)); transform: translateX(-50%); }
 
 .column-handle::after {
   content: "";

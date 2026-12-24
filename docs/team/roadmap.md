@@ -309,6 +309,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **5. Small ones.** `small-ui-round-93`, S/M, up to 150 hook bytes.
 - Checkbox in the open boolean editor, Save and Load icons as in Chrome, `a[load]` for attribute rows.
+- Column headers (user request, 2026-12-24): clear space around every column divider from one shared value; the Resources column "On page" is named "In use".
 
 **6. Update causes without the Timeline.** `update-causes-without-timeline`, M, up to 900 hook bytes.
 - A flag opens the event, message and navigation gates while Track updates is on, without rows. The hint goes. Unit benchmark before and after.

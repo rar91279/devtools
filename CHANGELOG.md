@@ -13,6 +13,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 ### Changed
 
 - Custom attribute rows in the **Components** tree name the tag they stand on, such as `a[load]`; search still finds them by the attribute name.
+- Column headers keep clear space on both sides of the dividers in every table with resizable columns, and start on the same line as the values under them.
+- The **Resources** column with the counts is named *In use* instead of *On page*.
 - The *Save* and *Load* icons of the Timeline and the Profiler point the way Chrome's do: down to save, up to load.
 - The documentation site is the only full user guide; `docs/user-guide.md` keeps the introduction, the install steps and links to every page.
 - **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.

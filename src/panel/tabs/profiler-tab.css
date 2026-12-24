@@ -131,7 +131,6 @@ profiler-tab {
   display: grid;
   grid-template-columns: minmax(80px, 1fr) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
   align-items: center;
-  --col-gap: var(--space-3);
   gap: var(--col-gap);
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
