@@ -306,7 +306,7 @@ profiler-tab {
 
 .profiler-numbers dd {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--size-ui);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
