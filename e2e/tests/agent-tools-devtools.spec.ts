@@ -107,7 +107,7 @@ test.describe('Agent tools in real DevTools', () => {
       }
       const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
       expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
-      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, route, store, services, resources, apps, activations, dependencies, definition.' });
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
       const before = app.url();
       expect(await runTool(app, 'aurelia_read', { area: 'route', id: '/users/7?tab=a' })).toMatchObject({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a' } });
       expect(app.url()).toBe(before);
@@ -136,6 +136,45 @@ test.describe('Agent tools in real DevTools', () => {
       expect(nested.owners[0]).toEqual({ id: root.id, name: root.name });
       expect(nested.className).toBeTruthy();
       expect(await runTool(app, 'aurelia_read', { area: 'definition', id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
+    });
+
+    test(`agent tools read a path, a part of the tree, reactivity and updates on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      await expect.poll(async () => (await runTool(app, 'aurelia_component_tree')).components?.length ?? 0, { timeout: 10000 }).toBeGreaterThan(0);
+
+      const nodes = flatten((await runTool(app, 'aurelia_component_tree')).components);
+      const root = nodes[0];
+      const part = await runTool(app, 'aurelia_component_tree', { rootId: root.id, depth: 1 });
+      expect(part.components.map((node: Node) => node.id)).toEqual([root.id]);
+      expect(part.components[0].children.map((node: Node) => node.id)).toEqual(root.children.map((node) => node.id));
+      expect(part.components[0].children.map((node: { more?: number }) => node.more ?? 0)).toEqual(root.children.map((node) => node.children.length));
+      expect(await runTool(app, 'aurelia_component_tree', { rootId: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
+
+      const note = nodes.find((node) => node.name === 'plain-note')!;
+      const at = (path: string) => runTool(app, 'aurelia_component_state', { id: note.id, path });
+      expect(await at('login')).toEqual({ value: { user: 'ann', password: '[hidden]' } });
+      expect(await at('login.user')).toEqual({ value: 'ann' });
+      expect(await at('login.password')).toEqual({ error: 'login.password is hidden by Hide values.' });
+      expect(await at('bigList.249')).toEqual({ value: 249 });
+      expect(await at('noteEl')).toEqual({ value: '<span>' });
+      expect(await at('login.nobody.id')).toEqual({ error: `Nothing at login.nobody on ${note.id}.` });
+
+      const counter = nodes.find((node) => node.name === 'counter')!;
+      const flow = await runTool(app, 'aurelia_read', { area: 'reactivity', id: counter.id });
+      expect(flow.error).toBeUndefined();
+      expect(flow.chains.map((chain: { property: string }) => chain.property)).toContain('value');
+      const updates = () => runTool(app, 'aurelia_read', { area: 'updates', id: counter.id });
+      expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
+      await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.enableUpdateHighlight(true, false));
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+      await expect.poll(async () => (await updates()).updates.some((update: { value?: string; cause?: { label: string } }) => update.value === '1' && update.cause?.label.startsWith('click'))).toBe(true);
+      expect((await updates()).trackUpdates).toBe(true);
     });
 
     test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {
