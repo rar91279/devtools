@@ -1418,7 +1418,7 @@ The repeat detail SHALL show the item value, `$index` and `$length` first, then 
 - **THEN** the detail reads the item, "$index 1", "$length 3", then a muted row "$middle $odd"
 
 ### Requirement: Section count slots
-Plugin sections SHALL leave the header count slot empty. The Slots section SHALL show "<filled> of <total> filled" (title "<filled> of <total> slots have projected content").
+Every section header SHALL show its count or state word in parentheses directly after its title, for example "Reactivity (3)" or "Updates (off)", without the parentheses in the accessible name. Plugin sections SHALL leave the header count slot empty. The Slots section SHALL show "<filled> of <total> filled" (title "<filled> of <total> slots have projected content").
 
 #### Scenario: Slots [unit]
 - **WHEN** a component has 2 slots and one has content

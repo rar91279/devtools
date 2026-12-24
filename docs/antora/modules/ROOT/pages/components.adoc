@@ -415,7 +415,7 @@ Steps nest up to 8 levels, and a nested list shows up to 20 steps; what is left 
 
 A "<component> · <property>" hop is a button: it selects that component and opens and focuses its row for the property ("Showing <property> of <component>" is announced).
 In the Elements and Sources panes it shows that component in the pane.
-With more than 8 rows, rows start closed and show only name, kind and mode; the button that appears in the section header while you point at the section opens or closes them all.
+With more than 8 rows, rows start closed and show only name, kind and mode; the button in the section header opens or closes them all.
 A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.

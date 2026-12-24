@@ -35,10 +35,21 @@
 }
 
 .section-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 500;
 }
+
+/* The count belongs to its title; the empty alt text keeps the brackets out of the accessible name */
+.section-header > .section-title ~ .section-count::before,
+.group-title > .section-count::before { content: "(" / ""; }
+.section-header > .section-title ~ .section-count::after,
+.group-title > .section-count::after { content: ")" / ""; }
+
+.section-header-row > .tree-expand { margin-right: var(--space-1); }
 
 /* Every nesting level is one step: a body's rows start one --space-4 right of their header's disclosure */
 .section-body {
@@ -48,10 +59,6 @@
 /* A notice in a body is one row of it, inset like `.empty.small`, not a page-level notice */
 .section-body > state-notice > .notice {
   padding: var(--space-3);
-}
-
-.internals > .section-header .section-title {
-  flex: 0 0 auto;
 }
 
 .repeat-flags {

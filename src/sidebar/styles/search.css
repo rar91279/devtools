@@ -205,15 +205,3 @@ component-search {
   white-space: nowrap;
   color: var(--syntax-tag);
 }
-
-/* Expand all and Collapse all show while the pointer is in their pane or section */
-.tree-expand {
-  opacity: 0;
-}
-
-:hover > search-row .tree-expand,
-search-row:focus-within .tree-expand,
-.section:hover .tree-expand,
-.tree-expand:focus-visible {
-  opacity: 1;
-}
