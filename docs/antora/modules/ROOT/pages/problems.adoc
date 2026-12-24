@@ -1,0 +1,62 @@
+= Problems
+:description: One list of what is wrong on the page: errors, warnings, elements that are not registered and mixed Aurelia versions, without a recording.
+
+The *Problems* tab is the last tab.
+It appears with the first problem of the page and stays until you leave the page; a page without a problem has no such tab.
+Nothing opens it for you, and nothing has to record.
+It works on Aurelia 1 and Aurelia 2.
+
+== The list
+
+The newest problem comes first; what has no time, such as an element that is not registered, comes last.
+Each row has an icon for error or warning, the message, the component, the source line and the time, as far as they are known.
+A narrow panel leaves out the time first, then the component, then the source line; the details always show them.
+
+Errors:
+
+* *Uncaught error* and *Unhandled promise rejection*: anything the page did not catch
+* *Error in a lifecycle hook*: a component's hook threw, such as `binding` or `attached`
+* *Failed navigation*: the router could not go to a route
+
+Warnings:
+
+* *Unregistered element*: a tag that Aurelia does not know (see <<unregistered-elements>>)
+* *Mixed versions*: an `@aurelia/*` package of another version than Aurelia itself (Aurelia 2 only)
+* *Aurelia warning*: what Aurelia warns about in the Console, only while the xref:timeline.adoc[Timeline] records; the *Warnings* view says so and has a button to the Timeline
+
+The same problem on the same line of the same component is one row with its number, for example "(3)", and the time of the last one.
+The page keeps its last 200 errors.
+When it dropped older ones, the number of a repeated error reads "3+".
+
+* *All*, *Errors* and *Warnings* show one kind; they stand in the toolbar only when the list has both.
+* *Filter problems* searches the message, the kind, the component and the source line; kbd:[Ctrl+F] or kbd:[/] focuses it.
+* *Clear* empties the list and the page's error log, so the error counts in xref:components.adoc[Components] and the inspector's Errors section go too.
+A problem that is still true, such as an element that is not registered, comes back when you open the tab again.
+
+The panel hears of an error only once Aurelia DevTools is on the page.
+Reload the page to catch errors from its start.
+
+== The details
+
+Select a problem to see its whole message, its causes and its stack.
+Each line of the stack opens in Sources, or in your editor.
+
+* The docs link of an Aurelia error, such as "AUR0203 docs", opens its page in the Aurelia docs.
+* *Show in Timeline* selects the same error or warning in the Timeline, when it was recorded.
+* *Select in Components* selects the component; it is off when the component is no longer on the page.
+* *Sources* and *Editor* open the line that threw.
+
+With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component.
+
+[#unregistered-elements]
+== Elements that are not registered
+
+A misspelled tag, or a component whose `<import>` (Aurelia 1: `<require>`) or registration is missing, stays an empty element on the page without any error.
+Problems lists each such tag once per component, for the first 50, with how many are on the page.
+Only hyphenated tags that a component's own template contains are listed, and only when neither Aurelia nor the browser (`customElements`) knows them, so content set through `innerHTML` and elements added by other scripts are left out.
+
+The list has these limits:
+
+* A tag in a branch that is not rendered, such as an `if` that is false, is not found.
+* A web component whose script loads later is listed until the next read, for example when you open the tab again.
+* The page of an `enhance()` app is not checked, because its template is the live page itself. The components inside it are checked on Aurelia 2 only; on Aurelia 1 nothing in an `enhance()` app is.

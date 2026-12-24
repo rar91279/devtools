@@ -242,7 +242,16 @@ describe('ComponentsTab update counts', () => {
     pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }, { id: 2, t: 0, message: 'y', source: 'error' }]);
     expect(errorBadge()).toMatchObject({ text: '1 error', word: '1 error', title: '1 error. Select to see it' });
     expect(errorBadge('a1')).toBeUndefined();
+    shell.problems = { removeComponent: mock() };
     tab.onErrorsCleared('a2');
+    expect(errorBadge()).toBeUndefined();
+    expect(shell.problems.removeComponent).toHaveBeenCalledWith('a2');
+  });
+
+  it('Badges go too: an emptied error log leaves no badge', () => {
+    pushErrors([{ id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' }]);
+    expect(errorBadge()?.text).toBe('1 error');
+    tab.onAllErrorsCleared();
     expect(errorBadge()).toBeUndefined();
   });
 

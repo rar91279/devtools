@@ -75,7 +75,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'openMember' | 'memberEditorReason'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'openMember' | 'memberEditorReason'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;

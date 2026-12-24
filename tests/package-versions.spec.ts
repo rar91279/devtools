@@ -215,7 +215,7 @@ describe('libraries', () => {
   it('sets a package of another version apart, a core package too', () => {
     const found = of({ '@aurelia/runtime-html': '2.0.0', '@aurelia/kernel': '2.0.0-rc.2', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' });
     expect(found?.text).toBe('3 packages, 2.0.0');
-    expect(found?.mixed).toEqual([{ text: 'kernel 2.0.0-rc.2 differs', title: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.' }]);
+    expect(found?.mixed).toEqual([{ text: 'kernel 2.0.0-rc.2 differs', message: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0', title: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.' }]);
     expect(of({ aurelia: '2.0.0', '@aurelia/router': '2.0.0-rc.2' })).toMatchObject({ text: '', mixed: [{ text: 'router 2.0.0-rc.2 differs' }] });
   });
 

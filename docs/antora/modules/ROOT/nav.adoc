@@ -15,6 +15,7 @@
 ** xref:i18n.adoc[i18n]
 ** xref:validation.adoc[Validation]
 ** xref:plugins.adoc[Plugins]
+** xref:problems.adoc[Problems]
 * Panes and Console
 ** xref:elements-pane.adoc[Elements pane]
 ** xref:sources-pane.adoc[Sources pane]

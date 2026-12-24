@@ -15,9 +15,9 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
-import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, isHookCallError } from '../shared/types';
+import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type HookCallError, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
-import { OverviewTab, appCards } from './tabs/overview-tab';
+import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
 import { focusLeavesMenu, menuKeydown } from '../sidebar/components/property-list';
 import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -33,6 +33,8 @@ import { MessagingTab } from './tabs/messaging-tab';
 import { PluginsTab } from './tabs/plugins-tab';
 import { I18nTab } from './tabs/i18n-tab';
 import { ValidationTab } from './tabs/validation-tab';
+import { ProblemsTab } from './tabs/problems-tab';
+import { ProblemLog } from './problem-log';
 
 export interface PanelTab {
   id: string;
@@ -59,18 +61,20 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'i18n', group: 'app', label: 'i18n', title: 'i18n: the message catalog per locale, missing translations and the i18n configuration', component: I18nTab },
   { id: 'validation', group: 'app', label: 'Validation', title: 'Validation: validation controllers, their rules, fields and errors', component: ValidationTab },
   { id: 'plugins', group: 'plugins', label: 'Plugins', title: 'Plugins: panels added by Aurelia plugins and by this app', component: PluginsTab },
+  { id: 'problems', group: 'problems', label: 'Problems', title: 'Problems: errors, warnings and unregistered elements of this page', component: ProblemsTab },
 ];
 
 /** After the tabs' 150 ms filter debounce, so the count is the settled one */
 export const MATCH_ANNOUNCE_MS = 300;
 
 /** Most apps have a router and a store, so those two stay listed until the app list says otherwise; few have plugin panels */
-const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'hasPluginPanels' | 'hasRouter' | 'hasStore' | 'hasI18n' | 'hasValidation'; whileUnknown: boolean }> = [
+const OPTIONAL_TABS: Array<{ id: string; label: string; thing: string; flag: 'hasPluginPanels' | 'hasRouter' | 'hasStore' | 'hasI18n' | 'hasValidation' | 'hasProblems'; whileUnknown: boolean }> = [
   { id: 'plugins', label: 'Plugins', thing: 'plugin panels', flag: 'hasPluginPanels', whileUnknown: false },
   { id: 'router', label: 'Router', thing: 'router', flag: 'hasRouter', whileUnknown: true },
   { id: 'store', label: 'Store', thing: 'store', flag: 'hasStore', whileUnknown: true },
   { id: 'i18n', label: 'i18n', thing: 'i18n', flag: 'hasI18n', whileUnknown: false },
   { id: 'validation', label: 'Validation', thing: 'validation', flag: 'hasValidation', whileUnknown: false },
+  { id: 'problems', label: 'Problems', thing: 'problems', flag: 'hasProblems', whileUnknown: false },
 ];
 
 export interface AppMenuItem {
@@ -106,8 +110,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** The Overview's one-line hint until the picker or the palette is first used, or it is dismissed */
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; onTabActive(active: boolean): void; syncPluginRows(): void } | null = null;
+  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; errorRowId(t: number, message: string): string | null; onTabActive(active: boolean): void; syncPluginRows(): void } | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; showMoment(t: number, navigation: boolean): void } | null = null;
+  readonly problems = new ProblemLog(this.debugHost);
+  private unknownTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The elements of a page are rendered after its first read */
+  private treePending = true;
   frames: InspectedFrame[] = [];
   /** The frame of the selected component, where every tab but Components reads; null for the top frame */
   selectedFrame: string | null = null;
@@ -360,6 +368,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.selectedFrame = url;
     this.resetScope();
     this.clearSelection();
+    this.resetProblems();
     await this.debugHost.selectFrame(url, 'panel');
     this.tabs = this.tabs.map((tab) => (tab.id === 'components' ? tab : { ...tab }));
     void this.refreshStars();
@@ -416,6 +425,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     super.onInspectedPageNavigated();
     this.resetScope();
     this.clearSelection();
+    this.resetProblems();
     this.selectedFrame = null;
     void this.refreshFrames();
   }
@@ -458,7 +468,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** Plugins, Router, Store, i18n and Validation are listed only when the page has them */
   async refreshOptionalTabs(): Promise<void> {
-    const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), this.debugHost.getApps()]);
+    const appsRead = this.debugHost.getApps();
+    if (this.problems.found === null) void this.readProblems(appsRead);
+    const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), appsRead]);
     if (!isHookCallError(plugins)) {
       this.optionalTabsStale = false;
       this.hasI18n = plugins.some((plugin) => plugin.id === 'au:i18n');
@@ -475,10 +487,58 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.apps = apps;
       if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');
     }
+    this.closeMissingTab();
+  }
+
+  private closeMissingTab(): void {
     const missing = OPTIONAL_TABS.find((tab) => tab.id === this.activeTab && this[tab.flag] === false);
     if (!missing) return;
     this.activeTab = 'overview';
     this.announcer.announce(`${missing.label} tab closed: no ${missing.thing} on this page`);
+  }
+
+  get hasProblems(): boolean | null {
+    return this.problems.found;
+  }
+
+  private resetProblems(): void {
+    this.problems.reset();
+    this.treePending = true;
+    this.stopUnknownTimer();
+  }
+
+  private stopUnknownTimer(): void {
+    if (this.unknownTimer) clearTimeout(this.unknownTimer);
+    this.unknownTimer = null;
+  }
+
+  async readProblems(apps?: Promise<AppSummary[] | HookCallError>): Promise<void> {
+    await this.problems.read(apps);
+    this.closeMissingTab();
+  }
+
+  onTimelineWarnings(rows: TimelineRow[]): void {
+    this.problems.setWarnings(rows);
+  }
+
+  /** The page's error log was emptied from the Problems tab */
+  onProblemsCleared(): void {
+    this.componentsTab?.onAllErrorsCleared();
+    this.inspector?.dropErrors();
+  }
+
+  private get problemsShown(): boolean {
+    return this.visible && !this.settingsOpen && (this.activeTab === 'overview' || this.activeTab === 'problems');
+  }
+
+  // Unregistered elements change with the tree: read once for a page, then only while a tab that shows problems is open
+  private onTreeChangedForProblems(): void {
+    if (this.unknownTimer || !(this.treePending || this.problemsShown)) return;
+    this.unknownTimer = setTimeout(() => {
+      this.unknownTimer = null;
+      this.treePending = false;
+      void this.problems.readUnknown();
+    }, TREE_COALESCE_MS);
   }
 
   private showAvailableTab(): void {
@@ -537,6 +597,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.storeTab?.onTabActive(shown && this.activeTab === 'store');
     this.i18nTab?.onTabActive(shown && this.activeTab === 'i18n');
     this.validationTab?.onTabActive(shown && this.activeTab === 'validation');
+    if (this.problems.found !== null && this.problemsShown) void (this.activeTab === 'problems' ? this.problems.read() : this.problems.readUnknown());
     void this.compareCollections();
   }
 
@@ -588,6 +649,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
         this.optionalTabsStale = true;
       }),
       this.onPluginsChanged(() => void this.refreshOptionalTabs()),
+      this.onErrors((entries) => this.problems.add(entries)),
+      this.onTreeChanged(() => this.onTreeChangedForProblems()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
       })
@@ -613,6 +676,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override detaching(): void {
     if (this.matchTimer) clearTimeout(this.matchTimer);
+    this.stopUnknownTimer();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);

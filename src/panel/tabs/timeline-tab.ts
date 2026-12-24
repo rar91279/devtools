@@ -22,6 +22,7 @@ import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timelin
 import { count, matchesText } from '../status';
 import { triggerWords } from '../../shared/trigger-words';
 import { Fact, facts } from '../facts';
+import { componentGone } from '../component-gone';
 import { previewValue } from '../../shared/value-preview';
 
 export const QUIET_MS = 2000;
@@ -93,6 +94,8 @@ export interface TimelineShell {
   setRecording(tabId: string, recording: boolean): void;
   /** The recorded warnings are gone, so the Components warning badges go too */
   onTimelineCleared?(): void;
+  /** The warnings of this page that the Timeline holds, whenever they change */
+  onTimelineWarnings?(rows: TimelineRow[]): void;
   showMessagingChannel?(name: string): void;
   showNavigation?(target: NavigationTarget): void;
   profilerTab?: { profile: ProfileSnapshotV3 | null } | null;
@@ -174,6 +177,8 @@ function latestOf(fresh: TimelineRow[]): TimelineRow[] {
   const latest = new Map(fresh.map((row, index) => [row.id, index]));
   return fresh.filter((row, index) => latest.get(row.id) === index);
 }
+
+const isWarning = (row: TimelineRow): boolean => row.layer === 'warnings';
 
 const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
 
@@ -782,6 +787,8 @@ export class TimelineTab {
     this.lastSeq = 0;
     this.folded.clear();
     for (const item of this.items) this.earlierPage.add(item);
+    this.warningsHeld = 0;
+    this.shell?.onTimelineWarnings?.([]);
     this.timeOrigin = undefined;
     this.pluginRows = false;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
@@ -958,6 +965,7 @@ export class TimelineTab {
 
   private resetList(): void {
     this.items = [];
+    this.reportWarnings();
     this.folded.clear();
     this.resetSelection();
     this.dropped = 0;
@@ -1041,6 +1049,7 @@ export class TimelineTab {
   onBufferSizeChanged(size: number): void {
     this.bufferSize = size;
     this.evict();
+    this.reportWarnings();
     void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, 'Could not change the buffer size', () => this.onBufferSizeChanged(size)));
   }
 
@@ -1070,6 +1079,7 @@ export class TimelineTab {
     this.items.push(...added);
     if (this.selected && !this.loaded) this.selected = [...added, ...replaced].find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
     this.evict();
+    this.reportWarnings(fresh.some(isWarning));
     if (this.loaded || !added.length) return;
     if (!this.active) this.hiddenRows += added.length;
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
@@ -1124,6 +1134,21 @@ export class TimelineTab {
     }
     this.items = this.items.filter((item) => !ids.has(item.row.id));
     return above;
+  }
+
+  private warningsHeld = 0;
+
+  private reportWarnings(changed = false): void {
+    if (!changed && !this.warningsHeld) return;
+    const warnings = this.items.filter((item) => isWarning(item.row) && !this.earlierPage.has(item)).map((item) => item.row);
+    if (!changed && warnings.length === this.warningsHeld) return;
+    this.warningsHeld = warnings.length;
+    this.shell?.onTimelineWarnings?.(warnings);
+  }
+
+  /** The row an error was recorded as, or null */
+  errorRowId(t: number, message: string): string | null {
+    return this.items.find(({ row }) => row.layer === 'errors' && row.t === t && row.title === message)?.row.id ?? null;
   }
 
   private evict(): void {
@@ -1201,12 +1226,8 @@ export class TimelineTab {
     this.componentDetached = false;
     const id = item.row.componentId;
     if (!id) return;
-    const tree = await this.debugHost.getComponentTreeV2();
-    if (this.selected !== item || !tree || isHookCallError(tree)) return;
-    const ids = new Set<string>();
-    const visit = (nodes: typeof tree.apps) => nodes.forEach((node) => (ids.add(node.componentId), visit(node.children)));
-    visit(tree.apps);
-    this.componentDetached = !ids.has(id);
+    const gone = await componentGone(this.debugHost, id);
+    if (this.selected === item) this.componentDetached = gone;
   }
 
   toggleSection(name: string): void {

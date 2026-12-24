@@ -1,0 +1,226 @@
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { ProblemLog } from '@/panel/problem-log';
+import { ProblemsTab } from '@/panel/tabs/problems-tab';
+import { Announcer, IAnnouncer } from '@/sidebar/announcer';
+import { SplitPane } from '@/sidebar/components/split-pane';
+import { StackTrace } from '@/sidebar/components/stack-trace';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { formatTimestamp } from '@/sidebar/format';
+import type { ErrorEntry, TimelineRow } from '@/shared/types';
+import { defineElement, typeAndPress } from './helpers';
+
+const TabElement = await defineElement('problems-tab', ProblemsTab, 'src/panel/tabs/problems-tab.html');
+const deps = [
+  await defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
+  await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html'),
+];
+
+const T0 = new Date(2026, 0, 1, 12, 1, 3, 120).getTime();
+const site = { url: 'http://localhost/src/counter.ts', line: 42, column: 3 };
+const error = (id: number, extra: Partial<ErrorEntry> = {}): ErrorEntry => ({ id, t: T0 + id, message: 'boom', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter', site, ...extra });
+const crad = { tag: 'user-crad', componentId: 'aui-1', componentName: 'app', count: 1 };
+const warning: TimelineRow = { id: 'tl-9', seq: 9, t: T0 + 50, layer: 'warnings', title: 'AUR0815', count: 1, detail: { message: 'AUR0815' } };
+const node = (componentId: string) => ({ componentId, name: 'x', kind: 'custom-element', children: [] });
+
+async function settle() {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  await tasksSettled();
+}
+
+async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], recording = false } = {}) {
+  const host = {
+    frameURL: null,
+    getErrors: mock(async () => errors),
+    clearErrors: mock(async (): Promise<any> => true),
+    getUnknownElements: mock(async () => unknown),
+    getPackageVersions: mock(async () => ({})),
+    getComponentTreeV2: mock(async () => ({ version: 2, apps: [{ ...node('aui-1'), children: [node('aui-3')] }], generatedAt: 0 })),
+    openSourceSite: mock(async () => ({ message: 'Opened counter.ts:42' })),
+  };
+  const problems = new ProblemLog(host as any);
+  await problems.read();
+  const shell = {
+    problems,
+    tabs: [{ id: 'timeline', recording }],
+    timelineTab: { errorRowId: mock((_t: number, _message: string): string | null => null) },
+    readProblems: mock(() => problems.read()),
+    onProblemsCleared: mock(),
+    selectComponent: mock(),
+    showTab: mock(),
+    showTimelineRow: mock(),
+  };
+  const announcer = new Announcer();
+  const fixture = createFixture(
+    '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
+    class { tab = TabElement; shell = shell; },
+    [TabElement, ...deps, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host), Registration.instance(IAnnouncer, announcer)]
+  );
+  await fixture.startPromise;
+  await settle();
+  const root = fixture.appHost;
+  const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const options = () => [...root.querySelectorAll<HTMLElement>('[role="option"]')];
+  return {
+    ...fixture, host, shell, announcer, root, text, options,
+    problems,
+    detail: () => text(root.querySelector('[aria-label="Problem details"]')),
+    chips: () => [...root.querySelectorAll<HTMLElement>('.layer-chip')],
+    button: (label: string) => [...root.querySelectorAll<HTMLElement>('button, a')].find((b) => text(b) === label || b.getAttribute('aria-label') === label) ?? null,
+    key: (el: Element, key: string, init = {}) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })),
+  };
+}
+
+beforeEach(() => localStorage.clear());
+
+describe('ProblemsTab', () => {
+  it('lists an error with its component, line and time and names the row for screen readers', async () => {
+    const { options, text, stop } = await render({ errors: [error(1)] });
+    expect(options().map(text)).toEqual([`boom counter counter.ts:42 ${formatTimestamp(T0 + 1)}`]);
+    expect(options()[0].getAttribute('aria-label')).toBe(`Error in a lifecycle hook, boom, counter, counter.ts:42, ${formatTimestamp(T0 + 1)}`);
+    await stop(true);
+  });
+
+  it('Three times: a pushed repeat counts up in the same row', async () => {
+    const { options, text, problems, stop } = await render({ errors: [error(1), error(2)] });
+    problems.add([error(3)]);
+    await settle();
+    expect(options().map(text)).toEqual([`boom (3) counter counter.ts:42 ${formatTimestamp(T0 + 3)}`]);
+    await stop(true);
+  });
+
+  it('Only errors: shows no chips', async () => {
+    const { chips, stop } = await render({ errors: [error(1), error(2, { message: 'bang' })] });
+    expect(chips()).toHaveLength(0);
+    await stop(true);
+  });
+
+  it('filters by errors or warnings with counts, one pressed at a time, and follows the filter text', async () => {
+    const { chips, options, text, root, stop } = await render({ errors: [error(1), error(2, { message: 'bang' })], unknown: [crad] });
+    const pressed = () => chips().map((chip) => chip.getAttribute('aria-pressed'));
+    expect(chips().map(text)).toEqual(['All 3', 'Errors 2', 'Warnings 1']);
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+    chips()[1].click();
+    await settle();
+    expect(pressed()).toEqual(['false', 'true', 'false']);
+    expect(options()).toHaveLength(2);
+    expect(await typeAndPress(root, 'Filter problems', 'bang', 'Enter')).toContain('bang');
+    expect(chips().map(text)).toEqual(['All 1', 'Errors 1', 'Warnings']);
+    expect(options()).toHaveLength(1);
+    await stop(true);
+  });
+
+  it('Warnings view: says when Aurelia warnings appear and leads to the Timeline, not while it records', async () => {
+    const NOTE = 'Aurelia warnings appear here while the Timeline records. Timeline';
+    const { chips, root, text, shell, button, stop } = await render({ errors: [error(1)], unknown: [crad] });
+    expect(root.querySelector('.problems-note')).toBeNull();
+    chips()[2].click();
+    await settle();
+    expect(text(root.querySelector('.problems-note'))).toBe(NOTE);
+    button('Timeline')!.click();
+    expect(shell.showTab).toHaveBeenCalledWith('timeline');
+    await stop(true);
+
+    const recording = await render({ errors: [error(1)], unknown: [crad], recording: true });
+    recording.chips()[2].click();
+    await settle();
+    expect(recording.root.querySelector('.problems-note')).toBeNull();
+    await recording.stop(true);
+  });
+
+  it('Unregistered element: says in visible text what to do and selects the component', async () => {
+    const { options, detail, button, shell, stop } = await render({ unknown: [crad] });
+    options()[0].click();
+    await settle();
+    expect(detail()).toContain('<user-crad> is not registered');
+    expect(detail()).toContain('Import or register it, or check the spelling in the template of app.');
+    button('Select in Components')!.click();
+    expect(shell.selectComponent).toHaveBeenCalledWith('aui-1');
+    expect(button('Open counter.ts:42 in Sources')).toBeNull();
+    await stop(true);
+  });
+
+  it('shows message, causes and stack of an error, opens Sources and links to its docs and its Timeline row', async () => {
+    const entry = error(1, { code: 'AUR0203', docsUrl: 'https://docs.aurelia.io/x', causes: ['root cause'], stack: 'Error: boom\n    at attached (http://localhost/src/counter.ts:42:3)', source: 'navigation', route: '/users' });
+    const { options, root, text, detail, button, shell, host, announcer, stop } = await render({ errors: [entry] });
+    shell.timelineTab.errorRowId.mockReturnValue('tl-4');
+    options()[0].click();
+    await settle();
+    expect(detail()).toContain(`${formatTimestamp(T0 + 1)} · Failed navigation`);
+    expect(detail()).toContain('Cause: root cause');
+    expect([...root.querySelectorAll('.facts dd')].map(text)).toEqual(['counter', '/users']);
+    expect(root.querySelectorAll('.stack-trace .stack-fn')).toHaveLength(1);
+    expect(button('AUR0203 docs')!.getAttribute('href')).toBe('https://docs.aurelia.io/x');
+    button('Show in Timeline')!.click();
+    expect(shell.showTimelineRow).toHaveBeenCalledWith('tl-4', T0 + 1);
+    button('Open counter.ts:42 in Sources')!.click();
+    await settle();
+    expect(host.openSourceSite).toHaveBeenCalledWith(site);
+    expect(announcer.message).toBe('Opened counter.ts:42');
+    await stop(true);
+  });
+
+  it('does not lead to a component that is gone', async () => {
+    const { options, button, shell, stop } = await render({ errors: [error(1, { componentId: 'aui-7' })] });
+    options()[0].click();
+    await settle();
+    const select = button('Select in Components')!;
+    expect(select.getAttribute('aria-disabled')).toBe('true');
+    expect(select.title).toBe('<counter> is detached');
+    select.click();
+    expect(shell.selectComponent).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('Clear: empties the list, tells the shell and shows the empty text; a refusal shows as an error', async () => {
+    const { button, options, root, text, shell, host, announcer, stop } = await render({ errors: [error(1)] });
+    host.clearErrors.mockResolvedValueOnce({ error: 'unavailable' });
+    button('Clear problems')!.click();
+    await settle();
+    expect(text(root.querySelector('[role="alert"]'))).toBe('Could not clear the problems: unavailable');
+    expect(shell.onProblemsCleared).not.toHaveBeenCalled();
+    button('Clear problems')!.click();
+    await settle();
+    expect(options()).toHaveLength(0);
+    expect(shell.onProblemsCleared).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(text(root.querySelector('.problems-body'))).toBe('No problems. Errors appear here as they happen. Reload the page to catch errors from its start.');
+    expect(announcer.message).toBe('Problems cleared');
+    await stop(true);
+  });
+
+  it('moves with the arrow keys, enters the detail with Enter and leaves it with Escape', async () => {
+    const { options, root, key, shell, stop } = await render({ errors: [error(1), error(2, { message: 'bang' })] });
+    const selected = () => options().map((option) => option.getAttribute('aria-selected'));
+    options()[0].focus();
+    key(options()[0], 'ArrowDown');
+    await settle();
+    expect(selected()).toEqual(['false', 'true']);
+    expect(document.activeElement?.getAttribute('aria-label')).toContain('boom');
+    key(options()[1], 'Enter', { altKey: true });
+    expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
+    key(options()[1], 'Enter');
+    await settle();
+    const detail = root.querySelector('[aria-label="Problem details"]')!;
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Problem details');
+    key(detail, 'Escape');
+    await settle();
+    expect(document.activeElement?.getAttribute('role')).toBe('option');
+    await stop(true);
+  });
+
+  it('shows a warning of the Timeline with a link to its row', async () => {
+    const { problems, options, button, shell, stop } = await render({ errors: [error(1)] });
+    problems.setWarnings([warning]);
+    await settle();
+    expect(options()[0].classList.contains('warning')).toBe(true);
+    options()[0].click();
+    await settle();
+    button('Show in Timeline')!.click();
+    expect(shell.showTimelineRow).toHaveBeenCalledWith('tl-9', T0 + 50);
+    await stop(true);
+  });
+});

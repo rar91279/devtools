@@ -80,8 +80,10 @@ export interface Libraries {
   text: string;
   title: string;
   /** Aurelia 2 packages of another version than Aurelia; its packages are released together */
-  mixed: Array<{ text: string; title: string }>;
+  mixed: MixedLibrary[];
 }
+
+export interface MixedLibrary { text: string; message: string; title: string }
 
 // Aurelia 1 versions each package on its own, so only the libraries a developer picks are listed there
 const LIBRARIES_1 = ['aurelia-router', 'aurelia-store', 'aurelia-i18n', 'aurelia-validation', 'aurelia-dialog'];
@@ -101,7 +103,10 @@ export function libraries(versions: PackageVersions, major: number, aurelia: Nam
   return {
     text: same ? `${rest.length} packages, ${mixed.length ? '' : 'all '}${rest[0].version}` : rest.map((row) => row.text).join(' · '),
     title: rest.map((row) => `${row.name} ${row.version}`).join('\n'),
-    mixed: mixed.map((row) => ({ text: `${row.text} differs`, title: `${row.name} is ${row.version}, but Aurelia is ${aurelia!.version}. Mixed versions can cause errors.` })),
+    mixed: mixed.map((row) => {
+      const message = `${row.name} is ${row.version}, but Aurelia is ${aurelia!.version}`;
+      return { text: `${row.text} differs`, message, title: `${message}. Mixed versions can cause errors.` };
+    }),
   };
 }
 
@@ -115,6 +120,9 @@ const named = (versions: PackageVersions, names: string[], major: number): Named
 export function aureliaPackageVersion(versions: PackageVersions, major: number | null): NamedVersion | null {
   return major && CORE[major] ? named(versions, CORE[major], major) : null;
 }
+
+/** The Aurelia 2 packages of another version than Aurelia */
+export const mixedLibraries = (versions: PackageVersions): MixedLibrary[] => libraries(versions, 2, aureliaPackageVersion(versions, 2))?.mixed ?? [];
 
 const PLUGIN_PACKAGES: Record<string, string> = { 'au:dialog': 'dialog', 'au:i18n': 'i18n', 'au:validation': 'validation' };
 

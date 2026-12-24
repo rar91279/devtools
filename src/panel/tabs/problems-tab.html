@@ -1,0 +1,86 @@
+<template>
+  <div class="problems-tab" data-find="tab">
+    <split-pane storage-key="problems" default-ratio="0.6" min-start="240" label="Resize problem list">
+      <div au-slot="start" class="problems-pane">
+        <div class="pane-toolbar toolbar-wrap" role="toolbar" aria-label="Problems">
+          <button type="button" class="text-btn" data-icon="clear" aria-label="Clear problems" title.bind="problems.length ? 'Clear problems' : 'Nothing to clear'" disabled.bind="!problems.length" click.trigger="clear()">Clear</button>
+          <template if.bind="showViews">
+            <button repeat.for="chip of chips; key: view"
+                    type="button"
+                    class="layer-chip problems-chip-${chip.view}"
+                    aria-pressed="${chip.view === view}"
+                    title.bind="chip.title"
+                    click.trigger="pickedView = chip.view">${chip.text}</button>
+          </template>
+        </div>
+        <search-row class="list-search"
+                    placeholder="Filter problems"
+                    hint.bind="filterTitle"
+                    controls="problems-list"
+                    value.two-way="filterText"
+                    count.bind="matchText"
+                    invalid.bind="matcher.invalid"
+                    regex.bind="regex"
+                    toggle-regex.bind="() => toggleRegex()"
+                    typing.bind="typing"
+                    focus-list.bind="(first) => focusList(first)"></search-row>
+        <div if.bind="error" class="notice notice-error" role="alert">
+          <p class="notice-title">${error}</p>
+        </div>
+        <div class="problems-body">
+          <div role="listbox" id="problems-list" aria-label="Problems" class="problems-list" ref="list" keydown.trigger="onListKeydown($event)">
+            <div repeat.for="problem of visible; key: key"
+                 role="option"
+                 class="problem-row ${problem.severity} ${problem.key === selectedKey ? 'selected' : ''}"
+                 aria-selected="${problem.key === selectedKey}"
+                 aria-label.bind="problem.label"
+                 title.bind="problem.message"
+                 tabindex="${problem.key === tabStopKey ? 0 : -1}"
+                 click.trigger="select(problem)">
+              <svg class="problem-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path if.bind="problem.severity === 'error'" d="M8 2a6 6 0 1 0 0 12A6 6 0 1 0 8 2M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path else d="M8 2.5L14 13H2zM8 6.5v3M8 11.2v.1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="problem-main">
+                <span class="problem-message" marked-text="text.bind: problem.message; by.bind: matcher"></span>
+                <span if.bind="problem.countText" class="problem-count">(${problem.countText})</span>
+              </span>
+              <span class="problem-component" title.bind="problem.componentName">${problem.componentName}</span>
+              <span class="problem-site" title.bind="problem.siteName">${problem.siteName}</span>
+              <span class="problem-time">${problem.time}</span>
+            </div>
+          </div>
+          <p if.bind="!problems.length" class="empty">No problems. Errors appear here as they happen. Reload the page to catch errors from its start.</p>
+          <div if.bind="noMatches" class="empty small">
+            No problems match "${filter}".
+            <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="showAll()">Clear filter</button>
+          </div>
+          <p if.bind="showWarningsNote" class="empty small problems-note">
+            Aurelia warnings appear here while the Timeline records.
+            <button type="button" class="text-btn" data-icon="go-to" title="Show the Timeline tab" click.trigger="shell.showTab('timeline')">Timeline</button>
+          </p>
+        </div>
+      </div>
+      <div au-slot="end" class="timeline-detail" role="region" aria-label="Problem details" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
+        <p if.bind="!selected" class="empty">Select a problem to see its details.</p>
+        <template else>
+          <header class="timeline-detail-head">
+            <h3 class="timeline-detail-title problem-text">${selected.message}</h3>
+            <p class="timeline-detail-meta">${meta}</p>
+          </header>
+          <div if.bind="hasActions" class="pane-toolbar toolbar-wrap">
+            <a if.bind="selected.docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="selected.docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
+            <button if.bind="timelineRow" type="button" class="text-btn" data-icon="go-to" title="Show this row in the Timeline" click.trigger="showInTimeline()">Show in Timeline</button>
+            <button if.bind="selected.componentId" type="button" class="text-btn" data-icon="select" aria-disabled.bind="gone" title.bind="selectTitle" click.trigger="showComponent()">Select in Components</button>
+            <span if.bind="selected.site" class="open-actions">
+              <nav-action kind="sources" subject.bind="selected.siteName" action.bind="() => openSite()"></nav-action>
+              <nav-action kind="editor" subject.bind="selected.siteName" tip.bind="editorTitle" action.bind="() => openSiteInEditor()"></nav-action>
+            </span>
+          </div>
+          <p if.bind="selected.advice" class="problem-advice">${selected.advice}</p>
+          <entry-detail facts.bind="detailFacts" causes.bind="selected.causes" stack.bind="selected.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></entry-detail>
+        </template>
+      </div>
+    </split-pane>
+  </div>
+</template>

@@ -15,6 +15,7 @@ describe('Search row', () => {
     'panel/tabs/components-tab.html': ['Find component'],
     'panel/tabs/i18n-tab.html': ['Filter keys'],
     'panel/tabs/messaging-tab.html': ['Filter messages', 'Filter subscribers'],
+    'panel/tabs/problems-tab.html': ['Filter problems'],
     'panel/tabs/profiler-tab.html': ['Filter components', 'Filter components'],
     'panel/tabs/resources-tab.html': ['Filter resources'],
     'panel/tabs/router-tab.html': ['Find route'],
@@ -52,7 +53,7 @@ describe('Search row', () => {
 
   it('hands every typing pause to its search row, so a key never acts on the list of the old text', () => {
     const tabs = readdirSync(resolvePath(__dirname, '../src/panel/tabs')).filter((file) => file.endsWith('.ts') && read(`panel/tabs/${file}`).includes('new TypingPause'));
-    expect(tabs).toHaveLength(8);
+    expect(tabs).toHaveLength(9);
     for (const file of tabs) expect([file, read(`panel/tabs/${file.replace('.ts', '.html')}`).match(/typing\.bind=/g)?.length]).toEqual([file, 1]);
     for (const file of Object.keys(rows)) expect([file, searchRows(file).some((tag) => tag.includes('debounce'))]).toEqual([file, false]);
   });

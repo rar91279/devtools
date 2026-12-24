@@ -2,6 +2,7 @@ import { observable, queueTask, resolve } from 'aurelia';
 import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
+import type { ProblemLog } from '../problem-log';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { nameMatcher } from '../../sidebar/text-match';
@@ -66,6 +67,7 @@ export interface PendingStarts {
 }
 
 export type ComponentsShell = DevtoolsShell & {
+  problems?: Pick<ProblemLog, 'removeComponent'>;
   componentsTab?: ComponentsTab | null;
   pendingComponentId?: string | null;
   pendingSearch?: string | null;
@@ -777,6 +779,13 @@ export class ComponentsTab {
     const counts = { ...this.errorCounts };
     delete counts[frameKey(componentId, this.shell?.selectedFrame ?? null)];
     this.errorCounts = counts;
+    this.rebuildItems();
+    this.shell?.problems?.removeComponent(componentId);
+  }
+
+  /** The error log of the inspected frame was emptied */
+  onAllErrorsCleared(): void {
+    this.errorCounts = {};
     this.rebuildItems();
   }
 

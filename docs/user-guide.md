@@ -9,7 +9,8 @@ Aurelia 1 applications. It adds three things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
   Services, Resources, Timeline, Messaging, Profiler, Memory, Router and Store tabs,
-  plus i18n, Validation and Plugins when the page registers those plugins
+  plus i18n, Validation and Plugins when the page registers those plugins, and
+  Problems once something is wrong
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)
 - the **Aurelia pane** in the Sources panel, which shows the last selected
@@ -130,6 +131,7 @@ out and what the notices mean is on
 - [i18n](https://rar91279.github.io/devtools/aurelia-devtools/2.0/i18n.html): keys per locale and missing keys
 - [Validation](https://rar91279.github.io/devtools/aurelia-devtools/2.0/validation.html): controllers, fields, rules and errors
 - [Plugins](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html): plugin panels and the Plugin API
+- [Problems](https://rar91279.github.io/devtools/aurelia-devtools/2.0/problems.html): errors, warnings and elements that are not registered
 - [Elements pane](https://rar91279.github.io/devtools/aurelia-devtools/2.0/elements-pane.html): the inspector next to the Elements tree
 - [Sources pane](https://rar91279.github.io/devtools/aurelia-devtools/2.0/sources-pane.html): the component at a debugger pause
 - [Console references](https://rar91279.github.io/devtools/aurelia-devtools/2.0/console.html): `$au0` to `$au4`, Log to console and `inspectAurelia`

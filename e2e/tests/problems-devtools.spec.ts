@@ -1,0 +1,100 @@
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
+
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const TABS = `[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`;
+const ROWS = `[...document.querySelectorAll('#panel-problems [role=option]')]`;
+const LABELS = `${ROWS}.map((row) => row.getAttribute('aria-label'))`;
+const button = (label: string) => `[...document.querySelectorAll('#panel-problems button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === ${JSON.stringify(label)})`;
+
+const FIXTURES = [
+  { label: 'Aurelia 2', url: 'http://localhost:4192/', noTag: '?nostore', tag: 'store-panel', failing: 'broken-widget', message: 'AUR0000: fixture failure', source: /components\/broken-widget\.ts/, fail: (app: Page) => app.locator('.break-widget input').check() },
+  { label: 'Aurelia 1', url: 'http://localhost:4175/', noTag: '?nobadge', tag: 'static-badge', failing: 'failing-panel', message: 'Fixture attached failure', source: /components\/failing-panel\.js/, fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
+];
+
+test.describe('Problems tab in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  async function open(url: string): Promise<{ app: Page; panel: Cdp }> {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(url);
+    await expect(app.locator('counter').first()).toBeVisible();
+    const panel = await openPanelReady(port, app, ['getErrors', 'getUnknownElements']);
+    await expect.poll(() => panel.eval<string[]>(TABS), { timeout: 15000 }).toContain('Memory');
+    return { app, panel };
+  }
+
+  for (const { label, url, noTag, tag, failing, message, source, fail } of FIXTURES) {
+    test(`${label}: the unchanged fixture has no Problems tab`, async () => {
+      const { panel } = await open(url);
+      await expect.poll(() => panel.eval<boolean | null>(`${VM}.hasProblems`), { timeout: 15000 }).toBe(false);
+      expect(await panel.eval<string[]>(TABS)).not.toContain('Problems');
+      panel.close();
+    });
+
+    test(`${label}: a hook that throws, a rejection, a failed navigation and an unregistered tag are listed without a recording`, async () => {
+      const { app, panel } = await open(url + noTag);
+      await expect.poll(async () => (await panel.eval<string[]>(TABS)).at(-1), { timeout: 15000 }).toBe('Problems');
+      expect(await panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+
+      await fail(app);
+      await app.evaluate(() => void setTimeout(() => void Promise.reject(new Error('Fixture rejection'))));
+      await app.evaluate(() => void (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/users/fail'));
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      const labels = async () => (await panel.eval<string[]>(LABELS)).join('\n');
+      await expect.poll(labels, { timeout: 15000 }).toContain('Fixture rejection');
+      await expect.poll(labels).toContain('User fail could not be loaded');
+      await expect.poll(labels).toContain(message);
+      const rows = await panel.eval<string[]>(LABELS);
+      expect(rows.find((row) => row.includes(message))).toMatch(new RegExp(`, ${failing}, [^,]+:\\d+, `));
+      expect(rows.find((row) => row.includes('Fixture rejection'))).toMatch(/^Unhandled promise rejection, /);
+      expect(rows.find((row) => row.includes('User fail'))).toMatch(/^Failed navigation, /);
+      expect(rows.at(-1)).toBe(`Unregistered element, <${tag}> is not registered, app`);
+      expect(await panel.eval<boolean>(`${VM}.timelineTab?.recording ?? false`)).toBe(false);
+
+      await panel.eval(`(${ROWS}.at(-1).click(), true)`);
+      const detail = `document.querySelector('#panel-problems [aria-label="Problem details"]').textContent.replace(/\\s+/g, ' ')`;
+      await expect.poll(() => panel.eval<string>(detail)).toContain('Import or register it, or check the spelling in the template of app.');
+      await panel.eval(`(${button('Select in Components')}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+      const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;
+      await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toBe('app');
+      panel.close();
+    });
+
+    test(`${label}: Sources on the row of a hook that throws shows the app's own file, and Clear keeps the tab and drops the badge`, async () => {
+      const { app, panel } = await open(url);
+      await fail(app);
+      await expect.poll(async () => (await panel.eval<string[]>(TABS)).at(-1), { timeout: 15000 }).toBe('Problems');
+      const badge = `!!document.querySelector('#panel-components .node-kind.errors')`;
+      await expect.poll(() => panel.eval<boolean>(badge), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      const row = `${ROWS}.find((r) => r.getAttribute('aria-label').includes(${JSON.stringify(message)}))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      const sources = `document.querySelector('#panel-problems .open-actions button')`;
+      await expect.poll(() => panel.eval<string>(`${sources}?.getAttribute('aria-label') ?? ''`)).toMatch(/^Open .+:\d+ in Sources$/);
+      await panel.eval(`(${sources}.click(), true)`);
+      const devtools = await frontend(port);
+      await expectAppSource(devtools, source);
+      devtools.close();
+
+      await panel.eval(`(${button('Clear problems')}.click(), true)`);
+      await expect.poll(() => panel.eval<number>(`${ROWS}.length`)).toBe(0);
+      expect(await panel.eval<string>(`document.querySelector('#panel-problems .problems-body').textContent.trim()`)).toMatch(/^No problems\. /);
+      await expect.poll(() => panel.eval<boolean>(badge)).toBe(false);
+      expect((await panel.eval<string[]>(TABS)).at(-1)).toBe('Problems');
+      expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getErrors())).toEqual([]);
+      panel.close();
+    });
+  }
+});

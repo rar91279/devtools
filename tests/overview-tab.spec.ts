@@ -36,7 +36,6 @@ function makeHost(apps: unknown = APPS) {
     getComponentTreeV2: mock(async () => ({ version: 2, apps: ROOTS, generatedAt: 0 })),
     getErrorCounts: mock(async (): Promise<Record<string, number>> => ({})),
     getPackageVersions: mock(async (): Promise<Record<string, { version: string; url: string; installed?: true }>> => ({})),
-    getUnknownElements: mock(async (): Promise<unknown> => []),
     getRouterSnapshot: mock(async () => ({ status: 'ok', current: { path: 'users', url: 'users', title: null }, isNavigating: false, tree: route('root', [route('a'), route('b', [route('c')])]) })),
   };
 }
@@ -283,33 +282,6 @@ describe('OverviewTab', () => {
     expect(page()).toBe('This page Timeline is recording Timeline');
     button(appHost.querySelector('[aria-label="This page"]')!, 'Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
-    await stop(true);
-  });
-
-  it('Unregistered element: names the tag and the component, whose link selects it', async () => {
-    const host = makeHost();
-    host.getUnknownElements.mockImplementation(async () => [{ tag: 'user-crad', componentId: 'aui-1', componentName: 'app', count: 2 }, { tag: 'nav-baar', componentId: 'aui-5', componentName: 'card', count: 1 }]);
-    const { appHost, shell, stop } = await render(host);
-    const items = [...appHost.querySelectorAll('[aria-label="This page"] li')];
-    expect(items.map(text)).toEqual(['<user-crad> in app is not registered app', '<nav-baar> in card is not registered card']);
-    expect(items.map((item) => item.querySelector('[title]')!.getAttribute('title'))).toEqual([
-      'No component of this name is registered, so it renders nothing (2 on the page). Import or register it, or check the spelling.',
-      'No component of this name is registered, so it renders nothing (1 on the page). Import or register it, or check the spelling.',
-    ]);
-    const link = items[0].querySelector('button')!;
-    expect(link.title).toBe('Select app in Components');
-    link.click();
-    expect(shell.selectComponent).toHaveBeenCalledWith('aui-1');
-    expect(shell.showTab).not.toHaveBeenCalled();
-    await stop(true);
-  });
-
-  it('shows no page status when the page runs a hook without the unregistered elements read', async () => {
-    const host = makeHost();
-    host.getUnknownElements.mockImplementation(async () => ({ error: 'unavailable' }));
-    const { appHost, stop } = await render(host);
-    expect(cards(appHost)).toHaveLength(2);
-    expect(appHost.querySelector('[aria-label="This page"]')).toBeNull();
     await stop(true);
   });
 

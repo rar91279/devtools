@@ -73,16 +73,11 @@ test.describe('Overview tab in real DevTools', () => {
     });
   }
 
-  for (const [label, url, tag] of [['Aurelia 2', 'http://localhost:4192/?nostore', 'store-panel'], ['Aurelia 1', 'http://localhost:4175/?nobadge', 'static-badge']] as const) {
-    test(`Unregistered element (${label}): This page names the tag and its link selects the component`, async () => {
+  for (const [label, url] of [['Aurelia 2', 'http://localhost:4192/?nostore'], ['Aurelia 1', 'http://localhost:4175/?nobadge']] as const) {
+    test(`Unregistered element (${label}): Problems lists it, This page does not`, async () => {
       const { panel } = await openOverview(url);
-      await expect.poll(() => page(panel), { timeout: 15000 }).toBe(`This page <${tag}> in app is not registered app`);
-      const link = `document.querySelector('#panel-overview [aria-label="This page"] button')`;
-      expect(await panel.eval<string>(`${link}.title`)).toBe('Select app in Components');
-      await panel.eval(`(${link}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
-      const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;
-      await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toBe('app');
+      await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('tab-problems')`), { timeout: 15000 }).toBe(true);
+      expect(await page(panel)).toBe('');
       panel.close();
     });
   }

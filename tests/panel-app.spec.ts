@@ -134,7 +134,7 @@ describe('PanelApp', () => {
   });
 
   it('declares the tabs in order', () => {
-    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store', 'i18n', 'Validation', 'Plugins']);
+    expect(PANEL_TABS.map((tab) => tab.label)).toEqual(['Overview', 'Components', 'Services', 'Resources', 'Timeline', 'Messaging', 'Profiler', 'Memory', 'Router', 'Store', 'i18n', 'Validation', 'Plugins', 'Problems']);
   });
 
   it('groups the tabs: Messaging in Performance, i18n and Validation in App state', () => {
@@ -142,7 +142,7 @@ describe('PanelApp', () => {
     expect(groups).toEqual([
       'overview:overview', 'components:inspect', 'services:inspect', 'resources:inspect',
       'timeline:performance', 'messaging:performance', 'profiler:performance', 'memory:performance',
-      'router:app', 'store:app', 'i18n:app', 'validation:app', 'plugins:plugins',
+      'router:app', 'store:app', 'i18n:app', 'validation:app', 'plugins:plugins', 'problems:problems',
     ]);
   });
 
@@ -856,7 +856,7 @@ describe('PanelApp (rendered)', () => {
     await tasksSettled();
 
     const panels = () => [...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')] as HTMLElement[];
-    expect(panels()).toHaveLength(13);
+    expect(panels()).toHaveLength(14);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-components']);
     const tree = appHost.querySelector('components-tab');
     expect(controlNames(appHost, 'components-tab .tree-pane > search-row')).toEqual(['Find component', 'Components only']);
@@ -870,7 +870,7 @@ describe('PanelApp (rendered)', () => {
 
     vm.activeTab = 'store';
     await tasksSettled();
-    expect(panels()).toHaveLength(13);
+    expect(panels()).toHaveLength(14);
     expect(panels().filter((panel) => !panel.hidden).map((panel) => panel.id)).toEqual(['panel-store']);
     expect(appHost.querySelector('components-tab')).toBe(tree);
     expect(appHost.querySelector('#panel-store store-tab')!.textContent).toContain('No store found');
@@ -1504,7 +1504,7 @@ describe('PanelApp plugins tab', () => {
     const { app, debugHost } = create([panel]);
     await app.refreshDetectionState();
     expect(ids(app).at(-1)).toBe('plugins');
-    expect(app.tabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app');
+    expect(app.barTabs.at(-1).title).toBe('Plugins: panels added by Aurelia plugins and by this app');
     app.activeTab = 'plugins';
     debugHost.getPlugins.mockResolvedValue([{ ...panel, hasPanel: false }]);
     await app.refreshOptionalTabs();
@@ -1678,6 +1678,111 @@ describe('PanelApp plugins tab', () => {
     await app.refreshDetectionState();
     expect(ids(app)).not.toContain('plugins');
     app.detaching();
+  });
+});
+
+describe('PanelApp problems tab', () => {
+  const boom = { id: 1, t: 1, message: 'boom', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' };
+  const crad = { tag: 'user-crad', componentId: 'aui-1', componentName: 'app', count: 1 };
+  const ids = (app: any) => app.barTabs.map((tab: any) => tab.id);
+  const flush = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+  let app: any;
+  let debugHost: ReturnType<typeof stubDebugHost>;
+
+  async function open(overrides: Record<string, any> = {}, tab = 'components') {
+    localStorage.setItem('au-devtools.panel.tab', tab);
+    debugHost = stubDebugHost(overrides);
+    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(PanelApp);
+    app.attaching();
+    await flush();
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    app.detaching();
+    jest.useRealTimers();
+  });
+
+  it('First error: a push shows the tab last and changes neither the active tab nor the reads', async () => {
+    await open();
+    expect(ids(app)).not.toContain('problems');
+    app.onHookEvents([{ kind: 'error', payload: boom }]);
+    expect(ids(app).at(-1)).toBe('problems');
+    expect(app.activeTab).toBe('components');
+    jest.advanceTimersByTime(10_000);
+    await flush();
+    expect(debugHost.getErrors).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the tab for an error, or an unregistered element, from before the panel opened', async () => {
+    await open({ getErrors: mock().mockResolvedValue([boom]) });
+    expect(ids(app).at(-1)).toBe('problems');
+    app.detaching();
+    await open({ getUnknownElements: mock().mockResolvedValue([crad]) });
+    expect(ids(app).at(-1)).toBe('problems');
+  });
+
+  it('reads the unregistered elements once more after the first tree change, then only while Overview or Problems is shown', async () => {
+    await open();
+    const reads = () => debugHost.getUnknownElements.mock.calls.length;
+    const first = reads();
+    const change = async () => {
+      app.onHookEvents([{ kind: 'tree-changed', payload: {} }, { kind: 'tree-changed', payload: {} }]);
+      jest.advanceTimersByTime(250);
+      await flush();
+    };
+    await change();
+    expect(reads()).toBe(first + 1);
+    await change();
+    expect(reads()).toBe(first + 1);
+    app.activeTab = 'overview';
+    expect(reads()).toBe(first + 2);
+    await change();
+    expect(reads()).toBe(first + 3);
+  });
+
+  it('Clear: the tab stays until the page is left, and the inspector and tree lose their errors', async () => {
+    await open({ getErrors: mock().mockResolvedValue([boom]), clearErrors: mock().mockResolvedValue(true) });
+    app.componentsTab = { onAllErrorsCleared: mock(), onTabActive: mock(), rootOf: mock() };
+    app.inspector = { dropErrors: mock() };
+    await app.problems.clear();
+    app.onProblemsCleared();
+    expect(app.componentsTab.onAllErrorsCleared).toHaveBeenCalled();
+    expect(app.inspector.dropErrors).toHaveBeenCalled();
+    expect(ids(app).at(-1)).toBe('problems');
+    app.inspector = null;
+    debugHost.getErrors.mockResolvedValue([]);
+    app.onInspectedPageNavigated();
+    expect(ids(app)).not.toContain('problems');
+    await app.refreshDetectionState();
+    await flush();
+    expect(ids(app)).not.toContain('problems');
+  });
+
+  it('keeps a remembered Problems tab while the page is read, then falls back and says why', async () => {
+    let answer!: (value: unknown) => void;
+    await open({ getErrors: mock().mockReturnValue(new Promise((resolve) => (answer = resolve))) }, 'problems');
+    expect(app.activeTab).toBe('problems');
+    expect(ids(app)).toContain('problems');
+    answer([]);
+    await flush();
+    expect(app.activeTab).toBe('overview');
+    expect(app.announcer.message).toBe('Problems tab closed: no problems on this page');
+  });
+
+  it('reads another frame anew', async () => {
+    await open({ getErrors: mock().mockResolvedValue([boom]) });
+    debugHost.getErrors.mockResolvedValue([]);
+    await app.followFrame('http://localhost/child.html');
+    await flush();
+    expect(app.problems.rows).toEqual([]);
+    expect(ids(app)).not.toContain('problems');
   });
 });
 

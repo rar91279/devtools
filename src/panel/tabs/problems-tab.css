@@ -1,0 +1,126 @@
+problems-tab {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.problems-tab {
+  height: 100%;
+  overflow: hidden;
+}
+
+.problems-pane {
+  container: problems-pane / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.problems-pane .pane-toolbar {
+  flex: 0 0 auto;
+  gap: var(--space-2);
+}
+
+.problems-chip-error[aria-pressed="true"] { border-bottom-color: var(--danger); }
+.problems-chip-warning[aria-pressed="true"] { border-bottom-color: var(--warn); }
+
+.problems-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.problem-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--row);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--divider-soft);
+  font-size: var(--size-ui);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.problem-row:hover { background: var(--bg-hover); }
+.problem-row.selected { background: var(--bg-selected); }
+.problem-row.error :is(.problem-icon, .problem-message) { color: var(--danger); }
+.problem-row.warning :is(.problem-icon, .problem-message) { color: var(--warn); }
+
+.problem-icon,
+.problem-count {
+  flex: none;
+}
+
+.problem-message,
+.problem-component,
+.problem-site {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.problem-main {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.problem-count,
+.problem-time,
+.problem-site {
+  color: var(--text-muted);
+}
+
+.problem-component {
+  flex: 0 0 18%;
+}
+
+.problem-site {
+  flex: 0 0 max(20%, 14ch);
+}
+
+.problem-site,
+.problem-time {
+  font-family: var(--font-code);
+  font-size: var(--size-code);
+}
+
+.problem-time {
+  flex: 0 0 auto;
+  min-width: 12ch;
+}
+
+.problem-text {
+  white-space: pre-wrap;
+}
+
+.problem-advice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  max-width: 60ch;
+}
+
+/* On the line of the title above them */
+.problems-tab entry-detail > :is(.facts, .timeline-error-cause) {
+  padding-inline: var(--space-4);
+}
+
+/* What leaves a narrow list still stands in the detail */
+@container problems-pane (max-width: 539.98px) {
+  .problem-time { display: none; }
+}
+
+@container problems-pane (max-width: 399.98px) {
+  .problem-component { display: none; }
+}
+
+@container problems-pane (max-width: 319.98px) {
+  .problem-site { display: none; }
+}
+
+@media (forced-colors: active) {
+  .problem-row.selected { outline: 1px solid Highlight; }
+}

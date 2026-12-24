@@ -2619,3 +2619,43 @@ describe('timeline-tab event facts without repeats', () => {
     await stop(true);
   });
 });
+
+describe('timeline-tab warnings for the Problems tab', () => {
+  const held = (shell: any) => shell.onTimelineWarnings.mock.calls.at(-1)?.[0].map((r: TimelineRow) => r.title);
+  const warn = (title: string, extra: Partial<TimelineRow> = {}) => row({ layer: 'warnings', title, count: 1, ...extra });
+
+  it('hands over the warnings it holds when one arrives, repeats or is cleared, and nothing for other rows', async () => {
+    const shell = makeShell({ onTimelineWarnings: mock() }) as any;
+    const { stop, tab } = await render({ shell });
+    shell.push(row());
+    expect(shell.onTimelineWarnings).not.toHaveBeenCalled();
+    const first = warn('a');
+    shell.push(first, warn('b'));
+    expect(held(shell)).toEqual(['a', 'b']);
+    shell.push({ ...first, seq: ++nextSeq, count: 2 });
+    expect(held(shell)).toEqual(['b', 'a']);
+    await tab.clear();
+    expect(held(shell)).toEqual([]);
+    await stop(true);
+  });
+
+  it('forgets a warning that left the buffer and those of an earlier page, whose rows stay listed', async () => {
+    const shell = makeShell({ onTimelineWarnings: mock() }) as any;
+    const { stop, tab } = await render({ shell });
+    shell.push(warn('a'), warn('b'));
+    tab.onBufferSizeChanged(1);
+    expect(held(shell)).toEqual(['b']);
+    shell.navigate();
+    expect(held(shell)).toEqual([]);
+    expect(tab.items).toHaveLength(1);
+    await stop(true);
+  });
+
+  it('finds the row an error was recorded as', async () => {
+    const { stop, tab, shell } = await render();
+    shell.push(row({ layer: 'errors', title: 'boom', id: 'tl-boom' }));
+    expect(tab.errorRowId(T0, 'boom')).toBe('tl-boom');
+    expect(tab.errorRowId(T0, 'bang')).toBeNull();
+    await stop(true);
+  });
+});

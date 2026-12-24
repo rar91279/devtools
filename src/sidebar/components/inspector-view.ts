@@ -901,11 +901,16 @@ export class InspectorView {
     this.announcer.announce((await this.debugHost.openSourceSite(entry.site)).message);
   }
 
+  /** The page's error log was emptied */
+  dropErrors(): void {
+    this.errorItems = [];
+  }
+
   async clearErrors(): Promise<void> {
     const key = this.componentKey;
     if (!key) return;
     await this.debugHost.clearErrors(key);
-    this.errorItems = [];
+    this.dropErrors();
     this.host.dispatchEvent(new CustomEvent('errors-cleared', { bubbles: true, detail: key }));
     this.announcer.announce('Errors cleared');
   }
