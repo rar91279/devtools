@@ -265,7 +265,7 @@ The Overview MAY use larger type, rounded tiles, the logo and a quiet gradient o
 - **THEN** no rule outside `overview-tab.css` uses a gradient background for decoration or an `overview-` class
 
 ### Requirement: Forced colours
-With forced colours every icon, the active tab, and every pressed switch or button SHALL differ from their ground by a system colour. No state SHALL be told by a background or border colour that forced colours remove: selected rows and pressed buttons SHALL have an outline in the system highlight colour, drawn double while they have the focus; disabled buttons SHALL use the system's grey; dots, dividers and progress lines SHALL take a system colour; marked letters of a search SHALL stay readable; and an invalid pattern SHALL draw the outline of its search row dashed.
+With forced colours every icon, the active tab, and every pressed switch or button SHALL differ from their ground by a system colour. No state SHALL be told by a background or border colour that forced colours remove. Selected rows and pressed buttons SHALL have an outline in the system highlight colour, drawn double while they have the focus.
 
 #### Scenario: Icons [e2e]
 - **WHEN** the panel renders with `forcedColors: 'active'`
@@ -274,6 +274,9 @@ With forced colours every icon, the active tab, and every pressed switch or butt
 #### Scenario: Active tab and pressed chip [e2e]
 - **WHEN** the Timeline is active with its Errors chip off
 - **THEN** the Timeline tab and the pressed chips have an outline in the system highlight colour, and the other tabs and the Errors chip have none
+
+### Requirement: Marks and lines in forced colours
+With forced colours disabled buttons SHALL use the system's grey; dots, dividers and progress lines SHALL take a system colour; bars that show waiting SHALL keep their hatching; marked letters of a search SHALL stay readable; and an invalid pattern SHALL draw the outline of its search row dashed.
 
 #### Scenario: Backgrounds that carry a meaning [unit]
 - **WHEN** the stylesheets are read
