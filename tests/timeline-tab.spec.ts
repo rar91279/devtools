@@ -2333,7 +2333,8 @@ describe('timeline-tab save and load', () => {
     const narrow = css.match(/@container timeline-toolbar \(max-width: 399\.98px\) \{([\s\S]*?)\n\}/)![1];
     expect(narrow).toMatch(/:has\(> more-menu\) > \.toolbar-file \{ display: none; \}[\s\S]*> \.toolbar-more \{ display: inline-flex; \}/);
     const hidden = [...css.matchAll(/@container timeline-list ([^{]+) \{\s*\.timeline-duration \{ display: none; \}/g)].map(([, query]) => query);
-    expect(hidden).toEqual(['(min-width: 425px) and (max-width: 539.98px)', '(max-width: 339.98px)']);
+    expect(hidden).toEqual(['(max-width: 339.98px)']);
+    expect(css).toMatch(/@container timeline-list \(min-width: 425px\) and \(max-width: 539\.98px\) \{\s*\.timeline-list:not\(\.col-hidden-component\) \.timeline-duration \{ display: none; \}/);
   });
 
   it('saves the rows with hidden keys masked and announces the file name', async () => {

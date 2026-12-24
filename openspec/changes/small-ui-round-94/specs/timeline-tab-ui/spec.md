@@ -17,11 +17,15 @@ When the Timeline toolbar has no room for all its buttons on one line (below 400
 - **THEN** Save and Load are buttons and no "More actions" button is in the toolbar
 
 ### Requirement: Duration leaves before the name is cut
-Where, with the default column widths, the Name column would fall below 12 characters, the Timeline SHALL hide the Duration column first. The width that counts SHALL be the list's own, not the tab's.
+Where, with the default column widths, the Name column would fall below 12 characters, the Timeline SHALL hide the Duration column first. The width that counts SHALL be the list's own, not the tab's. Where the user has hidden the Component column, its room SHALL count for Name, so that Duration stays at every width at which Component would otherwise show.
 
 #### Scenario: Widths [e2e]
 - **WHEN** the Timeline is 280, 360, 480 and 600 px wide
 - **THEN** Duration shows at 360 and 600 px only, and Name has room for 12 characters at each width
+
+#### Scenario: Component is hidden [e2e]
+- **WHEN** the Timeline is 480 px wide and the user hides Component in the Columns menu
+- **THEN** Duration shows, Name keeps room for 12 characters, and the menu entry Duration hides and shows the column
 
 ## MODIFIED Requirements
 

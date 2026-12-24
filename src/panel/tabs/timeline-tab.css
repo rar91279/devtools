@@ -227,7 +227,7 @@ timeline-tab {
 
 /* Duration leaves before Name falls below 12 characters: beside Component, and again in a very narrow list */
 @container timeline-list (min-width: 425px) and (max-width: 539.98px) {
-  .timeline-duration { display: none; }
+  .timeline-list:not(.col-hidden-component) .timeline-duration { display: none; }
 }
 
 @container timeline-list (max-width: 339.98px) {

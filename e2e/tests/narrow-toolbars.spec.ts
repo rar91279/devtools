@@ -84,10 +84,9 @@ for (const fixture of FIXTURES) {
 test('the Timeline hides Duration before Name falls below 12 letters', async ({ context, extensionId }) => {
   const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline', width: 280 });
   const header = panel.locator('#panel-timeline .timeline-header');
-  for (const [width, shown] of [[280, false], [360, true], [480, false], [600, true]] as const) {
-    await panel.setViewportSize({ width, height: 720 });
-    await expect(header.locator('.timeline-duration')).toBeVisible({ visible: shown });
-    const room = await header.locator('.timeline-title').evaluate((el) => {
+  const duration = header.locator('.timeline-duration');
+  const nameRoom = () =>
+    header.locator('.timeline-title').evaluate((el) => {
       const probe = document.createElement('span');
       probe.textContent = '0'.repeat(12);
       el.append(probe);
@@ -95,8 +94,25 @@ test('the Timeline hides Duration before Name falls below 12 letters', async ({ 
       probe.remove();
       return el.getBoundingClientRect().width - needed;
     });
-    expect(room).toBeGreaterThanOrEqual(0);
+  const toggleColumn = async (name: string) => {
+    await header.getByRole('button', { name: 'Columns', exact: true }).click();
+    await header.getByRole('menuitemcheckbox', { name, exact: true }).click();
+  };
+  for (const [width, shown] of [[280, false], [360, true], [480, false], [600, true]] as const) {
+    await panel.setViewportSize({ width, height: 720 });
+    await expect(duration).toBeVisible({ visible: shown });
+    expect(await nameRoom()).toBeGreaterThanOrEqual(0);
   }
+
+  await panel.setViewportSize({ width: 480, height: 720 });
+  await expect(duration).toBeHidden();
+  await toggleColumn('Component');
+  await expect(duration).toBeVisible();
+  expect(await nameRoom()).toBeGreaterThanOrEqual(0);
+  await toggleColumn('Duration');
+  await expect(duration).toBeHidden();
+  await toggleColumn('Duration');
+  await expect(duration).toBeVisible();
   await app.close();
   await panel.close();
 });
