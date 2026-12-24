@@ -9,7 +9,7 @@
 - [x] 3.1 Element with boxes, arrows, kinds, reasons and hidden values
 - [x] 3.2 Highlight, details column, choice of the whole component or one property
 - [x] 3.3 Zoom, pan, Fit, arrow keys, accessible names, reduced motion, forced colours
-- [ ] 3.4 UX expert compares with the prototype before the commit
+- [x] 3.4 UX expert compares with the prototype before the commit **Closed 2026-12-24.** Overruled: round 94 gave the graph a new look, which the UX expert reviewed.
 ## 4. Opening, refresh, limits and docs (round item 4)
 - [x] 4.1 `show-graph` callback, header and row buttons, palette entry, focus return
 - [x] 4.2 Keyed refresh, selection change, reload, detach

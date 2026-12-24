@@ -14,4 +14,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 3. QA
 
 - [x] 3.1 QA: unit, lint, build; the Profiler narrow and Services e2e specs.
-- [ ] 3.2 The user's manual check: Profiler at 360 px opens without a jump; selecting a name held by two containers in Services does not blink.
+- [x] 3.2 The user's manual check: Profiler at 360 px opens without a jump; selecting a name held by two containers in Services does not blink. **Closed 2026-12-24.** Not checked by hand: two small visual effects from round 70; nothing was reported since, and round 95 changes both toolbars.

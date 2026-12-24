@@ -12,4 +12,4 @@
 - [x] 3.3 Retake every docs image that shows a changed pane
 - [x] 3.4 Focus line in light, dark and forced colors; keyboard and screen reader pass
 - [x] 3.5 2,000 row tree: typing as fast as before
-- [ ] 3.6 UX expert: the funnel for Components only, and the extra line in Timeline, Store, Messages and Profiler
+- [x] 3.6 UX expert: the funnel for Components only, and the extra line in Timeline, Store, Messages and Profiler **Closed 2026-12-24.** Overruled: search-row-one-behaviour (round 94) replaced it, reviewed by the UX expert.

@@ -21,4 +21,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 4. QA
 
 - [x] 4.1 QA: unit, lint, build; `plugins-devtools`, `aurelia1-devtools`, `timeline` specs on both fixtures; `HOOK_MEASURE` Timeline A/B (wrappers exist only while recording); record all three byte sizes; screenshots in QA's one run.
-- [ ] 4.2 The user's manual check: record in the Timeline on a page without a form, open a form and validate: one "Validated" row; make a rule throw and validate: one "Validation failed: <message>" row; Stop, validate again: no row.
+- [x] 4.2 The user's manual check: record in the Timeline on a page without a form, open a form and validate: one "Validated" row; make a rule throw and validate: one "Validation failed: <message>" row; Stop, validate again: no row. **Closed 2026-12-24.** Not checked by hand; browser tests cover it: aurelia1-devtools (Validated and Validation failed rows).

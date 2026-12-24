@@ -18,5 +18,5 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 ## 4. QA
 
-- [ ] 4.1 QA: unit, lint, build, agent tools e2e on both fixtures, hook-size spec; record the three byte sizes.
-- [ ] 4.2 The user's manual check with chrome-devtools-mcp: `dependencies` and `definition` for a component on an app of their own.
+- [x] 4.1 QA: unit, lint, build, agent tools e2e on both fixtures, hook-size spec; record the three byte sizes. **Closed 2026-12-24.** Done by later QA: the full browser suite ran on both fixtures in the rounds since, last in round 94.
+- [x] 4.2 The user's manual check with chrome-devtools-mcp: `dependencies` and `definition` for a component on an app of their own. **Closed 2026-12-24.** Not checked by hand. Browser tests call the tools directly, never through chrome-devtools-mcp; moved to the manual checks in docs/team/roadmap.md.

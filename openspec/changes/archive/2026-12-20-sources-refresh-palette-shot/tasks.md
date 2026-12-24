@@ -22,4 +22,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 5. QA
 
 - [x] 5.1 QA: unit, lint, build; `sources-pane-devtools` on both fixtures; screenshot run makes `command-palette.png` and refreshes `sources-pane.png`.
-- [ ] 5.2 The user's manual check: Sources pane toolbar in light and dark at its default and a narrow width; the palette image in the Antora site.
+- [x] 5.2 The user's manual check: Sources pane toolbar in light and dark at its default and a narrow width; the palette image in the Antora site. **Closed 2026-12-24.** Overruled: later rounds changed the Sources pane, and the palette got the new search row in round 94.

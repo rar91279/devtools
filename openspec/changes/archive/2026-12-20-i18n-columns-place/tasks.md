@@ -18,4 +18,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 4. QA
 
 - [x] 4.1 QA: unit, lint, build; `table-columns-devtools` on both fixtures; screenshots of the i18n tab regenerate in QA's one run.
-- [ ] 4.2 The user's manual check: in the i18n tab, Keys and Missing show the Columns button at the right end of the header row, light and dark.
+- [x] 4.2 The user's manual check: in the i18n tab, Keys and Missing show the Columns button at the right end of the header row, light and dark. **Closed 2026-12-24.** Not checked by hand: a small placement from round 75; nothing was reported since.

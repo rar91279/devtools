@@ -31,5 +31,5 @@ TDD: the failing test first. Developers run only the touched unit spec files, `b
 
 ## 5. QA and the user
 
-- [ ] 5.1 QA: full e2e on both fixtures, the 554 px split (correct the `devtools-panel` scenario if it differs), the real-browser checks of V1-V6 (CSP, iframe, production build), the screenshot run, both byte sizes in the round status.
-- [ ] 5.2 Manual checklist for the user in real DevTools: both tabs on both fixtures, light and dark, docked narrow; Record, Re-translate page and Stop leave the page translating normally; Reveal in Elements; Open i18n tab from Plugins; Show in Validation from the inspector; the tabs vanish after reloading without `?plugins`.
+- [x] 5.1 QA: full e2e on both fixtures, the 554 px split (correct the `devtools-panel` scenario if it differs), the real-browser checks of V1-V6 (CSP, iframe, production build), the screenshot run, both byte sizes in the round status. **Closed 2026-12-24.** Done by later QA: the full browser suite ran on both fixtures in the rounds since, last in round 94.
+- [x] 5.2 Manual checklist for the user in real DevTools: both tabs on both fixtures, light and dark, docked narrow; Record, Re-translate page and Stop leave the page translating normally; Reveal in Elements; Open i18n tab from Plugins; Show in Validation from the inspector; the tabs vanish after reloading without `?plugins`. **Closed 2026-12-24.** Not checked by hand; browser tests cover it: aurelia1-devtools and plugins-devtools (i18n and Validation tabs, Record, Re-translate page, Stop, the links).

@@ -24,4 +24,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 5. QA
 
 - [x] 5.1 QA: unit, lint, build; rebuild the Aurelia 2 fixture; `hydrated-app-devtools`, the Overview and detection specs on both fixtures; hook bytes recorded; screenshot run only if QA adds a hydrated Overview image (not required).
-- [ ] 5.2 The user's manual check: open `hydrate.html` from the fixture preview with DevTools; the Overview reads "Hydrated", the tree and inspector work, the toolbar icon shows Aurelia 2.
+- [x] 5.2 The user's manual check: open `hydrate.html` from the fixture preview with DevTools; the Overview reads "Hydrated", the tree and inspector work, the toolbar icon shows Aurelia 2. **Closed 2026-12-24.** Not checked by hand; browser tests cover it: hydrated-app-devtools (Hydrated in the Overview, tree, editing).

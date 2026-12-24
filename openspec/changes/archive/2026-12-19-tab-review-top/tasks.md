@@ -42,4 +42,4 @@ Rules for every task:
 
 - [x] 6.1 `docs/user-guide.md` and Antora `overview.adoc`, `components.adoc`, `store.adoc`, `sources.adoc` text. Screenshots: QA.
 - [x] 6.2 `bun run lint`, `bun x openspec validate tab-review-top --strict`, the touched unit specs, `bun run build`; report `build/hook.js` bytes against 249,800.
-- [ ] 6.3 Manual checklist for the user (roadmap "Next: round 66").
+- [x] 6.3 Manual checklist for the user (roadmap "Next: round 66"). **Closed 2026-12-24.** Overruled: the checklist of round 66 is gone, and later rounds changed the same tabs.

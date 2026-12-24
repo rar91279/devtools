@@ -33,4 +33,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 
 - [x] 7.1 `docs/user-guide.md` "Agent tools (experimental)" (tools, flag `--categoryExperimentalThirdParty=true`, chrome-devtools-mcp 0.25.0 or later and checked with 1.17.0, tools exist only after DevTools opened the tab, the profiler ownership rule) and the Errors text for causes; Antora `agent-tools.adoc`, `components.adoc`, `timeline.adoc`.
 - [x] 7.2 `bun run lint`, `bun x openspec validate agent-tools-more --strict`, `bun run build`; final hook bytes in Results and the roadmap.
-- [ ] 7.3 QA: e2e on both fixtures; the user's manual check with chrome-devtools-mcp (round 58's open check).
+- [x] 7.3 QA: e2e on both fixtures; the user's manual check with chrome-devtools-mcp (round 58's open check). **Closed 2026-12-24.** Done by later QA: the full browser suite ran on both fixtures in the rounds since, last in round 94. The manual part: Not checked by hand. Browser tests call the tools directly, never through chrome-devtools-mcp; moved to the manual checks in docs/team/roadmap.md.

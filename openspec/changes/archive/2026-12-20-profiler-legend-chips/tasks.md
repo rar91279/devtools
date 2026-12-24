@@ -22,4 +22,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 5. QA
 
 - [x] 5.1 QA: unit, lint, build; the Profiler e2e on both fixtures; screenshot run (`profiler*.png` change).
-- [ ] 5.2 The user's manual check: Profiler legend in light and dark, docked wide and below 420 px; Timeline and Profiler chips look alike.
+- [x] 5.2 The user's manual check: Profiler legend in light and dark, docked wide and below 420 px; Timeline and Profiler chips look alike. **Closed 2026-12-24.** Overruled: round 94 rebuilt the Profiler list, and round 95 changes its toolbar.

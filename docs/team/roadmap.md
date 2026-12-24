@@ -409,3 +409,9 @@ Kept as they are: the i18n and Validation rows in Plugins (3, user decision), th
 - **Selection:** lost after a reload in 1 of about 31 slow runs (Aurelia 1, `SLOW=4`); find the cause first.
 - **Code:** one helper builds the saved profile object, which is built in three places.
 - **Docs:** the Overview screenshot still shows the old line under the heading.
+
+### Manual checks still worth doing
+
+The other open checks of the archived changes were closed on 2026-12-24, each with its reason in its `tasks.md`.
+
+- **Agent tools through chrome-devtools-mcp** (`--categoryExperimentalThirdParty=true`), on an app of your own: ask which component owns an element, then for its `dependencies` and `definition`; start and stop the Profiler. No test ever used the real client.

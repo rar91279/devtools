@@ -38,4 +38,4 @@ Rules for every task:
 
 - [x] 5.1 `docs/user-guide.md` and Antora `timeline.adoc`, `router.adoc`, `services.adoc`: one row per navigation, the Router history Details, the facts lists, the framework frames row, the docs link. Screenshots: QA.
 - [x] 5.2 `bun run lint`, `bun x openspec validate navigation-and-detail-facts --strict`, the touched unit specs, `bun run build`; `build/hook.js` unchanged.
-- [ ] 5.3 Manual checklist for the user (roadmap "Next: round 66").
+- [x] 5.3 Manual checklist for the user (roadmap "Next: round 66"). **Closed 2026-12-24.** Overruled: the checklist of round 66 is gone, and later rounds changed the same details.

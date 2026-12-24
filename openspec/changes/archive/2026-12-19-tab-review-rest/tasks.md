@@ -45,4 +45,4 @@ Rules for every task:
 - [x] 6.2 e2e (QA runs it): Store toolbar order on a non-current row (round 65 leftover).
 - [x] 6.3 `docs/user-guide.md` and the Antora pages for items 1-5 (profiler, memory, resources, router, messaging, settings, shortcuts). Screenshots: QA.
 - [x] 6.4 `bun run lint`, `bun x openspec validate tab-review-rest --strict`, the touched unit specs, `bun run build`; `build/hook.js` unchanged.
-- [ ] 6.5 Manual checklist for the user (roadmap "Next: round 66").
+- [x] 6.5 Manual checklist for the user (roadmap "Next: round 66"). **Closed 2026-12-24.** Overruled: the checklist of round 66 is gone, and later rounds changed the same tabs.

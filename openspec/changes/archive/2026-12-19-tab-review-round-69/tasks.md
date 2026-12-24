@@ -32,4 +32,4 @@ Developers run only the unit tests they touch, `bun run lint` and `bun run build
 ## 5. Check
 
 - [x] 5.1 `bun run lint`, `bun x openspec validate tab-review-round-69 --strict`, `bun run build`.
-- [ ] 5.2 QA: e2e on both fixtures and the screenshots (Timeline detail, i18n, Validation, Store, Profiler narrow).
+- [x] 5.2 QA: e2e on both fixtures and the screenshots (Timeline detail, i18n, Validation, Store, Profiler narrow). **Closed 2026-12-24.** Done by later QA: the full browser suite ran on both fixtures in the rounds since, last in round 94.

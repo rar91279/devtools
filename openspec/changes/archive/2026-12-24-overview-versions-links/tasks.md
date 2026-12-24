@@ -10,4 +10,4 @@
 - [x] 3.1 `package-versions-devtools`, `overview-devtools`, `hydrated-app-devtools`
 - [x] 3.2 Once against a real Vite dev server of the fixture on a free port, never 5173
 - [x] 3.3 Regenerate `overview.png`; its alt text in `overview.adoc` follows the new picture
-- [ ] 3.4 UX expert: the result next to the Vue picture, light, dark and narrow; suggestions only
+- [x] 3.4 UX expert: the result next to the Vue picture, light, dark and narrow; suggestions only **Closed 2026-12-24.** Overruled: round 94 rebuilt the page; UX, DevEx and a judge reviewed it on 2026-12-24.
