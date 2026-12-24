@@ -89,7 +89,7 @@ import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, 
 import { siteLabel } from './format';
 import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, resourceUrls } from '../shared/open-resource';
-import { packageVersions, provenForApps, type PackageVersions } from '../shared/package-versions';
+import { installedPackageUrls, installedVersion, isViteUrl, packageVersions, provenForApps, singleMajors, type PackageVersions } from '../shared/package-versions';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -310,6 +310,8 @@ export class SidebarDebugHost {
   private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
   private readonly workspaceRoots = createWorkspaceRoots();
   private readonly packageVersions = new Map<string | null, PackageVersions>();
+  /** The version each package.json of a Vite dev server answered with, asked once per document */
+  private readonly installedVersions = new Map<string, Promise<string | null>>();
   private selectedFrame: string | null = null;
   private selectedFrameId: number | null = null;
   /** Iframes the panel's tree reads besides its selected frame; the top frame is always read */
@@ -956,6 +958,7 @@ export class SidebarDebugHost {
     this.locator.clear();
     this.workspaceRoots.clear();
     this.packageVersions.clear();
+    this.installedVersions.clear();
     this.selectedFrame = null;
     this.selectedFrameId = null;
     this.readFrameURLs = [];
@@ -1466,20 +1469,38 @@ export class SidebarDebugHost {
   /** Exact package versions proven for the inspected frame's app; a frame holding two apps of one major proves nothing for that major */
   async getPackageVersions(appsRead: Promise<AppSummary[] | HookCallError> = this.getApps()): Promise<PackageVersions> {
     const frame = this.selectedFrame;
-    const [found, apps] = await Promise.all([this.frameVersions(frame), appsRead]);
-    return provenForApps(found, isHookCallError(apps) ? [] : apps);
+    const [proof, read] = await Promise.all([this.frameVersions(frame), appsRead]);
+    const apps = isHookCallError(read) ? [] : read;
+    const installed = proof.vite.length ? await this.installedPackages(frame, proof.vite, singleMajors(apps)) : {};
+    return provenForApps({ ...installed, ...proof.versions }, apps);
   }
 
-  /** A script URL proves a version only when the frame lists it itself, a source-mapped one only on a single-document page; kept per frame once found, read again while none is (source maps load later) */
-  private async frameVersions(frame: string | null): Promise<PackageVersions> {
+  // Asked from the extension page, so the request is none of the page's: not in its Network panel, our Timeline or the Profiler
+  private async installedPackages(frame: string | null, viteUrls: string[], majors: number[]): Promise<PackageVersions> {
+    const origin = await new Promise<unknown>((resolve) => this.evalAt<string>(frame, 'location.origin', (result) => resolve(result), true));
+    if (typeof origin !== 'string') return {};
+    const found = await Promise.all(Object.entries(installedPackageUrls(viteUrls, origin, majors)).map(async ([name, url]): Promise<PackageVersions> => {
+      let answer = this.installedVersions.get(url);
+      if (!answer) this.installedVersions.set(url, (answer = installedVersion(name, url)));
+      const version = await answer;
+      return version ? { [name]: { version, url, installed: true } } : {};
+    }));
+    return Object.assign({}, ...found);
+  }
+
+  /** A script URL proves a version only when the frame lists it itself, a source-mapped one only on a single-document page; kept per frame once found, read again while none is (source maps load later) and on a Vite dev server (more packages load later) */
+  private async frameVersions(frame: string | null): Promise<{ versions: PackageVersions; vite: string[] }> {
     const cached = this.packageVersions.get(frame);
-    if (cached) return cached;
+    if (cached) return { versions: cached, vite: [] };
     const { scripts, mapped, documents } = await resourceUrls();
-    const candidates = scripts.filter((url) => Object.keys(packageVersions([url])).length);
+    const candidates = scripts.filter((url) => isViteUrl(url) || Object.keys(packageVersions([url])).length);
     const loaded = candidates.length ? await new Promise<string[]>((resolve) => this.evalAt<string[]>(frame, `${JSON.stringify(candidates)}.filter((url) => performance.getEntriesByName(url).length > 0 || [...document.scripts].some((script) => script.src === url))`, (result) => resolve(Array.isArray(result) ? result : []), true)) : [];
-    const found = packageVersions([...loaded, ...(documents === 1 && !frame ? mapped : [])]);
-    if (Object.keys(found).length) this.packageVersions.set(frame, found);
-    return found;
+    const single = documents === 1 && !frame;
+    const versions = packageVersions([...loaded, ...(single ? mapped : [])]);
+    // The page keeps only its first 250 resource entries, so a single document's deps are taken from the DevTools list
+    const vite = loaded.some(isViteUrl) ? (single ? scripts : loaded).filter(isViteUrl) : [];
+    if (!vite.length && Object.keys(versions).length) this.packageVersions.set(frame, versions);
+    return { versions, vite };
   }
 
   async getPageUrl(): Promise<string> {

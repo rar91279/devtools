@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'bun:test';
-import { aureliaPackageVersion, packageVersions, pluginPackageVersion, provenForApps } from '@/shared/package-versions';
+import { afterEach, describe, it, expect, mock } from 'bun:test';
+import { aureliaPackageVersion, installedPackageUrls, installedVersion, isViteUrl, libraries, packageVersions, pluginPackageVersion, provenForApps, versionTitle, type PackageVersions } from '@/shared/package-versions';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
 
@@ -102,6 +102,127 @@ describe('pluginPackageVersion', () => {
     expect(pluginPackageVersion(versions, 'au:validation', 2)).toBeNull();
     expect(pluginPackageVersion(versions, 'cart', 2)).toBeNull();
     expect(pluginPackageVersion(versions, 'au:i18n', null)).toBeNull();
+  });
+});
+
+describe('installedPackageUrls', () => {
+  const ORIGIN = 'http://localhost:5199';
+  const CLIENT = `${ORIGIN}/@vite/client`;
+  const dep = (file: string, base = '/') => `${ORIGIN}${base}node_modules/.vite/deps/${file}.js?v=1a2b3c4d`;
+
+  it('asks for the packages the dep file names hold, with or without the development entry', () => {
+    expect(installedPackageUrls([CLIENT, dep('aurelia_development'), dep('@aurelia_validation-html_development'), dep('@aurelia_router'), dep('i18next'), dep('chunk-3IX4JOBO')], ORIGIN, [2])).toEqual({
+      aurelia: `${ORIGIN}/node_modules/aurelia/package.json`,
+      '@aurelia/validation-html': `${ORIGIN}/node_modules/@aurelia/validation-html/package.json`,
+      '@aurelia/router': `${ORIGIN}/node_modules/@aurelia/router/package.json`,
+    });
+  });
+
+  it('asks for the core package of the app when no dep names one', () => {
+    expect(Object.keys(installedPackageUrls([CLIENT], ORIGIN, [2]))).toEqual(['@aurelia/runtime-html', 'aurelia']);
+    expect(Object.keys(installedPackageUrls([CLIENT, dep('aurelia-i18n')], ORIGIN, [1]))).toEqual(['aurelia-i18n', 'aurelia-framework']);
+  });
+
+  it('keeps the base path of the dev server', () => {
+    expect(installedPackageUrls([`${ORIGIN}/shop/app/@vite/client`], ORIGIN, [1])).toEqual({ 'aurelia-framework': `${ORIGIN}/shop/app/node_modules/aurelia-framework/package.json` });
+    expect(installedPackageUrls([dep('aurelia', '/shop/')], ORIGIN, [2])).toEqual({ aurelia: `${ORIGIN}/shop/node_modules/aurelia/package.json` });
+  });
+
+  it('asks only for majors the page holds one app of', () => {
+    expect(installedPackageUrls([CLIENT, dep('aurelia')], ORIGIN, [])).toEqual({});
+    expect(Object.keys(installedPackageUrls([CLIENT, dep('aurelia'), dep('aurelia-framework')], ORIGIN, [1]))).toEqual(['aurelia-framework']);
+  });
+
+  it('asks nothing of another origin or of a page without Vite', () => {
+    expect(installedPackageUrls([CLIENT], 'http://localhost:51', [2])).toEqual({});
+    expect(installedPackageUrls([`${ORIGIN}/assets/index-4f2a.js`, `${ORIGIN}/node_modules/aurelia/dist/index.mjs`, CDN], ORIGIN, [2])).toEqual({});
+  });
+
+  it('knows a Vite URL', () => {
+    expect([CLIENT, `${CLIENT}?t=1`, dep('x'), `${ORIGIN}/node_modules/.vite-e2e/deps/aurelia.js`].map(isViteUrl)).toEqual([true, true, true, true]);
+    expect([`${ORIGIN}/@vite/clients`, `${ORIGIN}/a.js?from=/@vite/client`, 'webpack:///@vite/client'].map(isViteUrl)).toEqual([false, false, false]);
+  });
+});
+
+describe('installedVersion', () => {
+  const realFetch = globalThis.fetch;
+  const URL = 'http://localhost:5199/node_modules/aurelia/package.json';
+  const answer = (body: string, type = 'application/json', status = 200) => {
+    const fetched = mock(async (_url: string, _init: RequestInit) => new Response(body, { status, headers: { 'Content-Type': type } }));
+    globalThis.fetch = fetched as unknown as typeof fetch;
+    return fetched;
+  };
+
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  it('reads the version of the package it asked for, without credentials', async () => {
+    const fetched = answer('{"name":"aurelia","version":"2.0.0-rc.2"}');
+    expect(await installedVersion('aurelia', URL)).toBe('2.0.0-rc.2');
+    expect(fetched.mock.calls[0][0]).toBe(URL);
+    expect(fetched.mock.calls[0][1]).toMatchObject({ credentials: 'omit', redirect: 'error' });
+  });
+
+  it.each([
+    ['the index.html fallback', '<!doctype html>', 'text/html', 200],
+    ['JSON served as HTML', '{"name":"aurelia","version":"2.0.0"}', 'text/html', 200],
+    ['another package', '{"name":"my-app","version":"2.0.0"}', 'application/json', 200],
+    ['no version', '{"name":"aurelia"}', 'application/json', 200],
+    ['a workspace version', '{"name":"aurelia","version":"workspace"}', 'application/json', 200],
+    ['a missing file', '{"name":"aurelia","version":"2.0.0"}', 'application/json', 404],
+    ['broken JSON', '{', 'application/json', 200],
+    ['null', 'null', 'application/json', 200],
+  ])('answers unknown for %s', async (_label, body, type, status) => {
+    answer(body, type, status);
+    expect(await installedVersion('aurelia', URL)).toBeNull();
+  });
+
+  it('answers unknown when the request fails', async () => {
+    globalThis.fetch = mock(async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
+    expect(await installedVersion('aurelia', URL)).toBeNull();
+  });
+});
+
+describe('versionTitle', () => {
+  it('names the installed package, else the URL', () => {
+    expect(versionTitle({ name: 'aurelia', version: '2.0.0-rc.2', url: 'http://x/package.json', installed: true })).toBe('Installed: aurelia 2.0.0-rc.2');
+    expect(versionTitle({ name: 'aurelia', version: '2.0.0-rc.2', url: CDN })).toBe(`From aurelia in ${CDN}`);
+  });
+});
+
+describe('libraries', () => {
+  const set = (versions: Record<string, string>): PackageVersions => Object.fromEntries(Object.entries(versions).map(([name, version]) => [name, { version, url: '' }]));
+  const of = (versions: Record<string, string>, major = 2) => libraries(set(versions), major, aureliaPackageVersion(set(versions), major));
+
+  it('counts packages of the same version and names them in the title', () => {
+    expect(of({ aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' })).toEqual({
+      text: '3 packages, all 2.0.0', title: '@aurelia/i18n 2.0.0\n@aurelia/router 2.0.0\n@aurelia/state 2.0.0', mixed: [],
+    });
+  });
+
+  it('names one or two packages', () => {
+    expect(of({ aurelia: '2.0.0', '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.0' })?.text).toBe('router 2.0.0 · state 2.0.0');
+  });
+
+  it('sets a package of another version apart, a core package too', () => {
+    const found = of({ '@aurelia/runtime-html': '2.0.0', '@aurelia/kernel': '2.0.0-rc.2', '@aurelia/state': '2.0.0', '@aurelia/i18n': '2.0.0', '@aurelia/router': '2.0.0' });
+    expect(found?.text).toBe('3 packages, 2.0.0');
+    expect(found?.mixed).toEqual([{ text: 'kernel 2.0.0-rc.2 differs', title: '@aurelia/kernel is 2.0.0-rc.2, but Aurelia is 2.0.0. Mixed versions can cause errors.' }]);
+    expect(of({ aurelia: '2.0.0', '@aurelia/router': '2.0.0-rc.2' })).toMatchObject({ text: '', mixed: [{ text: 'router 2.0.0-rc.2 differs' }] });
+  });
+
+  it('lists the packages while the Aurelia version is unknown', () => {
+    expect(of({ '@aurelia/state': '2.0.0', '@aurelia/router': '2.0.1' })).toMatchObject({ text: 'router 2.0.1 · state 2.0.0', mixed: [] });
+  });
+
+  it('lists only the libraries of Aurelia 1, whose packages have their own versions', () => {
+    expect(of({ 'aurelia-framework': '1.4.1', 'aurelia-binding': '2.5.4', 'aurelia-i18n': '4.0.4', 'aurelia-store': '1.7.0', '@aurelia/router': '2.0.0' }, 1)).toMatchObject({ text: 'i18n 4.0.4 · store 1.7.0', mixed: [] });
+  });
+
+  it('has nothing without a further package', () => {
+    expect(of({ aurelia: '2.0.0' })).toBeNull();
+    expect(of({})).toBeNull();
   });
 });
 

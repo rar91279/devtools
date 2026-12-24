@@ -10,6 +10,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Boolean values** have a checkbox in their open editor, so a click switches them; typing `true` or `false` still works.
 
+- **Overview** always shows the Aurelia version of each app: the exact one also on a Vite dev server, where DevTools reads the installed packages, else the major with the reason in the tooltip. A *Libraries* row lists the other Aurelia packages and marks one of another version, and the last line links to the Aurelia home page and docs. Settings and the Plugins tab show the installed versions too.
+
 ### Changed
 
 - Custom attribute rows in the **Components** tree name the tag they stand on, such as `a[load]`; search still finds them by the attribute name.

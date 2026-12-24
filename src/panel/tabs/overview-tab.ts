@@ -2,7 +2,8 @@ import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
-import { aureliaPackageVersion, type PackageVersions } from '../../shared/package-versions';
+import { AURELIA_1_DOCS_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL } from '../../shared/docs-url';
+import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
 import { isHookCallError, type AppSummary, type ComponentNode, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 
 export const TREE_COALESCE_MS = 250;
@@ -30,8 +31,9 @@ export interface AppCard {
   hydrated: boolean;
   label: string;
   version: string;
-  /** The package and URL that prove an exact version */
-  versionTitle: string | null;
+  /** What proves the exact version, or why only the major is known */
+  versionTitle: string;
+  libraries: Libraries | null;
   rootId: string | null;
   path: string | null;
   routes: string | null;
@@ -81,9 +83,13 @@ function tally(node: ComponentNode | undefined, errors: Record<string, number>, 
 
 const routeCount = (node: RouteNodeInfo): number => node.children.reduce((n, child) => n + 1 + routeCount(child), 0);
 
-export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>, inFrame = false, versions: PackageVersions = {}): AppCard[] {
+export const NO_VERSION_PROOF = 'No loaded file path or Vite dev server names one exact version.';
+
+const majorOnlyTitle = (apps: AppSummary[], major: number): string =>
+  apps.filter((app) => app.version === major).length > 1 ? `This page has more than one Aurelia ${major} app, so the exact version of each is not certain.` : NO_VERSION_PROOF;
+
+export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null, errors: Record<string, number>, versions: PackageVersions = {}): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
-  const showVersion = inFrame || apps.some((app) => app.version !== apps[0].version);
   return apps.map((app, i) => {
     const root = roots.find((node) => node.componentId === app.rootId);
     const sum = tally(root, errors);
@@ -97,8 +103,9 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       notStarted: !root,
       hydrated: !!app.hydrated,
       label: `${name} app`,
-      version: exact || showVersion ? `Aurelia ${exact?.version ?? app.version}` : '',
-      versionTitle: exact ? `From ${exact.name} in ${exact.url}` : null,
+      version: `Aurelia ${exact?.version ?? app.version}`,
+      versionTitle: exact ? versionTitle(exact) : majorOnlyTitle(apps, app.version),
+      libraries: libraries(versions, app.version, exact),
       rootId: root?.componentId ?? null,
       path: facts ? `/${facts.path}` : null,
       routes: facts ? plural(facts.routes, 'route') : null,
@@ -129,6 +136,8 @@ export class OverviewTab {
   cards: AppCard[] = [];
   error: string | null = null;
   loaded = false;
+  docsUrl = AURELIA_DOCS_URL;
+  readonly homeUrl = AURELIA_HOME_URL;
 
   private shell: OverviewShell | null = null;
   private stopTree: (() => void) | null = null;
@@ -211,7 +220,8 @@ export class OverviewTab {
     const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? '', routes: routeCount(snapshot.tree) } : null;
     const errors = counts && !isHookCallError(counts) ? counts : {};
     this.error = null;
-    this.cards = appCards(apps, roots, router, errors, (this.shell?.selectedFrame ?? null) !== null, versions);
+    this.cards = appCards(apps, roots, router, errors, versions);
+    this.docsUrl = apps.length && apps.every((app) => app.version === 1) ? AURELIA_1_DOCS_URL : AURELIA_DOCS_URL;
     this.loaded = true;
   }
 

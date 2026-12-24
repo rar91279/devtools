@@ -2193,6 +2193,7 @@ Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150),
 | P9 Save and Load icons | true: reversed against Chrome's `import.svg` (up, load) and `download.svg` (down, save) | 0 | 93/5 |
 | P12 host tag on attribute rows | true: the label is the attribute name; the tree data has no host tag for attributes, and the parent row is wrong for plain elements | up to 150 | 93/5 |
 | Column headers (user, 2026-12-24) | true: the divider stood 1 to 2 px from the labels in the lists, and "On page" did not say that it counts uses | 0 | 93/5 |
+| Overview: library versions and Aurelia links (user, 2026-12-24) | true: versions come only from script URLs that name them, which a Vite dev server never has; no link to the Aurelia home page or docs | 0 | 93/5b `overview-versions-links` |
 | P5 update causes without the Timeline | true: causes come only from recorded layers | up to 900 | 93/6 `update-causes-without-timeline` |
 | P7 unregistered elements | true: nothing reports them | up to 1,000 | 93/7 `unregistered-elements` |
 | P11 watches after a reload | true: they end with the document. Can be done in the devtools page, which lives as long as DevTools | 0 planned | 93/8 `watches-survive-reload` |

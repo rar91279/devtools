@@ -1026,6 +1026,16 @@ describe('SidebarDebugHost', () => {
     let getResources: ReturnType<typeof mock>;
     let frameScripts: Record<string, string[]>;
     let frameApps: Record<string, Array<{ version: 1 | 2 }>>;
+    const VITE = 'http://localhost:5199';
+    const CLIENT = `${VITE}/@vite/client`;
+    const dep = (file: string) => `${VITE}/node_modules/.vite/deps/${file}.js?v=1a2b3c4d`;
+    const packageJson = (name: string) => `${VITE}/node_modules/${name}/package.json`;
+    const realFetch = globalThis.fetch;
+    let fetched: ReturnType<typeof mock>;
+    const vitePage = (...scripts: string[]) => {
+      resources = [res(`${VITE}/`, 'document'), ...[CLIENT, ...scripts].map((url) => res(url, 'script'))];
+      frameScripts = { top: [CLIENT, ...scripts] };
+    };
     const res = (url: string, type: string) => ({ url, type, getContent: mock() });
 
     beforeEach(() => {
@@ -1037,6 +1047,11 @@ describe('SidebarDebugHost', () => {
       ];
       frameScripts = { top: [CDN] };
       frameApps = { top: [{ version: 2 }] };
+      fetched = mock(async (url: string) => {
+        const name = /node_modules\/(.+)\/package\.json$/.exec(url)?.[1];
+        return name && name !== '@aurelia/runtime-html' ? Response.json({ name, version: '2.0.0-rc.2' }) : new Response('<html>', { headers: { 'Content-Type': 'text/html' } });
+      });
+      globalThis.fetch = fetched as unknown as typeof fetch;
       getResources = mock((cb: (list: unknown[]) => void) => cb(resources));
       devtools().inspectedWindow.getResources = getResources;
       ChromeTest.setEvalImplementation(((expression: string, a?: unknown, b?: unknown) => {
@@ -1046,13 +1061,72 @@ describe('SidebarDebugHost', () => {
           const asked: string[] = JSON.parse(expression.slice(expression.indexOf('['), expression.indexOf(']') + 1));
           return callback(asked.filter((url) => frameScripts[frame]?.includes(url)));
         }
+        if (expression === 'location.origin') return callback(frame === 'top' ? VITE : new URL(frame).origin);
         if (expression.includes('hook.getApps')) return callback(frameApps[frame] ?? []);
         callback(expression === 'performance.timeOrigin' ? undefined : null);
       }) as any);
     });
 
     afterEach(() => {
+      globalThis.fetch = realFetch;
       delete devtools().inspectedWindow.getResources;
+    });
+
+    const asked = () => fetched.mock.calls.map(([url]) => url as string);
+
+    it('asks a Vite dev server for the installed versions, once per document', async () => {
+      host.attach(consumer);
+      vitePage(dep('aurelia_development'), dep('@aurelia_router_development'));
+      const installed = (name: string) => ({ version: '2.0.0-rc.2', url: packageJson(name), installed: true as const });
+      expect(await host.getPackageVersions()).toEqual({ aurelia: installed('aurelia'), '@aurelia/router': installed('@aurelia/router') });
+      vitePage(dep('aurelia_development'), dep('@aurelia_router_development'), dep('@aurelia_dialog'));
+      expect(Object.keys(await host.getPackageVersions())).toContain('@aurelia/dialog');
+      expect(asked()).toEqual([packageJson('aurelia'), packageJson('@aurelia/router'), packageJson('@aurelia/dialog')]);
+      ChromeTest.triggerNavigated();
+      await host.getPackageVersions();
+      expect(asked()).toHaveLength(6);
+    });
+
+    it('takes a missing package as unknown and does not ask again', async () => {
+      vitePage();
+      expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia']);
+      await host.getPackageVersions();
+      expect(asked()).toEqual([packageJson('@aurelia/runtime-html'), packageJson('aurelia')]);
+    });
+
+    it('finds the deps the resource timing buffer of the page no longer holds', async () => {
+      vitePage(dep('aurelia'), dep('@aurelia_state'));
+      frameScripts = { top: [CLIENT] };
+      expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia', '@aurelia/state']);
+    });
+
+    it('asks no server on a page without Vite, with two apps, or without an app', async () => {
+      await host.getPackageVersions();
+      vitePage(dep('aurelia'));
+      frameApps = { top: [{ version: 2 }, { version: 2 }] };
+      expect(await host.getPackageVersions()).toEqual({});
+      frameApps = { top: [] };
+      expect(await host.getPackageVersions()).toEqual({});
+      expect(asked()).toEqual([]);
+    });
+
+    it('asks no server of another origin', async () => {
+      const other = 'http://localhost:5200/@vite/client';
+      resources = [res(`${VITE}/`, 'document'), res(other, 'script')];
+      frameScripts = { top: [other] };
+      expect(await host.getPackageVersions()).toEqual({});
+      expect(asked()).toEqual([]);
+    });
+
+    it('asks for the frame that loaded the Vite client only', async () => {
+      const child = `${VITE}/child.html`;
+      resources = [res(`${VITE}/`, 'document'), res(child, 'document'), res(CLIENT, 'script'), res(dep('aurelia'), 'script')];
+      frameScripts = { top: [], [child]: [CLIENT, dep('aurelia')] };
+      frameApps = { top: [{ version: 2 }], [child]: [{ version: 2 }] };
+      expect(await host.getPackageVersions()).toEqual({});
+      expect(asked()).toEqual([]);
+      host.selectedFrame = child;
+      expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia']);
     });
 
     it('reads script and source-mapped URLs only, never their content', async () => {

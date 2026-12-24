@@ -78,21 +78,29 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |Where Open in editor finds your files and which editor opens them. See xref:open-in-editor.adoc[].
 |===
 
-The page ends with muted lines: the extension version, for example "Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name); "Unofficial fork - original by Aurelia Team", where "original by Aurelia Team" links to the original project on GitHub; "Aurelia 2 on this page" (or 1) once Aurelia is detected, or the exact version such as "Aurelia 2.0.0-rc.2 on this page" when a script URL proves it (the tooltip names the package and the URL, see <<exact-versions>>); and the links *User guide*, *Aurelia home page* (https://aurelia.io[aurelia.io^]) and *Aurelia docs* (https://docs.aurelia.io[docs.aurelia.io^]). Each link opens in a new browser tab.
+The page ends with muted lines: the extension version, for example "Aurelia DevTools 2.0.0-rc.3" (a release candidate shows its full name); "Unofficial fork - original by Aurelia Team", where "original by Aurelia Team" links to the original project on GitHub; "Aurelia 2 on this page" (or 1) once Aurelia is detected, or the exact version such as "Aurelia 2.0.0-rc.2 on this page" when a script URL or a Vite dev server proves it (the tooltip names the package and where the version comes from, see <<exact-versions>>); and the links *User guide*, *Aurelia home page* (https://aurelia.io[aurelia.io^]) and *Aurelia docs* (https://docs.aurelia.io[docs.aurelia.io^]). Each link opens in a new browser tab.
 
 [#exact-versions]
 == Exact versions
 
-DevTools shows the exact Aurelia version only when a loaded script URL names it, for example a CDN or jspm path or a pnpm dev server.
+DevTools shows the exact Aurelia version on a Vite dev server, and when a loaded script URL names it, for example a CDN or jspm path.
 A bundled app shows the major version only.
 
-No Aurelia package states its version in its built code, so the only proof is a script DevTools lists (or a source-mapped original) at a path that names the package with its version: `cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/...`, `unpkg.com`, `esm.sh`, `ga.jspm.io/npm:aurelia-framework@1.4.1/...`, a `jspm_packages` folder, or the `node_modules/.pnpm/@aurelia+kernel@2.0.0-rc.2/` and `node_modules/.bun/` folders of an isolated install as a dev server or its source maps show them.
-A Vite dev server with a flat install (npm, Yarn, bun hoisted) and every production bundle have no such path.
+No Aurelia package states its version in its built code, so one proof is a script DevTools lists (or a source-mapped original) at a path that names the package with its version: `cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/...`, `unpkg.com`, `esm.sh`, `ga.jspm.io/npm:aurelia-framework@1.4.1/...`, a `jspm_packages` folder, or the `node_modules/.pnpm/@aurelia+kernel@2.0.0-rc.2/` and `node_modules/.bun/` folders of an isolated install as a dev server or its source maps show them.
+Production bundles have no such path.
+
+The other proof is a Vite dev server.
+When the page loaded Vite's client or a pre-bundled dependency from its own origin, DevTools asks that server for the `package.json` of the Aurelia packages the page uses, and the tooltip says "Installed: aurelia 2.0.0-rc.2".
+It asks once per package and page load, only when Overview, Plugins or Settings is shown, and never on any other page.
+The request comes from the extension, so it is not in the page's Network panel, the Timeline or the Profiler.
+A dev server that is not on `localhost` or `127.0.0.1` answers only if you allowed the extension on that site.
+Other dev servers, such as webpack's with its default settings, do not serve `node_modules`, so their pages show the major version unless a script URL names more.
+
 The app's version comes from `@aurelia/runtime-html`, `@aurelia/kernel`, `aurelia` or `@aurelia/runtime` (Aurelia 2) or `aurelia-framework` (Aurelia 1), and only when its major version is the one detected.
 A package that loads in two versions shows none.
-The exact version shows only when the app's own frame (the top frame, or the frame selected in the panel) loaded that script and holds no other app of that major version: a CDN copy in an iframe next to a bundled app proves nothing for the bundled app.
+The exact version shows only when the app's own frame (the top frame, or the frame selected in the panel) loaded that script or Vite's client and holds no other app of that major version: a CDN copy in an iframe next to a bundled app proves nothing for the bundled app.
 A source-mapped original counts only on a page without iframes.
-DevTools reads only the URLs it already has, never the scripts or anything from the page's server, when Overview, Plugins or Settings is shown.
+Apart from those `package.json` files DevTools reads only the URLs it already has, never the scripts, when Overview, Plugins or Settings is shown.
 Agent tools do not return the exact version, because the page cannot see the DevTools resource list.
 
 [#hide]

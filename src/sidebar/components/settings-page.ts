@@ -3,7 +3,8 @@ import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, ty
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
 import { secretPattern } from '../../shared/hide-secrets';
 import { nameRulePattern, type TreeHide } from '../preferences';
-import { aureliaPackageVersion, type NamedVersion, type PackageVersions } from '../../shared/package-versions';
+import { AURELIA_DOCS_URL, AURELIA_HOME_URL } from '../../shared/docs-url';
+import { aureliaPackageVersion, versionTitle, type NamedVersion, type PackageVersions } from '../../shared/package-versions';
 
 export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
@@ -33,8 +34,6 @@ export const INVALID_NAME_RULE = 'Not a valid regular expression';
 const NAME_RULE_DELAY = 300;
 export const USER_GUIDE_URL = 'https://rar91279.github.io/devtools/';
 export const ORIGINAL_URL = 'https://github.com/aurelia/devtools';
-export const AURELIA_HOME_URL = 'https://aurelia.io';
-export const AURELIA_DOCS_URL = 'https://docs.aurelia.io';
 
 const SHORTCUT_GROUPS = [...new Set(SHORTCUTS.map((s) => s.where))].map((where) => ({ where, rows: SHORTCUTS.filter((s) => s.where === where) }));
 
@@ -54,7 +53,7 @@ export class SettingsPage {
   /** Record where actions and messages come from; shown only where bound (the panel, which has Store and Messaging) */
   @bindable recordOrigins: boolean | null = null;
   @bindable aureliaVersion: number | null = null;
-  /** Package versions the page's script URLs prove; the exact Aurelia version shows only from these */
+  /** Package versions the page's script URLs or its Vite dev server prove; the exact Aurelia version shows only from these */
   @bindable packageVersions: PackageVersions | null = null;
   @bindable extensionVersion = '';
   /** Components tree row filters; the group shows only where a tree is (the panel) */
@@ -250,7 +249,7 @@ export class SettingsPage {
 
   get pageVersionTitle(): string | null {
     const exact = this.exactVersion;
-    return exact ? `From ${exact.name} in ${exact.url}` : null;
+    return exact && versionTitle(exact);
   }
 
   get hasRecordOrigins(): boolean {

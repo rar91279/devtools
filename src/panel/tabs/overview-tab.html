@@ -12,7 +12,7 @@
         <span if.bind="card.hostTag" class="overview-muted">${card.hostTag}</span>
         <span if.bind="card.notStarted" class="overview-muted">Not started</span>
         <span if.bind="card.hydrated" class="overview-muted">Hydrated</span>
-        <span if.bind="card.version" class="overview-muted" title.bind="card.versionTitle">${card.version}</span>
+        <span class="overview-muted" title.bind="card.versionTitle">${card.version}</span>
       </div>
       <dl class="facts">
         <template if.bind="card.path">
@@ -42,6 +42,13 @@
           <dt>Plugins</dt>
           <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
         </template>
+        <template if.bind="card.libraries">
+          <dt>Libraries</dt>
+          <dd>
+            <span if.bind="card.libraries.text" title.bind="card.libraries.title">${card.libraries.text}</span>
+            <span repeat.for="library of card.libraries.mixed" class="overview-mixed" title.bind="library.title">${library.text}</span>
+          </dd>
+        </template>
       </dl>
     </section>
     <section if.bind="loaded && !error && pageItems.length" class="overview-section" aria-label="This page">
@@ -54,5 +61,6 @@
         </li>
       </ul>
     </section>
+    <p class="overview-links"><a href.bind="homeUrl" target="_blank" rel="noopener noreferrer">Aurelia home page</a><span aria-hidden="true"> · </span><a href.bind="docsUrl" target="_blank" rel="noopener noreferrer">Aurelia docs</a></p>
   </div>
 </template>

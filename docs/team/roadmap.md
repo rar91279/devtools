@@ -311,6 +311,9 @@ If the round runs short, finished items stay complete and the rest is reported a
 - Checkbox in the open boolean editor, Save and Load icons as in Chrome, `a[load]` for attribute rows.
 - Column headers (user request, 2026-12-24): clear space around every column divider from one shared value; the Resources column "On page" is named "In use".
 
+**5b. Overview: versions and links.** `overview-versions-links`, S/M, 0 hook bytes (user request, 2026-12-24).
+- Installed versions from a Vite dev server, asked by the extension page; the version always in the app header; a Libraries row that marks mixed versions; links to the Aurelia home page and docs.
+
 **6. Update causes without the Timeline.** `update-causes-without-timeline`, M, up to 900 hook bytes.
 - A flag opens the event, message and navigation gates while Track updates is on, without rows. The hint goes. Unit benchmark before and after.
 

@@ -2,8 +2,9 @@
 :description: Each Aurelia app on the page with its current route, store and components, and what the page is doing.
 
 The Overview tab answers "which app, where is it now, is anything wrong" for the page (or the selected frame), Aurelia 1 and 2.
-Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and "Aurelia 1" or "Aurelia 2" only when the page's apps differ in version or the app is in an iframe.
-When a loaded script URL proves the exact version (see xref:settings.adoc#exact-versions[Exact versions]), the header shows it, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip; only when the app's own frame loaded that script and holds no other app of that major version.
+Each app has its own section, in the order the apps started, headed by its root component's name (with its host tag when it differs, `app <div>`), and its Aurelia version.
+On a Vite dev server, or when a loaded script URL names it, that is the exact version, for example "Aurelia 2.0.0-rc.2", with its source in the tooltip.
+Otherwise it is "Aurelia 1" or "Aurelia 2", and the tooltip says why (see xref:settings.adoc#exact-versions[Exact versions]).
 
 Until you first use them, a line above the apps names the two shortcuts: "Alt+P picks a component. Ctrl+K finds any tab or component." (Cmd+K on macOS).
 It goes for good once the picker starts (in the panel or the Elements pane), the command palette opens, or you press *Dismiss*.
@@ -65,9 +66,14 @@ The counts are a button that selects the app's root component in xref:components
 
 |Plugins
 |i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
+
+|Libraries
+|The other Aurelia packages whose version is known: "9 packages, all 2.0.0-rc.2" with the list in the tooltip, or their names when there are one or two.
+An Aurelia 2 package of another version than Aurelia stands apart, for example "router 2.0.0-rc.1 differs", because mixed versions are a common cause of errors.
+Aurelia 1 packages have versions of their own, so only router, store, i18n, validation and dialog are listed and none is marked
 |===
 
-An app with neither router nor store shows only its Components row.
+An app with neither router nor store shows no row for them.
 The route belongs to the first app with a router; another app with its own router shows a "Routes" link instead.
 
 == Server-rendered apps
@@ -91,6 +97,9 @@ On a quiet page it is not shown.
 Lifecycle errors show only on their app, as the "N errors" button.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
+
+The last line links to the *Aurelia home page* (https://aurelia.io[aurelia.io^]) and the *Aurelia docs* (https://docs.aurelia.io[docs.aurelia.io^], or https://aurelia.io/docs[aurelia.io/docs^] on a page with only Aurelia 1 apps), also while no app has started.
+Each opens in a new browser tab.
 
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
 The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.

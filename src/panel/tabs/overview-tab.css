@@ -27,6 +27,20 @@
   color: var(--danger);
 }
 
+.overview-mixed {
+  color: var(--warn);
+}
+
+.overview-links {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-muted);
+}
+
+.overview-links a {
+  color: var(--accent-text);
+}
+
 .overview-page {
   margin: 0;
   padding: var(--space-2) var(--space-4);

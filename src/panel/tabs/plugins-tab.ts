@@ -3,7 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { focusSelected, listboxMove } from '../listbox';
 import { count } from '../status';
 import { isHookCallError, type PluginActionResult, type PluginResult } from '../../shared/types';
-import { pluginPackageVersion, type PackageVersions } from '../../shared/package-versions';
+import { pluginPackageVersion, versionTitle, type PackageVersions } from '../../shared/package-versions';
 
 export interface PluginsShell {
   activeTab: string;
@@ -85,13 +85,13 @@ export class PluginsTab {
     return this.rows.find((row) => row.id === this.selectedId) ?? null;
   }
 
-  /** The version the plugin reports, else its package version a script URL proves */
+  /** The version the plugin reports, else its proven package version */
   get selectedVersion(): PluginVersion | null {
     const selected = this.selected;
     if (!selected) return null;
     if (selected.version) return { text: `${selected.version}, reported by the plugin`, title: null };
     const proven = pluginPackageVersion(this.packageVersions, selected.id, this.shell?.status?.version ?? null);
-    return proven ? { text: `${proven.name} ${proven.version}`, title: `From ${proven.url}` } : null;
+    return proven ? { text: `${proven.name} ${proven.version}`, title: proven.installed ? versionTitle(proven) : `From ${proven.url}` } : null;
   }
 
   get selectedPanel(): PluginRow | null {
