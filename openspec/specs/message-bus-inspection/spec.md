@@ -422,3 +422,10 @@ When a publish comes from an event aggregator that the cached child aggregator l
 - **GIVEN** a child aggregator's container is created after the list was cached
 - **WHEN** that aggregator publishes
 - **THEN** the publish counts under the child container, and its Subscribers row shows "1 published"
+
+### Requirement: Origins are off by default
+Record origins SHALL be off until the user turns it on. While it is off no stack SHALL be taken for a publish or a dispatch. The measured cost of leaving it on SHALL stand in `docs/team/record-origins-cost.md`.
+
+#### Scenario: Off [unit]
+- **WHEN** a message is published and an action dispatched with the default setting
+- **THEN** no `Error` is created for either

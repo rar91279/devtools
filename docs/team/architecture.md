@@ -597,7 +597,7 @@ export interface EditorFileChoice { path: string; absolute: string }
 |---|---|
 | Recent updates | one push per update while Flash is on; ≤ 20 entries per counted component; update-highlighting timing within 10 % |
 | Pending activations | one `Map.set`/`delete` per async activation while DevTools is open; ≤ 2 events/s; no timer while nothing is pending |
-| Origins | off: one flag check; on: ≤ 0.05 ms per dispatch or publish, ≤ 2 KB per record inside existing ring caps |
+| Origins | off: one flag check; on: ≤ 0.05 ms per dispatch or publish, ≤ 2 KB per record inside existing ring caps; measured in [record-origins-cost.md](record-origins-cost.md) |
 | `inspectAurelia` | one message per call; nothing runs before a call |
 
 ### 15.4 Drift checklist additions (§10)
