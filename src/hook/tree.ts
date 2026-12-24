@@ -154,7 +154,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
 
   // View model -> expression of its value binding, and expression -> text, which every copy of a template shares
   const values = new Map<unknown, any>();
-  // The binding is in the list of the parent row or of one of its views; a hidden if no longer knows its own parent. Each list is read once, so many ifs in one view stay cheap
+  // The binding is in the list of the controller the if was created in. A hidden if no longer knows it, so the parent row and its views are read instead. Each list is read once, so many ifs in one view stay cheap
   const conditionOf = (viewModel: object, parent: Controller) => {
     if (!values.has(parent)) {
       values.set(parent, 0);
@@ -188,7 +188,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       node.branch = branch;
       branches += `${node.componentId}:${branch} `;
     }
-    const condition = node.kind === 'template-controller' && /^(if|switch)$/.test(node.name) && conditionOf(controller.viewModel, parent);
+    const condition = node.kind === 'template-controller' && /^(if|switch)$/.test(node.name) && conditionOf(controller.viewModel, controller.parent ?? parent);
     if (condition) node.condition = condition;
     annotate?.(controller, node);
     nodes.set(controller, node);

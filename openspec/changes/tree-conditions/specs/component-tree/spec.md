@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Condition of if and switch in the snapshot
-On Aurelia 2 the node of an `if` or `switch` with a bound value SHALL have `condition`, the expression as text with at most 200 characters, read from the controller the binding was created in: the parent in the snapshot or one of its views. Parentheses around the whole expression SHALL be left out. A plain custom attribute with a bound value SHALL have no `condition`. Reading it SHALL NOT make the tree read noticeably slower.
+On Aurelia 2 the node of an `if` or `switch` with a bound value SHALL have `condition`, the expression as text with at most 200 characters, read from the controller the binding was created in, or, for a hidden `if` that no longer knows it, from the parent in the snapshot and its views. Parentheses around the whole expression SHALL be left out. A plain custom attribute with a bound value SHALL have no `condition`. Reading it SHALL NOT make the tree read noticeably slower.
 
 #### Scenario: If inside a repeat [unit]
 - **WHEN** `<user-card repeat.for="user of users" if.bind="user.active">` is rendered
 - **THEN** every `if` node has the condition "user.active"
+
+#### Scenario: If in a slot or a composed template [unit]
+- **WHEN** an `if` lies in projected content, in the fallback content of an `au-slot` or in a template `au-compose` renders
+- **THEN** its node has its condition
 
 #### Scenario: If in a hidden, cached view [unit]
 - **WHEN** the tree is read with cached components and an `if` lies in the hidden view of another `if`

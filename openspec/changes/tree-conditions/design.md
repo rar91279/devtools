@@ -35,7 +35,7 @@ New text in rows that are there anyway, muted. With "Components only" the rows a
 | 5,000 `if` in one view | 32.5, 45.5, 36.0 | 69.1, 62.4, 65.0 | 32.5, 32.8, 33.5 |
 
 - **Chrome is not measured yet** (QA, task 2.1). The fixture has no page with many `if` in one view; `?many=5000` covers one `if` per component.
-- **Not `controller.parent`:** Aurelia 2 sets it to null when a view is hidden, so a cached `if` would have lost its condition. The lists read are those of the parent row and of its views (`viewsOf`).
+- **`controller.parent`, else the parent row:** the real parent also covers projected content, slot fallback and `au-compose`, whose view hangs on a custom element that `viewsOf` does not look into. Aurelia 2 sets it to null when a view is hidden; for such a cached `if` the lists of the parent row and of its views (`viewsOf`) are read. Medians of three runs after this change, in the order of the table: 7.2, 4.7, 4.9; 41.1, 39.7, 41.0; 3.1, 3.0, 2.8; 31.5, 32.5, 33.1 ms.
 - **No `WeakMap`:** one map per tree read holds the bindings and the texts; it saves bytes, and a read unparses each expression once.
 - **Text as the inspector writes it:** `unparseExpression` puts no spaces around operators, so the row reads `show&&items.length`. Only its parentheses around the whole expression are left out. Spaces would change every surface that shows an expression.
-- **Bytes:** hook.js 253,587, +387 against 253,200; the first version with `WeakMap` and an ellipsis at 200 characters had +488.
+- **Bytes:** hook.js 253,597, +397 against 253,200; the first version with `WeakMap` and an ellipsis at 200 characters had +488.

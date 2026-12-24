@@ -6,13 +6,14 @@ import { install } from '@/hook/install';
 import type { ComponentNode, ComponentTreeSnapshot } from '@/shared/types';
 
 const UserCard = CustomElement.define({ name: 'user-card', template: '${name}', bindables: ['name'] }, class {});
+const MyCard = CustomElement.define({ name: 'my-card', template: '<au-slot><b if.bind="fallback">x</b></au-slot>' }, class { fallback = true; });
 const Toggle = CustomAttribute.define({ name: 'switch-it', bindables: ['value'] }, class { value: unknown; });
 const hooks = install({}).hooks as any;
 
 async function conditions(template: string, state: object = {}, options?: { cached: boolean }) {
   const App = class {};
   Object.assign(App.prototype, { open: true, users: [{ name: 'a', active: true }, { name: 'b', active: true }], mode: 'x' }, state);
-  const fixture = createFixture(template, App, [UserCard, Toggle, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture(template, App, [UserCard, MyCard, Toggle, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] } };
   const tree = hooks.getComponentTreeV2(options) as ComponentTreeSnapshot;
@@ -57,6 +58,20 @@ describe('condition of if and switch in the Aurelia 2 tree', () => {
       ['if', 'user.name'],
       ['if', 'user.name'],
     ]);
+  });
+
+  it('reads an if in projected content, also inside another if', async () => {
+    const nested = await conditions('<my-card><p if.bind="open"><i if.bind="mode">x</i></p></my-card>');
+    expect(nested.map(([, condition]) => condition).sort()).toEqual(['mode', 'open']);
+    expect(await conditions('<my-card><p au-slot if.bind="open">x</p></my-card>')).toEqual([['if', 'open']]);
+  });
+
+  it('reads an if in the fallback content of a slot', async () => {
+    expect(await conditions('<my-card></my-card>')).toEqual([['if', 'fallback']]);
+  });
+
+  it('reads an if in a template au-compose renders', async () => {
+    expect(await conditions('<au-compose template.bind="card"></au-compose>', { card: '<p if.bind="title">x</p>' })).toEqual([['if', 'title']]);
   });
 
   it('reads a switch, and gives case and else none', async () => {
