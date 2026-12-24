@@ -127,7 +127,7 @@ test.describe('Startup of the selected component in real DevTools', () => {
     await expect.poll(() => progress(panel), { timeout: 30000 }).toMatch(/^Waiting for profile-card to start\./);
     await panel.eval(`(document.querySelector('${PANE} .startup-stop').click(), true)`);
     await expect.poll(() => progress(panel)).toBeNull();
-    expect(await panel.eval<string>(`document.querySelector('${PANE} .startup-error').textContent`)).toBe('profile-card did not start while recording.');
+    await expect.poll(() => panel.eval<string | null>(`document.querySelector('${PANE} .startup-error')?.textContent ?? null`)).toBe('profile-card did not start while recording.');
     expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(false);
     panel.close();
   });
