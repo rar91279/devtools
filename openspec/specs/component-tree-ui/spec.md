@@ -386,6 +386,10 @@ When the inspected page loads a new document, the Components tab SHALL select th
 - **WHEN** the page is reloaded
 - **THEN** within 5 s the selected tree row is the second `user-card` and the live region says "Selected user-card again after the page reloaded." (the new document may reuse the same ids)
 
+#### Scenario: Late selection report [unit]
+- **WHEN** DevTools reports the element it selects itself on the new document within 5 seconds after the restore, while the Aurelia panel is shown
+- **THEN** the restored component stays selected
+
 ### Requirement: Closest ancestor when the component is gone
 When no tree within the 5 seconds has the path, the Components tab SHALL select the deepest component on the path that is still there and show above the inspector "<name> is not on the reloaded page. Selected its parent <parent>." or, for a further ancestor, "<name> is not on the reloaded page. Selected its closest ancestor <ancestor>.". The line SHALL go away on the next selection.
 

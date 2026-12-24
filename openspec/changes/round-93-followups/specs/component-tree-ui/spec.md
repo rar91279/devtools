@@ -18,5 +18,5 @@ When the inspected page loads a new document, the Components tab SHALL select th
 - **THEN** within 5 s the selected tree row is the second `user-card` and the live region says "Selected user-card again after the page reloaded." (the new document may reuse the same ids)
 
 #### Scenario: Late selection report [unit]
-- **WHEN** the report of the Elements selection for the old page arrives after the restore
+- **WHEN** DevTools reports the element it selects itself on the new document within 5 seconds after the restore, while the Aurelia panel is shown
 - **THEN** the restored component stays selected

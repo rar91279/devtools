@@ -446,7 +446,7 @@ Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command"
 - **THEN** the graph of the whole component opens; without a selected component the entry is not listed
 
 ### Requirement: Command palette filter and run
-Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it. Closing SHALL return focus to where it was, unless the entry moves it (a Go to entry focuses its tab, a component entry its tree row).
+Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it. Each opening SHALL start with an empty field. Closing SHALL return focus to where it was, unless the entry moves it (a Go to entry focuses its tab, a component entry its tree row).
 
 #### Scenario: Words in any order [unit]
 - **WHEN** the entries hold a component "user-card" and the user types "card user"
@@ -463,6 +463,10 @@ Typed words SHALL filter the entries in any order, case-insensitive; at most 50 
 #### Scenario: Escape returns focus [unit]
 - **WHEN** the Components search field has the focus, the user opens the palette and presses Escape
 - **THEN** the palette is closed and the Components search field has the focus again
+
+#### Scenario: Second opening [unit]
+- **WHEN** the user opens the palette, types "mem", presses Escape and opens it again
+- **THEN** the field is empty, and Escape, Enter and a press outside each close it
 
 ### Requirement: Command palette is accessible
 The palette SHALL be a `role="dialog"` with `aria-modal="true"` and the label "Run a command"; its text field SHALL be a `role="combobox"` that controls a `role="listbox"` and names the active `role="option"` through `aria-activedescendant`; ArrowDown and ArrowUp SHALL move the active row and wrap at the ends.

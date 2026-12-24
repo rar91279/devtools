@@ -114,7 +114,7 @@ The list has these limits:
 
 * A tag in a branch that is not rendered, such as an `if` that is false, is not found.
 * A web component whose script loads later is listed until the next read; *Refresh apps* reads again.
-* The page of an `enhance()` app is not checked, because its template is the live page itself; the components inside it are.
+* The page of an `enhance()` app is not checked, because its template is the live page itself. The components inside it are checked on Aurelia 2 only; on Aurelia 1 nothing in an `enhance()` app is.
 
 The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
 The tab reads the page when you open it and when the component tree changes; *Refresh apps* reads it again.

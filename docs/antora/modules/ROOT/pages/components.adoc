@@ -485,7 +485,7 @@ A chain longer than that ends in "and n more".
 * Getters that nothing has observed yet are not listed (Computed still shows them).
 * A row whose name has a dotted underline is not observed or is dirty-checked, see <<why-the-view-does-not-update>>.
 * A plain attribute value (`label="Main Counter"`) creates no binding, so it reads "not bound".
-* Aurelia 1 shows modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only through `@computedFrom`, with the note "@watch and getter dependencies need Aurelia 2."
+* Aurelia 1 shows modes, Comes from, Goes to, `xxxChanged()` and `propertyChanged()`, and getters only through `@computedFrom` (also those that only other getters read), with the note "@watch and getter dependencies need Aurelia 2."
 
 == Live values and editing
 
@@ -650,6 +650,7 @@ Both work on Aurelia 1 and 2.
 
 After a reload on the same origin DevTools turns each watch on again as soon as the component with the same path of names is there and a binding reads the property.
 The row shows it as before.
+It looks at once and then after longer and longer waits, up to one second.
 What is not found within 5 seconds is dropped without a message.
 
 * Changes before the watch is on again are missed, so the very first writes while the app starts may not show.
@@ -657,6 +658,7 @@ What is not found within 5 seconds is dropped without a message.
 * A list item is found by its position among siblings of the same name.
 * Watches in an iframe come back when the whole page reloads, not when only the iframe does.
 * A component removed while neither the Aurelia panel nor the Elements pane is shown can get its watch back.
+* The same goes for a watch that stopped in that time because a parent on its path was replaced.
 
 Closing DevTools or going to another origin ends all watches for good.
 
