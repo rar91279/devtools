@@ -133,3 +133,10 @@ The Antora pages SHALL be the only full guide. `docs/user-guide.md` SHALL hold o
 #### Scenario: Nothing lost [manual]
 - **WHEN** QA reads the comparison list of the change against the old `docs/user-guide.md`
 - **THEN** each old section is marked same, moved, dropped with a reason, or kept
+
+### Requirement: Plugin types are linked
+The Plugins page SHALL link the declaration file and say in at most three sentences how to use it.
+
+#### Scenario: Link [unit]
+- **WHEN** the Plugins page is read
+- **THEN** it links the attachment and the file exists

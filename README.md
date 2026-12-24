@@ -103,7 +103,7 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 
 ### Plugin API
 
-Plugins and apps add panels to the Plugins tab and sections to the inspector with the `aurelia-devtools-plugin-register` window event; the older `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` events still show static panels. See [Plugin API (experimental)](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html#_plugin_api_experimental).
+Plugins and apps add panels to the Plugins tab and sections to the inspector with the `aurelia-devtools-plugin-register` window event; the older `aurelia-devtools-panel-data`, `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` events still show static panels. See [Plugin API (experimental)](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html#_plugin_api_experimental); authors copy the types from [aurelia-devtools-plugin.d.ts](docs/antora/modules/ROOT/attachments/aurelia-devtools-plugin.d.ts), and `tests/plugin-types.spec.ts` keeps that file equal to the source types.
 
 ### Troubleshooting Development Issues
 - If you encounter "File not found" errors:

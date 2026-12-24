@@ -28,6 +28,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Agent tools** read inside an object by path, a part of the component tree by root and depth, and one component's recent updates with their causes and its reactivity. Hidden keys stay hidden at every depth. Aurelia 1 and 2.
 
+- **Plugin API**: a type file for TypeScript and JavaScript that plugin authors copy from the [Plugins](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html) page, with the registration, its content and the window events.
+
 ### Changed
 
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
