@@ -403,7 +403,7 @@ const inspectedOrigin = () => new Promise<string | null>((resolve) =>
 const READ_TREE = `(function() {
     const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
     if (!hook || typeof hook.getComponentTreeV2 !== 'function') return null;
-    return { document: performance.timeOrigin, apps: hook.getComponentTreeV2().apps || [] };
+    return { document: performance.timeOrigin, apps: hook.getComponentTreeV2().apps };
   })()`;
 
 const watches = createWatchKeeper({

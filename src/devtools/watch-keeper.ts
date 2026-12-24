@@ -4,14 +4,15 @@ import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../shared/s
 
 type Frame = string | null;
 type Property = string | string[];
-/** document tells one page load from the next */
-export interface FrameTree { document: number; apps: ComponentNode[] }
+/** document tells one page load from the next; no apps: the page failed to read its tree */
+export interface FrameTree { document: number; apps?: ComponentNode[] }
 
 interface KeptWatch {
   frame: Frame;
   /** null while it is looked for on the reloaded page */
   id: string | null;
   document: number;
+  /** Empty while no tree could be read since the watch was set */
   steps: PathStep[];
   path: Property;
   state: PropertyWatchState;
@@ -45,15 +46,22 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
     watches = watches.filter((watch) => !gone(watch));
   };
 
+  const refreshSoon = () => {
+    refreshTimer ??= setTimeout(() => void refresh(), REFRESH_MS);
+  };
+
   async function report({ frameURL: frame, componentId, path, state }: Pick<PropertyWatchReport, 'frameURL' | 'componentId' | 'path' | 'state'>): Promise<void> {
     const current = load;
     const [tree, from] = await Promise.all([readTree(frame), readOrigin()]);
     if (current !== load) return;
     origin = from;
-    const steps = tree && selectionPath(tree.apps, componentId);
+    const known = watches.find((w) => w.frame === frame && w.id === componentId)?.steps ?? [];
+    const steps = tree && (tree.apps ? selectionPath(tree.apps, componentId) : known);
     const at = JSON.stringify(steps);
     drop((w) => w.frame === frame && keyOf(w.path) === keyOf(path) && (w.id === componentId || (!w.id && JSON.stringify(w.steps) === at)));
-    if (tree && steps && (state.log || state.break)) watches.push({ frame, id: componentId, document: tree.document, steps, path, state });
+    if (!tree || !steps || !(state.log || state.break)) return;
+    watches.push({ frame, id: componentId, document: tree.document, steps, path, state });
+    if (!tree.apps) refreshSoon();
   }
 
   /** The names and positions on the way to a component change with the page, and it can go while nothing is streamed */
@@ -67,6 +75,7 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
       if (!tree) continue;
       // A new top document is a reload on its way; an iframe that loaded alone has lost its watches
       if (frame) drop((w) => w.frame === frame && !!w.id && w.document !== tree.document);
+      if (!tree.apps) continue;
       for (const watch of watches.filter((w) => w.frame === frame && w.id && w.document === tree.document)) {
         const steps = selectionPath(tree.apps, watch.id!);
         if (steps) watch.steps = steps;
@@ -77,7 +86,7 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
 
   function treeChanged(frame: Frame, removed: TreeChangedPayload['removed']): void {
     drop((w) => sameFrame(w.frame, frame) && !!w.id && removed.includes(w.id));
-    if (watches.some((w) => sameFrame(w.frame, frame) && w.id)) refreshTimer ??= setTimeout(() => void refresh(), REFRESH_MS);
+    if (watches.some((w) => sameFrame(w.frame, frame) && w.id)) refreshSoon();
   }
 
   function stopped(frame: Frame, { componentId, path }: WatchStoppedPayload): void {
@@ -112,8 +121,8 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
       installed = true;
       installIn(frame);
     }
-    for (const watch of tree ? waiting() : []) {
-      const found = watches.includes(watch) ? matchPath(tree!.apps, watch.steps) : null;
+    for (const watch of tree?.apps ? waiting() : []) {
+      const found = watches.includes(watch) ? matchPath(tree!.apps!, watch.steps) : null;
       if (found?.depth !== watch.steps.length) continue;
       const result = await setWatch(frame, found.id, watch.path, watch.state);
       if (current !== load) return;

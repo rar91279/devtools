@@ -135,6 +135,32 @@ describe('watch keeper', () => {
     expect(setWatch.mock.calls.map((call) => call[1])).toEqual(['n2']);
   });
 
+  it('keeps a watch over a refresh whose tree read fails', async () => {
+    await watch();
+    trees[''] = { document: 1 };
+    await keeper.refresh();
+    await reload(page(2, node('new', 'counter')));
+    expect(setWatch.mock.calls.map((call) => call[1])).toEqual(['new']);
+  });
+
+  it('keeps a watch reported while the tree read fails, and learns its path a second later', async () => {
+    const readable = trees[''];
+    trees[''] = { document: 1 };
+    await watch();
+    trees[''] = readable;
+    await pass(REFRESH_MS);
+    await reload(page(2, node('new', 'counter')));
+    expect(setWatch.mock.calls).toEqual([[null, 'new', 'value', BOTH]]);
+  });
+
+  it('keeps the known path when a watch changes while the tree read fails', async () => {
+    await watch();
+    trees[''] = { document: 1 };
+    await watch('old', 'value', LOG);
+    await reload(page(2, node('new', 'counter')));
+    expect(setWatch.mock.calls).toEqual([[null, 'new', 'value', LOG]]);
+  });
+
   it('reads no tree on tree changes without a watch', async () => {
     keeper.treeChanged(null, []);
     await keeper.refresh();

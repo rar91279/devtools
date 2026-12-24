@@ -292,6 +292,10 @@ When the page loads a new document on the same origin, each Log and Pause watch 
 - **WHEN** a new document on the same origin reports a tree with `counter` at the same path
 - **THEN** `setPropertyWatch` is called once with the new id, `value` and both switches on
 
+#### Scenario: Tree read fails [unit]
+- **WHEN** the page fails to read its component tree while a watch is set or its path is read again, and reads it again before the reload
+- **THEN** the watch is kept and set again after the reload
+
 #### Scenario: Component gone [unit]
 - **WHEN** the new document has no component at that path for 5 seconds
 - **THEN** the watch is dropped, nothing is announced and a later tree does not set it

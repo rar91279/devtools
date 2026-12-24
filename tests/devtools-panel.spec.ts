@@ -688,7 +688,7 @@ describe('devtools page: watches after a reload', () => {
 
   async function open() {
     const { chrome, panel, send } = installChrome();
-    const state = { document: 1, origin: 'http://localhost', id: 'aui-2' };
+    const state = { document: 1, origin: 'http://localhost', id: 'aui-2', fails: false };
     const calls: string[] = [];
     chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, a?: unknown, b?: unknown) => {
       const callback = (typeof a === 'function' ? a : b) as ((r: unknown) => void) | undefined;
@@ -698,7 +698,11 @@ describe('devtools page: watches after a reload', () => {
         callback?.({ log: true, break: true });
       } else if (expression === 'performance.timeOrigin') callback?.(state.document);
       else if (expression === 'location.origin') callback?.(state.origin);
-      else if (expression.includes('getComponentTreeV2')) callback?.({ document: state.document, apps: [{ componentId: 'aui-1', name: 'app', children: [{ componentId: state.id, name: 'counter', children: [] }] }] });
+      else if (expression.includes('getComponentTreeV2')) {
+        const tree = state.fails ? { error: 'boom' } : { apps: [{ componentId: 'aui-1', name: 'app', children: [{ componentId: state.id, name: 'counter', children: [] }] }] };
+        const page = { __AURELIA_DEVTOOLS_GLOBAL_HOOK__: { getComponentTreeV2: () => tree } };
+        callback?.(new Function('globalThis', 'performance', `return ${expression}`)(page, { timeOrigin: state.document }));
+      }
       else callback?.(expression.includes('__au_devtools_installed__') || undefined);
     });
     await importFresh('@/devtools/devtools');
@@ -708,7 +712,7 @@ describe('devtools page: watches after a reload', () => {
       chrome.devtools.network.onNavigated.fire('http://localhost/');
       await settle();
     };
-    return { calls, navigate, send };
+    return { calls, navigate, send, state };
   }
 
   it('sets the watch again on the new document and tells the panel', async () => {
@@ -722,6 +726,17 @@ describe('devtools page: watches after a reload', () => {
     window.removeEventListener(WATCH_RESTORED_EVENT, listener);
     expect(calls).toEqual(['"aui-9", "value", {"log":true,"break":true}']);
     expect(restored).toEqual([{ componentId: 'aui-9', frameUrl: null }]);
+  });
+
+  it('sets a watch again that changed while the page could not read its tree', async () => {
+    const { calls, navigate, send, state } = await open();
+    send(watch);
+    await settle();
+    state.fails = true;
+    send({ ...watch, state: { log: true, break: false } });
+    await settle();
+    await navigate({ document: 2, id: 'aui-9', fails: false });
+    expect(calls).toEqual(['"aui-9", "value", {"log":true,"break":false}']);
   });
 
   it('sets nothing on a pushState, for another tab or on another origin', async () => {
