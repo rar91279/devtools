@@ -16,10 +16,26 @@ The difference lies within the noise of the runs. Chrome was not measured.
 
 ## Decisions
 - **Stop rule (ruling):** when the read of 1,000 or 5,000 components gets more than 10 % slower in Chrome, or the flat view of 1,000 `if` does, and an index does not cure it, the change is dropped and only this measurement stays.
-- The text is unparsed once per expression and kept in a `WeakMap` by the expression, which all copies of a template share; at most 200 characters are sent. It is template code, not a value, so nothing needs hiding.
+- The text is unparsed once per expression and tree read, because all copies of a template share the expression; at most 200 characters are sent. It is template code, not a value, so nothing needs hiding.
 - `condition` is an optional field of `ComponentNode`; `else`, `case` and `promise` get none.
-- Row: `if` then the condition in muted code type; badges keep their room, the condition gives way first. Title and accessible name hold "if, show && items.length". Find component does not search it.
+- Row: `if` then the condition in muted code type; badges keep their room, the condition gives way first. Title and accessible name hold "if, show&&items.length". Find component does not search it.
 - `collectIds()`, which runs on every change of the page, reads no condition.
 
 ## Noise review
 New text in rows that are there anyway, muted. With "Components only" the rows are gone, and with them the text.
+
+## As built
+- **Side by side:** searching the parent's bindings for each `if` does grow with the square, so each list is read once per tree read. Medians of three runs of 15 reads in Bun, in ms:
+
+| Tree | Before | Search per `if` | Read once (built) |
+|---|---|---|---|
+| 1,000 components, one `if` each | 4.7, 4.7, 6.0 | 5.8, 4.1, 4.8 | 7.6, 4.7, 4.9 |
+| 5,000 components, one `if` each | 39.8, 39.0, 39.2 | 42.2, 41.1, 40.9 | 41.4, 40.3, 40.9 |
+| 1,000 `if` in one view | 2.6, 3.1, 2.5 | 3.8, 4.5, 4.5 | 3.0, 3.0, 2.9 |
+| 5,000 `if` in one view | 32.5, 45.5, 36.0 | 69.1, 62.4, 65.0 | 32.5, 32.8, 33.5 |
+
+- **Chrome is not measured yet** (QA, task 2.1). The fixture has no page with many `if` in one view; `?many=5000` covers one `if` per component.
+- **Not `controller.parent`:** Aurelia 2 sets it to null when a view is hidden, so a cached `if` would have lost its condition. The lists read are those of the parent row and of its views (`viewsOf`).
+- **No `WeakMap`:** one map per tree read holds the bindings and the texts; it saves bytes, and a read unparses each expression once.
+- **Text as the inspector writes it:** `unparseExpression` puts no spaces around operators, so the row reads `show&&items.length`. Only its parentheses around the whole expression are left out. Spaces would change every surface that shows an expression.
+- **Bytes:** hook.js 253,587, +387 against 253,200; the first version with `WeakMap` and an ellipsis at 200 characters had +488.

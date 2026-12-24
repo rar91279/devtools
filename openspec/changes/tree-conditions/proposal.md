@@ -11,4 +11,4 @@ Aurelia 2 only in this round (ruling: Aurelia 2 first). Aurelia 1 rows stay as t
 - `component-tree`, `component-tree-ui`.
 
 ## Impact
-`src/hook/tree.ts`, `src/shared/types.ts`, `components-tab.ts`, `tree-view.*`. About 321 hook bytes (sketch: 253,908).
+`src/hook/tree.ts`, `src/shared/types.ts`, `components-tab.ts`, `tree-view.*`, `component-tree.css`. 387 hook bytes (253,587).
