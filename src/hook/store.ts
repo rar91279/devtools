@@ -7,7 +7,7 @@ import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction, ownDesc } from './natives';
+import { isArray, isFunction, isString, ownDesc } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -421,7 +421,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
     storePin(name, path) {
       const entry = entries.get(name);
       if (!entry) return unknownStore(name);
-      if (path !== null && !(isArray(path) && path.every((key) => typeof key === 'string' || typeof key === 'number'))) return { error: 'The path must be a list of keys' };
+      if (path !== null && !(isArray(path) && path.every((key) => isString(key) || typeof key === 'number'))) return { error: 'The path must be a list of keys' };
       entry.pin = path && [...path];
       for (const record of entry.records) {
         if (!path) record.pinned = undefined;

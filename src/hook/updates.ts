@@ -9,7 +9,7 @@ import { HIDDEN } from '../shared/hide-secrets';
 import { componentName } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
-import { isObject } from './natives';
+import { isObject, isString } from './natives';
 
 type Controller = any;
 
@@ -59,7 +59,7 @@ const NONE = Symbol();
 type Held = unknown;
 
 const hold = (value: unknown): Held =>
-  typeof value === 'string' ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
+  isString(value) ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
 
 const preview = (held: Held): string => {
   const value = held && typeof held === 'object' ? (held as { ref: WeakRef<object> }).ref.deref() : held;

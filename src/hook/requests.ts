@@ -2,7 +2,7 @@ import { listen } from './listen';
 import type { RequestInfo } from '../shared/types';
 import { findResolver } from './di';
 import type { createPatches } from './vm-hooks';
-import { isFunction } from './natives';
+import { isFunction, isString } from './natives';
 
 /** The page globals the request wrappers patch: `window` in the hook, a fake in tests. */
 export interface RequestPage {
@@ -67,7 +67,7 @@ export function requestLabel(method: string, url: string): string {
 }
 
 const methodOf = (input: any, init: any): string => String(init?.method ?? input?.method ?? 'GET').toUpperCase();
-const urlOf = (input: any): string => (typeof input === 'string' || input instanceof URL ? String(input) : String(input?.url ?? ''));
+const urlOf = (input: any): string => (isString(input) || input instanceof URL ? String(input) : String(input?.url ?? ''));
 
 /** The live HttpClient class: the key the app's first resolve registered, or the class IHttpClient aliases to. Never resolves anything. */
 export function httpClientClass(container: any): any {
@@ -180,7 +180,7 @@ export function createRequests<S extends RequestSpan>(patches: ReturnType<typeof
     patches.wrap(type.prototype, 'fetch', (orig, self, args) => {
       const [input, init] = args;
       const raw = urlOf(input);
-      const url = absolute(typeof input === 'string' && !ABSOLUTE.test(raw) ? (self?.baseUrl ?? '') + raw : raw, page.location.href);
+      const url = absolute(isString(input) && !ABSOLUTE.test(raw) ? (self?.baseUrl ?? '') + raw : raw, page.location.href);
       return track(begin(methodOf(input, init), url, 'http-client', false), () => orig.apply(self, args));
     });
   };

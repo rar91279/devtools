@@ -6,7 +6,7 @@ import { elementOf, viewsOf } from './tree';
 import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
 import { componentNotFound, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { getProto, isArray, isFunction, ownDesc } from './natives';
+import { getProto, isArray, isFunction, isString, ownDesc } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -31,7 +31,7 @@ export function bindingTarget(binding: Obj, type?: TemplateBinding['type']): str
   if (targetProperty || targetAttribute) return targetProperty || targetAttribute;
   if (isTextNode(binding.target)) return 'text';
   const name: unknown = binding.constructor?.name;
-  return typeof name === 'string' && name.endsWith('Binding') && name !== 'Binding' ? name.slice(0, -'Binding'.length).toLowerCase() : 'binding';
+  return isString(name) && name.endsWith('Binding') && name !== 'Binding' ? name.slice(0, -'Binding'.length).toLowerCase() : 'binding';
 }
 
 export function classifyBinding(binding: Obj, ast: Obj): TemplateBinding['type'] {
@@ -96,7 +96,7 @@ function keyOf(obj: Obj, observer: Obj): string | null {
     for (const key of Object.keys(observers)) if (observers[key] === observer) return key;
   }
   const key = observer.k ?? observer._key;
-  return typeof key === 'string' ? key : null;
+  return isString(key) ? key : null;
 }
 
 const observes = (observers: Obj[], obj: unknown, key: string) => observers.some((o) => objOf(o) === obj && keyOf(objOf(o) as Obj, o) === key);
@@ -116,7 +116,7 @@ const isPlainProperty = (vm: Obj, key: string) => {
 
 const watchReads = (controller: Obj, watch: Obj, key: string): boolean => {
   const { expression } = watch;
-  if (typeof expression === 'string') return new RegExp(`(^|[^.\\w$])${key.replace(/\$/g, '\\$')}(?![\\w$])`).test(expression);
+  if (isString(expression)) return new RegExp(`(^|[^.\\w$])${key.replace(/\$/g, '\\$')}(?![\\w$])`).test(expression);
   if (isFunction(expression)) return bindingsOf(controller).some((b) => b?.$get === expression && observes(readsOf(b), controller.viewModel, key));
   return String(expression) === key;
 };
@@ -125,7 +125,7 @@ const watchReads = (controller: Obj, watch: Obj, key: string): boolean => {
 const computedFromRoots = (get: Obj | undefined): string[] | undefined => {
   const declared = get?.dependencies;
   const deps = isArray(declared) ? declared : declared?.dependencies;
-  return isArray(deps) ? deps.flatMap((d) => (typeof d === 'string' ? [d.split('.')[0]] : [...rootsOf(d)])) : undefined;
+  return isArray(deps) ? deps.flatMap((d) => (isString(d) ? [d.split('.')[0]] : [...rootsOf(d)])) : undefined;
 };
 
 /** What runs in the component when `key` changes: callbacks, then watchers, then getters */
@@ -236,7 +236,7 @@ function repeatNote(vm: Obj, index: number, count: number, name: string, local: 
   if (CONTEXTUAL.has(name)) return { note: `${name} of ${item}`, ends: true };
   if (vm.items instanceof Map) return { note: local.isKey ? `key of ${item}` : `${item}, key ${json([...vm.items.keys()][index], secret)}` };
   if (local.isKey !== null) return { note: `${name} of ${item}` };
-  return { note: typeof vm.key === 'string' ? `${item}, key ${secret?.test(vm.key) ? HIDDEN : json((local.item as Obj)?.[vm.key], secret)}` : item, index: isArray(vm.items) ? index : undefined };
+  return { note: isString(vm.key) ? `${item}, key ${secret?.test(vm.key) ? HIDDEN : json((local.item as Obj)?.[vm.key], secret)}` : item, index: isArray(vm.items) ? index : undefined };
 }
 
 function throughV2(holder: Obj, binding: Obj, root: string, path: string, owner: Obj, secret?: RegExp | null): Resolved {
@@ -630,7 +630,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
     }
     viewReads(controller, vm, own);
     for (const watch of (controller.definition?.watches ?? []) as Obj[]) {
-      const root = typeof watch.expression === 'string' ? watch.expression.match(/^\s*([\w$]+)/)?.[1] : null;
+      const root = isString(watch.expression) ? watch.expression.match(/^\s*([\w$]+)/)?.[1] : null;
       if (root) own.add(root);
     }
     const observers = observersOf(vm) ?? {};

@@ -1,6 +1,6 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1Aliases, v1ComponentType } from './v1';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 import { classNameOf } from './resources';
 
 type Controller = any;
@@ -8,10 +8,10 @@ type Controller = any;
 const METADATA: symbol = (Symbol as { metadata?: symbol }).metadata ?? Symbol.for('Symbol.metadata');
 
 function resourceName(dependency: any): string {
-  if (typeof dependency?.$au?.name === 'string') return dependency.$au.name;
+  if (isString(dependency?.$au?.name)) return dependency.$au.name;
   const metadata = dependency?.[METADATA];
   for (const key in metadata ?? {}) {
-    if (key.startsWith('au:resource:') && typeof metadata[key]?.name === 'string') return metadata[key].name;
+    if (key.startsWith('au:resource:') && isString(metadata[key]?.name)) return metadata[key].name;
   }
   return isFunction(dependency) && dependency.name ? dependency.name : typeof dependency;
 }

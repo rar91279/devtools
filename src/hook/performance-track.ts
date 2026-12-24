@@ -1,4 +1,4 @@
-import { isFunction } from './natives';
+import { isFunction, isString } from './natives';
 
 export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages' | 'Requests' | 'Updates';
 
@@ -21,7 +21,7 @@ export const componentLabel = (name: string, hook: string): string => `${name} $
 export const routerLabel = (path: string, failed: boolean): string => `/${path.replace(/^\/+/, '')}${failed ? ' ✕' : ''}`;
 export const storeLabel = (action: any): string => String(action?.type ?? (isFunction(action) ? action.name : action));
 export const messageLabel = (channel: any): string =>
-  typeof channel === 'string' ? channel : String(channel?.constructor?.name ?? typeof channel);
+  isString(channel) ? channel : String(channel?.constructor?.name ?? typeof channel);
 
 export function createPerformanceTrack(deps: { perf: Pick<Performance, 'measure' | 'clearMeasures' | 'now'> }): PerformanceTrack {
   const { perf } = deps;

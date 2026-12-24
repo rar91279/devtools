@@ -2,7 +2,7 @@ import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlo
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
 import { errorOf, errorText } from './error-text';
-import { ownDesc } from './natives';
+import { isString, ownDesc } from './natives';
 
 export interface ConsoleRefsDeps {
   win: any;
@@ -78,7 +78,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
 
   const inspectAurelia = (target: unknown): string => {
     const found = controllerOf(target);
-    if (typeof found === 'string') return found;
+    if (isString(found)) return found;
     postInspect(found.id);
     return `Selecting ${componentName(found.controller) || 'the component'} in the Aurelia panel.`;
   };

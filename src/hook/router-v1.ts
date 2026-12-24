@@ -1,6 +1,6 @@
 import { componentName, v1ComponentType } from './v1';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
@@ -41,7 +41,7 @@ const strings = (source: Record<string, unknown> | undefined): Record<string, st
 function componentOf(cfg: any): string | null {
   if (cfg.redirect != null) return null;
   const module = cfg.moduleId ?? cfg.viewPorts?.default?.moduleId ?? cfg.viewModel;
-  return typeof module === 'string' ? module : isFunction(module) ? module.name || null : null;
+  return isString(module) ? module : isFunction(module) ? module.name || null : null;
 }
 
 function configInfo(cfg: any): RouteConfigInfo {
@@ -86,7 +86,7 @@ function routeNodes(router: Router, parentId: string, deps: Deps, sources?: V1So
       params: active ? paramsOf(instruction) : {},
       queryParams: active ? strings(instruction.queryParams) : {},
       data: deps.sanitize(cfg.settings ?? {}),
-      title: typeof cfg.title === 'string' ? cfg.title : null,
+      title: isString(cfg.title) ? cfg.title : null,
       active,
       // A component with configureRouter gets a child router on its viewport instruction
       children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, deps, sources) : [])) : [],
@@ -128,7 +128,7 @@ export function buildV1Snapshot(router: Router, roots: any[], deps: Deps, source
       params: {},
       queryParams: {},
       data: {},
-      title: typeof router.title === 'string' ? router.title : null,
+      title: isString(router.title) ? router.title : null,
       active: true,
       children: routeNodes(router, '/', deps, sources),
       config: configInfo({}),
@@ -165,7 +165,7 @@ const triggerOf = (kind: string, instruction: any): string | null => {
 
 function errorText(output: any): string {
   try {
-    return typeof output?.message === 'string' ? output.message : String(output);
+    return isString(output?.message) ? output.message : String(output);
   } catch {
     return 'Navigation failed';
   }

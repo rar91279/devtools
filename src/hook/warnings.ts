@@ -1,12 +1,14 @@
+import { isString } from './natives';
+
 const AURELIA_WARNING = /^(?:\[DEV:aurelia\]|AUR\d{4}|WARN \[)/;
 const MAX_TEXT = 2000;
 
 type WarnTarget = { warn: (...args: unknown[]) => unknown };
 
-export const isAureliaWarning = (first: unknown): boolean => typeof first === 'string' && AURELIA_WARNING.test(first);
+export const isAureliaWarning = (first: unknown): boolean => isString(first) && AURELIA_WARNING.test(first);
 
 export const warningText = (args: ArrayLike<unknown>, preview: (value: unknown) => string): string =>
-  Array.from(args, (arg) => (typeof arg === 'string' ? arg : preview(arg))).join(' ').slice(0, MAX_TEXT);
+  Array.from(args, (arg) => (isString(arg) ? arg : preview(arg))).join(' ').slice(0, MAX_TEXT);
 
 /** Wraps `target.warn` so the page's own runs first and unchanged; returns the restore, which leaves a later replacement in place. */
 export function wrapConsoleWarn(target: WarnTarget, onWarning: (args: unknown[]) => void): () => void {

@@ -17,7 +17,7 @@ import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorOf } from './error-text';
-import { getProto, isArray, isFunction, isObject } from './natives';
+import { getProto, isArray, isFunction, isObject, isString } from './natives';
 
 type Controller = any;
 
@@ -77,10 +77,10 @@ interface KeyName {
 // A minified resource class still carries its definition name in the static $au
 function className(type: any): Pick<KeyName, 'name' | 'minified'> | undefined {
   const name = isFunction(type) ? type.name : undefined;
-  if (typeof name !== 'string' || !name) return undefined;
+  if (!isString(name) || !name) return undefined;
   if (!looksMinified(name)) return { name };
   const defined = type.$au?.name;
-  return typeof defined === 'string' && defined ? { name: defined } : { name, minified: true };
+  return isString(defined) && defined ? { name: defined } : { name, minified: true };
 }
 
 // The class a resolver builds or has built
@@ -104,9 +104,9 @@ function resolvedName(resolver: any): string | undefined {
 
 export function keyName(key: any, resolver?: unknown): KeyName {
   if (key?.friendlyName === ANONYMOUS) return { name: ANONYMOUS, ...className(resolvedClass(resolver)), keyKind: 'interface' };
-  if (typeof key?.friendlyName === 'string') return { name: key.friendlyName, keyKind: 'interface' };
+  if (isString(key?.friendlyName)) return { name: key.friendlyName, keyKind: 'interface' };
   if (isFunction(key) && key.name) return { ...className(key)!, keyKind: 'class' };
-  if (typeof key === 'string') return { name: key, keyKind: 'string' };
+  if (isString(key)) return { name: key, keyKind: 'string' };
   if (typeof key === 'symbol') return { name: key.description || String(key), keyKind: 'other' };
   const resolved = resolvedName(resolver);
   if (isFunction(key)) return { name: resolved ?? 'Anonymous', keyKind: 'class' };
@@ -146,9 +146,9 @@ export function lifetimeOf(resolver: any, key?: unknown): Pick<ServiceRegistrati
 function originOf(key: any, named: KeyName, resolver: any, row: Pick<ServiceRegistration, 'aliasOf'>): ServiceOrigin {
   // Keyless rows are named after their instance or callback (resolvedName), so match the class name underneath
   const name = named.name.replace(/^(instance of|callback) /, '');
-  if (typeof key === 'string' && key.startsWith(RESOURCE_PREFIX)) return 'resource';
+  if (isString(key) && key.startsWith(RESOURCE_PREFIX)) return 'resource';
   if (row.aliasOf?.startsWith(RESOURCE_PREFIX)) return 'resource';
-  if (typeof key === 'string' && key.startsWith('au:')) return 'framework';
+  if (isString(key) && key.startsWith('au:')) return 'framework';
   // Registration.* always creates a Resolver; other resolver classes (InstanceProvider, ...) come from the framework
   if (!isResolver(resolver) && !isScopedInstance(key, resolver)) return 'framework';
   // shortcut: Aurelia's own unnamed interfaces (IModuleLoader, ICacheService, ...) differ from an app's only by a readable class name; revisit if app rows show up as framework

@@ -4,6 +4,7 @@ import { viewsOf, walkRendered, walkV1Controllers } from '../hook/tree';
 import { componentName, v1Roots } from '../hook/v1';
 import type { HookCallError, ValidationControllerRow, ValidationOrphanRow, ValidationRuleRow, ValidationSnapshot } from '../shared/types';
 import { elementLabel } from './i18n';
+import { isString } from '../hook/natives';
 
 export const MAX_CONTROLLERS = 200;
 export const MAX_FIELDS = 500;
@@ -15,7 +16,7 @@ const V1_TRIGGERS = ['manual', 'blur', 'change', 'changeOrBlur', 'focusout', '',
 /** The binding behavior and value converter names of an expression, outermost first, and the expression they wrap */
 function unwrap(ast: any): { names: string[]; inner: any } {
   const names: string[] = [];
-  while (ast && Array.isArray(ast.args) && typeof ast.name === 'string' && ast.expression) {
+  while (ast && Array.isArray(ast.args) && isString(ast.name) && ast.expression) {
     names.push(ast.name);
     ast = ast.expression;
   }

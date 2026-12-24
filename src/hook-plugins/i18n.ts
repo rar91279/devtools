@@ -2,6 +2,7 @@ import type { AppRecord } from '../hook/apps';
 import { i18nService } from '../hook/plugins/i18n';
 import { viewsOf, walkRendered } from '../hook/tree';
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nQuery, I18nSnapshot, I18nUse } from '../shared/types';
+import { isString } from '../hook/natives';
 
 export const MAX_MISSING = 200;
 export const MAX_MORE = 1000;
@@ -9,9 +10,9 @@ export const MAX_KEYS = 5000;
 export const MAX_VALUE = 120;
 const MAX_USES = 200;
 
-const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : []);
+const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : isString(value) ? [value] : []);
 const cut = (value: unknown): string => {
-  const text = typeof value === 'string' ? value : String(value);
+  const text = isString(value) ? value : String(value);
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 };
 const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
@@ -56,7 +57,7 @@ const rows = new Map<string, I18nMissingRow>();
 const more = new Set<string>();
 
 function note(i18next: any, key: unknown, options: any): void {
-  if (typeof key !== 'string') return;
+  if (!isString(key)) return;
   const separator = i18next.options?.nsSeparator ?? ':';
   const at = separator ? key.indexOf(separator) : -1;
   const ns = at > 0 ? key.slice(0, at) : String(options?.ns ?? i18next.options?.defaultNS ?? 'translation');
@@ -131,7 +132,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
     translated(service, (_el, values, expression) => {
       if (expression) return;
       for (const value of values) {
-        if (typeof value !== 'string') continue;
+        if (!isString(value)) continue;
         for (const { key } of namedKeys(value)) {
           const at = separator ? key.indexOf(separator) : -1;
           const ns = at > 0 ? key.slice(0, at) : defaultNs;
@@ -199,7 +200,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
         for (const binding of owner.bindings ?? []) {
           if (!binding?.i18n || binding.isBound === false || binding.target?.nodeType !== 1 || !binding.ast) continue;
           const ast = binding.ast;
-          const literal = (ast.$kind === 'Custom' || ast.$kind === 'PrimitiveLiteral') && typeof ast.value === 'string';
+          const literal = (ast.$kind === 'Custom' || ast.$kind === 'PrimitiveLiteral') && isString(ast.value);
           // the evaluated key's field name is mangled in production builds, so an expression offers every own value
           visit(binding.target, literal ? [ast.value] : Object.values(binding), !literal);
         }
@@ -223,7 +224,7 @@ export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
       const attrs = new Set<string>();
       let hit = false;
       for (const value of values) {
-        if (typeof value !== 'string') continue;
+        if (!isString(value)) continue;
         for (const named of namedKeys(value)) {
           if ((named.key === key && ns === defaultNs) || (separator && named.key === `${ns}${separator}${key}`)) {
             hit = true;

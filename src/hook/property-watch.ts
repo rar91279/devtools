@@ -2,7 +2,7 @@ import type { Property, PropertyWatchState, SetPropertyWatchResult } from '../sh
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { errorOf } from './error-text';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -108,7 +108,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
 
   function setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): SetPropertyWatchResult {
     try {
-      const path = typeof prop === 'string' ? [prop] : prop;
+      const path = isString(prop) ? [prop] : prop;
       const controller = getController(instanceId);
       if (!controller?.viewModel) return { error: 'Component is detached' };
       const next = { log: !!state?.log, break: !!state?.break };
@@ -130,7 +130,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
   }
 
   function getWatchState(instanceId: string, prop: string | string[]): PropertyWatchState | null {
-    const entry = components.get(instanceId)?.get(typeof prop === 'string' ? prop : prop.join(SEP));
+    const entry = components.get(instanceId)?.get(isString(prop) ? prop : prop.join(SEP));
     return entry ? { log: entry.log, break: entry.break } : null;
   }
 

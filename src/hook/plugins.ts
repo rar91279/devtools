@@ -1,7 +1,7 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 export const MAX_SECTIONS = 20;
 export const MAX_ROWS = 200;
@@ -36,7 +36,7 @@ export interface PluginDeps {
 
 type Entry = PluginRegistration & { builtIn: boolean; legacy?: boolean };
 
-const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+const text = (value: unknown): string | undefined => (isString(value) && value.trim() ? value.trim() : undefined);
 const isObject = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object';
 const versionOf = (value: unknown): string | undefined => ((value = text(value)) && (value as string).length < 33 ? (value as string) : undefined);
 
@@ -53,10 +53,10 @@ export function createPlugins(deps: PluginDeps) {
 
   function rows(raw: unknown, editable: boolean): PluginRow[] {
     if (!isArray(raw)) return [];
-    return raw.filter(isObject).filter((row) => typeof row.label === 'string').slice(0, MAX_ROWS + 1).map((row) => {
+    return raw.filter(isObject).filter((row) => isString(row.label)).slice(0, MAX_ROWS + 1).map((row) => {
       const out: PluginRow = { label: row.label, value: deps.sanitize(row.value) };
-      if (typeof row.hint === 'string') out.hint = row.hint;
-      if (editable && typeof row.edit === 'string') out.edit = row.edit;
+      if (isString(row.hint)) out.hint = row.hint;
+      if (editable && isString(row.edit)) out.edit = row.edit;
       return out;
     });
   }
@@ -82,13 +82,13 @@ export function createPlugins(deps: PluginDeps) {
       return section;
     });
     const content: PluginContent = { sections };
-    if (typeof raw.summary === 'string') content.summary = raw.summary;
+    if (isString(raw.summary)) content.summary = raw.summary;
     const actions = (isArray(raw.actions) ? raw.actions : [])
-      .filter((a: any) => isObject(a) && typeof a.id === 'string' && typeof a.label === 'string')
+      .filter((a: any) => isObject(a) && isString(a.id) && isString(a.label))
       .map((a: any): PluginAction => {
         const action: PluginAction = { id: a.id, label: a.label };
         if (isArray(a.choices)) action.choices = a.choices.map(String);
-        if (typeof a.value === 'string') action.value = a.value;
+        if (isString(a.value)) action.value = a.value;
         return action;
       });
     if (actions.length) content.actions = actions;

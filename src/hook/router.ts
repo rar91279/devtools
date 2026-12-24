@@ -5,7 +5,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -49,8 +49,8 @@ export function findRouter(records: AppRecord[]): RouterLookup {
 }
 
 function componentName(component: any): string | null {
-  if (typeof component === 'string') return component;
-  if (typeof component?.name === 'string' && component.Type) return component.name;
+  if (isString(component)) return component;
+  if (isString(component?.name) && component.Type) return component.name;
   if (!isFunction(component)) return null;
   return component[META]?.['au:resource:custom-element']?.name ?? component.$au?.name ?? null;
 }
@@ -64,7 +64,7 @@ const fillParams = (path: string, params: Record<string, string>): string =>
 
 function titleOf(node: any): string | null {
   const title = attempt(() => (isFunction(node.title) ? node.title(node) : node.title), null);
-  return typeof title === 'string' ? title : null;
+  return isString(title) ? title : null;
 }
 
 // The router adds `<path>/*$$residue` routes for child routing; the bare one is what an unknown path lands on
@@ -94,7 +94,7 @@ interface DetailSource {
 
 const isPromise = (value: any): boolean => isFunction(value?.then);
 const fnLabel = (fn: Function): string => (fn.name ? `ƒ ${fn.name}` : 'ƒ');
-const pathsOf = (entry: any): string[] => (isArray(entry?.path) ? entry.path : typeof entry?.path === 'string' ? [entry.path] : []);
+const pathsOf = (entry: any): string[] => (isArray(entry?.path) ? entry.path : isString(entry?.path) ? [entry.path] : []);
 const typeOf = (component: any): Function | null => (isFunction(component) ? component : (component?.Type ?? null));
 // LazyRoute (unreleased after rc.2) has a path but no component member until its factory resolves
 const isUnloaded = (entry: any): boolean => !!entry && !isPromise(entry) && !('component' in entry) && isArray(entry.path);
@@ -178,7 +178,7 @@ function inactiveNode(entry: any, parentId: string, scope: { raws: any[]; lookup
     params: {},
     queryParams: {},
     data: described ? deps.sanitize(entry.data ?? {}) : {},
-    title: described && typeof entry.title === 'string' ? entry.title : null,
+    title: described && isString(entry.title) ? entry.title : null,
     active: false,
     children: [],
   };
@@ -323,8 +323,8 @@ const CHANNELS = ['start', 'end', 'cancel', 'error'].map((kind) => `au:router:na
 const tapped = new WeakSet<object>();
 
 function messageOf(error: any): string {
-  if (typeof error?.message === 'string') return error.message;
-  if (typeof error === 'string') return error;
+  if (isString(error?.message)) return error.message;
+  if (isString(error)) return error;
   return attempt(() => JSON.stringify(error), undefined) ?? String(error);
 }
 
@@ -412,7 +412,7 @@ export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation
 
 // Synchronous because inspectedWindow.eval cannot await: true means started, the outcome arrives as navigation events
 export function load(router: Router, path: unknown): boolean | HookCallError {
-  if (typeof path !== 'string' || !path.trim()) return { error: 'Path must be a non-empty string' };
+  if (!isString(path) || !path.trim()) return { error: 'Path must be a non-empty string' };
   if (!router) return { error: 'no-router' };
   try {
     // aurelia-router (Aurelia 1) navigates with navigate()
@@ -465,7 +465,7 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
 }
 
 export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {
-  if (typeof path !== 'string' || !path.trim()) return { error: 'Path must be a non-empty string' };
+  if (!isString(path) || !path.trim()) return { error: 'Path must be a non-empty string' };
   try {
     const found = findRouter(records);
     if ('status' in found) return { error: 'No router found' };

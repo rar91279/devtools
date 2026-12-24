@@ -15,7 +15,7 @@ import { siteFromStack } from './message-log';
 import { previewValue } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 type Controller = any;
 
@@ -119,14 +119,14 @@ const clampBuffer = (size: unknown, fallback: number): number => {
 function describeTarget(el: any): string | undefined {
   if (!el?.tagName) return undefined;
   const id = el.id ? `#${el.id}` : '';
-  const classes = typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : '';
+  const classes = isString(el.className) && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : '';
   return `${el.tagName.toLowerCase()}${id}${classes}`.slice(0, TARGET_MAX);
 }
 
 // ListenerBinding, and @aurelia/state's StateDispatchBinding (click.dispatch), which has no targetEvent
 const isEventBinding = (b: any): boolean => isFunction(b?.handleEvent) && 'ast' in b;
 function subscribersOf(ea: any, channel: any): number {
-  if (typeof channel === 'string') return ea.eventLookup?.[channel]?.length ?? 0;
+  if (isString(channel)) return ea.eventLookup?.[channel]?.length ?? 0;
   const handlers: any[] = isArray(ea.messageHandlers) ? ea.messageHandlers : [];
   return handlers.filter((h) => isFunction(handlerType(h)) && channel instanceof (handlerType(h) as Function)).length;
 }
@@ -252,7 +252,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       rows.delete(oldest.id);
       targets.delete(oldest.id);
       const text = oldest.detail?.message;
-      if (typeof text === 'string' && warnings.get(text) === oldest) warnings.delete(text);
+      if (isString(text) && warnings.get(text) === oldest) warnings.delete(text);
       dropped++;
     }
   };
@@ -424,12 +424,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   }
 
   function recordPublish(ea: any, channel: any, message: unknown): void {
-    const isString = typeof channel === 'string';
-    if (isString && channel.startsWith(V1_NAVIGATION_PREFIX)) {
+    const byName = isString(channel);
+    if (byName && channel.startsWith(V1_NAVIGATION_PREFIX)) {
       v1.recordNavigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
       return;
     }
-    if (isString && channel.startsWith(ROUTER_PREFIX)) {
+    if (byName && channel.startsWith(ROUTER_PREFIX)) {
       const kind = channel.slice(ROUTER_PREFIX.length);
       const msg: any = message ?? {};
       if (profiler?.on) profiler.navigation(kind, msg.id, routerLabel(instructionsText(msg.instructions), false), msg.error);
@@ -452,12 +452,12 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       return;
     }
     if (track.on) spanMessage(ea, channel);
-    const title = isString ? channel : String(channel?.constructor?.name ?? typeof channel);
+    const title = byName ? channel : String(channel?.constructor?.name ?? typeof channel);
     if (!rec.bus) return void note('event-bus', title);
-    const detail: Record<string, string | number> = isString
+    const detail: Record<string, string | number> = byName
       ? { channel, subscribers: ea.eventLookup?.[channel]?.length ?? 0 }
       : { channel: title };
-    push({ layer: 'event-bus', t: deps.now(), title, payload: deps.sanitize(isString ? message : channel), detail });
+    push({ layer: 'event-bus', t: deps.now(), title, payload: deps.sanitize(byName ? message : channel), detail });
   }
 
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>

@@ -6,3 +6,4 @@ export const isObject = (value: unknown): value is Record<PropertyKey, any> => v
 export const hostedV2 = (node: any): any => node?.$au?.['au:resource:custom-element'];
 export const sizeOf = (list: any): number => list?.size ?? list?.length ?? 0;
 export const isFunction = (value: unknown): value is ((...args: any[]) => any) & Record<PropertyKey, any> => typeof value === 'function';
+export const isString = (value: unknown): value is string => typeof value === 'string';

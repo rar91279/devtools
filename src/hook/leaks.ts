@@ -7,7 +7,7 @@ import { v1Views, viewsOf } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf } from './error-text';
-import { isArray, isFunction, ownDesc } from './natives';
+import { isArray, isFunction, isString, ownDesc } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -63,7 +63,7 @@ const ownerOf = (obj: any, key: string): any => (Object.hasOwn(obj, key) ? obj :
 const sameAs = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);
 const isNode = (value: any): boolean => typeof value?.nodeType === 'number';
 const keyStep = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`);
-const mapKey = (key: unknown): string => (typeof key === 'string' ? JSON.stringify(key) : typeof key === 'number' || typeof key === 'boolean' ? String(key) : '…');
+const mapKey = (key: unknown): string => (isString(key) ? JSON.stringify(key) : typeof key === 'number' || typeof key === 'boolean' ? String(key) : '…');
 
 function allocate(): void {
   for (let round = 0; round < 10; round++) {
@@ -294,7 +294,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       if (eaProto) {
         patches.wrap(eaProto, 'subscribe', (orig, self, args) => {
           const subscription = orig.apply(self, args);
-          const channel = typeof args[0] === 'string' ? args[0] : String(args[0]?.name ?? 'message');
+          const channel = isString(args[0]) ? args[0] : String(args[0]?.name ?? 'message');
           const item = subscription && isFunction(subscription.dispose) ? add({ kind: 'message', channel }, []) : null;
           if (item) {
             const dispose = subscription.dispose;

@@ -6,7 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
 import { errorOf } from './error-text';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -135,7 +135,7 @@ export function createResources(deps: ResourcesDeps) {
       const containerId = owner ? deps.getInstanceId(owner) : `root:${index}`;
       const containerLabel = owner ? String(owner.definition?.name ?? containerId) : rootLabel;
       for (const [key, resolver] of map) {
-        if (typeof key !== 'string' || !key.startsWith(PREFIX)) continue;
+        if (!isString(key) || !key.startsWith(PREFIX)) continue;
         const [kindWord, ...rest] = key.slice(PREFIX.length).split(':');
         const kind = KINDS[kindWord];
         const name = rest.join(':');

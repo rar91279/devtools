@@ -2,6 +2,7 @@ import { listen } from './listen';
 import type { ErrorEntry, ErrorSource } from '../shared/types';
 import { siteFromStack } from './message-log';
 import { findAureliaDocsUrl } from '../shared/docs-url';
+import { isString } from './natives';
 
 export interface ErrorLogDeps {
   now: () => number;
@@ -14,8 +15,8 @@ type Component = { componentId?: string; componentName?: string };
 const CODE = /\bAUR\d{4}\b/;
 
 function messageOf(error: any): string {
-  if (typeof error?.message === 'string') return error.message;
-  if (typeof error === 'string') return error;
+  if (isString(error?.message)) return error.message;
+  if (isString(error)) return error;
   try {
     return JSON.stringify(error) ?? String(error);
   } catch {
@@ -37,7 +38,7 @@ export function createErrorLog(deps: ErrorLogDeps) {
         seen.add(error);
       }
       const message = messageOf(error);
-      const stack = typeof (error as any)?.stack === 'string' ? (error as any).stack : undefined;
+      const stack = isString((error as any)?.stack) ? (error as any).stack : undefined;
       const entry: ErrorEntry = { id: ++nextId, t: deps.now(), message, source };
       const code = CODE.exec(message)?.[0];
       if (code) entry.code = code;

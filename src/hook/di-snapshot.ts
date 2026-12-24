@@ -2,7 +2,7 @@ import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, st
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
 import { keyName, lifetimeOf, type createServices } from './services';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, isString } from './natives';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -28,7 +28,7 @@ const isClassKey = (key) => isFunction(key) && !key.$isInterface && !key.$isReso
 export function createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage }: DISnapshotDeps) {
   function extractKeyName(key) {
     if (!key) return null;
-    if (typeof key === 'string') return key;
+    if (isString(key)) return key;
     if (isFunction(key)) return key.name || 'Anonymous';
     if (typeof key === 'symbol') return key.description || 'Symbol';
     if (key.key) return extractKeyName(key.key);

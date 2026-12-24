@@ -10,7 +10,7 @@ import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 import { errorOf } from './error-text';
-import { isArray, isFunction, isObject } from './natives';
+import { isArray, isFunction, isObject, isString } from './natives';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -164,17 +164,17 @@ export function createMessageLog(deps: MessageLogDeps) {
   };
 
   const record: PublishTap = (ea, channel, message) => {
-    const isString = typeof channel === 'string';
-    const name = isString ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
+    const byName = isString(channel);
+    const name = byName ? channel : String((channel as any)?.constructor?.name || 'anonymous class');
     if (deps.exclude?.message(name)) return;
-    const handlers: unknown[] = isString
+    const handlers: unknown[] = byName
       ? (ea.eventLookup?.[channel] ?? []).slice()
       : (isArray(ea.messageHandlers) ? ea.messageHandlers : []).filter((h: any) => isFunction(handlerType(h)) && channel instanceof (handlerType(h) as Function)).map(handlerCallback);
-    const payload = isString ? message : channel;
+    const payload = byName ? message : channel;
     const place = placeOf(ea);
     const appIndex = place?.appIndex ?? 0;
     const t = deps.now();
-    const group = isString ? 'channel' : 'type';
+    const group = byName ? 'channel' : 'type';
     const key = `${appIndex}:${place ? place.containerId ?? '' : '?'}:${group}:${name}`;
     const stat = stats.get(key) ?? { published: 0, lastT: 0 };
     // Re-inserted, so the map's order is publish recency and the first key is the least recent
@@ -188,7 +188,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       appIndex,
       name,
       group,
-      framework: isString && isFramework(name),
+      framework: byName && isFramework(name),
       preview: previewValue(payload),
       payload: deps.sanitize(payload),
       delivered: handlers.map(delivered),

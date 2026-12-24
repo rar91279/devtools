@@ -1,5 +1,5 @@
 import type { UnknownElement } from '../shared/types';
-import { hostedV2 } from './natives';
+import { hostedV2, isString } from './natives';
 import { walkRendered } from './tree';
 import { componentName, walkV1Owned } from './v1';
 
@@ -30,7 +30,7 @@ export function unknownElements(v2Roots: any[], v1Roots: any[], getId: (controll
   // Per template its markup under '' and the answer per tag, so many elements of one tag search it once
   const answers = new Map<any, Record<string, any>>();
   const writes = (template: any, tag: string): boolean => {
-    const answer = answers.get(template) ?? { '': typeof template === 'string' ? template : new XMLSerializer().serializeToString(template) };
+    const answer = answers.get(template) ?? { '': isString(template) ? template : new XMLSerializer().serializeToString(template) };
     answers.set(template, answer);
     return (answer[tag] ??= RegExp(`<${tag.replace(/[^\w-]/g, '\\$&')}[\\s/>]`, 'i').test(answer['']));
   };

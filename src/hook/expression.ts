@@ -1,5 +1,5 @@
 import { scopeOf, whereIs } from './scope-chain';
-import { isArray, isFunction, isObject } from './natives';
+import { isArray, isFunction, isObject, isString } from './natives';
 
 export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
 
@@ -92,11 +92,11 @@ export function isBindingLike(value) {
   }
 
   const ctorName = value.constructor && value.constructor.name;
-  const looksLikeCtor = typeof ctorName === 'string' && ctorName.toLowerCase().includes('binding');
+  const looksLikeCtor = isString(ctorName) && ctorName.toLowerCase().includes('binding');
   const hasAst = !!(value && (value.ast || value.sourceExpression || value.expression));
   const hasTargetMeta = 'targetProperty' in value || 'target' in value;
   const hasBindMethods = isFunction(value.updateTarget) || isFunction(value.callSource) || isFunction(value.updateSource);
-  const hasInstructionShape = 'from' in value && 'to' in value && 'mode' in value && typeof value.type === 'string';
+  const hasInstructionShape = 'from' in value && 'to' in value && 'mode' in value && isString(value.type);
 
   return hasInstructionShape || (hasAst && (hasBindMethods || hasTargetMeta)) || (looksLikeCtor && (hasAst || hasBindMethods));
 }
@@ -106,19 +106,19 @@ function extractBindingExpression(binding) {
     const candidate = binding && (binding.ast || binding.sourceExpression || binding.expression || binding.from);
     if (!candidate) return undefined;
 
-    if (typeof candidate === 'string') {
+    if (isString(candidate)) {
       return candidate;
     }
 
     const unparsed = unparseExpression(candidate);
     if (unparsed) return unparsed;
 
-    if (typeof candidate.expression === 'string') return candidate.expression;
-    if (typeof candidate.name === 'string') return candidate.name;
-    if (typeof binding.from === 'string') return binding.from;
+    if (isString(candidate.expression)) return candidate.expression;
+    if (isString(candidate.name)) return candidate.name;
+    if (isString(binding.from)) return binding.from;
     if (isFunction(candidate.toString)) {
       const str = candidate.toString();
-      if (str && typeof str === 'string' && str !== '[object Object]') {
+      if (str && isString(str) && str !== '[object Object]') {
         return str;
       }
     }
@@ -157,7 +157,7 @@ export function unparseExpression(expr: any): string {
         case 'PrimitiveLiteral':
         case 'LiteralPrimitive':
         case 'LiteralString':
-          if (typeof node.value === 'string') return `'${String(node.value).replace(/'/g, "\\'")}'`;
+          if (isString(node.value)) return `'${String(node.value).replace(/'/g, "\\'")}'`;
           return String(node.value);
         case 'ArrayLiteral':
         case 'LiteralArray':
@@ -309,7 +309,7 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
     return;
   }
   // Minified Aurelia 1 bundles rename the node classes: aurelia-binding's ValueConverter and BindingBehavior are the only nodes with expression, name and args, and only BindingBehavior has bind
-  if ('expression' in ast && typeof ast.name === 'string' && isArray(ast.args)) {
+  if ('expression' in ast && isString(ast.name) && isArray(ast.args)) {
     add(isFunction(ast.bind) ? 'binding-behavior' : 'value-converter', ast.name, ast);
     forEachResourceUse(ast.expression, add);
     forEachResourceUse(ast.args, add);
