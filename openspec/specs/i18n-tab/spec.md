@@ -160,3 +160,14 @@ The Keys and Missing tables' Columns button SHALL sit at the right end of the he
 #### Scenario: Place [e2e]
 - **WHEN** the i18n Keys view shows the v2 fixture's keys, and the Missing view shows a recorded row
 - **THEN** in each table the Columns button's right edge is within 8 px of the header row's right edge, it overlaps the header row vertically, and its left edge is right of the last shown header text
+
+### Requirement: Column menu lists what can show
+The Keys column menu SHALL list "Untranslated in" only while the panel is narrow enough for that column to show.
+
+#### Scenario: Wide panel [unit]
+- **WHEN** the Keys view is 900 px wide and the column menu opens
+- **THEN** it has no entry "Untranslated in"
+
+#### Scenario: Narrow panel [unit]
+- **WHEN** the Keys view is 400 px wide and the column menu opens
+- **THEN** it has the entry and it shows or hides the column

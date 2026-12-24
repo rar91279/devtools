@@ -1,5 +1,5 @@
 import { bindable, queueTask } from 'aurelia';
-import type { TableColumns } from './table-columns';
+import type { ColumnSpec, TableColumns } from './table-columns';
 
 const MENU_WIDTH_PX = 180;
 const ITEMS = '[role^="menuitem"]';
@@ -9,6 +9,7 @@ export class ColumnMenu {
   @bindable columns!: TableColumns;
 
   isOpen = false;
+  items: ColumnSpec[] = [];
   x = 0;
   y = 0;
   button: HTMLButtonElement | null = null;
@@ -65,6 +66,7 @@ export class ColumnMenu {
     const width = typeof window === 'undefined' ? Infinity : window.innerWidth;
     this.x = Math.max(0, Math.min(x, width - MENU_WIDTH_PX));
     this.y = y;
+    this.items = this.columns.columns.filter((column) => column.canShow?.() ?? true);
     this.isOpen = true;
     queueTask(() => {
       this.menu?.showPopover?.();

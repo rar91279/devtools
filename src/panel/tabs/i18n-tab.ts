@@ -27,11 +27,13 @@ export interface I18nRow { id: string; key: string; ns: string; cells: I18nCell[
 
 // locale ids are prefixed so a locale named "key" or "ns" cannot clash with the fixed columns
 const localeColumn = (lng: string): string => `lng-${lng}`;
-const keysColumnsFor = (loaded: string[], showNs: boolean): TableColumns => new TableColumns('i18n-keys', 'key', [
+/** Below this width i18n-tab.css shows "Untranslated in" instead of the other locales */
+const NARROW_PX = 520;
+const keysColumnsFor = (loaded: string[], showNs: boolean, isNarrow: () => boolean): TableColumns => new TableColumns('i18n-keys', 'key', [
   { id: 'key', label: 'Key' },
   ...(showNs ? [{ id: 'ns', label: 'Namespace' }] : []),
   ...loaded.map((lng) => ({ id: localeColumn(lng), label: lng })),
-  { id: 'untranslated', label: 'Untranslated in' },
+  { id: 'untranslated', label: 'Untranslated in', canShow: isNarrow },
 ]);
 
 const VIEWS: TabDefinition[] = [
@@ -66,7 +68,9 @@ export class I18nTab implements StatusSource {
     { id: 'kind', label: 'Kind' },
     { id: 'count', label: 'Count' },
   ]);
-  keysColumns = keysColumnsFor([], false);
+  keysView: HTMLElement | null = null;
+  private readonly isNarrow = () => (this.keysView?.clientWidth ?? 0) < NARROW_PX;
+  keysColumns = keysColumnsFor([], false, this.isNarrow);
   keysList: HTMLElement | null = null;
 
   private readonly typing = new TypingPause((text) => (this.filter = text));
@@ -248,7 +252,7 @@ export class I18nTab implements StatusSource {
     const locales = `${snapshot.loaded.join(' ')}|${this.showNs}`;
     if (locales !== this.keysLocales) {
       this.keysLocales = locales;
-      this.keysColumns = keysColumnsFor(snapshot.loaded, this.showNs);
+      this.keysColumns = keysColumnsFor(snapshot.loaded, this.showNs, this.isNarrow);
     }
     this.locale = snapshot.locale;
     this.locales = snapshot.locales;

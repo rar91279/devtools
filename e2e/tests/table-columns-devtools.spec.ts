@@ -496,7 +496,15 @@ test.describe('Table columns in real DevTools', () => {
       await panel.eval(`(document.querySelector('#panel-i18n .i18n-missing-table caption .column-menu-btn').click(), true)`);
       await pick(panel, 'Reset columns');
       await i18nView(panel, 'keys');
-      await panel.eval(`(document.querySelector('#panel-i18n .i18n-keys-table caption .column-menu-btn').click(), true)`);
+      const columnsButton = `document.querySelector('#panel-i18n .i18n-keys-table caption .column-menu-btn')`;
+      const listed = `[...document.querySelectorAll('#panel-i18n .column-menu-list .column-menu-item')].map((item) => item.textContent.trim())`;
+      for (const [width, entries] of [['900px', ['Key', 'en', 'de']], ['400px', ['Key', 'en', 'de', 'Untranslated in']]] as const) {
+        await panel.eval(`(document.querySelector('#panel-i18n .i18n-keys').style.width = '${width}', ${columnsButton}.click(), true)`);
+        await expect.poll(() => panel.eval<string[]>(listed)).toEqual([...entries]);
+        await panel.eval(`(${columnsButton}.click(), true)`);
+        await expect.poll(() => panel.eval<string[]>(listed)).toEqual([]);
+      }
+      await panel.eval(`(document.querySelector('#panel-i18n .i18n-keys').style.width = '', ${columnsButton}.click(), true)`);
       await pick(panel, 'Reset columns');
       await expect.poll(() => panel.eval<string[]>(KEYS_HEADERS)).toEqual(['Key', 'en', 'de', 'Untranslated in']);
       panel.close();

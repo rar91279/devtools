@@ -20,7 +20,7 @@
     <state-notice if.bind="error" state="error" message.bind="error" retry-label="i18n data" retry.bind="refresh"></state-notice>
     <state-notice if.bind="loading" state="loading"></state-notice>
 
-    <div id="panel-keys" role="tabpanel" aria-labelledby="tab-keys" class="i18n-view i18n-keys" hidden.bind="view !== 'keys'">
+    <div id="panel-keys" role="tabpanel" aria-labelledby="tab-keys" class="i18n-view i18n-keys" ref="keysView" hidden.bind="view !== 'keys'">
       <split-pane storage-key="i18n-keys" min-start="220" label="Resize key list">
         <div au-slot="start" class="i18n-keys-pane">
           <search-row class="list-search"

@@ -5,6 +5,8 @@ export interface ColumnSpec {
   label: string;
   /** Hidden until the user shows it */
   off?: true;
+  /** Asked when the Columns menu opens; false leaves the column out of it */
+  canShow?: () => boolean;
 }
 
 /** Widths and hidden columns of one panel table; the table container binds `style` and `hiddenClass`, so rows never re-render */

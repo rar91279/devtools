@@ -17,7 +17,7 @@
        style.bind="position"
        keydown.trigger="onMenuKeydown($event)"
        focusout.trigger="onMenuFocusout($event)">
-    <button repeat.for="column of columns.columns"
+    <button repeat.for="column of items"
             type="button"
             role="menuitemcheckbox"
             class="more-item column-menu-item"

@@ -462,6 +462,17 @@ describe('i18n tab columns', () => {
     await stop(true);
   });
 
+  it.each([[900, false], [400, true]])('at %i px the Keys menu lists Untranslated in: %p', async (width, listed) => {
+    const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
+    Object.defineProperty(appHost.querySelector('.i18n-keys')!, 'clientWidth', { value: width });
+    const entry = (await openMenu(appHost, appHost.querySelector('.i18n-keys-table thead')!)).find((item) => item.textContent!.trim() === 'Untranslated in');
+    expect(!!entry).toBe(listed);
+    entry?.click();
+    await settle();
+    expect(!!appHost.querySelector('.col-hidden-untranslated')).toBe(listed);
+    await stop(true);
+  });
+
   it('Hide a locale: no de header or cell is left and the en cells are unchanged', async () => {
     const { appHost, stop } = await render(makeHost(), 'i18n', 'keys');
     const items = await openMenu(appHost, appHost.querySelector('.i18n-keys-table thead')!);
