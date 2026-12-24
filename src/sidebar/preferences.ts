@@ -179,6 +179,8 @@ function removePref(key: string): void {
 export interface ColumnPrefs {
   w: Record<string, number>;
   h: string[];
+  /** Columns that are off at first and that the user shows */
+  s?: string[];
 }
 
 export const columnsPrefKey = (table: string): string => `au-devtools.columns.${table}`;
@@ -187,11 +189,13 @@ export const parseColumnPrefs = (columns: readonly string[], main: string): Pref
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== 'object') return undefined;
-    const { w, h } = value as { w?: unknown; h?: unknown };
+    const { w, h, s } = value as { w?: unknown; h?: unknown; s?: unknown };
+    const ids = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && id !== main && columns.includes(id)) : []);
     const widths = w && typeof w === 'object' ? Object.entries(w) : [];
     return {
       w: Object.fromEntries(widths.filter(([id, px]) => columns.includes(id) && typeof px === 'number' && Number.isFinite(px) && px > 0)),
-      h: Array.isArray(h) ? h.filter((id): id is string => typeof id === 'string' && id !== main && columns.includes(id)) : [],
+      h: ids(h),
+      ...(s ? { s: ids(s) } : {}),
     };
   } catch {
     return undefined;

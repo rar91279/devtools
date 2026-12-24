@@ -9,19 +9,21 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText } from '
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, groupRanked, isActivation, isHookRow, longestActivity, ownTime, rankActivity, rowName, scriptText, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedColumn, RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankComponents, rowName, scriptText, sortRanked, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
+export const RANKED_CAP = 500;
 
 export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see where the time went.';
 export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
 export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
+export const NO_WATERFALL_TITLE = 'Select one activity to see its Waterfall';
 
 export interface OpenedProfile {
   name: string;
@@ -54,11 +56,25 @@ export interface ActivityItem {
 
 export interface RankedItem extends RankedComponent {
   domId: string;
-  countText: string;
+  startText: string;
+  updatesText: string;
+  averageText: string;
+  totalText: string;
+  /** The total as a part of the largest row's, for the bar */
+  bar: string;
   ownText: string;
   waitingText: string;
   requestsText: string;
   ariaLabel: string;
+}
+
+export interface RankedHeadCell {
+  id: RankedColumn;
+  label: string;
+  title: string;
+  /** The label with the sort order, so assistive technology hears it */
+  name: string;
+  sorted: '' | 'sorted-down' | 'sorted-up';
 }
 
 /** What the detail line can act on: a component, one of its hooks, or a request URL. */
@@ -71,6 +87,9 @@ export interface Detail {
   url?: string;
   /** A grouped Ranked row: the component name whose instances Show instances lists. */
   instancesOf?: string;
+  /** A Ranked row: its key numbers and its part of the component time. */
+  numbers?: { label: string; value: string }[];
+  share?: string;
   /** A slow interaction: the activity it overlaps and its longest script. */
   activity?: number;
   script?: InteractionScript;
@@ -112,10 +131,16 @@ interface Comparison {
 
 type View = 'waterfall' | 'ranked';
 
+/** The place of "All activities", before the first activity */
+const ALL_ACTIVITIES = -1;
+const TOTAL_FIRST: { column: RankedColumn; descending: boolean } = { column: 'total', descending: true };
+
 const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
 const ms = (n: number): string => `${formatMs(n)} ms`;
 const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${ms(b.time)}`;
 const wholeMs = (n: number): string => `${Math.round(n)} ms`;
+const orDash = (n: number, text: (n: number) => string): string => (n ? text(n) : '–');
+const percent = (n: number, of: number): string => (n && n / of < 0.01 ? '<1' : String(Math.round((n / of) * 100)));
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
 const oneDecimal = (n: number): string => `${tinyOr(n, n.toFixed(1))} ms`;
@@ -141,7 +166,11 @@ export class ProfilerTab {
   view: View = 'waterfall';
   readonly rankedColumns = new TableColumns('profiler-ranked', 'name', [
     { id: 'name', label: 'Component' },
-    { id: 'count', label: 'Count' },
+    { id: 'count', label: 'Instances' },
+    { id: 'start', label: 'Start', off: true },
+    { id: 'updates', label: 'Updates' },
+    { id: 'average', label: 'Average', off: true },
+    { id: 'total', label: 'Total' },
     { id: 'own', label: 'Own time' },
     { id: 'waiting', label: 'Waiting' },
     { id: 'requests', label: 'Requests' },
@@ -156,7 +185,8 @@ export class ProfilerTab {
   selectedActivity = 0;
   selectedSpanId: number | null = null;
   selectedRankedKey: string | null = null;
-  grouped = readPref(PREF_PROFILER_GROUP, parseBoolean, false);
+  grouped = readPref(PREF_PROFILER_GROUP, parseBoolean, true);
+  sort = TOTAL_FIRST;
   filterText = '';
   regex = readPref(regexPrefKey('profiler'), parseBoolean, false);
   instancesOf: string | null = null;
@@ -240,18 +270,19 @@ export class ProfilerTab {
     const profile = this.profile;
     if (!profile) return [];
     const v1 = this.v1;
-    const items: ActivityItem[] = profile.activities.map((activity, index) => {
+    const items: ActivityItem[] = profile.activities.length ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
+    for (const [index, activity] of profile.activities.entries()) {
       const longest = Math.max(0, ...(activity.frames ?? []).map((f) => f.duration));
       const frame = longest > duration(activity) ? `${wholeMs(longest)} frame` : undefined;
-      return {
+      items.push({
         index,
         domId: `profiler-activity-${index}`,
         text: activityText(activity, v1),
         ms: ms(duration(activity)),
         frame,
         label: `${activityText(activity, v1)}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${wholeMs(longest)}` : ''}`,
-      };
-    });
+      });
+    }
     if (profile.otherRequests.length) {
       const text = `Other requests (${profile.otherRequests.length})`;
       items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', label: text });
@@ -288,12 +319,25 @@ export class ProfilerTab {
     return !!this.comparison && !!this.currentActivity;
   }
 
+  get showingAll(): boolean {
+    return this.selectedActivity === ALL_ACTIVITIES;
+  }
+
+  /** All activities have no common time axis, so they only have Ranked; the chosen view comes back with the next activity */
+  get shownView(): View {
+    return this.showingAll ? 'ranked' : this.view;
+  }
+
+  get waterfallTitle(): string {
+    return this.showingAll ? NO_WATERFALL_TITLE : '';
+  }
+
   get showWaterfall(): boolean {
-    return !this.showingInteractions && !this.showComparison && this.view === 'waterfall';
+    return !this.showingInteractions && !this.showComparison && this.shownView === 'waterfall';
   }
 
   get showRanked(): boolean {
-    return !this.showingInteractions && !this.showComparison && this.view === 'ranked';
+    return !this.showingInteractions && !this.showComparison && this.shownView === 'ranked';
   }
 
   get comparedOptions(): { index: number; text: string }[] {
@@ -382,28 +426,79 @@ export class ProfilerTab {
     return this.filterText.trim() ? (text) => matcher.test(text) : null;
   }
 
-  get rankedItems(): RankedItem[] {
+  get scope(): string {
+    return this.showingAll ? 'recording' : 'activity';
+  }
+
+  @computed({ deps: ['profile', 'selectedActivity', 'grouped'], flush: 'sync' })
+  get ranking(): { items: RankedComponent[]; time: number; largest: number } {
+    const items = rankComponents(this.showingAll ? (this.profile?.activities ?? []).map((a) => a.spans) : [this.currentSpans], this.grouped);
+    return { items, time: items.reduce((sum, item) => sum + item.total, 0), largest: items[0]?.total ?? 0 };
+  }
+
+  /** The chosen order while its column shows, else by Total, so the rows never follow a number that is not there */
+  get rankedSort(): { column: RankedColumn; descending: boolean } {
+    const { column } = this.sort;
+    return this.rankedColumns.hidden[column] || (column === 'count' && !this.grouped) ? TOTAL_FIRST : this.sort;
+  }
+
+  get rankedHead(): RankedHeadCell[] {
+    const { column, descending } = this.rankedSort;
+    const titles: Partial<Record<RankedColumn, string>> = {
+      start: `When the component first worked, from the start of the ${this.scope}`,
+      average: 'Update time divided by the number of updates',
+      total: 'Own time plus update time. Child components are not included.',
+      waiting: "Time the component's hooks waited for promises; not part of Own time",
+    };
+    return this.rankedColumns.columns
+      .filter(({ id }) => id !== 'count' || this.grouped)
+      .map(({ id, label }) => ({
+        id: id as RankedColumn,
+        label,
+        title: titles[id as RankedColumn] ?? '',
+        name: id === column ? `${label}, sorted ${descending ? 'descending' : 'ascending'}` : label,
+        sorted: id !== column ? '' : descending ? 'sorted-down' : 'sorted-up',
+      }));
+  }
+
+  @computed({ deps: ['ranking', 'filterText', 'regex', 'instancesOf', 'rankedSort'], flush: 'sync' })
+  get rankedMatches(): RankedComponent[] {
     const query = this.filterText.trim().toLowerCase();
     const matcher = this.matcher;
-    const grouped = this.grouped;
     const exact = query === this.instancesOf?.toLowerCase();
-    return (grouped ? groupRanked : rankActivity)(this.currentSpans)
-      .filter((item) => (exact ? item.name.toLowerCase() === query : matcher.test(item.name)))
-      .map((item) => ({
-        ...item,
-        domId: `profiler-ranked-${item.key}`,
-        countText: String(item.count),
-        ownText: item.own ? ms(item.own) : '–',
-        waitingText: item.waiting ? ms(item.waiting) : '–',
-        requestsText: item.requests ? String(item.requests) : '–',
-        ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
-      }));
+    const { column, descending } = this.rankedSort;
+    return sortRanked(this.ranking.items.filter((item) => (exact ? item.name.toLowerCase() === query : matcher.test(item.name))), column, descending);
+  }
+
+  @computed({ deps: ['rankedMatches'], flush: 'sync' })
+  get rankedItems(): RankedItem[] {
+    const grouped = this.grouped;
+    const { largest } = this.ranking;
+    const from = this.currentActivity?.start ?? this.profile?.startedAt ?? 0;
+    return this.rankedMatches.slice(0, RANKED_CAP).map((item) => ({
+      ...item,
+      domId: `profiler-ranked-${item.key}`,
+      startText: item.start > from ? ms(item.start - from) : '0 ms',
+      updatesText: orDash(item.updates, String),
+      averageText: orDash(item.average, ms),
+      totalText: orDash(item.total, ms),
+      bar: largest ? share(item.total, largest) : '0%',
+      ownText: orDash(item.own, ms),
+      waitingText: orDash(item.waiting, ms),
+      requestsText: orDash(item.requests, String),
+      ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.total, (n) => `total ${ms(n)}`), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.updates, (n) => plural(n, 'update')), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
+    }));
+  }
+
+  get rankedMoreText(): string | null {
+    const more = this.rankedMatches.length - RANKED_CAP;
+    return more > 0 ? `and ${more.toLocaleString('en-US')} more; filter to see them` : null;
   }
 
   get matchText(): string {
     const filter = this.spanFilter;
     if (!filter || !this.filterShown) return '';
-    return matchesText(this.view === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedItems.length);
+    return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedMatches.length);
   }
 
   get statusItems(): string[] {
@@ -423,16 +518,16 @@ export class ProfilerTab {
   get detail(): Detail | null {
     if (this.showingInteractions) return this.interactionDetail(this.interactions[this.selectedInteraction]);
     const spans = this.currentSpans;
-    if (this.view === 'ranked') {
+    if (this.shownView === 'ranked') {
       const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
       if (!item) return null;
-      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this activity.`], instancesOf: item.name };
-      // the list's own time sums every row of the component, so it is labelled apart from the activation's own time
-      const summary = [item.name, ...part(item.own, (n) => `own ${ms(n)} in this activity`), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ');
+      const key = this.keyNumbers(item);
+      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this ${this.scope}.`], instancesOf: item.name, ...key };
+      const head = [item.name, ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ');
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
-      if (!activation) return { lines: [summary], componentId: item.componentId, name: item.name, code: true };
+      if (!activation) return { lines: [head], componentId: item.componentId, name: item.name, code: true, ...key };
       const spanDetail = this.spanDetail(activation, spans);
-      return { ...spanDetail, lines: [summary, ...spanDetail.lines] };
+      return { ...spanDetail, lines: [head, ...spanDetail.lines], ...key };
     }
     const span = spans.find((s) => s.id === this.selectedSpanId);
     return span ? this.spanDetail(span, spans) : null;
@@ -632,10 +727,12 @@ export class ProfilerTab {
   }
 
   async compareFile(file: File): Promise<void> {
-    const after = this.currentActivity;
     if (this.recording || !this.profile) return;
     const parsed = await this.readFile(file);
     if (!parsed) return;
+    // a comparison is of one activity
+    if (this.showingAll) this.selectActivity(longestActivity(this.profile.activities));
+    const after = this.currentActivity;
     this.comparison = { line: `Comparing with ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).`, profile: parsed.profile };
     this.comparedIndex = after ? (matchActivity(after, parsed.profile.activities) ?? -1) : -1;
     this.announcer.announce(`Comparing with ${file.name}`);
@@ -681,6 +778,7 @@ export class ProfilerTab {
   }
 
   setView(view: View): void {
+    if (this.showingAll && view === 'waterfall') return;
     this.view = view;
   }
 
@@ -718,6 +816,11 @@ export class ProfilerTab {
 
   selectRanked(key: string): void {
     this.selectedRankedKey = key;
+  }
+
+  sortBy(column: RankedColumn): void {
+    const { column: current, descending } = this.rankedSort;
+    this.sort = { column, descending: column === current ? !descending : column !== 'name' && column !== 'start' };
   }
 
   setGrouped(grouped: boolean): void {
@@ -868,6 +971,19 @@ export class ProfilerTab {
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
     return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };
+  }
+
+  private keyNumbers(item: RankedComponent): Pick<Detail, 'numbers' | 'share'> {
+    const numbers = [
+      ...part(item.own, ms).map((value) => ({ label: 'Own time', value })),
+      ...part(item.updates, String).map((value) => ({ label: 'Updates', value })),
+      ...part(item.average, ms).map((value) => ({ label: 'Average update', value })),
+      ...part(item.waiting, ms).map((value) => ({ label: 'Waiting', value })),
+      ...part(item.requests, String).map((value) => ({ label: 'Requests', value })),
+    ];
+    const { time } = this.ranking;
+    const cut = this.profile?.truncated ? '. The recording was cut at its limit.' : '';
+    return { numbers, share: time ? `${percent(item.total, time)} % of all component time in this ${this.scope}${cut}` : undefined };
   }
 
   private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {

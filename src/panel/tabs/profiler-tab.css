@@ -23,9 +23,14 @@ profiler-tab {
 }
 
 /* With a profile the line also holds Save, Compare and the views */
-@container profiler-toolbar (max-width: 799.98px) {
+@container profiler-toolbar (max-width: 839.98px) {
   .has-results:has(> more-menu) > .toolbar-file { display: none; }
   .has-results > .toolbar-more { display: inline-flex; }
+}
+
+/* Below this the row choice wraps onto its own line and needs no line before it */
+@container profiler-toolbar (max-width: 659.98px) {
+  .profiler-views + .profiler-views { border-left: 0; padding-left: 0; }
 }
 
 @container profiler-toolbar (max-width: 399.98px) {
@@ -139,38 +144,81 @@ profiler-tab {
 }
 
 .profiler-ranked-view {
+  container: ranked / inline-size;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
 }
 
 .ranked-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 1fr) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
+  display: flex;
   align-items: center;
   gap: var(--col-gap);
+  /* columns made wider than the pane scroll sideways, with the row's background under them */
+  min-width: max-content;
   height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
   cursor: pointer;
 }
 
-.ranked-row.ranked-grouped {
-  grid-template-columns: minmax(80px, 1fr) var(--col-count, 6ch) var(--col-own, 10ch) var(--col-waiting, 10ch) var(--col-requests, 9ch);
+/* px, not ch: the header and the rows use different fonts */
+.ranked-num { flex: 0 0 auto; }
+.ranked-count { width: var(--col-count, 64px); }
+.ranked-start { width: var(--col-start, 64px); }
+.ranked-updates { width: var(--col-updates, 58px); }
+.ranked-average { width: var(--col-average, 64px); }
+.ranked-total { width: var(--col-total, 120px); }
+.ranked-own { width: var(--col-own, 68px); }
+.ranked-waiting { width: var(--col-waiting, 64px); }
+.ranked-requests { width: var(--col-requests, 66px); }
+
+.ranked-row > .ranked-total {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
 }
 
-/* a hidden grid column keeps its cell in a zero-width track, so the other cells stay in their tracks */
-.col-hidden-count > * > .ranked-row, .col-hidden-count > .ranked-row { --col-count: 0px; }
-.col-hidden-own > * > .ranked-row, .col-hidden-own > .ranked-row { --col-own: 0px; }
-.col-hidden-waiting > * > .ranked-row, .col-hidden-waiting > .ranked-row { --col-waiting: 0px; }
-.col-hidden-requests > * > .ranked-row, .col-hidden-requests > .ranked-row { --col-requests: 0px; }
-
 .col-hidden-count .ranked-count,
+.col-hidden-start .ranked-start,
+.col-hidden-updates .ranked-updates,
+.col-hidden-average .ranked-average,
+.col-hidden-total .ranked-total,
 .col-hidden-own .ranked-own,
 .col-hidden-waiting .ranked-waiting,
-.col-hidden-requests .ranked-requests { visibility: hidden; overflow: hidden; }
+.col-hidden-requests .ranked-requests { display: none; }
 
-.ranked-head > span { overflow: visible; }
+.ranked-bar {
+  flex: 0 1 48px;
+  height: 4px;
+  min-width: 0;
+  /* the bars start on one line, whatever the length of the number */
+  margin-right: auto;
+}
+
+.ranked-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--wf-component);
+}
+
+.ranked-sort {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ranked-sort:hover, .ranked-sort.sorted-down, .ranked-sort.sorted-up { color: var(--text); }
+.ranked-sort.sorted-down::after { content: " ▾" / ""; }
+.ranked-sort.sorted-up::after { content: " ▴" / ""; }
 
 .ranked-head {
   color: var(--text-muted);
@@ -186,10 +234,17 @@ profiler-tab {
   background: var(--bg-selected);
 }
 
+/* no width of its own, so a long name never widens its row beyond the others */
 .ranked-name {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 80px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.profiler-ranked .ranked-name {
   font-family: var(--font-code);
 }
 
@@ -237,6 +292,30 @@ profiler-tab {
   min-width: 0;
 }
 
+.profiler-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.profiler-numbers dt {
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.profiler-numbers dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.profiler-share {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 .profiler-detail-text {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -270,13 +349,21 @@ profiler-tab {
 
 @container (max-width: 480px) {
   .profiler-views { border-left: 0; padding-left: 0; }
-  .ranked-row { grid-template-columns: minmax(60px, 1fr) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
-  .ranked-row.ranked-grouped { grid-template-columns: minmax(60px, 1fr) var(--col-count, 4ch) var(--col-own, 8ch) var(--col-waiting, 8ch) var(--col-requests, 4ch); }
   .profiler-detail-text { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
   .profiler-frame { flex-wrap: wrap; }
 }
 
+/* what leaves the list stays in the row's name and its details; a list with a column hidden by the user has room */
+@container ranked (max-width: 619.98px) {
+  .profiler-ranked-view:not(.col-hidden-updates, .col-hidden-total, .col-hidden-own, .col-hidden-waiting) :is(.ranked-count, .ranked-requests) { display: none; }
+}
+
+@container ranked (max-width: 459.98px) {
+  .ranked-row > .ranked-num:not(.ranked-total) { display: none; }
+}
+
 @media (forced-colors: active) {
+  .ranked-bar { display: none; }
   .profiler-activity.selected, .ranked-row.selected { outline: 1px solid Highlight; }
 }
 

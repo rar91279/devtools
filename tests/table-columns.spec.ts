@@ -52,6 +52,25 @@ describe('TableColumns', () => {
     expect(columns.style).toBe('');
   });
 
+  it('keeps a column off until the user shows it, also for settings saved before it existed', () => {
+    const make = () => new TableColumns('ranked', 'name', [{ id: 'name', label: 'Name' }, { id: 'start', label: 'Start', off: true }, { id: 'own', label: 'Own' }]);
+    const saved = () => JSON.parse(localStorage.getItem('au-devtools.columns.ranked')!);
+    localStorage.setItem('au-devtools.columns.ranked', '{"w":{},"h":["own"]}');
+    const columns = make();
+    expect(columns.hiddenClass).toBe('col-hidden-start col-hidden-own');
+    columns.toggle('start');
+    columns.toggle('own');
+    expect(columns.hiddenClass).toBe('');
+    expect(saved()).toEqual({ w: {}, h: [], s: ['start'] });
+    const again = make();
+    expect(again.hiddenClass).toBe('');
+    again.toggle('start');
+    expect(saved()).toEqual({ w: {}, h: [] });
+    again.toggle('start');
+    again.reset();
+    expect(again.hiddenClass).toBe('col-hidden-start');
+  });
+
   it('hides and shows a column, never the main one', () => {
     const columns = create();
     columns.toggle('duration');

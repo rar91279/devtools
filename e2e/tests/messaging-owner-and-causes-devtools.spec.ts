@@ -80,7 +80,7 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
       await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-profiler [aria-label="Activities"] [role="option"]').length`), { timeout: 10000 }).toBeGreaterThan(0);
-      await panel.eval(`(document.querySelector('#panel-profiler [aria-label="Activities"] [role="option"]').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-profiler [aria-label="Activities"] [role="option"]:not(#profiler-activity-all)').click(), true)`);
       const cause = `document.querySelector('#panel-profiler .profiler-cause')`;
       await expect.poll(() => panel.eval<string>(`${cause}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`), { timeout: 10000 }).toMatch(/^Caused by click button\.increment/);
       await expect.poll(() => panel.eval<boolean>(`${VM}.timelineTab.items.some((item) => item.row.title === 'click')`), { timeout: 10000 }).toBe(true);

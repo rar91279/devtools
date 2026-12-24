@@ -3,6 +3,8 @@ import { columnsPrefKey, parseColumnPrefs, readPref, writePref } from '../sideba
 export interface ColumnSpec {
   id: string;
   label: string;
+  /** Hidden until the user shows it */
+  off?: true;
 }
 
 /** Widths and hidden columns of one panel table; the table container binds `style` and `hiddenClass`, so rows never re-render */
@@ -13,7 +15,7 @@ export class TableColumns {
   constructor(readonly table: string, readonly main: string, readonly columns: ColumnSpec[]) {
     const saved = readPref(columnsPrefKey(table), parseColumnPrefs(columns.map((column) => column.id), main), { w: {}, h: [] });
     this.widths = saved.w;
-    this.hidden = Object.fromEntries(saved.h.map((id) => [id, true]));
+    this.hidden = { ...this.offIds(saved.s), ...Object.fromEntries(saved.h.map((id) => [id, true])) };
   }
 
   get style(): string {
@@ -43,12 +45,18 @@ export class TableColumns {
 
   reset(): void {
     this.widths = {};
-    this.hidden = {};
+    this.hidden = this.offIds();
     this.save();
   }
 
   private save(): void {
-    writePref(columnsPrefKey(this.table), JSON.stringify({ w: this.savedWidths, h: this.hiddenIds }));
+    const h = this.hiddenIds.filter((id) => !this.columns.some((column) => column.off && column.id === id));
+    const s = this.columns.filter((column) => column.off && !this.hidden[column.id]).map((column) => column.id);
+    writePref(columnsPrefKey(this.table), JSON.stringify({ w: this.savedWidths, h, ...(s.length ? { s } : {}) }));
+  }
+
+  private offIds(shown: string[] = []): Record<string, boolean> {
+    return Object.fromEntries(this.columns.filter((column) => column.off && !shown.includes(column.id)).map((column) => [column.id, true]));
   }
 
   // template bindings on a missing key add it to the object with an undefined value

@@ -87,6 +87,9 @@ test.describe('Open in Sources prefers the original and the workspace file', () 
     await panel.eval(`(${record}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-profiler [aria-label="Waterfall"]')`), { timeout: 10000 }).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#panel-profiler button')].find((b) => b.textContent.trim() === 'Ranked').click(), true)`);
+    const instances = `[...document.querySelectorAll('#panel-profiler .profiler-toolbar button')].find((b) => b.textContent.trim() === 'By instance')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${instances}`)).toBe(true);
+    await panel.eval(`(${instances}.click(), true)`);
     const bar = `[...document.querySelectorAll('#panel-profiler [aria-label="Ranked components"] [role="option"]')].find((b) => /^counter(,|$)/.test(b.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${bar}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${bar}.dispatchEvent(new MouseEvent('click', { bubbles: true })), true)`);

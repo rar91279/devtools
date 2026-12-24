@@ -43,10 +43,16 @@ test.describe('Saved profile without an app in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`document.querySelector('state-notice [role="alert"]')?.textContent.trim() ?? null`)).toBe('This file is not an Aurelia DevTools profile.');
 
     await panel.eval(chooseFile(PROFILE, 'saved-profile.json'));
-    await expect.poll(() => panel.eval<string[]>(ACTIVITIES), { timeout: 5000 }).toEqual(['click → increment()', 'Navigation to /users']);
+    await expect.poll(() => panel.eval<string[]>(ACTIVITIES), { timeout: 5000 }).toEqual(['All activities', 'click → increment()', 'Navigation to /users']);
     expect(await panel.eval<string[]>(TABS)).toEqual(['Profiler']);
     expect(await panel.eval<string[]>(BUTTONS)).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
     expect(await panel.eval<string>(`document.querySelector('.profiler-loaded [role="status"]').textContent.trim()`)).toMatch(/^Loaded from saved-profile.json/);
+
+    // a file saved by an older version has everything the Ranked table shows
+    await panel.eval(`(document.querySelector('#profiler-activity-all').click(), true)`);
+    const ranked = `[...document.querySelectorAll('[aria-label="Ranked components"] [role="option"]')].map((o) => o.getAttribute('aria-label'))`;
+    await expect.poll(async () => (await panel.eval<string[]>(ranked)).length).toBeGreaterThan(0);
+    for (const name of await panel.eval<string[]>(ranked)) expect(name).toMatch(/^[\w-]+, \d+ instances?, total <?[\d.]+ ms/);
 
     await panel.eval(clickButton('Close profile'));
     await expect.poll(() => panel.eval<string | null>(NOTICE_TITLE)).toBe('No Aurelia app on this page yet');

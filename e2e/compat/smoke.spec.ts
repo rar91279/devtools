@@ -87,7 +87,7 @@ test.describe('Aurelia 2 compat smoke', () => {
     await app.evaluate(() => (document.querySelector('button.increment-btn') as HTMLButtonElement).click());
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`)).toMatch(/[1-9]\d* activit/);
     await panel.eval(`(${record}.click(), true)`);
-    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]')`;
+    const first = `document.querySelector('#panel-profiler [role=listbox][aria-label="Activities"] [role=option]:not(#profiler-activity-all)')`;
     await expect.poll(() => panel.eval<string | null>(`${first}?.getAttribute('aria-label') ?? null`)).toMatch(/^click → increment\(\), /);
   });
 

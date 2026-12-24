@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import { duration, rankActivity } from '../../src/shared/profile';
+import { duration, rankComponents } from '../../src/shared/profile';
 import type { ProfileSnapshotV3 } from '../../src/shared/types';
 
 const FIXTURES = [
@@ -28,7 +28,7 @@ test.describe('Profiler own update time (hook)', () => {
       const isCard = (s: { kind: string; name?: string }) => s.kind === 'activate' && s.name === 'profile-card';
       const activity = snap.activities.find((a) => a.spans.some(isCard))!;
       const act = activity.spans.find(isCard)!;
-      const row = rankActivity(activity.spans).find((r) => r.componentId === act.componentId)!;
+      const row = rankComponents([activity.spans], false).find((r) => r.componentId === act.componentId)!;
       console.log(`${fixture.name}: activation ${duration(act).toFixed(2)} ms, ownUpdates ${act.ownUpdates?.toFixed(2)} ms, own ${row.own.toFixed(2)} ms, updates ${row.update.toFixed(2)} ms`);
       // Ranked also counts the template rows before the activation; updates the runtime ran after it are not inside it
       const own = activity.spans.filter((s) => s.componentId === act.componentId || s.name === 'profile-card');

@@ -64,10 +64,13 @@
         <span class="btn-text">Close profile</span>
       </button>
       <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
-        <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${view === 'waterfall'}" click.trigger="setView('waterfall')">Waterfall</button>
-        <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${view === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
+        <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${shownView === 'waterfall'}" aria-disabled="${showingAll}" title.bind="waterfallTitle" click.trigger="setView('waterfall')">Waterfall</button>
+        <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${shownView === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
       </span>
-      <button if.bind="showRanked" type="button" class="text-btn" data-icon="list" aria-pressed="${grouped}" title="Add up all instances of each component" click.trigger="setGrouped(!grouped)">Group by component</button>
+      <span if.bind="showRanked" class="profiler-views" role="group" aria-label="Rows">
+        <button type="button" class="text-btn" data-icon="plugin" aria-pressed="${grouped}" title="Add up all instances of each component" click.trigger="setGrouped(true)">By component</button>
+        <button type="button" class="text-btn" data-icon="list" aria-pressed="${!grouped}" title="List each instance on its own" click.trigger="setGrouped(false)">By instance</button>
+      </span>
       <span class="profiler-live" role="status">${liveText}</span>
     </div>
 
@@ -210,30 +213,34 @@
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()"></search-row>
           <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
-            <div class="ranked-row ranked-head ${grouped ? 'ranked-grouped' : ''}" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
-              <span aria-hidden="true">Component</span>
-              <span if.bind="grouped" class="ranked-num ranked-count"><column-handle columns.bind="rankedColumns" column="count" edge="start"></column-handle><span aria-hidden="true">Count</span></span>
-              <span class="ranked-num ranked-own"><column-handle columns.bind="rankedColumns" column="own" edge="start"></column-handle><span aria-hidden="true">Own time</span></span>
-              <span class="ranked-num ranked-waiting" title="Time the component's hooks waited for promises; not part of Own time"><column-handle columns.bind="rankedColumns" column="waiting" edge="start"></column-handle><span aria-hidden="true">Waiting</span></span>
-              <span class="ranked-num ranked-requests"><column-handle columns.bind="rankedColumns" column="requests" edge="start"></column-handle><span aria-hidden="true">Requests</span></span>
+            <div class="ranked-row ranked-head" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
+              <span repeat.for="cell of rankedHead; key: id" class="ranked-${cell.id} ${cell.id === 'name' ? '' : 'ranked-num'}">
+                <column-handle if.bind="cell.id !== 'name'" columns.bind="rankedColumns" column.bind="cell.id" edge="start"></column-handle>
+                <button type="button" class="ranked-sort ${cell.sorted}" aria-label.bind="cell.name" title.bind="cell.title" click.trigger="sortBy(cell.id)">${cell.label}</button>
+              </span>
               <column-menu columns.bind="rankedColumns" component.ref="rankedMenu"></column-menu>
             </div>
             <div class="profiler-ranked" id="profiler-ranked-list" role="listbox" aria-label="Ranked components" keydown.trigger="onRankedKey($event)">
               <div repeat.for="item of rankedItems"
                    role="option"
                    id.bind="item.domId"
-                   class="ranked-row ${grouped ? 'ranked-grouped' : ''} ${item.key === selectedRankedKey ? 'selected' : ''}"
+                   class="ranked-row ${item.key === selectedRankedKey ? 'selected' : ''}"
                    aria-selected="${item.key === selectedRankedKey}"
                    aria-label.bind="item.ariaLabel"
                    tabindex="${item.key === rankedTabStop ? 0 : -1}"
                    click.trigger="selectRanked(item.key)">
                 <span class="ranked-name">${item.name}</span>
-                <span if.bind="grouped" class="ranked-num ranked-count">${item.countText}</span>
+                <span if.bind="grouped" class="ranked-num ranked-count">${item.count}</span>
+                <span class="ranked-num ranked-start">${item.startText}</span>
+                <span class="ranked-num ranked-updates">${item.updatesText}</span>
+                <span class="ranked-num ranked-average">${item.averageText}</span>
+                <span class="ranked-num ranked-total"><span class="ranked-bar"><span css="width: ${item.bar}"></span></span>${item.totalText}</span>
                 <span class="ranked-num ranked-own">${item.ownText}</span>
                 <span class="ranked-num ranked-waiting">${item.waitingText}</span>
                 <span class="ranked-num ranked-requests">${item.requestsText}</span>
               </div>
             </div>
+            <p if.bind="rankedMoreText" class="empty small profiler-ranked-more">${rankedMoreText}</p>
             <p if.bind="rankedEmptyText" class="empty small profiler-ranked-empty">${rankedEmptyText}</p>
           </div>
 
@@ -263,6 +270,10 @@
                   <nav-action kind="editor" subject.bind="codeTarget" tip.bind="openInEditorTitle" disabled.bind="liveDisabled" action.bind="() => openInEditor()"></nav-action>
                 </span>
               </span>
+              <dl if.bind="detail.numbers.length" class="profiler-numbers">
+                <div repeat.for="number of detail.numbers"><dt>${number.label}</dt><dd>${number.value}</dd></div>
+              </dl>
+              <p if.bind="detail.share" class="profiler-share">${detail.share}</p>
               <div if.bind="detailHead.lines.length" class="profiler-detail-lines">
                 <span repeat.for="line of detailHead.lines" class="profiler-detail-text" title.bind="line">${line}</span>
               </div>

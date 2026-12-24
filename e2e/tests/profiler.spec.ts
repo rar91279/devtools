@@ -307,16 +307,16 @@ test.describe('Profiler tab', () => {
     await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^activate · <?[\d.]+ ms( · own <?[\d.]+ ms)?( · Aurelia <?[\d.]+ ms)?( · updates inside <?[\d.]+ ms)? · waiting <?[\d.]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
-    await expect(tab.getByRole('button', { name: 'Group by component' })).toHaveAttribute('aria-pressed', 'false');
-    await expect(tab.getByRole('checkbox', { name: 'Group by component' })).toHaveCount(0);
-    await expect(tab.locator('.ranked-head')).toHaveText(/Component\s*Own time\s*Waiting\s*Requests/);
+    await expect(tab.getByRole('button', { name: 'By component' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab.getByRole('button', { name: 'By instance' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(tab.locator('.ranked-head .ranked-sort:visible')).toHaveText(['Component', 'Instances', 'Updates', 'Total', 'Own time', 'Waiting', 'Requests']);
     const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
     await expect(option).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9]\.\d) ms/);
     await app.close();
     await panel.close();
   });
 
-  test('shows the Ranked own time of a row as the first Selected row line, apart from the activation own time', async ({ context, extensionId }) => {
+  test('shows the Ranked own time of a row as a key number, apart from the activation own time', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler' });
     const tab = profilerTab(panel);
     const record = tab.locator('button.record-btn');
@@ -328,17 +328,65 @@ test.describe('Profiler tab', () => {
     await record.click();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
+    await tab.getByRole('button', { name: 'By instance' }).click();
     const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^about-page,/ });
     const own = (await option.locator('.ranked-own').textContent())!.trim();
     await option.click();
     const region = tab.getByRole('region', { name: 'Selected row' });
     await expect(region.getByRole('heading', { level: 3 })).toHaveText('about-page');
-    await expect(region.locator('.profiler-detail-meta')).toHaveText(`own ${own} in this activity`);
+    await expect(region.locator('.profiler-numbers > div').filter({ hasText: 'Own time' }).locator('dd')).toHaveText(own);
+    await expect(region.locator('.profiler-share')).toHaveText(/^(<1|\d+) % of all component time in this activity$/);
     await expect(region).not.toContainText('Selected row');
     await expect(region.locator('.profiler-detail-text').first()).toHaveText(/^about-page · activate · <?[\d.]+ ms · own <?[\d.]+ ms/);
     await app.close();
     await panel.close();
   });
+
+  for (const fixture of [{ version: 2, url: '/' }, { version: 1, url: 'http://localhost:4175/' }]) {
+    test(`Aurelia ${fixture.version}: All activities adds up the recording, sorts by a header and keeps Component and Total at 280 px`, async ({ context, extensionId }) => {
+      const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: fixture.url, width: 1280 });
+      const tab = profilerTab(panel);
+      const record = tab.locator('button.record-btn');
+      await record.click();
+      await expect(record).toHaveAttribute('aria-pressed', 'true');
+      const recorded = () => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number);
+      for (let i = 1; i <= 2; i++) {
+        await clickInPage(app, 'counter button.increment');
+        await expect.poll(recorded).toBeGreaterThanOrEqual(i);
+      }
+      await record.click();
+
+      const activities = tab.getByRole('listbox', { name: 'Activities' });
+      await activities.getByRole('option', { name: 'All activities' }).click();
+      await expect(activities.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+      await expect(tab.getByRole('button', { name: 'Waterfall' })).toHaveAttribute('aria-disabled', 'true');
+      const rows = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option');
+      const counter = rows.filter({ has: panel.locator('.ranked-name', { hasText: /^counter$/ }) });
+      const updates = async () => Number(await counter.locator('.ranked-updates').textContent());
+      const total = await updates();
+
+      const head = tab.locator('.ranked-head');
+      await expect(head.getByRole('button', { name: 'Total, sorted descending' })).toBeVisible();
+      await head.getByRole('button', { name: 'Updates' }).click();
+      const column = async () => (await rows.locator('.ranked-updates').allTextContents()).map((t) => Number(t) || 0);
+      expect(await column()).toEqual([...(await column())].sort((a, b) => b - a));
+      await head.getByRole('button', { name: 'Updates, sorted descending' }).press('Enter');
+      await expect(head.getByRole('button', { name: 'Updates, sorted ascending' })).toBeFocused();
+      expect(await column()).toEqual([...(await column())].sort((a, b) => a - b));
+
+      await counter.click();
+      await expect(tab.locator('.profiler-share')).toHaveText(/ % of all component time in this recording$/);
+      await panel.setViewportSize({ width: 280, height: 600 });
+      await expect(head.locator('.ranked-sort:visible')).toHaveText(['Component', 'Total']);
+      expect(await tab.locator('.profiler-ranked-view').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+      await activities.getByRole('option', { name: /increment/ }).first().click();
+      await tab.getByRole('button', { name: 'Ranked' }).click();
+      expect(await updates()).toBeLessThan(total);
+      await app.close();
+      await panel.close();
+    });
+  }
 
   test('stacks the activities above the waterfall at 360 px without a horizontal scroll', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', width: 360 });

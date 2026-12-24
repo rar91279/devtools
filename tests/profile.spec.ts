@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, groupRanked, longestActivity, waitedFor, ownTime, rankActivity, rowName, rowType, scriptText, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, scriptText, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
+
+const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
+const groupRanked = (spans: WaterfallSpan[]) => rankComponents([spans], true);
 
 let ids = 0;
 const s = (kind: WaterfallKind, start: number, end: number, parent: number | null = null, extra: Partial<WaterfallSpan> = {}): WaterfallSpan => ({
@@ -180,6 +183,56 @@ describe('groupRanked', () => {
       [10, 1],
       [10, 1],
     ]);
+  });
+});
+
+describe('rankComponents over several activities', () => {
+  const counter = (start: number, ms: number, id = 'aui-4', extra: Partial<WaterfallSpan> = {}) => s('update', start, start + ms, null, { componentId: id, name: 'counter', count: 2, ...extra });
+
+  it('adds up the activities and counts each instance once', () => {
+    const lists = [[counter(10, 3)], [counter(50, 4)], [counter(80, 1, 'aui-5')]];
+    expect(rankComponents(lists, true).map((r) => [r.name, r.count, r.total, r.updates, r.average, r.start])).toEqual([['counter', 2, 8, 6, 8 / 6, 10]]);
+    expect(rankComponents(lists, false).map((r) => [r.componentId, r.count, r.total])).toEqual([['aui-4', 1, 7], ['aui-5', 1, 1]]);
+  });
+
+  it('keeps activities apart whose span ids are the same', () => {
+    const first = { ...s('activate', 0, 10, null, { componentId: 'aui-1', name: 'app' }), id: 1 };
+    const kid = { ...s('activate', 2, 6, 1, { componentId: 'aui-2', name: 'card' }), id: 2 };
+    const other = { ...s('activate', 20, 25, null, { componentId: 'aui-1', name: 'app' }), id: 1 };
+    expect(rankComponents([[first, kid], [other]], true).map((r) => [r.name, r.own])).toEqual([['app', 11], ['card', 4]]);
+  });
+
+  it('gives a row without an id to the instance another activity knows', () => {
+    const compile = s('compile', 0, 1, null, { name: 'counter' });
+    expect(rankComponents([[compile], [counter(10, 3)]], true).map((r) => [r.count, r.total])).toEqual([[1, 4]]);
+  });
+
+  it('has no average without updates', () => {
+    expect(rankActivity([s('activate', 0, 2, null, { componentId: 'aui-1', name: 'app' })])[0].average).toBe(0);
+  });
+
+  it('sorts by any column, ties by name', () => {
+    const lists = [[counter(0, 3), s('activate', 5, 8, null, { componentId: 'aui-1', name: 'app' })]];
+    const items = rankComponents(lists, true);
+    const names = (column: Parameters<typeof sortRanked>[1], descending: boolean) => sortRanked(items, column, descending).map((r) => r.name);
+    expect([names('total', true), names('updates', true), names('updates', false), names('name', false), names('name', true), names('start', false)]).toEqual([
+      ['app', 'counter'], ['counter', 'app'], ['app', 'counter'], ['app', 'counter'], ['counter', 'app'], ['counter', 'app'],
+    ]);
+  });
+
+  it('ranks 500 activities with 20,000 spans without a noticeable wait', () => {
+    const lists = Array.from({ length: 500 }, (_, a) => {
+      const root = s('activate', a * 100, a * 100 + 50, null, { componentId: `aui-${a}`, name: 'page' });
+      return [root, ...Array.from({ length: 39 }, (_, i) => s(i % 2 ? 'update' : 'hook', a * 100 + i, a * 100 + i + 1, root.id, { componentId: `aui-${a}-${i}`, name: `row-${i}`, label: 'bound', count: 1, waiting: 0.5 }))];
+    });
+    rankComponents(lists, true);
+    const times = [0, 1, 2].map(() => {
+      const from = performance.now();
+      rankComponents(lists, false);
+      return performance.now() - from;
+    });
+    console.info(`rank 20,000 spans: ${Math.min(...times).toFixed(1)} ms`);
+    expect(Math.min(...times)).toBeLessThan(200);
   });
 });
 

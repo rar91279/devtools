@@ -12,7 +12,7 @@ describe('round 10 state texts', () => {
     ['panel/tabs/store-tab.ts', 'This store does not keep the state of past actions.', "'State not kept'"],
     ['panel/tabs/store-tab.html', 'retry-label="the store"', 'retry-label="store"'],
     ['sidebar/components/inspector-view.html', 'This component has no bound or observed properties.', 'No reactive dependencies'],
-    ['panel/tabs/profiler-tab.html', '>Waiting</span>', '>Awaited</span>'],
+    ['panel/tabs/profiler-tab.ts', "label: 'Waiting'", "label: 'Awaited'"],
     ['sidebar/components/state-notice.ts', 'App in an iframe? Select an element inside it in Elements.', 'Open the Aurelia panel to pick its frame'],
     ['sidebar/sidebar-app.html', 'select-component.bind="selectInPane"', 'open-panel'],
     ['panel/panel-app.html', 'state.bind="status.notice" iframe-hint.bind="false"', 'state.bind="status.notice" reload.bind'],

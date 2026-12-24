@@ -39,6 +39,13 @@ export interface RankedComponent {
   name: string;
   own: number;
   update: number;
+  /** Own plus update time, child components not included */
+  total: number;
+  /** Binding updates, and the update time of one of them on average */
+  updates: number;
+  average: number;
+  /** When the component's first span began, on the profile's clock */
+  start: number;
   waiting: number;
   requests: number;
   /** Requests started in the component's hooks that were open while the hook waited */
@@ -175,52 +182,75 @@ export function spansMatching(spans: WaterfallSpan[], test: (text: string) => bo
   return lastMatch.result;
 }
 
-export const rankActivity = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, false);
-
-/** One row per component name: own, update and requests summed, waiting as the union of all instances' waits. */
-export const groupRanked = (spans: WaterfallSpan[]): RankedComponent[] => rank(spans, true);
-
-function rank(spans: WaterfallSpan[], byName: boolean): RankedComponent[] {
-  const children = childrenOf(spans);
-  const byId = new Map(spans.map((span) => [span.id, span]));
-  const idByName = new Map<string, string>();
-  for (const span of spans) if (span.componentId && span.name && !idByName.has(span.name)) idByName.set(span.name, span.componentId);
-  const keyOf = (span: WaterfallSpan): string | null => {
-    if (span.kind === 'navigation' || span.kind === 'request') return null;
-    return span.componentId ?? (span.name ? (idByName.get(span.name) ?? `name:${span.name}`) : null);
-  };
+/** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
+export function rankComponents(activities: WaterfallSpan[][], byName: boolean): RankedComponent[] {
   const items = new Map<string, RankedComponent>();
   const waits = new Map<string, Array<[number, number]>>();
   const instances = new Map<string, Set<string>>();
-  const entry = (instance: string, span: WaterfallSpan): [string, RankedComponent] => {
-    const name = span.name ?? instance;
-    const key = byName ? `name:${name}` : instance;
-    let item = items.get(key);
-    if (!item) items.set(key, (item = { key, name, own: 0, update: 0, waiting: 0, requests: 0, waitsFor: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
-    const seen = instances.get(key) ?? new Set<string>();
-    instances.set(key, seen.add(instance));
-    item.count = seen.size;
-    return [key, item];
-  };
-  for (const span of spans) {
-    if (span.kind === 'request') {
-      const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
-      const key = owner && keyOf(owner);
-      if (!key) continue;
-      const item = entry(key, owner)[1];
-      item.requests++;
-      if (span.request!.by!.how === 'in' && waitOverlap(owner, span) > 0) item.waitsFor++;
-      continue;
+  const known = idsByName(activities.flat());
+  for (const spans of activities) {
+    const children = childrenOf(spans);
+    // span ids and names count per activity: another activity may use the same ones for something else
+    const byId = new Map(spans.map((span) => [span.id, span]));
+    const local = idsByName(spans);
+    const keyOf = (span: WaterfallSpan): string | null => {
+      if (span.kind === 'navigation' || span.kind === 'request') return null;
+      return span.componentId ?? (span.name ? (local.get(span.name) ?? known.get(span.name) ?? `name:${span.name}`) : null);
+    };
+    const entry = (instance: string, span: WaterfallSpan): [string, RankedComponent] => {
+      const name = span.name ?? instance;
+      const key = byName ? `name:${name}` : instance;
+      let item = items.get(key);
+      if (!item) items.set(key, (item = { key, name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: span.start, waiting: 0, requests: 0, waitsFor: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
+      const seen = instances.get(key) ?? new Set<string>();
+      instances.set(key, seen.add(instance));
+      item.count = seen.size;
+      item.start = Math.min(item.start, span.start);
+      return [key, item];
+    };
+    for (const span of spans) {
+      if (span.kind === 'request') {
+        const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
+        const key = owner && keyOf(owner);
+        if (!key) continue;
+        const item = entry(key, owner)[1];
+        item.requests++;
+        if (span.request!.by!.how === 'in' && waitOverlap(owner, span) > 0) item.waitsFor++;
+        continue;
+      }
+      const instance = keyOf(span);
+      if (!instance) continue;
+      const [key, item] = entry(instance, span);
+      if (span.kind === 'update') {
+        item.update += duration(span);
+        item.updates += span.count ?? 0;
+      } else item.own += aureliaTime(span, children);
+      if (!span.waiting) continue;
+      const list = waits.get(key);
+      if (list) list.push([span.end - span.waiting, span.end]);
+      else waits.set(key, [[span.end - span.waiting, span.end]]);
     }
-    const instance = keyOf(span);
-    if (!instance) continue;
-    const [key, item] = entry(instance, span);
-    if (span.kind === 'update') item.update += duration(span);
-    else item.own += aureliaTime(span, children);
-    if (span.waiting) waits.set(key, [...(waits.get(key) ?? []), [span.end - span.waiting, span.end]]);
   }
   for (const [key, intervals] of waits) items.get(key)!.waiting = unionLength(intervals);
-  return [...items.values()].sort((a, b) => b.own + b.update - (a.own + a.update) || a.name.localeCompare(b.name));
+  for (const item of items.values()) {
+    item.total = item.own + item.update;
+    item.average = item.updates ? item.update / item.updates : 0;
+  }
+  return sortRanked([...items.values()], 'total', true);
+}
+
+function idsByName(spans: WaterfallSpan[]): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const span of spans) if (span.componentId && span.name && !ids.has(span.name)) ids.set(span.name, span.componentId);
+  return ids;
+}
+
+export type RankedColumn = 'name' | 'count' | 'start' | 'updates' | 'average' | 'total' | 'own' | 'waiting' | 'requests';
+
+export function sortRanked(items: RankedComponent[], column: RankedColumn, descending: boolean): RankedComponent[] {
+  const sign = descending ? -1 : 1;
+  const byName = (a: RankedComponent, b: RankedComponent) => a.name.localeCompare(b.name);
+  return [...items].sort(column === 'name' ? (a, b) => sign * byName(a, b) : (a, b) => sign * (a[column] - b[column]) || byName(a, b));
 }
 
 /** How long the request was open during the span's waiting tail. */

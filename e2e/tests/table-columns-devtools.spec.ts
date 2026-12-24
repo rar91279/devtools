@@ -339,7 +339,7 @@ test.describe('Table columns in real DevTools', () => {
     await rightClick(panel, `${head}.firstElementChild`);
     await pick(panel, 'Waiting');
     const requestsLeft = () => panel.eval<number>(`Math.round(document.querySelector('#profiler-ranked-list [role=option] .ranked-requests').getBoundingClientRect().left - document.querySelector('#panel-profiler .ranked-head .ranked-requests').getBoundingClientRect().left)`);
-    await expect.poll(() => panel.eval<string>(`getComputedStyle(document.querySelector('#profiler-ranked-list [role=option] .ranked-waiting')).visibility`)).toBe('hidden');
+    await expect.poll(() => panel.eval<string>(`getComputedStyle(document.querySelector('#profiler-ranked-list [role=option] .ranked-waiting')).display`)).toBe('none');
     expect(await requestsLeft()).toBe(0);
 
     await panel.eval(`(() => {
