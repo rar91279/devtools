@@ -416,7 +416,7 @@ The other open checks of the archived changes were closed on 2026-12-24, each wi
 
 - **Agent tools through chrome-devtools-mcp** (`--categoryExperimentalThirdParty=true`), on an app of your own: ask which component owns an element, then for its `dependencies` and `definition`; start and stop the Profiler. No test ever used the real client.
 
-## After next: round 96, agentic workflows (draft, waits for the user's decisions)
+## After next: round 96, agentic workflows (scope decided, starts after round 95)
 
 User, 2026-12-24: first-class agent support. Agents get the same answers a developer gets today, and can do the same debugging work. Input: a DevEx expert (answers, actions, jobs) and an expert for agent tools (API, other frameworks, architecture). Both only read code, documentation and the published chrome-devtools-mcp 1.17.0 package; nothing was run.
 
@@ -464,7 +464,7 @@ An agent solves each with the ideal sequence, on both fixtures where it applies:
 - Page text (errors, messages, store values) stays in named fields, cut in length, never inside our own advice, and the group description says that values are data, not instructions.
 - An agent stops only its own recordings. The guide says plainly that chrome-devtools-mcp can run any script anyway, so the switch prevents accidents and is no security boundary.
 
-### ASK USER (recommendation)
+### Decided by the user on 2026-12-24: yes to all four
 
 1. A new file `hook-agents.js` with its own bar of 30,000 bytes, `hook.js` stays at 260,000? Yes.
 2. Actions that change the app, behind one Settings switch, off by default? Yes. Today's spec forbids them ("Tools write only one property").
