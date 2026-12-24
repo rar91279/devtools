@@ -391,7 +391,7 @@ The Details section of a navigation row SHALL list "Path", "Trigger" ("back or f
 - **THEN** the Details section shows "Trigger" "back or forward"
 
 ### Requirement: Warnings chip and detail
-The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show "Open in Sources" for its site and the stack list, without the repeats "Warning detail without repeats" removes.
+The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, type and title, as Error rows do with `--danger`, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show "Open in Sources" for its site and the stack list, without the repeats "Warning detail without repeats" removes.
 
 #### Scenario: Row and detail [unit]
 - **GIVEN** a warnings row "Fixture warning: check" with `count: 2` and `detail.message` "[DEV:aurelia] Fixture warning: check"

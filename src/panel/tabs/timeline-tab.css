@@ -135,8 +135,9 @@ timeline-tab {
 .timeline-row.layer-event-bus { border-left-color: var(--layer-bus); }
 .timeline-row.layer-navigation { border-left-color: var(--layer-nav); }
 .timeline-row.layer-errors { border-left-color: var(--danger); }
-.timeline-row.layer-errors .timeline-title { color: var(--danger); }
+.timeline-row.layer-errors :is(.timeline-tag, .timeline-title) { color: var(--danger); }
 .timeline-row.layer-warnings { border-left-color: var(--warn); }
+.timeline-row.layer-warnings :is(.timeline-tag, .timeline-title) { color: var(--warn); }
 .timeline-row.layer-plugins { border-left-color: var(--text-muted); }
 
 .timeline-time {
