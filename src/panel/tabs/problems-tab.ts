@@ -1,4 +1,4 @@
-import { observable, resolve } from 'aurelia';
+import { observable, resolve, watch } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -44,8 +44,6 @@ export class ProblemsTab {
   regex = readPref(regexPrefKey('problems'), parseBoolean, false);
   selectedKey: string | null = null;
   gone = false;
-  /** The Timeline row the selected problem was recorded as */
-  timelineRow: string | null = null;
   error: string | null = null;
   list: HTMLElement | null = null;
   detail: HTMLElement | null = null;
@@ -158,16 +156,32 @@ export class ProblemsTab {
     return this.editor.unavailableReason ?? `Open ${this.selected?.siteName} in your editor`;
   }
 
-  select(problem: Problem): void {
-    this.selectedKey = problem.key;
-    this.timelineRow = problem.rowId ?? (problem.t === null ? null : this.shell?.timelineTab?.errorRowId(problem.t, problem.message) ?? null);
-    void this.checkComponent(problem);
+  /** The Timeline row the newest of the selected problem was recorded as */
+  get timelineRow(): string | null {
+    const problem = this.selected;
+    if (!problem || problem.t === null) return null;
+    return problem.rowId ?? this.shell?.timelineTab?.errorRowId(problem.t, problem.message) ?? null;
   }
 
-  private async checkComponent({ key, componentId }: Problem): Promise<void> {
+  select(problem: Problem): void {
+    // Selecting another row checks its component through the watch
+    if (problem.key === this.selectedKey) void this.checkComponent();
+    this.selectedKey = problem.key;
+  }
+
+  /** Another page or frame */
+  @watch((tab: ProblemsTab) => tab.shell?.problems.page)
+  clearSelection(): void {
+    this.selectedKey = null;
+  }
+
+  /** A repeat of the selected problem can come from another instance */
+  @watch((tab: ProblemsTab) => JSON.stringify([tab.selected?.key, tab.selected?.componentId]))
+  async checkComponent(): Promise<void> {
     this.gone = false;
+    const { key, componentId } = this.selected ?? {};
     const gone = !!componentId && (await componentGone(this.debugHost, componentId));
-    if (this.selectedKey === key) this.gone = gone;
+    if (this.selected?.key === key && this.selected?.componentId === componentId) this.gone = gone;
   }
 
   showComponent(): void {

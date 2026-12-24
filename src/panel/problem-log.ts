@@ -23,7 +23,7 @@ export class ProblemLog {
   private lastId = 0;
   private clearedWarnings = 0;
   /** Counts the pages, so an answer of an earlier one is dropped */
-  private page = 0;
+  page = 0;
   /** An answer the page gave before a Clear is dropped too */
   private clears = 0;
   private unknownReads = 0;
@@ -52,9 +52,13 @@ export class ProblemLog {
   }
 
   private async readErrors(): Promise<boolean> {
-    const { page, clears } = this;
+    const { page, clears, lastId } = this;
     const entries = await this.host.getErrors();
     if (page !== this.page || clears !== this.clears || !Array.isArray(entries)) return false;
+    // What the page no longer lists was cleared there; only a push that overtook this answer is newer than it
+    const answered = Math.max(lastId, entries[entries.length - 1]?.id ?? 0);
+    this.errors = this.errors.filter(({ id }) => id > answered);
+    if (!entries.length) this.dropped = false;
     this.adopt(entries);
     if (entries.length >= MAX_ERRORS && entries[0].id > 1) this.dropped = true;
     this.update();

@@ -255,6 +255,21 @@ describe('ComponentsTab update counts', () => {
     expect(errorBadge()).toBeUndefined();
   });
 
+  it('an emptied error log of one frame leaves the badges of the others', () => {
+    const entry = { id: 1, t: 0, message: 'x', source: 'lifecycle', componentId: 'a2', componentName: 'counter' };
+    const frame = 'http://localhost/child.html';
+    pushErrors([entry]);
+    shell.selectedFrame = frame;
+    pushErrors([entry]);
+    expect(tab.errorCounts).toEqual({ a2: 1, [`a2@${frame}`]: 1 });
+    tab.onAllErrorsCleared();
+    expect(tab.errorCounts).toEqual({ a2: 1 });
+    pushErrors([entry]);
+    shell.selectedFrame = null;
+    tab.onAllErrorsCleared();
+    expect(tab.errorCounts).toEqual({ [`a2@${frame}`]: 1 });
+  });
+
   it('pulls error counts again when the panel is shown, for errors thrown before the page streamed', async () => {
     await flush();
     expect(errorBadge()).toBeUndefined();

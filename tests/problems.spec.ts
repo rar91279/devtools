@@ -112,6 +112,24 @@ describe('ProblemLog', () => {
     expect(log.rows[0].countText).toBe('3');
   });
 
+  it('follows the page when errors were cleared elsewhere, and keeps a push that overtook the read', async () => {
+    const host = makeHost();
+    const messages = () => log.rows.map(({ message }) => message);
+    host.getErrors.mockResolvedValue([error(1, { message: 'a' }), error(2, { message: 'b' }), error(3, { message: 'c' })]);
+    const log = new ProblemLog(host);
+    await log.read();
+    host.getErrors.mockResolvedValue([error(2, { message: 'b' })]);
+    await log.read();
+    expect(messages()).toEqual(['b']);
+    let answer!: (value: unknown) => void;
+    host.getErrors.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    const read = log.read();
+    log.add([error(4, { message: 'd' })]);
+    answer([]);
+    await read;
+    expect(messages()).toEqual(['d']);
+  });
+
   it('keeps as many errors as the page and says that there were more', async () => {
     const host = makeHost();
     const log = new ProblemLog(host);

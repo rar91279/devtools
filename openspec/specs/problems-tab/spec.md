@@ -40,7 +40,15 @@ With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" 
 - **THEN** the line and the button to the Timeline are shown
 
 ### Requirement: Problem detail
-Selecting a row SHALL show the whole message, causes, the stack, "Select in Components", the docs link of an Aurelia error, "Show in Timeline" when the row was recorded, and Sources and Editor. An unregistered element SHALL say in words what to do. The error detail SHALL be the same component as in the Timeline.
+Selecting a row SHALL show the whole message, causes, the stack, "Select in Components", the docs link of an Aurelia error, "Show in Timeline" when the row was recorded, and Sources and Editor. An unregistered element SHALL say in words what to do. The error detail SHALL be the same component as in the Timeline. When the selected problem repeats, the detail SHALL follow the newest one, its component and its Timeline row. Another page or frame SHALL clear the selection.
+
+#### Scenario: Repeat in another instance [unit]
+- **WHEN** the selected error belongs to a detached component and a new instance throws it again
+- **THEN** "Select in Components" is enabled and selects the new instance
+
+#### Scenario: Reload with the same error [unit]
+- **WHEN** an error is selected, the page is reloaded and throws it again
+- **THEN** no row is selected
 
 #### Scenario: Error with a stack [e2e]
 - **WHEN** the user selects the `broken-widget` row and activates Sources
@@ -51,7 +59,7 @@ Selecting a row SHALL show the whole message, causes, the stack, "Select in Comp
 - **THEN** the detail says to import or register it or check the spelling, as visible text
 
 ### Requirement: Clear problems
-Clear SHALL empty the error log of the page, the error badges in the tree and the list. Problems that are still true SHALL come back with the next read.
+Clear SHALL empty the error log of the inspected frame, the error badges of that frame in the tree and the list. Problems that are still true SHALL come back with the next read. An error cleared elsewhere, such as in the Elements pane, SHALL leave the list with the next read.
 
 #### Scenario: Badges go too [unit]
 - **WHEN** the user presses Clear with an error on `counter`

@@ -5,6 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ProblemLog } from '@/panel/problem-log';
 import { ProblemsTab } from '@/panel/tabs/problems-tab';
+import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StackTrace } from '@/sidebar/components/stack-trace';
@@ -172,6 +173,66 @@ describe('ProblemsTab', () => {
     expect(select.title).toBe('<counter> is detached');
     select.click();
     expect(shell.selectComponent).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  const selectButton = (button: (label: string) => HTMLElement | null) => {
+    const el = button('Select in Components')!;
+    return [el.getAttribute('aria-disabled'), el.title];
+  };
+
+  it('checks the component again when the selected error repeats in another instance', async () => {
+    const { options, button, problems, shell, stop } = await render({ errors: [error(1, { componentId: 'aui-7' })] });
+    options()[0].click();
+    await settle();
+    expect(selectButton(button)).toEqual(['true', '<counter> is detached']);
+    problems.add([error(2)]);
+    await settle();
+    expect(selectButton(button)).toEqual(['false', 'Select in Components (Alt+Enter)']);
+    button('Select in Components')!.click();
+    expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
+    problems.add([error(3, { componentId: 'aui-8' })]);
+    await settle();
+    expect(selectButton(button)).toEqual(['true', '<counter> is detached']);
+    await stop(true);
+  });
+
+  it('leads to the Timeline once the selected error repeats while it records', async () => {
+    const { options, button, problems, shell, stop } = await render({ errors: [error(1)] });
+    shell.timelineTab.errorRowId.mockImplementation((t) => (t === T0 + 2 ? 'tl-1' : null));
+    options()[0].click();
+    await settle();
+    expect(button('Show in Timeline')).toBeNull();
+    problems.add([error(2)]);
+    await settle();
+    button('Show in Timeline')!.click();
+    expect(shell.showTimelineRow).toHaveBeenCalledWith('tl-1', T0 + 2);
+    await stop(true);
+  });
+
+  it('leads to the Timeline also when its row arrives after the error', async () => {
+    const { options, button, shell, stop } = await render({ errors: [error(1)] });
+    const items: unknown[] = [];
+    (shell as any).timelineTab = { items, errorRowId: TimelineTab.prototype.errorRowId };
+    options()[0].click();
+    await settle();
+    expect(button('Show in Timeline')).toBeNull();
+    (shell as any).timelineTab.items.push({ row: { id: 'tl-1', layer: 'errors', t: T0 + 1, title: 'boom' } });
+    await settle();
+    expect(button('Show in Timeline')).not.toBeNull();
+    await stop(true);
+  });
+
+  it('selects nothing after a reload, also when the same error comes again', async () => {
+    const { options, detail, problems, stop } = await render({ errors: [error(1)] });
+    options()[0].click();
+    await settle();
+    expect(detail()).toContain('boom');
+    problems.reset();
+    problems.add([error(1)]);
+    await settle();
+    expect(options()[0].getAttribute('aria-selected')).toBe('false');
+    expect(detail()).toBe('Select a problem to see its details.');
     await stop(true);
   });
 

@@ -2651,6 +2651,16 @@ describe('timeline-tab warnings for the Problems tab', () => {
     await stop(true);
   });
 
+  it('shows the row of this page, not one of an earlier page with the same number', async () => {
+    const { stop, tab, shell } = await render();
+    shell.push(row({ seq: 1, layer: 'errors', title: 'old', id: 'tl-1' }));
+    shell.navigate();
+    shell.push(row({ seq: 1, layer: 'errors', title: 'new', id: 'tl-1' }));
+    expect(tab.showRow('tl-1')).toBe(true);
+    expect(tab.selected!.row.title).toBe('new');
+    await stop(true);
+  });
+
   it('finds the row an error was recorded as', async () => {
     const { stop, tab, shell } = await render();
     shell.push(row({ layer: 'errors', title: 'boom', id: 'tl-boom' }));

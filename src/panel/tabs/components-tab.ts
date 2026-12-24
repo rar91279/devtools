@@ -785,7 +785,8 @@ export class ComponentsTab {
 
   /** The error log of the inspected frame was emptied */
   onAllErrorsCleared(): void {
-    this.errorCounts = {};
+    const frame = this.shell?.selectedFrame ?? null;
+    this.errorCounts = Object.fromEntries(Object.entries(this.errorCounts).filter(([key]) => (splitFrameKey(key).frame ?? null) !== frame));
     this.rebuildItems();
   }
 

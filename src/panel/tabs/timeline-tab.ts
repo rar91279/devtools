@@ -1,6 +1,7 @@
 import { isClearShortcut } from '../../shared/shortcuts';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
+import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -708,7 +709,8 @@ export class TimelineTab {
 
   private revealRow(rawId: string): boolean {
     const id = this.rowIdOf(rawId);
-    const item = this.shownItems.find((candidate) => candidate.row.id === id);
+    // Every page numbers its rows from 1, and the rows of the page before stay listed
+    const item = [...this.shownItems].reverse().find((candidate) => candidate.row.id === id);
     if (item) this.reveal(item);
     return !!item;
   }
@@ -1148,7 +1150,10 @@ export class TimelineTab {
 
   /** The row an error was recorded as, or null */
   errorRowId(t: number, message: string): string | null {
-    return this.items.find(({ row }) => row.layer === 'errors' && row.t === t && row.title === message)?.row.id ?? null;
+    const { items } = this;
+    // A template reads this: it follows the list, not each of its thousands of rows
+    if (!items.length) return null;
+    return ProxyObservable.unwrap(items).find(({ row }) => row.layer === 'errors' && row.t === t && row.title === message)?.row.id ?? null;
   }
 
   private evict(): void {
