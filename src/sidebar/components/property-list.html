@@ -39,8 +39,8 @@
              blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
       <span class="date-zone">${dateDraft.label}</span>
     </span>
-    <input else
-           type="text"
+    <template else>
+    <input type="text"
            class="property-editor"
            aria-label="Edit ${row.property.name}"
            value.one-time="editorText(row.property)"
@@ -48,7 +48,16 @@
            focus.bind="true"
            focus.trigger="onEditorFocus($event)"
            keydown.trigger="onEditorKeydown($event, row.property, row.path)"
-           blur.trigger="commitEdit(row.property, $event.target.value, row.path)">
+           blur.trigger="onEditorBlur($event, row.property, row.path)">
+    <input if.bind="row.property.type === 'boolean'"
+           type="checkbox"
+           class="property-checkbox"
+           aria-label.bind="row.property.name"
+           checked.one-time="row.property.value"
+           change.trigger="commitAndFocusRow(row.property, '' + $event.target.checked, row.path)"
+           keydown.trigger="onEditorKeydown($event, row.property, row.path)"
+           blur.trigger="onEditorBlur($event, row.property, row.path)">
+    </template>
     </template>
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"

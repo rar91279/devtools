@@ -901,6 +901,84 @@ describe('PropertyList live state', () => {
     await stop(true);
   });
 
+  describe('boolean checkbox', () => {
+    const open = async (value = true) => {
+      const host = stubDebugHost();
+      const property = prop({ name: 'active', value, type: 'boolean' });
+      const { appHost, startPromise, stop } = render(host, [property, prop({ name: 'count', value: 3 })]);
+      await startPromise;
+      document.body.appendChild(appHost);
+      expect(appHost.querySelectorAll('input').length).toBe(0);
+      await key(rowsOf(appHost)[0], 'Enter');
+      const field = appHost.querySelector('.property-editor') as HTMLInputElement;
+      const box = appHost.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      return { host, property, appHost, field, box, stop, writes: () => (host as any).setPropertyById.mock.calls };
+    };
+    const blur = (from: Element, to: Element | null) => from.dispatchEvent(new FocusEvent('blur', { relatedTarget: to }));
+
+    it('writes once and closes on the row when it is clicked, without the blur of the field committing first', async () => {
+      const { property, appHost, field, box, stop, writes } = await open();
+      expect([box.checked, box.getAttribute('aria-label')]).toEqual([true, 'active']);
+      field.value = 'fal';
+      blur(field, box);
+      await tasksSettled();
+      expect([writes(), property.isEditing, property.editError ?? null]).toEqual([[], true, null]);
+      box.click();
+      await tasksSettled();
+      expect(writes()).toEqual([['aui-4', 'active', false]]);
+      expect([property.value, property.isEditing]).toEqual([false, false]);
+      expect(appHost.querySelectorAll('input').length).toBe(0);
+      expect(document.activeElement?.getAttribute('class')).toContain('property-row');
+      await stop(true);
+    });
+
+    it('shows false unchecked, and Escape on it closes without a write', async () => {
+      const { property, field, box, stop, writes } = await open(false);
+      expect(box.checked).toBe(false);
+      blur(field, box);
+      await key(box, 'Escape');
+      expect([writes(), property.isEditing, property.value]).toEqual([[], false, false]);
+      await stop(true);
+    });
+
+    it('commits the typed text when Enter is pressed on it or the focus leaves both', async () => {
+      const first = await open();
+      first.field.value = 'false';
+      blur(first.field, first.box);
+      await key(first.box, 'Enter');
+      expect(first.writes()).toEqual([['aui-4', 'active', false]]);
+      await first.stop(true);
+
+      const second = await open();
+      second.field.value = 'false';
+      blur(second.field, second.box);
+      blur(second.box, second.field);
+      expect(second.writes()).toEqual([]);
+      blur(second.box, second.appHost.querySelector('.row-action'));
+      expect(second.writes()).toEqual([['aui-4', 'active', false]]);
+      await second.stop(true);
+
+      const host = stubDebugHost();
+      const number = render(host, [prop({ name: 'count', value: 3 })]);
+      await number.startPromise;
+      await key(rowsOf(number.appHost)[0], 'Enter');
+      const field = number.appHost.querySelector('.property-editor') as HTMLInputElement;
+      field.value = '4';
+      blur(field, number.appHost.querySelector('.row-action'));
+      expect((host as any).setPropertyById.mock.calls).toEqual([['aui-4', 'count', 4]]);
+      await number.stop(true);
+    });
+
+    it('stands only in the editor of a boolean', async () => {
+      const { appHost, field, stop } = await open();
+      await key(field, 'Escape');
+      await key(rowsOf(appHost)[1], 'Enter');
+      expect(appHost.querySelector('.property-editor')).not.toBeNull();
+      expect(appHost.querySelector('input[type="checkbox"]')).toBeNull();
+      await stop(true);
+    });
+  });
+
   it('shows what a null row accepts as its editor placeholder', async () => {
     const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'user', value: 'null', type: 'null' }), prop({ name: 'count', value: 3 })]);
     await startPromise;

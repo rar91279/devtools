@@ -73,6 +73,12 @@
   outline: none;
 }
 
+.property-checkbox {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .date-editor {
   display: flex;
   flex: 1 1 auto;

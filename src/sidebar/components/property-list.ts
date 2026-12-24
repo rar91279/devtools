@@ -543,16 +543,27 @@ ${this.readOnlyTitle}` : value;
   onEditorKeydown(event: KeyboardEvent, property: Property, path?: ConsolePathSegment[]): void {
     if (event.key === 'Enter') {
       event.preventDefault();
-      this.commitEdit(property, (event.target as HTMLInputElement).value, path);
-      if (property.isEditing) return;
-      this.refocus = { path: path ?? [property.name], until: Date.now() + REFOCUS_MS };
-      this.focusRowAt(this.refocus.path);
+      this.commitAndFocusRow(property, editorField(event.target).value, path);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       // the field is gone before the event reaches the document, where DevTools takes Escape to open the drawer
       event.stopPropagation();
       this.cancelEdit(property, event);
     }
+  }
+
+  onEditorBlur(event: FocusEvent, property: Property, path?: ConsolePathSegment[]): void {
+    const field = editorField(event.target);
+    // the field and the checkbox of a boolean are one editor
+    if (event.relatedTarget && editorField(event.relatedTarget) === field) return;
+    this.commitEdit(property, field.value, path);
+  }
+
+  commitAndFocusRow(property: Property, rawValue: string, path?: ConsolePathSegment[]): void {
+    this.commitEdit(property, rawValue, path);
+    if (property.isEditing) return;
+    this.refocus = { path: path ?? [property.name], until: Date.now() + REFOCUS_MS };
+    this.focusRowAt(this.refocus.path);
   }
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
@@ -754,6 +765,11 @@ ${this.readOnlyTitle}` : value;
     }, COPIED_FEEDBACK_MS);
   }
 }
+
+const editorField = (target: EventTarget | null): HTMLInputElement => {
+  const input = target as HTMLInputElement;
+  return input.type === 'checkbox' ? (input.previousElementSibling as HTMLInputElement) : input;
+};
 
 /** A new item or property value: JSON (numbers, true, false, null, objects, arrays, quoted strings), else the text itself. */
 export function parseNewValue(text: string): unknown {

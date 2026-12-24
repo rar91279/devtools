@@ -8,8 +8,11 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details, zoom and arrow keys. It follows the page while it is open. Aurelia 1 and 2.
 
+- **Boolean values** have a checkbox in their open editor, so a click switches them; typing `true` or `false` still works.
+
 ### Changed
 
+- The *Save* and *Load* icons of the Timeline and the Profiler point the way Chrome's do: down to save, up to load.
 - The documentation site is the only full user guide; `docs/user-guide.md` keeps the introduction, the install steps and links to every page.
 - **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.
 - Nested Reactivity steps keep an indent on every level in a narrow Elements pane, and page parts that look the same show their expression on hover.

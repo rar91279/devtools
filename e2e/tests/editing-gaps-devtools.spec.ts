@@ -95,6 +95,45 @@ test.describe('Editing gaps in real DevTools', () => {
   }
 
   for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/?flow' },
+    { version: 1, url: 'http://localhost:4175/?flow' },
+  ]) {
+    test(`the checkbox of a boolean editor writes with mouse and keyboard on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('p.flow-card')).toHaveCount(1);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const CHECKBOX = `document.querySelector('${INSPECTOR} .property-row input[type=checkbox]')`;
+      const press = async (key: string, code: string, windowsVirtualKeyCode: number) => {
+        for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode });
+      };
+      const openEditor = async (value: string) => {
+        await expect.poll(() => panel.eval<string>(VALUE('open'))).toBe(value);
+        await panel.eval(`(${ROW(INSPECTOR, 'open')}.querySelector('.property-value').click(), true)`);
+        await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('Edit open');
+      };
+
+      await select(panel, 'flow-card');
+      await expect.poll(() => panel.eval<string>(VALUE('open'))).toBe('true');
+      expect(await panel.eval<boolean>(`!!${CHECKBOX}`)).toBe(false);
+      await openEditor('true');
+      const at = await panel.eval<{ x: number; y: number }>(`(() => { ${CHECKBOX}.scrollIntoViewIfNeeded(); const r = ${CHECKBOX}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await panel.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+      await expect(app.locator('p.flow-card')).toHaveCount(0);
+      await expect.poll(() => panel.eval<boolean>(`!!${CHECKBOX}`)).toBe(false);
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${ROW(INSPECTOR, 'open')}`)).toBe(true);
+
+      await openEditor('false');
+      await press('Tab', 'Tab', 9);
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${CHECKBOX}`)).toBe(true);
+      await press(' ', 'Space', 32);
+      await expect(app.locator('p.flow-card')).toHaveCount(1);
+      await expect.poll(() => panel.eval<string>(VALUE('open'))).toBe('true');
+      panel.close();
+    });
+  }
+
+  for (const { version, url } of [
     { version: 1, url: 'http://localhost:4175/' },
     { version: 2, url: 'http://localhost:4192/' },
   ]) {
