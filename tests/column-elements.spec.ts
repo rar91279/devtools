@@ -63,6 +63,10 @@ describe('column spacing', () => {
     }
   });
 
+  it('keeps a readable service name in a narrow list without widening its row by a long name', () => {
+    expect(css('tabs/services-tab.css')).toMatch(/\.services-row > \.services-name \{\s*flex: 1 1 0;\s*min-width: min\(40%, 96px\);/);
+  });
+
   it('pads the cells of a plugin table with column handles on both sides of the divider', () => {
     expect(css('column-handle.css')).toMatch(/\.plugin-table:has\(column-handle\) :is\(th, td\):not\(:first-child\) \{\s*padding-left: var\(--space-3\);/);
   });

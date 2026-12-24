@@ -55,7 +55,10 @@ services-tab {
 }
 
 /* no content width, so a long name does not narrow the columns of its row */
-.services-row > .services-name { flex: 1 1 0; }
+.services-row > .services-name {
+  flex: 1 1 0;
+  min-width: min(40%, 96px);
+}
 
 .services-lifetime {
   flex: 0 1 var(--col-lifetime, 19ch);

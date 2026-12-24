@@ -29,7 +29,7 @@ Clear space in the header between the 1 px divider and the label before and afte
 | Memory | 10 / 5 px | unchanged |
 | Profiler compare table | 8 / 7 px | unchanged |
 
-Labels and values start on one line: header cells sized in `ch` now take the font of their rows (Resources count, Services Registration, Store Changes), the Timeline header has the 2 px of the rows' layer stripe, and a long service name or path no longer narrows the other columns of its row.
+Labels and values start on one line: header cells sized in `ch` now take the font of their rows (Resources count, Services Registration, Store Changes), the Timeline header has the 2 px of the rows' layer stripe, and a long service name or path no longer narrows the other columns of its row. The service name keeps 40 % of the row, at most 96 px, so in a narrow list the Registration column shrinks instead of the name.
 
 12 px and not 16: the Timeline has four gaps, and at 400 px its name column needs the room.
 

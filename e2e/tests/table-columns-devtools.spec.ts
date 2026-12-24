@@ -254,6 +254,15 @@ test.describe('Table columns in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
       await expectDividerSpace(panel, SV_HEADER);
       for (const cell of ['.services-lifetime', '.services-marker']) expect(await startShift(panel, `${SV_HEADER}.querySelector('${cell}')`, `${row}.querySelector('${cell}')`)).toBeLessThanOrEqual(1);
+      // a list of 250 px, as in a docked DevTools of about 720 px: the Registration column gives way, not the name
+      const list = `${SV_HEADER}.closest('.services-start')`;
+      await panel.eval(`(${list}.style.width = '250px', true)`);
+      await expect.poll(() => width(panel, list)).toBe(250);
+      for (const line of [SV_HEADER, row]) expect(await width(panel, `${line}.querySelector('.services-name')`)).toBeGreaterThanOrEqual(80);
+      for (const cell of ['.services-lifetime', '.services-marker']) expect(await startShift(panel, `${SV_HEADER}.querySelector('${cell}')`, `${row}.querySelector('${cell}')`)).toBeLessThanOrEqual(1);
+      expect(await overlaps(panel, row)).toBe(0);
+      await panel.eval(`(${list}.style.width = '', true)`);
+
       const before = await width(panel, `${row}.querySelector('.services-marker')`);
       await drag(panel, created, -30);
       await expect.poll(() => width(panel, `${row}.querySelector('.services-marker')`)).toBe(before + 30);

@@ -118,7 +118,7 @@ In the Store log, Messaging messages, Messaging subscribers and Router history l
 - **THEN** its Time header and row cells default to 12ch (8ch in a narrow panel) in the code font, the row cells may shrink below their text, and the header label keeps the UI font
 
 ### Requirement: Space around column dividers
-Every table header with resizable columns SHALL keep at least 5 px between a divider and the header labels on both sides, for left-aligned, centred and right-aligned columns. A header cell and the row cells under it SHALL start on the same line. The space SHALL come from one shared value, and dragging, saved widths and hidden columns SHALL work as before.
+Every table header with resizable columns SHALL keep at least 5 px between a divider and the header labels on both sides, for left-aligned, centred and right-aligned columns. A header cell and the row cells under it SHALL start on the same line. The space SHALL come from one shared value, and dragging, saved widths and hidden columns SHALL work as before. In a narrow Services list the Registration column SHALL give way before the service name becomes unreadable.
 
 #### Scenario: One shared value [unit]
 - **WHEN** the panel styles are read
@@ -127,3 +127,7 @@ Every table header with resizable columns SHALL keep at least 5 px between a div
 #### Scenario: Clear of the divider [e2e]
 - **WHEN** the headers of Timeline, Services, Resources, Store log, Messaging (messages and subscribers), Router history, Profiler (ranked list, waterfall, compare table), Memory and i18n (Keys, Missing) show at their default widths on the fixtures
 - **THEN** no label is closer than 5 px to a divider (half a pixel of rounding allowed), and header and row cells start within 1 px of each other
+
+#### Scenario: Narrow Services list [e2e]
+- **WHEN** the Services list is 250 px wide with the default column widths
+- **THEN** the service name keeps at least 80 px, and header and row cells still start within 1 px of each other
