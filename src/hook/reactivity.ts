@@ -649,14 +649,15 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       return computedFromRoots(d.get) ?? [];
     };
     const getters = new Map<string, string[]>();
-    const ownKeys = [...own]
-      .filter((key) => {
-        if (bindables.includes(key)) return false;
-        const reads = getterReads(key);
-        if (reads) getters.set(key, [...new Set(reads)].filter(Boolean));
-        return !reads && isPlainProperty(vm, key);
-      })
-      .sort();
+    const ownKeys: string[] = [];
+    // The Set grows while it is walked, so what only getters read is listed too
+    for (const key of own) {
+      if (bindables.includes(key)) continue;
+      const reads = getterReads(key);
+      if (reads) getters.set(key, [...new Set(reads)].filter((read) => read && own.add(read)));
+      else if (isPlainProperty(vm, key)) ownKeys.push(key);
+    }
+    ownKeys.sort();
 
     const fieldObserve = fieldState(controller, vm);
     const chains: DataFlowChain[] = [...bindables, ...ownKeys, ...[...getters.keys()].sort()].map((property) => {

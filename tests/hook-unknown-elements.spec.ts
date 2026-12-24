@@ -46,6 +46,11 @@ describe('unknown elements, Aurelia 2', () => {
     expect(result[0].componentId).toMatch(/^aui-\d+$/);
   });
 
+  it('finds a tag with a character that means something in a RegExp, and tells it from a longer tag', async () => {
+    const { result } = await read('<x-(y></x-(y><user-crad-list></user-crad-list>');
+    expect(brief(result)).toEqual([['x-(y', 'app', 1], ['user-crad-list', 'app', 1]]);
+  });
+
   it('finds tags inside if and repeat, and leaves out a branch that is not rendered', async () => {
     const { result } = await read('<p if.bind="on"><in-if></in-if></p><in-list repeat.for="i of 3"></in-list><not-shown if.bind="!on"></not-shown>', [], class { on = true; });
     expect(brief(result)).toEqual([['in-if', 'app', 1], ['in-list', 'app', 3]]);

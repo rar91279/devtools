@@ -409,7 +409,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
     const title = navigationTitle(kind, path, detail);
     if (!rec.nav) return void note('navigation', title, undefined, component.componentName);
-    const row = push({ layer: 'navigation', t: deps.now(), title, ...component, payload, detail });
+    const row = push({ layer: 'navigation', t: deps.now(), title, ...component, payload: deps.sanitize(payload), detail });
     if (duration !== undefined) row.duration = duration;
   }
 
@@ -448,7 +448,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const path = rootedPath(redirect ? redirect.to : instructionsText(msg.instructions));
       if (rec.nav && !navigationRow(kind, detail)) return;
       const routed = kind === 'navigation-end' ? routedComponents(deps.getAppRecords(), deps.getByName) : [];
-      pushNavigation(kind, path, detail, routed, deps.sanitize(message), duration);
+      pushNavigation(kind, path, detail, routed, message, duration);
       return;
     }
     if (track.on) spanMessage(ea, channel);

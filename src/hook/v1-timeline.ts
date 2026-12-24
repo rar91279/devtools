@@ -99,7 +99,7 @@ export function createV1Timeline(ctx: V1TimelineContext): V1Timeline {
     if (rec.nav && !ctx.navigationRow(kind, detail)) return;
     const root = deps.getAppRecords().find((r) => r.version === 1)?.aurelia?.root;
     const routed = kind === 'navigation-end' ? v1RoutedComponents(root, args?.instruction?.router?.currentInstruction ?? args?.instruction) : [];
-    ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, deps.sanitize(event), duration);
+    ctx.pushNavigation(kind, rootedPath(event.instructions), detail, routed, event, duration);
   }
 
   // Found by shape: the Listener class name is mangled in app bundles; callSource stays unwrapped, so one dispatch gives one row

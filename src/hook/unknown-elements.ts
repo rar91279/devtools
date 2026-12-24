@@ -30,9 +30,9 @@ export function unknownElements(v2Roots: any[], v1Roots: any[], getId: (controll
   // Per template its markup under '' and the answer per tag, so many elements of one tag search it once
   const answers = new Map<any, Record<string, any>>();
   const writes = (template: any, tag: string): boolean => {
-    const known = answers.get(template) ?? { '': typeof template === 'string' ? template : new XMLSerializer().serializeToString(template) };
-    answers.set(template, known);
-    return (known[tag] ??= RegExp(`<${tag}[\\s/>]`, 'i').test(known['']));
+    const answer = answers.get(template) ?? { '': typeof template === 'string' ? template : new XMLSerializer().serializeToString(template) };
+    answers.set(template, answer);
+    return (answer[tag] ??= RegExp(`<${tag.replace(/[^\w-]/g, '\\$&')}[\\s/>]`, 'i').test(answer['']));
   };
 
   const found: Record<string, UnknownElement> = {};

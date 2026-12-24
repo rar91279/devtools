@@ -848,6 +848,14 @@ describe('timeline recorder: causes', () => {
 });
 
 describe('timeline recorder: causes of updates without a recording', () => {
+  it('names a navigation as the cause without reading its message', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.ea.publish('au:router:navigation-end', { id: 1, instructions: 'users/1' });
+    expect(s.timeline.updateCause()).toEqual({ label: 'Navigated to /users/1' });
+    expect(s.deps.sanitize).not.toHaveBeenCalled();
+  });
+
   // what a binding write made by the handler, and one after it, would keep
   const held = (s: ReturnType<typeof setup>, during: () => void = () => {}) => {
     const seen: unknown[] = [];
@@ -977,6 +985,7 @@ describe('timeline recorder: causes of updates without a recording', () => {
     s.ea.publish('router:navigation:processing', { instruction: s.instruction('users/1') });
     expect(s.timeline.updateCause()).toEqual({ label: 'Navigating to /users/1' });
     expect(s.rows()).toEqual([]);
+    expect(s.deps.sanitize).not.toHaveBeenCalled();
   });
 });
 

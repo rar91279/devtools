@@ -3,6 +3,8 @@ import { BindingContext, Scope } from '@aurelia/runtime';
 import { unparseExpression } from '@/hook/expression';
 import { install } from '@/hook/install';
 import { bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, watchSource, parentBinding, templateBindingIds, type DataFlowDeps } from '@/hook/reactivity';
+import { buildGraph, chainOf, ownId } from '@/panel/reactivity-graph/graph-model';
+import { FlowChains } from '@/sidebar/flow-chains';
 import type { DataFlowSnapshot } from '@/shared/types';
 
 const scope = (name: string) => ({ $kind: 'AccessScope', name, ancestor: 0 });
@@ -326,6 +328,27 @@ describe('buildDataFlow on Aurelia 1', () => {
     for (const name of ['initials', 'label', 'name']) card.view.bindings.push({ sourceExpression: new AccessScope(name), target: el.appendChild(document.createTextNode('')), targetProperty: 'textContent', mode: 1 });
     expect(build(card).chains.map((r) => [r.property, r.getter, r.reads])).toEqual([['name', undefined, undefined], ['initials', true, ['name']], ['label', true, []]]);
     expect(runs).toBe(0);
+  });
+
+  it('lists the getters and properties that only getters read, through every level, and ends at a cycle', () => {
+    const el = document.body.appendChild(document.createElement('order-list'));
+    class OrderVm {
+      items = [1];
+      loop = 0;
+      get label() { return `${this.total}`; }
+      get total() { return this.count; }
+      get count() { return this.items.length; }
+      get ping(): number { return this.pong; }
+      get pong(): number { return this.ping; }
+    }
+    const reads: Record<string, string[]> = { label: ['total'], total: ['count'], count: ['items.length'], ping: ['pong'], pong: ['ping'] };
+    for (const [name, dependencies] of Object.entries(reads)) (Object.getOwnPropertyDescriptor(OrderVm.prototype, name)!.get as any).dependencies = dependencies;
+    const order = v1('order-list', new OrderVm(), [], el);
+    for (const name of ['label', 'ping']) order.view.bindings.push({ sourceExpression: new AccessScope(name), target: el.appendChild(document.createTextNode('')), targetProperty: 'textContent', mode: 1 });
+    const { chains } = build(order);
+    expect(chains.map((r) => [r.property, r.reads])).toEqual([['items', undefined], ['count', ['items']], ['label', ['total']], ['ping', ['pong']], ['pong', ['ping']], ['total', ['count']]]);
+    const model = buildGraph(new FlowChains({ chains }).rows, () => '');
+    expect([...chainOf(model, ownId('items')).down]).toEqual(expect.arrayContaining(['count', 'total', 'label'].map(ownId)));
   });
 
   it('shows modes, Comes from, Goes to, callbacks and @computedFrom getters, with the note', () => {
