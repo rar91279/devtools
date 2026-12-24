@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reactivity graph: proposed look (round 94)</title>
+<style>
+  /* Colours are copies of src/sidebar/tokens.css; only the --graph-* values are new */
+  .light {
+    color-scheme: light;
+    --bg: #ffffff; --bg-toolbar: #f3f3f3; --bg-inset: #f6f6f6; --bg-hover: rgba(0, 0, 0, .06); --bg-selected: rgba(182, 48, 127, .12);
+    --text: #202124; --text-muted: #5f6368; --text-faint: #6b7075; --divider: #cbcdd1; --divider-soft: #e3e4e6;
+    --accent: #b6307f; --accent-text: #9a2569; --warn: #b06000;
+    --syntax-string: #c41a16; --syntax-number: #1c00cf; --syntax-boolean: #0d22aa;
+    --graph-surface: #ffffff;
+    --wf-request: #1a73e8; --wf-template: #8430ce; --wf-navigation: #00796b;
+  }
+  .dark {
+    color-scheme: dark;
+    --bg: #202124; --bg-toolbar: #292a2d; --bg-inset: #292a2d; --bg-hover: rgba(255, 255, 255, .08); --bg-selected: rgba(231, 123, 182, .2);
+    --text: #e8eaed; --text-muted: #9fa5ab; --text-faint: #8f949a; --divider: #494c50; --divider-soft: #3c4043;
+    --accent: #e77bb6; --accent-text: #f09ac9; --warn: #fdd663;
+    --syntax-string: #f3948b; --syntax-number: #9980ff; --syntax-boolean: #9980ff;
+    --graph-surface: #292a2d;
+    --wf-request: #8ab4f8; --wf-template: #c58af9; --wf-navigation: #4db6ac;
+  }
+  :root {
+    --font-ui: system-ui, sans-serif;
+    --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --size-ui: 12px; --size-code: 12px; --size-small: 11px;
+    --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px;
+    --graph-radius: 6px;
+    --graph-line: 1.25px;
+  }
+
+  body { margin: 0; padding: 16px; background: #80868b; font: var(--size-ui) / 1.35 var(--font-ui); }
+  h1 { margin: 0 0 4px; font-size: 15px; color: #fff; }
+  .note { margin: 0 0 12px; max-width: 90ch; color: #fff; }
+  .panel { display: flex; flex-direction: column; margin-bottom: 16px; background: var(--bg); color: var(--text); }
+
+  .graph-bar { display: flex; align-items: center; gap: var(--space-3); height: 26px; padding: 0 var(--space-2) 0 var(--space-3); background: var(--bg-toolbar); border-bottom: 1px solid var(--divider); }
+  .graph-bar h2 { margin: 0; font-size: var(--size-ui); font-weight: 600; }
+  .graph-bar select { height: 20px; border: 1px solid var(--divider); border-radius: 2px; background: var(--bg); color: inherit; font: inherit; }
+  .graph-bar button { height: 20px; padding: 0 var(--space-2); border: 0; border-radius: 2px; background: none; color: var(--text-muted); font: inherit; }
+  .graph-bar button:hover { background: var(--bg-hover); color: var(--text); }
+  .spacer { flex: 1; }
+  .rule { width: 1px; height: 14px; background: var(--divider); }
+
+  .graph-main { display: flex; }
+  .graph-frame { flex: 1; min-width: 0; overflow: auto; }
+  svg { display: block; }
+
+  .kind-source { --kind: var(--wf-request); }
+  .kind-bindable, .kind-property { --kind: var(--text-muted); }
+  .kind-getter, .kind-callback, .kind-watcher { --kind: var(--wf-template); }
+  .kind-page, .kind-controller, .kind-child { --kind: var(--wf-navigation); }
+
+  .graph-box { cursor: pointer; outline: none; }
+  .graph-shape { fill: var(--graph-surface); stroke: color-mix(in srgb, var(--kind) 55%, var(--bg)); stroke-width: 1; }
+  .graph-dot { fill: var(--kind); }
+  .graph-ring { fill: none; stroke: none; stroke-width: 2; }
+  .graph-box:hover .graph-shape, .graph-box.hover .graph-shape { stroke: var(--kind); stroke-width: 1.5; }
+  .graph-box[aria-pressed="true"] .graph-shape { stroke: var(--accent); stroke-width: 2; }
+  .graph-box:focus-visible .graph-ring, .graph-box.focus .graph-ring { stroke: var(--accent); }
+
+  .graph-box text { fill: var(--text); font: var(--size-code) var(--font-code); }
+  .graph-box .graph-name { font-weight: 600; }
+  .graph-box .graph-kind { fill: var(--text-muted); font: var(--size-small) var(--font-ui); text-anchor: end; }
+  .graph-box .graph-quiet { fill: var(--text-muted); }
+  .graph-box .graph-reason { fill: var(--warn); font: var(--size-small) var(--font-ui); }
+  .graph-box .string { fill: var(--syntax-string); }
+  .graph-box .number { fill: var(--syntax-number); }
+  .graph-box .boolean { fill: var(--syntax-boolean); }
+  .graph-box .null { fill: var(--text-muted); }
+
+  .graph-edge path { fill: none; stroke: color-mix(in srgb, var(--text-faint) 70%, var(--bg)); stroke-width: var(--graph-line); }
+  .graph-edge text { fill: var(--text-muted); font: var(--size-small) var(--font-ui); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .graph-edge .default-mode { visibility: hidden; }
+  .graph-edge.on .default-mode { visibility: visible; }
+  .graph-edge.on path { stroke: var(--accent); stroke-width: 1.5px; }
+  .graph-box.dim, .graph-edge.dim { opacity: .4; }
+  @media (prefers-reduced-motion: no-preference) { .graph-box, .graph-edge { transition: opacity 120ms; } }
+
+  .graph-details { flex: none; box-sizing: border-box; width: 260px; padding: var(--space-3) var(--space-4); border-left: 1px solid var(--divider); overflow-wrap: anywhere; }
+  .graph-details header { display: flex; align-items: baseline; gap: var(--space-3); }
+  .graph-details h3 { flex: 1; margin: 0; font: 600 var(--size-code) / 20px var(--font-code); }
+  .graph-details h4 { margin: var(--space-4) 0 var(--space-1); font-size: var(--size-ui); font-weight: 600; }
+  .graph-details p { margin: var(--space-1) 0; }
+  .muted { color: var(--text-muted); }
+  .graph-details ul { margin: 0 calc(-1 * var(--space-3)); padding: 0; list-style: none; }
+  .graph-details li { display: flex; align-items: center; gap: var(--space-3); min-height: 20px; padding: 0 var(--space-3); border-radius: 2px; font: var(--size-code) var(--font-code); cursor: pointer; }
+  .graph-details li:hover { background: var(--bg-hover); }
+  .graph-details li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--kind); }
+  .graph-details li span { margin-left: auto; color: var(--text-muted); font: var(--size-small) var(--font-ui); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin-top: var(--space-2); color: var(--text-muted); }
+  .string-text { color: var(--syntax-string); font-family: var(--font-code); }
+</style>
+</head>
+<body>
+<h1>Reactivity graph: proposed look, round 94</h1>
+<p class="note">Mock, not product code. Click a box to select it and open the details, click the empty canvas to close them. Point at a box to light its arrows. Focus with Tab.</p>
+<div id="panels"></div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const COLUMN_GAP = 56, ROW_GAP = 16, PIECE_GAP = 32, LINE = 16, PAD = 8, MARGIN = 24;
+const WIDTHS = [144, 184, 224, 264];
+const WORDS = { source: 'source', bindable: 'bindable', property: 'property', getter: 'getter', callback: 'callback', watcher: 'watcher', page: 'page part', controller: 'controller', child: 'child' };
+
+// id: [kind, column, row in the piece, name, second line, its class, reason]
+const USER_CARD = {
+  title: 'user-card', scope: 'Whole component', selected: 'name',
+  pieces: [
+    { nodes: { sn: ['source', 0, .5, 'app · users[0].name', 'name.bind="user.name"', 'graph-quiet'], name: ['bindable', 1, .5, 'name', '"John Doe"', 'string'], initials: ['getter', 2, 0, 'initials', '"JD"', 'string'], h3: ['page', 2, 1, '<h3 class="user-name">', 'text', 'graph-quiet'], avatar: ['page', 3, 0, '<div class="user-avatar">', 'text', 'graph-quiet'] },
+      edges: [['sn', 'name', 'toView'], ['name', 'initials'], ['name', 'h3', 'toView'], ['initials', 'avatar', 'toView']] },
+    { nodes: { sr: ['source', 0, .5, 'app · users[0].role', 'role.bind="user.role"', 'graph-quiet'], role: ['bindable', 1, .5, 'role', '"admin"', 'string'], isAdmin: ['getter', 2, 0, 'isAdmin', 'true', 'boolean'], span: ['page', 2, 1, '<span class="user-role">', 'text', 'graph-quiet'], card: ['page', 3, 0, '<div class="user-card">', "class  user-card ${isAdmin ? …", 'graph-quiet'] },
+      edges: [['sr', 'role', 'toView'], ['role', 'isAdmin'], ['role', 'span', 'toView'], ['isAdmin', 'card', 'toView']] },
+    { nodes: { se: ['source', 0, 0, 'app · users[0].email', 'email.bind="user.email"', 'graph-quiet'], email: ['bindable', 1, 0, 'email', '"john@example.com"', 'string'], p: ['page', 2, 0, '<p class="user-email">', 'text', 'graph-quiet'] },
+      edges: [['se', 'email', 'toView'], ['email', 'p', 'toView']] },
+  ],
+};
+const GETTERS = { trimmed: '"John Doe"', upper: '"JOHN DOE"', framed: '"[JOHN DOE]"', greeting: '"Hello [JOHN DOE]"', sentence: '"Hello [JOHN DOE], welcome back to the shop"', shouted: '"HELLO [JOHN DOE], WELCOME BACK"', length: '31', line: '"HELLO [JOHN DOE] (31)"' };
+const names = Object.keys(GETTERS);
+const CHAIN = {
+  title: 'flow-chain', scope: 'Chain of name', selected: null, centre: 'name',
+  pieces: [{
+    nodes: { s: ['source', 0, 0, 'app · users[0].name', 'name.one-time="users[0].name"', 'graph-quiet'], name: ['bindable', 1, 0, 'name', '"John Doe"', 'string', 'Later parent changes do not arrive'], input: ['page', 2, 1, '<input class="flow-name">', 'value', 'graph-quiet'],
+      ...Object.fromEntries(names.map((name, i) => [name, ['getter', i + 2, 0, name, GETTERS[name], GETTERS[name][0] === '"' ? 'string' : 'number']])), out: ['page', names.length + 2, 0, '<p class="flow-chain-line">', 'text', 'graph-quiet'] },
+    edges: [['s', 'name', 'oneTime'], ['name', 'input', 'twoWay'], ['name', names[0]], ...names.slice(1).map((name, i) => [names[i], name]), ['line', 'out', 'toView']],
+  }],
+};
+const STATES = {
+  title: 'states', scope: 'Rest, hover, focus, selected, long, not set, hidden, no value, warning', selected: 'chosen', noDim: true,
+  pieces: [{ edges: [], nodes: { rest: ['getter', 0, 0, 'rest', '"JD"', 'string'], hover: ['getter', 1, 0, 'hover', '"JD"', 'string'], focus: ['getter', 2, 0, 'focus', '"JD"', 'string'], chosen: ['getter', 3, 0, 'selected', '"JD"', 'string'], long: ['property', 4, 0, 'aVeryLongPropertyNameThatIsCut', '"a long text that does not fit either"', 'string'],
+    unset: ['property', 0, 1, 'data', 'undefined', 'null'], secret: ['property', 1, 1, 'apiToken', '••••••', 'graph-quiet'], none: ['callback', 2, 1, 'valueChanged()'], warning: ['property', 3, 1, 'data', 'undefined', 'null', 'Not observed'], child: ['child', 4, 1, 'counter-badge · count', 'reacts: countChanged()', 'graph-quiet'] } }],
+};
+
+const pen = document.createElement('canvas').getContext('2d');
+const CODE = '12px Menlo, Consolas, monospace', NAME = '600 ' + CODE, UI = '11px system-ui';
+const measure = (text, font) => ((pen.font = font), pen.measureText(text).width);
+const cut = (text, font, room) => { if (measure(text, font) <= room) return text; while (measure(text + '…', font) > room) text = text.slice(0, -1); return text + '…'; };
+const el = (tag, attributes = {}, ...children) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v); e.append(...children); return e; };
+
+function place(scene) {
+  const boxes = {}, edges = [];
+  let top = MARGIN, right = 0;
+  for (const piece of scene.pieces) {
+    const own = Object.entries(piece.nodes).map(([id, [kind, column, row, name, second, tone, reason]]) => {
+      const kindRoom = measure(WORDS[kind], UI) + 12;
+      const wanted = 2 * PAD + 14 + Math.max(measure(name, NAME) + kindRoom, second ? measure(second, CODE) : 0, reason ? measure(reason, UI) : 0);
+      const width = WIDTHS.find((w) => w >= wanted) ?? WIDTHS.at(-1);
+      return { id, kind, column, row, name, second, tone, reason, kindRoom, width, height: 2 * PAD + LINE * (1 + !!second + !!reason) };
+    });
+    const x = [MARGIN];
+    const last = Math.max(...own.map((b) => b.column));
+    for (let c = 0; c <= last; c++) x[c + 1] = x[c] + Math.max(...own.filter((b) => b.column === c).map((b) => b.width)) + COLUMN_GAP;
+    const step = 48 + ROW_GAP, rows = Math.max(...own.map((b) => b.row));
+    const middle = Math.max(...own.map((b) => b.height)) / 2;
+    for (const box of own) boxes[box.id] = Object.assign(box, { x: x[box.column], y: top + middle + box.row * step - box.height / 2 });
+    edges.push(...piece.edges);
+    top += rows * step + 2 * middle + PIECE_GAP;
+    right = Math.max(right, x[last + 1] - COLUMN_GAP + MARGIN);
+  }
+  return { boxes, edges, width: right, height: top };
+}
+
+function boxElement(b) {
+  const room = b.width - 2 * PAD - 14;
+  const lines = [[b.second, b.tone, CODE], [b.reason, 'graph-reason', UI]].filter(([text]) => text);
+  return el('g', { class: `graph-box kind-${b.kind}`, 'data-id': b.id, role: 'button', tabindex: 0, 'aria-pressed': 'false', 'aria-label': [b.name, WORDS[b.kind], b.second, b.reason].filter(Boolean).join(', '), transform: `translate(${b.x},${b.y})` },
+    el('title', {}, [b.name, b.second, b.reason].filter(Boolean).join('\n')),
+    el('rect', { class: 'graph-ring', x: -3, y: -3, width: b.width + 6, height: b.height + 6, rx: 9 }),
+    el('rect', { class: 'graph-shape', width: b.width, height: b.height, rx: 6 }),
+    el('circle', { class: 'graph-dot', cx: PAD + 4, cy: PAD + 8, r: 4 }),
+    el('text', { class: 'graph-name', x: PAD + 14, y: PAD + 12 }, cut(b.name, NAME, room - b.kindRoom)),
+    el('text', { class: 'graph-kind', x: b.width - PAD, y: PAD + 12 }, WORDS[b.kind]),
+    ...lines.map(([text, tone, font], i) => el('text', { class: tone, x: PAD + 14, y: PAD + 12 + LINE * (i + 1) }, cut(text, font, room))));
+}
+
+// Several arrows leave a box 12 px apart, so the start head of a twoWay arrow is not shared
+function edgeElement([from, to, mode], boxes, marker, edges) {
+  const leaving = edges.filter((edge) => edge[0] === from).sort((l, r) => boxes[l[1]].y - boxes[r[1]].y);
+  const exit = 12 * (leaving.findIndex((edge) => edge[1] === to) - (leaving.length - 1) / 2);
+  const a = boxes[from], b = boxes[to];
+  const [x1, y1, x2, y2] = [a.x + a.width, a.y + a.height / 2 + exit, b.x, b.y + b.height / 2];
+  const bend = x2 - COLUMN_GAP / 2;
+  const d = Math.abs(y1 - y2) < 1 ? `M${x1},${y1}H${x2 - 2}` : `M${x1},${y1}H${x2 - COLUMN_GAP}C${bend},${y1} ${bend},${y2} ${x2 - 2},${y2}`;
+  const g = el('g', { class: 'graph-edge', 'data-from': from, 'data-to': to }, el('path', { d, 'marker-end': `url(#${marker})`, ...(mode === 'twoWay' ? { 'marker-start': `url(#${marker})` } : {}) }));
+  if (mode) g.append(el('text', { x: x2 - COLUMN_GAP / 2, y: Math.abs(y1 - y2) < 1 ? y2 - 6 : (y1 + y2) / 2 + 4, ...(mode === 'toView' ? { class: 'default-mode' } : {}) }, mode));
+  return g;
+}
+
+function chainOf(id, edges) {
+  const seen = new Set([id]);
+  for (const [a, b] of [[0, 1], [1, 0]]) {
+    const queue = [id];
+    while (queue.length) { const at = queue.pop(); for (const edge of edges) if (edge[a] === at && !seen.has(edge[b])) { seen.add(edge[b]); queue.push(edge[b]); } }
+  }
+  return seen;
+}
+
+let count = 0;
+function panel(scene, theme) {
+  const { boxes, edges, width, height } = place(scene);
+  const marker = `arrow-${++count}`;
+  const root = document.createElement('section');
+  root.className = `panel ${theme}`;
+  root.innerHTML = `<div class="graph-bar"><h2>Reactivity of ${scene.title}</h2><label class="muted">Show <select><option>${scene.scope}</option></select></label><span class="spacer"></span>
+    <button aria-label="Zoom out">−</button><button title="Show at 100 %">100 %</button><button aria-label="Zoom in">+</button><button>Fit</button><span class="rule"></span><button aria-label="Close" title="Close the graph (Escape)">✕</button></div>
+    <div class="graph-main"><div class="graph-frame"></div><aside class="graph-details" hidden></aside></div>`;
+  const edgeLayer = el('g'), boxLayer = el('g');
+  const canvas = el('svg', { width: Math.max(width, 600), height }, el('defs', {}, el('marker', { id: marker, viewBox: '0 0 6 6', refX: 5, refY: 3, markerWidth: 6, markerHeight: 6, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, el('path', { d: 'M0,0L6,3L0,6z', fill: 'context-stroke' }))), edgeLayer, boxLayer);
+  edgeLayer.append(...edges.map((edge) => edgeElement(edge, boxes, marker, edges)));
+  boxLayer.append(...Object.values(boxes).map(boxElement));
+  root.querySelector('.graph-frame').append(canvas);
+  const details = root.querySelector('.graph-details');
+  let selected = null;
+
+  const light = (id, dims) => {
+    const on = id && chainOf(id, edges);
+    for (const g of edgeLayer.children) { const lit = !!on && on.has(g.dataset.from) && on.has(g.dataset.to); g.classList.toggle('on', lit); g.classList.toggle('dim', !!on && dims && !lit); }
+    for (const g of boxLayer.children) g.classList.toggle('dim', !!on && dims && !on.has(g.dataset.id));
+  };
+  const select = (id, open = true) => {
+    selected = id;
+    for (const g of boxLayer.children) g.setAttribute('aria-pressed', String(g.dataset.id === id));
+    if (open) light(id, !scene.noDim);
+    details.hidden = !id || !open || !!scene.noDim;
+    if (details.hidden) return;
+    const box = boxes[id];
+    const list = (title, side, other) => {
+      const found = edges.filter((edge) => edge[side] === id);
+      return found.length ? `<h4>${title}</h4><ul></ul>`.replace('</ul>', found.map((edge) => { const b = boxes[edge[other]]; return `<li class="kind-${b.kind}">${b.name.replace(/</g, '&lt;')}<span>${edge[2] ?? ''}</span></li>`; }).join('') + '</ul>') : '';
+    };
+    details.innerHTML = `<header><h3>${box.name.replace(/</g, '&lt;')}</h3><span class="muted">${WORDS[box.kind]}</span></header>
+      ${box.second ? `<p class="${box.tone === 'string' ? 'string-text' : 'muted'}">${box.second.replace(/</g, '&lt;')}</p>` : ''}${box.reason ? `<p>${box.reason}.</p>` : ''}
+      <div class="actions"><span>⇥ Show row</span><span>⑂ Show only this chain</span></div>${list('Comes from', 1, 0)}${list('Goes to', 0, 1)}`;
+  };
+  canvas.addEventListener('click', (event) => select(event.target.closest('.graph-box')?.dataset.id ?? null));
+  canvas.addEventListener('keydown', (event) => { if (event.key === 'Enter') select(event.target.closest('.graph-box')?.dataset.id ?? null); });
+  boxLayer.addEventListener('pointerover', (event) => { if (!selected || scene.centre) light(event.target.closest('.graph-box')?.dataset.id, false); });
+  boxLayer.addEventListener('pointerout', () => { if (!selected || scene.centre) light(null); });
+  if (scene.selected) select(scene.selected);
+  if (scene.centre) select(scene.centre, false);
+  for (const id of ['hover', 'focus']) if (scene === STATES) boxLayer.querySelector(`[data-id=${id}]`).classList.add(id);
+  return root;
+}
+for (const scene of [USER_CARD, { ...USER_CARD, selected: null }, CHAIN, STATES]) for (const theme of ['light', 'dark']) document.getElementById('panels').append(panel(scene, theme));
+</script>
+</body>
+</html>
