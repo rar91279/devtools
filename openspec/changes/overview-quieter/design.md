@@ -13,6 +13,14 @@ Rulings of the judge in `docs/team/roadmap.md`, "Rulings", and the user's decisi
 - **Place:** a section is a grid of tiles and a column of fixed width; the column is there from the start in a wide panel, also while no library is known, so late versions move no tile. When narrow it follows tiles and facts as the last part of the section. Only with two apps of different majors in a narrow panel can the second section move once; accepted, because the versions of two apps of one major are never proven.
 - "App in …" for iframes and the status line with "N in other frames" stay (ruling 9): only that line shows the apps of the top frame while an iframe is selected.
 
+## As built
+- `PageVersions` and `getPageVersions()` held nothing but the versions without `vite`, so they are gone; the Overview reads `getPackageVersions()`.
+- `mixedLibraries()` returns the messages only, the one part the Problems tab reads.
+- The word "differs" is gone: a version beside a name says it, and the tooltip names both.
+- Below 400 px the heading is smaller, so a version such as "2.0.0-beta.25" stays on one line at 280 px and nothing below it moves.
+- The app switcher's menu still counts attributes and names the stores, as before.
+- With apps of both majors a library list longer than the tiles can move the second section once in a wide panel too.
+
 ## Answers that must stay
 Which version, and how it is known: heading. Which app, how much of it, where is the router: tiles. Which libraries, and does one not fit: the list. How many attributes: status bar of Components.
 
