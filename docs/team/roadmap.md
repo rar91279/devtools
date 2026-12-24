@@ -342,17 +342,70 @@ See the backlog, "Round 94", "Not in this round". Out by the user: Firefox, a st
 
 Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 94 touched spec once `HEADED=1` and once `SLOW=4`; it also checks the orchestrator's commits of 2026-12-24 (0935dec8..cd223d70) in the real panel. QA takes the `r94-after-*` pictures with the capture scripts, regenerates the docs screenshots once, runs `HOOK_MEASURE` and the origins benchmark alone, runs ponytail-review on the round's commits and hands over a manual checklist.
 
-## Next: round 95 (collected, not planned yet)
+## Next: round 95 (scope decided, not planned yet)
 
-Chosen by the user:
+Guiding rule of the user (2026-12-24): the extension follows Aurelia's slogan "Simple. Powerful. Unobtrusive.": less noise, but the answers a developer needs stay. A UX expert and a DevEx expert argued 27 points, a judge ruled after reading the code. Nothing was run, so verify each point first.
 
-- **Overview, wide:** the libraries with their versions fill the empty space on the right, as a list in a second column. The data is already read. In a narrow panel the list goes below the tiles; without any known library there is no column.
+Decided by the user on 2026-12-24:
 
-Open from round 94:
+- the page address and "Vite dev server" both leave the Overview (points 14, 19);
+- Record origins is on by default (point 5);
+- Save, Load and Compare go into the More actions menu, as rarely used actions (point 6);
+- the library list leaves out Aurelia's internal packages unless their version differs (point 27).
+
+### Rulings
+
+Paths: T = `src/panel/tabs`, IV = `src/sidebar/components/inspector-view`.
+
+Overview, one change:
+
+- **8** Tiles: no attribute count; the route as "at /users/1", nothing at "/", the full route in the tooltip; store names only from two stores on.
+- **14, 19** The version box goes. The heading reads "Aurelia 2.0.0-rc.2" with the source of the version in the tooltip; without a proven version "Aurelia 2" with the reason in the tooltip; with both majors "Aurelia", and each app shows its own version. Iframes keep "App in …".
+- **27** In each app section, on the right when wide and below the tiles when narrow: "Libraries (4), all 2.0.0-rc.2", then names only. A version stands beside a name only when it differs; Aurelia 1 always shows versions. Without a known library there is no column. It replaces the line "9 packages, all …". Versions arrive late and must not move the tiles.
+- **9** Its status line keeps "N in other frames": it alone shows the apps of the top frame while an iframe is selected (T/overview-tab.ts, `pageStatus`).
+
+Inspector, one change:
+
+- **2** "Dependency injection (none)" is hidden when `diEmpty` and there is no error; "Not available for this build" stays.
+- **11** No kind label for a custom element; other kinds stay.
+- **16** Definition drops rows with "No", "none", 0 and "–"; Name, Server HTML and Template always stay.
+- **17** The template tags "has slots", "shadow DOM", "containerless" go, not before 16. Snapshot fields nobody reads leave the hook.
+- **18** The line `$first $even` and the first and last flags go; the scope chain still lists them.
+- **12** "In the Console: $au0" becomes a muted "== $au0" on the title line; the tooltip and the words for screen readers stay.
+- **24** Reactivity tooltip: "Where each value comes from and what it updates, as of the last change".
+- **26** "Pause when it changes" gets the tooltip "Pauses in Sources; the call stack shows the code that set it".
+
+Recording tabs:
+
+- **4** Memory: "Where objects are created" only while recording or finishing, with a result or with a message ("Recording stopped: page reloaded" stands only there). The button's tooltip adds "Slows the page until Stop."
+- **5** Record origins on by default. While it is off, an entry shows only the "Record origins" button, no "Origin not recorded". The Store takes no stack while its log is paused (`docs/team/record-origins-cost.md`). A choice the user has already stored stays.
+- **6** Save, Load and Compare always in More actions; plain buttons while only a file is open, because the menu is absent then (T/profiler-tab.html).
+- **13** Profiler: zoom in and out as icons with tooltips, as in the graph; "Fit" stays, disabled at full view.
+- **20** "All activities" only from two activities on.
+- **25** Memory's empty text ends with "To find what leaks, use Check for leaks."; the button stays last.
+
+Everywhere else:
+
+- **1** No "Aurelia 2" label in the panel bar and the Elements toolbar. Two e2e specs read it (app switcher, iframes).
+- **7** The regex switch shows only ".*"; tooltip and accessible name stay.
+- **9** No status counts of what is in view in Plugins, Memory snapshots, Profiler and Validation; creation totals and "and n more" stay; the bar hides only without items and without Refresh.
+- **10** "68 hidden" moves into the tooltip of the Framework chip, in Services and Resources.
+
+Hook work, last, each with its bytes measured first:
+
+- **21** Router: a cancelled navigation says why: "cancelled: canLoad or canUnload returned false", "redirected by a guard", "cancelled: no route matches", else "cancelled". The router's text for an unknown route also comes when it restores the old route after an error, so "no route matches" only when no error came before for the same navigation. Aurelia 1 keeps "cancelled".
+- **22** Component tree: the condition of `if` and `switch` muted behind the name, cut with a tooltip, Aurelia 2 first. The riskiest: the binding sits on the real parent, often a `repeat` or `if` view, not on the parent the tree shows. Measure the read on a large tree; drop it when it slows the tree.
+
+Kept as they are: the i18n and Validation rows in Plugins (3, user decision), the i18n column "Untranslated in" (15), no menu item "Show in Reactivity" (23).
+
+### Open from round 94
 
 - **Graph:** warnings in a box are cut off before the point; labels sit on the curves where two arrows run side by side.
 - **Windows high contrast:** button icons, the active tab line and the pressed chip are invisible.
 - **Problems:** counts in the chips in parentheses, as in section titles, together with the Timeline chips; Sources and Editor align left when they wrap.
 - **Resources:** "Not in use" turns into an icon although there is room.
 - **Startup:** one bar colour instead of three without a legend; keep the progress line after Stop until the page answers; read the tree only when it changed.
+- **i18n:** in a wide panel the entry "Untranslated in" of the column menu does nothing, because CSS hides the column anyway.
+- **Selection:** lost after a reload in 1 of about 31 slow runs (Aurelia 1, `SLOW=4`); find the cause first.
 - **Code:** one helper builds the saved profile object, which is built in three places.
+- **Docs:** the Overview screenshot still shows the old line under the heading.
