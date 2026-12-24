@@ -273,76 +273,11 @@ One line per finished planning section: the changes it planned and its last stat
   Follow-up 2026-12-24 (after round 93 QA): the orchestrator fixed both defects (eb357ed9, 0935dec8), archived the round 93 changes (894cfc19) and built the user's UI requests of the day (e3e764a7, 2b847f43, 74075acb, 850c1016, cd223d70). They have unit tests only; round 94 QA checks them in the real panel.
 
 - **round 94**: round-93-followups, hook-headroom-round-94, search-row-one-behaviour, small-ui-round-94, reactivity-graph-answers, reactivity-graph-look, dirty-checked-filter, problems-tab, overview-page, profiler-components-table, component-startup, plugin-types, record-origins-cost. Covers: the round 93 leftovers and room in the hook; one behaviour for every search; right answers and a modern look for the graph; `has:dirty`; problems in one list; a new Overview; Ranked over the whole recording; the startup of a component; types for plugin authors; the cost of Record origins. Planned 2026-12-24, see "Next: round 94". Status 2026-12-24 (round 94 QA): NOT PASSED, two small product defects open. (1) The bindable `show` of `startup-line` has the name of Aurelia's own `show` attribute, so the extension logs "is ambiguous" and `tests/bindable-names.spec.ts` is red. (2) Overview header in a narrow panel: the version box does not go to its own line; at 280 px it covers the heading, and on a Vite dev server at about 500 px it squeezes heading and links into 62 px. Everything else built and verified; the five UX expert reviews are not ticked. bun test 5,211 pass, 8 skip, 1 fail (defect 1); lint clean; `openspec validate --all --strict` 73 of 73; full Playwright suite headless 1,061 passed, 43 skipped, 11 failed (15.6 min, 3 workers): 10 outdated or timing-prone tests (fixed, green on repeats), 1 load flake; the 29 touched specs: HEADED=1 302 passed, 2 skipped, 1 failed (a race in the test, fixed), SLOW=4 300 passed, 2 skipped, 3 failed (all pass alone); EDGE=1 2 of 2; Aurelia 1 specs x3 862 passed, 51 skipped, 2 failed (1 timing-prone test, fixed; 1 load flake); soak 10 min on both fixtures passed; `HOOK_MEASURE` 3 runs A/B against round 93: no change beyond noise; the graph opens in 22 ms for 150 and 37 ms for 300 boxes (round 93 on the same machine today: 20 and 33); Record origins adds 12 to 41 µs per call and 2 MB, QA recommends on, the user decides; `build/hook.js` 253,587 of 260,000, `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096.
+  Follow-up 2026-12-24 (after round 94 QA): the orchestrator fixed both defects (0cb30e49), archived the thirteen changes (a4fabcb5), took the headline of aurelia.io for the Overview (f03c376a), removed "Most frequent" (a68faf84) and closed the leftover check tasks (7fd6f5c2). They have unit tests only; round 95 QA checks them in the real panel. The full plan: `git show a4fabcb5:docs/team/roadmap.md`.
 
-## Next: round 94
+## Next: round 95
 
-Decided on 2026-12-24 by the Project Owner, with the Architect, the UX expert and the DevEx expert, on HEAD `cd223d70`.
-
-Inputs:
-- The user's approval of items 0 to 8 and the requests of 2026-12-24 (items 9 to 13), each checked at HEAD (`docs/team/backlog.md`, "Round 94", with the decisions where the experts disagreed).
-- The look mock (`git show a583cd62:docs/team/prototypes/reactivity-graph-look.html`, deleted when item 5 was built) and the captures `.playwright-mcp/r94-before-*.png`.
-
-Thirteen OpenSpec changes in thirteen items, validated strict (71 of 71). Nothing to archive.
-
-Bytes at HEAD: `build/hook.js` 258,957 of 260,000 (1,043 left), `hook-plugins.js` 16,707 of 20,000, pre-hook 3,714 of 4,096. Budget: item 0 200, item 6 400, item 10 900. An item that goes over its budget stops and reports. No bar is raised.
-
-### Build order
-
-If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task.
-
-**0. Round 93 leftovers.** `round-93-followups`, M, up to 200 hook bytes.
-- Palette on every opening, one `mark` rule, D4, D5 (cause first), watch keeper, small review findings.
-
-**1. Hook headroom.** `hook-headroom-round-94`, M, goal -3,000.
-- Creations into `hook-plugins.js`, then merges, one commit per step. Before items 6 and 10.
-
-**2. One search row, one behaviour.** `search-row-one-behaviour`, L, 0 hook bytes.
-- Keyboard into `search-row`, then position, words, marks and narrow width in every pane. Covers the hole beside the funnel with a test.
-
-**3. Small ones.** `small-ui-round-94`, M, 0 hook bytes (items 4, 5 and 6).
-- "Not in use" in Resources, a test for Sources before Editor, More actions in narrow toolbars.
-
-**4. Graph: right answers.** `reactivity-graph-answers`, M, 0 hook bytes.
-- Two-way and from-view sources, getter values, Sources and Editor, target words. Before the look.
-
-**5. Graph: the look.** `reactivity-graph-look`, L, 0 hook bytes.
-- One box, four role colours, 100 %, details after a click. Every function stays, each with a test.
-
-**6. Dirty-check filter.** `dirty-checked-filter`, S, up to 400 hook bytes.
-- The search word `has:dirty`, read on demand.
-
-**7. Problems.** `problems-tab`, L, 0 hook bytes.
-- One list of what is already known, in a tab that appears with the first problem.
-
-**8. Overview.** `overview-page`, L, 0 hook bytes.
-- Logo, links, version box, tiles, facts. Freer style on this page only. After item 7, whose list the Problems tile opens.
-
-**9. Profiler by component.** `profiler-components-table`, M, 0 hook bytes.
-- The whole recording, sortable columns, Total with a bar, key numbers and share.
-
-**10. Startup of a component.** `component-startup`, L, up to 900 hook bytes.
-- The missing steps, then the time line behind "Measure startup". After items 1, 5 and 9.
-
-**11. Plugin types.** `plugin-types`, S, 0 bytes.
-
-**12. Record origins, measured.** `record-origins-cost`, S, 0 bytes. Last, after all hook changes. The default does not change.
-
-### ASK USER (default built)
-
-1. The line under "Aurelia 2" in the Overview. Decided by the user on 2026-12-24: "Simple. Powerful. Unobtrusive.", the headline of aurelia.io.
-2. The Problems tab is hidden until there is a problem. Default: yes.
-3. Overview tiles for Components, Routes, Store and Problems only, none for Services and Resources. Default: yes.
-4. May the framework name lists (about 4,900 bytes) leave `hook.js` and be sent to the page after it? The page would still get them; only the bar would not count them. Default: no.
-
-### Dropped or deferred
-
-See the backlog, "Round 94", "Not in this round". Out by the user: Firefox, a standalone or Vite-hosted mode, any context menu, stepping into binding expressions, the PDF page-18 table, Copy for AI. Store publishing is not a gap.
-
-### Testing rule (user, 2026-12-18)
-
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 94 touched spec once `HEADED=1` and once `SLOW=4`; it also checks the orchestrator's commits of 2026-12-24 (0935dec8..cd223d70) in the real panel. QA takes the `r94-after-*` pictures with the capture scripts, regenerates the docs screenshots once, runs `HOOK_MEASURE` and the origins benchmark alone, runs ponytail-review on the round's commits and hands over a manual checklist.
-
-## Next: round 95 (scope decided, not planned yet)
+Planned on 2026-12-24 by the Project Owner with the Architect, on HEAD `ade3a7dd`. Twelve OpenSpec changes in twelve items, validated strict (72 of 72). Nothing to archive: round 94 is archived.
 
 Guiding rule of the user (2026-12-24): the extension follows Aurelia's slogan "Simple. Powerful. Unobtrusive.": less noise, but the answers a developer needs stay. A UX expert and a DevEx expert argued 27 points, a judge ruled after reading the code. Nothing was run, so verify each point first.
 
@@ -352,6 +287,50 @@ Decided by the user on 2026-12-24:
 - Record origins is on by default (point 5);
 - Save, Load and Compare go into the More actions menu, as rarely used actions (point 6);
 - the library list leaves out Aurelia's internal packages unless their version differs (point 27).
+
+### Build order
+
+If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. The hook work stands last. Findings and measurements: backlog, "Round 95".
+
+Bytes at HEAD: `build/hook.js` 253,587 of 260,000 (6,413 left), `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096. No bar is raised. With all sketches the round ends at about 253,530.
+
+**0. Round 94 leftovers.** `round-94-followups`, M, 0 hook bytes.
+- Counts in chips, Problems when narrow, startup bars and reads, i18n column menu, one saved profile helper.
+
+**1. Graph texts.** `reactivity-graph-readable`, S, 0 bytes.
+- Reasons in two lines, words of arrows off the curves.
+
+**2. High contrast.** `high-contrast`, S, 0 bytes.
+- Icons, active tab, pressed chips.
+
+**3. Overview.** `overview-quieter`, M, 0 bytes. Rulings 8, 9, 14, 19, 27.
+
+**4. Inspector.** `inspector-quieter`, M, 0 bytes. Rulings 2, 11, 12, 16, 17, 18, 24, 26.
+
+**5. Memory and Profiler.** `recording-tabs-quieter`, M, 0 bytes. Rulings 4, 6, 13, 20, 25.
+
+**6. Bars and rows everywhere.** `quiet-bars`, M, 0 bytes. Rulings 1, 7, 9, 10, and "Not in use" in Resources, which gets its room from ruling 7. After item 3, which shows the version the bars lose.
+
+**7. Selection after a slow reload.** `selection-after-slow-reload`, S, 0 bytes.
+- Cause first; without a proven cause nothing changes.
+
+**8. Record origins on.** `record-origins-on`, S, about +3 bytes. Ruling 5.
+
+**9. Unread template fields.** `template-snapshot-fields`, S, about -439 bytes. Ruling 17, second half. After item 4.
+
+**10. Why a navigation was cancelled.** `router-cancel-reason`, S, about +61 bytes, stop above 120. Ruling 21.
+
+**11. Conditions in the tree.** `tree-conditions`, M, about +321 bytes, stop above 400. Ruling 22.
+- Last and riskiest: dropped when it slows the tree read by more than 10 % in Chrome.
+
+### ASK USER (default built)
+
+1. Should the Timeline also say why a navigation was cancelled? Default: no, only Router History and the line under Navigate. The Timeline page of the docs is an unfinished edit of the user.
+2. Which packages of Aurelia 2 are "internal" and left out of the library list? Default: kernel, metadata, platform, platform-browser, runtime, runtime-html, template-compiler, expression-parser, route-recognizer and `aurelia` itself.
+
+### Testing rule (user, 2026-12-18)
+
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 95 touched spec once `HEADED=1` and once `SLOW=4`; it also checks 0cb30e49, f03c376a and a68faf84 in the real panel. QA takes the docs screenshots once (the Overview one still shows the old line), runs `HOOK_MEASURE` and `TREE_MEASURE` alone, runs ponytail-review on the round's commits and hands over a manual checklist.
 
 ### Rulings
 
