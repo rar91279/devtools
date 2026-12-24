@@ -218,7 +218,7 @@ Plain text links in the extension UI ("Why?" in an inspector error notice, "Trou
 - **THEN** the "Troubleshooting" link's computed colour is `rgb(240, 154, 201)`
 
 ### Requirement: One keyboard for every search row
-In every search row Escape SHALL clear the text and, in an empty field, move the focus to the list below; it SHALL always be handled, so DevTools never sees it. ArrowDown SHALL move the focus to the first match or the list's tab stop. Enter and Shift+Enter SHALL step where the search steps; elsewhere Enter SHALL move to the first row. A key pressed before the typing pause ends or before the page has answered SHALL act on the list of the typed text, and SHALL do nothing when the user types on or moves the focus meanwhile. This SHALL be code of `search-row`, not of the tabs.
+In every search row Escape SHALL clear the text and, in an empty field, move the focus to the list below; DevTools SHALL never see it. ArrowDown SHALL move the focus to the first match or the list's tab stop. Enter and Shift+Enter SHALL step where the search steps, else Enter SHALL move to the first row. A key pressed before the list follows the text SHALL act on the list of that text, unless the user types on or moves the focus.
 
 #### Scenario: Every pane [unit]
 - **WHEN** each pane with a search row gets Escape with text, Escape without text and ArrowDown

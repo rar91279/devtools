@@ -266,7 +266,7 @@ The route detail SHALL show a Hooks section after Config, with a count in its he
 - **THEN** the Hooks section is rendered with count `0` and the body "No hooks"
 
 ### Requirement: Open route source in Sources
-The detail toolbar SHALL offer Open in Sources for the route component (`aria-label` "Open <component> in Sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in Sources"). Activating it SHALL evaluate `inspect()` on what `getRouteSource` returns, passing only the route id and target as JSON. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
+The detail toolbar SHALL offer Open in Sources for the route component (`aria-label` "Open <component> in Sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in Sources"), then Open in editor for the same function. Open in Sources SHALL evaluate `inspect()` on what `getRouteSource` returns. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
 
 #### Scenario: Eval string
 - **WHEN** `openRouteSource('/users/:id', 0)` is called on the host (unit test)

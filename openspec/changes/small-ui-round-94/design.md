@@ -16,5 +16,13 @@ Checked at HEAD. architecture.md section 4: no contract changes.
 - The file input stays one element for both ways in.
 - At 280 px the Timeline hides Duration before it cuts Name below 12 letters.
 
+## As built
+- Verified: Long Animation Frames give the slow interaction's script as URL and character offset, which `scriptSiteAt` already turns into a line for the long frames; `getRouteSource` returns the fallback function and each hook, and the editor finds a function by its text. So both got Editor, and so did the router hook rows and the Received by rows, the other two places with Sources alone.
+- The overlap at 280 px was not the width: in a short pane the wrapping toolbar and the layers were squeezed to their `min-height`. They no longer shrink.
+- Measured in Chrome on Windows (system font, 12 px): the Timeline buttons need 375 px, the Profiler's 620 px with Waterfall and 770 px with "Group by component". One width per state, so the buttons do not jump when the view changes: 400 px, and 800 px for a Profiler with a profile. `profiler-components-table` changes the view buttons and must check the 800 px again.
+- The menu stands where the buttons stood, after Clear: at the end of the line it would leave a gap before the views.
+- At 280 px Record, "Reload and record", Clear and the menu need 285 px, so below 320 px the button reads "Reload"; its name and tooltip stay.
+- "Not in use" beside "Framework" left 58 px for the field at 280 px, so it shows its icon there (108 px).
+
 ## Noise review
 One chip in Resources, asked for by the user. The menu button exists only when something is in it.

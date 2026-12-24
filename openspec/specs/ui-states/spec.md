@@ -174,7 +174,7 @@ Empty, loading and error texts SHALL say what is missing and what happens next, 
 - **THEN** it says "Loading store…"
 
 ### Requirement: One look for source links
-Every detail area that opens code SHALL use two `nav-action` buttons in this order: "Sources" (`aria-label` "Open <thing> in Sources") and "Editor" (`aria-label` "Open <thing> in editor"), in the Components inspector header style: the Services detail, the Router route detail and fallback row, the Profiler detail, the Messaging detail, the Timeline detail and the inspector Errors section. The inspector header uses the same buttons; stack frames and dense member rows use their icon-only form.
+Every detail area that opens code SHALL use two `nav-action` buttons in this order: "Sources" (`aria-label` "Open <thing> in Sources") and "Editor" (`aria-label` "Open <thing> in editor"), in the Components inspector header style, such as the details of Services, Router, Profiler, Messaging and Timeline and the inspector Errors section. The inspector header uses the same buttons; stack frames and dense member rows use their icon-only form.
 
 #### Scenario: Services detail [unit]
 - **WHEN** a registration with a class key is selected in Services
@@ -182,7 +182,7 @@ Every detail area that opens code SHALL use two `nav-action` buttons in this ord
 
 #### Scenario: Router fallback [unit]
 - **WHEN** a route with a fallback function is shown
-- **THEN** its fallback row has a `nav-action` button "Sources" named "Open fallback in Sources"
+- **THEN** its fallback row has the `nav-action` buttons "Open fallback in Sources" and "Open fallback in editor" in that order
 
 ### Requirement: Source link disabled states
 For a gone component both source buttons SHALL be `aria-disabled="true"` with the title "This component is no longer on the page.". Otherwise "Open in editor" SHALL take its title and unavailable reason from the editor opener.

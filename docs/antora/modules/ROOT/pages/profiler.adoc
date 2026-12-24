@@ -11,6 +11,7 @@ image::profiler.png["Profiler tab with the Activities list, the waterfall of the
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
 * The toolbar reads, as in the Timeline, *Record*, *Reload and profile*, *Clear*, then *Save*, *Load* and *Compare…*.
+When the toolbar has no room for them, Save, Load and Compare… stand in the *More actions* menu after Clear; the Timeline does the same with Save and Load.
 * *Reload and profile* (kbd:[Ctrl+Shift+E]) reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
@@ -209,7 +210,7 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 * presentation, light: the time until the next paint.
 
 Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave (298 ms)") and which components the matching activity updated ("Updated: app, counter (2 times)").
-*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* opens the longest script; its tooltip names the file.
+*Show activity* selects that activity, *Select in Components* selects the component the clicked element is in, and *Open in Sources* and *Open in editor* open the longest script; the tooltip of Sources names the file.
 
 The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome often does not say which file an event handler came from; the line then names the handler, such as "BUTTON.onclick", and Open in Sources is not offered. This is always the case for handlers Aurelia binds, such as `click.trigger`; when an Aurelia event started the activity, the line names that event instead, such as "click → slowClick()".
 At most 100 interactions are kept, the longest.

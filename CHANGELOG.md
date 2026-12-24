@@ -16,6 +16,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
+- **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.
+
+- *Open in editor* stands beside every *Open in Sources*: now also for the longest script of a slow interaction, a route's `fallback` function and hooks, and the subscribers under *Received by*.
+
 - **Agent tools** read inside an object by path, a part of the component tree by root and depth, and one component's recent updates with their causes and its reactivity. Hidden keys stay hidden at every depth. Aurelia 1 and 2.
 
 ### Changed
@@ -28,6 +32,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - Column headers keep clear space on both sides of the dividers in every table with resizable columns, and start on the same line as the values under them.
 - The **Resources** column with the counts is named *In use* instead of *On page*.
 - **Updates** name the click, message or navigation that caused each update whenever *Track updates* is on; the Timeline no longer has to record. With a recording the cause links to its row, as before.
+- In a narrow **Timeline** or **Profiler**, *Save*, *Load* and *Compare…* move into *More actions* and no longer lie under the buttons below them. The Timeline hides *Duration* before names get shorter than 12 letters.
 - The *Save* and *Load* icons of the Timeline and the Profiler point the way Chrome's do: down to save, up to load.
 - The documentation site is the only full user guide; `docs/user-guide.md` keeps the introduction, the install steps and links to every page.
 - **Reactivity** rows say when a binding is one-time and later changes do not arrive, show the row's own reason above the groups, list your template's two-way parts under Comes from, and show the current value next to what a getter reads.
