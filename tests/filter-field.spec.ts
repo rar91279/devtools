@@ -46,9 +46,10 @@ describe('Search row', () => {
     expect(read('panel/command-palette.css')).toMatch(/\.palette-field \{[^}]*border-bottom: 1px solid var\(--filter-focus\);[^}]*var\(--search-icon\)/);
   });
 
-  it('marks matches with one rule', () => {
+  it('marks matches with one rule, and one for forced colours', () => {
     const css = [readSharedStyles(), ...readdirSync(resolvePath(__dirname, '../src/panel/tabs')).filter((file) => file.endsWith('.css')).map((file) => read(`panel/tabs/${file}`)), read('panel/panel-app.css')].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css.match(/(^|[\s,>])mark\b[^{;]*\{/g)).toHaveLength(1);
+    expect(css.match(/(^|[\s,>])mark\b[^{;]*\{/g)).toHaveLength(2);
+    expect(css.match(/mark \{ background: Mark; color: MarkText;/g)).toHaveLength(1);
   });
 
   it('hands every typing pause to its search row, so a key never acts on the list of the old text', () => {

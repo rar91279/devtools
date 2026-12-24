@@ -188,10 +188,6 @@ services-tab {
 
 .services-used-how { color: var(--text-muted); }
 
-@media (forced-colors: active) {
-  .services-row.selected { outline: 1px solid CanvasText; }
-}
-
 @container (max-width: 399px) {
   .services-origin { display: none; }
 }

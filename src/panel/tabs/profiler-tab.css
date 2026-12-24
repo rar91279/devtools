@@ -364,7 +364,6 @@ profiler-tab {
 
 @media (forced-colors: active) {
   .ranked-bar { display: none; }
-  .profiler-activity.selected, .ranked-row.selected { outline: 1px solid Highlight; }
 }
 
 .si {
@@ -403,7 +402,7 @@ profiler-tab {
 
 @media (forced-colors: active) {
   .si .si-processing, .si .si-presentation { background: CanvasText; }
-  .si .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+  .si .si-delay { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
 }
 
 .profiler-compare {

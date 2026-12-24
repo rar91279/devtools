@@ -299,6 +299,10 @@ button.container-owner:hover {
 /* targets the element selected in Elements: an accent edge inside the kind stripe, no fill, so it never reads as a selection */
 .binding-row.on-selection { box-shadow: inset var(--space-1) 0 0 var(--accent); }
 
+@media (forced-colors: active) {
+  .binding-row.on-selection { border-left-color: Highlight; }
+}
+
 .binding-row .row-line {
   display: flex;
   align-items: center;

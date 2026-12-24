@@ -37,6 +37,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - **Measure startup** draws all bars in one colour, keeps its progress line after *Stop* until the page has answered, and reads the component tree only when something changed.
 - The *Columns* menu of the **i18n** keys lists *Untranslated in* only in a narrow panel, where that column can show.
 - In a narrow **Problems** detail, *Sources* and *Editor* start on the left when they wrap.
+- With Windows **high contrast** (forced colours) icons, dots and dividers are visible, and the active tab, pressed buttons and selected rows have an outline.
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
 - **Search** has the same keys everywhere, now also in Store and i18n: Ctrl+F or / to focus it, Esc to clear it, Esc again or ↓ to move to the list. The match is marked in the Timeline, Messaging, Store and i18n lists too.
 - *Filter keys* in **i18n** takes a regular expression and has *Untranslated only* beside it. In **Messaging**, *Framework* is at the end of the filter row, as in Services and Resources. In the **Store**, *Find in state* is named *Filter state*, and `@init` leaves a filtered log unless it matches. **Services** hides containers without a match while you filter.

@@ -131,7 +131,3 @@ problems-tab {
 @container problems-pane (max-width: 319.98px) {
   .problem-site { display: none; }
 }
-
-@media (forced-colors: active) {
-  .problem-row.selected { outline: 1px solid Highlight; }
-}

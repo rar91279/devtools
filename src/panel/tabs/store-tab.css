@@ -75,6 +75,10 @@ store-tab {
   border-radius: var(--radius);
 }
 
+@media (forced-colors: active) {
+  .store-jump { background: ButtonFace; }
+}
+
 .store-row,
 .store-columns {
   display: flex;

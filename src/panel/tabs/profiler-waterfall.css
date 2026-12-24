@@ -185,7 +185,8 @@ profiler-waterfall {
 @media (forced-colors: active) {
   .wf-own, .wf-swatch { background: CanvasText; }
   .wf-read, .wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
-  .wf-wait, .wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+  .wf-wait, .wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
+  .wf-row.selected { outline: none; }
   .wf-row.selected .wf-name { outline: 1px solid Highlight; }
   .wf-band { background: transparent; border-color: Highlight; }
 }

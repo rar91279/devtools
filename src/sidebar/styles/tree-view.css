@@ -1,8 +1,0 @@
-/* tree-view */
-
-@media (forced-colors: active) {
-  .tree-node.selected {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-}

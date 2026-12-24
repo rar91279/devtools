@@ -243,11 +243,6 @@ messaging-tab {
 .messaging-message-detail[hidden],
 .messaging-subscriber-detail[hidden] { display: none; }
 
-@media (forced-colors: active) {
-  .messaging-listener.selected,
-  .messaging-message.selected { outline: 1px solid CanvasText; }
-}
-
 @container (max-width: 399px) {
   .messaging-summary { display: none; }
   .messaging-message .timeline-time,

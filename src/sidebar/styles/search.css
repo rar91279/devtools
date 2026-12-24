@@ -61,6 +61,11 @@ search-row[hidden] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+
+  .search-row:has(> .search-field[aria-invalid="true"]) {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .search-count {

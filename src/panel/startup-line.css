@@ -114,5 +114,5 @@
 @media (forced-colors: active) {
   .startup-own { background: CanvasText; }
   .startup-inner { box-sizing: border-box; border: 1px solid CanvasText; background: Canvas; opacity: 1; }
-  .startup-wait { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+  .startup-wait { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
 }

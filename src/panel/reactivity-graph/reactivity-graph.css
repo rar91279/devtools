@@ -364,11 +364,6 @@
 
   .graph-canvas text,
   .graph-details li::before { forced-color-adjust: none; }
-
-  .graph-view [data-icon]::before {
-    background: ButtonText;
-    forced-color-adjust: none;
-  }
 }
 
 @container reactivity-graph (max-width: 719.98px) {
