@@ -216,11 +216,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
 
     await selectRow(panel, 'user-card');
-    const diHeader = sectionHeader(I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string>(`(${diHeader})?.querySelector('.section-count')?.textContent.trim() + ' ' + (${diHeader})?.getAttribute('aria-expanded')`)).toBe('none false');
-    await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('Injects no services.');
-    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Container hierarchy');
+    await expect.poll(() => panel.eval<boolean>(`!!${sectionHeader(I, 'Definition')} && !${sectionHeader(I, 'Dependency injection')}`)).toBe(true);
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'counter');
@@ -296,7 +292,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'profile-card');
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class · singleton · Root \| from Root · singleton/),expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
-    expect(await sectionText(panel, I, 'Dependency injection')).not.toContain('Injects no services.');
     await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`)).toMatch(/^EventAggregator,/);
@@ -1267,21 +1262,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('the Template section tags plain-note containerless and shadow-card open shadow DOM with its native slot', async () => {
+  test('Definition says plain-note is containerless and shadow-card has open shadow DOM with its native slot, and Template has no tags', async () => {
     await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Components');
     const I = PANEL_INSPECTOR;
-    const tags = () => panel.eval<string[]>(`[...document.querySelectorAll('${I} .template-meta .meta-tag')].map((t) => t.textContent.trim())`);
+    const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('${I} .definition-row:not(.template-file-row)')].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`);
     await selectRow(panel, 'plain-note');
-    await expand(panel, I, 'Template');
-    await expect.poll(tags).toContain('containerless');
-    expect(await tags()).not.toContain('has slots');
+    await expand(panel, I, 'Definition');
+    await expect.poll(rows).toEqual(['Name: plain-note', 'Containerless: Yes']);
     await selectRow(panel, 'shadow-card');
-    await expand(panel, I, 'Template');
-    await expect.poll(tags).toContain('open shadow DOM');
-    expect(await tags()).toContain('has slots');
-    expect(await tags()).not.toContain('containerless');
+    await expect.poll(rows).toEqual(['Name: shadow-card', 'Shadow DOM: open', 'Native <slot>: Yes']);
+    expect(await panel.eval<number>(`document.querySelectorAll('${I} .meta-tag').length`)).toBe(0);
     panel.close();
   });
 
@@ -1297,7 +1289,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(sidebar, I, 'Custom attributes');
     await expect.poll(() => sectionText(sidebar, I, 'Custom attributes')).toContain('highlight');
     expect(await sectionText(sidebar, I, 'Custom attributes')).toContain('color');
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('${I} .console-ref')?.textContent.trim()`)).toBe('In the Console: $au0');
+    await expect.poll(() => sidebar.eval<string[]>(`[...document.querySelectorAll('${I} .console-ref > span')].map((s) => s.textContent.trim())`)).toEqual(['== $au0', 'In the Console: $au0']);
 
     await inspectInElements(port, '.highlighted');
     await expect.poll(() => inspectorText(sidebar, I), { timeout: 10000 }).toContain('highlight');

@@ -42,8 +42,9 @@
   color: var(--accent-text);
 }
 
+/* Gives way before the name does */
 .component-kind {
-  flex: 0 1 auto;
+  flex: 0 9 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,9 +53,16 @@
   font-size: var(--size-ui);
 }
 
-.context-note,
-.console-ref {
+.context-note {
   margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--size-ui);
+}
+
+/* The name is cut before it; positioned for the hidden words inside it */
+.console-ref {
+  position: relative;
+  flex: none;
   color: var(--text-muted);
   font-size: var(--size-ui);
 }

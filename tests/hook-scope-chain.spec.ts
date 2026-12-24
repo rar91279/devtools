@@ -224,6 +224,17 @@ describe('getScopeChain', () => {
     ]);
   });
 
+  it('lists all five repeat flags of an Aurelia 1 item, for a component in it and for an element of its view', () => {
+    const flags = { $first: false, $last: false, $middle: true, $even: false, $odd: true };
+    const item = { bindingContext: { user: 'u' }, parentOverrideContext: { bindingContext: {}, parentOverrideContext: null }, $index: 1, ...flags };
+    const cardVm = {};
+    const card = { behavior: { elementName: 'user-card' }, viewModel: cardVm, view: { overrideContext: { bindingContext: cardVm, parentOverrideContext: null, __parentOverrideContext: item } } };
+    const scopeChain = createScopeChain(deps);
+    const listed = (chain: ScopeChain) => Object.fromEntries(chain.frames.find((f) => f.kind === 'repeat')!.rows.filter((r) => r.name in flags).map((r) => [r.name, r.value]));
+    expect(listed(scopeChain.getScopeChain(card, 'id-user-card') as ScopeChain)).toEqual(flags);
+    expect(listed(scopeChain.chainFrom(item as any, { host: null }, null))).toEqual(flags);
+  });
+
   it('reads Aurelia 1 contexts', () => {
     const appVm = { users: [] };
     const appCtx = { bindingContext: appVm, parentOverrideContext: null };
@@ -488,7 +499,7 @@ describe('Repeat context of an element inside an Aurelia 2 repeat view', () => {
   it('starts Scope chain for a node in the same view', () => {
     const { repeat, hooks } = setup();
     repeat.viewModel.views[1].nodes.childNodes[0].id = 't1';
-    expect(hooks.getScopeChain({ nodeId: '#t1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(expect.arrayContaining(['team', '$index']));
+    expect(hooks.getScopeChain({ nodeId: '#t1::' }).frames[0].rows.map((r: any) => r.name)).toEqual(expect.arrayContaining(['team', '$index', '$first', '$last', '$middle', '$even', '$odd']));
   });
 });
 

@@ -58,7 +58,7 @@ test.describe('Hydrated app in real DevTools', () => {
     await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     const rows = `[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].map((r) => r.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(rows)).toEqual(expect.arrayContaining(['Shadow DOM: none', 'Server HTML: Adopted']));
+    await expect.poll(() => panel.eval<string[]>(rows)).toEqual(expect.arrayContaining(['Name: ssr-child', 'Server HTML: Adopted']));
     panel.close();
   });
 

@@ -177,7 +177,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     const { app, panel, calls } = await openPanelOn(context, extensionId);
     await select(panel, 'counter');
     const header = panel.locator('[data-section="reactivity"]');
-    await expect(header).toHaveAttribute('title', 'As of the last change');
+    await expect(header).toHaveAttribute('title', 'Where each value comes from and what it updates, as of the last change');
     const order = await panel.locator('inspector-view .section-header[data-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-section')));
     expect(order.indexOf('reactivity')).toBe(order.indexOf('updates') + 1);
     // a check that a collapsed section loads nothing: give a late read time to happen

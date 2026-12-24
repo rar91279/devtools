@@ -7,7 +7,7 @@
         <div class="component-title">
           <span class="component-name" title="${headerName}">${headerName}</span>
           <span if.bind="component.tag" class="component-kind registered-name" title="Registered as ${component.name}">as ${component.name}</span>
-          <span class="component-kind">${kindLabel}</span>
+          <span if.bind="kindLabel" class="component-kind">${kindLabel}</span>
           <button if.bind="toggleStar"
                   type="button"
                   class="icon-btn star-btn"
@@ -15,6 +15,7 @@
                   aria-label="Star ${starKey}"
                   title.bind="starTitle"
                   click.trigger="toggleStar()"><span aria-hidden="true">${starText}</span></button>
+          <span if.bind="consoleLine" class="console-ref" title="Type ${consoleRef} in the Console to use this component"><span aria-hidden="true">== ${consoleRef}</span><span class="sr-only">In the Console: ${consoleRef}</span></span>
         </div>
         <div if.bind="contextTag" class="context-note">
           Showing ${component.name}, the component that contains <span class="context-tag">${contextTag}</span>.<template if.bind="ownBindingsShown.length"> Its bindings: <template repeat.for="own of ownBindingsShown"><span class="context-tag">${own.text}</span>${own.sep}</template>${ownBindingsMore}.</template>
@@ -26,7 +27,6 @@
                               title="Select ${component.declaredIn.name}${selectSuffix}"
                               click.trigger="selectDeclaredIn()">${component.declaredIn.name}</button>
         </div>
-        <div if.bind="consoleLine" class="console-ref" title="Type ${consoleRef} in the Console to use this component">In the Console: ${consoleRef}</div>
       </div>
       <div class="header-actions">
         <nav-action if.bind="showReveal" kind="elements" tip.bind="revealTitle" shortcut="Alt+E" disabled.bind="revealDisabled" action.bind="() => revealInElements()"></nav-action>
@@ -162,15 +162,14 @@
       </section>
 
       <section if.bind="showDISection" class="section extra">
-        <button type="button" class="section-header" data-section="dependencies" aria-expanded="${diOpen}" click.trigger="toggleSection('dependencies')">
-          <span class="disclosure ${diOpen ? 'open' : ''}"></span>
+        <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
+          <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
           <span class="section-title">Dependency injection</span>
           <span if.bind="injectedServices.length" class="section-count">${injectedServices.length}</span>
           <span if.bind="hasDependencies" class="section-count">${dependencies.dependencies.length}</span>
-          <span if.bind="diEmpty" class="section-count">none</span>
         </button>
         <state-notice if.bind="sectionErrors.dependencies" state="error" retry-label="Dependencies" message.bind="sectionErrors.dependencies" retry.bind="() => retry('dependencies')"></state-notice>
-        <div if.bind="diOpen" class="section-body">
+        <div if.bind="expandedSections.dependencies" class="section-body">
           <template if.bind="isEnhancedDI">
             <div if.bind="injectedServices.length" class="group">
               <div class="group-title">Injected services</div>
@@ -209,7 +208,7 @@
             </div>
           </template>
 
-          <div if.bind="diUnavailableMessage" class="empty small">${diUnavailableMessage}</div>
+          <div if.bind="diUnavailable" class="empty small">Not available for this build.</div>
         </div>
       </section>
 
@@ -236,7 +235,6 @@
         </button>
         <div if.bind="expandedSections.context" class="section-body">
           <property-list properties.bind="contextRows" filter.bind="filtered.query" owner.bind="component" loggable.bind="true" log-target.bind="contextLogTarget"></property-list>
-          <p if.bind="contextFlags" class="repeat-flags" title="The repeat flags that are true">${contextFlags}</p>
         </div>
       </section>
 
@@ -295,7 +293,7 @@
 
       <section if.bind="showReactivity" class="section extra reactivity">
         <div class="section-header-row">
-          <button type="button" class="section-header" data-section="reactivity" title="As of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
+          <button type="button" class="section-header" data-section="reactivity" title="Where each value comes from and what it updates, as of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
             <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
             <span class="section-title">Reactivity</span>
             <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
@@ -585,20 +583,10 @@
                     <div repeat.for="item of ctrl.items" class="repeat-item">
                       <span class="item-index">[${item.index}]</span>
                       <span class="item-value">${item.value}</span>
-                      <span class="item-flags">
-                        <span if.bind="item.isFirst" class="item-flag">first</span>
-                        <span if.bind="item.isLast" class="item-flag">last</span>
-                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div if.bind="hasTemplateMeta" class="template-meta">
-              <span if.bind="templateSnapshot.hasSlots" class="meta-tag">has slots</span>
-              <span if.bind="templateSnapshot.shadowMode !== 'none'" class="meta-tag">${templateSnapshot.shadowMode} shadow DOM</span>
-              <span if.bind="templateSnapshot.isContainerless" class="meta-tag">containerless</span>
             </div>
           </div>
         </section>

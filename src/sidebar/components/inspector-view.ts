@@ -20,7 +20,6 @@ import {
   ConsolePathSegment,
   ContainerInfo,
   DISnapshot,
-  DIUnavailableReason,
   EnhancedDISnapshot,
   ErrorEntry,
   ForceInfo,
@@ -164,9 +163,6 @@ const LOADERS: Record<LoadedSection, (host: SidebarDebugHost, key: string, info:
   definition: (host, key) => host.getDefinition(key),
 };
 
-const MISSING = '–';
-const yesNo = (value: boolean | null): string => (value === null ? MISSING : value ? 'Yes' : 'No');
-
 export interface ScopeFrameView {
   key: number;
   kind: ScopeFrame['kind'];
@@ -271,11 +267,6 @@ function mergeInjected(di: EnhancedDISnapshot): InjectedService[] {
   }
   return rows.map(describeInjected);
 }
-
-const DI_UNAVAILABLE_MESSAGES: Record<'none' | DIUnavailableReason, string> = {
-  none: 'Injects no services.',
-  build: 'Not available for this build.',
-};
 
 const BINDING_MODE_CLASSES: Record<string, string> = {
   oneTime: 'mode-one-time',
@@ -421,9 +412,6 @@ export class InspectorView {
   dependencies: DISnapshot | null = null;
   enhancedDI: EnhancedDISnapshot | null = null;
   injectedServices: InjectedService[] = [];
-  /** Dependency injection open for this component: the user's choice, closed on first selection when nothing is injected */
-  diOpen = true;
-  private diDefaultFor: string | null = null;
   routeInfo: RouteSnapshot | null = null;
   slotInfo: SlotSnapshot | null = null;
   templateSnapshot: TemplateSnapshot | null = null;
@@ -631,9 +619,10 @@ export class InspectorView {
     this.announcer.announce(forced == null ? `${name} restored` : `${name} forced to ${result.force.choices[forced]}`);
   }
 
+  /** Empty for a custom element, the usual case */
   get kindLabel(): string {
     if (this.component?.force || this.isBuiltInController) return 'template controller';
-    return this.nodeType === 'custom-attribute' ? 'custom attribute' : 'custom element';
+    return this.nodeType === 'custom-attribute' ? 'custom attribute' : '';
   }
 
   get busy(): string | null {
@@ -658,11 +647,7 @@ export class InspectorView {
       this.builtInPropertiesOpen = !this.builtInPropertiesOpen;
       return;
     }
-    if (id === 'dependencies') {
-      this.diOpen = !this.diOpen;
-      this.diDefaultFor = this.componentKey;
-    }
-    this.expandedSections[id] = id === 'dependencies' ? this.diOpen : !this.expandedSections[id];
+    this.expandedSections[id] = !this.expandedSections[id];
     this.persistSections();
     if (id === 'updates') void this.loadRecentUpdates();
     if (id === 'definition') void this.loadTemplateFile();
@@ -708,9 +693,8 @@ export class InspectorView {
 
   async retry(section: LoadedSection): Promise<void> {
     if (!(await this.reload(section))) return;
-    if (!this.sectionErrors[section]) {
-      this.host.querySelector<HTMLElement>(`[data-section="${section}"]`)?.focus();
-    }
+    // After the render: a section with nothing to say is gone by then
+    if (!this.sectionErrors[section]) queueTask(() => (this.host.querySelector<HTMLElement>(`[data-section="${section}"]`) ?? this.host.querySelector<HTMLElement>('.component-header'))?.focus());
   }
 
   private async reload(section: LoadedSection): Promise<boolean> {
@@ -1134,13 +1118,6 @@ export class InspectorView {
       this.injectedServices = [];
       this.dependencies = (di as DISnapshot | null) ?? null;
     }
-    if (this.componentKey === this.diDefaultFor) return;
-    this.diDefaultFor = this.componentKey;
-    this.diOpen = this.expandedSections.dependencies && !this.diEmpty;
-  }
-
-  get diEmpty(): boolean {
-    return this.diUnavailableReason === 'none';
   }
 
   clearEnhancedInfo(): void {
@@ -1188,15 +1165,9 @@ export class InspectorView {
     return query ? matchesText(matches) : '';
   }
 
-  /** The item first, then $index and $length; the flags go to one muted line */
+  /** The item first, then $index and $length; the flags stand in the scope chain */
   get contextRows(): Property[] {
     return [...this.filtered.context.rows].sort((a, b) => contextRank(a.name) - contextRank(b.name));
-  }
-
-  get contextFlags(): string {
-    const query = this.propertyFilter.trim().toLowerCase();
-    const flags = (this.component?.overrideContext ?? []).filter((row) => REPEAT_FLAGS.includes(row.name) && row.value === true);
-    return (query ? matching(flags, query) : flags).map((row) => row.name).join(' ');
   }
 
   focusFirstRow(): void {
@@ -1353,21 +1324,12 @@ export class InspectorView {
     return this.enhancedDI?.containerHierarchy?.current?.ownerName || this.headerName || 'this component';
   }
 
-  get diUnavailableReason(): 'none' | DIUnavailableReason | null {
-    const di = this.enhancedDI ?? this.dependencies;
-    if (!di) return null;
-    if (di.unavailableReason === 'build') return 'build';
-    if (di.dependencies?.length || (di as EnhancedDISnapshot).held?.length) return null;
-    return di.unavailableReason ?? 'none';
-  }
-
-  get diUnavailableMessage(): string | null {
-    const reason = this.diUnavailableReason;
-    return reason ? DI_UNAVAILABLE_MESSAGES[reason] : null;
+  get diUnavailable(): boolean {
+    return (this.enhancedDI ?? this.dependencies)?.unavailableReason === 'build';
   }
 
   get showDISection(): boolean {
-    return this.isEnhancedDI || !!this.sectionErrors.dependencies || !!this.dependencies;
+    return this.injectedServices.length > 0 || this.hasDependencies || this.diUnavailable || !!this.sectionErrors.dependencies;
   }
 
   readonly keyKinds = KEY_KINDS;
@@ -1438,21 +1400,21 @@ export class InspectorView {
     return !!this.definition || !!this.sectionErrors.definition;
   }
 
+  /** Only what says something: no row for "no", "none" or 0; Watches has its own row */
   get definitionRows(): DefinitionRow[] {
     const d = this.definition;
     if (!d) return [];
-    const row = (label: string, value: string, title: string | null = null): DefinitionRow => ({ label, value, title });
+    const row = (label: string, value: string | false | null | undefined, title: string | null = null): DefinitionRow[] => (value ? [{ label, value, title }] : []);
     return [
-      row('Name', d.name || MISSING),
-      row('Aliases', d.aliases?.length ? d.aliases.join(', ') : MISSING),
-      row('Containerless', yesNo(d.containerless)),
-      row('Shadow DOM', d.shadow ?? MISSING),
-      ...(d.ssr ? [d.ssr === 'adopted' ? row('Server HTML', 'Adopted', 'This element took over the HTML the server sent') : row('Server HTML', 'Rendered in the browser', 'Created on the client after hydration')] : []),
-      row('Native <slot>', yesNo(d.hasSlots), 'Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.'),
-      row('Capture', yesNo(d.capture)),
-      row('Registered resources', d.dependencies ? String(d.dependencies.length) : MISSING, d.dependencies?.length ? d.dependencies.join(', ') : null),
-      ...(d.watches?.length ? [] : [row('Watches', d.watches ? '0' : MISSING)]),
-    ];
+      row('Name', d.name || '–'),
+      row('Aliases', d.aliases?.join(', ')),
+      row('Containerless', d.containerless && 'Yes'),
+      row('Shadow DOM', d.shadow !== 'none' && d.shadow),
+      d.ssr === 'adopted' ? row('Server HTML', 'Adopted', 'This element took over the HTML the server sent') : row('Server HTML', d.ssr && 'Rendered in the browser', 'Created on the client after hydration'),
+      row('Native <slot>', d.hasSlots && 'Yes', 'Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.'),
+      row('Capture', d.capture && 'Yes'),
+      row('Registered resources', d.dependencies?.length ? String(d.dependencies.length) : null, d.dependencies?.join(', ')),
+    ].flat();
   }
 
   get watchRows(): WatchRow[] {
@@ -1464,7 +1426,7 @@ export class InspectorView {
   }
 
   get showTemplate(): boolean {
-    return this.hasTemplateInfo || this.hasTemplateMeta || !!this.sectionErrors.template;
+    return this.hasTemplateInfo || !!this.sectionErrors.template;
   }
 
   get templateBindings(): TemplateBinding[] {
@@ -1504,11 +1466,6 @@ export class InspectorView {
 
   get templateControllersCount(): number {
     return this.templateSnapshot?.controllers?.length ?? 0;
-  }
-
-  get hasTemplateMeta(): boolean {
-    const snapshot = this.templateSnapshot;
-    return !!snapshot && (snapshot.hasSlots || snapshot.shadowMode !== 'none' || snapshot.isContainerless);
   }
 
   toggleBindingExpand(binding: TemplateBinding): void {

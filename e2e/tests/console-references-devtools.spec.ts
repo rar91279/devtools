@@ -378,7 +378,14 @@ test.describe('Console references in real DevTools', () => {
     await inspect('counter');
     devtools.close();
 
-    await expect.poll(() => sidebar.eval<string>(`document.querySelector('inspector-view .console-ref')?.textContent.trim()`), { timeout: 10000 }).toBe('In the Console: $au0');
+    await expect.poll(() => sidebar.eval<string[]>(`[...document.querySelectorAll('inspector-view .console-ref > span')].map((s) => s.textContent.trim())`), { timeout: 10000 }).toEqual(['== $au0', 'In the Console: $au0']);
+    // Behind the name on its line, whole, with nothing wider than the pane
+    expect(await sidebar.eval<boolean>(`(() => {
+      const title = document.querySelector('inspector-view .component-title').getBoundingClientRect();
+      const ref = document.querySelector('inspector-view .console-ref');
+      const box = ref.getBoundingClientRect();
+      return ref.scrollWidth <= ref.clientWidth + 1 && box.right <= title.right + 0.5 && box.top >= title.top - 0.5 && box.bottom <= title.bottom + 0.5;
+    })()`)).toBe(true);
     expect(await app.evaluate(() => typeof (window as any).$au0?.increment)).toBe('function');
     expect(await sidebar.eval<string[]>(`[...document.querySelectorAll('inspector-view .header-actions button')].filter((b) => b.offsetWidth > 0).map((b) => b.textContent.trim())`))
       .toEqual(['Sources', 'Editor']);

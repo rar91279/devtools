@@ -1734,6 +1734,15 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
+    it('says what Pause when it changes does in its title and keeps its name', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+      await startPromise;
+      await openMenu(appHost);
+      const item = menuItem(appHost, PAUSE)!;
+      expect([item.textContent!.trim(), item.getAttribute('title'), item.getAttribute('aria-label')]).toEqual([PAUSE, 'Pauses in Sources; the call stack shows the code that set it', null]);
+      await stop(true);
+    });
+
     it('sends Break from Pause when it changes and checks the item', async () => {
       const host = watchHost();
       const { appHost, startPromise, announcer, stop } = render(host, [value()]);

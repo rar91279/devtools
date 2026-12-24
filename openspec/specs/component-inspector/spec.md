@@ -76,22 +76,22 @@ Section expanded/collapsed state SHALL be stored under the existing `au-devtools
 - **THEN** Bindables is collapsed in the sidebar
 
 ### Requirement: Definition section
-The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`, `none`), Native <slot>, Capture, Registered resources (template resources count; names in the title) and Watches (count). No row SHALL be labelled "Dependencies".
+The inspector SHALL show a "Definition" section, collapsed by default, between Slots and Template, read through the hook's `getDefinition(id)` from public definition fields only. Rows in order: Name, Aliases, Containerless, Shadow DOM (`open`, `closed`), Server HTML, Native <slot>, Capture, Registered resources (template resources count; names in the title), Watches and Template. No row SHALL be labelled "Dependencies".
 
 #### Scenario: Aurelia 2 element [e2e]
 - **WHEN** `shadow-card` is selected in the real DevTools panel and Definition is expanded
-- **THEN** it shows "Name: shadow-card", "Containerless: No" and "Shadow DOM: open"
+- **THEN** it shows "Name: shadow-card" and "Shadow DOM: open" and no Containerless row
 
 #### Scenario: Row label [unit]
 - **WHEN** Definition renders for a component with two template resources
 - **THEN** it has a "Registered resources" row reading 2 and no row labelled "Dependencies"
 
 ### Requirement: Definition section on Aurelia 1 and missing fields
-Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from the native `<slot>` elements left in its compiled template (emulated light DOM slots do not count), and Registered resources of an element from its own view resources (what it `<require>`s; none with only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL show "–".
+Aurelia 1 SHALL read Name, Containerless and Shadow DOM from the behavior resource, Native <slot> of an element from the native `<slot>` elements left in its compiled template (emulated light DOM slots do not count), and Registered resources of an element from its own view resources (what it `<require>`s; none with only the global resources). Missing or empty fields, and element-only fields of attributes, SHALL have no row.
 
 #### Scenario: Aurelia 1 element [e2e]
 - **WHEN** `plain-note` is selected on the Aurelia 1 fixture
-- **THEN** the rows read Name plain-note, Aliases –, Containerless Yes, Shadow DOM none, Native <slot> No, Registered resources 0, and – for Capture and Watches
+- **THEN** the rows read Name plain-note and Containerless Yes, and no other row but Template shows
 
 #### Scenario: Aurelia 1 local resource [e2e]
 - **WHEN** `service-scope` is selected on the Aurelia 1 fixture
@@ -636,7 +636,11 @@ The Definition row Native <slot> SHALL carry the title "Uses shadow DOM <slot> e
 
 #### Scenario: Native slot row [unit]
 - **WHEN** the definition of a component that projects into `<au-slot>` and has no shadow-DOM `<slot>` is shown
-- **THEN** the row reads "Native <slot>: No" with the title above, and no row reads "Has slots"
+- **THEN** there is no Native <slot> row and no row reads "Has slots"
+
+#### Scenario: Native slot used [unit]
+- **WHEN** the definition of a component with a shadow DOM `<slot>` is shown
+- **THEN** the row reads "Native <slot>: Yes" with the title above
 
 ### Requirement: Aurelia 1 literal keys in template values
 The hook SHALL evaluate Aurelia 1 constant nodes (`LiteralPrimitive`, `LiteralString`) like Aurelia 2 `PrimitiveLiteral` when it reads a binding's member value, so a keyed access with a constant key has a value in the Template section on both versions.
@@ -708,19 +712,8 @@ The Lifecycle hooks list SHALL also list the router hooks the view-model impleme
 - **WHEN** the user selects `user-detail` on the Aurelia 2 and on the Aurelia 1 fixture
 - **THEN** its router hook row shows "(router)" and Open in Sources opens the hook
 
-### Requirement: Aurelia 1 Template section tags
-The Template section SHALL show the "containerless" and shadow DOM tags of an Aurelia 1 element as it does on Aurelia 2, from the same definition reading the Definition section uses. A template with such tags and no bindings SHALL still show the section.
-
-#### Scenario: Containerless and shadow DOM on Aurelia 1 [e2e]
-- **WHEN** `plain-note` and then `shadow-card` are selected on the Aurelia 1 fixture
-- **THEN** `plain-note`'s Template shows "containerless" and `shadow-card`'s shows "open shadow DOM", although `shadow-card`'s template has no bindings
-
-#### Scenario: Template snapshot [unit]
-- **WHEN** the template snapshot is read for a v1 containerless element and a v1 shadow-DOM element
-- **THEN** the first has `isContainerless: true` and the second `shadowMode: 'open'`
-
 ### Requirement: Watches list in Definition
-On Aurelia 2, a Definition Watches row with a count above 0 SHALL expand to one line per watch: its expression (or "function") and Open in Sources and Open in editor for its callback. Aurelia 1 keeps "–".
+On Aurelia 2, a Definition Watches row with a count above 0 SHALL expand to one line per watch: its expression (or "function") and Open in Sources and Open in editor for its callback. Without a watch, and on Aurelia 1, there SHALL be no Watches row.
 
 #### Scenario: Watches list [e2e]
 - **WHEN** `counter` is selected on the v2 fixture and Definition › Watches is expanded
@@ -1356,7 +1349,7 @@ In the Elements pane with Follow Elements selection on, a component link SHALL s
 - **THEN** that host is revealed in Elements and the component is not selected in the pane directly
 
 ### Requirement: Injected services in the inspector
-The Dependency injection section SHALL show one list "Injected services": declared and held services merged, one row per key, each row one line as in "Answered-by line on injected rows". When the list is empty the section SHALL say "Injects no services." and show no Container hierarchy (see "Empty Dependency injection").
+The Dependency injection section SHALL show one list "Injected services": declared and held services merged, one row per key, each row one line as in "Answered-by line on injected rows". When the list is empty there SHALL be no section (see "Empty Dependency injection").
 
 #### Scenario: Injected service found in a field [unit]
 - **WHEN** the inspector renders a snapshot whose held services hold `ea` → `IEventAggregator` from Root, singleton
@@ -1364,18 +1357,26 @@ The Dependency injection section SHALL show one list "Injected services": declar
 
 #### Scenario: Nothing injected [e2e]
 - **WHEN** the user selects `second-note` in the panel on the v2 fixture with `?twoApps`
-- **THEN** the Dependency injection header shows "none" and is collapsed
+- **THEN** there is no Dependency injection section
 
 #### Scenario: resolve() component in the panel [e2e]
 - **WHEN** the user selects `second-app` in the panel
 - **THEN** "Injected services" lists `service` and `events`, and activating `IEventAggregator` opens the Services tab with that registration selected
 
 ### Requirement: Empty Dependency injection
-When the Injected services list is empty, the Dependency injection header SHALL show "none" in its count slot and the section SHALL be collapsed on the component's first selection; with rows it SHALL be expanded. A state the user set by toggling the section SHALL be kept as today.
+When the component injects nothing and the section has no error, the Dependency injection section SHALL NOT be shown. "Not available for this build." SHALL still show. With rows the section SHALL be expanded until the user collapses it; a state the user set SHALL be kept.
 
 #### Scenario: First selection with nothing injected [unit]
-- **WHEN** the inspector renders a component whose Injected services list is empty, on its first selection
-- **THEN** the Dependency injection header has `aria-expanded="false"` and the count "none", and after the user opens it the body says "Injects no services." and has no `.container-tree`
+- **WHEN** the inspector renders a component whose Injected services list is empty
+- **THEN** there is no Dependency injection section
+
+#### Scenario: Read failed [unit]
+- **WHEN** reading the dependencies fails
+- **THEN** the section shows the error with Retry
+
+#### Scenario: Retry finds nothing [unit]
+- **WHEN** Retry then finds that nothing is injected
+- **THEN** the section is gone and the focus is on the inspector header
 
 ### Requirement: Unused registration flag and row title
 When a farther container registers an injected key too, its row SHALL end with "in <n> containers" in the warning colour (hidden below 320 px, no short form), n counting the answering and the shadowed containers. Each row's title SHALL hold "from <owner> · <lifetime>", "also registered in <owners> (not used)" when shadowed, and the full resolver text. The Injected services list SHALL be `role="list"` with `role="listitem"` rows.
@@ -1411,11 +1412,11 @@ A Computed row with only a getter SHALL follow the setter rule: when Aurelia alr
 - **THEN** the row shows the "(…)" Read button and pressing it shows the value
 
 ### Requirement: Repeat context order
-The repeat detail SHALL show the item value, `$index` and `$length` first, then one muted row with the flags that are true (`$first`, `$last`, `$middle`, `$even` or `$odd`).
+The repeat detail SHALL show the item value, `$index` and `$length` first. The flags (`$first`, `$last`, `$middle`, `$even`, `$odd`) SHALL stand in the scope chain only, not in the repeat detail nor at the items of the Template section.
 
 #### Scenario: Second of three [unit]
 - **WHEN** the repeat item at index 1 of 3 is shown
-- **THEN** the detail reads the item, "$index 1", "$length 3", then a muted row "$middle $odd"
+- **THEN** the detail reads the item, "$index 1" and "$length 3", and the scope chain lists `$middle` and `$odd` as true
 
 ### Requirement: Section count slots
 Every section header SHALL show its count or state word in parentheses directly after its title, for example "Reactivity (3)" or "Updates (off)", without the parentheses in the accessible name. Plugin sections SHALL leave the header count slot empty. The Slots section SHALL show "<filled> of <total> filled" (title "<filled> of <total> slots have projected content").
@@ -1502,7 +1503,7 @@ The Updates section's count slot SHALL read "off" while the update-tracking sett
 - **THEN** the header count reads "2"; with no update it reads "none"
 
 ### Requirement: Kind label for every way of selecting
-The inspector's kind label SHALL read "template controller" for a selected component that has force info or a built-in template controller name (`if`, `else`, `repeat`, `with`, `switch`, `case`, `default-case`, `promise`, `pending`, `then`, `catch`, `portal`, `virtual-repeat`, `replaceable`), whether it was picked in the Elements panel, the Components tree or the Sources pane; otherwise it SHALL read "custom attribute" or "custom element" from the node type.
+The inspector's kind label SHALL read "template controller" for a selected component that has force info or a built-in template controller name (`if`, `else`, `repeat`, `with`, `switch`, `case`, `default-case`, `promise`, `pending`, `then`, `catch`, `portal`, `virtual-repeat`, `replaceable`), whether it was picked in the Elements panel, the Components tree or the Sources pane; an attribute SHALL read "custom attribute". A custom element SHALL have no kind label.
 
 #### Scenario: Selected from the tree [unit]
 - **WHEN** a `promise` template controller is selected by key and the host reports it as a custom element
@@ -1510,7 +1511,7 @@ The inspector's kind label SHALL read "template controller" for a selected compo
 
 #### Scenario: Custom element stays [unit]
 - **WHEN** `user-card` is selected by key
-- **THEN** the kind label reads "custom element"
+- **THEN** no kind label is shown
 
 ### Requirement: Built-in template controller Properties start closed
 When a built-in template controller is selected, its Properties section SHALL start closed at each selection; the user can open it, and that choice SHALL NOT change the stored open state used for other components.
@@ -1649,3 +1650,10 @@ Tagging a computed property row for the Inspector SHALL return a new row and SHA
 - **GIVEN** a hook answer for a getter and setter with `observe: 'none'`
 - **WHEN** the Inspector tags it
 - **THEN** the shown row has the "get set" tag and no `observe`, and the answer still has `observe: 'none'`
+
+### Requirement: Definition shows only what says something
+A Definition row that would say "No", "none", 0 or "–" SHALL be left out. Name, Server HTML and Template SHALL show whenever they apply.
+
+#### Scenario: Plain element [unit]
+- **WHEN** the definition has only a name, no slot, no shadow DOM, no resources and no watches
+- **THEN** Name is the only row, and the section still shows

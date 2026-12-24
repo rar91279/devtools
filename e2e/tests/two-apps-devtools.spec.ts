@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openInternals, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Two Aurelia apps in one document (?twoApps, both fixtures): the second app starts after the first, has no router and no store
 
@@ -86,17 +86,15 @@ test.describe('Two apps in one document in real DevTools', () => {
       panel.close();
     });
 
-    test(`Two apps (${label}): Dependency injection lists services found in fields and says when nothing is injected`, async () => {
+    test(`Two apps (${label}): Dependency injection lists services found in fields and is hidden when nothing is injected`, async () => {
       const app = await openApp(context, base, '?twoApps');
       const service = await app.evaluate(() => ((window as any).__fixtureServiceNames?.SecondService ?? 'SecondService') as string);
       const ea = label === 'Aurelia 2' ? 'IEventAggregator' : 'EventAggregator';
       const eaKind = label === 'Aurelia 2' ? 'interface' : 'class';
       const panel = await openPanelReady(port, app);
-      const header = `document.querySelector('${INSPECTOR} [data-section="dependencies"]')`;
-
       await selectComponent(panel, 'second-note');
-      await expect.poll(() => panel.eval<string>(`(${header}?.querySelector('.section-count')?.textContent.trim() ?? '') + ' ' + ${header}?.getAttribute('aria-expanded')`), { timeout: 10000 }).toBe('none false');
-      expect(await panel.eval<string>(DI_TEXT)).not.toContain('Container hierarchy');
+      await panel.eval(openInternals(INSPECTOR));
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} [data-section="definition"]') && !document.querySelector('${INSPECTOR} [data-section="dependencies"]')`), { timeout: 10000 }).toBe(true);
 
       await selectComponent(panel, 'second-app');
       if (label === 'Aurelia 2') {

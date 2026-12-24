@@ -174,14 +174,11 @@ describe('InspectorView', () => {
       expect(view.hasRouteInfo).toBe(true);
       expect(view.hasSlots).toBe(true);
       expect(view.activeSlotCount).toBe(1);
-      expect(view.hasTemplateMeta).toBe(true);
       expect(view.hasTemplateInfo).toBe(false);
     });
 
-    it('shows the Template section for a template with tags and no bindings', () => {
-      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: false, shadowMode: 'open', isContainerless: false };
-      expect(view.showTemplate).toBe(true);
-      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: false, shadowMode: 'none', isContainerless: false };
+    it('has no Template section for a template without bindings and controllers', () => {
+      view.templateSnapshot = { bindings: [], controllers: [], hasSlots: true, shadowMode: 'open', isContainerless: true };
       expect(view.showTemplate).toBe(false);
     });
 
@@ -247,24 +244,25 @@ describe('InspectorView', () => {
       await view.loadEnhancedInfo();
     }
 
-    it('maps each reason to its copy', async () => {
+    it('is hidden when nothing is injected, and stays for an unsupported build', async () => {
+      const state = () => [view.showDISection, view.diUnavailable];
       await loadDI(v2Snapshot());
-      expect(view.diUnavailableReason).toBe('none');
-      expect(view.diUnavailableMessage).toBe('Injects no services.');
-
-      await loadDI(v2Snapshot({ unavailableReason: 'build' }));
-      expect(view.diUnavailableReason).toBe('build');
-      expect(view.diUnavailableMessage).toBe('Not available for this build.');
+      expect(state()).toEqual([false, false]);
 
       await loadDI({ ...v2Snapshot(), version: 1 });
-      expect(view.isEnhancedDI).toBe(true);
-      expect(view.diUnavailableMessage).toBe('Injects no services.');
+      expect(state()).toEqual([false, false]);
+
+      await loadDI({ dependencies: [], containerDepth: 1 });
+      expect(state()).toEqual([false, false]);
+
+      await loadDI(v2Snapshot({ unavailableReason: 'build' }));
+      expect(state()).toEqual([true, true]);
 
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
-      expect(view.diUnavailableReason).toBeNull();
+      expect(state()).toEqual([true, false]);
 
       await loadDI(v2Snapshot({ held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' }] }));
-      expect(view.diUnavailableReason).toBeNull();
+      expect(state()).toEqual([true, false]);
     });
 
     it('merges declared and held services by key into one Injected services list', async () => {
@@ -322,27 +320,19 @@ describe('InspectorView', () => {
       ]);
     });
 
-    it('Nothing injected: starts collapsed with the count none; with rows it starts open; the user toggle wins for that component', async () => {
+    it('starts open, also after a component that injects nothing, and keeps what the user set', async () => {
       await loadDI(v2Snapshot());
-      expect([view.diOpen, view.diEmpty]).toEqual([false, true]);
-      view.toggleSection('dependencies');
-      await view.loadEnhancedInfo();
-      expect(view.diOpen).toBe(true);
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }), 'other');
-      expect([view.diOpen, view.diEmpty]).toEqual([true, false]);
+      expect([view.showDISection, view.expandedSections.dependencies]).toEqual([true, true]);
       view.toggleSection('dependencies');
-      expect(view.expandedSections.dependencies).toBe(false);
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }), 'third');
-      expect(view.diOpen).toBe(false);
-      view.component = ci('c', 'fourth');
-      view.toggleSection('dependencies');
-      await loadDI(v2Snapshot(), 'fourth');
-      expect(view.diOpen).toBe(true);
+      expect(view.expandedSections.dependencies).toBe(false);
     });
 
     it('records a section error and retries into data', async () => {
       await loadDI({ error: 'boom' });
       expect(view.sectionErrors.dependencies).toBe('boom');
+      expect(view.showDISection).toBe(true);
       expect(view.isEnhancedDI).toBe(false);
 
       debugHost.getEnhancedDISnapshot.mockResolvedValue(v2Snapshot({ dependencies: [{ name: 'A' }] }));
@@ -398,7 +388,7 @@ describe('InspectorView', () => {
       view.component = { name: 'promise', aliases: [], key: 'k', bindables: [], properties: [] };
       expect(view.kindLabel).toBe('template controller');
       view.component = { name: 'user-card', aliases: [], key: 'k', bindables: [], properties: [] };
-      expect(view.kindLabel).toBe('custom element');
+      expect(view.kindLabel).toBe('');
     });
 
     it('labels binding types and modes', () => {
@@ -821,15 +811,12 @@ describe('InspectorView (rendered)', () => {
       expect(rows(appHost)).toEqual([
         'Name: user-card',
         'Aliases: person-card, card',
-        'Containerless: No',
         'Shadow DOM: open',
         'Native <slot>: Yes',
-        'Capture: No',
         'Registered resources: 2',
-        'Watches: 0',
       ]);
-      expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe('Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.');
-      expect((appHost.querySelectorAll('.definition-row')[6] as HTMLElement).title).toBe('user-avatar, Helper');
+      expect((appHost.querySelectorAll('.definition-row')[3] as HTMLElement).title).toBe('Uses shadow DOM <slot> elements. <au-slot> projections are listed under Slots.');
+      expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe('user-avatar, Helper');
       vm.toggleSection('definition');
       await stop(true);
     });
@@ -839,19 +826,31 @@ describe('InspectorView (rendered)', () => {
         const { appHost, vm, stop } = await render(stubDebugHost({ getDefinition: mock().mockResolvedValue({ ...definition, ssr }) }), ci('ssr-child'));
         vm.toggleSection('definition');
         await tasksSettled();
-        expect(rows(appHost).slice(3, 5)).toEqual(['Shadow DOM: open', `Server HTML: ${value}`]);
-        expect((appHost.querySelectorAll('.definition-row')[4] as HTMLElement).title).toBe(title);
+        expect(rows(appHost).slice(2, 4)).toEqual(['Shadow DOM: open', `Server HTML: ${value}`]);
+        expect((appHost.querySelectorAll('.definition-row')[3] as HTMLElement).title).toBe(title);
         vm.toggleSection('definition');
         await stop(true);
       }
     });
 
-    it('shows – for fields an Aurelia 1 behavior does not have', async () => {
-      const host = stubDebugHost({ getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }) });
-      const { appHost, vm, stop } = await render(host, ci('counter'));
+    it('Plain element: Name is the only row, for false and for missing fields', async () => {
+      const plain = { name: 'counter', aliases: [], containerless: false, shadow: 'none', hasSlots: false, capture: false, dependencies: [], watches: [] };
+      const missing = { name: 'counter', aliases: null, containerless: null, shadow: null, hasSlots: null, capture: null, dependencies: null, watches: null };
+      for (const info of [plain, missing]) {
+        const { appHost, vm, stop } = await render(stubDebugHost({ getDefinition: mock().mockResolvedValue(info) }), ci('counter'));
+        vm.toggleSection('definition');
+        await tasksSettled();
+        expect(rows(appHost)).toEqual(['Name: counter']);
+        vm.toggleSection('definition');
+        await stop(true);
+      }
+    });
+
+    it('shows Containerless and Capture when they are true', async () => {
+      const { appHost, vm, stop } = await render(stubDebugHost({ getDefinition: mock().mockResolvedValue({ ...definition, aliases: [], containerless: true, shadow: 'none', hasSlots: false, capture: true, dependencies: [] }) }), ci('plain-note'));
       vm.toggleSection('definition');
       await tasksSettled();
-      expect(rows(appHost)).toEqual(['Name: counter', 'Aliases: –', 'Containerless: No', 'Shadow DOM: none', 'Native <slot>: –', 'Capture: –', 'Registered resources: –', 'Watches: –']);
+      expect(rows(appHost)).toEqual(['Name: user-card', 'Containerless: Yes', 'Capture: Yes']);
       vm.toggleSection('definition');
       await stop(true);
     });
@@ -1310,7 +1309,7 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
-    it('Second of three: the repeat detail shows the item, $index and $length, then the true flags in one muted row', async () => {
+    it('Second of three: the repeat detail shows the item, $index and $length, and no flags', async () => {
       const { appHost, component, stop } = await renderFull(null);
       component.component = {
         ...full(),
@@ -1328,7 +1327,7 @@ describe('InspectorView (rendered)', () => {
       await settle();
       const body = [...appHost.querySelectorAll('.section')].find((s) => s.querySelector('.section-title')?.textContent === 'Repeat context')!;
       expect([...body.querySelectorAll('.property-name')].map((el) => el.textContent!.trim())).toEqual(['user', '$index', '$length']);
-      expect(body.querySelector('.repeat-flags')!.textContent!.trim()).toBe('$middle $odd');
+      expect(body.querySelector('.section-body')!.textContent).not.toMatch(/\$(first|last|middle|even|odd)/);
       expect(body.querySelector('.section-count')!.textContent!.trim()).toBe('3');
       await stop(true);
     });
@@ -2401,13 +2400,16 @@ describe('InspectorView console references (rendered)', () => {
     return event;
   };
 
-  it('shows "In the Console: $auN" for the inspected component slot', async () => {
+  it('Elements pane: the title line ends with "== $auN", read out as "In the Console: $auN"', async () => {
     const { appHost, app, stop } = await render(logHost(), { slot: 0, surface: 'elements' });
-    expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au0');
+    const texts = () => [hint(appHost)!.querySelector('[aria-hidden="true"]')!.textContent, hint(appHost)!.querySelector('.sr-only')!.textContent];
+    expect(texts()).toEqual(['== $au0', 'In the Console: $au0']);
     expect(hint(appHost)!.getAttribute('title')).toBe('Type $au0 in the Console to use this component');
+    expect(appHost.querySelector('.component-title')!.lastElementChild!.className).toBe('console-ref');
+    expect(appHost.querySelectorAll('.component-kind')).toHaveLength(0);
     app.slot = 2;
     await settle();
-    expect(hint(appHost)!.textContent!.trim()).toBe('In the Console: $au2');
+    expect(texts()).toEqual(['== $au2', 'In the Console: $au2']);
     await stop(true);
   });
 
@@ -3159,16 +3161,37 @@ describe('InspectorView links to other tabs (rendered)', () => {
     await stop(true);
   });
 
-  it('First selection with nothing injected: collapsed with the count none; opened it says Injects no services. and has no hierarchy', async () => {
+  it('First selection with nothing injected: there is no Dependency injection section', async () => {
     const { appHost, stop } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue({ ...di, dependencies: [] }) } });
-    const header = appHost.querySelector<HTMLButtonElement>('[data-section="dependencies"]')!;
-    expect([header.getAttribute('aria-expanded'), header.querySelector('.section-count')!.textContent!.trim()]).toEqual(['false', 'none']);
-    header.click();
+    expect(appHost.querySelectorAll('[data-section="dependencies"]')).toHaveLength(0);
+    await stop(true);
+  });
+
+  it('Read failed: the Dependency injection section shows the error with Retry', async () => {
+    const { appHost, stop } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue({ error: 'boom' }) } });
+    const section = appHost.querySelector('[data-section="dependencies"]')!.closest('section')!;
+    expect(section.textContent).toContain('boom');
+    expect(section.textContent).toContain('Retry');
+    await stop(true);
+  });
+
+  it('Retry that finds nothing injected removes the section and moves the focus to the header', async () => {
+    const getEnhancedDISnapshot = mock().mockResolvedValue({ error: 'boom' });
+    const { appHost, stop } = await render({ overrides: { getEnhancedDISnapshot } });
+    document.body.appendChild(appHost);
+    getEnhancedDISnapshot.mockResolvedValue({ ...di, dependencies: [] });
+    const section = appHost.querySelector('[data-section="dependencies"]')!.closest('section')!;
+    [...section.querySelectorAll('button')].find((b) => b.textContent!.includes('Retry'))!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await tasksSettled();
-    const section = header.closest('section')!;
-    expect(header.getAttribute('aria-expanded')).toBe('true');
-    expect(section.querySelector('.section-body')!.textContent).toContain('Injects no services.');
-    expect(section.querySelectorAll('.container-tree')).toHaveLength(0);
+    expect(appHost.querySelectorAll('[data-section="dependencies"]')).toHaveLength(0);
+    expect(document.activeElement!.className).toBe('component-header');
+    await stop(true);
+  });
+
+  it('Not available for this build. still shows', async () => {
+    const { appHost, stop } = await render({ overrides: { getEnhancedDISnapshot: mock().mockResolvedValue({ ...di, dependencies: [], unavailableReason: 'build' }) } });
+    expect(appHost.querySelector('[data-section="dependencies"]')!.closest('section')!.querySelector('.section-body')!.textContent!.trim()).toBe('Not available for this build.');
     await stop(true);
   });
 

@@ -135,11 +135,11 @@ describe('Reactivity section (rendered)', () => {
     document.body.innerHTML = '';
   });
 
-  it('sits right after Updates with the title "As of the last change" and loads only when expanded', async () => {
+  it('sits right after Updates with its title and loads only when expanded', async () => {
     const { appHost, host, stop } = await render();
     const order = [...appHost.querySelectorAll('[data-section]')].map((h) => h.getAttribute('data-section'));
     expect(order.indexOf('reactivity')).toBe(order.indexOf('updates') + 1);
-    expect(header(appHost).getAttribute('title')).toBe('As of the last change');
+    expect(header(appHost).getAttribute('title')).toBe('Where each value comes from and what it updates, as of the last change');
     expect(host.getDataFlow).not.toHaveBeenCalled();
     header(appHost).click();
     await settle();

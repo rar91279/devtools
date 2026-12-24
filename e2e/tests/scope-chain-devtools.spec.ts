@@ -13,7 +13,16 @@ const rowValue = (section: string, name: string, scope = INSPECTOR) =>
 const frameLabels = (scope: string) => `[...document.querySelectorAll(${js(`${scope} .scope-chain .scope-label`)})].map((l) => l.textContent.trim())`;
 const FRAME_LABELS = frameLabels(INSPECTOR);
 const REPEAT_FIRST = `${sectionHeader('Repeat context')}?.closest('section')?.querySelector('.property-name')?.textContent.trim()`;
-const REPEAT_FLAGS = `${sectionHeader('Repeat context')}?.closest('section')?.querySelector('.repeat-flags')?.textContent.trim()`;
+const REPEAT_TEXT = `${sectionHeader('Repeat context')}?.closest('section')?.textContent`;
+const ITEM_FRAME = `document.querySelector('${INSPECTOR} .scope-frame[data-frame-kind="repeat"]')`;
+const TRUE_FLAGS = `[...${ITEM_FRAME}.querySelectorAll('.property-row')].filter((r) => r.querySelector('.property-value')?.textContent.trim() === 'true').map((r) => r.querySelector('.property-name').textContent.trim()).sort()`;
+
+// Repeat context leaves the flags out; the scope chain is their one place
+async function expectFlagsInScopeChain(panel: Cdp) {
+  expect(await panel.eval<string>(REPEAT_TEXT)).not.toMatch(/\$(first|last|middle|even|odd)/);
+  await panel.eval(`(${ITEM_FRAME}.querySelector('.scope-toggle').click(), true)`);
+  await expect.poll(() => panel.eval<string[]>(TRUE_FLAGS)).toEqual(['$last', '$odd']);
+}
 
 async function selectSecond(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<number>(`${ROWS(name)}.length`), { timeout: 15000 }).toBeGreaterThan(1);
@@ -52,10 +61,10 @@ test.describe('Scope chain in real DevTools', () => {
       expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
       expect(await panel.eval<string>(rowValue('Repeat context', '$previous'))).toBeTruthy();
       expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
-      expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
 
       await expandScopeChain(panel);
       await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
+      await expectFlagsInScopeChain(panel);
       panel.close();
     });
   }
@@ -121,10 +130,10 @@ test.describe('Scope chain in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(rowValue('Repeat context', '$index'))).toBe('1');
     expect(await panel.eval<string>(rowValue('Repeat context', 'user'))).toBeTruthy();
     expect(await panel.eval<string>(REPEAT_FIRST)).toBe('user');
-    expect(await panel.eval<string>(REPEAT_FLAGS)).toBe('$last $odd');
 
     await expandScopeChain(panel);
     await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
+    await expectFlagsInScopeChain(panel);
     panel.close();
   });
 

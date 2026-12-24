@@ -114,7 +114,7 @@ Binding modes SHALL read `oneTime`, `toView`, `fromView` or `twoWay`, with the t
 - **THEN** its title ends with "twoWay: parent ⇄ element"
 
 ### Requirement: Data flow states
-Loading SHALL dim the previous rows with the busy bar; an error SHALL show a `state-notice` with Retry; a component with no rows SHALL show "This component has no bound or observed properties."; a stale component SHALL keep its last rows. The header title SHALL be "As of the last change".
+Loading SHALL dim the previous rows with the busy bar; an error SHALL show a `state-notice` with Retry; a component with no rows SHALL show "This component has no bound or observed properties."; a stale component SHALL keep its last rows. The header title SHALL be the one in "Reactivity section title".
 
 #### Scenario: Empty [unit]
 - **WHEN** `getDataFlow` returns no chains
@@ -342,3 +342,10 @@ An element of the component's own template SHALL be named by its tag with its id
 #### Scenario: Text of an element [e2e]
 - **WHEN** `user-card`'s `email` row is expanded on each fixture
 - **THEN** Goes to shows `<p class="user-email"> text` with a title that holds "The text of this element shows the value."
+
+### Requirement: Reactivity section title
+The Reactivity section header SHALL have the title "Where each value comes from and what it updates, as of the last change".
+
+#### Scenario: Title [unit]
+- **WHEN** the section is shown
+- **THEN** its header button has that title

@@ -193,6 +193,7 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
 
     await more.click();
     await expect(panel.getByRole('menu').locator('[role^=menuitem]')).toHaveText(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
+    await expect(menuItem(panel, 'Pause when it changes')).toHaveAttribute('title', 'Pauses in Sources; the call stack shows the code that set it');
     await panel.keyboard.press('Escape');
     await expect(panel.getByRole('menu')).toHaveCount(0);
   });

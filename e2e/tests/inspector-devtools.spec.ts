@@ -259,7 +259,7 @@ test.describe('Components inspector in real DevTools', () => {
     await select(panel, name, row);
     await panel.eval(openInternals(INSPECTOR));
     await panel.eval(`(() => { const h = document.querySelector(${js(`${INSPECTOR} [data-section="definition"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-    await expect.poll(() => panel.eval<string[]>(DEFINITION_ROWS)).toHaveLength(8);
+    await expect.poll(async () => (await panel.eval<string[]>(DEFINITION_ROWS))[0]).toBe(`Name: ${name}`);
     return panel.eval<string[]>(DEFINITION_ROWS);
   }
 
@@ -268,17 +268,21 @@ test.describe('Components inspector in real DevTools', () => {
     await app.goto('http://localhost:4192/');
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    expect(await definition(panel, 'shadow-card')).toEqual(expect.arrayContaining(['Name: shadow-card', 'Containerless: No', 'Shadow DOM: open']));
-    expect(await definition(panel, 'plain-note')).toEqual(expect.arrayContaining(['Containerless: Yes', 'Shadow DOM: none', 'Capture: No']));
+    const card = await definition(panel, 'shadow-card');
+    expect(card).toContain('Shadow DOM: open');
+    expect(card.join(' ')).not.toContain('Containerless');
+    const note = await definition(panel, 'plain-note');
+    expect(note).toContain('Containerless: Yes');
+    expect(note.join(' ')).not.toMatch(/Shadow DOM|Capture|: (No|none|0|–)( |$)/);
     panel.close();
   });
 
-  test('Definition on Aurelia 1 reads slots and own view resources and shows – for fields a behavior does not have', async () => {
+  test('Definition on Aurelia 1 reads slots and own view resources and leaves out fields a behavior does not have', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('counter').first()).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
-    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Aliases: –', 'Containerless: Yes', 'Shadow DOM: none', 'Native <slot>: No', 'Capture: –', 'Registered resources: 0', 'Watches: –']);
+    expect(await definition(panel, 'plain-note')).toEqual(['Name: plain-note', 'Containerless: Yes']);
     expect(await definition(panel, 'service-scope')).toContain('Registered resources: 1');
     expect(await panel.eval<string>(`[...document.querySelectorAll(${js(`${INSPECTOR} .definition-row`)})].find((r) => r.textContent.includes('Registered resources')).title`)).toContain('local-tag');
     expect(await definition(panel, 'highlight', 'counter[highlight]')).toEqual(expect.arrayContaining(['Name: highlight', 'Aliases: hl']));

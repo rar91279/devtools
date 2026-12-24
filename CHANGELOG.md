@@ -37,6 +37,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - **Measure startup** draws all bars in one colour, keeps its progress line after *Stop* until the page has answered, and reads the component tree only when something changed.
 - The *Columns* menu of the **i18n** keys lists *Untranslated in* only in a narrow panel, where that column can show.
 - In a narrow **Problems** detail, *Sources* and *Editor* start on the left when they wrap.
+- The **inspector** shows only what says something: no Dependency injection section when nothing is injected, no "custom element" behind the name, no Definition rows with "No", "none", 0 or "–". Containerless and shadow DOM stand in Definition only, the repeat flags such as `$even` in the scope chain only, and the Elements and Sources panes show `== $au0` on the title line. Aurelia 1 and 2.
 - With Windows **high contrast** (forced colours) icons, dots and dividers are visible, and the active tab, pressed buttons and selected rows have an outline.
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
 - **Search** has the same keys everywhere, now also in Store and i18n: Ctrl+F or / to focus it, Esc to clear it, Esc again or ↓ to move to the list. The match is marked in the Timeline, Messaging, Store and i18n lists too.
