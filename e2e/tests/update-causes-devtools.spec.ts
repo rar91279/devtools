@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
-// Record the Timeline with Track updates on: a publish names the click that caused it, Caused by and
+// Track updates alone names the click as plain text. With the Timeline recording too, a publish names the click that caused it, Caused by and
 // Recent updates link back to that click row, and two clicks in one task are two causes
 
 const js = JSON.stringify;
@@ -55,8 +55,15 @@ test.describe('Update causes in real DevTools', () => {
       await selectCounter(panel);
       await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates')?.textContent ?? ''`)).toContain('Track updates is off');
       await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
-      await app.locator('counter .increment').first().click();
-      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates')?.textContent ?? ''`)).toContain('Record the Timeline to see what caused each update.');
+      // the first click may land before the page turned tracking on
+      await expect.poll(async () => {
+        await app.locator('counter .increment').first().click();
+        return panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update .recent-update-cause')?.textContent.trim() ?? ''`);
+      }, { timeout: 10000 }).toMatch(/^after click button\.increment/);
+      expect(await panel.eval<boolean>(`!!${CAUSE_LINK}`)).toBe(false);
+      expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates').textContent`)).not.toContain('Record the Timeline');
+      expect(await isRecording(app)).toBe(false);
+      expect((await hookRows(app)).filter((row) => row.layer !== 'navigation')).toEqual([]);
 
       await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => isRecording(app)).toBe(true);
@@ -88,7 +95,6 @@ test.describe('Update causes in real DevTools', () => {
       expect(newestClick.id).not.toBe(inc.id);
       await expect.poll(() => panel.eval<string>(`${INSPECTOR_VM}.recentUpdates[0]?.cause?.rowId ?? ''`), { timeout: 10000 }).toBe(newestClick.id);
       expect(await panel.eval<string>(`${CAUSE_LINK}.textContent.trim()`)).toBe(publish.cause!.label);
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .recent-update-hint')`)).toBe(false);
       await panel.eval(`(${CAUSE_LINK}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(newestClick.id);

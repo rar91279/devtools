@@ -558,7 +558,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await increment();
       return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1, 4).join(' '))`);
     }, { timeout: 10000 }).toContain('text ← value');
-    expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('Record the Timeline to see what caused each update.');
+    expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('after click button.increment');
 
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');
