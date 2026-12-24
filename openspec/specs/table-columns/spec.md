@@ -40,7 +40,7 @@ Each listed table except the Profiler waterfall SHALL offer a "Columns" button i
 - **THEN** the Registration column is hidden in the header and in every row
 
 ### Requirement: Saved columns
-Widths and hidden columns SHALL be saved per table and restored when DevTools opens again. "Reset columns" SHALL restore the table's default widths and show every column. An unreadable saved value SHALL fall back to the defaults.
+Widths and hidden columns SHALL be saved per table and restored when DevTools opens again. "Reset columns" SHALL restore the table's default widths and show every column except those that are off at first (Start and Average in the Profiler's Ranked list). A column that is off at first SHALL be off until the user shows it, also with settings saved before the column existed. An unreadable saved value SHALL fall back to the defaults.
 
 #### Scenario: Restore after reopening [e2e]
 - **WHEN** the user widens the Timeline's Component column, hides Type, closes DevTools and opens it again
@@ -52,7 +52,7 @@ Widths and hidden columns SHALL be saved per table and restored when DevTools op
 
 #### Scenario: Reset columns [unit]
 - **WHEN** the user picks "Reset columns" after changing widths and hiding a column
-- **THEN** every column shows at its default width and the saved value is the default
+- **THEN** every column that is not off at first shows at its default width and the saved value is the default
 
 ### Requirement: List columns
 The Store log, Messaging messages, Messaging subscribers and Router history lists SHALL have a header row with a label, a resize handle and a Columns menu per the existing table-columns requirements, saved per table as `store`, `messaging-messages`, `messaging-subscribers` and `router-history`. Their main columns SHALL be Action, Message, Subscriber and Path. A width change SHALL NOT re-render rows or change a virtual row height. Aurelia 1 and Aurelia 2.

@@ -223,7 +223,7 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Open in Sources, Open in editor as text buttons in detail areas, grouped at the right end of the action row (class `open-actions`) after the actions that stay in the panel; Sources, Editor only in the inspector header and stack frames | icon-only source buttons, other orders, Open buttons before panel actions |
 | created, not created yet (Services singletons) | instantiated, not instantiated |
 | Regex, Refresh, Show <n> new (visible words next to the icon) | icon-only `.*`, refresh arrow, a bare count |
-| Activities, Waterfall, Ranked (Profiler); Own time, Waiting, Requests (columns) | frames, Flame graph, self time, Awaited |
+| Activities, All activities, Waterfall, Ranked, By component, By instance (Profiler); Instances, Updates, Total, Own time, Waiting, Requests (columns) | frames, Flame graph, self time, Awaited, Group by component, Count |
 | Navigation to <path>, click → <method>(), <name> activate (activity names) | frame numbers |
 | started in <name> <hook>(), probably started by <name> <hook>() (it was waiting at the time), not started by a component hook | a guess stated as certain |
 | Other requests (<n>) | background requests, unattributed |

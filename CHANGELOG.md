@@ -20,6 +20,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: the search word `has:dirty` finds the components with a property that Aurelia polls (dirty checking). Aurelia 1 and 2.
 
+- **Profiler**: *All activities* adds up the whole recording in Ranked. Ranked has the columns *Updates* and *Total* with a bar, *Start* and *Average* in the Columns menu, and sorts by a click on any header. A row's details show its key numbers and its share of all component time. *By component* and *By instance* replace *Group by component*. Aurelia 1 and 2.
+
 - *Open in editor* stands beside every *Open in Sources*: now also for the longest script of a slow interaction, a route's `fallback` function and hooks, and the subscribers under *Received by*.
 
 - **Agent tools** read inside an object by path, a part of the component tree by root and depth, and one component's recent updates with their causes and its reactivity. Hidden keys stay hidden at every depth. Aurelia 1 and 2.

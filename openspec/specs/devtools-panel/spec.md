@@ -741,9 +741,9 @@ Pressed chips (`aria-pressed`) SHALL be used only for choices that can be combin
 - **WHEN** a Profiler row is selected
 - **THEN** the detail's first heading is the row's name, no element reads "Selected row", and the region's accessible name is "Selected row"
 
-#### Scenario: Group by component toggle [unit]
+#### Scenario: By component or by instance [unit]
 - **WHEN** Ranked is shown
-- **THEN** "Group by component" is a button with `aria-pressed` in the toolbar and no checkbox of that name exists
+- **THEN** "By component" and "By instance" are a segmented group in the toolbar, one of them pressed, and no checkbox for it exists
 
 ### Requirement: Framework words
 Shown words SHALL name things as the framework does: "template controller", "Registration" for the Services registration kind, "in inject", "DOM event" for handled DOM events, "Details" for the Timeline detail, "Name" for its title column, "attach" and "detach" for Aurelia 1 spans, and "property", "attribute" and "text" for binding kinds and "property" and "method" for Evaluate completions. Stored data, ids and file formats SHALL keep their names, so saved files and column settings still load.
