@@ -488,6 +488,18 @@ describe('reactivity-graph', () => {
       expect(view.boxes().length).toBeLessThanOrEqual(300);
       expect(view.boxes().map(view.nameOf)).toContain('and 100 more');
       expect(view.one('h3').textContent).toBe('hub');
+      const count = view.boxes().length;
+      const more = view.box('and 100 more');
+      const arrow = view.one('.graph-edge[data-id$=">more:cut:to"]');
+      const point = (box: Element) => box.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+      point(more);
+      expect([view.lit().sort(), arrow.classList.contains('on')]).toEqual([['and 100 more', 'hub'], true]);
+      point(view.box('hub'));
+      expect([view.lit().length, arrow.classList.contains('on')]).toEqual([count, true]);
+      await view.click(more);
+      expect([view.focused(), view.lit().sort()]).toEqual(['and 100 more', ['and 100 more', 'hub']]);
+      await view.press('ArrowLeft');
+      expect([view.focused(), arrow.classList.contains('on')]).toEqual(['hub', true]);
     });
   });
 

@@ -1,5 +1,5 @@
 import { layoutGraph, type GraphLayout, type Size } from './graph-layout';
-import { chainOf, type GraphModel, type Neighbours } from './graph-model';
+import { chainOf, neighbours, type GraphModel, type Neighbours } from './graph-model';
 import { arrowElements, arrowMarker, boxElement, fitsValue, measureBox, svg, updateValue, type Box, type BoxSize } from './graph-drawing';
 
 /** Only Fit goes below it, for a graph that needs it */
@@ -75,6 +75,8 @@ export class GraphCanvas {
   private readonly boxes = new Map<string, SVGGElement>();
   private readonly resizing: ResizeObserver;
   private drawing: Drawing | null = null;
+  /** The arrows as drawn: a cut chain has "and <n> more" boxes that the model lacks */
+  private links: Neighbours = { to: new Map(), from: new Map() };
   private layout: GraphLayout<BoxSize> | null = null;
   private size = FALLBACK_SIZE;
   private camera = { x: 0, y: 0, zoom: 1 };
@@ -130,6 +132,7 @@ export class GraphCanvas {
     const before = this.layout?.nodes.find((box) => box.id === focused);
     const old = new Map(keep ? this.boxes : []);
     this.drawing = drawing;
+    this.links = shown === model ? joined : neighbours(shown);
     this.readSize();
     this.layout = layoutGraph(shown, measureBox, this.size);
     this.edges.replaceChildren(...arrowElements(this.layout.edges));
@@ -246,7 +249,7 @@ export class GraphCanvas {
   /** Lights up everything the box comes from and everything it reaches */
   private highlight(id: string | null): void {
     this.lit = id;
-    const chain = id && this.drawing && this.boxes.has(id) ? chainOf(this.drawing.model, id, this.drawing.joined) : null;
+    const chain = id && this.drawing && this.boxes.has(id) ? chainOf(this.drawing.shown, id, this.links) : null;
     const lit = chain && new Set([...chain.nodes, ...chain.edges].map((item) => item.id));
     for (const [boxId, element] of this.boxes) element.classList.toggle('dim', !!lit && !lit.has(boxId));
     for (const element of this.edges.children as Iterable<SVGGElement>) {
@@ -318,7 +321,7 @@ export class GraphCanvas {
     const id = this.idOf(event.target);
     const pan = PAN_KEYS[key];
     if (pan && (event.shiftKey || !id)) this.pan(pan[0] * PAN, pan[1] * PAN);
-    else if (pan) this.moveTo(nextBox(boxes, this.drawing.joined, id!, key) ?? id!);
+    else if (pan) this.moveTo(nextBox(boxes, this.links, id!, key) ?? id!);
     else if (key === '+' || key === '=') this.zoom(ZOOM_IN);
     else if (key === '-') this.zoom(ZOOM_OUT);
     else if (key === '0') this.fit();
