@@ -1,0 +1,16 @@
+## ADDED Requirements
+
+### Requirement: Condition of if and switch in the snapshot
+On Aurelia 2 the node of an `if` or `switch` with a bound value SHALL have `condition`, the expression as text with at most 200 characters, read from the controller the binding was created in. Reading it SHALL NOT make the tree read noticeably slower.
+
+#### Scenario: If inside a repeat [unit]
+- **WHEN** `<user-card repeat.for="user of users" if.bind="user.active">` is rendered
+- **THEN** every `if` node has the condition "user.active"
+
+#### Scenario: No binding [unit]
+- **WHEN** an `if` has a literal value or its binding is not found
+- **THEN** the node has no `condition`
+
+#### Scenario: Large tree [unit]
+- **WHEN** `TREE_BENCH=1` reads 5,000 components with one `if` each
+- **THEN** the median is at most 10 % above the one before the change
