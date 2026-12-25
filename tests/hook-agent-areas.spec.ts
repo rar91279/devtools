@@ -47,6 +47,8 @@ describe('messages area', () => {
     const [{ name, preview }] = (await read('messages')).messages;
     expect([name, preview]).toEqual(['session:[hidden]', '[hidden]']);
     for (const id of [name, 'session:expired']) expect((await read('messages', id)).messages).toMatchObject([{ payload: '[hidden]' }]);
+    const list = setup([entry('session:tokens', { payload: ['abc'], preview: '["abc"]' })]);
+    expect((await list.read('messages', 'session:tokens')).messages).toMatchObject([{ preview: '[hidden]', payload: '[hidden]' }]);
   });
 
   it('keeps the last 100 and the newest payloads, and says what is left out', async () => {
@@ -117,7 +119,15 @@ describe('store area', () => {
     expect([truncated, keys]).toEqual([true, ['token', 'big']]);
     expect(state.length).toBeWithin(19_900, 20_001);
     expect(state).not.toContain('leak');
-    expect(list[0].action).toHaveLength(500);
+    expect(list[0].action).toHaveLength(501);
+    expect(list[0].action).toEndWith('y…');
+  });
+
+  it('marks a long value and a long action as cut', async () => {
+    const text = 'x'.repeat(600);
+    const { changed, action } = await setup({ actions: [{ ...actions[1], action: { type: 'load', rows: 'y'.repeat(30_000) } }] }, { 0: { text: text + 'a' }, 1: { text: text + 'b' } }).read('store', 'main#1');
+    for (const value of [changed[0].before, changed[0].after]) expect([value.length, value.at(-1)]).toEqual([501, '…']);
+    expect([action.length, action.at(-1)]).toEqual([20_001, '…']);
   });
 
   it('keeps the last 50 actions and the first 50 changes', async () => {

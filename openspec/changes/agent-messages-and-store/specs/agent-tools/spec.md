@@ -15,6 +15,10 @@
 - **WHEN** a payload holds `token: 'x'`
 - **THEN** the `token` value is `[hidden]`
 
+#### Scenario: Hidden name [unit]
+- **WHEN** a plain value or a list is published on `session:tokens`
+- **THEN** its preview and payload are `[hidden]`
+
 ### Requirement: Messages in an agent's recording
 `aurelia_timeline` `start` SHALL record messages too, also while the panel records the Timeline; the end of the agent's recording SHALL end that part and leave the Messaging log of the panel as it was.
 
@@ -22,8 +26,12 @@
 - **WHEN** the Messaging log is paused and an agent's recording takes a message
 - **THEN** the agent reads it, and the panel's read says recording is off and lists nothing
 
+#### Scenario: Long recording [unit]
+- **WHEN** the user pauses the Messaging log and an agent's recording takes more messages than the log keeps
+- **THEN** the panel still lists the user's messages, with their payloads
+
 ### Requirement: Store changes
-The area `store` SHALL give the current state once and the last 50 actions without their states, each with its index, number of changes and cause. With an id `<store>#<index>` it SHALL give that action with its changed paths, each with the value before and after, and where it was dispatched. Values under hidden keys SHALL be `[hidden]`.
+The area `store` SHALL give the current state once and the last 50 actions without their states, each with its index, number of changes and cause. With an id `<store>#<index>` it SHALL give that action with its changed paths, each with the value before and after, and where it was dispatched. Values under hidden keys SHALL be `[hidden]`. A value or an action that is cut SHALL end with "…".
 
 #### Scenario: What changed [e2e]
 - **WHEN** an agent reads `store` on both fixtures after one dispatch, and then the action by its index

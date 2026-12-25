@@ -22,8 +22,8 @@ export const messages: AreaAnswer = (deps, id, hide) => {
   };
   // from the newest on, so the oldest payloads are the ones left out
   const rows = found.slice(-MAX_MESSAGES).reverse().map(({ name, preview, payload, delivered, owner, cause, ...entry }) => {
-    // a payload that is no object is the value of its name
-    const hidden = typeof payload !== 'object' && hides(name, hide);
+    // a payload without keys of its own is the value of its name
+    const hidden = (typeof payload !== 'object' || Array.isArray(payload)) && hides(name, hide);
     return {
       name,
       preview: hidden ? HIDDEN : preview,

@@ -131,12 +131,14 @@ With a channel or class name as the id you get only its messages, with the `payl
 Past 20,000 characters the oldest payloads are left out and the result says `truncated: true`.
 Messages are recorded while an agent's `aurelia_timeline` recording or the Messaging tab runs; `recording` and a `note` say when they are not.
 A name that looks like a hidden key and its value, such as `session:expired`, reads `session:[hidden]`; use it as the id in that form.
+Its payload is hidden when it is a plain value or a list.
 
 +
 `store` answers for the store named by the id, else the store named default, or the first: the names of all `stores`, the current `state` once, and the last 50 `actions`, newest last, each with its `index`, the `action`, the number of `changes` and its `cause`.
-A state of more than 20,000 characters is cut like a value of `aurelia_component_state`, with `truncated: true` and its first `keys`; a long action is cut at 500.
+A state of more than 20,000 characters is cut like a value of `aurelia_component_state`, with `truncated: true` and its first `keys`; a long action is cut at 500 and ends with "…".
 +
 With the id `<store>#<index>`, such as `default#7`, it says what that action did: `changed` lists at most 50 paths, each with the value `before` and `after` (one of them is missing where a key was added or removed), `from` is the line of your code that dispatched it, and `cause` what started it.
+`before` and `after` are cut at 500 characters, the action at 20,000; a cut one is the start of its JSON text and ends with "…", so two long values can look the same.
 A `note` says when the changes are not known, because an old state is no longer kept or a state is very large.
 Actions are recorded from the first read of the store or the first `aurelia_timeline` `start`, so start before you act; while you paused the Store tab's log they are not, and a `note` says so.
 
