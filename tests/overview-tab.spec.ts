@@ -10,7 +10,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { PackageVersions } from '@/shared/package-versions';
-import type { Problem } from '@/panel/problems';
+import type { Problem } from '@/shared/problems';
 import type { AppSummary, ComponentNode, InspectedFrame } from '@/shared/types';
 import { defineElement } from './helpers';
 

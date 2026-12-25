@@ -1,7 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import './setup';
 import { MAX_ERRORS, ProblemLog } from '@/panel/problem-log';
-import { problemRows } from '@/panel/problems';
+import { problemRows } from '@/shared/problems';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ErrorEntry, TimelineRow, UnknownElement } from '@/shared/types';
 

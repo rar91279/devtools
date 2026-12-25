@@ -7,7 +7,7 @@ import { AURELIA_1_DOCS_URL, AURELIA_1_REPO_URL, AURELIA_COMMUNITY_URL, AURELIA_
 import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
 import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 import type { ProblemLog } from '../problem-log';
-import type { Problem } from '../problems';
+import type { Problem } from '../../shared/problems';
 
 export const TREE_COALESCE_MS = 250;
 export const ACTIVATING_TICK_MS = 1000;

@@ -1,7 +1,7 @@
 import type { SidebarDebugHost } from '../sidebar/sidebar-debug-host';
 import { mixedLibraries } from '../shared/package-versions';
 import { isHookCallError, type AppSummary, type ErrorEntry, type HookCallError, type TimelineRow, type UnknownElement } from '../shared/types';
-import { problemRows, type Problem } from './problems';
+import { problemRows, type Problem } from '../shared/problems';
 
 /** As many as the page keeps */
 export const MAX_ERRORS = 200;

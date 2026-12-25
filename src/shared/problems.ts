@@ -1,5 +1,5 @@
 import { formatTimestamp, siteLabel } from '../sidebar/format';
-import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from '../shared/types';
+import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from './types';
 
 export type Severity = 'error' | 'warning';
 

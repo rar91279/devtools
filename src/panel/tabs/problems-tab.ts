@@ -11,7 +11,7 @@ import { componentGone } from '../component-gone';
 import { facts, type Fact } from '../facts';
 import { focusSelected, listboxMove } from '../listbox';
 import type { ProblemLog } from '../problem-log';
-import type { Problem, Severity } from '../problems';
+import type { Problem, Severity } from '../../shared/problems';
 import { count } from '../status';
 
 export interface ProblemsShell {
