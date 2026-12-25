@@ -451,3 +451,9 @@ An agent solves each with the ideal sequence, on both fixtures where it applies:
 2. Actions that change the app, behind one Settings switch, off by default? Yes. Today's spec forbids them ("Tools write only one property").
 3. AGENTS.md text and a skill in the docs? Yes.
 4. Item 10 uses real model calls, small and once per round? Yes.
+
+### Carried over from round 95
+
+- An unknown cancel reason of the router reads "redirected by a guard"; say so only when the value looks like a route (`src/shared/cancel-text.ts`).
+- Measure startup, pressed again while the tree is still being read, may select the old component (`components-tab.ts`, `selectMeasured`; read in code, not reproduced).
+- The Overview status bar still says "1 app", against ruling 9.
