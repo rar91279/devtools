@@ -27,8 +27,8 @@ export interface StartupMeasureHost {
   debugHost: Pick<SidebarDebugHost, 'reloadAndRecord' | 'reloads' | 'getProfilingStatus' | 'stopProfiling' | 'getComponentTreeV2' | 'getPageUrl'>;
   announcer: Pick<Announcer, 'announce'>;
   version(): number | null;
-  /** The measurement ended; null when the component did not start */
-  select(id: string | null): Promise<void>;
+  /** The measurement ended; null when the component did not start. After a wait, isCurrent tells whether it was dropped or replaced meanwhile */
+  select(id: string | null, isCurrent?: () => boolean): Promise<void>;
   /** The page pushes no changes while the panel is hidden */
   hidden(): boolean;
 }
@@ -221,7 +221,7 @@ export class StartupMeasure {
     if (run !== this.run) return;
     const version = this.host.version();
     const aureliaVersion = version === 1 || version === 2 ? version : null;
-    await this.host.select(run.id);
+    await this.host.select(run.id, () => run === this.run);
     // The page was left or another row picked
     if (run !== this.run) return;
     this.end();

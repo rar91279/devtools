@@ -137,7 +137,7 @@ describe('measuring a startup', () => {
     await polls(4);
     expect(host.debugHost.reloadAndRecord.mock.calls).toEqual([[{ profile: true }]] as never);
     expect(host.debugHost.stopProfiling).toHaveBeenCalledTimes(1);
-    expect(host.select).toHaveBeenCalledWith('aui-2');
+    expect(host.select).toHaveBeenCalledWith('aui-2', expect.any(Function));
     expect(measure.running).toBeNull();
     expect(measure.measured).toMatchObject({ id: 'aui-2', name: 'user-card', notes: [], saved: { page: { url: 'http://app.test/', aureliaVersion: 2 } } });
     expect(host.announcer.announce).toHaveBeenLastCalledWith('Startup of user-card: 330 ms.');
@@ -256,7 +256,7 @@ describe('measuring a startup', () => {
     await polls(6);
     await measure.stop();
     expect(measure.error).toBe('user-card did not start while recording.');
-    expect(host.select).toHaveBeenCalledWith(null);
+    expect(host.select).toHaveBeenCalledWith(null, expect.any(Function));
     await polls(5);
     expect(host.debugHost.stopProfiling).toHaveBeenCalledTimes(1);
   });

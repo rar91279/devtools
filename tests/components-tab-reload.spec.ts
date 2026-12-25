@@ -231,6 +231,15 @@ describe('ComponentsTab keeps the selection on reload', () => {
         expect([tab.selectedKey, tab.startup.running, tab.startup.measured]).toEqual(['c3', null, null]);
       });
 
+      it('does not select the first component when another one is measured before the first tree read answers', async () => {
+        const answer = await stopWithOpenRead();
+        tab.onSelect('c3');
+        tab.measureStartup();
+        await answer(cards('c'));
+        expect([tab.selectedKey, tab.startup.running, tab.startup.measured]).toEqual(['c3', 'user-card', null]);
+        expect(debugHost.reloadAndRecord).toHaveBeenCalledTimes(2);
+      });
+
       it('keeps finding the component when the page was left while the tree is read for the result', async () => {
         const answer = await stopWithOpenRead();
         navigated();

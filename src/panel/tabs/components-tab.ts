@@ -368,7 +368,7 @@ export class ComponentsTab {
     debugHost: this.debugHost,
     announcer: this.announcer,
     version: () => this.shell?.status?.version ?? null,
-    select: (id) => this.selectMeasured(id),
+    select: (id, isCurrent) => this.selectMeasured(id, isCurrent),
     hidden: () => this.hidden,
   });
   startupStop: HTMLButtonElement | null = null;
@@ -1050,12 +1050,12 @@ export class ComponentsTab {
   };
 
   /** Ends the search for the measured component, with the component itself when it started */
-  private async selectMeasured(id: string | null): Promise<void> {
+  private async selectMeasured(id: string | null, isCurrent?: () => boolean): Promise<void> {
     const focused = document.activeElement === this.startupStop;
     if (id) {
       await this.loadComponentTree();
-      // Another row was picked or the page was left meanwhile
-      if (!this.startup.running) return;
+      // Another row was picked or measured, or the page was left meanwhile
+      if (isCurrent?.() === false) return;
     }
     if (id && this.selectedKey !== id) {
       this.treeView?.reveal(id);
