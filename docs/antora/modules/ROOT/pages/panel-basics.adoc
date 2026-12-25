@@ -16,7 +16,7 @@ Thin lines group the tabs: Overview; Components, Services and Resources (what th
 The panel opens on the tab you had open last, or on Overview the first time.
 Tabs that do not fit the width move, from the end, into the *»* button (*More tabs*); the open tab always stays in the bar.
 
-A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services", "40 events" and "6 shown", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "2 apps". An item that would read 0 is left out.
+A *status bar* under the tabs, like the one under Chrome's Network panel, shows the open tab's totals, one fact per item: "20 components" and "4 attributes", "11 services", "40 events" and "6 shown", "5 routes" or "3 navigations", "4 actions" and "6 before reload", "12 messages" or "8 channels" and "2 signals", "1 in iframes" on Overview. An item that would read 0 is left out.
 The bar ends, at the bottom right, with the tab's *Refresh*: the same circular-arrow button with the word "Refresh" in every tab that reads data from the page (Overview, Components, Services, Resources, Messaging Subscribers, Router Routes, Store, i18n, Validation and Plugins); its name says what it reloads ("Refresh routes") and its tooltip says "Read routes again from the page".
 Timeline, Profiler and Memory record instead and have no Refresh.
 A tab with neither totals nor a Refresh has no status bar: the Profiler, and Memory until creations are recorded.
