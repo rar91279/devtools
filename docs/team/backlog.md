@@ -2371,3 +2371,73 @@ Read in code unless a measurement is named.
 | `open-template-devtools.spec.ts:81` | watch | cause not known |
 | `CLAUDE.md` line about the docs | open | waits for the user's yes to the new wording |
 | Copy for AI | ruled out | until the user says otherwise |
+
+## Round 96
+
+Planned on 2026-12-25 by the Project Owner with the Architect, on HEAD `81bf91e8`.
+
+Context:
+- The user asked for first-class agent support and agreed to all four recommendations (roadmap, "Next: round 96").
+- Round 95 is archived; its two open points are fixed (fc021d5c, 2fb01df2). `openspec validate --all --strict`: 72 of 72 with the plan.
+- Nothing was run with the real client yet. What is said about it was read in the published package 1.17.0.
+
+Bytes at HEAD (real build): `hook.js` 253,669 of 260,000, `hook-plugins.js` 18,965 of 20,000, `prehook.js` 3,714 of 4,096.
+
+Judgement, minified with esbuild on its own (the repo was not changed):
+
+| Module | Bytes |
+|---|---|
+| Flow chains with their reason texts | 7,005 |
+| Startup | 2,417 |
+| Ranking and waits | 2,327 |
+| Problems | 2,243 |
+| Package versions (stays in the devtools page) | 1,489 |
+| Leak texts | 1,421 |
+| Compare | 910 |
+| `observeTitle` alone | 808 |
+| State diff | 560 |
+| Cancel text | 265 |
+| All together, shared parts once | 17,855 |
+| Parts of `agent-tools.ts` that move | 3,764 |
+| `hook.js` after the move, with the loader | -2,666 |
+
+### Checked against HEAD
+
+Read in code unless a measurement is named.
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Real client | `open_devtools` exists in 1.17.0 and is on by default; the client can also start Chrome and install an unpacked extension (`--categoryExtensions`); `execute` may answer late | 96/0 `agent-real-client` |
+| Unknown cancel reason | true: every unknown text becomes "redirected by a guard" | 96/0 `round-95-followups` |
+| Measure startup pressed again | true in code: `selectMeasured` asks only whether any measurement runs; not reproduced | 96/0 `round-95-followups` |
+| "1 app" in the Overview bar | true; the main spec asked for it, against ruling 9 | 96/0 `round-95-followups` |
+| Second ranking in `agent-tools.ts` | true: own time only, the Profiler ranks by own and update time | 96/1 `agent-judgement-module` |
+| Build stamp of the hook | gap: it follows shared imports one level deep, the moved modules go deeper | 96/1 `agent-judgement-module` |
+| Unregistered elements, mixed versions, waiting child | true, all three are missing; the hook has the first and last already, the versions need the devtools page | 96/2 `agent-issues-like-problems` |
+| Reason and fix of a property | true, only in the panel | 96/3 `agent-why-not-updated` |
+| Track updates without the outline | the hook call has it already; the stored setting would turn it off again when a surface opens | 96/3 `agent-why-not-updated` |
+| Log changes | exists, but writes unmasked values to the Console and keeps no stack | 96/3 `agent-why-not-updated` |
+| Messages; store changes | true: no messages; up to 50 states per answer | 96/4 `agent-messages-and-store` |
+| Claim on a recording after a reload | true in code: it lives in the page, and an open Timeline tab records on | 96/5 `agent-slow-and-startup` |
+| Leak check by an agent | needs `queryObjects` and `getEventListeners`, which only DevTools has | 96/6 `agent-leak-check` |
+| Forms, i18n, template, scope, class position | the data exist; `hook-plugins.js` is loaded only by the panel | 96/7 `agent-rest-of-answers` |
+| Actions | all exist as hook calls | 96/8 `agent-actions` |
+
+### Where the code adds to the scope
+
+- Our advice holds page text in two places today: the component name for an unregistered element, and the property name in `observeTitle`. The first is reworded for the panel too, the second gets "it" for agents.
+- Elements the client keeps from a snapshot could look like leaks. The trial tests it before item 6 is built.
+- The client sends usage statistics unless told not to. Tests turn them off, the docs say how.
+- Finding a class by its text could tell a page something about scripts of another origin, so only scripts of its own origin are searched.
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Slot content flat in the tree; second "cancelled" row after a failed route | known | no change asked |
+| Conditions on Aurelia 1 | open | ruling: Aurelia 2 first |
+| Agents and apps in iframes | open | elements and ids of the top page only, as today |
+| `CLAUDE.md`: `hook-agents.js` in the build output, docs line | open | the user's file |
+| Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
+| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| Copy for AI | ruled out | until the user says otherwise |
