@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { HIDE_KEYS_FIELD_ID, RECORD_ORIGINS_FIELD_ID, SettingsPage } from '@/sidebar/components/settings-page';
+import { AGENT_ACTIONS_FIELD_ID, HIDE_KEYS_FIELD_ID, RECORD_ORIGINS_FIELD_ID, SettingsPage } from '@/sidebar/components/settings-page';
 import { DEFAULT_HIDE_KEYS } from '@/shared/hide-secrets';
 import { SidebarApp } from '@/sidebar/sidebar-app';
 import { PanelApp } from '@/panel/panel-app';
@@ -345,6 +345,43 @@ describe('shell settings', () => {
     expect([localStorage.getItem('au-devtools.hideKeys'), panel.announcer.message]).toEqual(['', 'Exports keep every value']);
     sidebar.detaching();
     panel.detaching();
+  });
+
+  it('keeps Let AI agents change the app off on a fresh profile, persists, says so and syncs to the other surface', () => {
+    const sidebar = create(SidebarApp);
+    const panel = create(PanelApp);
+    sidebar.attaching();
+    panel.attaching();
+    expect([panel.agentActions, sidebar.agentActions]).toEqual([false, false]);
+    sidebar.applySetting('agentActions', true);
+    expect([localStorage.getItem('au-devtools.agentActions'), sidebar.announcer.message]).toEqual(['true', 'Let AI agents change the app on']);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'au-devtools.agentActions', newValue: 'true' }));
+    expect(panel.agentActions).toBe(true);
+    panel.applySetting('agentActions', false);
+    expect([localStorage.getItem('au-devtools.agentActions'), panel.announcer.message]).toEqual(['false', 'Let AI agents change the app off']);
+    sidebar.detaching();
+    panel.detaching();
+  });
+});
+
+describe('Let AI agents change the app', () => {
+  it('is the last checkbox of Privacy, unchecked, says that it is no security boundary and emits the flag', async () => {
+    const onChange = mock();
+    const { appHost, startPromise, stop } = createFixture(
+      '<settings-page hide-keys.bind="hideKeys" agent-actions.bind="agentActions" on-change.bind="onChange"></settings-page>',
+      class { hideKeys = DEFAULT_HIDE_KEYS; agentActions = false; onChange = onChange; },
+      [PageElement, Registration.instance(IPlatform, PLATFORM)]
+    );
+    await startPromise;
+    const box = appHost.querySelector<HTMLInputElement>('#' + AGENT_ACTIONS_FIELD_ID)!;
+    expect(box.checked).toBe(false);
+    const privacy = box.closest('fieldset')!;
+    expect(privacy.querySelector('legend')!.textContent).toBe('Privacy');
+    expect([...privacy.querySelectorAll('label')].pop()!.textContent!.trim()).toBe('Let AI agents change the app');
+    expect(appHost.querySelector('#' + box.getAttribute('aria-describedby'))!.textContent).toContain('an agent that controls Chrome can run any script anyway');
+    box.click();
+    expect(onChange.mock.calls).toEqual([['agentActions', true]]);
+    await stop(true);
   });
 });
 

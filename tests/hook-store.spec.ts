@@ -906,6 +906,8 @@ describe('dispatch origins', () => {
     expect(inspector.storeDispatch('default', '{ "type": "increment" }')).toEqual({ ok: true });
     expect(snapshot().actions[1]).toMatchObject({ origin: 'store-tab' });
     expect(snapshot().actions[1]).not.toHaveProperty('stack');
+    inspector.storeDispatch('default', '{ "type": "increment" }', undefined, 'agent');
+    expect(snapshot().actions[2]).toMatchObject({ origin: 'agent' });
   });
 
   it('pairs each aurelia-store action with its own dispatch call', () => {

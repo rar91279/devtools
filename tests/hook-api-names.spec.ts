@@ -2,6 +2,7 @@ import { describe, it, expect, jest } from 'bun:test';
 import { install } from '@/hook/install';
 
 const PINNED = [
+  'allowAgentActions',
   'addPropertyEntry',
   'bindingsOn',
   'cancelLeakCheck',

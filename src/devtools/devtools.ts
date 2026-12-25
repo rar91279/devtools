@@ -1,5 +1,5 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, PropertyWatchReport, SELECTION_REPORT_EVENT, SelectionReport, SetPropertyWatchResult, TreeChangedPayload, WATCH_RESTORED_EVENT, WatchStoppedPayload } from '../shared/types';
-import type { PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
+import type { PREF_AGENT_ACTIONS, PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
 import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
 import { MAX_KEPT } from '../shared/profile-compare';
@@ -27,14 +27,17 @@ const UPDATE_HIGHLIGHT_PREF: typeof PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateH
 const UPDATE_OUTLINE_PREF: typeof PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
 const RECORD_ORIGINS_PREF: typeof PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
 const HIDE_KEYS_PREF: typeof PREF_HIDE_KEYS = 'au-devtools.hideKeys';
+const AGENT_ACTIONS_PREF: typeof PREF_AGENT_ACTIONS = 'au-devtools.agentActions';
 const EXCLUDE_RULES_PREF: typeof PREF_EXCLUDE_RULES = 'au-devtools.excludeRules';
 
 // Stored settings the hook must follow; applied after every hook install and on storage changes, with or without a surface open
-const PREF_HOOK_CALLS: Array<{ key: string; also?: string; fallback?: boolean; method: string; args: (on: boolean) => unknown[] }> = [
+// top: for the top page only, whatever frames the surfaces read, because agents call the tools there
+const PREF_HOOK_CALLS: Array<{ key: string; also?: string; top?: boolean; fallback?: boolean; method: string; args: (on: boolean) => unknown[] }> = [
   { key: PERFORMANCE_TRACK_PREF, method: 'configurePerformanceTrack', args: (on) => [{ enabled: on }] },
   { key: UPDATE_HIGHLIGHT_PREF, also: UPDATE_OUTLINE_PREF, method: 'enableUpdateHighlight', args: (on) => [on, readFlag(UPDATE_OUTLINE_PREF)] },
   { key: RECORD_ORIGINS_PREF, fallback: true, method: 'setOriginCapture', args: (on) => [on] },
   { key: HIDE_KEYS_PREF, method: 'setHideKeys', args: () => [readHideKeys()] },
+  { key: AGENT_ACTIONS_PREF, top: true, method: 'allowAgentActions', args: (on) => [on] },
   { key: EXCLUDE_RULES_PREF, method: 'setExcludeRules', args: () => [readExcludeRules()] },
 ];
 
@@ -72,11 +75,11 @@ const hookCall = (method: string, args: unknown[]) => `(function() {
     } catch (e) {}
   })()`;
 
-function applyPref(row: (typeof PREF_HOOK_CALLS)[number], frames = activeFrames(), on = readFlag(row.key, row.fallback)) {
-  frames.forEach((frame) => evalIn(frame, hookCall(row.method, row.args(on))));
+function applyPref(row: (typeof PREF_HOOK_CALLS)[number], frames = row.top ? [null] : activeFrames(), on = readFlag(row.key, row.fallback)) {
+  frames.forEach((frame) => (frame && row.top) || evalIn(frame, hookCall(row.method, row.args(on))));
 }
 
-function applyPrefs(frames = activeFrames()) {
+function applyPrefs(frames?: Frame[]) {
   PREF_HOOK_CALLS.forEach((row) => applyPref(row, frames));
 }
 
@@ -342,7 +345,7 @@ function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) 
 
 function leaveFrame(frame: Frame) {
   if (streaming) evalStreaming(false, [frame]);
-  PREF_HOOK_CALLS.forEach((row) => applyPref(row, [frame], false));
+  PREF_HOOK_CALLS.forEach((row) => row.top || applyPref(row, [frame], false));
 }
 
 // The previous frame stops streaming and drops the settings; the new one gets the hook, streaming and the settings

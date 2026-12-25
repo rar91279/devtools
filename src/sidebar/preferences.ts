@@ -9,6 +9,7 @@ export const PREF_PERFORMANCE_TRACK = 'au-devtools.performanceTrack';
 export const PREF_UPDATE_HIGHLIGHT = 'au-devtools.updateHighlight';
 export const PREF_UPDATE_OUTLINE = 'au-devtools.updateOutline';
 export const PREF_RECORD_ORIGINS = 'au-devtools.recordOrigins';
+export const PREF_AGENT_ACTIONS = 'au-devtools.agentActions';
 export const PREF_SECTIONS = 'au-devtools.sections';
 export const PREF_PANEL_TAB = 'au-devtools.panel.tab';
 export const PREF_FIRST_RUN_HINT = 'au-devtools.panel.first-run-hint';

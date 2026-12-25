@@ -1,4 +1,4 @@
-import type { DispatchSignalResult, HookCallError, MessagingAggregator, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, SourceSite } from '../shared/types';
+import type { DispatchSignalResult, HookCallError, MessagingAggregator, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, RecordOrigin, SourceSite } from '../shared/types';
 import type { AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import { isFramework, type MessageLog } from './message-log';
@@ -218,7 +218,7 @@ export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appInd
   }
 }
 
-export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string): DispatchSignalResult {
+export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string, origin: RecordOrigin = 'messaging-tab'): DispatchSignalResult {
   let payload: unknown;
   try {
     payload = JSON.parse(json);
@@ -232,7 +232,7 @@ export function publishMessage(records: AppRecord[], deps: MessagingDeps, appInd
     if (ea === null) return { error: GONE_AGGREGATOR };
     if (!isFunction(ea?.publish)) return { error: 'No event aggregator in this app' };
     const publish = () => ea.publish(String(channel), payload);
-    if (deps.origins) deps.origins.runAs('messaging-tab', publish);
+    if (deps.origins) deps.origins.runAs(origin, publish);
     else publish();
     return { ok: true };
   } catch (error) {

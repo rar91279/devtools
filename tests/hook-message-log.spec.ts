@@ -509,6 +509,8 @@ describe('publish origins', () => {
     expect(publishMessage(records, messagingDeps, 0, 'counter:changed', '{"value": 2}')).toEqual({ ok: true });
     expect(entries()[0]).toMatchObject({ origin: 'messaging-tab' });
     expect(entries()[0]).not.toHaveProperty('stack');
+    publishMessage(records, messagingDeps, 0, 'counter:changed', '1', undefined, 'agent');
+    expect(entries()[1]).toMatchObject({ origin: 'agent' });
   });
 });
 

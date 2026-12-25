@@ -117,6 +117,15 @@
         </label>
         <p if.bind="hideKeysInvalid" class="setting-hint notice-error" role="alert">${invalidHideKeys}</p>
         <p id="hide-keys-help" class="setting-hint">${hideKeysHint}</p>
+        <label class="setting">
+          <input type="checkbox"
+                 id.bind="agentActionsFieldId"
+                 checked.bind="agentActions"
+                 aria-describedby="agent-actions-help"
+                 change.trigger="emit('agentActions', agentActions)">
+          ${agentActionsLabel}
+        </label>
+        <p id="agent-actions-help" class="setting-hint">${agentActionsHint}</p>
       </fieldset>
       <fieldset if.bind="editor" class="setting-group">
         <legend>Editor</legend>

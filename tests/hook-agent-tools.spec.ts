@@ -6,6 +6,7 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, lineOf, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
+import { agentTools } from '@/hook-plugins/agent';
 import { FlowChains } from '@/shared/flow-chains';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
@@ -40,7 +41,8 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_memory', 'aurelia_component_for_element']);
+    expect(group.tools.length).toBeLessThanOrEqual(10);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_memory', 'aurelia_act', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -1183,7 +1185,7 @@ describe('judgement on demand', () => {
 
   it('asks for nothing on discovery and for a simple read', () => {
     const { wantAgents, run, group } = setUp();
-    expect(group.tools.length).toBe(9);
+    expect(group.tools.length).toBe(10);
     expect(run('aurelia_component_tree').components).toEqual([]);
     expect(wantAgents).not.toHaveBeenCalled();
   });
@@ -1351,6 +1353,14 @@ describe('Hide values over every tool', () => {
     for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity', 'template', 'scope', 'forms', 'i18n']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
     hooks.getLeakCheckStatus = () => ({ step: 'second-trip', agent: true });
     answers.memory = await run('aurelia_memory', { action: 'finish' });
+    api.allowAgentActions(true);
+    hooks.restoreBranch = () => ({ ok: true, force: { kind: 'switch', choices: [text('case')], forced: null } });
+    hooks.forceBranch = () => ({ error: 'Unknown choice. See choices.', choices: [text('case')] });
+    hooks.getMessagingSnapshot = () => ({ apps: [{ channels: [{ name: text('other'), framework: false }] }] });
+    answers.restore = run('aurelia_act', { action: 'restore', id: 'aui-1' });
+    answers.force = run('aurelia_act', { action: 'force', id: 'aui-1', choice: 'x' });
+    Object.assign(hooks, agentTools(hooks));
+    answers.publish = await run('aurelia_act', { action: 'publish', channel: 'x', payload: 1 });
     answers.containers = run('aurelia_read', { area: 'services' });
     expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);
     expect(Object.entries(answers).filter(([, answer]) => !JSON.stringify(answer).includes('idden')).map(([name]) => name)).toEqual([]);

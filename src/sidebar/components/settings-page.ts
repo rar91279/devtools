@@ -1,18 +1,21 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { EDITOR_PRESETS, findJetBrainsIdes, isValidTemplate, JETBRAINS_PORTS, type EditorPrefs } from '../../shared/editor-link';
 import { SHORTCUTS, type Shortcut } from '../../shared/shortcuts';
+import { AGENT_ACTIONS_LABEL } from '../../shared/agent-actions';
 import { secretPattern } from '../../shared/hide-secrets';
 import { nameRulePattern, type TreeHide } from '../preferences';
 import { AURELIA_DOCS_URL, AURELIA_HOME_URL } from '../../shared/docs-url';
 import { aureliaPackageVersion, versionTitle, type NamedVersion, type PackageVersions } from '../../shared/package-versions';
 
-export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys';
+export type SettingKey = 'follow' | 'highlight' | 'updateHighlight' | 'updateOutline' |'performanceTrack' | 'recordOrigins' | 'bufferSize' | 'treeHide' | 'treeCached' | 'editor' | 'hideKeys' | 'agentActions';
 export type SettingValue = boolean | number | string | TreeHide | EditorPrefs;
 export type SettingChange = (key: SettingKey, value: SettingValue) => void;
 export const BUFFER_FIELD_ID = 'timeline-buffer-size';
 export const RECORD_ORIGINS_FIELD_ID = 'record-origins';
 export const HIDE_KEYS_FIELD_ID = 'hide-keys';
 export const HIDE_KEYS_HINT = 'Values of these keys are replaced with [hidden] in exported files, copied JSON and agent tools. Leave empty to keep every value.';
+export const AGENT_ACTIONS_FIELD_ID = 'agent-actions';
+export const AGENT_ACTIONS_HINT = 'Force a branch, publish, dispatch, validate, switch the locale. Prevents accidents; an agent that controls Chrome can run any script anyway.';
 export const INVALID_HIDE_KEYS = 'Not a valid pattern; still using the last one.';
 export const PERFORMANCE_TRACK_HELP = 'Adds an Aurelia track to Performance recordings. Turn on "Show custom tracks" in the Performance capture settings.';
 export const UPDATE_HIGHLIGHT_HELP = 'Counts updates in the tree and lists them under Updates. (Alt+U)';
@@ -44,6 +47,7 @@ export class SettingsPage {
   @bindable bufferSize: number | null = null;
   /** The Hide values pattern; the field shows only where bound */
   @bindable hideKeys: string | null = null;
+  @bindable agentActions = false;
   @bindable updateHighlight = false;
   @bindable updateOutline = false;
   @bindable updateHighlightError: string | null = null;
@@ -78,6 +82,9 @@ export class SettingsPage {
   readonly hideKeysHint = HIDE_KEYS_HINT;
   readonly invalidHideKeys = INVALID_HIDE_KEYS;
   hideKeysInvalid = false;
+  readonly agentActionsFieldId = AGENT_ACTIONS_FIELD_ID;
+  readonly agentActionsLabel = AGENT_ACTIONS_LABEL;
+  readonly agentActionsHint = AGENT_ACTIONS_HINT;
 
   readonly presets = EDITOR_PRESETS;
   readonly templateFieldId = TEMPLATE_FIELD_ID;

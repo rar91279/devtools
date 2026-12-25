@@ -13,7 +13,7 @@ import { createErrorLog } from './errors';
 import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, writerGone, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type HookEventKind, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type HookEventKind, type MessagingGroup, type RecordOnStart, type RecordOrigin, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController, trapV1Aurelia } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -528,6 +528,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => forceBranches.restoreAll(),
       () => hooks.configureTimeline({ recording: false }),
       () => agent.provideAgentRecording(),
+      () => agent.allowAgentActions(false),
       () => watcher.unwatchAll(),
       () => propertyWatch.clearAll(),
       () => overlay.stopPicker(),
@@ -609,7 +610,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setPropertyById: (componentId: string, name: string, value: unknown) => watcher.setPropertyById(componentId, name, value),
     ...propertyPaths,
     setPropertyWatch: propertyWatch.setPropertyWatch,
-    forceBranch: (componentId: string, choice: number) => forceChanged(forceBranches.force(String(componentId), Number(choice))),
+    forceBranch: (componentId: string, choice: number | string, byName?: boolean) => forceChanged(forceBranches.force(String(componentId), choice, byName)),
     restoreBranch: (componentId: string) => forceChanged(forceBranches.restore(String(componentId))),
     highlight: overlay.highlight,
     getValueNode: valueNode,
@@ -727,7 +728,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getMessageJson: (seq) => messageLog.json(seq),
     getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name, containerId),
     dispatchSignal: (appIndex: number, name: string) => messaging.dispatchSignal(appRecords(), messagingDeps, appIndex, name),
-    publishMessage: (appIndex: number, channel: string, json: string, containerId?: string) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json, containerId),
+    publishMessage: (appIndex: number, channel: string, json: string, containerId?: string, origin?: RecordOrigin) => messaging.publishMessage(appRecords(), messagingDeps, appIndex, channel, json, containerId, origin),
     getMessagingSource: (appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string) => messaging.messagingSource(appRecords(), messagingDeps, appIndex, group, name, index, containerId),
     getComponentTree: () => {
       try {

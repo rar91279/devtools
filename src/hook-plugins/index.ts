@@ -1,3 +1,4 @@
+import { agentTools } from './agent';
 import { creationTools } from './creations';
 import { i18nTools, recordI18n } from './i18n';
 import { timelineTools } from './timeline';
@@ -14,7 +15,7 @@ export function installPlugins(win: any): void {
   const kit = hook.pluginKit();
   const validation = validationTools(kit);
   const timeline = timelineTools({ ...kit, controllers: validation.validationControllers });
-  Object.assign(hook, i18nTools(kit), validation, timeline, { __au_plugins__: __HOOK_BUILD__ });
+  Object.assign(hook, i18nTools(kit), validation, timeline, agentTools(hook), { __au_plugins__: __HOOK_BUILD__ });
   // methods already there may be recording, so an older build's stay
   if (!hook.startCreations) Object.assign(hook, creationTools(kit));
   if (rows) timeline.pluginTimeline(true);

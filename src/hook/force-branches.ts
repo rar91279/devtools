@@ -36,6 +36,7 @@ function rejected(): Promise<never> {
   return promise;
 }
 
+const NOT_A_BRANCH = { error: 'Only if, switch and promise branches can be forced.' };
 const PROMISES = [() => new Promise(() => {}), () => Promise.resolve(undefined), rejected];
 
 export function createForceBranches({ getController, getStoredController, bindingOf, preview }: ForceBranchesDeps) {
@@ -68,21 +69,26 @@ export function createForceBranches({ getController, getStoredController, bindin
     return { kind, choices: choices(controller, kind), forced: saved ? saved.choice : null };
   }
 
-  function force(id: string, choice: number): ForceResult {
+  /** choice: an index, or with byName one of the words in choices */
+  function force(id: string, choice: number | string, byName?: boolean): ForceResult & { choices?: string[] } {
     const controller = getController(id);
     if (!controller) return { error: 'This component is no longer on the page.' };
     const kind = kindOf(controller);
-    if (!kind) return { error: 'Only if, switch and promise branches can be forced.' };
+    if (!kind) return NOT_A_BRANCH;
+    const words = choices(controller, kind);
+    const index = byName ? words.indexOf(String(choice)) : Number(choice);
+    // the words of a switch come from the page, so they stay out of the text
+    if (index < 0) return { error: `Unknown choice. ${kind === 'switch' ? 'See choices' : `Use ${words.join(', ')}`}.`, choices: words };
     const binding = bindingOf(controller, keyOf(controller));
     if (!binding) return { error: 'This branch has no binding, so it could not be restored. It is not forced.' };
-    const next = valueFor(controller, kind, Number(choice));
+    const next = valueFor(controller, kind, index);
     if (!next) return { error: `No choice ${choice} for ${kind}.` };
     if (!binding[FORCED]) {
-      binding[FORCED] = { own: ownDesc(binding, 'updateTarget'), choice } satisfies Saved;
+      binding[FORCED] = { own: ownDesc(binding, 'updateTarget'), choice: index } satisfies Saved;
       // The app's own writes wait until Restore
       binding.updateTarget = () => {};
     }
-    binding[FORCED].choice = Number(choice);
+    binding[FORCED].choice = index;
     forced.add(id);
     controller.viewModel[keyOf(controller)] = next.value;
     return { ok: true, force: info(controller)! };
@@ -104,7 +110,8 @@ export function createForceBranches({ getController, getStoredController, bindin
     const controller = getStoredController(id);
     if (!controller) return { error: 'This component is no longer on the page.' };
     restoreController(controller);
-    return { ok: true, force: info(controller)! };
+    const force = info(controller);
+    return force ? { ok: true, force } : NOT_A_BRANCH;
   }
 
   function restoreAll(): void {

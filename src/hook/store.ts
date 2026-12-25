@@ -1,4 +1,4 @@
-import type { HookCallError, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot, UpdateCause } from '../shared/types';
+import type { HookCallError, RecordOrigin, ReduxConnectionRecord, StoreActionRecord, StoreCommandResult, StoreSnapshot, UpdateCause } from '../shared/types';
 import type { AppRecord } from './apps';
 import { storeLabel, type PerformanceTrack } from './performance-track';
 import { timelineClock, type Timeline } from './timeline';
@@ -32,7 +32,7 @@ export interface StoreInspector {
   storeRoot(name: string, index?: number): { root: unknown } | HookCallError;
   storeJumpTo(name: string, index: number): StoreCommandResult;
   storeReset(name: string): StoreCommandResult;
-  storeDispatch(name: string, json: string, action?: string): StoreCommandResult;
+  storeDispatch(name: string, json: string, action?: string, origin?: RecordOrigin): StoreCommandResult;
   storeImport(name: string, json: string): StoreCommandResult;
   storeEditState(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
   storePin(name: string, path: Array<string | number> | null): StoreCommandResult;
@@ -369,7 +369,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         return { ok: true };
       });
     },
-    storeDispatch(name, json, action) {
+    storeDispatch(name, json, action, origin = 'store-tab') {
       let parsed: unknown;
       try {
         parsed = JSON.parse(json);
@@ -379,7 +379,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       try {
         const store = discover().find(([n]) => n === name)?.[1];
         if (!store) return unknownStore(name);
-        const own = <T>(call: () => T): T => (deps.origins ? deps.origins.runAs('store-tab', call) : call());
+        const own = <T>(call: () => T): T => (deps.origins ? deps.origins.runAs(origin, call) : call());
         let result: any;
         if (isV1(store)) {
           if (!isArray(parsed)) return { error: 'Arguments must be a JSON array' };

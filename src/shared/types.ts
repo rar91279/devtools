@@ -761,7 +761,7 @@ export interface StoreInfo { name: string; source: 'state' | 'store-v1' | 'redux
 // state is left out (stateOmitted: true) when it is too large to push or snapshot; read it with getStoreState
 // prev is the record whose state the action started from, changes the number of state paths it changed
 /** Who made a Store action or published message when the extension itself did: its Dispatch or Publish */
-export type RecordOrigin = 'store-tab' | 'messaging-tab';
+export type RecordOrigin = 'store-tab' | 'messaging-tab' | 'agent';
 /** stack: the dispatching code's frames, kept while Record where actions and messages come from is on */
 export interface StoreActionRecord { store: string; index: number; t: number; action: unknown; state?: unknown; stateOmitted?: true; stateDropped?: true; tooLarge?: true; prev?: number; changes?: number; stack?: string; origin?: RecordOrigin; cause?: UpdateCause; /** The pinned path's value after this action; null when the state was dropped before the pin was set */ pinned?: string | null }
 export interface StoreSnapshot {

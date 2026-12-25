@@ -78,6 +78,20 @@ describe('force branches (Aurelia 2)', () => {
     await fixture.stop(true);
   });
 
+  it('forces by the word of a choice, and names the choices for a wrong one', async () => {
+    const { fixture, controllers, branches, has, settle } = await render();
+    expect(branches.force('if', 'Open', true)).toEqual({ error: 'Unknown choice. Use Show, Hide.', choices: ['Show', 'Hide'] });
+    expect(branches.force('switch', '1', true)).toEqual({ error: 'Unknown choice. See choices.', choices: ['first', 'Array(2) ["second", "two"]', 'default'] });
+    expect(branches.forcedIds().size).toBe(0);
+    expect(branches.force('switch', 'default', true)).toMatchObject({ ok: true, force: { forced: 2 } });
+    await settle();
+    expect(has('.other')).toBe(true);
+    branches.restore('switch');
+    controllers.app = { vmKind: 'customElement', definition: { name: 'app' }, viewModel: {} };
+    expect(branches.restore('app')).toEqual({ error: 'Only if, switch and promise branches can be forced.' });
+    await fixture.stop(true);
+  });
+
   it('forces a promise pending, resolved and rejected without an unhandled rejection', async () => {
     const { fixture, controllers, branches, has, settle } = await render();
     const unhandled = mock(() => {});

@@ -25,7 +25,7 @@ export interface OriginView {
 export function originView(record: { stack?: string; origin?: RecordOrigin }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
   const { title, again, tab } = WORDS[kind];
   if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false };
-  if (record.origin) return { stack: '', header: `${title} the ${tab} tab`, offerRecord: false };
+  if (record.origin) return { stack: '', header: `${title} ${record.origin === 'agent' ? 'an AI agent' : `the ${tab} tab`}`, offerRecord: false };
   if (!recording) return { stack: '', header: '', offerRecord: true };
   return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : NOT_RECORDED, offerRecord: false };
 }

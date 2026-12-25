@@ -1,3 +1,4 @@
+import { AGENT_ACTIONS_LABEL } from '../shared/agent-actions';
 import { DEFAULT_HIDE_KEYS, HIDDEN, namesSecret, previewHolds, secretPattern } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
@@ -87,6 +88,7 @@ const NO_ANSWER = { error: 'The extension did not answer. Close and open DevTool
 const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call aurelia_component_tree for ids.` });
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
 const TEXT = { type: 'string' };
+const text = (description: string) => ({ ...TEXT, description });
 type Args = Record<string, any>;
 const KEY = /(?<![\w$-])([\w$-]+)\\*["']?\s*(?::|=+>?)\s*/g;
 // the first form is a quoted text inside JSON that is cut, so not parsed
@@ -241,19 +243,21 @@ function hideUpdate(update: RecentUpdate, secret: RegExp) {
 
 type Judged = (run: (judgement: Judgement) => unknown, max?: number) => unknown;
 
-// the plugins' page code comes with the first call that needs it
-async function readPlugin(deps: AgentToolDeps, area: keyof typeof PLUGIN_AREAS, id: string | undefined, secret: RegExp | null, judged: Judged) {
-  const [plugin, call] = PLUGIN_AREAS[area];
-  if (!deps.hooks.getPlugins().some((entry: PluginInfo) => entry.id === `au:${plugin}`)) return { error: `This app does not use the Aurelia ${plugin} plugin.` };
+// build/hook-plugins.js comes with the first call that needs it
+async function withPlugins(deps: AgentToolDeps, plugin: string | undefined, call: string, run: (hook: ReturnType<AgentToolDeps['pageHook']>) => unknown) {
+  if (plugin && !deps.hooks.getPlugins().some((entry: PluginInfo) => entry.id === `au:${plugin}`)) return { error: `This app does not use the Aurelia ${plugin} plugin.` };
   if (!deps.pageHook()[call]) await deps.ask('plugins');
   const hook = deps.pageHook();
-  return hook[call] ? judged((judgement) => judgement[area](deps, id, hook[call](area === 'forms' || { filter: id }), secret)) : NO_ANSWER;
+  return hook[call] ? run(hook) : NO_ANSWER;
 }
 
 function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: Judged) {
   // these two cut their own texts
   if (area === 'store' || area === 'messages') return judged((judgement) => judgement[area](deps, id, (value) => mask(value, secret)), Infinity);
-  if (area === 'forms' || area === 'i18n') return readPlugin(deps, area, id, secret, judged);
+  if (area === 'forms' || area === 'i18n') {
+    const [plugin, call] = PLUGIN_AREAS[area];
+    return withPlugins(deps, plugin, call, (hook) => judged((judgement) => judgement[area](deps, id, hook[call](area === 'forms' || { filter: id }), secret)));
+  }
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
@@ -269,6 +273,22 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   // only the devtools page can read the page's scripts
   if (value.hasType && area === 'definition' && /^aui-\d+$/.test(id!)) return deps.ask(id!).then((at) => mask({ ...value, ...(at === undefined ? { note: 'DevTools did not find the file in time. Read it again.' } : at) }, secret));
   return mask(value, secret);
+}
+
+const CHANGES = ['force', 'restore', 'publish', 'dispatch', 'validate', 'locale'];
+const CHANGE_PLUGIN: Record<string, string> = { validate: 'validation', locale: 'i18n' };
+
+function act(deps: AgentToolDeps, args: Args, allowed: () => boolean, secret: RegExp | null): unknown {
+  const { action, id, choice } = args;
+  const off = () => !allowed() && { error: `Changing the app is off. The user can turn on “${AGENT_ACTIONS_LABEL}” in the Aurelia DevTools settings.` };
+  const done = ({ force, area, id: about, ...rest }: any) =>
+    rest.error ? rest : mask({ ok: true, force, next: { tool: `aurelia_${area ? 'read' : 'component_tree'}`, args: area ? { area, id: about } : { rootId: id } } }, secret);
+  // what is forced can always go back
+  if (action === 'restore') return done(deps.hooks.restoreBranch(id));
+  if (!CHANGES.includes(action)) return { error: `action must be ${CHANGES.join(', ')}` };
+  if (action === 'force') return off() || done(deps.hooks.forceBranch(id, choice, true));
+  // the user can turn the setting off while the script loads
+  return off() || withPlugins(deps, CHANGE_PLUGIN[action], 'agentChange', (hook) => off() || done(hook.agentChange(args)));
 }
 
 // shortcut: an element from a same-origin iframe fails instanceof here; agents address frames separately
@@ -306,9 +326,10 @@ function record(deps: AgentToolDeps, action: string, own: Own, watch: string | u
   return deps.follow(false) ? { ...config, note: 'Only the messages stopped: an agent did not start the Timeline.' } : NOT_OWN;
 }
 
-/** Answers Chrome DevTools for agents' tool discovery with Aurelia tools that read and set one property; nothing runs until an agent asks. */
+/** Answers Chrome DevTools for agents' tool discovery with Aurelia tools; nothing runs until an agent asks, and aurelia_act changes the app only once the user allows it. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
+  let allowed = false;
   const { startProfiling: begin, stopProfiling: stop, configureTimeline: configure } = deps.hooks;
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
@@ -392,7 +413,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       tool(
         'component_state',
         'Host, bindables, properties and owners (root first) of one component by id; path reads inside one value. Call it before aurelia_set_property.',
-        schema({ id: { type: 'string', description: 'Like aui-3' }, path: { type: 'string', description: 'Only this value: order.items.0, map.key' } }, ['id']),
+        schema({ id: text('Like aui-3'), path: text('Only this value: order.items.0, map.key') }, ['id']),
         ({ id, path }) => {
           if (path) return valueAt(deps, String(id), String(path), secret);
           const state = componentState(deps, String(id), secret);
@@ -408,7 +429,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       tool(
         'read',
         `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Others take one to narrow it.`,
-        schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string', description: 'route: a path, nothing navigates; forms: a component; i18n: part of a key; store: name or name#index (what that action changed); messages: a channel or type, with payloads' } }, ['area']),
+        schema({ area: { enum: AREAS.split(', ') }, id: text('route: a path, nothing navigates; forms: a component; i18n: part of a key; store: name or name#index (what that action changed); messages: a channel or type, with payloads') }, ['area']),
         ({ area, id }) => read(deps, String(area), id, secret, judged),
       ),
       tool(
@@ -417,7 +438,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         schema({
           action: { enum: ['start', 'stop', 'status'] },
           reload: { type: 'boolean', description: 'start: reload the page and record from its start' },
-          component: { type: 'string', description: 'stop: a component name; adds the steps of its first start' },
+          component: text('stop: a component name; adds the steps of its first start'),
           compare: { type: 'boolean', description: 'stop: adds the largest changes since the last recording an agent stopped' },
         }, ['action']),
         profile,
@@ -427,7 +448,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'Who wrote a value, what happened: start (watch: one property), do it, rows (changes with cause and stack, events), stop. status reads it; stop ends only a recording an agent started.',
         schema({
           action: { enum: ['start', 'stop', 'status', 'rows'] },
-          watch: { type: 'string', description: 'start: aui-3.value or aui-3.order.status' },
+          watch: text('start: aui-3.value or aui-3.order.status'),
           limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 },
           layer: { enum: TIMELINE_LAYERS, description: 'rows of this layer only' },
         }, ['action']),
@@ -438,6 +459,22 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'Check for leaks: start on the page to come back to, make a round trip to the view, next, the same trip, finish: removed components still in memory, with reasons. cancel ends it.',
         schema({ action: { enum: ['start', 'next', 'finish', 'cancel'] } }, ['action']),
         ({ action }) => judged(({ memory }) => memory(deps, String(action))),
+      ),
+      tool(
+        'act',
+        'Change the app to test an idea, if the user allows it: force an if, switch or promise and restore it, publish, dispatch, validate, switch the locale. next shows the effect.',
+        schema({
+          action: { enum: CHANGES },
+          id: text('force, restore: from controllers of the area template; validate: from forms'),
+          choice: text('force: Show, Hide, Pending, Resolved, Rejected or a case'),
+          channel: TEXT,
+          app: { type: 'integer', description: 'publish: index in apps, default 0' },
+          store: TEXT,
+          name: text('dispatch on Aurelia 1: the action'),
+          payload: { description: 'publish: the message; dispatch: the action, on Aurelia 1 its arguments as a list' },
+          locale: TEXT,
+        }, ['action']),
+        (args) => act(deps, args, () => allowed, secret),
       ),
       tool(
         'component_for_element',
@@ -473,6 +510,9 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       if (pattern !== 'invalid') secret = pattern;
     },
     hideKeys: () => secret,
+    allowAgentActions(on: boolean) {
+      allowed = on === true;
+    },
     provideVersions(proven: ProvenAurelia) {
       versions = proven;
     },

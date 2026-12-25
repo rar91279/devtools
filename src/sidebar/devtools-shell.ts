@@ -22,6 +22,7 @@ import {
   writePref,
   PREF_HIDE_KEYS,
   readHideKeys,
+  PREF_AGENT_ACTIONS,
   PREF_EXCLUDE_RULES,
   readExcludeRules,
   parseStars,
@@ -36,6 +37,7 @@ import { isTyping } from '../shared/shortcuts';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
 import type { EditorPrefs } from '../shared/editor-link';
+import { AGENT_ACTIONS_LABEL } from '../shared/agent-actions';
 import { DEFAULT_HIDE_KEYS } from '../shared/hide-secrets';
 import { MAX_EXCLUDE_RULES, excludeRuleKey, excludeRuleName } from '../shared/exclude-rules';
 import { IHighlightService } from './highlight-service';
@@ -100,6 +102,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   treeHide: TreeHide = SHOW_ALL_ROWS;
   treeCached = false;
   hideKeys = DEFAULT_HIDE_KEYS;
+  /** Let AI agents change the app; the devtools page hands it to the page */
+  agentActions = false;
   /** Saved Timeline and Messaging exclude rules; the devtools page sends them to the hook */
   excludeRules: ExcludeRule[] = [];
   /** componentId -> N of the page global $auN */
@@ -872,6 +876,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         writePref(PREF_HIDE_KEYS, this.hideKeys);
         this.announcer.announce(this.hideKeys ? `Hiding values of keys matching ${this.hideKeys}` : 'Exports keep every value');
         break;
+      case 'agentActions':
+        this.agentActions = value === true;
+        writePref(PREF_AGENT_ACTIONS, String(this.agentActions));
+        this.announcer.announce(`${AGENT_ACTIONS_LABEL} ${this.agentActions ? 'on' : 'off'}`);
+        break;
       case 'editor': {
         const root = (value as EditorPrefs).root.trim();
         const rootChanged = root !== this.editor.prefs.root.trim();
@@ -922,12 +931,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.treeHide = readPref(PREF_TREE_HIDE, parseTreeHide, SHOW_ALL_ROWS);
     this.treeCached = readPref(PREF_TREE_CACHED, parseBoolean, false);
     this.hideKeys = readHideKeys();
+    this.agentActions = readPref(PREF_AGENT_ACTIONS, parseBoolean, false);
     this.excludeRules = readExcludeRules();
     this.editor.load();
   }
 
   private syncSetting(key: string | null): void {
-    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS, PREF_EXCLUDE_RULES].includes(key ?? '')) return;
+    if (![PREF_FOLLOW_SELECTION, PREF_HOVER_HIGHLIGHT, PREF_PERFORMANCE_TRACK, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE, PREF_RECORD_ORIGINS, PREF_TREE_HIDE, PREF_TREE_CACHED, PREF_EDITOR, PREF_HIDE_KEYS, PREF_AGENT_ACTIONS, PREF_EXCLUDE_RULES].includes(key ?? '')) return;
     const { updateHighlight, updateOutline } = this;
     this.restoreSettings();
     this.applyTheme();

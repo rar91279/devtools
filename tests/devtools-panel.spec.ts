@@ -584,6 +584,31 @@ describe('devtools page: frames', () => {
     expect(inFrame(calls, null, /enableUpdateHighlight\((true|false), (true|false)\)/)).toEqual(['enableUpdateHighlight(false, false)']);
   });
 
+  it('lets agents change the app only in the top page, off by default, at once and whatever frame the panel reads', async () => {
+    const { chrome, panel } = installChrome();
+    const { calls } = withFrames(chrome);
+    let onStorage: (event: StorageEvent) => void = () => undefined;
+    const add = spyOn(window, 'addEventListener').mockImplementation(((type: string, fn: any) => {
+      if (type === 'storage') onStorage = fn;
+    }) as any);
+    await importFresh('@/devtools/devtools');
+    add.mockRestore();
+    panel.onShown.fire(window);
+    await tick();
+    const allow = /allowAgentActions\((true|false)\)/;
+    expect(new Set(inFrame(calls, null, allow))).toEqual(new Set(['allowAgentActions(false)']));
+    calls.length = 0;
+    await select(chrome, IFRAME);
+    expect(inFrame(calls, null, allow)).toEqual([]);
+    for (const on of ['true', 'false']) {
+      localStorage.setItem('au-devtools.agentActions', on);
+      onStorage(new StorageEvent('storage', { key: 'au-devtools.agentActions', newValue: on }));
+    }
+    localStorage.removeItem('au-devtools.agentActions');
+    expect(inFrame(calls, null, allow)).toEqual(['allowAgentActions(true)', 'allowAgentActions(false)']);
+    expect(inFrame(calls, IFRAME, allow)).toEqual([]);
+  });
+
   it('keeps the top frame while the sidebar still inspects it, and moves streaming between iframes', async () => {
     const { chrome, panel, pane } = installChrome();
     const { calls } = withFrames(chrome);
