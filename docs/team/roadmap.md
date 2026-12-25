@@ -275,185 +275,92 @@ One line per finished planning section: the changes it planned and its last stat
 - **round 94**: round-93-followups, hook-headroom-round-94, search-row-one-behaviour, small-ui-round-94, reactivity-graph-answers, reactivity-graph-look, dirty-checked-filter, problems-tab, overview-page, profiler-components-table, component-startup, plugin-types, record-origins-cost. Covers: the round 93 leftovers and room in the hook; one behaviour for every search; right answers and a modern look for the graph; `has:dirty`; problems in one list; a new Overview; Ranked over the whole recording; the startup of a component; types for plugin authors; the cost of Record origins. Planned 2026-12-24, see "Next: round 94". Status 2026-12-24 (round 94 QA): NOT PASSED, two small product defects open. (1) The bindable `show` of `startup-line` has the name of Aurelia's own `show` attribute, so the extension logs "is ambiguous" and `tests/bindable-names.spec.ts` is red. (2) Overview header in a narrow panel: the version box does not go to its own line; at 280 px it covers the heading, and on a Vite dev server at about 500 px it squeezes heading and links into 62 px. Everything else built and verified; the five UX expert reviews are not ticked. bun test 5,211 pass, 8 skip, 1 fail (defect 1); lint clean; `openspec validate --all --strict` 73 of 73; full Playwright suite headless 1,061 passed, 43 skipped, 11 failed (15.6 min, 3 workers): 10 outdated or timing-prone tests (fixed, green on repeats), 1 load flake; the 29 touched specs: HEADED=1 302 passed, 2 skipped, 1 failed (a race in the test, fixed), SLOW=4 300 passed, 2 skipped, 3 failed (all pass alone); EDGE=1 2 of 2; Aurelia 1 specs x3 862 passed, 51 skipped, 2 failed (1 timing-prone test, fixed; 1 load flake); soak 10 min on both fixtures passed; `HOOK_MEASURE` 3 runs A/B against round 93: no change beyond noise; the graph opens in 22 ms for 150 and 37 ms for 300 boxes (round 93 on the same machine today: 20 and 33); Record origins adds 12 to 41 µs per call and 2 MB, QA recommends on, the user decides; `build/hook.js` 253,587 of 260,000, `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096.
   Follow-up 2026-12-24 (after round 94 QA): the orchestrator fixed both defects (0cb30e49), archived the thirteen changes (a4fabcb5), took the headline of aurelia.io for the Overview (f03c376a), removed "Most frequent" (a68faf84) and closed the leftover check tasks (7fd6f5c2). They have unit tests only; round 95 QA checks them in the real panel. The full plan: `git show a4fabcb5:docs/team/roadmap.md`.
 
-- **round 95**: round-94-followups, reactivity-graph-readable, high-contrast, overview-quieter, inspector-quieter, recording-tabs-quieter, quiet-bars, selection-after-slow-reload, record-origins-on, template-snapshot-fields, router-cancel-reason, tree-conditions. Covers: less noise in every tab after the UX and DevEx review; readable graph reasons; high contrast; Record origins on by default; the reason of a cancelled navigation; the condition of `if` and `switch` in the tree. Planned 2026-12-24, see "Next: round 95". Status 2026-12-25 (round 95 QA): NOT PASSED, two points open. (1) `tree-conditions` makes the tree read about 15 % slower in Chrome with one `if` per component (1,000 components 5.4 to 6.2 ms, 5,000 components 28.5 to 33.0 ms), above the agreed 10 %: drop it, make it faster or accept it. (2) The Columns button of the i18n tab cannot be clicked with the mouse, a header cell lies over it (older than this round; right click on the header works). The other eleven changes are verified, headless only. bun test 5,293 pass, 10 skip, 0 fail; lint clean; full Playwright 1,079 passed, 43 skipped, 3 outdated tests corrected and green; soak 10 minutes on both versions passed; hook.js 253,597, hook-plugins.js 18,965, prehook.js 3,714 bytes. The `HEADED=1` run was not done.
+- **round 95**: round-94-followups, reactivity-graph-readable, high-contrast, overview-quieter, inspector-quieter, recording-tabs-quieter, quiet-bars, selection-after-slow-reload, record-origins-on, template-snapshot-fields, router-cancel-reason, tree-conditions. Covers: less noise in every tab after the UX and DevEx review; readable graph reasons; high contrast; Record origins on by default; the reason of a cancelled navigation; the condition of `if` and `switch` in the tree. Planned 2026-12-24, see "Next: round 95". Status 2026-12-25 (round 95 QA): NOT PASSED, two points open. (1) `tree-conditions` makes the tree read about 15 % slower in Chrome with one `if` per component (1,000 components 5.4 to 6.2 ms, 5,000 components 28.5 to 33.0 ms), above the agreed 10 %: drop it, make it faster or accept it. (2) The Columns button of the i18n tab cannot be clicked with the mouse, a header cell lies over it (older than this round; right click on the header works). The other eleven changes are verified, headless only. bun test 5,293 pass, 10 skip, 0 fail; lint clean; full Playwright 1,079 passed, 43 skipped, 3 outdated tests corrected and green; soak 10 minutes on both versions passed; hook.js 253,597, hook-plugins.js 18,965, prehook.js 3,714 bytes. The `HEADED=1` run was not done. Follow-up 2026-12-25 (after round 95 QA): the orchestrator fixed both points (fc021d5c, the tree remembers each condition: 1,000 components 8 % slower, 5,000 no difference; 2fb01df2, Columns button) and archived the twelve changes (81bf91e8); round 96 QA checks both in the real panel. The full plan with its rulings: `git show 81bf91e8:docs/team/roadmap.md`.
 
-## Next: round 95
+- **round 96**: agent-real-client, round-95-followups, agent-judgement-module, agent-issues-like-problems, agent-why-not-updated, agent-messages-and-store, agent-slow-and-startup, agent-leak-check, agent-rest-of-answers, agent-actions, agent-setup-docs, agent-jobs-measured. Covers: agents get the reasons and advice of the panel and can do the same debugging work. Planned 2026-12-25, see "Next: round 96".
 
-Planned on 2026-12-24 by the Project Owner with the Architect, on HEAD `ade3a7dd`. Twelve OpenSpec changes in twelve items, validated strict (72 of 72). Nothing to archive: round 94 is archived.
+## Next: round 96
 
-Guiding rule of the user (2026-12-24): the extension follows Aurelia's slogan "Simple. Powerful. Unobtrusive.": less noise, but the answers a developer needs stay. A UX expert and a DevEx expert argued 27 points, a judge ruled after reading the code. Nothing was run, so verify each point first.
+Planned on 2026-12-25 by the Project Owner with the Architect, on HEAD `81bf91e8`. Twelve OpenSpec changes in eleven items, validated strict (72 of 72). Nothing to archive: round 95 is archived.
 
-Decided by the user on 2026-12-24:
+User, 2026-12-24: first-class agent support. Agents get the same answers a developer gets today, and can do the same debugging work.
 
-- the page address and "Vite dev server" both leave the Overview (points 14, 19);
-- Record origins is on by default (point 5);
-- Save, Load and Compare go into the More actions menu, as rarely used actions (point 6);
-- the library list leaves out Aurelia's internal packages unless their version differs (point 27).
+Decided by the user on 2026-12-24, not reopened here:
 
-### Build order
-
-If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. The hook work stands last. Findings and measurements: backlog, "Round 95".
-
-Bytes at HEAD: `build/hook.js` 253,587 of 260,000 (6,413 left), `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096. No bar is raised. With all sketches the round ends at about 253,530.
-
-**0. Round 94 leftovers.** `round-94-followups`, M, 0 hook bytes.
-- Counts in chips, Problems when narrow, startup bars and reads, i18n column menu, one saved profile helper.
-
-**1. Graph texts.** `reactivity-graph-readable`, S, 0 bytes.
-- Reasons in two lines, words of arrows off the curves.
-
-**2. High contrast.** `high-contrast`, S, 0 bytes.
-- Icons, active tab, pressed chips.
-
-**3. Overview.** `overview-quieter`, M, 0 bytes. Rulings 8, 9, 14, 19, 27.
-
-**4. Inspector.** `inspector-quieter`, M, 0 bytes. Rulings 2, 11, 12, 16, 17, 18, 24, 26.
-
-**5. Memory and Profiler.** `recording-tabs-quieter`, M, 0 bytes. Rulings 4, 6, 13, 20, 25.
-
-**6. Bars and rows everywhere.** `quiet-bars`, M, 0 bytes. Rulings 1, 7, 9, 10, and "Not in use" in Resources, which gets its room from ruling 7. After item 3, which shows the version the bars lose.
-
-**7. Selection after a slow reload.** `selection-after-slow-reload`, S, 0 bytes.
-- Cause first; without a proven cause nothing changes.
-
-**8. Record origins on.** `record-origins-on`, S, about +3 bytes. Ruling 5.
-
-**9. Unread template fields.** `template-snapshot-fields`, S, about -439 bytes. Ruling 17, second half. After item 4.
-
-**10. Why a navigation was cancelled.** `router-cancel-reason`, S, about +61 bytes, stop above 120. Ruling 21.
-
-**11. Conditions in the tree.** `tree-conditions`, M, about +321 bytes, stop above 400. Ruling 22.
-- Last and riskiest: dropped when it slows the tree read by more than 10 % in Chrome.
-
-### ASK USER (default built)
-
-1. Should the Timeline also say why a navigation was cancelled? Default: no, only Router History and the line under Navigate. The Timeline page of the docs is an unfinished edit of the user.
-2. Which packages of Aurelia 2 are "internal" and left out of the library list? Default: kernel, metadata, platform, platform-browser, runtime, runtime-html, template-compiler, expression-parser, route-recognizer and `aurelia` itself.
-
-### Testing rule (user, 2026-12-18)
-
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. QA runs the full suite once headless, and every round 95 touched spec once `HEADED=1` and once `SLOW=4`; it also checks 0cb30e49, f03c376a and a68faf84 in the real panel. QA takes the docs screenshots once (the Overview one still shows the old line), runs `HOOK_MEASURE` and `TREE_MEASURE` alone, runs ponytail-review on the round's commits and hands over a manual checklist.
-
-### Rulings
-
-Paths: T = `src/panel/tabs`, IV = `src/sidebar/components/inspector-view`.
-
-Overview, one change:
-
-- **8** Tiles: no attribute count; the route as "at /users/1", nothing at "/", the full route in the tooltip; store names only from two stores on.
-- **14, 19** The version box goes. The heading reads "Aurelia 2.0.0-rc.2" with the source of the version in the tooltip; without a proven version "Aurelia 2" with the reason in the tooltip; with both majors "Aurelia", and each app shows its own version. Iframes keep "App in …".
-- **27** In each app section, on the right when wide and below the tiles when narrow: "Libraries (4), all 2.0.0-rc.2", then names only. A version stands beside a name only when it differs; Aurelia 1 always shows versions. Without a known library there is no column. It replaces the line "9 packages, all …". Versions arrive late and must not move the tiles.
-- **9** Its status line keeps "N in other frames": it alone shows the apps of the top frame while an iframe is selected (T/overview-tab.ts, `pageStatus`).
-
-Inspector, one change:
-
-- **2** "Dependency injection (none)" is hidden when `diEmpty` and there is no error; "Not available for this build" stays.
-- **11** No kind label for a custom element; other kinds stay.
-- **16** Definition drops rows with "No", "none", 0 and "–"; Name, Server HTML and Template always stay.
-- **17** The template tags "has slots", "shadow DOM", "containerless" go, not before 16. Snapshot fields nobody reads leave the hook.
-- **18** The line `$first $even` and the first and last flags go; the scope chain still lists them.
-- **12** "In the Console: $au0" becomes a muted "== $au0" on the title line; the tooltip and the words for screen readers stay.
-- **24** Reactivity tooltip: "Where each value comes from and what it updates, as of the last change".
-- **26** "Pause when it changes" gets the tooltip "Pauses in Sources; the call stack shows the code that set it".
-
-Recording tabs:
-
-- **4** Memory: "Where objects are created" only while recording or finishing, with a result or with a message ("Recording stopped: page reloaded" stands only there). The button's tooltip adds "Slows the page until Stop."
-- **5** Record origins on by default. While it is off, an entry shows only the "Record origins" button, no "Origin not recorded". The Store takes no stack while its log is paused (`docs/team/record-origins-cost.md`). A choice the user has already stored stays.
-- **6** Save, Load and Compare always in More actions; plain buttons while only a file is open, because the menu is absent then (T/profiler-tab.html).
-- **13** Profiler: zoom in and out as icons with tooltips, as in the graph; "Fit" stays, disabled at full view.
-- **20** "All activities" only from two activities on.
-- **25** Memory's empty text ends with "To find what leaks, use Check for leaks."; the button stays last.
-
-Everywhere else:
-
-- **1** No "Aurelia 2" label in the panel bar and the Elements toolbar. Two e2e specs read it (app switcher, iframes).
-- **7** The regex switch shows only ".*"; tooltip and accessible name stay.
-- **9** No status counts of what is in view in Plugins, Memory snapshots, Profiler and Validation; creation totals and "and n more" stay; the bar hides only without items and without Refresh.
-- **10** "68 hidden" moves into the tooltip of the Framework chip, in Services and Resources.
-
-Hook work, last, each with its bytes measured first:
-
-- **21** Router: a cancelled navigation says why: "cancelled: canLoad or canUnload returned false", "redirected by a guard", "cancelled: no route matches", else "cancelled". The router's text for an unknown route also comes when it restores the old route after an error, so "no route matches" only when no error came before for the same navigation. Aurelia 1 keeps "cancelled".
-- **22** Component tree: the condition of `if` and `switch` muted behind the name, cut with a tooltip, Aurelia 2 first. The riskiest: the binding sits on the real parent, often a `repeat` or `if` view, not on the parent the tree shows. Measure the read on a large tree; drop it when it slows the tree.
-
-Kept as they are: the i18n and Validation rows in Plugins (3, user decision), the i18n column "Untranslated in" (15), no menu item "Show in Reactivity" (23).
-
-### Open from round 94
-
-- **Graph:** warnings in a box are cut off before the point; labels sit on the curves where two arrows run side by side.
-- **Windows high contrast:** button icons, the active tab line and the pressed chip are invisible.
-- **Problems:** counts in the chips in parentheses, as in section titles, together with the Timeline chips; Sources and Editor align left when they wrap.
-- **Resources:** "Not in use" turns into an icon although there is room.
-- **Startup:** one bar colour instead of three without a legend; keep the progress line after Stop until the page answers; read the tree only when it changed.
-- **i18n:** in a wide panel the entry "Untranslated in" of the column menu does nothing, because CSS hides the column anyway.
-- **Selection:** lost after a reload in 1 of about 31 slow runs (Aurelia 1, `SLOW=4`); find the cause first.
-- **Code:** one helper builds the saved profile object, which is built in three places.
-- **Docs:** the Overview screenshot still shows the old line under the heading.
-
-### Manual checks still worth doing
-
-The other open checks of the archived changes were closed on 2026-12-24, each with its reason in its `tasks.md`.
-
-- **Agent tools through chrome-devtools-mcp** (`--categoryExperimentalThirdParty=true`), on an app of your own: ask which component owns an element, then for its `dependencies` and `definition`; start and stop the Profiler. No test ever used the real client.
-
-## After next: round 96, agentic workflows (scope decided, starts after round 95)
-
-User, 2026-12-24: first-class agent support. Agents get the same answers a developer gets today, and can do the same debugging work. Input: a DevEx expert (answers, actions, jobs) and an expert for agent tools (API, other frameworks, architecture). Both only read code, documentation and the published chrome-devtools-mcp 1.17.0 package; nothing was run.
-
-### The gap
-
-- Agents get raw facts; the reason and the fix are worked out in the panel: `observeTitle` (`src/sidebar/format.ts`), `flow-chains.ts`, `src/panel/problems.ts`, `profile-compare.ts`, `startup.ts`, `diffStates` (`tabs/store-tab.ts`), `reasonText` (`tabs/leak-check.ts`).
-- Not reachable at all: unregistered elements, messages with receivers, leak check, startup, compare, template bindings and scope chain, forms, i18n.
-- Reading the store returns up to 50 full states, but not what changed.
-- After a reload an agent may be unable to stop its own Timeline recording, because ownership lives in the page (read in code, not tried).
-- No test ever used the real chrome-devtools-mcp.
+1. A new file `build/hook-agents.js` with its own bar of 30,000 bytes, loaded on demand by the devtools page; `hook.js` stays at 260,000.
+2. Actions that change the app, behind one Settings switch, off by default.
+3. A text for AGENTS.md and a skill, in the docs only.
+4. Real model runs, small and once per round.
 
 ### Architecture
 
-- `hook.js` keeps discovery, names, schemas, masking, simple reads and who owns a recording. Discovery must answer at once; `execute` may wait.
-- `hook-agents.js`, a new file loaded by the devtools page on the first call that needs it, holds the judgement. The panel never has to be open. The page only signals "wanted"; the devtools page takes no code and no arguments from it, because any page can forge the signal.
-- One source: the judgement modules move to `src/shared/`, and panel and agent import the same code (together under 19,100 bytes minified). The second own-time ranking in `agent-tools.ts` goes. Graph layout stays in the panel; agents get the graph as sentences.
-- Versions and source positions come from the devtools page, the only place that can read them.
-- At most ten tools: new answers are areas of `aurelia_read`, `timeline_rows` becomes an action of `aurelia_timeline`, all new actions share one `aurelia_act`.
+- `hook.js` keeps discovery, names, schemas, masking, simple reads and who owns a recording. Discovery answers at once; `execute` may wait.
+- `hook-agents.js` holds the judgement. The page only signals "wanted", without code or arguments, because any page can forge the signal. The panel never has to be open.
+- One source: the judgement modules move to `src/shared/`, panel and agent import the same code. Graph layout stays in the panel.
+- Versions, source positions, garbage collection, the reload and the previous recording come from the devtools page, the only place that can do them.
+- Ten tools at most: `issues`, `component_tree`, `component_state`, `component_for_element`, `read`, `timeline`, `profiler`, `memory` (new), `set_property`, `act` (new). `timeline_rows` becomes an action of `timeline`.
+- One recording for an agent: `aurelia_timeline` `start` also follows updates and messages, `stop` puts back only what the agent turned on.
 
 ### Build order
 
-0. **Try it for real first.** Does `open_devtools` (chrome-devtools-mcp 1.16 or later) load our devtools page, so that nobody has to open DevTools by hand? A test drives the real client, pinned, started with npx, no dependency. The result decides items 1 and 9.
-1. **Shared judgement and `hook-agents.js`.** Move the modules, load on demand, masking on every path.
-2. **`aurelia_issues` like the Problems tab.** Unregistered elements, mixed versions, wait time and deepest waiting child; each entry with its advice and the next call; also the Aurelia version and what records.
-3. **Why does it not update, who wrote it.** `reactivity` answers with reason and fix, "comes from" and "leads to"; a switch for Track updates without the outline; log changes of a property.
-4. **Messages and store.** Who sent what, who received it, origin, with a log switch; the store as a short list, one action with changed paths, cause and origin.
-5. **Slow and startup.** Waits and requests, record from page start, startup steps, compare with the previous run, ownership kept over a reload.
-6. **Memory.** The leak check by the agent itself: start, round trip, next, finish, reasons in words.
-7. **Rest of the answers.** Template bindings and scope chain; forms and i18n where the plugins exist; where a class is defined, as file and line, if the devtools page can prove it.
-8. **Actions behind one switch in Settings, off by default.** Force an `if` branch and restore it, publish, dispatch a store action, run a validation, switch the locale. The error names the switch.
-9. **Setup in few steps.** One config block, a check that it works, a short text for AGENTS.md and one skill for the debugging loop, in the docs.
-10. **Measure the jobs.** Seeded faults in both fixtures, each solved with our tools and with plain chrome-devtools-mcp: success, calls, tokens, errors.
+If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Findings and measurements: backlog, "Round 96".
 
-Out: pausing the page (the agent would hang), navigating and clicking (the page tools do it), open in Sources or editor, save and load, a way without DevTools through `web_accessible_resources` (every site could detect the extension).
+**0. The real client, then the carry-over.**
+- `agent-real-client`, M, 0 bytes, first of all. Does `open_devtools` load our devtools page? Two ways are tried: attach to a browser with the extension, or let the client start Chrome and install the extension. The result decides items 1, 6 and 9. If it does not work, the manual way stays.
+- `round-95-followups`, S, 0 bytes. Unknown cancel reason, Measure startup pressed again, "1 app" in the Overview bar.
+
+**1. Shared judgement and `hook-agents.js`.** `agent-judgement-module`, L, about 6,100 bytes there, -2,666 in `hook.js`.
+
+**2. `aurelia_issues` like the Problems tab.** `agent-issues-like-problems`, M, about 3,400 bytes.
+
+**3. Why does it not update, who wrote it.** `agent-why-not-updated`, L, about 8,500 bytes.
+
+**4. Messages and store.** `agent-messages-and-store`, M, about 2,100 bytes.
+
+**5. Slow and startup.** `agent-slow-and-startup`, L, about 4,900 bytes.
+
+**6. Memory.** `agent-leak-check`, M, about 2,200 bytes.
+
+**7. Rest of the answers.** `agent-rest-of-answers`, M, about 1,800 bytes. The first to shrink.
+
+**8. Actions behind one switch.** `agent-actions`, M, about 300 bytes, up to 700 in `hook.js`.
+
+**9. Set-up in few steps.** `agent-setup-docs`, S, 0 bytes. After the tools it describes.
+
+**10. Measure the jobs.** `agent-jobs-measured`, M, 0 bytes. QA does the model runs.
+
+Bytes at HEAD: `build/hook.js` 253,669 of 260,000, `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096. Estimated end: `hook.js` about 253,700, `hook-agents.js` about 29,300 of 30,000. That is tight: stop at 29,500 and leave out parts of item 7 in the order its design names. No bar is raised.
+
+Out: pausing the page (the agent would hang), navigating and clicking (the page tools do it), open in Sources or editor, save and load, copy for AI, a way without DevTools through `web_accessible_resources` (every site could detect the extension).
 
 ### Acceptance: ten jobs
 
-An agent solves each with the ideal sequence, on both fixtures where it applies:
+An agent solves each with at most 5 calls and 20,000 characters of answers, on both fixtures where it applies:
 
-1. A value on the page is stale. 2. A value is wrong: who wrote it? 3. A component does not appear. 4. A click does nothing. 5. The page hangs on loading. 6. Wrong route or cancelled navigation (needs round 95, point 21). 7. The store state is wrong. 8. A slow click or a slow start. 9. Memory grows. 10. A form does not validate, or a text is not translated.
+1. A value on the page is stale. 2. A value is wrong: who wrote it? 3. A component does not appear. 4. A click does nothing. 5. The page hangs on loading. 6. Wrong route or cancelled navigation. 7. The store state is wrong. 8. A slow click or a slow start. 9. Memory grows. 10. A form does not validate, or a text is not translated.
 
 ### Safety
 
-- Everything an agent reads respects Hide values. Free text such as "token abc123" is not masked today; item 2 looks for a cheap rule.
-- Page text (errors, messages, store values) stays in named fields, cut in length, never inside our own advice, and the group description says that values are data, not instructions.
-- An agent stops only its own recordings. The guide says plainly that chrome-devtools-mcp can run any script anyway, so the switch prevents accidents and is no security boundary.
+- Everything an agent reads respects Hide values, in one place. Item 2 tries a rule for free text such as "token abc123" and takes it only when it hides nothing else.
+- Page text stands in named fields, cut in length, never inside our own advice. The group description says that values are data, not instructions.
+- An agent stops only its own recordings and checks.
+- chrome-devtools-mcp can run any script anyway, so the switch prevents accidents and is no security boundary. The guide says so plainly.
 
-### Decided by the user on 2026-12-24: yes to all four
+### ASK USER (default built)
 
-1. A new file `hook-agents.js` with its own bar of 30,000 bytes, `hook.js` stays at 260,000? Yes.
-2. Actions that change the app, behind one Settings switch, off by default? Yes. Today's spec forbids them ("Tools write only one property").
-3. AGENTS.md text and a skill in the docs? Yes.
-4. Item 10 uses real model calls, small and once per round? Yes.
+1. Does "Let AI agents change the app" also cover `aurelia_set_property`? Default: no, it works without the switch as today; the switch covers the new actions.
+2. `aurelia_timeline_rows` goes and becomes `aurelia_timeline` with `rows`. Keep the old name for a while? Default: no; agents read the tool list anew each time.
+3. May an agent reload the page to record its start, without the switch? Default: yes, the page tools of the client can reload it anyway.
 
-### Carried over from round 95
+### Testing rule (user, 2026-12-18)
 
-- An unknown cancel reason of the router reads "redirected by a guard"; say so only when the value looks like a route (`src/shared/cancel-text.ts`).
-- Measure startup, pressed again while the tree is still being read, may select the old component (`components-tab.ts`, `selectMeasured`; read in code, not reproduced).
-- The Overview status bar still says "1 app", against ruling 9.
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. One exception this round: the developer of `agent-real-client` may start the real client and a browser for that trial and its spec.
+
+QA runs the full suite once, the touched specs once with `SLOW=4`, `HOOK_MEASURE` and `TREE_MEASURE` alone, the docs screenshots once and ponytail-review on the round's commits. It checks fc021d5c and 2fb01df2 in the real panel, does the model runs (at most 20) and hands over a manual checklist.
+
+The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a lockfile, without usage statistics, with a temporary profile that is removed afterwards. Tests skip with the reason when it cannot be fetched.
+
+### Manual checks still worth doing
+
+- The tools with an agent and an app of your own, set up only by the new page of the docs.
+- `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
