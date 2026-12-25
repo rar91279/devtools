@@ -232,6 +232,13 @@ The HOOK_MEASURE run SHALL report, on both fixtures at `?many=5000`, the median 
 - **WHEN** HOOK_MEASURE runs on both fixtures at `?many=5000`
 - **THEN** it logs the tree read median, the serialised size and the first-rows time
 
+### Requirement: Condition of an Aurelia 1 if in the snapshot
+On Aurelia 1 the node of an `if` with a bound `condition` SHALL have `condition` in the same form as on Aurelia 2, read from the bindings on its own controller (user, 2026-12-25).
+
+#### Scenario: Aurelia 1 [unit]
+- **WHEN** `<p if.bind="!open">` is rendered on Aurelia 1
+- **THEN** its node has the condition "!open"
+
 ### Requirement: Condition of if and switch in the snapshot
 On Aurelia 2 the node of an `if` or `switch` with a bound value SHALL have `condition`, the expression as text with at most 200 characters, read from the controller the binding was created in, or, for a hidden `if` that no longer knows it, from the parent in the snapshot and its views. Parentheses around the whole expression SHALL be left out. A plain custom attribute with a bound value SHALL have no `condition`. Reading it SHALL NOT make the tree read noticeably slower.
 

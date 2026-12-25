@@ -56,7 +56,7 @@ test.describe('Components tree settings in real DevTools', () => {
       panel.close();
     });
 
-    test(`${version === 2 ? 'shows' : 'does not show'} the condition of an if behind its name on Aurelia ${version}`, async () => {
+    test(`shows the condition of an if behind its name on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('toggled-panel')).toBeVisible();
@@ -67,9 +67,7 @@ test.describe('Components tree settings in real DevTools', () => {
         const row = rows[rows.findIndex((r) => r.querySelector('.node-name').textContent.trim() === 'toggled-panel') - 1];
         return { name: row.querySelector('.node-name').textContent.trim(), condition: row.querySelector('.node-condition')?.textContent ?? null, title: row.title, label: row.getAttribute('aria-label') };
       })()`);
-      expect(row).toEqual(version === 2
-        ? { name: 'if', condition: 'showPanel', title: 'if, showPanel', label: 'if, showPanel' }
-        : { name: 'if', condition: null, title: '', label: 'if' });
+      expect(row).toEqual({ name: 'if', condition: 'showPanel', title: 'if, showPanel', label: 'if, showPanel' });
       panel.close();
     });
 

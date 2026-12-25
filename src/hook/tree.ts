@@ -1,7 +1,7 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
 import { componentName, observersOf, observeState, v1HostTag, v2HostTag } from './v1';
 import { errorOf } from './error-text';
-import { unparseExpression } from './expression';
+import { astKind, unparseExpression } from './expression';
 import { isArray } from './natives';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
@@ -135,6 +135,21 @@ const nameHost = (node: ComponentNode, element: any) => {
 // View model of an if or switch -> its condition, which never changes, so only the first read of a tree looks it up
 const conditions = new WeakMap<object, string>();
 
+const conditionText = (ast: any): string | undefined => {
+  const text = unparseExpression(ast);
+  // unparseExpression puts Binary, Unary and Conditional whole in parentheses
+  return (/nary|nal/.test(astKind(ast)!) ? text?.slice(1, -1) : text)?.slice(0, 200);
+};
+
+// aurelia-templating keeps the bindings into an attribute on its own controller
+const v1ConditionOf = ({ viewModel, boundProperties }: Controller): string | undefined => {
+  if (!viewModel || conditions.has(viewModel)) return conditions.get(viewModel);
+  const ast = boundProperties?.find((p: any) => p.binding?.targetProperty === 'condition')?.binding.sourceExpression;
+  const condition = ast && conditionText(ast);
+  if (condition) conditions.set(viewModel, condition);
+  return condition;
+};
+
 export type Annotate = (controller: Controller, node: ComponentNode) => void;
 
 export interface CollectedTree {
@@ -166,11 +181,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       for (const b of [parent, ...viewsOf(parent)].flatMap((host) => host.bindings ?? [])) if (b.targetProperty === 'value') values.set(b.target, b.ast);
     }
     const ast = values.get(viewModel);
-    if (ast && !values.has(ast)) {
-      const text = unparseExpression(ast);
-      // unparseExpression puts Binary, Unary and Conditional whole in parentheses
-      values.set(ast, (/nary|nal/.test(ast.$kind) ? text?.slice(1, -1) : text)?.slice(0, 200));
-    }
+    if (ast && !values.has(ast)) values.set(ast, conditionText(ast));
     const condition = values.get(ast);
     if (condition) conditions.set(viewModel, condition);
     return condition;
@@ -332,6 +343,8 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
     const tag = v1HostTag(controller);
     if (tag) node.tag = tag;
     nameHost(node, controller.container?.element);
+    const condition = node.kind === 'template-controller' && node.name === 'if' && v1ConditionOf(controller);
+    if (condition) node.condition = condition;
     nodes.set(controller, node);
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }

@@ -367,6 +367,17 @@ describe('v1 controller walk', () => {
     ]);
   });
 
+  it('gives an if its bound condition, and an if without a binding none', () => {
+    class AccessScope { ancestor = 0; constructor(public name: string) {} }
+    class Unary { constructor(public operation: string, public expression: unknown) {} }
+    const tc = (name: string, targetProperty: string, sourceExpression: unknown) => ({ ...v1({ attributeName: name, liftsContent: true }, { container: { element: document.createComment('anchor') } }), viewModel: {}, boundProperties: sourceExpression ? [{ binding: { targetProperty, sourceExpression } }] : [] });
+    const open = new AccessScope('open');
+    const root = el('app', { dynamic: true, children: [tc('if', 'condition', open), tc('if', 'condition', new Unary('!', open)), tc('if', 'condition', null), tc('repeat', 'items', open)] });
+    const read = () => buildV1Tree([root], getId)!.apps[0].children.map((node) => node.condition);
+    expect(read()).toEqual(['open', '!open', undefined, undefined]);
+    expect(read()).toEqual(['open', '!open', undefined, undefined]);
+  });
+
   it('marks components whose element sits in a shadow root', () => {
     const cardHost = document.createElement('shadow-card');
     const shadow = cardHost.attachShadow({ mode: 'open' });
