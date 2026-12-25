@@ -79,6 +79,8 @@ test.describe('Messaging tab in real DevTools', () => {
       ['icon-btn nav-action nav-sources', 'Sources', '0px', expect.stringMatching(/^Open .+ in Sources$/)],
       ['icon-btn nav-action nav-editor', 'Editor', '0px', expect.stringMatching(/^Open .+ in editor$/)],
     ]);
+    const gap = `(() => { const bar = document.querySelector('#panel-messaging .messaging-subscriber-detail .messaging-detail-toolbar'); return Math.round(bar.getBoundingClientRect().right - bar.querySelector('.messaging-actions').getBoundingClientRect().right); })()`;
+    expect(await panel.eval<number>(gap)).toBeLessThanOrEqual(12);
     panel.close();
   });
 

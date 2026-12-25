@@ -547,3 +547,17 @@ A Received by row SHALL read like a Subscribers row: the subscriber name, `subsc
 #### Scenario: Site in the title [unit]
 - **WHEN** a delivered subscriber has site `app.ts:39` and a Sources target
 - **THEN** its row shows no site text and the Sources title ends with "(app.ts:39)"
+
+### Requirement: Kinds of signal subscribers in words
+The Kind column SHALL say "binding" for the hook's kinds `text` and `interp` and "value converter" for `vc`, and SHALL stay empty for `flush`, whose label says it (user, 2026-12-25).
+
+#### Scenario: Value converter [unit]
+- **WHEN** `msg | probeLocale` listens to the signal `locale`
+- **THEN** its Kind reads "value converter"
+
+### Requirement: Detail actions on the right
+The buttons in the header of the Messaging and Router details SHALL stand at the right edge, away from the name and summary.
+
+#### Scenario: Message type selected [e2e]
+- **WHEN** a message type is selected in a wide panel
+- **THEN** its buttons end at the right edge of the header

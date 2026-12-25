@@ -103,6 +103,8 @@ export interface ListenerRow {
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+/** What listens to a signal, in Aurelia's words; the label of a flush says it already */
+const SIGNAL_KINDS: Record<NonNullable<MessagingListener['kind']>, string> = { text: 'binding', interp: 'binding', vc: 'value converter', flush: '' };
 const STATUS_GROUPS: [MessagingGroup, string][] = [['channel', 'channel'], ['type', 'message type'], ['signal', 'signal']];
 
 const nameId = (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => (containerId ? `${appIndex}:${containerId}:${group}:${name}` : `${appIndex}:${group}:${name}`);
@@ -945,7 +947,7 @@ export class MessagingTab {
     return (this.listeners?.rows ?? []).map((listener, index) => {
       const site = listener.site && listener.site !== listener.label ? listener.site : '';
       const owner = listener.ownerName ? `<${listener.ownerName}>` : site;
-      const kind = listener.kind ?? (listener.once ? 'once' : '');
+      const kind = listener.kind ? SIGNAL_KINDS[listener.kind] : listener.once ? 'once' : '';
       const primary = signal ? !!listener.ownerId : true;
       return {
         index,

@@ -450,6 +450,15 @@ describe('MessagingTab rendered: selection and actions', () => {
     await stop(true);
   });
 
+  it('names what listens to a signal in words', async () => {
+    const host = makeHost();
+    const { row, options, click, stop } = await render(host);
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'msg | probeLocale', kind: 'vc' }, { label: 'now', kind: 'text' }, { label: 'n', kind: 'interp' }, { label: 'debounce/throttle flush', kind: 'flush' }] });
+    await click(row('refresh'));
+    expect(options().map((o) => o.querySelector('.messaging-kind')?.textContent ?? null)).toEqual(['value converter', 'binding', 'binding', null]);
+    await stop(true);
+  });
+
   it('announces a detached owner and stays', async () => {
     const host = makeHost();
     const { shell, row, options, click, button, announcer, stop } = await render(host);

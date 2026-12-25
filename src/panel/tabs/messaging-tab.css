@@ -170,6 +170,7 @@ messaging-tab {
 
 .messaging-actions {
   flex-wrap: wrap;
+  margin-inline-start: auto;
 }
 
 .messaging-label {
@@ -201,7 +202,7 @@ messaging-tab {
 }
 
 .messaging-kinds {
-  flex: 0 0 var(--col-kind, 12ch);
+  flex: 0 0 var(--col-kind, 16ch);
   overflow: hidden;
   white-space: nowrap;
 }
