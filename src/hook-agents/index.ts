@@ -1,5 +1,6 @@
 import { isFunction } from '../hook/natives';
 import { issues } from './issues';
+import { memory } from './memory';
 import { messages } from './messages';
 import { profile } from './profile';
 import { reactivity } from './reactivity';
@@ -10,7 +11,7 @@ export function installAgents(win: any): void {
   const hook = win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
   if (!isFunction(hook?.provideAgents) || hook.__au_agents__ === __HOOK_BUILD__) return;
   hook.__au_agents__ = __HOOK_BUILD__;
-  hook.provideAgents({ issues, profile, reactivity, messages, store });
+  hook.provideAgents({ issues, memory, profile, reactivity, messages, store });
 }
 
 installAgents(window);

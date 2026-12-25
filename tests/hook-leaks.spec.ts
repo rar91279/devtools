@@ -173,7 +173,7 @@ describe('hook leak check', () => {
     p.hide(p.show(Leaky, 'user-card'), { dispose: true });
     p.hide(p.show(Leaky, 'user-card'), { dispose: true });
     p.leaks.finish(true);
-    expect(p.leaks.lastLeaks()).toEqual([{ name: 'user-card', count: 2, reason: 'listener window resize attached' }]);
+    expect(p.leaks.lastLeaks()).toEqual([{ name: 'user-card', count: 2, reason: { kind: 'listener', target: 'window', type: 'resize', hook: 'attached' } }]);
     p.leaks.start();
     expect(p.leaks.lastLeaks()).toEqual([]);
     p.leaks.cancel();

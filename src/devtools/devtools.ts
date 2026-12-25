@@ -3,6 +3,7 @@ import type { PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_R
 import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
 import { MAX_KEPT } from '../shared/profile-compare';
+import { LEAK_NEXT, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
 import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
@@ -225,6 +226,10 @@ function reloadForAgent() {
     chrome.devtools.inspectedWindow.reload({ injectedScript: recordOnStartScript({ profile: true, agent: true }, prehook, hook) });
   }, () => {});
 }
+
+// The steps of Check for leaks that only DevTools can run; the answer goes to the agent inside the page
+const COLLECT_LEAKS = 'globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.collectLeakGarbage?.()';
+const evalTop = (code: string) => new Promise<unknown>((resolve) => evalIn(null, code, resolve));
 
 const VERSIONS_WAIT_MS = 3000;
 const VERSIONS_PAUSE_MS = 500;
@@ -537,6 +542,8 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
     else if (kind === 'agents-wanted') loadAgents();
     else if (kind === 'agents-recorded') keepAgentRecording();
     else if (kind === 'agents-reload') reloadForAgent();
+    else if (kind === 'agents-leak-next') evalIn(null, LEAK_NEXT);
+    else if (kind === 'agents-leak-finish') void finishLeaks(() => evalTop(COLLECT_LEAKS), evalTop);
   }
 });
 

@@ -459,7 +459,9 @@ export type HookEventKind =
   | 'inspect-request'
   | 'agents-wanted'
   | 'agents-reload'
-  | 'agents-recorded';
+  | 'agents-recorded'
+  | 'agents-leak-next'
+  | 'agents-leak-finish';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -909,7 +911,8 @@ export interface MemoryCounts {
 // leak-check
 
 export type LeakStep = 'off' | 'first-trip' | 'second-trip';
-export interface LeakCheckStatus { step: LeakStep }
+/** agent: an agent runs the check */
+export interface LeakCheckStatus { step: LeakStep; agent?: true }
 /** Why a removed component is still in memory; hook is the wrapped lifecycle hook that added the item, when there was one. */
 export type LeakReason =
   | { kind: 'listener'; target: 'window' | 'document'; type: string; hook?: string }

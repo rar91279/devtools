@@ -40,7 +40,7 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_component_for_element']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_memory', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -1020,7 +1020,7 @@ describe('aurelia_issues', () => {
       {
         getErrors: () => [{ id: 1, t: 1, message: 'old', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' }, { id: 2, t: 2, message: 'new', source: 'promise' }],
         getUnknownElements: () => [crad],
-        getLastLeaks: () => [{ name: 'user-card', count: 1 }, { name: 'chart', count: 3, reason: 'interval attached' }],
+        getLastLeaks: () => [{ name: 'user-card', count: 1 }, { name: 'chart', count: 3, reason: { kind: 'interval', hook: 'attached' } }],
         getMessageLog: () => ({ entries: [message('saved'), message('saved'), message('heard', [{}]), message('au:router:navigation-end')].map((m, i) => ({ ...m, framework: i === 3 })), recording: true, dropped: 0 }),
         stopProfiling: () => ({ activities: [], interactions: [{ type: 'click', target: 'button.add', duration: 300, componentId: 'aui-3', componentName: 'counter' }, { type: 'keydown', target: 'input', duration: 900 }] }),
       },
@@ -1038,7 +1038,7 @@ describe('aurelia_issues', () => {
       ['Mixed versions', '@aurelia/router is 2.0.0, but Aurelia is 2.0.1'],
       ['Slow interaction', 'keydown input'],
       ['Slow interaction', 'click button.add'],
-      ['Leak', 'chart: interval attached'],
+      ['Leak', 'chart: Interval still running (started in attached())'],
       ['Leak', 'user-card'],
       ['Aurelia warning', 'AUR0002'],
       ['Aurelia warning', 'AUR0001'],
@@ -1046,6 +1046,7 @@ describe('aurelia_issues', () => {
     ]);
     expect(result.issues[1]).toEqual({ kind: 'Error in a lifecycle hook', text: 'old', next: { tool: 'aurelia_read', args: { area: 'errors', id: 'aui-3' } }, componentId: 'aui-3', componentName: 'counter' });
     expect(result.issues[0].next).toEqual({ tool: 'aurelia_read', args: { area: 'errors' } });
+    expect(result.issues[8].next).toEqual({ tool: 'aurelia_memory', args: { action: 'start' } });
     expect(result.issues[2]).toMatchObject({ componentId: 'aui-1', componentName: 'app' });
     expect(result.issues[2].ms).toBeUndefined();
     expect(result.issues[3].ms).toBeGreaterThanOrEqual(2000);
@@ -1166,7 +1167,7 @@ describe('judgement on demand', () => {
 
   it('asks for nothing on discovery and for a simple read', () => {
     const { wantAgents, run, group } = setUp();
-    expect(group.tools.length).toBe(8);
+    expect(group.tools.length).toBe(9);
     expect(run('aurelia_component_tree').components).toEqual([]);
     expect(wantAgents).not.toHaveBeenCalled();
   });
@@ -1259,7 +1260,7 @@ describe('Hide values over every tool', () => {
       getHostElement: () => null,
       getErrors: () => [{ id: 1, t: 1, message: text('error'), stack: text('stack') }],
       getUnknownElements: () => [{ tag: text('tag'), componentId: 'aui-1', componentName: text('name'), count: 1 }],
-      getLastLeaks: () => [{ name: 'card', count: 1, reason: text('leak') }],
+      getLastLeaks: () => [{ name: 'card', count: 1, reason: { kind: 'path', path: text('leak') } }],
       getMessageLog: () => ({ entries: [{ name: text('channel'), preview: text('preview'), payload: both('payload'), delivered: [], framework: false }], recording: true, dropped: 0 }),
       getRouterSnapshot: () => both('router'),
       testRoute: () => both('route'),
@@ -1280,6 +1281,7 @@ describe('Hide values over every tool', () => {
     };
     const { run, api } = discover({
       hooks,
+      leakStep: (_step, done) => done({ gc: 'full', leaked: [{ name: text('name'), className: 'A', count: 1, reasons: [{ kind: 'path', path: text('path') }] }], kept: [{ name: text('kept'), count: 1 }], before: null, after: null }),
       tree: () => ({ version: 2, apps: [node('aui-1', 'app')], generatedAt: 0 }) as any,
       state: () => ({ componentKey: 'aui-1', bindables: [{ name: 'token', value: secret('bindable'), type: 'string' }], properties: [{ name: 'note', value: text('state'), type: 'string' }, { name: 'user', value: `{token: "${secret('preview')}"}`, type: 'object' }], timestamp: 0 }) as any,
       vm: () => ({ data: both('path'), note: text('note'), user: { token: secret('live') }, big: { note: text('cut'), more: 'y'.repeat(30_000) }, get bad() { throw new Error(text('getter')); } }),
@@ -1296,6 +1298,8 @@ describe('Hide values over every tool', () => {
     answers.rows = run('aurelia_timeline', { action: 'rows' });
     answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
     for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
+    hooks.getLeakCheckStatus = () => ({ step: 'second-trip', agent: true });
+    answers.memory = await run('aurelia_memory', { action: 'finish' });
     answers.containers = run('aurelia_read', { area: 'services' });
     expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);
     expect(Object.entries(answers).filter(([, answer]) => !JSON.stringify(answer).includes('idden')).map(([name]) => name)).toEqual([]);
@@ -1332,6 +1336,19 @@ describe('Hide values over every tool', () => {
     const started = performance.now();
     discover({ hooks: { getErrors: () => [{ message: long }] } }).run('aurelia_read', { area: 'errors' });
     expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('says that the extension did not answer when the judgement has nothing to say', async () => {
+    jest.useFakeTimers();
+    try {
+      const leakStep = mock(() => {});
+      const waiting = discover({ leakStep, hooks: { getLeakCheckStatus: () => ({ step: 'first-trip', agent: true }) } }).run('aurelia_memory', { action: 'next' });
+      expect(leakStep).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(30_000);
+      expect(await waiting).toEqual({ error: 'The extension did not answer. Close and open DevTools on this tab.' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('cuts a text of the page at 500 characters in a judged answer', async () => {

@@ -524,7 +524,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => timeline.causes(false),
       () => origins.set(false),
       () => profiler.drop(),
-      () => leakCheck.cancel(),
+      () => leakCheck.cancel(true),
       () => forceBranches.restoreAll(),
       () => hooks.configureTimeline({ recording: false }),
       () => agent.provideAgentRecording(),
@@ -554,6 +554,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     win: window,
     preHookTypes: pre?.__au_devtools_prehook__ ? ['au-started', 'au-stopped', 'aurelia-composed', 'DOMContentLoaded'] : undefined,
   });
+  // an agent waits here for the step the devtools page runs
+  let leakDone: ((result: unknown) => void) | undefined;
+  const leakStepped = <T>(result: T): T => {
+    leakDone?.(result);
+    leakDone = undefined;
+    return result;
+  };
   const leakCheck = createLeakCheck({
     records: () => appRecords(),
     win: window,
@@ -659,8 +666,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getMemoryCounts: memory.getMemoryCounts,
     measurePageMemory: memory.measurePageMemory,
     startLeakCheck: leakCheck.start,
-    nextLeakCheck: leakCheck.next,
-    finishLeakCheck: leakCheck.finish,
+    nextLeakCheck: (listeners?: Parameters<typeof leakCheck.next>[0]) => leakStepped(leakCheck.next(listeners)),
+    finishLeakCheck: (...args: Parameters<typeof leakCheck.finish>) => leakStepped(leakCheck.finish(...args)),
     collectLeakGarbage: () => {
       dropRemovedValues();
       return leakCheck.collectGarbage();
@@ -1073,6 +1080,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
     reload: () => postNow('agents-reload'),
     recorded: () => postNow('agents-recorded'),
+    leakStep: (step, done) => {
+      leakDone = done;
+      postNow(`agents-leak-${step}`);
+    },
     followActivations: () => {
       agentCalled = true;
       if (!pending.on) pending.setOn(true);

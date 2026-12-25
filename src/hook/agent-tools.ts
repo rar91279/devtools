@@ -28,6 +28,8 @@ export interface AgentToolDeps {
   reload: () => void;
   /** tells the devtools page that getAgentRecording has a new recording to keep over a reload */
   recorded: () => void;
+  /** asks the devtools page for a step of Check for leaks, which needs functions only DevTools has; done gets the hook's answer */
+  leakStep: (step: 'next' | 'finish', done: (result: any) => void) => void;
   /** Takes the times of pending activations from now on, also without a shown surface */
   followActivations: () => void;
   /** Collects updates and their causes for the agent, whatever the user's Track updates says */
@@ -50,6 +52,8 @@ export interface Judgement {
   /** kept: the recording as the next stop compares with it, empty when it is too large */
   profile: (deps: AgentToolDeps, recorded: ProfileSnapshotV3, args: { component?: string; compare?: boolean }, previous: string | undefined) => { answer: unknown; kept: string };
   reactivity: (deps: AgentToolDeps, id: string, flow: DataFlowSnapshot, secret: RegExp | null) => unknown;
+  /** undefined when the devtools page did not answer */
+  memory: (deps: AgentToolDeps, action: string) => unknown;
   messages: AreaAnswer;
   store: AreaAnswer;
 }
@@ -308,7 +312,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   }).then(() => (loading = undefined)));
   const judged = async (run: (judgement: Judgement) => unknown, max = MAX_FIELD) => {
     if (!judgement) await load();
-    return judgement ? mask(run(judgement), secret, max) : NO_ANSWER;
+    return (judgement && mask(await run(judgement), secret, max)) ?? NO_ANSWER;
   };
   const profile = ({ action, reload, component, compare }: Args) => {
     const { startProfiling, getProfilingStatus, getTimeline } = deps.hooks;
@@ -402,6 +406,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
           layer: { enum: TIMELINE_LAYERS, description: 'rows of this layer only' },
         }, ['action']),
         ({ action, watch, limit, layer }) => (action === 'rows' ? timelineRows(deps, limit, secret, layer, own.watch) : record(deps, String(action), own, watch, secret)),
+      ),
+      tool(
+        'memory',
+        'Check for leaks: start on the page to come back to, make a round trip to the view, next, the same trip, finish: removed components still in memory, with reasons. cancel ends it.',
+        schema({ action: { enum: ['start', 'next', 'finish', 'cancel'] } }, ['action']),
+        ({ action }) => judged(({ memory }) => memory(deps, String(action))),
       ),
       tool(
         'component_for_element',

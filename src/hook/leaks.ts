@@ -129,12 +129,13 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   let items = new Set<Item>();
   let before: MemoryCounts | null = null;
   let last = new Map<string, { type: unknown; viewModels: Array<Ref<object>> }>();
-  let lastRows: Array<{ name: string; count: number; reason?: string }> = [];
+  let lastRows: Array<{ name: string; count: number; reason?: LeakReason }> = [];
+  let agent: true | undefined;
 
   const v2 = () => deps.records().filter((record) => record.version === 2);
   const roots = (): Controller[] => v2().map((record) => record.aurelia?.root?.controller).filter(Boolean);
   const withRoot = (): AppRecord[] => [...v2(), ...v1Records(deps.records())];
-  const status = (): LeakCheckStatus => ({ step });
+  const status = (): LeakCheckStatus => ({ step, agent });
 
   const add = (reason: LeakReason, match: unknown[]): Item | null => {
     const owner = stack[stack.length - 1];
@@ -328,6 +329,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   const end = (): void => {
     patches.restore();
     step = 'off';
+    agent = undefined;
     stack = [];
     pending = new WeakMap();
     boundIds = new WeakMap();
@@ -447,7 +449,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       }
     }
     for (const row of leaked.values()) row.reasons.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
-    lastRows = [...leaked.values()].map(({ name, count, reasons: [r] }) => ({ name, count, reason: r && Object.values(r).join(' ') }));
+    lastRows = [...leaked.values()].map(({ name, count, reasons: [r] }) => ({ name, count, reason: r }));
     return {
       gc: gc ? 'full' : 'none',
       leaked: [...leaked.values()],
@@ -465,13 +467,16 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   return {
     status,
 
-    start(): LeakCheckStatus | HookCallError {
+    /** mine: an agent starts it; the panel does not replace an agent's check */
+    start(mine?: true): LeakCheckStatus | HookCallError {
+      if (agent && !mine) return { error: 'An agent is checking for leaks. Wait until it has finished, or reload the page.' };
       try {
         if (!withRoot().length) return { error: 'unsupported' };
         end();
         last = new Map();
         lastRows = [];
         step = 'first-trip';
+        agent = mine;
         install();
         return status();
       } catch (error) {
@@ -524,7 +529,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     /** Name, count and first reason of each component the last finished check found, for the agent's issues tool. */
     lastLeaks: () => lastRows,
 
-    cancel(): LeakCheckStatus {
+    /** The panel cancels only its own check; all also ends an agent's */
+    cancel(all?: true): LeakCheckStatus {
+      if (agent && !all) return status();
       end();
       last = new Map();
       return status();

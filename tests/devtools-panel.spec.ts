@@ -1189,6 +1189,30 @@ describe('devtools page: judgement of the agent tools', () => {
       expect(reload.mock.calls).toEqual([[{ injectedScript: 'if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"profile":true,"agent":true};\nSOURCE build/prehook.js;\nSOURCE build/hook.js;\n}' }]]);
     });
 
+    it('runs the steps of an agent\'s leak check in the top frame, collecting until nothing is left', async () => {
+      const { chrome, send } = await setUp();
+      const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      const run: string[] = [];
+      let left = 2;
+      chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => {
+        const step = ['nextLeakCheck', 'collectLeakGarbage', 'finishLeakCheck'].find((name) => expression.includes(name));
+        if (!step) return answer(expression, ...rest);
+        run.push(step);
+        rest.at(-1)(step === 'collectLeakGarbage' ? left-- : {});
+      });
+      for (const kind of ['agents-leak-next', 'agents-leak-finish']) {
+        send(signal(kind), { ...top, frameId: 3 });
+        send(signal(kind), { ...top, tab: { id: 8 } });
+      }
+      await settle();
+      expect(run).toEqual([]);
+      send(signal('agents-leak-next'), top);
+      expect(run).toEqual(['nextLeakCheck']);
+      send(signal('agents-leak-finish'), top);
+      await settle();
+      expect(run.slice(1)).toEqual(['collectLeakGarbage', 'collectLeakGarbage', 'collectLeakGarbage', 'finishLeakCheck']);
+    });
+
     it('hands the last recording to the next document of the same origin, before the script', async () => {
       const { send, provided, goTo, chrome } = await withRecording();
       send(wanted(), top);
