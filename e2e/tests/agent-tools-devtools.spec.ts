@@ -128,12 +128,12 @@ test.describe('Agent tools in real DevTools', () => {
       expect(tree.components.map((root: { id: string }) => root.id)).toContain(state.owners[0].id);
       expect(await runTool(app, 'aurelia_component_state', { id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
 
-      expect((await runTool(app, 'aurelia_timeline_rows')).recording).toBe(false);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'rows' })).recording).toBe(false);
       await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
-      await expect.poll(async () => (await runTool(app, 'aurelia_timeline_rows')).recording).toBe(true);
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline', { action: 'rows' })).recording).toBe(true);
       await app.locator('counter .increment').first().click();
-      await expect.poll(async () => (await runTool(app, 'aurelia_timeline_rows', { limit: 500 })).rows.some((row: { layer: string; title: string }) => row.layer === 'events' && row.title === 'click'), { timeout: 10000 }).toBe(true);
-      expect((await runTool(app, 'aurelia_timeline_rows', { limit: 1 })).rows.length).toBe(1);
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline', { action: 'rows', limit: 500 })).rows.some((row: { layer: string; title: string }) => row.layer === 'events' && row.title === 'click'), { timeout: 10000 }).toBe(true);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'rows', limit: 1 })).rows.length).toBe(1);
 
       const label = async () => (await runTool(app, 'aurelia_component_state', { id: counter.id })).bindables.find((row: { name: string }) => row.name === 'label').value;
       await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
@@ -224,7 +224,7 @@ test.describe('Agent tools in real DevTools', () => {
       const counter = nodes.find((node) => node.name === 'counter')!;
       const flow = await runTool(app, 'aurelia_read', { area: 'reactivity', id: counter.id });
       expect(flow.error).toBeUndefined();
-      expect(flow.chains.map((chain: { property: string }) => chain.property)).toContain('value');
+      expect(flow.properties.find((row: { property: string }) => row.property === 'value')).toMatchObject({ kind: 'bindable', leadsTo: expect.arrayContaining([{ text: 'valueChanged()' }]) });
       const updates = () => runTool(app, 'aurelia_read', { area: 'updates', id: counter.id });
       expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
       // through the panel, because the panel sends its own state and would turn a direct hook call off again
@@ -322,16 +322,81 @@ test.describe('Agent tools in real DevTools', () => {
       const increment = app.locator('counter .increment').first();
       await increment.scrollIntoViewIfNeeded();
       await increment.click();
-      const click = async () => (await runTool(app, 'aurelia_timeline_rows', { layer: 'events', limit: 500 })).rows.find((row: { title: string }) => row.title === 'click');
+      const click = async () => (await runTool(app, 'aurelia_timeline', { action: 'rows', layer: 'events', limit: 500 })).rows.find((row: { title: string }) => row.title === 'click');
       await expect.poll(async () => (await click())?.componentId ?? null, { timeout: 10000 }).toMatch(/^aui-\d+$/);
 
       await panel.eval(`(${VM}.activeTab = 'components', true)`);
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
       expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
-      expect(await runTool(app, 'aurelia_timeline', { action: 'end' })).toEqual({ error: 'action must be start, stop or status' });
+      expect(await runTool(app, 'aurelia_timeline', { action: 'end' })).toEqual({ error: 'action must be start, stop, status or rows' });
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       await expect.poll(pressed).toBe('false');
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+    });
+
+    test(`agent finds who wrote a value, with Track updates off, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      const console: string[] = [];
+      app.on('console', (message) => console.push(message.text()));
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      const counter = flatten((await runTool(app, 'aurelia_component_tree')).components).find((node) => node.name === 'counter')!;
+      expect(await runTool(app, 'aurelia_timeline', { action: 'start', watch: `${counter.id}.value` })).toMatchObject({ recording: true, watch: `${counter.id}.value` });
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW('counter')}`), { timeout: 10000 }).toBe(true);
+      const printed = console.length;
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+
+      const rows = () => runTool(app, 'aurelia_timeline', { action: 'rows' });
+      const change = async () => (await rows()).rows.find((row: { detail?: { change?: string } }) => row.detail?.change === 'watched');
+      await expect.poll(async () => (await change())?.payload ?? null, { timeout: 10000 }).toEqual({ oldValue: 0, newValue: 1 });
+      const row = await change();
+      expect(row.componentId).toBe(counter.id);
+      expect(row.cause.label).toContain('click button');
+      if (version === 2) expect(row.stack).toContain('increment');
+      else {
+        expect(row.stack).toBeUndefined();
+        expect((await rows()).note).toContain('Aurelia 1 reports the change later, so the writer is not known');
+      }
+      expect(console.slice(printed)).toEqual([]);
+
+      const updates = () => runTool(app, 'aurelia_read', { area: 'updates', id: counter.id });
+      expect(await updates()).toMatchObject({ trackUpdates: true });
+      await expect(app.locator('au-devtools-updates')).toHaveCount(0);
+      expect(await panel.eval<number>(`document.querySelectorAll('[role=treeitem] .node-kind.count').length`)).toBe(0);
+      await runTool(app, 'aurelia_timeline', { action: 'stop' });
+      expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
+    });
+
+    test(`agent reads why the view does not follow a property, in the words of the panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}?flow`);
+      await expect(app.locator('flow-card p')).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      const nodes = flatten((await runTool(app, 'aurelia_component_tree')).components);
+      const reactivity = (name: string) => runTool(app, 'aurelia_read', { area: 'reactivity', id: nodes.find((node) => node.name === name)!.id });
+      const panelTitle = async (component: string, scope: string, name: string) => {
+        await expect.poll(() => panel.eval<boolean>(`!!${ROW(component)}`), { timeout: 10000 }).toBe(true);
+        await panel.eval(`(${ROW(component)}.querySelector('.node-name').click(), true)`);
+        const title = `[...document.querySelectorAll('${INSPECTOR} ${scope}')].find((n) => n.textContent.trim() === '${name}' && n.classList.contains('not-observed'))?.getAttribute('title') ?? ''`;
+        await expect.poll(() => panel.eval<string>(title), { timeout: 10000 }).not.toBe('');
+        return (await panel.eval<string>(title)).replaceAll(` ${name} `, ' it ');
+      };
+
+      // counter's note is read by nothing, like a field that only a method of the template reads
+      const note = (await reactivity('counter')).others.find(({ names }: { names: string[] }) => names.includes('note'));
+      expect(note.reason).toBe('Not observed: changing it does not update the view.');
+      expect(`${note.reason} ${note.fix}`).toBe(await panelTitle('counter', '.property-row .property-name', 'note'));
+
+      const state = (await reactivity('flow-card')).properties.find((row: { property: string }) => row.property === 'state');
+      expect(state.reason).toContain('Dirty-checked');
+      expect('fix' in state).toBe(version === 1);
     });
 
     test(`agent stop in Chrome releases Record on the shown Timeline tab on Aurelia ${version}`, async () => {
