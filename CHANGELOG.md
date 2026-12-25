@@ -33,7 +33,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 ### Changed
 
 - **Components**: an `if`, and on Aurelia 2 a `switch`, shows its condition muted behind its name in the tree, whole in the tooltip.
-- **Router** says why a navigation was cancelled, in History and under Navigate: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches" or "redirected by a guard". Aurelia 2; the router of Aurelia 1 gives no reason.
+- **Router** says why a navigation was cancelled, in History and under Navigate: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches" or "redirected by a guard"; any other reason reads "cancelled". Aurelia 2; the router of Aurelia 1 gives no reason.
 - The counts on the chips of **Problems** and the **Timeline** stand in parentheses, as behind section titles: "Errors (2)".
 - In the **Reactivity graph** a reason takes a second line instead of being cut, and no arrow runs over the word of another arrow. Aurelia 1 and 2.
 - **Measure startup** draws all bars in one colour, keeps its progress line after *Stop* until the page has answered, and reads the component tree only when something changed.
@@ -42,7 +42,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - The **inspector** shows only what says something: no Dependency injection section when nothing is injected, no "custom element" behind the name, no Definition rows with "No", "none", 0 or "–". Containerless and shadow DOM stand in Definition only, the repeat flags such as `$even` in the scope chain only, and the Elements and Sources panes show `== $au0` on the title line. Aurelia 1 and 2.
 - **Profiler**: *Save*, *Load* and *Compare…* are in *More actions* at every width, *Zoom in* and *Zoom out* are icons, and *All activities* is listed only from two activities on. Aurelia 1 and 2.
 - **Memory** shows *Where objects are created* only while creations are recorded and with their result; the tooltip of *Record creations* says what it does and costs. Aurelia 1 and 2.
-- The **bars** repeat less: no "Aurelia 2" in the panel and Elements toolbars (the Overview heading and Settings have the version), no counts of what the list just shows in Plugins, Memory, Profiler and Validation, and no status bar where it would be empty. The tooltip of *Framework* in Services and Resources says how many rows it hides, the switch for regular expressions shows only `.*`, and *Not in use* and *Components only* keep their words while there is room. Aurelia 1 and 2.
+- The **bars** repeat less: no "Aurelia 2" in the panel and Elements toolbars (the Overview heading and Settings have the version), no counts of what the list just shows in Overview, Plugins, Memory, Profiler and Validation, and no status bar where it would be empty. The tooltip of *Framework* in Services and Resources says how many rows it hides, the switch for regular expressions shows only `.*`, and *Not in use* and *Components only* keep their words while there is room. Aurelia 1 and 2.
 - After an entry of a *More actions* menu in the **Profiler**, **Timeline** or **Store** ran, the focus is back on its button.
 - *Record where actions and messages come from* is on by default, so **Store** actions and **Messaging** messages show the line they came from at once. A choice you made before stays. While it is off, the section is only the button *Record origins*; no stack is taken while the Store is paused. Aurelia 1 and 2.
 - With Windows **high contrast** (forced colours) icons, dots and dividers are visible, and the active tab, pressed buttons and selected rows have an outline.
@@ -63,6 +63,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Fixed
 
+- *Measure startup* pressed for another component while the tree is still being read no longer jumps back to the first one. Aurelia 1 and 2.
 - After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
 
 ## [2.0.0-rc.3] - 2026-12-22
