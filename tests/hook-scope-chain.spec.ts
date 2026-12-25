@@ -235,6 +235,17 @@ describe('getScopeChain', () => {
     expect(listed(scopeChain.chainFrom(item as any, { host: null }, null))).toEqual(flags);
   });
 
+  it('lists the bindables of an Aurelia 1 component, which stand on its prototype', () => {
+    class Counter {
+      note = 'n';
+      get value() { return 3; }
+    }
+    const vm = new Counter();
+    const counter = { behavior: { elementName: 'counter', properties: [{ name: 'value' }] }, viewModel: vm, view: { overrideContext: { bindingContext: vm, parentOverrideContext: null } } };
+    const { frames } = createScopeChain(deps).getScopeChain(counter, 'id-counter') as ScopeChain;
+    expect(frames[0].rows.map((r) => [r.name, r.value])).toEqual([['value', 3], ['note', 'n']]);
+  });
+
   it('reads Aurelia 1 contexts', () => {
     const appVm = { users: [] };
     const appCtx = { bindingContext: appVm, parentOverrideContext: null };

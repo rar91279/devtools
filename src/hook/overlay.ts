@@ -487,7 +487,7 @@ export function createOverlay({ getController, getStoredController = getControll
     getComponentType(id: string): Function | null {
       const c = getController(id);
       if (!c) return null;
-      if (v1Hosts.has(c)) return v1ComponentType(c);
+      if (c.behavior) return v1ComponentType(c);
       return isFunction(c.definition?.Type) ? c.definition.Type : null;
     },
     v1Id,

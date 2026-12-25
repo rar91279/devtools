@@ -1,5 +1,5 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
-import { v1Declaration, type V1Item } from './v1';
+import { bindableNames, v1Declaration, type V1Item } from './v1';
 import { errorOf } from './error-text';
 import { isObject } from './natives';
 
@@ -131,6 +131,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     return { kind: 'context', label: 'Context object' };
   }
 
+  const v1Owner = (frame: Frame, start: any) => (start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext, start));
+
   function describeV1(frame: Frame, start: any): Described {
     if (hasOwn(frame, '$index')) {
       const found = v1ItemOf(frame, start);
@@ -140,26 +142,27 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
       const [index, count] = itemPosition(name, vm, found.views, found.index);
       return { kind: 'repeat', label: `${name}.for="${v1Declaration(vm)} of ${unparse(v1BoundAst(found.tc, 'items'))}" · item ${index + 1} of ${count}` };
     }
-    const controller = start?.viewModel === frame.bindingContext ? start : v1ControllerOf(frame.bindingContext, start);
+    const controller = v1Owner(frame, start);
     if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
     const found = v1ItemOf(frame.bindingContext, start);
     if (found?.index === -1) return { kind: 'with', label: `with.bind="${unparse(v1BoundAst(found.tc, 'value'))}"` };
     return { kind: 'context', label: 'Context object' };
   }
 
-  function valuesOf(frame: Frame, kind: ScopeFrameKind, v2: boolean): Record<string, unknown> {
+  /** bindables: Aurelia 1 defines them on the prototype, where Object.keys does not see them */
+  function valuesOf(frame: Frame, kind: ScopeFrameKind, v2: boolean, bindables: string[] = []): Record<string, unknown> {
     const values: Record<string, unknown> = {};
     const override = v2 ? frame.overrideContext : frame;
-    const add = (source: any, skipDollar: boolean) => {
+    const add = (source: any, skipDollar: boolean, names: string[] = []) => {
       if (!isObject(source)) return;
-      for (const key of Object.keys(source)) {
+      for (const key of [...names, ...Object.keys(source)]) {
         if (SKIPPED.has(key) || (skipDollar && key.startsWith('$'))) continue;
         try {
           values[key] = (source as any)[key];
         } catch {}
       }
     };
-    add(frame.bindingContext, kind === 'component');
+    add(frame.bindingContext, kind === 'component', bindables);
     add(override, false);
     if (v2 && kind === 'repeat') for (const key of REPEAT_GETTERS) if (has(override, key) && override[key] !== undefined) values[key] = override[key];
     return values;
@@ -199,7 +202,8 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     const firstBoundary = frames.findIndex((frame, index) => index >= lookupStart && isBoundary(frame));
     return {
       frames: frames.map((frame, index): ScopeFrame => {
-        const values = valuesOf(frame, described[index].kind, v2);
+        const { kind } = described[index];
+        const values = valuesOf(frame, kind, v2, v2 || kind !== 'component' ? [] : bindableNames(v1Owner(frame, controller)));
         const nearer = frames.slice(lookupStart, index);
         return {
           ...described[index],

@@ -280,6 +280,13 @@ describe('hook overlay', () => {
       expect(overlay.getComponentType(id)).toBeNull();
     });
 
+    it('knows the class of a component whose id came from the tree', () => {
+      const { controller } = v1();
+      class Card {}
+      controller.viewModel = new Card();
+      expect(overlay.getComponentType(getInstanceId(controller))).toBe(Card);
+    });
+
     it('lists each iframe with its resolved src and the v1 component that renders it', () => {
       const { el, controller } = v1();
       const inside = document.createElement('iframe');

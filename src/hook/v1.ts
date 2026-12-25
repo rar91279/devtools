@@ -68,7 +68,7 @@ export const observeState = (o: any): 'none' | 'dirty' | undefined =>
 
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
-const bindableNames = (controller: any): string[] => [...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)];
+export const bindableNames = (controller: any): string[] => [...Object.keys(controller?.definition?.bindables ?? {}), ...(controller?.behavior?.properties ?? []).map((p: any) => p.name)];
 
 /** observeState of a component field; an unsubscribed bindable or @observable is 'unread': its change callback still runs, the view just does not read it */
 export const fieldState = (controller: any, viewModel: any) => {
