@@ -77,7 +77,7 @@ The History sub tab SHALL list one row per navigation id in start order, updated
 - **THEN** the row for id 4 reads "Navigating…" in Details, and after the `end` event the same row shows the duration
 
 ### Requirement: Why a navigation was cancelled
-On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
+On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". It SHALL say "redirected by a guard" only when the router's text holds a route. When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
 
 #### Scenario: Guard says no [e2e]
 - **WHEN** a `canLoad` returns false
@@ -93,6 +93,10 @@ On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload r
 
 #### Scenario: Old route restored after an error [unit]
 - **WHEN** a cancel event with "guardsResult is true" follows an error event with the same id
+- **THEN** it reads "cancelled"
+
+#### Scenario: Unknown reason [unit]
+- **WHEN** a cancel event has the reason "guardsResult is [object Object]"
 - **THEN** it reads "cancelled"
 
 ### Requirement: Route detail

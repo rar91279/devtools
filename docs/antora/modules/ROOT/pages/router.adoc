@@ -70,7 +70,7 @@ A running navigation reads "Navigating…"; when it ends the same row shows wher
 Hover a cut-off Details to read all of it.
 A failed navigation says "failed: <message>".
 A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected by a guard" when a guard returned another route; that navigation has its own row.
-It says only "cancelled" when the router gives no reason, as on Aurelia 1, and when the router goes back to the old route after a failed navigation.
+It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know, and when the router goes back to the old route after a failed navigation.
 The clear button empties the list.
 Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now, the home route for a "/" row (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 
