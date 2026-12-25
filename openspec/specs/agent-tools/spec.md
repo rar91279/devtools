@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Aurelia tools for AI agents that read the app and set one component property, through the experimental Chrome DevTools for agents third-party tools API, answered by the installed page hook.
+Aurelia tools for AI agents that read the app, set one component property and, when the user allows it, change the app, through the experimental Chrome DevTools for agents third-party tools API, answered by the installed page hook.
 
 ## Requirements
 
@@ -13,12 +13,58 @@ The installed page hook SHALL listen for the `devtoolstooldiscovery` event on `w
 - **WHEN** a `devtoolstooldiscovery` event with a `respondWith` function is dispatched on a page with the hook installed
 - **THEN** `respondWith` is called once with the "Aurelia DevTools" group, and no tool's `inputSchema` has a property of type `array`
 
-### Requirement: Tools write only one property
-Only `aurelia_set_property` SHALL write app state, and only one component property; no tool SHALL call an app method, publish a message, dispatch a store action or navigate, and only `aurelia_profiler` `start` with `reload` SHALL reload the page. Only `aurelia_timeline` SHALL start or stop a Timeline recording, apart from the one that comes with that reload, only `aurelia_profiler` a Profiler recording, and only `aurelia_memory` a check for leaks. Errors SHALL be returned as `{ error }` objects.
+### Requirement: What tools may change
+Only `aurelia_set_property` and `aurelia_act` SHALL change app state, `aurelia_set_property` only one listed property. Only `aurelia_timeline` SHALL start or stop a Timeline recording, apart from the one that comes with a reload, only `aurelia_profiler` a Profiler recording, and only `aurelia_memory` a leak check. No tool SHALL navigate, click or pause the page; `aurelia_profiler` `start` with `reload` SHALL be the only one that reloads it. Errors SHALL be returned as `{ error }` objects.
 
 #### Scenario: Unknown id [unit]
 - **WHEN** `aurelia_component_state` or `aurelia_set_property` is executed with an id that is not in the tree
 - **THEN** it returns an `error` naming the id and `aurelia_component_tree`
+
+#### Scenario: Ten tools [unit]
+- **WHEN** the discovery answer is read
+- **THEN** it holds at most ten tools
+
+### Requirement: Actions behind one switch
+`aurelia_act` SHALL force and restore a branch, publish a message, dispatch a store action, run a validation and switch the locale, on Aurelia 1 and 2. While the setting "Let AI agents change the app" is off, which is the default, every action but `restore` SHALL do nothing and return an `error` that names the setting. Store actions and messages it causes SHALL say that they came from an agent.
+
+#### Scenario: Off [e2e]
+- **WHEN** the setting is off and an agent publishes a message, on both fixtures
+- **THEN** the `error` names the setting and no message was published
+
+#### Scenario: On [e2e]
+- **WHEN** the user turns the setting on and the agent forces the `if` around `toggled-panel` to "Show" and restores it, on both fixtures
+- **THEN** the panel appears and goes again
+
+#### Scenario: Turned off again [unit]
+- **WHEN** a branch is forced and the user turns the setting off
+- **THEN** `restore` still works and `force` does not
+
+#### Scenario: DevTools closed [unit]
+- **WHEN** an agent forced a branch and DevTools closes
+- **THEN** the branch is restored and the actions are off
+
+#### Scenario: Wrong choice [unit]
+- **WHEN** an agent forces an `if` to "Open"
+- **THEN** the `error` names "Show" and "Hide" and nothing changes
+
+### Requirement: What an action answers
+An action that ran SHALL return `{ ok: true, next }`, where `next` is the call that shows the effect; `force` and `restore` SHALL add `force` with the choices and the forced one. An unknown choice, channel, Aurelia 1 action name or locale SHALL run nothing and return an `error` with the known names in a list beside it, not inside its text.
+
+#### Scenario: Plugin not used by the app [unit]
+- **WHEN** an agent runs `locale` in an app without the i18n plugin
+- **THEN** the `error` says that the app does not use it
+
+#### Scenario: Turned off while the script loads [unit]
+- **WHEN** the user turns the setting off before the plugins script arrives
+- **THEN** the `error` names the setting and nothing runs
+
+#### Scenario: Wrong channel [unit]
+- **WHEN** the setting is on and an agent publishes on `counter:chnged`
+- **THEN** the `error` stands beside `channels`, which lists `counter:changed`, and nothing was published
+
+#### Scenario: Form and locale [e2e]
+- **WHEN** the setting is on and an agent runs `validate` for the form and `locale` with `de`, on both fixtures
+- **THEN** the area `forms` lists the error of the empty field and the area `i18n` says `de`
 
 ### Requirement: Component tree tool
 `aurelia_component_tree` SHALL return the component ids, names, kinds and children for Aurelia 1 and Aurelia 2 apps, at most 2000 nodes with `truncated: true` past that. With a non-empty optional `name` it SHALL instead return `matches`, a flat list of `{ id, name, kind }` for each component whose name contains `name`, case-insensitive, under the same 2000-node cap.
@@ -581,12 +627,16 @@ A Timeline or Profiler recording that an agent began and that goes on after a re
 - **WHEN** an agent reads `template` and `scope` of `counter` on both fixtures
 - **THEN** the first lists its bindings and the second starts with `counter`
 
+#### Scenario: Value that JSON cannot hold [unit]
+- **WHEN** bindings hold a bigint, `NaN` and `undefined`
+- **THEN** their values are the texts `5n`, `NaN` and `undefined`
+
 #### Scenario: Hidden binding [unit]
 - **WHEN** a binding reads `user.password`
 - **THEN** its value is `[hidden]`
 
 ### Requirement: Forms and i18n areas
-Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `forms` (per validation controller, or for those of one component with an id, its component, fields, rules and errors) and `i18n` (locale, fallbacks, missing and untranslated keys, filtered by an id). The message of a field whose name Hide values matches SHALL be hidden. Elsewhere it SHALL return an `error` that says the app does not use the plugin.
+Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `forms` (per validation controller, or for those of one component with an id, its component, fields, rules and errors) and `i18n` (locale, fallbacks, missing and untranslated keys, filtered by an id). Elsewhere it SHALL return an `error` that says the app does not use the plugin.
 
 #### Scenario: Form error [e2e]
 - **WHEN** a field of the fixture's form is invalid and an agent reads `forms`, on both fixtures
@@ -596,9 +646,20 @@ Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `for
 - **WHEN** an agent reads `i18n` on both fixtures
 - **THEN** the answer names the current locale and the keys without a text
 
+#### Scenario: Plugins script loaded on demand [unit]
+- **WHEN** an agent reads `forms` in the installed hook before the panel loaded the plugins script
+- **THEN** the script is asked for once and the answer holds the controllers
+
 #### Scenario: Plugin not used [unit]
 - **WHEN** the app has no validation plugin
 - **THEN** `forms` returns the `error` and no script is loaded for it
+
+### Requirement: What forms hides and leaves out
+The message of a field whose name, or a name in its path, Hide values matches SHALL be hidden. Without an id, `forms` SHALL also list the fields that no validation controller has registered. A list that is cut SHALL say how many are left out.
+
+#### Scenario: Nested field [unit]
+- **WHEN** Hide values is `^password$` and a rule on `user.password` fails
+- **THEN** its message is `[hidden]`
 
 ### Requirement: Where a class is defined
 The area `definition` SHALL give `file` and `line` of the component's class when DevTools finds its text exactly once in the scripts of the page's origin and their source map names the file. Otherwise both SHALL be missing; when DevTools does not answer within 5 s a `note` SHALL say so. For this DevTools SHALL request nothing from another origin. The project root from Settings SHALL NOT be given.

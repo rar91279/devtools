@@ -1,7 +1,7 @@
 = Agent tools (experimental)
 :description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
-AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with nine tools in an "Aurelia DevTools" group.
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property, record the Profiler or the Timeline and, when you allow it, change the app with ten tools in an "Aurelia DevTools" group.
 Each tool's description tells the agent when to call it and what to call first or next, so the agent needs no extra prompt.
 
 == Set up
@@ -122,7 +122,7 @@ Past 20,000 characters the rest is left out and the result says `truncated: true
 Each has its `name`, a `preview` and, as far as known:
 +
 * `receivers`: at most 20 subscribers as `{ name, componentId, callback, subscribedAt }`, the first two for one that subscribed in a component; an empty list means nobody listened
-* `from`: the function and the line of your code that sent it, or `messaging-tab`
+* `from`: the function and the line of your code that sent it, `messaging-tab` for the tab's own Publish, or `agent`
 * `cause`: the click, message or navigation it ran in, while the Timeline records
 * `aggregator`: the component whose own event aggregator it was sent on
 
@@ -231,6 +231,28 @@ A recording started in the panel returns an error saying to stop it in the Aurel
 `status` returns whether the Profiler records and its activity and span counts.
 Any other action returns the error "action must be start, stop or status".
 
+`aurelia_act`::
+Changes the app to test an idea, on Aurelia 1 and 2, once you turn on xref:settings.adoc#agent-actions[Let AI agents change the app].
+The setting is off by default; then every action but `restore` does nothing and returns an error that names the setting.
+The `action` is one of:
++
+* `force`: shows one branch of an `if`, or on Aurelia 2 also of a `switch` or `promise`, as xref:components.adoc#force[Force] in the inspector does.
+`id` is a `componentId` from `controllers` of the area `template`, and `choice` is `Show` or `Hide`, `Pending`, `Resolved` or `Rejected`, or a case
+* `restore`: gives the branch with that `id` back to the app; it always works, also for a branch you forced
+* `publish`: publishes `payload` on a `channel` of the app's event aggregator; `app` is the index in the area `apps` when the page has several
+* `dispatch`: dispatches `payload` to the `store` of that name; on Aurelia 1, `name` is the registered action and `payload` the list of its arguments
+* `validate`: runs the validation controller with that `id` from the area `forms`
+* `locale`: switches to a `locale` the app has loaded or supports
+
++
+The answer has `ok` and in `next` the call that shows the effect; `force` and `restore` also give the `choices` and the index of the one `forced`.
+A validation or a locale can take a moment, so the first read may still show the old state.
+Record with `aurelia_timeline` before `publish`, or the message is not in the area `messages`.
++
+An unknown choice, channel, action name or locale changes nothing and returns an error with the names the app has.
+Store and Messaging show such an action or message as "Dispatched from an AI agent" and "Published from an AI agent", and the areas `store` and `messages` as `from` `agent`.
+Forced branches are restored when DevTools closes.
+
 `aurelia_memory`::
 Runs xref:memory.adoc[Check for leaks] step by step, on Aurelia 1 and 2, with the `action` `start`, `next`, `finish` or `cancel`.
 Between the calls the agent opens the view to check and comes back, once before `next` and once before `finish`; the `note` of each answer says so.
@@ -264,7 +286,7 @@ After an `Authorization` or `Cookie` key, the rest of the line is hidden.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
 In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
-* Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording, the first also with a reload of the page; `aurelia_memory` allocates memory for a moment so that Chrome collects garbage. While DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
+* Only `aurelia_set_property` and, when you allow it, `aurelia_act` change the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording, the first also with a reload of the page; `aurelia_memory` allocates memory for a moment so that Chrome collects garbage. While DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
 A Break on change watch does not pause on its writes, as for inspector edits.
 * The DevTools API behind them is experimental and may change.
 

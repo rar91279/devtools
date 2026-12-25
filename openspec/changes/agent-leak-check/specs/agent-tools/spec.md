@@ -18,12 +18,3 @@
 #### Scenario: User's check [unit]
 - **WHEN** the user has started a check and an agent calls `start`, `next` or `cancel`
 - **THEN** it returns an `error` and the user's check goes on
-
-## MODIFIED Requirements
-
-### Requirement: Tools write only one property
-Only `aurelia_set_property` SHALL write app state, and only one component property; no tool SHALL call an app method, publish a message, dispatch a store action or navigate, and only `aurelia_profiler` `start` with `reload` SHALL reload the page. Only `aurelia_timeline` SHALL start or stop a Timeline recording, apart from the one that comes with that reload, only `aurelia_profiler` a Profiler recording, and only `aurelia_memory` a check for leaks. Errors SHALL be returned as `{ error }` objects.
-
-#### Scenario: Unknown id [unit]
-- **WHEN** `aurelia_component_state` or `aurelia_set_property` is executed with an id that is not in the tree
-- **THEN** it returns an `error` naming the id and `aurelia_component_tree`

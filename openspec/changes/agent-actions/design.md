@@ -20,3 +20,11 @@
 
 ## Noise review
 One setting in Settings, nothing in the panel. "From an AI agent" appears only on such a record.
+
+## Result
+- **Where the code is**: the switch, `force`, `restore` and the tool are in `hook.js`; the other four actions in `src/hook-plugins/agent.ts`, because `hook.js` was 363 bytes over its bar with them and `validate` and `locale` load that script anyway. So the first `publish` or `dispatch` loads `hook-plugins.js`.
+- **Frames**: `leaveFrame` turns the other settings off in a frame no surface reads. This one always goes to the top page, or an agent would read "off" there while the panel shows an iframe and the setting is on; an iframe never gets it.
+- **DevTools closing** turns it off in the page and restores forced branches, as before.
+- **Restore while off** also restores a branch the user forced: the specification exempts `restore` without a condition.
+- **No separate check for missing arguments**: each hook call already refuses them.
+- **Bytes**: hook.js 259,665 (+1,472, planned at most 700), hook-plugins.js 19,778 (+798), hook-agents.js 29,306 (+0), prehook.js 3,714.

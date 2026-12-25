@@ -34,7 +34,7 @@ Aurelia 1 and 2. A payload is a copy of at most 2000 objects; past that each obj
 * *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy as JSON* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
-A message without a stack reads "Origin not recorded", and one from the tab's own *Publish* "Published from the Messaging tab".
+A message without a stack reads "Origin not recorded", and one from the tab's own *Publish* "Published from the Messaging tab", and one from an agent "Published from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, as in the Store.
 The message's actions sit in its one toolbar row, and Payload, Published from and Received by are sections that collapse from their headers.
 * *Caused by* (after Published from) appears while the Timeline records: "Caused by click button.save" names the event that published the message, with " ← click …" when it ran inside another handler.

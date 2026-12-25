@@ -296,7 +296,7 @@ While recording, per-name publish counts and the last publish time SHALL be adde
 - **THEN** the snapshot lists `a` with `published: 2` and `lonely` with count 0 and `published: 1`
 
 ### Requirement: Publish stacks
-While origin capture is on, each recorded message SHALL carry `stack` (the publisher's stack, hook frames removed, at most 20 lines). Messages sent by the Messaging tab's Publish SHALL carry `origin: 'messaging-tab'` instead of a stack, also while capture is off. While off, no stack SHALL be taken.
+While origin capture is on, each recorded message SHALL carry `stack` (the publisher's stack, hook frames removed, at most 20 lines). Messages sent by the Messaging tab's Publish SHALL carry `origin: 'messaging-tab'` and those of an agent `origin: 'agent'` instead of a stack, also while capture is off. While off, no stack SHALL be taken.
 
 #### Scenario: Stack on [unit]
 - **WHEN** origin capture is on and the fixture counter publishes `counter:changed`

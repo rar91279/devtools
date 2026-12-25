@@ -7,7 +7,7 @@ kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the Keyboard shortcuts view 
 Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
 
 The page starts with a *Keyboard shortcuts* button that opens every shortcut, one table per area (see xref:shortcuts.adoc[Keyboard shortcuts]), in its own view; its *Back* returns to Settings.
-Then it groups the settings by what they change: *Components* (selection, hover, in the panel, *Hide in the tree*, then Track updates), *Recording* (what else is recorded), *Privacy* (Hide values) and *Editor*, then the About line.
+Then it groups the settings by what they change: *Components* (selection, hover, in the panel, *Hide in the tree*, then Track updates), *Recording* (what else is recorded), *Privacy* (Hide values, AI agents) and *Editor*, then the About line.
 The picker button is hidden while Settings is open.
 In a wide panel the groups sit in two columns.
 
@@ -71,6 +71,10 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 |`password{vbar}passwd{vbar}secret{vbar}token{vbar}authorization{vbar}api[-_]?key{vbar}cookie{vbar}session`
 |Values of matching keys are written as `"[hidden]"` in exported files, copied JSON and xref:agent-tools.adoc[agent tools]. See <<hide>>.
 
+|Let AI agents change the app
+|Off
+|Lets the agent tool `aurelia_act` force a branch, publish, dispatch, validate and switch the locale. See <<agent-actions>>.
+
 3+|*Editor*
 
 |Editor: Project root, Open with, URL template
@@ -116,6 +120,17 @@ A pattern that is not valid shows "Not a valid pattern; still using the last one
 The pattern matches key names only: a secret under a neutral name such as `value` is still written, and a harmless key such as `sessionCount` is hidden.
 Edit the pattern to fit your app.
 A Store file imported with `"[hidden]"` values sets those values to the text `[hidden]`.
+
+[#agent-actions]
+== Let AI agents change the app
+
+A checkbox in the Privacy group, off by default.
+While it is off, the action tool of the xref:agent-tools.adoc[agent tools], `aurelia_act`, only restores forced branches.
+While it is on, an agent can also force a branch, publish a message, dispatch a store action, run a validation and switch the locale of the page.
+It applies at once, without a reload, and to the page itself, not to iframes.
+
+It prevents accidents and is no security boundary: an agent that controls Chrome can run any script on the page anyway.
+`aurelia_set_property`, which sets one component property, works without it.
 
 [#flash]
 == Track updates

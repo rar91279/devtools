@@ -14,7 +14,11 @@ The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Compo
 ## ADDED Requirements
 
 ### Requirement: Let AI agents change the app
-Settings SHALL offer the checkbox "Let AI agents change the app", off by default, with a hint that says what it allows and that it is no security boundary. It SHALL persist, apply at once to the open page and be the same on every surface.
+Settings SHALL offer the checkbox "Let AI agents change the app", off by default, with a hint that says what it allows and that it is no security boundary. It SHALL persist, apply at once to the open page and be the same on every surface. It SHALL apply to the top page only, whatever frame the panel reads.
+
+#### Scenario: Panel reads an iframe [unit]
+- **WHEN** the panel reads only an iframe and the user turns the setting on and off
+- **THEN** the top page follows both and the iframe gets neither
 
 #### Scenario: Default [unit]
 - **WHEN** Settings opens on a fresh profile

@@ -47,12 +47,3 @@ A Timeline or Profiler recording that an agent began and that goes on after a re
 #### Scenario: User's recording [unit]
 - **WHEN** the user started the recording, the page reloads and an agent stops
 - **THEN** it returns the `error` and the recording runs on
-
-## MODIFIED Requirements
-
-### Requirement: Tools write only one property
-Only `aurelia_set_property` SHALL write app state, and only one component property; no tool SHALL call an app method, publish a message, dispatch a store action or navigate, and only `aurelia_profiler` `start` with `reload` SHALL reload the page. Only `aurelia_timeline` SHALL start or stop a Timeline recording, apart from the one that comes with that reload, and only `aurelia_profiler` a Profiler recording. Errors SHALL be returned as `{ error }` objects.
-
-#### Scenario: Unknown id [unit]
-- **WHEN** `aurelia_component_state` or `aurelia_set_property` is executed with an id that is not in the tree
-- **THEN** it returns an `error` naming the id and `aurelia_component_tree`

@@ -44,7 +44,7 @@ A gear button labelled "Settings" (`aria-expanded`, `aria-controls="settings-pag
 - **THEN** the page's `scrollWidth` is not larger than its `clientWidth` and the gear is visible
 
 ### Requirement: Settings page groups
-The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Components" (Follow, Highlight on hover, then in the panel "Hide in the tree" and "Show hidden (cached) components", then Track updates and Outline updates), "Recording" (Performance panel, and in the panel the Timeline buffer and Record origins), "Privacy" (Hide values), "Editor" and the About line. No setting SHALL be added or removed.
+The Settings page SHALL contain, in order, the "Keyboard shortcuts" link, "Components" (Follow, Highlight on hover, then in the panel "Hide in the tree" and "Show hidden (cached) components", then Track updates and Outline updates), "Recording" (Performance panel, and in the panel the Timeline buffer and Record origins), "Privacy" (Hide values, then "Let AI agents change the app"), "Editor" and the About line.
 
 #### Scenario: Group order in the panel
 - **WHEN** the user opens Settings in the panel
@@ -318,6 +318,21 @@ Settings SHALL offer a text field "Hide values of keys matching" holding a case-
 #### Scenario: Invalid pattern [unit]
 - **WHEN** the user types `token(`
 - **THEN** the message shows and exports still hide `token` keys
+
+### Requirement: Let AI agents change the app
+Settings SHALL offer the checkbox "Let AI agents change the app", off by default, with a hint that says what it allows and that it is no security boundary. It SHALL persist, apply at once to the open page and be the same on every surface. It SHALL apply to the top page only, whatever frame the panel reads.
+
+#### Scenario: Panel reads an iframe [unit]
+- **WHEN** the panel reads only an iframe and the user turns the setting on and off
+- **THEN** the top page follows both and the iframe gets neither
+
+#### Scenario: Default [unit]
+- **WHEN** Settings opens on a fresh profile
+- **THEN** the checkbox is off
+
+#### Scenario: Applies at once [e2e]
+- **WHEN** the user turns it on while a page is open
+- **THEN** the next `aurelia_act` call works without a reload
 
 ### Requirement: Files and clipboard hide matching keys
 Store Export, the inspector's Export, Messaging Copy and a property row's Copy as JSON SHALL replace the value of every key matching the pattern, at any depth, with `"[hidden]"`. Values shown in the panel and the Elements pane SHALL stay visible. Profiler Save SHALL NOT apply the pattern: a profile file holds only the file format's own keys, so a pattern such as `id` or `url` would only break the file.
