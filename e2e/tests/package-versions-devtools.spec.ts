@@ -96,7 +96,7 @@ test.describe('Exact Aurelia version in real DevTools', () => {
   for (const { label, origin, major, entry, fixture, name, prefix } of FIXTURES) {
     test(`${label} as built: the footer and Overview show the major version and why`, async () => {
       const panel = await openOverview(`${origin}/`);
-      expect(await panel.eval<string[][]>(HEADER_VERSIONS)).toEqual([[`Aurelia ${major}`, NO_PROOF]]);
+      await expect.poll(() => panel.eval<string[][]>(HEADER_VERSIONS), { timeout: 10000 }).toEqual([[`Aurelia ${major}`, NO_PROOF]]);
       expect(await panel.eval<string | null>(LIBRARIES)).toBeNull();
       await openSettings(panel);
       await expect.poll(() => panel.eval<string[] | null>(PAGE_LINE)).toEqual([`Aurelia ${major} on this page`, null]);
