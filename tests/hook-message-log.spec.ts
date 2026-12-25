@@ -109,6 +109,42 @@ class CounterChanged {
 }
 function onCounterChanged() {}
 
+describe('recording for an agent', () => {
+  const all = (log: ReturnType<typeof setup>['log']) => log.get(0, true) as MessageLogSnapshot;
+
+  it('records beside a paused log and leaves the panel, its counts and its notices as they are', () => {
+    const { ea, log, deps, entries } = setup();
+    deps.emit = mock();
+    expect(log.follow(true)).toBe(false);
+    ea.publish('saved', { n: 1 });
+    expect(all(log)).toMatchObject({ recording: true, entries: [{ name: 'saved' }] });
+    expect(log.get()).toMatchObject({ recording: false, entries: [] });
+    expect(log.statsFor(0).size).toBe(0);
+    expect(deps.emit).not.toHaveBeenCalled();
+    log.configure({ recording: true });
+    ea.publish('shown');
+    expect(entries().map(({ name }) => name)).toEqual(['shown']);
+    expect(deps.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends only its own part, and takes the publish tap off with the last one', () => {
+    const { ea, log, deps } = setup();
+    log.configure({ recording: true });
+    log.follow(true);
+    expect(log.follow(false)).toBe(true);
+    ea.publish('user');
+    expect(all(log).entries.map(({ name }) => name)).toEqual(['user']);
+    log.follow(true);
+    log.configure({ recording: false });
+    ea.publish('agent');
+    expect(all(log).entries.map(({ name }) => name)).toEqual(['user', 'agent']);
+    log.follow(false);
+    ea.publish('nobody');
+    expect(all(log).entries).toHaveLength(2);
+    expect((deps.tapPublish as any).mock.calls.at(-1)).toEqual([null]);
+  });
+});
+
 describe('siteFromStack', () => {
   it('returns the first frame outside the framework, the hook and node_modules', () => {
     expect(siteFromStack(APP_STACK)).toEqual({ url: 'http://localhost:4173/src/pages/about-page.ts?t=12', line: 10, column: 23 });

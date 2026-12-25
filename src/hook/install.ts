@@ -54,6 +54,8 @@ import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools } from './agent-tools';
 import { errorOf, errorText } from './error-text';
+import { appFrame } from '../shared/stack';
+import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
 import { getProto, hostedV2, isArray, isFunction, ownDesc } from './natives';
 
@@ -530,7 +532,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => overlay.stopPicker(),
       () => overlay.highlight(null),
       () => messageLog.configure({ recording: false }),
-      () => stores.configureStoreLog({ recording: false }),
+      () => messageLog.follow(false),
+      stores.devtoolsClosed,
       dropAllRoots,
     ];
     for (const step of steps) {
@@ -704,7 +707,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return messaging.readMessagingSnapshot(appRecords(), messagingDeps);
     },
     configureMessageLog: (config) => messageLog.configure(config),
-    getMessageLog: (sinceSeq) => messageLog.get(sinceSeq),
+    getMessageLog: (sinceSeq?: number, all?: boolean) => messageLog.get(sinceSeq, all),
     clearMessageLog: () => messageLog.clear(),
     getMessageJson: (seq) => messageLog.json(seq),
     getMessagingListeners: (appIndex: number, group: MessagingGroup, name: string, containerId?: string) => messaging.readMessagingListeners(appRecords(), messagingDeps, appIndex, group, name, containerId),
@@ -1075,6 +1078,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (tracks.agent === on) return;
       tracks.agent = on;
       applyTracking();
+    },
+    parts: { appFrame, diffStates },
+    follow: (on) => {
+      if (on) stores.attachAll(true);
+      return messageLog.follow(on);
     },
     watching: propertyWatch.following,
     watch: (id, path) => {

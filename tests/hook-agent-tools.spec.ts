@@ -7,6 +7,8 @@ import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { FlowChains } from '@/shared/flow-chains';
+import { appFrame } from '@/shared/stack';
+import { diffStates } from '@/shared/state-diff';
 import { problemRows } from '@/shared/problems';
 import { rankComponents } from '@/shared/profile';
 import { TIMELINE_LAYERS } from '@/shared/types';
@@ -14,8 +16,14 @@ import { TIMELINE_LAYERS } from '@/shared/types';
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
 
 function discover(deps: Partial<AgentToolDeps>, judgement = true) {
+  let followed = false;
+  const follow = (on: boolean) => {
+    const was = followed;
+    followed = on;
+    return was;
+  };
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, follow, parts: { appFrame, diffStates }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -512,9 +520,9 @@ describe('aurelia_read', () => {
     expect(getErrors).toHaveBeenCalledWith('aui-3');
   });
 
-  it('masks the store state with Hide values', () => {
+  it('masks the store state with Hide values', async () => {
     const getStoreSnapshot = mock(() => ({ status: 'ok', stores: [], state: { account: { token: 'x', user: 'a' } }, actions: [] }));
-    expect(read({ getStoreSnapshot }, { area: 'store', id: 'main' }).state.account).toEqual({ token: '[hidden]', user: 'a' });
+    expect((await read({ getStoreSnapshot }, { area: 'store', id: 'main' })).state.account).toEqual({ token: '[hidden]', user: 'a' });
     expect(getStoreSnapshot).toHaveBeenCalledWith('main');
   });
 
@@ -582,7 +590,7 @@ describe('aurelia_read', () => {
   });
 
   it('names the areas for an unknown one', () => {
-    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
   });
 });
 
@@ -753,7 +761,9 @@ describe('aurelia_timeline', () => {
   it('leaves a panel recording alone', () => {
     const { config, configure, run } = timeline();
     config.recording = true;
-    expect(run('start')).toEqual({ recording: true, layers: ['events'], bufferSize: 500, note: 'Already recording' });
+    expect(run('start')).toEqual({ recording: true, layers: ['events'], bufferSize: 500, note: 'Already recording; messages are recorded now too' });
+    expect(run('start').note).toBe('Already recording');
+    expect(run('stop').note).toBe('Only the messages stopped: an agent did not start the Timeline.');
     expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(configure).not.toHaveBeenCalled();
     expect(config.recording).toBe(true);
@@ -888,7 +898,7 @@ describe('aurelia_issues', () => {
   it('is empty and names the sources that collect nothing', async () => {
     const result = await setUp().issues();
     expect(result.issues).toEqual([]);
-    expect(result.off).toEqual(['Warnings: record the Timeline Warnings layer.', 'Unheard publishes: start the Messaging log.', 'Slow interactions: use aurelia_profiler.']);
+    expect(result.off).toEqual(['Warnings: record the Timeline Warnings layer.', 'Unheard publishes: record with aurelia_timeline.', 'Slow interactions: use aurelia_profiler.']);
   });
 
   it('counts slow interactions from the last recording even when none was slow', async () => {
@@ -1087,10 +1097,10 @@ describe('Hide values over every tool', () => {
       getErrors: () => [{ id: 1, t: 1, message: text('error'), stack: text('stack') }],
       getUnknownElements: () => [{ tag: text('tag'), componentId: 'aui-1', componentName: text('name'), count: 1 }],
       getLastLeaks: () => [{ name: 'card', count: 1, reason: text('leak') }],
-      getMessageLog: () => ({ entries: [{ name: text('channel'), delivered: [], framework: false }], recording: true, dropped: 0 }),
+      getMessageLog: () => ({ entries: [{ name: text('channel'), preview: text('preview'), payload: both('payload'), delivered: [], framework: false }], recording: true, dropped: 0 }),
       getRouterSnapshot: () => both('router'),
       testRoute: () => both('route'),
-      getStoreSnapshot: () => ({ state: both('store') }),
+      getStoreSnapshot: () => ({ stores: [], state: both('store'), actions: [{ index: 1, action: both('action'), cause: { label: text('cause') } }] }),
       listContainers: () => [both('container')],
       listRegistrations: () => [both('registration')],
       listResources: () => both('resources'),
@@ -1122,7 +1132,7 @@ describe('Hide values over every tool', () => {
     for (const path of ['data', 'note', 'big', 'bad.x', 'user.token']) answers[path] = run('aurelia_component_state', { id: 'aui-1', path });
     answers.rows = run('aurelia_timeline', { action: 'rows' });
     answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
-    for (const area of ['errors', 'warnings', 'router', 'store', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = await run('aurelia_read', { area, id: 'aui-1' });
+    for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
     answers.containers = run('aurelia_read', { area: 'services' });
     expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);
     expect(Object.entries(answers).filter(([, answer]) => !JSON.stringify(answer).includes('idden')).map(([name]) => name)).toEqual([]);

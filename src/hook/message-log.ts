@@ -1,5 +1,5 @@
 import type { HookCallError, MessageLogConfig, MessageLogEntry, MessageLogSnapshot, MessagingListener, SourceSite, UpdateCause } from '../shared/types';
-import { FRAMEWORK_URL, parseStack } from '../shared/stack';
+import { appFrame, parseStack } from '../shared/stack';
 import { previewValue, toJson } from '../shared/value-preview';
 import type { AppRecord } from './apps';
 import { methodOwner } from './patch';
@@ -48,9 +48,9 @@ export const BOUND_REASON = 'Source unknown: bound function';
 export const isFramework = (name: string) => name.startsWith('au:') || name.startsWith('i18n:') || name.startsWith('router:navigation:');
 const GONE = 'The payload is no longer in memory';
 
-/** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
+/** Where the first frame in app code is */
 export function siteFromStack(stack: string | undefined, ownUrl?: string): SourceSite | undefined {
-  return parseStack(stack).find(({ site }) => site && site.url !== ownUrl && !FRAMEWORK_URL.test(site.url))?.site ?? undefined;
+  return appFrame(stack, ownUrl)?.site ?? undefined;
 }
 
 const siteLabel = (site: SourceSite) => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;
@@ -96,7 +96,10 @@ export function createMessageLog(deps: MessageLogDeps) {
     const root = held.ref.deref();
     return root === undefined ? null : { root };
   };
+  // the user's log and an agent's recording each want the messages; what only the agent wanted stays out of the panel, whose Pause then stays true
   let recording = false;
+  let agent = false;
+  let tapped = false;
   let seq = 0;
   let dropped = 0;
   let noticePending = false;
@@ -178,9 +181,11 @@ export function createMessageLog(deps: MessageLogDeps) {
     const key = `${appIndex}:${place ? place.containerId ?? '' : '?'}:${group}:${name}`;
     const stat = stats.get(key) ?? { published: 0, lastT: 0 };
     // Re-inserted, so the map's order is publish recency and the first key is the least recent
-    stats.delete(key);
-    stats.set(key, { published: stat.published + 1, lastT: t });
-    if (stats.size > STATS_CAP) stats.delete(stats.keys().next().value!);
+    if (recording) {
+      stats.delete(key);
+      stats.set(key, { published: stat.published + 1, lastT: t });
+      if (stats.size > STATS_CAP) stats.delete(stats.keys().next().value!);
+    }
     const cause = deps.cause?.();
     const entry: MessageLogEntry = {
       seq: ++seq,
@@ -196,6 +201,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       ...(!place && { unregistered: true as const }),
       ...deps.origins?.take(),
       ...(cause && { cause }),
+      ...(!recording && { agent: true as const }),
     };
     entries.push(entry);
     payloads.set(entry.seq, hold(payload));
@@ -203,7 +209,7 @@ export function createMessageLog(deps: MessageLogDeps) {
       payloads.delete(entries.shift()!.seq);
       dropped++;
     }
-    if (!noticePending && deps.emit && deps.isStreaming?.() !== false) {
+    if (recording && !noticePending && deps.emit && deps.isStreaming?.() !== false) {
       noticePending = true;
       deps.emit('message-logged', { seq: entry.seq });
     }
@@ -223,7 +229,14 @@ export function createMessageLog(deps: MessageLogDeps) {
       const proto = deps.protoOf(ea, 'EventAggregator') ?? methodOwner(ea, 'subscribe');
       if (proto) recordSubscriptions(proto, subscriptions, stack);
     });
-    if (recording) deps.tapPublish(record);
+    if (tapped) deps.tapPublish(record);
+  }
+
+  function syncTap(): void {
+    if (tapped === (recording || agent)) return;
+    tapped = !tapped;
+    deps.tapPublish(tapped ? record : null);
+    if (tapped) ensurePatched();
   }
 
   return {
@@ -238,20 +251,25 @@ export function createMessageLog(deps: MessageLogDeps) {
     callbackOf,
     configure(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError {
       try {
-        if (typeof config?.recording === 'boolean' && config.recording !== recording) {
-          recording = config.recording;
-          deps.tapPublish(recording ? record : null);
-          if (recording) ensurePatched();
-        }
+        if (typeof config?.recording === 'boolean') recording = config.recording;
+        syncTap();
         return { recording };
       } catch (error) {
         return errorOf(error);
       }
     },
-    get(sinceSeq?: number): MessageLogSnapshot | HookCallError {
+    /** Records for an agent beside the user's own log; answers whether it did before */
+    follow(on: boolean): boolean {
+      const was = agent;
+      agent = on;
+      syncTap();
+      return was;
+    },
+    /** all: also what only an agent recorded */
+    get(sinceSeq?: number, all?: boolean): MessageLogSnapshot | HookCallError {
       const since = Number(sinceSeq) || 0;
-      noticePending = false;
-      return { entries: entries.filter((entry) => entry.seq > since), recording, dropped };
+      if (!all) noticePending = false;
+      return { entries: entries.filter((entry) => entry.seq > since && (all || !entry.agent)), recording: all ? tapped : recording, dropped };
     },
     clear(): true {
       entries = [];

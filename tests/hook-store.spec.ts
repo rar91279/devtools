@@ -136,6 +136,31 @@ afterEach(() => {
   delete w.__REDUX_DEVTOOLS_EXTENSION__;
 });
 
+describe('recording again after DevTools closed', () => {
+  const paused = (snapshot: () => StoreSnapshot) => snapshot().paused;
+
+  it('starts again for an agent, which finds the store before it is read', () => {
+    const { inspector, store, snapshot } = setup();
+    inspector.devtoolsClosed();
+    expect(paused(snapshot)).toBe(true);
+    store.dispatch({ type: 'increment' });
+    inspector.attachAll(true);
+    expect(paused(snapshot)).toBeUndefined();
+    store.dispatch({ type: 'increment' });
+    expect(types(snapshot()).filter((type) => type === 'increment')).toHaveLength(1);
+  });
+
+  it('stays paused when the user paused it', () => {
+    const { inspector, snapshot } = setup();
+    inspector.configureStoreLog({ recording: false });
+    inspector.attachAll(true);
+    expect(paused(snapshot)).toBe(true);
+    inspector.devtoolsClosed();
+    inspector.attachAll(true);
+    expect(paused(snapshot)).toBe(true);
+  });
+});
+
 describe('store discovery', () => {
   it('lists the default store', () => {
     const { snapshot } = setup();

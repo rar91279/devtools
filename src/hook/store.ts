@@ -37,7 +37,10 @@ export interface StoreInspector {
   storeEditState(name: string, path: Array<string | number>, value: unknown): StoreCommandResult;
   storePin(name: string, path: Array<string | number> | null): StoreCommandResult;
   configureStoreLog(config: { recording?: boolean }): StoreCommandResult;
-  attachAll(): void;
+  /** Off until the user or an agent records again; unlike Pause this is no choice of the user */
+  devtoolsClosed(): void;
+  /** agent: also records again after DevTools closed */
+  attachAll(agent?: boolean): void;
 }
 
 // The JSON text is the only copy of a past state; `parsed` caches the one state read or pushed last
@@ -136,6 +139,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   // Keyed by the action object (@aurelia/state) or the params array aurelia-store hands its middlewares as pipedActions[0].params
   const originOf = new WeakMap<object, OriginFields>();
   let recording = true;
+  let closed = false;
 
   const copy = (value: unknown): { json: string; value: unknown } => {
     try {
@@ -303,7 +307,8 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
   }
 
   return {
-    attachAll() {
+    attachAll(agent) {
+      if (agent && closed) recording = !(closed = false);
       try {
         for (const [n, store] of discover()) attach(n, store);
       } catch {
@@ -332,6 +337,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
           actions: view(entry),
           currentIndex: entry.current,
           timeTravel: !!entry.connection,
+          ...(!recording && { paused: true as const }),
           ...(entry.pin ? { pin: entry.pin } : {}),
           ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
         };
@@ -430,8 +436,14 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       return { ok: true };
     },
     configureStoreLog(config) {
-      if (typeof config?.recording === 'boolean') recording = config.recording;
+      if (typeof config?.recording === 'boolean') {
+        recording = config.recording;
+        closed = false;
+      }
       return { ok: true };
+    },
+    devtoolsClosed() {
+      if (recording) closed = !(recording = false);
     },
     storeReset(name) {
       return command(name, (entry, listener) => {

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it, expect, mock, spyOn } fr
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { methodOwner } from '@/hook/patch';
@@ -48,10 +48,14 @@ describe('an agent recording on the installed hook', () => {
     );
     await fixture.startPromise;
     fixture.appHost.$aurelia = { root: { controller: fixture.appHost.$au['au:resource:custom-element'] }, container: fixture.container };
+    const bus = methodOwner(fixture.container.get(IEventAggregator), 'publish');
+    const { publish } = bus;
     const listener = methodOwner(fixture.appHost.$au['au:resource:custom-element'].bindings.find((binding: any) => 'targetEvent' in binding), 'handleEvent');
     const { handleEvent } = listener;
     restoreListeners = () => {
       listener.handleEvent = handleEvent;
+      bus.publish = publish;
+      bus[Symbol.for('au-devtools:timeline')]?.delete('publish');
       listener[Symbol.for('au-devtools:timeline')]?.delete('handleEvent');
     };
     const respondWith = mock((_group: any) => {});
@@ -191,11 +195,32 @@ describe('an agent recording on the installed hook', () => {
     expect(updates().trackUpdates).toBe(false);
   });
 
+  it('records messages with receivers and cause, and leaves a paused Messaging log alone', async () => {
+    installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hooks });
+    const read = () => group.tools.find((t: any) => t.name === 'aurelia_read').execute({ area: 'messages', id: 'counted' });
+    const ea = fixture.container.get(IEventAggregator);
+    const subscription = ea.subscribe('counted', function onCounted() {});
+    const { add } = fixture.component;
+    fixture.component.add = () => ea.publish('counted', { count: 1 });
+    hooks.configureMessageLog({ recording: false });
+    timeline('start');
+    await click();
+    timeline('stop');
+    ea.publish('counted', { count: 2 });
+    fixture.component.add = add;
+    subscription.dispose();
+    const { recording, messages, note } = await read();
+    expect(messages).toMatchObject([{ name: 'counted', payload: { count: 1 }, receivers: [{ callback: 'onCounted' }], cause: { label: 'click button' } }]);
+    expect(recording).toBe(false);
+    expect(note).toBe('Messages are not recorded now. Start it with aurelia_timeline.');
+    expect(hooks.getMessageLog(0)).toMatchObject({ entries: [], recording: false });
+  });
+
   it('ends with DevTools, for the agent and the user', async () => {
     hooks.enableUpdateHighlight(true);
     timeline('start', { watch: `${id}.count` });
     closeDevtools();
-    expect([timeline('status').recording, timeline('status').watch, updates().trackUpdates]).toEqual([false, undefined, false]);
+    expect([timeline('status').recording, timeline('status').watch, updates().trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([false, undefined, false, false]);
     await click();
     expect(watched()).toEqual([]);
     hooks.setStreaming(true);

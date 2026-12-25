@@ -32,12 +32,13 @@ const ADVICE: Record<string, string> = {
   [UNHEARD]: 'No subscriber got the message. Compare the name with the one the subscriber uses, and check that it subscribes before the publish.',
 };
 
-function nextOf({ kind, componentId, waitingFor }: Issue, severity?: Problem['severity']): Issue['next'] {
+function nextOf({ kind, text, componentId, waitingFor }: Issue, severity?: Problem['severity']): Issue['next'] {
   const read = (area: string, id?: string) => ({ tool: 'aurelia_read', args: { area, ...(id && { id }) } });
   if (severity === 'error') return read('errors', componentId);
   if (kind === STUCK) return read('definition', waitingFor?.componentId ?? componentId);
   if (kind === UNKNOWN) return read('resources');
   if (kind === WARNING) return read('warnings');
+  if (kind === UNHEARD) return read('messages', text);
   return kind === SLOW ? { tool: 'aurelia_profiler', args: { action: 'start' } } : undefined;
 }
 
@@ -52,7 +53,7 @@ export const issues: Judgement['issues'] = (deps, slow, versions) => {
   const add = (weight: number, issue: Issue, severity?: Problem['severity']) => list.push({ rank: severity === 'error' ? -1 : ORDER.indexOf(issue.kind), weight, severity, issue });
   const tree = answer<ComponentTreeSnapshot>(deps.tree);
   const timeline = answer<TimelineSnapshot>(deps.timeline);
-  const log = answer<{ entries: MessageLogEntry[]; recording: boolean }>(hooks.getMessageLog);
+  const log = answer<{ entries: MessageLogEntry[]; recording: boolean }>(() => hooks.getMessageLog(0, true));
 
   const problems = problemRows({
     errors: answer(hooks.getErrors) ?? [],
@@ -82,7 +83,7 @@ export const issues: Judgement['issues'] = (deps, slow, versions) => {
   const { config } = timeline ?? {};
   const off = [
     !(config?.recording && config.layers.includes('warnings')) && 'Warnings: record the Timeline Warnings layer.',
-    !log?.recording && 'Unheard publishes: start the Messaging log.',
+    !log?.recording && 'Unheard publishes: record with aurelia_timeline.',
     !slow && 'Slow interactions: use aurelia_profiler.',
     major === 1 && 'Stuck activations: Aurelia 1 does not report them.',
   ].filter(Boolean);

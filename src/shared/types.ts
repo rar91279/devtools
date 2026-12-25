@@ -763,6 +763,8 @@ export interface StoreSnapshot {
   store?: string;
   currentIndex: number;
   timeTravel: boolean;
+  /** Actions are not recorded now */
+  paused?: true;
   /** The state path pinned in the log */
   pin?: Array<string | number>;
   /** aurelia-store only: the registered action names, for Dispatch */
@@ -844,6 +846,8 @@ export interface MessageLogEntry {
   stack?: string;
   origin?: RecordOrigin;
   cause?: UpdateCause;
+  /** Recorded for an agent while the user's own log was off, so the panel does not get it */
+  agent?: true;
 }
 export interface MessageLogConfig { recording: boolean }
 export interface MessageLogSnapshot { entries: MessageLogEntry[]; recording: boolean; dropped: number }
