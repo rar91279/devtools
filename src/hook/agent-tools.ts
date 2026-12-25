@@ -45,7 +45,7 @@ export interface AgentToolDeps {
   watch: (id?: string, path?: string) => HookCallError | undefined;
   watching: () => boolean;
   /** parts hook.js holds anyway, so build/hook-agents.js needs no second copy */
-  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf };
+  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf; storeRoot: (name: string, index?: number) => any };
 }
 
 /** hide: applies Hide values, for a value that is cut to a text */

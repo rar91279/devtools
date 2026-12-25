@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it, expect, mock, spyOn } fr
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { CustomElement, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, DI, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { methodOwner } from '@/hook/patch';
@@ -214,6 +214,22 @@ describe('an agent recording on the installed hook', () => {
     expect(recording).toBe(false);
     expect(note).toBe('Messages are not recorded now. Start it with aurelia_timeline.');
     expect(hooks.getMessageLog(0)).toMatchObject({ entries: [], recording: false });
+  });
+
+  it('reads what a store action changed from the installed hook', async () => {
+    installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hooks });
+    const middlewares: Array<(state: any, action: unknown) => unknown> = [];
+    let state = { count: 0 };
+    const store = { getState: () => state, dispatch: () => {}, registerMiddleware: (fn: any, placement: string) => placement === 'after' && middlewares.push(fn), connectDevTools: () => {} };
+    fixture.container.register(Registration.instance(DI.createInterface('IStoreRegistry'), { storesByName: new Map([['default', store]]), getStore: () => store }));
+    timeline('start');
+    state = { count: 1 };
+    middlewares.forEach((fn) => fn(state, { type: 'add' }));
+    timeline('stop');
+    const read = (area: string, id?: string) => group.tools.find((t: any) => t.name === 'aurelia_read').execute({ area, id });
+    const last = (await read('store')).actions.at(-1);
+    expect(last).toMatchObject({ action: { type: 'add' }, changes: 1 });
+    expect(await read('store', `default#${last.index}`)).toMatchObject({ changed: [{ path: 'count', before: 0, after: 1 }] });
   });
 
   it('stays the agent\'s when the panel takes it over a reload, with what it collects, and never takes one of the user', () => {

@@ -1110,7 +1110,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       setTimeout(done, ASK_MS);
       postNow('agents-ask', what);
     }),
-    parts: { appFrame, diffStates, lineOf },
+    parts: { appFrame, diffStates, lineOf, storeRoot: stores.storeRoot },
     follow: (on) => {
       if (on) stores.attachAll(true);
       return messageLog.follow(on);

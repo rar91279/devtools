@@ -16,7 +16,7 @@ function short(value: unknown, hide: Hide, max: number) {
 function changesOf(deps: AgentToolDeps, { store, index, prev, tooLarge }: StoreActionRecord, hide: Hide) {
   if (prev === undefined) return { note: 'Recording began with this state, so there is none before it to compare.' };
   if (tooLarge) return { note: 'The state is too large to compare.' };
-  const [from, to] = [prev, index].map((at) => deps.hooks.storeRoot(store, at));
+  const [from, to] = [prev, index].map((at) => deps.parts.storeRoot(store, at));
   if (from.error || to.error) return { note: 'The state before or after this action is no longer kept, so its changes are not known.' };
   const { changes, total } = deps.parts.diffStates(from.root, to.root, MAX_CHANGES);
   return {

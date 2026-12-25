@@ -79,7 +79,7 @@ describe('store area', () => {
   ];
   const setup = (more: object = {}, roots = states) => {
     const getStoreSnapshot = mock((name?: string) => (name === 'nope' ? { error: 'No store named "nope"' } : { status: 'ok', store: 'main', stores: [{ name: 'main', source: 'state' }], state: roots[1], actions, currentIndex: 1, timeTravel: false, ...more }));
-    return { getStoreSnapshot, read: reader({ getStoreSnapshot, storeRoot: (_name: string, index: number) => (roots[index] ? { root: roots[index] } : { error: 'not-found' }) }) };
+    return { getStoreSnapshot, read: reader({ getStoreSnapshot }, { parts: { appFrame, diffStates, lineOf, storeRoot: (_name: string, index?: number) => (roots[index!] ? { root: roots[index!] } : { error: 'not-found' }) } }) };
   };
 
   it('gives the state once and the actions without theirs', async () => {
