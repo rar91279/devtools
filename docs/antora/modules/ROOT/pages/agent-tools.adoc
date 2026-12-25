@@ -1,7 +1,7 @@
 = Agent tools (experimental)
 :description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
-AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with eight tools in an "Aurelia DevTools" group.
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with nine tools in an "Aurelia DevTools" group.
 Each tool's description tells the agent when to call it and what to call first or next, so the agent needs no extra prompt.
 
 == Set up
@@ -43,7 +43,7 @@ Then open the Aurelia page and let the agent open DevTools on it (`open_devtools
 * chrome-devtools-mcp started its own Chrome, which does not have the extension: attach it to your Chrome as in Set up.
 * DevTools is not open on that tab, or was closed: open it again.
 
-`aurelia_issues`, `aurelia_memory`, the `reactivity` area of `aurelia_read` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
+`aurelia_issues`, `aurelia_memory`, the areas `reactivity`, `messages`, `store`, `template`, `scope`, `forms` and `i18n` of `aurelia_read` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
 When it does not arrive within 5 seconds, the tool returns the error "The extension did not answer. Close and open DevTools on this tab." A Profiler recording is still running then, so `stop` can be called again.
 
 == Tools
@@ -99,8 +99,8 @@ An unknown id returns an error that names the id.
 
 `aurelia_read`::
 Takes an `area` and an optional `id` and returns one part of the app, as the panel tab reads it:
-`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` and `messages` (see below), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while neither Track updates nor an agent's `aurelia_timeline` recording collects them) and `reactivity` (why the view does or does not follow a property, see below).
-`route`, `activations`, `dependencies`, `definition`, `updates` and `reactivity` need an id; an unknown id returns an error that names it.
+`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` and `messages` (see below), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, its `file` and `line` where they are known, see below, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while neither Track updates nor an agent's `aurelia_timeline` recording collects them), `reactivity` (why the view does or does not follow a property), `template`, `scope`, `forms` and `i18n` (all see below).
+`route`, `activations`, `dependencies`, `definition`, `updates`, `reactivity`, `template` and `scope` need an id; an unknown id returns an error that names it.
 +
 `reactivity` answers what the xref:components.adoc#reactivity[Reactivity section] shows for one component, on Aurelia 1 and 2:
 +
@@ -146,7 +146,37 @@ Actions are recorded from the first read of the store or the first `aurelia_time
 `from` is missing while *Record where actions and messages come from* is off in Settings, and when only library code is on the stack, such as for an action a template dispatches.
 
 +
-Page code cannot read the file and line a class is defined in, so `definition` has no source location: search your sources for `className` or the definition name, or use the inspector's Sources and Editor buttons.
+`definition` has the `file` and `line` of the component's class when DevTools finds its code exactly once in the scripts of the page's own origin and their source map names the file, such as `src/components/counter.ts`.
+Without a source map, or when the code stands in two places, both are missing: search your sources for `className` or the definition name.
+The first read of a large app can take longer than 5 seconds; then a `note` says to read it again.
+The project folder from Settings is never given.
+
++
+`template` answers what the inspector's Template section shows, on Aurelia 1 and 2: `bindings`, each as the template writes it, such as `click.trigger="save()"`, with its `value`, and `controllers`, the `if`, `repeat` and other template controllers of this component with their `componentId`, `name` and, for an `if` or `switch`, the `condition`.
+The value of a binding whose expression or target names a hidden key is hidden.
+
++
+`scope` answers what a name in the template means, as the inspector's xref:components.adoc[Scope chain] does, on Aurelia 1 and 2: the `frames`, nearest first, each with its `label`, such as `repeat.for="user of users" · item 2 of 3`, the `names` it gives with their values, and in `hidden` those a nearer frame has too.
+The first frame is the component itself.
+A name in its template is not looked up in a frame with `beyondBoundary: true`; only `$parent` reaches it.
+
++
+`forms` answers what the xref:validation.adoc[Validation tab] shows, on Aurelia 1 and 2, with an id only for that component: per validation controller its `component` and `property`, the `fields` with their element, trigger and rules, the `rules`, the `renderers` (without one, errors are not shown on the page) and the `errors`, each with its `property`, `rule` and `message`.
+The message of a field with a hidden name is hidden, because it can hold the value.
+`withoutController` lists the fields with `& validate` that no controller has registered (Aurelia 2 only).
+
++
+`i18n` lists the keys without a text, on Aurelia 1 and 2: `missing` in every locale, and `untranslated` only in the current `locale`, each of those with the `locales` that have it.
+`fallbacks` are the locales Aurelia tries next.
+An id keeps the keys that contain it.
+Only a key the page shows now can be found as missing.
+In an app of more than 5,000 matching keys the result says `truncated: true`; narrow it with an id.
+
++
+An app without the validation or i18n plugin gets an error that says so.
+Past 100 bindings, controllers, fields or keys, a list ends with "and 5 more".
+
++
 An unknown area returns an error that lists the areas.
 
 `aurelia_timeline`::
@@ -242,7 +272,7 @@ A Break on change watch does not pause on its writes, as for inspector edits.
 Before and after a change::
 . `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`.
 . Change the code, reload the page.
-. Repeat step 1 with the same action and `compare` on `stop`: `changes` names what got slower or faster; a `components` entry's `componentId` goes to `aurelia_read` `definition` for the `className` to search.
+. Repeat step 1 with the same action and `compare` on `stop`: `changes` names what got slower or faster; a `components` entry's `componentId` goes to `aurelia_read` `definition` for its `file` and `line`.
 
 Slow start of the page::
 . `aurelia_profiler` `start` with `reload`, wait until the page shows what it should.
@@ -263,6 +293,11 @@ Why a value on the page is wrong::
 . `aurelia_timeline` `start` with `watch` on the property, do the action, then `rows`: who wrote the value and what started it.
 `aurelia_read` `updates` says what each binding wrote.
 . `aurelia_timeline` `stop`.
+
+Why a form or a text on the page is wrong::
+. `aurelia_read` `forms`: the field, the rule and the message, and whether anything shows them.
+. `aurelia_read` `i18n`: the keys without a text.
+. `aurelia_read` `template` and `scope` with the component's id: what the template binds and what a name in it means.
 
 Why a link opens the wrong page::
 . `aurelia_read` `route` with the link's path: the matched route, params and query, without navigating.
