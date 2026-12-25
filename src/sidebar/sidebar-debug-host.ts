@@ -90,7 +90,7 @@ import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type 
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
 import { siteLabel } from './format';
 import { nameMatcher } from './text-match';
-import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents, resourceUrls } from '../shared/open-resource';
+import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 import type { PackageVersions } from '../shared/package-versions';
 import { createVersionProof } from '../shared/version-proof';
 
