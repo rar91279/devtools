@@ -1034,3 +1034,89 @@ describe('devtools page: Sources pane', () => {
     expect(sourcesWindow[LAST_SELECTION_KEY]).toBeUndefined();
   });
 });
+
+describe('devtools page: judgement of the agent tools', () => {
+  let original: unknown;
+  let originalFetch: typeof fetch;
+
+  beforeEach(() => {
+    original = (globalThis as any).chrome;
+    originalFetch = globalThis.fetch;
+  });
+
+  afterEach(() => {
+    (globalThis as any).chrome = original;
+    globalThis.fetch = originalFetch;
+  });
+
+  const top = { tab: { id: 7 }, frameId: 0, url: 'http://localhost/' };
+  const wanted = (payload: unknown = null) => ({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'agents-wanted', seq: 0, t: 0, payload }] } });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  // page: the timeOrigin of a document that still needs the script, or null
+  async function setUp() {
+    const page = { origin: 100 as number | null, answers: true };
+    const { chrome, send, panel } = installChrome();
+    const fetched = mock(async (file: string) => ({ text: async () => `SOURCE ${file}` }));
+    globalThis.fetch = fetched as any;
+    chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => {
+      if (expression === 'document.readyState' || (!page.answers && expression.includes('hook-agents'))) return;
+      const callback = rest.at(-1);
+      if (typeof callback !== 'function') return;
+      if (expression === 'performance.timeOrigin') callback(page.origin);
+      else if (expression.includes('provideAgents')) callback(page.origin);
+      else callback(expression.includes('__au_devtools_installed__') ? true : undefined);
+    });
+    await importFresh('@/devtools/devtools');
+    const evaluated = () => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0])).filter((expression: string) => expression.startsWith('SOURCE'));
+    return { page, chrome, send, panel, fetched, evaluated };
+  }
+
+  it('evaluates its own file without a panel, once per document, whatever the payload holds', async () => {
+    const { send, panel, evaluated, chrome } = await setUp();
+    send(wanted({ file: 'evil.js', code: 'steal()' }), top);
+    send(wanted('steal()'), top);
+    await settle();
+    send(wanted(), top);
+    await settle();
+    expect(evaluated()).toEqual(['SOURCE build/hook-agents.js']);
+    expect(chrome.devtools.inspectedWindow.eval.mock.calls.some((call: unknown[]) => String(call[0]).includes('steal'))).toBe(false);
+    expect(panel.show).not.toHaveBeenCalled();
+  });
+
+  it('ignores another tab, an iframe and a page that does not need the script', async () => {
+    const { page, send, evaluated } = await setUp();
+    send(wanted(), { ...top, tab: { id: 8 } });
+    send(wanted(), { ...top, frameId: 3 });
+    page.origin = null;
+    send(wanted(), top);
+    await settle();
+    expect(evaluated()).toEqual([]);
+  });
+
+  it('loads again in the next document, also when the last load never answered', async () => {
+    const { page, chrome, send, evaluated, fetched } = await setUp();
+    await settle();
+    page.answers = false;
+    send(wanted(), top);
+    await settle();
+    page.answers = true;
+    page.origin = 200;
+    chrome.devtools.network.onNavigated.fire('http://localhost/');
+    send(wanted(), top);
+    await settle();
+    expect(evaluated().length).toBe(2);
+    expect(fetched.mock.calls.filter(([file]) => file === 'build/hook-agents.js').length).toBe(1);
+  });
+
+  it('asks for the file again after a failed read', async () => {
+    const { send, evaluated, fetched } = await setUp();
+    fetched.mockImplementationOnce(async () => Promise.reject(new Error('gone')));
+    send(wanted(), top);
+    await settle();
+    expect(evaluated()).toEqual([]);
+    send(wanted(), top);
+    await settle();
+    expect(evaluated()).toEqual(['SOURCE build/hook-agents.js']);
+  });
+});

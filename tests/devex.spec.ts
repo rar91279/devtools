@@ -1,7 +1,7 @@
 import { describe, expect, it, spyOn } from 'bun:test';
 import fs from 'fs';
 import path from 'path';
-import { sizeBar } from '../vite.config.mjs';
+import { importedFiles, sizeBar } from '../vite.config.mjs';
 
 const root = path.join(import.meta.dir, '..');
 const read = (file: string) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : '');
@@ -80,6 +80,23 @@ describe('build byte headroom', () => {
     expect(result.lines).toEqual([]);
     expect(result.warnings.length).toBe(0);
     expect(result.errors.length).toBe(0);
+  });
+});
+
+describe('build stamp of the hook', () => {
+  it('follows a module that only another shared module imports', () => {
+    const files: Record<string, string> = {
+      'src/hook-agents/flow.ts': "import type { A } from '../shared/types';\nimport { chain } from '../shared/flow';",
+      'src/shared/flow.ts': "export { format } from './format';",
+      'src/shared/format.ts': "import { preview } from './preview';\nimport { flow } from './flow';\nimport x from 'pkg';",
+    };
+    expect(importedFiles(['src/hook-agents/flow.ts'], (file: string) => files[file] ?? '')).toEqual(['src/hook-agents/flow.ts', 'src/shared/flow.ts', 'src/shared/format.ts', 'src/shared/preview.ts', 'src/shared/types.ts']);
+  });
+
+  it('builds hook-agents.js in every build and watch', () => {
+    expect(scripts.build).toContain('vite build --mode hook-agents');
+    expect(scripts.start).toContain('watch:hook-agents');
+    expect(scripts['watch:hook-agents']).toContain('--mode hook-agents');
   });
 });
 

@@ -1,16 +1,19 @@
-import { describe, it, expect, mock, spyOn } from 'bun:test';
+import { afterEach, describe, it, expect, jest, mock, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
+import { installAgents } from '@/hook-agents/index';
+import { rankComponents } from '@/shared/profile';
 
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
 
-function discover(deps: Partial<AgentToolDeps>) {
+function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   const target = new EventTarget();
   const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
   target.dispatchEvent(event);
@@ -538,26 +541,26 @@ describe('aurelia_profiler', () => {
     return { state, hooks, stopped, started, run: (action: string) => run('aurelia_profiler', { action }) };
   }
 
-  it('starts, then stops with the activities as trigger, ms and span count, and leaves the Profiler idle', () => {
+  it('starts, then stops with the activities as trigger, ms and span count, and leaves the Profiler idle', async () => {
     const { state, run } = profiler();
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false });
     expect(run('status').recording).toBe(true);
-    expect(run('stop')).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=abc' }, ms: 3.5, spans: 2, slowest: { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', ms: 40 }, components: [{ componentId: 'aui-3', name: 'counter', ms: 40 }] }] });
+    expect((await run('stop'))).toEqual({ truncated: false, activities: [{ trigger: { kind: 'event', text: 'click token=[hidden]' }, ms: 3.5, spans: 2, slowest: { kind: 'attach', label: 'b', name: 'counter', componentId: 'aui-3', ms: 40 }, components: [{ componentId: 'aui-3', name: 'counter', ms: 40, own: 40, waiting: 0 }] }] });
     expect(state.recording).toBe(false);
-    expect(run('stop').error).toContain('Aurelia panel');
+    expect((await run('stop')).error).toContain('Aurelia panel');
   });
 
-  it('adds the slow interactions when there are any', () => {
+  it('adds the slow interactions when there are any', async () => {
     const { state, run } = profiler();
     state.interactions = [{ type: 'click', target: 'button', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];
     run('start');
-    expect(run('stop').interactions).toEqual([{ type: 'click', target: 'button', componentName: 'counter', ms: 250 }]);
+    expect((await run('stop')).interactions).toEqual([{ type: 'click', target: 'button', componentName: 'counter', ms: 250 }]);
     state.interactions = [{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];
     run('start');
-    expect(run('stop').interactions).toEqual([{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', ms: 250 }]);
+    expect((await run('stop')).interactions).toEqual([{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', ms: 250 }]);
   });
 
-  it('reports per activity its cause, the components by own time and the slowest bindings, masked', () => {
+  it('reports per activity its cause, the components as Ranked orders them and the slowest bindings, masked', async () => {
     const spans = [
       { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'app', start: 0, end: 10, ownUpdates: 1.5 },
       { id: 2, parent: 1, kind: 'activate', label: 'b', componentId: 'aui-2', name: 'list', start: 2, end: 6 },
@@ -574,13 +577,13 @@ describe('aurelia_profiler', () => {
     const { run, api } = discover({ hooks });
     Object.assign(hooks, api);
     run('aurelia_profiler', { action: 'start' });
-    const [activity] = run('aurelia_profiler', { action: 'stop' }).activities;
+    const [activity] = (await run('aurelia_profiler', { action: 'stop' })).activities;
     expect(activity.cause).toBe('click button.add token=[hidden]');
-    expect(activity.components).toEqual([{ componentId: 'aui-2', name: 'list', ms: 5 }, { componentId: 'aui-1', name: 'app', ms: 4.5 }, { componentId: 'aui-3', name: 'counter', ms: 2 }]);
+    expect(activity.components).toEqual([{ componentId: 'aui-2', name: 'list', ms: 5, own: 4, waiting: 0 }, { componentId: 'aui-1', name: 'app', ms: 4.5, own: 4.5, waiting: 0 }, { componentId: 'aui-3', name: 'counter', ms: 2, own: 0, waiting: 0 }]);
     expect(activity.bindings).toEqual([{ expression: 'a', target: 'span.textContent', ms: 1.3, count: 4 }, { expression: 'b', ms: 1, count: 2 }, { expression: 'c', ms: 0.2, count: 1 }]);
   });
 
-  it('takes children off a component own time only inside its working part and only once where they overlap', () => {
+  it('takes children off a component own time only inside its working part and only once where they overlap', async () => {
     const spans = [
       { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'page', start: 0, end: 100, waiting: 60 },
       { id: 2, parent: 1, kind: 'activate', label: 'b', componentId: 'aui-2', name: 'row', start: 30, end: 90 },
@@ -595,39 +598,39 @@ describe('aurelia_profiler', () => {
     const { run, api } = discover({ hooks });
     Object.assign(hooks, api);
     run('aurelia_profiler', { action: 'start' });
-    const [activity] = run('aurelia_profiler', { action: 'stop' }).activities;
-    expect(activity.components.find((c: { componentId: string }) => c.componentId === 'aui-1')).toEqual({ componentId: 'aui-1', name: 'page', ms: 30 });
+    const [activity] = (await run('aurelia_profiler', { action: 'stop' })).activities;
+    expect(activity.components.find((c: { componentId: string }) => c.componentId === 'aui-1')).toEqual({ componentId: 'aui-1', name: 'page', ms: 30, own: 30, waiting: 60 });
   });
 
-  it('leaves a panel recording alone', () => {
+  it('leaves a panel recording alone', async () => {
     const { state, started, stopped, run } = profiler();
     state.recording = true;
     expect(run('start')).toEqual({ recording: true, activities: 1, spans: 2, truncated: false, note: 'Already recording' });
-    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect((await run('stop'))).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(started).not.toHaveBeenCalled();
     expect(stopped).not.toHaveBeenCalled();
     expect(state.recording).toBe(true);
   });
 
-  it('stops only its own recording after the panel stopped it and started another', () => {
+  it('stops only its own recording after the panel stopped it and started another', async () => {
     const { state, hooks, run } = profiler();
     run('start');
     hooks.stopProfiling();
     state.recording = true;
-    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect((await run('stop'))).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(state.recording).toBe(true);
   });
 
-  it('DevTools closed and reopened: a panel start ends the claim, so the agent stop leaves it running', () => {
+  it('DevTools closed and reopened: a panel start ends the claim, so the agent stop leaves it running', async () => {
     const { state, hooks, run } = profiler();
     run('start');
     state.recording = false;
     hooks.startProfiling();
-    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect((await run('stop'))).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(state.recording).toBe(true);
   });
 
-  it('answers an error for an unknown action and leaves the Profiler as it was', () => {
+  it('answers an error for an unknown action and leaves the Profiler as it was', async () => {
     const { state, started, stopped, run } = profiler();
     expect(run('end')).toEqual({ error: 'action must be start, stop or status' });
     expect(run(undefined as any)).toEqual({ error: 'action must be start, stop or status' });
@@ -636,12 +639,12 @@ describe('aurelia_profiler', () => {
     expect(state.recording).toBe(false);
   });
 
-  it('names start, stop and status in the recording tool descriptions', () => {
+  it('names start, stop and status in the recording tool descriptions', async () => {
     const { group } = discover({});
     for (const name of ['aurelia_profiler', 'aurelia_timeline']) expect(['start', 'stop', 'status'].filter((action) => !group.tools.find((t: any) => t.name === name).description.includes(action))).toEqual([]);
   });
 
-  it('takes the action as a scalar enum', () => {
+  it('takes the action as a scalar enum', async () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
   });
@@ -707,7 +710,7 @@ describe('aurelia_issues', () => {
     return { ...d, issues: () => d.run('aurelia_issues') };
   };
 
-  it('ranks errors, stuck activations, slow interactions, leaks, warnings and unheard publishes, each worst first', () => {
+  it('ranks errors, stuck activations, slow interactions, leaks, warnings and unheard publishes, each worst first', async () => {
     const now = Date.now();
     const tree = () => ({ version: 2, apps: [{ ...node('aui-1', 'app', [{ ...node('aui-5', 'late'), pendingSince: now - 2000 }]), pending: true }], generatedAt: 0 }) as any;
     const message = (name: string, delivered: unknown[] = [], framework = false) => ({ name, delivered, framework });
@@ -721,7 +724,7 @@ describe('aurelia_issues', () => {
       { tree, timeline: timeline([{ id: 'w1', layer: 'warnings', title: 'AUR0001', count: 1 }, { id: 'w2', layer: 'warnings', title: 'AUR0002', count: 4, componentId: 'aui-3', componentName: 'counter' }, { id: 'e1', layer: 'events', title: 'click' }], true) },
     );
     api.stopProfiling();
-    const result = issues();
+    const result = await issues();
     expect(result.issues.map((i: any) => [i.kind, i.text])).toEqual([
       ['error', 'new'],
       ['error', 'old'],
@@ -746,35 +749,226 @@ describe('aurelia_issues', () => {
     expect(result.truncated).toBeUndefined();
   });
 
-  it('is empty and names the sources that collect nothing', () => {
-    const result = setUp().issues();
+  it('is empty and names the sources that collect nothing', async () => {
+    const result = await setUp().issues();
     expect(result.issues).toEqual([]);
     expect(result.off).toEqual(['Warnings: record the Timeline Warnings layer.', 'Unheard publishes: start the Messaging log.', 'Slow interactions: use aurelia_profiler.']);
   });
 
-  it('counts slow interactions from the last recording even when none was slow', () => {
+  it('counts slow interactions from the last recording even when none was slow', async () => {
     const { issues, run } = setUp({ startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }), stopProfiling: () => ({ activities: [] }) });
     run('aurelia_profiler', { action: 'start' });
-    run('aurelia_profiler', { action: 'stop' });
-    expect(issues().off).not.toContain('Slow interactions: use aurelia_profiler.');
+    await run('aurelia_profiler', { action: 'stop' });
+    expect((await issues()).off).not.toContain('Slow interactions: use aurelia_profiler.');
   });
 
-  it('hides values of Hide values keys inside the text', () => {
+  it('hides values of Hide values keys inside the text', async () => {
     const { issues, setHideKeys } = setUp({ getErrors: () => [{ message: 'Bad token: "x" for user=ann' }] });
-    expect(issues().issues[0].text).toBe('Bad token: [hidden] for user=ann');
+    expect((await issues()).issues[0].text).toBe('Bad token: [hidden] for user=ann');
     setHideKeys('');
-    expect(issues().issues[0].text).toBe('Bad token: "x" for user=ann');
+    expect((await issues()).issues[0].text).toBe('Bad token: "x" for user=ann');
   });
 
-  it('returns at most 50 issues and says when there are more', () => {
-    const result = setUp({ getErrors: () => Array.from({ length: 60 }, (_, i) => ({ message: `e${i}` })) }).issues();
+  it('returns at most 50 issues and says when there are more', async () => {
+    const result = await setUp({ getErrors: () => Array.from({ length: 60 }, (_, i) => ({ message: `e${i}` })) }).issues();
     expect(result.issues).toHaveLength(50);
     expect(result.issues[0].text).toBe('e59');
     expect(result.truncated).toBe(true);
   });
 
-  it('skips a source that fails to read', () => {
-    const result = setUp({ getMessageLog: () => ({ error: 'gone' }) }, { tree: () => ({ error: 'no app' }) as any, timeline: () => ({ error: 'none' }) as any }).issues();
+  it('skips a source that fails to read', async () => {
+    const result = await setUp({ getMessageLog: () => ({ error: 'gone' }) }, { tree: () => ({ error: 'no app' }) as any, timeline: () => ({ error: 'none' }) as any }).issues();
     expect(result.issues).toEqual([]);
+  });
+});
+
+describe('judgement on demand', () => {
+  const quiet = { getErrors: () => [], getLastLeaks: () => [], getMessageLog: () => ({ entries: [], recording: false, dropped: 0 }) };
+  const noAnswer = { error: 'The extension did not answer. Close and open DevTools on this tab.' };
+  const setUp = (own: Record<string, any> = {}) => {
+    const hooks = { ...quiet, ...own };
+    const wantAgents = mock(() => {});
+    const { run, api, group } = discover({ hooks, wantAgents }, false);
+    const hook: any = Object.assign(hooks, api);
+    return { wantAgents, run, group, hook, answer: () => installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook }) };
+  };
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('asks for nothing on discovery and for a simple read', () => {
+    const { wantAgents, run, group } = setUp();
+    expect(group.tools.length).toBe(9);
+    expect(run('aurelia_component_tree').components).toEqual([]);
+    expect(wantAgents).not.toHaveBeenCalled();
+  });
+
+  it('sends one request for two calls that wait together and none once the script is there', async () => {
+    const { wantAgents, run, answer } = setUp();
+    const calls = [run('aurelia_issues'), run('aurelia_issues')];
+    expect(wantAgents).toHaveBeenCalledTimes(1);
+    answer();
+    for (const result of await Promise.all(calls)) expect(result.issues).toEqual([]);
+    expect((await run('aurelia_issues')).issues).toEqual([]);
+    expect(wantAgents).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers an error after 5 s, and a later call asks again', async () => {
+    jest.useFakeTimers();
+    const { wantAgents, run, answer } = setUp();
+    const first = run('aurelia_issues');
+    jest.advanceTimersByTime(5000);
+    expect(await first).toEqual(noAnswer);
+    const second = run('aurelia_issues');
+    expect(wantAgents).toHaveBeenCalledTimes(2);
+    answer();
+    expect((await second).issues).toEqual([]);
+  });
+
+  it('keeps the recording when the judgement does not arrive, so a later stop still answers it', async () => {
+    jest.useFakeTimers();
+    let recording = false;
+    const stopProfiling = mock(() => ({ truncated: false, activities: [] }));
+    const { run, answer } = setUp({ stopProfiling, startProfiling: () => ({ recording: (recording = true) }), getProfilingStatus: () => ({ recording }) });
+    run('aurelia_profiler', { action: 'start' });
+    const stop = run('aurelia_profiler', { action: 'stop' });
+    jest.advanceTimersByTime(5000);
+    expect(await stop).toEqual(noAnswer);
+    expect(stopProfiling).not.toHaveBeenCalled();
+    answer();
+    expect(await run('aurelia_profiler', { action: 'stop' })).toEqual({ truncated: false, activities: [] });
+  });
+
+  it('leaves a recording alone that the panel took over while the stop waited', async () => {
+    const stopProfiling = mock(() => ({ truncated: false, activities: [] }));
+    const { run, hook, answer } = setUp({ stopProfiling, startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }) });
+    run('aurelia_profiler', { action: 'start' });
+    const stop = run('aurelia_profiler', { action: 'stop' });
+    hook.startProfiling();
+    answer();
+    expect((await stop).error).toContain('An agent did not start this recording');
+    expect(stopProfiling).not.toHaveBeenCalled();
+  });
+
+  it('installs once per build, a newer build replaces it, and an older hook is left alone', () => {
+    const provideAgents = mock((_judgement: unknown) => {});
+    const hook: any = { provideAgents };
+    const win = { __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook };
+    installAgents(win);
+    installAgents(win);
+    expect(provideAgents).toHaveBeenCalledTimes(1);
+    hook.__au_agents__ = 'older';
+    installAgents(win);
+    expect(provideAgents).toHaveBeenCalledTimes(2);
+    const old: any = {};
+    installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: old });
+    installAgents({});
+    expect(Object.keys(old)).toEqual([]);
+  });
+
+  it('posts agents-wanted without a payload from the installed hook', () => {
+    const post = spyOn(window, 'postMessage').mockImplementation(() => {});
+    install({});
+    const respondWith = mock((_group: any) => {});
+    window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith }));
+    void respondWith.mock.calls.at(-1)![0].tools[0].execute();
+    const events = post.mock.calls.map(([batch]: any[]) => batch).filter((batch) => batch?.source === 'aurelia-devtools-hook').flatMap((batch) => batch.events).filter((event) => event.kind === 'agents-wanted');
+    post.mockRestore();
+    expect(events.map((event) => event.payload)).toEqual([null]);
+  });
+});
+
+describe('Hide values over every tool', () => {
+  const secret = (n: string) => `leak-${n}`;
+  const text = (n: string) => `Error: token: "${secret(n)} a", session=${secret(n)}; "cookie" => "${secret(n)}"`;
+  const both = (n: string) => ({ token: secret(n), nested: [{ password: { deep: secret(n) } }], note: text(n) });
+
+  it('shows no value of a hidden key, as a key or inside a text, whatever the source', async () => {
+    const row = (layer: string) => ({ id: layer, seq: 1, t: 1, layer, title: text('title'), payload: both('payload'), detail: both('detail'), cause: { rowId: 'r', label: text('cause') } });
+    const spans = [{ id: 1, parent: null, kind: 'update', label: text('label'), componentId: 'aui-1', name: 'app', start: 0, end: 3, bindings: [{ expression: text('expression'), target: 'span', count: 1, time: 1 }] }];
+    const hooks: Record<string, any> = {
+      getHostElement: () => null,
+      getErrors: () => [{ id: 1, t: 1, message: text('error'), stack: text('stack') }],
+      getLastLeaks: () => [{ name: 'card', count: 1, reason: text('leak') }],
+      getMessageLog: () => ({ entries: [{ name: text('channel'), delivered: [], framework: false }], recording: true, dropped: 0 }),
+      getRouterSnapshot: () => both('router'),
+      testRoute: () => both('route'),
+      getStoreSnapshot: () => ({ state: both('store') }),
+      listContainers: () => [both('container')],
+      listRegistrations: () => [both('registration')],
+      listResources: () => both('resources'),
+      getApps: () => [both('app')],
+      getPendingActivation: () => both('pending'),
+      getEnhancedDISnapshot: () => ({ dependencies: [both('dependency')] }),
+      getDefinition: () => both('definition'),
+      getComponentByKey: () => ({}),
+      getRecentUpdates: () => ({ updates: [{ t: 1, expression: 'note', target: 'span', value: text('value'), previous: text('previous'), cause: { label: text('cause'), parent: text('parent') } }] }),
+      getDataFlow: () => ({ chains: [{ property: 'a', from: [{ binding: 'repeat.for="t of tokens"', note: `item 1 of 2, key "${secret('key')}"` }], reacts: [], to: [] }] }),
+      startProfiling: () => ({ recording: true }),
+      getProfilingStatus: () => ({ recording: false }),
+      stopProfiling: () => ({ truncated: false, activities: [{ start: 0, end: 3, trigger: { kind: 'event', text: text('trigger') }, cause: { label: text('cause') }, spans }], interactions: [{ type: 'click', target: text('target'), duration: 300 }] }),
+    };
+    const { run, api } = discover({
+      hooks,
+      tree: () => ({ version: 2, apps: [node('aui-1', 'app')], generatedAt: 0 }) as any,
+      state: () => ({ componentKey: 'aui-1', bindables: [{ name: 'token', value: secret('bindable'), type: 'string' }], properties: [{ name: 'note', value: text('state'), type: 'string' }, { name: 'user', value: `{token: "${secret('preview')}"}`, type: 'object' }], timestamp: 0 }) as any,
+      vm: () => ({ data: both('path'), note: text('note'), user: { token: secret('live') }, big: { note: text('cut'), more: 'y'.repeat(30_000) }, get bad() { throw new Error(text('getter')); } }),
+      timeline: () => ({ rows: [row('events'), row('warnings')], dropped: 0, timeOrigin: 0, config: { recording: true, layers: ['warnings'], bufferSize: 9 } }) as any,
+      set: () => ({ error: text('set') }) as any,
+    });
+    Object.assign(hooks, api);
+    const answers: Record<string, unknown> = {};
+    run('aurelia_profiler', { action: 'start' });
+    answers.profiler = await run('aurelia_profiler', { action: 'stop' });
+    answers.issues = await run('aurelia_issues');
+    answers.state = run('aurelia_component_state', { id: 'aui-1' });
+    for (const path of ['data', 'note', 'big', 'bad.x', 'user.token']) answers[path] = run('aurelia_component_state', { id: 'aui-1', path });
+    answers.rows = run('aurelia_timeline_rows');
+    answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
+    for (const area of ['errors', 'warnings', 'router', 'store', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = run('aurelia_read', { area, id: 'aui-1' });
+    answers.containers = run('aurelia_read', { area: 'services' });
+    expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);
+    expect(Object.entries(answers).filter(([, answer]) => !JSON.stringify(answer).includes('idden')).map(([name]) => name)).toEqual([]);
+  });
+
+  it('hides a value in every way a text writes it and keeps the text around it', () => {
+    const note = (value: string) => discover({ vm: () => ({ note: value }) }).run('aurelia_component_state', { id: 'aui-3', path: 'note' }).value;
+    expect(note('Error: token=abc for ann')).toBe('Error: token=[hidden] for ann');
+    expect(note('{"token":"a\\"b","n":1}')).toBe('{"token":[hidden],"n":1}');
+    expect(note('Authorization: Bearer abc.def, n: 1')).toBe('Authorization: [hidden], n: 1');
+    expect(note("password: 'a b' and more")).toBe('password: [hidden] and more');
+    expect(note('session: {a: "x", b: [1]} rest')).toBe('session: [hidden]');
+    expect(note('token: "cut in the midd')).toBe('token: [hidden]');
+    expect(note('token: [hidden] stays')).toBe('token: [hidden] stays');
+    expect(note('at 10:30, https://x.y/z')).toBe('at 10:30, https://x.y/z');
+  });
+
+  it('reads a long text without a separator fast', () => {
+    const long = 'y'.repeat(300_000);
+    const started = performance.now();
+    discover({ hooks: { getErrors: () => [{ message: long }] } }).run('aurelia_read', { area: 'errors' });
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('cuts a text of the page at 500 characters in a judged answer', async () => {
+    const hooks = { getErrors: () => [{ message: 'e'.repeat(600) }], getLastLeaks: () => [], getMessageLog: () => ({ entries: [] }) };
+    expect((await discover({ hooks }).run('aurelia_issues')).issues[0].text).toBe(`${'e'.repeat(500)}…`);
+  });
+});
+
+describe('one ranking', () => {
+  it('orders the components of an activity as Ranked does, with its times', async () => {
+    const spans: any[] = [
+      { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'app', start: 0, end: 4 },
+      { id: 2, parent: null, kind: 'update', label: 'u', componentId: 'aui-2', name: 'list', start: 4, end: 9 },
+      { id: 3, parent: null, kind: 'activate', label: 'b', componentId: 'aui-3', name: 'slow', start: 9, end: 30, waiting: 20 },
+    ];
+    const hooks: Record<string, any> = { startProfiling: () => ({ recording: true }), getProfilingStatus: () => ({ recording: false }), stopProfiling: () => ({ truncated: false, activities: [{ start: 0, end: 30, trigger: {}, spans }] }) };
+    const { run, api } = discover({ hooks });
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    const { components } = (await run('aurelia_profiler', { action: 'stop' })).activities[0];
+    expect(components).toEqual(rankComponents([spans], false).map((c) => ({ componentId: c.componentId, name: c.name, ms: c.total, own: c.own, waiting: c.waiting })));
+    expect(components.map((c: any) => c.name)).toEqual(['list', 'app', 'slow']);
   });
 });

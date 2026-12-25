@@ -1,19 +1,22 @@
 import { defineConfig } from 'vite';
 import aurelia from '@aurelia/vite-plugin';
-import { resolve, join, sep } from 'path';
+import { posix, resolve, sep } from 'path';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import copy from 'rollup-plugin-copy';
 
 // Stamp of the hook's sources: the hook carries it and the panel compares it, so an open page with an older hook is told to reload
+// The files behind it are followed through every import, so a change in a module that only another shared module imports counts too
+export function importedFiles(entries, read = (file) => readFileSync(file, 'utf8')) {
+  const files = new Set(entries);
+  for (const file of files) for (const m of read(file).matchAll(/(?:from|import)\s*\(?'(\.[^']+)'/g)) files.add(posix.join(posix.dirname(file), `${m[1]}.ts`));
+  return [...files].sort();
+}
+
 function hookBuildStamp() {
-  const hookFiles = ['src/hook', 'src/hook-plugins'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => join(dir, f))).filter((f) => f.endsWith('.ts'));
-  const shared = new Set();
-  for (const f of hookFiles) for (const m of readFileSync(f, 'utf8').matchAll(/from '(?:\.\.\/)+shared\/([\w-]+)'/g)) shared.add(m[1]);
-  for (const name of [...shared]) for (const m of readFileSync(`src/shared/${name}.ts`, 'utf8').matchAll(/from '\.\/([\w-]+)'/g)) shared.add(m[1]);
-  const files = [...hookFiles, ...[...shared].map((name) => `src/shared/${name}.ts`)].map((f) => f.split(sep).join('/')).sort();
+  const entries = ['src/hook', 'src/hook-plugins', 'src/hook-agents'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f.split(sep).join('/')}`)).filter((f) => f.endsWith('.ts'));
   const hash = createHash('sha1');
-  for (const f of files) hash.update(f).update(readFileSync(f, 'utf8').replace(/\r\n/g, '\n'));
+  for (const f of importedFiles(entries)) hash.update(f).update(readFileSync(f, 'utf8').replace(/\r\n/g, '\n'));
   return hash.digest('hex').slice(0, 8);
 }
 
@@ -42,7 +45,7 @@ function wrapHook() {
   };
 }
 
-// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096); watch builds are unminified, so they skip the bars. HOOK_SIZES=1 lists the largest modules
+// The bars (user, 2026-12-20: hook.js 260,000, hook-plugins.js 20,000, prehook.js 4,096; 2026-12-24: hook-agents.js 30,000); watch builds are unminified, so they skip the bars. HOOK_SIZES=1 lists the largest modules
 export function sizeBar(file, max) {
   return {
     name: 'aurelia-devtools:size-bar',
@@ -57,18 +60,24 @@ export function sizeBar(file, max) {
   };
 }
 
+// hook-plugins.js is the plugin tabs' page code and hook-agents.js the judgement of the agent tools; both are evaluated only when first needed
+const PAGE_SCRIPTS = {
+  hook: { bar: 260000, name: 'AureliaDevtoolsHook' },
+  'hook-plugins': { bar: 20000, name: 'AureliaDevtoolsHookPlugins' },
+  'hook-agents': { bar: 30000, name: 'AureliaDevtoolsHookAgents' }
+};
+
 export default defineConfig(({ mode }) => {
   const production = mode === 'production';
   const define = mode === 'prehook' ? {} : { __HOOK_BUILD__: JSON.stringify(hookBuildStamp()) };
 
-  if (mode === 'hook' || mode === 'hook-plugins') {
+  const pageScript = PAGE_SCRIPTS[mode];
+  if (pageScript) {
     // Page-side hook: a self-contained IIFE evaluated inside the inspected
     // page, so it must not emit import statements or top-level declarations
     // Minified for the release, readable under `bun run start`
-    // hook-plugins.js is the plugin tabs' page code, evaluated only when such a tab first needs it
-    const plugins = mode === 'hook-plugins';
     return {
-      plugins: [wrapHook(), plugins ? sizeBar('hook-plugins.js', 20000) : sizeBar('hook.js', 260000)],
+      plugins: [wrapHook(), sizeBar(`${mode}.js`, pageScript.bar)],
       define,
       build: {
         emptyOutDir: false,
@@ -77,10 +86,10 @@ export default defineConfig(({ mode }) => {
         minify: process.argv.includes('--watch') ? false : 'esbuild',
         outDir: 'dist/build',
         lib: {
-          entry: resolve(__dirname, plugins ? 'src/hook-plugins/index.ts' : 'src/hook/index.ts'),
+          entry: resolve(__dirname, `src/${mode}/index.ts`),
           formats: ['iife'],
-          name: plugins ? 'AureliaDevtoolsHookPlugins' : 'AureliaDevtoolsHook',
-          fileName: () => (plugins ? 'hook-plugins.js' : 'hook.js')
+          name: pageScript.name,
+          fileName: () => `${mode}.js`
         }
       }
     };

@@ -1,10 +1,10 @@
-import { DEFAULT_HIDE_KEYS, HIDDEN, previewHolds, secretPattern, stringifyHidden } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, previewHolds, secretPattern } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { Activity, ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, ErrorEntry, HookCallError, MessageLogEntry, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
 import { errorOf } from './error-text';
-import { unionLength } from '../shared/profile';
+import { isFunction, isString } from './natives';
 
 export interface AgentToolDeps {
   tree: () => ComponentTreeSnapshot | HookCallError;
@@ -19,6 +19,14 @@ export interface AgentToolDeps {
   name: (controller: unknown) => string;
   /** the page hook's own calls (getErrors, getRouterSnapshot, startProfiling, …) */
   hooks: Record<string, (...args: any[]) => any>;
+  /** asks the devtools page to evaluate build/hook-agents.js, which calls provideAgents */
+  wantAgents: () => void;
+}
+
+/** What build/hook-agents.js brings: the answers that need the panel's judgement; the hook masks them */
+export interface Judgement {
+  issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined) => unknown;
+  profile: (profile: ProfileSnapshotV3) => unknown;
 }
 
 const BY_ID = 'route, activations, dependencies, definition, updates, reactivity';
@@ -30,12 +38,41 @@ interface AgentNode { id: string; name: string; kind: string; children: AgentNod
 const MAX_NODES = 2000;
 const MAX_TEXT = 20_000;
 const MAX_KEYS = 100;
+const MAX_FIELD = 500;
+const WAIT_MS = 5000;
+const NO_ANSWER = { error: 'The extension did not answer. Close and open DevTools on this tab.' };
 const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call aurelia_component_tree for ids.` });
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
 const TEXT = { type: 'string' };
 type Args = Record<string, any>;
-const tool = (name: string, description: string, inputSchema: object, run: (args: Args) => unknown) => ({ name: `aurelia_${name}`, description, inputSchema, execute: (args?: Args) => safely(() => run(args ?? {})) });
-const mask = (value: unknown, secret: RegExp | null) => (value === undefined ? undefined : JSON.parse(stringifyHidden(value, secret, 0)));
+const KEY = /(?<![\w$-])([\w$-]+)\\*"?\s*(?::|=+>?)\s*/g;
+// the first form is a quoted text inside JSON that is cut, so not parsed
+const VALUE = /\\+".*?(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'[^']*'|[{[](?!hidden]).*|(?:bearer |basic )?[^\s,;}]+/isy;
+
+// shortcut: masks key: value, key=value and key => value; free text like "token abc123" stays, widen if users report leaks
+function hideText(text: string, secret: RegExp | null) {
+  if (!secret) return text;
+  let out = '';
+  let at = (KEY.lastIndex = 0);
+  for (let match; (match = KEY.exec(text)); ) {
+    VALUE.lastIndex = KEY.lastIndex;
+    if (!secret.test(match[1]) || !VALUE.test(text)) continue;
+    out += text.slice(at, KEY.lastIndex) + HIDDEN;
+    at = KEY.lastIndex = VALUE.lastIndex;
+  }
+  return out + text.slice(at);
+}
+
+// Hide values for every answer: the values of hidden keys, and those inside texts
+function mask(value: unknown, secret: RegExp | null, max = Infinity) {
+  if (value === undefined) return;
+  return JSON.parse(JSON.stringify(value, (key, v: unknown) => {
+    if (key && v !== undefined && secret?.test(key)) return HIDDEN;
+    if (!isString(v)) return v;
+    const text = hideText(v, secret);
+    return text.length > max ? `${text.slice(0, max)}…` : text;
+  }));
+}
 // object rows are preview text, so the live value decides whether a hidden key sits inside
 const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && toJson(value, secret).includes(`"${HIDDEN}"`);
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
@@ -44,14 +81,6 @@ interface Own { on?: boolean; tl?: boolean; slow?: SlowInteraction[]; stop: () =
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
 const BAD_ACTION = { error: 'action must be start, stop or status' };
 const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
-const span = (s: { start: number; end: number }) => s.end - s.start;
-type From = { componentId?: string; componentName?: string };
-
-const KINDS = ['error', 'stuck activation', 'slow interaction', 'leak', 'warning', 'unheard publish'];
-const MAX_ISSUES = 50;
-// shortcut: masks only key: value and key=value forms; free text like "token abc123" stays, widen if users report leaks
-const hideText = (text: string, secret: RegExp | null) => (secret ? text.replace(/([\w$-]+)("?\s*[:=]\s*)("[^"]*"|[^\s,;}]+)/g, (all, key: string, sep: string) => (secret.test(key) ? key + sep + HIDDEN : all)) : text);
-const ok = (value: any) => value && !value.error;
 // the nodes from the root down to id
 function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
   for (const node of nodes) {
@@ -60,44 +89,6 @@ function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefine
   }
 }
 const ownersOf = (deps: AgentToolDeps, id: unknown) => lineOf((deps.tree() as ComponentTreeSnapshot).apps ?? [], id)?.slice(0, -1).map((node) => ({ id: node.componentId, name: node.name }));
-
-// ranked by kind, then by weight w: newest error, oldest activation, longest interaction, highest count
-function issues(deps: AgentToolDeps, secret: RegExp | null, own: Own) {
-  const { getErrors, getLastLeaks, getMessageLog } = deps.hooks;
-  const list: Array<{ k: number; w: number; kind: string; text: string; ms?: number; count?: number } & From> = [];
-  const add = (k: number, w: number, text: string, { componentId, componentName }: From = {}, ms?: number, count?: number) => list.push({ k, w, kind: KINDS[k], text: hideText(String(text), secret), componentId, componentName, ms, count });
-  (getErrors() as ErrorEntry[]).forEach((e, i) => add(0, i, e.message, e));
-  const walk = (nodes: ComponentNode[]) => nodes.forEach((n) => {
-    const ms = n.pendingSince && Date.now() - n.pendingSince;
-    if (n.pending || ms) add(1, ms || Infinity, ms ? `Activating for ${ms} ms` : 'Activating', { componentId: n.componentId, componentName: n.name }, ms);
-    walk(n.children);
-  });
-  const tree = deps.tree();
-  if (ok(tree)) walk((tree as ComponentTreeSnapshot).apps);
-  own.slow?.forEach((s) => add(2, s.duration, `${s.type} ${s.target}`, s, s.duration));
-  (getLastLeaks() as Array<{ name: string; count: number; reason?: string }>).forEach(({ name, count, reason }) => add(3, count, reason ? `${name}: ${reason}` : name, { componentName: name }, undefined, count));
-  const timeline = deps.timeline() as TimelineSnapshot;
-  if (ok(timeline)) timeline.rows.forEach((row) => row.layer === 'warnings' && add(4, row.count ?? 1, row.title, row, undefined, row.count ?? 1));
-  const log = getMessageLog();
-  const unheard = new Map<string, number>();
-  if (ok(log)) for (const m of log.entries as MessageLogEntry[]) if (!m.framework && !m.delivered.length) unheard.set(m.name, (unheard.get(m.name) ?? 0) + 1);
-  unheard.forEach((count, name) => add(5, count, name, {}, undefined, count));
-  list.sort((a, b) => a.k - b.k || b.w - a.w);
-  const off = [
-    !(ok(timeline) && timeline.config.recording && timeline.config.layers.includes('warnings')) && 'Warnings: record the Timeline Warnings layer.',
-    !(ok(log) && log.recording) && 'Unheard publishes: start the Messaging log.',
-    !own.slow && 'Slow interactions: use aurelia_profiler.',
-  ].filter(Boolean);
-  return { issues: list.slice(0, MAX_ISSUES).map(({ k: _k, w: _w, ...issue }) => issue), off: off.length ? off : undefined, truncated: list.length > MAX_ISSUES || undefined };
-}
-
-function safely<T>(read: () => T) {
-  try {
-    return read();
-  } catch (error) {
-    return errorOf(error);
-  }
-}
 
 function componentTree(deps: AgentToolDeps, { name, rootId, depth = Infinity }: { name?: unknown; rootId?: unknown; depth?: any } = {}) {
   const tree = deps.tree();
@@ -127,33 +118,6 @@ function componentTree(deps: AgentToolDeps, { name, rootId, depth = Infinity }: 
   return { version: tree.version, ...(find ? { matches } : { components }), truncated };
 }
 
-// own time: an update span whole, any other span's working part (without its waiting tail) less its own updates and the union of its children but requests
-function report(a: Activity, secret: RegExp | null) {
-  const byId = new Map(a.spans.map((s) => [s.id, s]));
-  const kids = new Map<number, Array<[number, number]>>();
-  const comps = new Map<string, { componentId: string; name?: string; ms: number }>();
-  const binds = new Map<string, { expression: string; target?: string; ms: number; count: number }>();
-  for (const s of a.spans) {
-    const p = s.parent == null ? undefined : byId.get(s.parent);
-    if (p && s.kind !== 'request') (kids.get(p.id) ?? kids.set(p.id, []).get(p.id)!).push([Math.max(s.start, p.start), Math.min(s.end, p.end - (p.waiting ?? 0))]);
-  }
-  for (const s of a.spans) {
-    const id = s.componentId;
-    if (id) {
-      const c = comps.get(id) ?? comps.set(id, { componentId: id, name: s.name, ms: 0 }).get(id)!;
-      c.ms += s.kind === 'update' ? span(s) : Math.max(0, span(s) - (s.waiting ?? 0) - (s.ownUpdates ?? 0) - unionLength(kids.get(s.id) ?? []));
-    }
-    for (const { expression, target, time, count } of s.bindings ?? []) {
-      const key = `${expression}|${target}`;
-      const b = binds.get(key) ?? binds.set(key, { expression, target, ms: 0, count: 0 }).get(key)!;
-      b.ms += time;
-      b.count += count;
-    }
-  }
-  const top = <T extends { ms: number }>(map: Map<string, T>, n: number) => (map.size ? [...map.values()].sort((x, y) => y.ms - x.ms).slice(0, n).map((v) => ({ ...v, ms: Math.round(v.ms * 10) / 10 })) : undefined);
-  return { cause: a.cause && hideText(a.cause.label, secret), components: top(comps, 5), bindings: top(binds, 3) };
-}
-
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(id);
   if (!snapshot) return noComponent(id);
@@ -175,11 +139,11 @@ function valueAt(deps: AgentToolDeps, id: string, path: string, secret: RegExp |
     value = value[step];
   }
   const text = toJson(value, secret, MAX_TEXT, 0);
-  if (text.length > MAX_TEXT) return { value: text.slice(0, MAX_TEXT), truncated: true, keys: typeof value === 'object' ? Object.keys(entries(value)).slice(0, MAX_KEYS) : undefined };
+  if (text.length > MAX_TEXT) return { value: hideText(text.slice(0, MAX_TEXT), secret), truncated: true, keys: typeof value === 'object' ? Object.keys(entries(value)).slice(0, MAX_KEYS) : undefined };
   try {
-    return { value: JSON.parse(text) };
+    return { value: mask(JSON.parse(text), secret) };
   } catch {
-    return { value: text };
+    return { value: hideText(text, secret) };
   }
 }
 
@@ -206,7 +170,7 @@ const named = (text: string | undefined, secret: RegExp) => [/[^\p{L}\w$-]+/u, /
 
 function hideUpdate(update: RecentUpdate, secret: RegExp) {
   const all = named(`${update.expression} ${update.target}`, secret);
-  const shown = (text?: string) => (text && (all || previewHolds(text, secret)) ? HIDDEN : text);
+  const shown = (text?: string) => text && (all || previewHolds(text, secret) ? HIDDEN : hideText(text, secret));
   const { cause } = update;
   return { ...update, value: shown(update.value), previous: shown(update.previous), cause: cause && { ...cause, label: hideText(cause.label, secret), parent: cause.parent && hideText(cause.parent, secret) } };
 }
@@ -243,21 +207,6 @@ function owner(deps: AgentToolDeps, element: unknown) {
   return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
 }
 
-function profile(deps: AgentToolDeps, action: string, secret: RegExp | null, own: Own) {
-  const { startProfiling, getProfilingStatus } = deps.hooks;
-  if (action === 'start') return already(getProfilingStatus()) || startProfiling(true);
-  if (action != 'stop') return action == 'status' ? getProfilingStatus() : BAD_ACTION;
-  if (!own.on) return NOT_OWN;
-  const profile = own.stop();
-  if (profile.error) return profile;
-  const activities = profile.activities.map((a: Activity) => {
-    const s = a.spans.reduce((top, next) => (span(next) > span(top) ? next : top), a.spans[0]);
-    return { trigger: a.trigger, ms: span(a), spans: a.spans.length, slowest: s && { kind: s.kind, label: s.label, name: s.name, componentId: s.componentId, ms: span(s) }, ...report(a, secret) };
-  });
-  const interactions = profile.interactions?.length ? profile.interactions.map(({ type, target, componentId, componentName, duration: ms }: SlowInteraction) => ({ type, target, componentId, componentName, ms })) : undefined;
-  return mask({ truncated: profile.truncated, activities, interactions }, secret);
-}
-
 // the hooks' configureTimeline is the wrapper from installAgentTools, so its stop ends the claim
 function record(deps: AgentToolDeps, action: string, own: Own) {
   const { configureTimeline, getTimeline } = deps.hooks;
@@ -285,11 +234,51 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       return profile;
     },
   };
+  let judgement: Judgement | undefined;
+  let loading: Promise<void> | undefined;
+  let arrived: (() => void) | undefined;
+  const load = () => (loading ??= new Promise<void>((done) => {
+    arrived = done;
+    deps.wantAgents();
+    setTimeout(done, WAIT_MS);
+  }).then(() => (loading = undefined)));
+  const judged = async (run: (judgement: Judgement) => unknown) => {
+    if (!judgement) await load();
+    return judgement ? mask(run(judgement), secret, MAX_FIELD) : NO_ANSWER;
+  };
+  const profile = (action: string) => {
+    const { startProfiling, getProfilingStatus } = deps.hooks;
+    if (action === 'start') return already(getProfilingStatus()) || startProfiling(true);
+    if (action != 'stop') return action == 'status' ? getProfilingStatus() : BAD_ACTION;
+    if (!own.on) return NOT_OWN;
+    // stopped only once the judgement is there, so a call without an answer loses no recording
+    return judged(({ profile }) => {
+      if (!own.on) return NOT_OWN;
+      const recorded = own.stop();
+      return recorded.error ? recorded : profile(recorded);
+    });
+  };
+  // a page error can hold a hidden value too
+  const clean = (answer: any) => (answer?.error ? mask(answer, secret) : answer);
+  const failed = (error: unknown) => clean(errorOf(error));
+  const tool = (name: string, description: string, inputSchema: object, run: (args: Args) => unknown) => ({
+    name: `aurelia_${name}`,
+    description,
+    inputSchema,
+    execute(args?: Args) {
+      try {
+        const answer: any = run(args ?? {});
+        return isFunction(answer?.then) ? answer.then(clean, failed) : clean(answer);
+      } catch (error) {
+        return failed(error);
+      }
+    },
+  });
   const group = {
     name: 'Aurelia DevTools',
     description: 'Read and debug the Aurelia app on this page. Start with aurelia_issues. Ids come from aurelia_component_tree or aurelia_component_for_element. Hide values keys show [hidden].',
     tools: [
-      tool('issues', 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.', schema(), () => issues(deps, secret, own)),
+      tool('issues', 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.', schema(), () => judged(({ issues }) => issues(deps, own.slow))),
       tool(
         'component_tree',
         'Components (id, name, kind, children; at most 2000). rootId and depth read a part (more: children left out); name lists the matches flat. The ids feed the other tools.',
@@ -328,7 +317,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'profiler',
         'Time an action: start, do it, stop; status reads it. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
         actions,
-        ({ action }) => profile(deps, String(action), secret, own),
+        ({ action }) => profile(String(action)),
       ),
       tool(
         'timeline',
@@ -361,5 +350,9 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       if (pattern !== 'invalid') secret = pattern;
     },
     hideKeys: () => secret,
+    provideAgents(from: Judgement) {
+      judgement = from;
+      arrived?.();
+    },
   };
 }

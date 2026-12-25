@@ -148,15 +148,41 @@ const optOutCheckExpression = `
 // globalThis, not window: while the page is paused, evals run in the paused call frame, where a local named window shadows the global
 const HOOK_PRESENCE_CHECK = `!!(globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ && globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.__au_devtools_installed__)`;
 
-let hookSourcePromise: Promise<string> | null = null;
+const scriptSources = new Map<string, Promise<string>>();
 // Frames with an install in flight, and who waits for it
 const installs = new Map<Frame, Array<(installed: boolean) => void>>();
 
-function getHookSource(): Promise<string> {
-  if (!hookSourcePromise) {
-    hookSourcePromise = fetch(chrome.runtime.getURL('build/hook.js')).then((response) => response.text());
+function getPageScript(file: string): Promise<string> {
+  let source = scriptSources.get(file);
+  if (!source) {
+    source = fetch(chrome.runtime.getURL(`build/${file}`)).then((response) => response.text());
+    scriptSources.set(file, source);
+    source.catch(() => scriptSources.delete(file));
   }
-  return hookSourcePromise;
+  return source;
+}
+
+// Any page can forge the agents-wanted signal, so nothing is read from it: the top frame gets this one file, once per document
+const AGENTS_WANTED_IN = `(function() {
+    const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    return hook && typeof hook.provideAgents === 'function' && !hook.__au_agents__ ? performance.timeOrigin : null;
+  })()`;
+let agentsDocument: number | null = null;
+let agentsLoading: object | null = null;
+
+function loadAgents() {
+  if (agentsLoading) return;
+  const load = (agentsLoading = {});
+  const done = () => {
+    if (agentsLoading === load) agentsLoading = null;
+  };
+  evalIn<number | null>(null, AGENTS_WANTED_IN, (origin) => {
+    if (typeof origin !== 'number' || origin === agentsDocument) return done();
+    getPageScript('hook-agents.js').then((source) => chrome.devtools.inspectedWindow.eval(source, (_result, failed) => {
+      if (!failed) agentsDocument = origin;
+      done();
+    }), done);
+  });
 }
 
 function installHooksIfAllowed() {
@@ -182,7 +208,7 @@ function installIn(frame: Frame, done: (installed: boolean) => void = () => {}) 
       installs.delete(frame);
       callbacks.forEach((callback) => callback(ok));
     };
-    getHookSource()
+    getPageScript('hook.js')
       .then((source) => {
         evalIn(frame, source, () => {
           if (streaming) evalStreaming(true, [frame]);
@@ -386,6 +412,7 @@ chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) =
     surfaceFrames.sidebar = [null];
     surfaceFrames.sources = [null];
     lastSelection = null;
+    agentsLoading = null;
     watches.reloaded();
     workspaceRoots.clear();
     locator.clear();
@@ -428,6 +455,7 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
   for (const { kind, payload } of message.batch?.events ?? []) {
     if (kind === 'tree-changed') watches.treeChanged(frame, (payload as TreeChangedPayload).removed);
     else if (kind === 'watch-stopped') watches.stopped(frame, payload as WatchStoppedPayload);
+    else if (kind === 'agents-wanted' && sender.frameId === 0) loadAgents();
   }
 });
 

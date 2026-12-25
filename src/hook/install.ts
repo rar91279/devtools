@@ -13,7 +13,7 @@ import { createErrorLog } from './errors';
 import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
-import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
+import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type HookEventKind, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
 import { trapFirstController, trapV1Aurelia } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
@@ -148,6 +148,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     removed.forEach((id) => watcher.dropComponent(id));
   };
   const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
+  // Sent outside the stream: the Console or an agent asks, so streaming is usually off
+  const postNow = (kind: HookEventKind, payload: unknown = null) => {
+    const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind, seq: 0, t: Date.now(), payload }], dropped: 0 };
+    window.postMessage(batch, '*');
+  };
   const track = createPerformanceTrack({ perf: performance });
   const errors = createErrorLog({
     now: timelineClock,
@@ -414,11 +419,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     findController: findControllerByKey,
     getInstanceId,
     findByViewModel: (viewModel) => getControllerByInstanceId(viewModelToInstanceId.get(viewModel as object)),
-    // Sent at once, outside the stream: the Console is the visible surface, so streaming is usually off
-    postInspect: (componentId) => {
-      const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind: 'inspect-request', seq: 0, t: Date.now(), payload: { componentId } }], dropped: 0 };
-      window.postMessage(batch, '*');
-    },
+    postInspect: (componentId) => postNow('inspect-request', { componentId }),
     resolveRoot: (target) => {
       switch (target?.kind) {
         case 'component':
@@ -1045,7 +1046,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks });
+  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks, wantAgents: () => postNow('agents-wanted') });
   Object.assign(hooks, agent);
 
   return { hooks, debugValueLookup };

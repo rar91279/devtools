@@ -104,6 +104,7 @@ const PINNED = [
   'measurePageMemory',
   'nextLeakCheck',
   'pluginKit',
+  'provideAgents',
   'publishMessage',
   'readComputed',
   'restoreBranch',

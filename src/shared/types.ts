@@ -456,7 +456,8 @@ export type HookEventKind =
   | 'activations-pending'
   | 'activation-settled'
   | 'watch-stopped'
-  | 'inspect-request';
+  | 'inspect-request'
+  | 'agents-wanted';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
