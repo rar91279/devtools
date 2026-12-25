@@ -165,7 +165,7 @@ test.describe('Agent tools in real DevTools', () => {
       }
       const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
       expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
-      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
       const before = app.url();
       expect(await runTool(app, 'aurelia_read', { area: 'route', id: '/users/7?tab=a' })).toMatchObject({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a' } });
       expect(app.url()).toBe(before);
@@ -370,6 +370,49 @@ test.describe('Agent tools in real DevTools', () => {
       expect(await panel.eval<number>(`document.querySelectorAll('[role=treeitem] .node-kind.count').length`)).toBe(0);
       await runTool(app, 'aurelia_timeline', { action: 'stop' });
       expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
+    });
+
+    test(`agent reads who sent a message, who received it and what a store action changed on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      await app.locator('a.nav-about').click();
+      await expect(app.locator('p.about-page')).toBeVisible();
+      const pause = `[...document.querySelectorAll('#panel-messaging button')].find((b) => /^(Pause|Resume)$/.test(b.textContent.trim()))`;
+      await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+      await expect.poll(() => panel.eval<string>(`${pause}?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('Pause');
+      await panel.eval(`(${pause}.click(), true)`);
+      const read = (area: string, id?: string) => runTool(app, 'aurelia_read', { area, id });
+      await expect.poll(async () => (await read('messages')).recording).toBe(false);
+
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      const increment = app.locator('counter .increment').first();
+      await increment.scrollIntoViewIfNeeded();
+      await increment.click();
+      const message = async () => (await read('messages', 'counter:changed')).messages.at(-1);
+      await expect.poll(async () => (await message())?.payload ?? null, { timeout: 10000 }).toEqual({ label: 'Main Counter', value: 1 });
+      const sent = await message();
+      expect(sent.receivers).toEqual([expect.objectContaining({ name: version === 2 ? 'about-page' : 'message-log', callback: 'onCounterChanged' })]);
+      expect(sent.from).toContain('increment');
+      expect(sent.cause.label).toContain('click button');
+      expect(await panel.eval<string>(`${pause}.textContent.trim()`)).toBe('Resume');
+      expect(await panel.eval<number>(`document.querySelectorAll('#panel-messaging .messaging-log [role="option"]').length`)).toBe(0);
+
+      const button = app.locator(version === 2 ? '.store-increment-btn' : '.toggle-filter-btn');
+      await button.scrollIntoViewIfNeeded();
+      await button.click();
+      const last = async () => (await read('store')).actions.at(-1);
+      await expect.poll(async () => (await last()).changes, { timeout: 10000 }).toBe(1);
+      const { store, stores, state } = await read('store');
+      expect(stores).toEqual(['default']);
+      const action = await read('store', `${store}#${(await last()).index}`);
+      const path = version === 2 ? 'count' : 'filter';
+      expect(action.changed).toEqual([{ path, before: version === 2 ? 0 : 'all', after: state[path] }]);
+
+      await runTool(app, 'aurelia_timeline', { action: 'stop' });
+      expect((await read('messages')).recording).toBe(false);
     });
 
     test(`agent reads why the view does not follow a property, in the words of the panel, on Aurelia ${version}`, async () => {
