@@ -639,6 +639,7 @@ From a focused row, kbd:[Tab] reaches *Copy* and then *More actions*.
 kbd:[Enter], kbd:[Space] or kbd:[↓] on More actions, or kbd:[Shift+F10] or the context-menu key on the row, open the menu on its first item.
 kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move through the items, kbd:[Esc] closes the menu and goes back to More actions, and kbd:[Tab] closes it and moves on.
 
+[#force]
 == Force a branch
 
 Select an `if`, `switch` or `promise` row in the tree to see a *Force* line under the inspector header.
