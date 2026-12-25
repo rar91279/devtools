@@ -2441,3 +2441,19 @@ Read in code unless a measurement is named.
 | Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
 | `open-template-devtools.spec.ts:81` | watch | cause not known |
 | Copy for AI | ruled out | until the user says otherwise |
+
+### Found by the ten jobs
+
+Item 10, 2026-12-25. Seen with the built hook and the built fixtures in happy-dom, not in Chrome. Sorted by what costs an agent most; the model runs may change the order.
+
+| Finding | What the agent gets | Idea |
+|---|---|---|
+| Aurelia 2: the Profiler does not time the expression of an update | A method or getter in a template that takes 160 ms leaves the activity at 163 ms, but every component and binding at about 0.1 ms, so nothing is named. Only `updateTarget` is timed, and the binding evaluates its expression before that. The panel's Profiler has the same gap | Time the task of the binding, or say in the answer that the rest was spent evaluating |
+| Aurelia 2: rows of the layer `navigation` carry the router's instruction objects | 8,452 characters for one click with a redirect, nearly all "[Max Depth]"; job 6 is the largest of the ten | Drop `payload.instructions` for an agent; `detail` has the path. About 30 bytes in `hook.js` |
+| A cancelled navigation has the router's raw reason | "guardsResult is [VPI(c:'orders')]" in `payload`, while the Router tab says "redirected by a guard"; the guard itself is only in the area `router` | Use the text of `cancel-text.ts` and name the guard |
+| `template` leaves out the bindings inside a `repeat` | The Remove button of a row is not in the answer, so a dead click needs a recording to learn its handler | Read the bindings of the first row's view |
+| A listener that calls a method the class does not have | Aurelia 2 does nothing and reports nothing; only `aurelia_component_state` with the method's name as `path` tells | Say so beside the listener in `template` |
+| `template` on Aurelia 2: `items.bind="product of products"` has the value "undefined" | Reads like an empty list, although the rows are there | Leave the value out for a `repeat` |
+| `template` on Aurelia 1 leaves out the value of an `if` | One more call for the condition's value | Read it from the controller |
+| Aurelia 1: a guard that never settles is no problem in `aurelia_issues` | Only `aurelia_profiler` shows it, as waiting time of the component | An entry while the router navigates for longer than some seconds |
+| A property that does not exist reads "undefined" once a binding has looked at it | A misspelled name looks like an empty value | Compare with the property list |
