@@ -19,6 +19,7 @@ Job 5 is a hanging activation on Aurelia 2; on Aurelia 1 it is a `canActivate` t
 
 ## Result of the build
 - The jobs were run once in happy-dom with the built fixtures and the built hook, without a browser: 9 of 10 on both versions, 1 to 4 calls and 341 to 9,650 characters. Not covered there: job 9, which needs Chrome's garbage collection, and the stack of the writer in job 2 on Aurelia 2.
+- Job 6 ends with the area `router`, which names the guard on Aurelia 2. On Aurelia 1 it leaves out the hooks of a route that is not open, so the job is not solved there: 8 of 10 on Aurelia 1. The spec says so in its title and its output.
 - Job 7 showed that `aurelia_read` `store` with `name#index` never worked in a page: the hook has no `storeRoot`. Fixed here, because the job cannot be solved without it.
 - Job 5 on Aurelia 1 is solved with the Profiler, which names the component whose guard waits; `aurelia_issues` does not know it.
 - Job 8 is slow in an activation hook. A slow method or getter in a template was tried first: on Aurelia 2 the Profiler gives its time to no component and no binding. That and the other gaps are in the backlog, "Found by the ten jobs".

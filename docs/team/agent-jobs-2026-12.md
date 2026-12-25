@@ -8,6 +8,8 @@ The jobs, what the user asks and what a right answer says are in `e2e/helpers/ag
 
 `bun x playwright test --config=e2e/playwright.config.ts agent-jobs` prints the numbers. Limits: 5 calls and 20,000 characters. A click of the user is no call. Tokens are the characters divided by four, a rough number.
 
+Job 6 is not solved on Aurelia 1: our tools show the redirect and the component of the route, and do not name its guard. Its numbers count as the cost of a partial answer.
+
 | Job | Aurelia 2: calls | characters | tokens | Aurelia 1: calls | characters | tokens |
 |---|---|---|---|---|---|---|
 | 1 A stale value | | | | | | |
@@ -15,7 +17,7 @@ The jobs, what the user asks and what a right answer says are in `e2e/helpers/ag
 | 3 A missing component | | | | | | |
 | 4 A dead click | | | | | | |
 | 5 A page that hangs | | | | | | |
-| 6 A wrong navigation | | | | | | |
+| 6 A wrong navigation | | | | not solved: | | |
 | 7 A wrong store state | | | | | | |
 | 8 A slow click | | | | | | |
 | 9 Growing memory | | | | | | |
