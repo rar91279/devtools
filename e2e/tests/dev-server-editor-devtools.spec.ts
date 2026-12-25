@@ -145,6 +145,25 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     }
   });
 
+  test('aurelia_read definition gives an agent the class file and line, without the Aurelia panel and also after a reload', async () => {
+    const line = readFileSync(path.join(FIXTURE_V2, 'src', 'components', 'user-card.ts'), 'utf8').split('\n').findIndex((text) => text.includes('class UserCard')) + 1;
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(DEV_URL);
+    const answer = () => app.evaluate(async () => {
+      let group: any;
+      window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
+      const run = (name: string, args: object) => group.tools.find((tool: any) => tool.name === name).execute(args);
+      const { file, line } = await run('aurelia_read', { area: 'definition', id: run('aurelia_component_tree', { name: 'user-card' }).matches[0]?.id });
+      return { file, line };
+    });
+    for (const reload of [false, true]) {
+      if (reload) await app.reload();
+      await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+      await waitForHook(app, ['provideAnswer']);
+      await expect.poll(answer, { timeout: 20000 }).toEqual({ file: 'src/components/user-card.ts', line });
+    }
+  });
+
   test('measure the locator steps after a reload', async () => {
     test.skip(!process.env.MEASURE, 'measurement only');
     const { panel, app } = await openPanel(context, port);

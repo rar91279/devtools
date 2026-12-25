@@ -31,9 +31,9 @@ test.describe('Agent tools in real DevTools', () => {
     await context.close();
   });
 
-  for (const { version, url, unregistered, tag, failing, fail } of [
-    { version: 2, url: 'http://localhost:4192/', unregistered: '?nostore', tag: 'store-panel', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check() },
-    { version: 1, url: 'http://localhost:4175/', unregistered: '?nobadge', tag: 'static-badge', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
+  for (const { version, url, unregistered, tag, failing, fail, source, form } of [
+    { version: 2, url: 'http://localhost:4192/', unregistered: '?nostore', tag: 'store-panel', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check(), source: { file: 'src/components/counter.ts', line: 3 }, form: { path: 'forms?plugins', name: 'forms-page', input: '.forms-name', missing: 'forms.nameHint' } },
+    { version: 1, url: 'http://localhost:4175/', unregistered: '?nobadge', tag: 'static-badge', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click(), source: { file: 'src/components/counter.js', line: 4 }, form: { path: 'plugin-demo?plugin', name: 'plugin-demo', input: '.name-input', missing: 'demo.nameHint' } },
   ]) {
     test(`agent judgement loads with the first call that needs it, without the Aurelia panel, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
@@ -165,7 +165,7 @@ test.describe('Agent tools in real DevTools', () => {
       }
       const apps = await runTool(app, 'aurelia_read', { area: 'apps' });
       expect(apps.some((entry: { rootId?: string }) => nodes.some((node) => node.id === entry.rootId))).toBe(true);
-      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
+      expect(await runTool(app, 'aurelia_read', { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, forms, i18n, route, activations, dependencies, definition, updates, reactivity, template, scope.' });
       const before = app.url();
       expect(await runTool(app, 'aurelia_read', { area: 'route', id: '/users/7?tab=a' })).toMatchObject({ route: 'users/:id', params: { id: '7' }, query: { tab: 'a' } });
       expect(app.url()).toBe(before);
@@ -193,7 +193,56 @@ test.describe('Agent tools in real DevTools', () => {
       const nested = await runTool(app, 'aurelia_read', { area: 'definition', id: counter.id });
       expect(nested.owners[0]).toEqual({ id: root.id, name: root.name });
       expect(nested.className).toBeTruthy();
+      expect(nested).toMatchObject(source);
       expect(await runTool(app, 'aurelia_read', { area: 'definition', id: 'aui-999999' })).toEqual({ error: 'No component with id aui-999999. Call aurelia_component_tree for ids.' });
+    });
+
+    test(`agent reads what the template of counter binds and what a name in it means, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      const [root, counter] = await Promise.all(['app', 'counter'].map(async (name) => (await runTool(app, 'aurelia_component_tree', { name })).matches.find((m: Node) => m.name === name)));
+      const template = await runTool(app, 'aurelia_read', { area: 'template', id: counter.id });
+      const written = template.bindings.map(({ binding }: { binding: string }) => binding);
+      expect(written).toEqual(expect.arrayContaining(['click.trigger="decrement()"', '${value}', 'click.trigger="increment()"']));
+      expect(template.controllers).toEqual([]);
+      const { controllers } = await runTool(app, 'aurelia_read', { area: 'template', id: root.id });
+      expect(controllers.length).toBeGreaterThan(0);
+      for (const { componentId } of controllers) expect(componentId).toMatch(/^aui-\d+$/);
+
+      const { frames } = await runTool(app, 'aurelia_read', { area: 'scope', id: counter.id });
+      expect(frames[0]).toMatchObject({ kind: 'component', componentId: counter.id, beyondBoundary: false, names: { label: 'Main Counter' } });
+      expect(frames.at(-1)).toMatchObject({ kind: 'component', componentId: root.id, beyondBoundary: true });
+    });
+
+    test(`agent reads why a form is invalid and which texts are missing, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url + form.path);
+      const input = app.locator(form.input);
+      await expect(input).toBeVisible();
+      await waitForHook(app);
+      expect(await app.evaluate(() => 'validationSnapshot' in (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__)).toBe(false);
+      await input.fill('Ann');
+      await input.fill('');
+      await input.blur();
+      const read = (area: string, id?: string) => runTool(app, 'aurelia_read', { area, id });
+      await expect.poll(async () => (await read('forms')).controllers[0]?.errors.length, { timeout: 10000 }).toBe(1);
+      const { controllers } = await read('forms');
+      expect(controllers[0]).toMatchObject({ component: form.name, fields: [{ property: 'name', element: `input${form.input}`, rules: 'required' }], errors: [{ property: 'name', rule: 'required', message: expect.stringContaining('is required') }] });
+      expect((await read('forms', controllers[0].componentId)).controllers.length).toBe(1);
+
+      const texts = await read('i18n');
+      expect(texts.locale).toBe('en');
+      expect(texts.missing).toContainEqual({ key: form.missing, ns: 'translation' });
+      expect((await read('i18n', 'nameHint')).missing).toEqual([{ key: form.missing, ns: 'translation' }]);
+
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      expect(await read('forms')).toEqual({ error: 'This app does not use the Aurelia validation plugin.' });
+      expect(await read('i18n')).toEqual({ error: 'This app does not use the Aurelia i18n plugin.' });
+      expect(await app.evaluate(() => 'validationSnapshot' in (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__)).toBe(false);
     });
 
     test(`agent tools read a path, a part of the tree, reactivity and updates on Aurelia ${version}`, async () => {
