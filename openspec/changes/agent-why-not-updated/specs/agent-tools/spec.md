@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: Timeline rows action
-`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked, and SHALL say when the Timeline is not recording.
+`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. It SHALL say when the Timeline is not recording and which layers are off in the panel.
 
 #### Scenario: Not recording [unit]
 - **WHEN** the Timeline is not recording and an agent asks for `rows`
@@ -17,27 +17,49 @@
 - **WHEN** the Timeline holds an `events` row of `aui-3` with a `detail` and a `warnings` row, and an agent asks for `rows` with `layer` `events`
 - **THEN** only the `events` row is returned, with `componentId` `aui-3` and its `detail`
 
+#### Scenario: Layer off in the panel [unit]
+- **WHEN** the user records only `events` in the panel and an agent asks for `rows`
+- **THEN** the note names the layers that are not recorded
+
 #### Scenario: Hiding off [unit]
 - **WHEN** the hook received an empty pattern and a row payload holds `token: "x"`
 - **THEN** the row's payload holds `token: "x"`
 
 ### Requirement: Why a property does not update
-The area `reactivity` SHALL give per property `reason` and `fix` in the words of the Reactivity section when the view does not follow it, `comesFrom` and `leadsTo` as short sentences with the component ids beside them, on Aurelia 1 and 2. A property without a reason SHALL have neither field.
+The area `reactivity` SHALL give per property of the Reactivity section `reason` and `fix` in the words of the panel, without the property's name, when the view does not follow it, on Aurelia 1 and 2. A property without a reason SHALL have neither field; those with a reason SHALL come first. `others` SHALL name the properties no binding names that the panel marks in Properties, one entry per reason.
 
 #### Scenario: Not observed [e2e]
 - **WHEN** a method called from the template reads a property nothing observes, on both fixtures, and an agent reads `reactivity` of that component
-- **THEN** the property has the reason and the fix the panel shows for that version
+- **THEN** `others` names the property with the reason and the fix the panel shows for that version
 
 #### Scenario: One time [unit]
 - **WHEN** a bindable is bound with `one-time`
 - **THEN** its `reason` says that later changes in the parent do not arrive
 
+### Requirement: Where a value comes from and leads to
+Each property of the area `reactivity` SHALL have `comesFrom` and `leadsTo`, each at most 20 short texts in the words of the Reactivity section with the component id beside them, then "and <n> more".
+
+#### Scenario: Through a getter [unit]
+- **WHEN** `total` reads `items`, which `app` binds from `cart`, and an agent reads `reactivity`
+- **THEN** `comesFrom` of `total` holds `reads items → app · cart (items.bind="cart")` with the id of `app`
+
+### Requirement: What an agent's recording leaves behind
+The end of the recording, by the agent, the panel or DevTools closing, SHALL end the watch and the tracking the agent started and nothing the user turned on. A property to watch that is hidden, not observed or excluded from the Timeline SHALL be refused with an `error`, and nothing SHALL start.
+
+#### Scenario: Refused watch [unit]
+- **WHEN** an agent executes `start` with `watch` on `password`, or on a property nothing observes
+- **THEN** the result is an `error` that says why, and the Timeline does not record
+
 ### Requirement: Who wrote a value
-`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property: old and new value, cause and the stack of the writer when the version gives it. `stop` SHALL end what the agent started and nothing the user turned on. A hidden property SHALL be refused, and nothing SHALL be written to the Console.
+`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property, whatever layers the panel chose: old and new value, cause and, on Aurelia 2, the stack of the writer. On Aurelia 1, which reports a change later, `rows` SHALL say that the writer is not known. Nothing SHALL be written to the Console.
 
 #### Scenario: Writer [e2e]
 - **WHEN** an agent starts with `watch` on `value` of `counter`, clicks increment and asks for `rows`, on both fixtures
 - **THEN** a row holds the old and new value and the click as cause; on Aurelia 2 its stack names the handler
+
+#### Scenario: Object on the path replaced [unit]
+- **WHEN** an agent watches `order.status` of a component and the app sets a new `order`
+- **THEN** a row holds the old and new `order`, and `rows` says that the property is no longer watched
 
 #### Scenario: Setting off [unit]
 - **WHEN** Track updates is off, an agent starts and a surface opens
@@ -89,3 +111,14 @@ Every `aurelia_read` result SHALL be masked by the Hide values pattern as the Ti
 #### Scenario: Dependency preview masked [unit]
 - **WHEN** a dependency's instance preview holds `token: 'x'` and an agent reads `dependencies`
 - **THEN** the `token` value is `[hidden]`
+
+### Requirement: Updates and reactivity areas
+`aurelia_read` SHALL read `updates` (the component's recent updates with their causes, and whether updates are tracked) and `reactivity` (cut at 20,000 characters with `truncated: true`) for one component id. A value or key note whose expression, target or property name matches the Hide values pattern SHALL be `[hidden]`, and so SHALL a value whose preview shows such a key and the key of a `repeat` keyed by such a property.
+
+#### Scenario: Update of a hidden property [unit]
+- **WHEN** a binding of `password` wrote and an agent reads `updates`
+- **THEN** its value and previous value are `[hidden]`
+
+#### Scenario: Both fixtures [e2e]
+- **WHEN** an agent reads `reactivity` and `updates` of `counter`, a `path` and a tree with `depth` 1 on both fixtures
+- **THEN** each result is an object without `error`

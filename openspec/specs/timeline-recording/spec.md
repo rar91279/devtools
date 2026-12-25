@@ -404,7 +404,7 @@ While the `events` layer is recorded, each change of a property whose watch has 
 - **THEN** the row's payload holds at most 50 items of it
 
 ### Requirement: Watched change row timing and cost
-With Break on change the watched-change row SHALL be added before the pause. Without recording or with the `events` layer off, a watched change SHALL add no row and cost no more than a flag check.
+With Break on change the watched-change row SHALL be added before the pause. Without recording or with the `events` layer off, a change the user watches SHALL add no row and cost no more than a flag check. A change an agent watches (see agent-tools) SHALL add its row in every recording, whatever the layers.
 
 #### Scenario: Break on change [unit]
 - **WHEN** Break on change is on and the value changes while Events are recorded
@@ -413,6 +413,10 @@ With Break on change the watched-change row SHALL be added before the pause. Wit
 #### Scenario: Not recording [unit]
 - **WHEN** the same change happens while the Timeline does not record
 - **THEN** no row is added
+
+#### Scenario: Agent without the events layer [unit]
+- **WHEN** only the `errors` layer records and a property an agent watches changes
+- **THEN** its row is added
 
 ### Requirement: Aurelia 1 navigation trigger
 On Aurelia 1 each navigation event SHALL carry the trigger aurelia-router reports at `router:navigation:processing` (`popstate` for Back or Forward, `api` otherwise, none for the first navigation or a refresh), and its outcome event SHALL carry the same trigger. Timeline rows, the Router track and Router History SHALL read it as on Aurelia 2.

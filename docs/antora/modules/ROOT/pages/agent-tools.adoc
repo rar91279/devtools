@@ -1,7 +1,7 @@
 = Agent tools (experimental)
 :description: Aurelia tools for AI agents through Chrome DevTools for agents.
 
-AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with nine tools in an "Aurelia DevTools" group.
+AI agents that drive Chrome through Chrome DevTools for agents (chrome-devtools-mcp 0.25.0 or later, checked with 1.17.0, started with `--categoryExperimentalThirdParty=true`) can read the Aurelia app, set one component property and record the Profiler or the Timeline with eight tools in an "Aurelia DevTools" group.
 Each tool's description tells the agent when to call it and what to call first or next, so the agent needs no extra prompt.
 
 == Set up
@@ -43,7 +43,7 @@ Then open the Aurelia page and let the agent open DevTools on it (`open_devtools
 * chrome-devtools-mcp started its own Chrome, which does not have the extension: attach it to your Chrome as in Set up.
 * DevTools is not open on that tab, or was closed: open it again.
 
-`aurelia_issues` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
+`aurelia_issues`, the `reactivity` area of `aurelia_read` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
 When it does not arrive within 5 seconds, the tool returns the error "The extension did not answer. Close and open DevTools on this tab." A Profiler recording is still running then, so `stop` can be called again.
 
 == Tools
@@ -99,23 +99,49 @@ An unknown id returns an error that names the id.
 
 `aurelia_read`::
 Takes an `area` and an optional `id` and returns one part of the app, as the panel tab reads it:
-`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` (the store named by the id, else the store named default, or the first), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while Track updates is off and nothing is collected) and `reactivity` (the data the xref:components.adoc#reactivity[Reactivity section] shows for one component: per property where its value comes from, what reacts to it and where it goes; past 20,000 characters the rest is left out and the result says `truncated: true`).
+`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` (the store named by the id, else the store named default, or the first), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while neither Track updates nor an agent's `aurelia_timeline` recording collects them) and `reactivity` (why the view does or does not follow a property, see below).
 `route`, `activations`, `dependencies`, `definition`, `updates` and `reactivity` need an id; an unknown id returns an error that names it.
++
+`reactivity` answers what the xref:components.adoc#reactivity[Reactivity section] shows for one component, on Aurelia 1 and 2:
++
+* `properties`: one entry per property a binding names, those with a `reason` first, each with its `property` name, its `kind` (`bindable`, `property` or `getter`), and
+** `reason` and `fix`, when the view does not follow the property: why, and what to change, in the words of the panel
+** `comesFrom`: where the value comes from, for example `reads items → app · cart (items.bind="cart")`
+** `leadsTo`: what runs and what shows the value when it changes, for example `get total → <span> text`
+* `others`: the names of the properties that no binding names and Aurelia does not observe, with the `reason` and `fix` they share.
+A field that only a method called from the template reads is one of them.
+
++
+A step of `comesFrom` and `leadsTo` has the `componentId` it leads to and, when the value stops there, its own `reason`.
+Each list has at most 20 steps, then "and 5 more".
+Past 20,000 characters the rest is left out and the result says `truncated: true`.
+
++
 Page code cannot read the file and line a class is defined in, so `definition` has no source location: search your sources for `className` or the definition name, or use the inspector's Sources and Editor buttons.
 An unknown area returns an error that lists the areas.
 
-`aurelia_timeline_rows`::
-Takes an optional `limit` (1 to 500, default 100) and an optional `layer` (`events`, `event-bus`, `navigation`, `errors`, `warnings` or `plugins`) and returns the last Timeline rows, of that layer only when given.
-Each row has its `id`, `t`, `layer`, `title`, `componentId` (for `aurelia_component_state`), `componentName`, `duration`, `payload`, `detail` (for a click, its target and handler) and `cause`.
-When the Timeline does not record, the result says so; start it with `aurelia_timeline` or in the xref:timeline.adoc[Timeline].
-
 `aurelia_timeline`::
-Takes an `action`, on Aurelia 1 and 2, like `aurelia_profiler`.
-`start` starts a xref:timeline.adoc[Timeline] recording with the layers chosen in the panel (all of them until you change the chips); when one already runs it starts nothing and answers the status with the note "Already recording".
+Takes an `action`, on Aurelia 1 and 2: `start`, do something on the page, `rows`, `stop`.
++
+`start` starts a xref:timeline.adoc[Timeline] recording with the layers chosen in the panel (all of them until you change the chips).
+While it runs, the causes of updates are collected too, so `aurelia_read` `updates` answers although *Track updates* is off; the page gets no outlines and the panel no counts.
+When a recording already runs, `start` starts nothing and answers the status with the note "Already recording".
++
+With `watch`, such as `aui-3.value` or `aui-3.order.status`, `start` also records every change of that one property, whatever layers the panel chose, and prints nothing to the Console.
+Each change is a row with the old and new value and its `cause`, such as the click.
+On Aurelia 2 the row has the `stack` of the code that wrote the value; Aurelia 1 reports a change a moment later, so `rows` says that the writer is not known.
+When an object on the path is replaced, a last row shows the old and the new object, and `rows` says that the property is no longer watched.
+A property that is hidden by Hide values, that nothing observes, or that you excluded from the Timeline returns an error, and nothing starts.
++
+`rows` returns the last rows, with an optional `limit` (1 to 500, default 100) and `layer` (`events`, `event-bus`, `navigation`, `errors`, `warnings` or `plugins`).
+Each row has its `id`, `t`, `layer`, `title`, `componentId` (for `aurelia_component_state`), `componentName`, `duration`, `payload`, `detail` (for a click, its target and handler) and `cause`.
+A `note` says when the Timeline does not record and which layers are off in the panel.
+The rows stay after `stop`; the updates of `aurelia_read` do not, unless *Track updates* is on.
++
+`stop` ends only a recording an agent started, with its watch and its collected updates; a recording started in the panel returns an error saying to stop it in the Aurelia panel, and a Stop in the panel ends the agent's recording for good.
+`status` returns `recording`, `layers`, `bufferSize` and what is watched.
+Any other action returns the error "action must be start, stop, status or rows" and changes nothing.
 The Timeline tab shows an agent's start and stop (Record pressed or released) as soon as they happen.
-`stop` ends only a recording an agent started; a recording started in the panel returns an error saying to stop it in the Aurelia panel, and a Stop in the panel ends the agent's recording for good.
-`status` returns `recording`, `layers` and `bufferSize`.
-Any other action returns the error "action must be start, stop or status" and changes nothing.
 An agent cannot choose layers or reload and record.
 
 `aurelia_set_property`::
@@ -162,13 +188,15 @@ Before and after a change::
 . Repeat step 1 with the same action and compare `ms` per activity; a `components` entry's `componentId` goes to `aurelia_read` `definition` for the `className` to search.
 
 Follow a flow::
-. `aurelia_timeline` `start`, do the flow, `aurelia_timeline` `stop`.
-. `aurelia_timeline_rows`, with a `layer` to narrow it; each row's `componentId` goes to `aurelia_component_state`.
+. `aurelia_timeline` `start`, do the flow.
+. `aurelia_timeline` `rows`, with a `layer` to narrow it, then `stop`; each row's `componentId` goes to `aurelia_component_state`.
 
 Why a value on the page is wrong::
-. `aurelia_component_for_element` with the element, then `aurelia_read` `reactivity` with that id: where each property comes from.
+. `aurelia_component_for_element` with the element, then `aurelia_read` `reactivity` with that id: why the view does not follow a property, and where each value comes from.
 . `aurelia_component_state` with the id and a `path` to read inside an object.
-. With Track updates on in the panel, do the action, then `aurelia_read` `updates`: what each binding wrote and what caused it.
+. `aurelia_timeline` `start` with `watch` on the property, do the action, then `rows`: who wrote the value and what started it.
+`aurelia_read` `updates` says what each binding wrote.
+. `aurelia_timeline` `stop`.
 
 Why a link opens the wrong page::
 . `aurelia_read` `route` with the link's path: the matched route, params and query, without navigating.
