@@ -539,6 +539,56 @@ test.describe('Agent tools in real DevTools', () => {
       expect(second.changes.length).toBeLessThanOrEqual(10);
       expect(second.changes.every((change: { change: number }) => typeof change.change === 'number')).toBe(true);
     });
+
+    // Chrome can keep a removed component without a holder past one collection, so an unexplained one is checked again, as the guide advises
+    const checkLeaks = async (app: Page, trip: () => Promise<void>, again = true): Promise<any> => {
+      const step = (action: string) => runTool(app, 'aurelia_memory', { action });
+      expect((await step('start')).note).toContain('Then call next.');
+      await trip();
+      expect((await step('next')).note).toContain('Then call finish.');
+      await trip();
+      const result = await step('finish');
+      expect(result.error).toBeUndefined();
+      const unexplained = result.leaked.some((row: { reasons: string[] }) => row.reasons.some((reason) => reason.startsWith('No reason the extension can see')));
+      return unexplained && again ? checkLeaks(app, trip, false) : result;
+    };
+
+    test(`agent finds the leaky panel with its listener, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}?leak`);
+      await expect(app.locator('.leaky-panel')).toBeVisible();
+      await waitForHook(app);
+      expect((await runTool(app, 'aurelia_memory', { action: 'finish' })).error).toContain('aurelia_memory start');
+      const { leaked, note } = await checkLeaks(app, async () => {
+        await app.click('.toggle-leaky');
+        await expect(app.locator('.leaky-panel')).toHaveCount(0);
+        await app.click('.toggle-leaky');
+        await expect(app.locator('.leaky-panel')).toBeVisible();
+      });
+      expect(leaked).toMatchObject([{ name: 'leaky-panel', count: 1, reasons: [
+        'Still listening on window for "resize" (added in attached())',
+        `Message subscription to "leaky:ping" was not disposed (added in ${version === 2 ? 'binding' : 'bind'}())`,
+      ] }]);
+      expect(note ?? '').not.toContain('no full garbage collection');
+      const leak = (await runTool(app, 'aurelia_issues')).issues.find((issue: { kind: string }) => issue.kind === 'Leak');
+      expect(leak.text).toBe(`leaky-panel: ${leaked[0].reasons[0]}`);
+      expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
+    });
+
+    test(`agent finds no leak for a route round trip on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.nav-about')).toBeVisible();
+      await waitForHook(app);
+      const { leaked, note } = await checkLeaks(app, async () => {
+        await app.click('.nav-about');
+        await expect(app.locator('.about-page')).toBeVisible();
+        await app.click('.nav-home');
+        await expect(app.locator('.home-page')).toBeVisible();
+      });
+      expect(leaked).toEqual([]);
+      expect(note).toContain('No leaks found.');
+    });
   }
 
   test('agent issues time a stuck activation without the Aurelia panel', async () => {
