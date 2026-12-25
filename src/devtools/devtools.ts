@@ -4,6 +4,8 @@ import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/pref
 import { fetchScript, fetchText } from '../shared/editor-link';
 import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
+import { isViteUrl, packageVersions, provenAurelia } from '../shared/package-versions';
+import { createVersionProof, type VersionProof } from '../shared/version-proof';
 import { SourceLocator } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
 import { createWatchKeeper, type FrameTree } from './watch-keeper';
@@ -171,17 +173,62 @@ let agentsDocument: number | null = null;
 let agentsLoading: object | null = null;
 
 function loadAgents() {
-  if (agentsLoading) return;
+  if (agentsLoading) return versionsSoon();
   const load = (agentsLoading = {});
   const done = () => {
     if (agentsLoading === load) agentsLoading = null;
   };
   evalIn<number | null>(null, AGENTS_WANTED_IN, (origin) => {
-    if (typeof origin !== 'number' || origin === agentsDocument) return done();
-    getPageScript('hook-agents.js').then((source) => chrome.devtools.inspectedWindow.eval(source, (_result, failed) => {
-      if (!failed) agentsDocument = origin;
-      done();
-    }), done);
+    if (typeof origin !== 'number' || origin === agentsDocument) {
+      versionsSoon();
+      return done();
+    }
+    followPackages();
+    // The versions go first, so the first answer has them; a slow dev server does not hold the script back for long
+    const versions = Promise.race([sendVersions(), new Promise((resolve) => setTimeout(resolve, VERSIONS_WAIT_MS))]);
+    Promise.all([getPageScript('hook-agents.js'), versions]).then(([source]) => {
+      if (agentsLoading !== load) return;
+      chrome.devtools.inspectedWindow.eval(source, (_result, failed) => {
+        if (!failed) agentsDocument = origin;
+        done();
+      });
+    }, done);
+  });
+}
+
+const VERSIONS_WAIT_MS = 3000;
+const VERSIONS_PAUSE_MS = 500;
+const READ_APPS = `(function() {
+    try {
+      return { origin: performance.timeOrigin, apps: globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getApps().map(({ version }) => ({ version })) };
+    } catch (e) { return null; }
+  })()`;
+let versionProof: { origin: number; proof: VersionProof } | null = null;
+let versionsRun: object | null = null;
+let versionsTimer: ReturnType<typeof setTimeout> | undefined;
+let followsPackages = false;
+
+// Only an extension page can prove package versions, so it hands them to the top frame's agent tools
+async function sendVersions(): Promise<void> {
+  const run = (versionsRun = {});
+  const page = await new Promise<{ origin: number; apps: Array<{ version: number }> } | null | undefined>((resolve) => evalIn(null, READ_APPS, resolve));
+  if (typeof page?.origin !== 'number' || !Array.isArray(page.apps)) return;
+  const { origin, apps } = page;
+  if (versionProof?.origin !== origin) versionProof = { origin, proof: createVersionProof(evalIn) };
+  const proven = provenAurelia(await versionProof.proof.read(null, Promise.resolve(apps)));
+  if (run === versionsRun) evalIn(null, `performance.timeOrigin === ${origin} && ${hookCall('provideVersions', [proven])}`);
+}
+
+function versionsSoon() {
+  clearTimeout(versionsTimer);
+  versionsTimer = setTimeout(() => void sendVersions().catch(() => {}), VERSIONS_PAUSE_MS);
+}
+
+function followPackages() {
+  if (followsPackages) return;
+  followsPackages = true;
+  chrome.devtools.inspectedWindow.onResourceAdded?.addListener(({ url }) => {
+    if (isViteUrl(url) || Object.keys(packageVersions([url])).length) versionsSoon();
   });
 }
 

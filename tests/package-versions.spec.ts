@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, mock } from 'bun:test';
-import { aureliaPackageVersion, installedPackageUrls, installedVersion, isViteUrl, libraries, packageVersions, pluginPackageVersion, provenForApps, versionTitle, type PackageVersions } from '@/shared/package-versions';
+import { aureliaPackageVersion, installedPackageUrls, installedVersion, isViteUrl, libraries, packageVersions, pluginPackageVersion, provenAurelia, provenForApps, versionTitle, type PackageVersions } from '@/shared/package-versions';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/aurelia@2.0.0-rc.2/dist/native-modules/index.mjs';
 
@@ -52,6 +52,14 @@ describe('packageVersions', () => {
     const start = performance.now();
     expect(packageVersions(urls).aurelia.version).toBe('2.0.0-rc.2');
     expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+describe('provenAurelia', () => {
+  it('gives the exact version per major and what is mixed on Aurelia 2, without a URL of the page', () => {
+    const versions = { aurelia: { version: '2.0.1', url: 'x' }, '@aurelia/router': { version: '2.0.0', url: 'y' }, 'aurelia-framework': { version: '1.4.1', url: 'z' } };
+    expect(provenAurelia(versions)).toEqual({ exact: { 1: '1.4.1', 2: '2.0.1' }, mixed: ['@aurelia/router is 2.0.0, but Aurelia is 2.0.1'] });
+    expect(provenAurelia({})).toEqual({ exact: {}, mixed: [] });
   });
 });
 

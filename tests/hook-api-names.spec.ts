@@ -105,6 +105,7 @@ const PINNED = [
   'nextLeakCheck',
   'pluginKit',
   'provideAgents',
+  'provideVersions',
   'publishMessage',
   'readComputed',
   'restoreBranch',

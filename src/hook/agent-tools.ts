@@ -3,6 +3,7 @@ import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
+import type { ProvenAurelia } from '../shared/package-versions';
 import { errorOf } from './error-text';
 import { isFunction, isString } from './natives';
 
@@ -21,11 +22,13 @@ export interface AgentToolDeps {
   hooks: Record<string, (...args: any[]) => any>;
   /** asks the devtools page to evaluate build/hook-agents.js, which calls provideAgents */
   wantAgents: () => void;
+  /** Takes the times of pending activations from now on, also without a shown surface */
+  followActivations: () => void;
 }
 
 /** What build/hook-agents.js brings: the answers that need the panel's judgement; the hook masks them */
 export interface Judgement {
-  issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined) => unknown;
+  issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined, versions: ProvenAurelia | undefined) => unknown;
   profile: (profile: ProfileSnapshotV3) => unknown;
 }
 
@@ -240,6 +243,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     },
   };
   let judgement: Judgement | undefined;
+  let versions: ProvenAurelia | undefined;
   let loading: Promise<void> | undefined;
   let arrived: (() => void) | undefined;
   const load = () => (loading ??= new Promise<void>((done) => {
@@ -272,6 +276,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     inputSchema,
     execute(args?: Args) {
       try {
+        deps.followActivations();
         const answer: any = run(args ?? {});
         return isFunction(answer?.then) ? answer.then(clean, failed) : clean(answer);
       } catch (error) {
@@ -283,7 +288,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     name: 'Aurelia DevTools',
     description: 'Read and debug the Aurelia app on this page. Start with aurelia_issues. Ids come from aurelia_component_tree or aurelia_component_for_element. Hide values keys show [hidden].',
     tools: [
-      tool('issues', 'Start here: what is wrong, worst first (errors, stuck activations, slow interactions, leaks, warnings, unheard publishes); off names sources not collecting.', schema(), () => judged(({ issues }) => issues(deps, own.slow))),
+      tool('issues', 'Start here: what is wrong, worst first (errors, stuck activations, unregistered elements, slow interactions, leaks, warnings), with advice and the next call; off names sources not collecting.', schema(), () => judged(({ issues }) => issues(deps, own.slow, versions))),
       tool(
         'component_tree',
         'Components (id, name, kind, children; at most 2000). rootId and depth read a part (more: children left out); name lists the matches flat. The ids feed the other tools.',
@@ -355,6 +360,9 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       if (pattern !== 'invalid') secret = pattern;
     },
     hideKeys: () => secret,
+    provideVersions(proven: ProvenAurelia) {
+      versions = proven;
+    },
     provideAgents(from: Judgement) {
       judgement = from;
       arrived?.();

@@ -196,6 +196,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (handle) => window.clearInterval(handle),
   });
+  let agentCalled = false;
   const exclude = createExcludeRules();
   const timeline = createTimeline({
     exclude,
@@ -502,7 +503,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
     const steps = [
       () => stream.setStreaming(false),
-      () => pending.setOn(false),
+      () => pending.setOn((agentCalled = false)),
       () => treeObserver.setActive(false),
       () => timeline.configurePerformanceTrack({ enabled: false }),
       () => updates.onDevtoolsClosed(),
@@ -569,7 +570,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       stream.setStreaming(!!on);
       // a surface whose tree read came before the stream started missed the changes in between
       if (started) stream.emit('tree-changed', { added: [], removed: [] });
-      pending.setOn(!!on);
+      pending.setOn(!!on || agentCalled);
       if (on) {
         timeline.onTreeChanged();
         messageLog.treeChanged();
@@ -1046,7 +1047,19 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks, wantAgents: () => postNow('agents-wanted') });
+  let agentsWanted = false;
+  const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks,
+    wantAgents: () => {
+      agentsWanted = true;
+      postNow('agents-wanted');
+    },
+    followActivations: () => {
+      agentCalled = true;
+      if (!pending.on) pending.setOn(true);
+    },
+  });
+  // The devtools page proves versions only for a started app
+  onAppEvent(() => agentsWanted && postNow('agents-wanted'));
   Object.assign(hooks, agent);
 
   return { hooks, debugValueLookup };

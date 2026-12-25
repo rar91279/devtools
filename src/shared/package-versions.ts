@@ -141,6 +141,14 @@ export function mixedLibraries(versions: PackageVersions): string[] {
   return aurelia ? packagesOf(versions, 2, aurelia).filter(({ version }) => version !== aurelia.version).map((row) => mixedMessage(row, aurelia)) : [];
 }
 
+/** What the devtools page hands to the agent tools: the exact Aurelia version per major and what is wrong with the other packages */
+export interface ProvenAurelia { exact: { 1?: string; 2?: string }; mixed: string[] }
+
+export const provenAurelia = (versions: PackageVersions): ProvenAurelia => ({
+  exact: { 1: aureliaPackageVersion(versions, 1)?.version, 2: aureliaPackageVersion(versions, 2)?.version },
+  mixed: mixedLibraries(versions),
+});
+
 const PLUGIN_PACKAGES: Record<string, string> = { 'au:dialog': 'dialog', 'au:i18n': 'i18n', 'au:validation': 'validation' };
 
 /** The package version of a built-in plugin row (Dialogs, i18n, Validation), by the detected major */

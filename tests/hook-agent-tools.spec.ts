@@ -6,13 +6,14 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
+import { problemRows } from '@/shared/problems';
 import { rankComponents } from '@/shared/profile';
 
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
 
 function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -701,7 +702,8 @@ describe('aurelia_timeline', () => {
 });
 
 describe('aurelia_issues', () => {
-  const quiet = { getErrors: () => [], getLastLeaks: () => [], getMessageLog: () => ({ entries: [], recording: false, dropped: 0 }), getHostElement: () => null };
+  const quiet = { getErrors: () => [], getUnknownElements: () => [], getProfilingStatus: () => ({ recording: false }), getPendingActivation: () => false, getLastLeaks: () => [], getMessageLog: () => ({ entries: [], recording: false, dropped: 0 }), getHostElement: () => null };
+  const crad = { tag: 'user-crad', componentId: 'aui-1', componentName: 'app', count: 2 };
   const timeline = (rows: any[] = [], recording = false) => () => ({ rows, dropped: 0, config: { recording, layers: ['warnings'], bufferSize: 100 }, timeOrigin: 0 }) as any;
   const setUp = (hooks: Record<string, any> = {}, deps: Partial<AgentToolDeps> = {}) => {
     const all = { ...quiet, ...hooks };
@@ -716,7 +718,8 @@ describe('aurelia_issues', () => {
     const message = (name: string, delivered: unknown[] = [], framework = false) => ({ name, delivered, framework });
     const { issues, api } = setUp(
       {
-        getErrors: () => [{ id: 1, t: 1, message: 'old', componentId: 'aui-3', componentName: 'counter' }, { id: 2, t: 2, message: 'new' }],
+        getErrors: () => [{ id: 1, t: 1, message: 'old', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' }, { id: 2, t: 2, message: 'new', source: 'promise' }],
+        getUnknownElements: () => [crad],
         getLastLeaks: () => [{ name: 'user-card', count: 1 }, { name: 'chart', count: 3, reason: 'interval attached' }],
         getMessageLog: () => ({ entries: [message('saved'), message('saved'), message('heard', [{}]), message('au:router:navigation-end')].map((m, i) => ({ ...m, framework: i === 3 })), recording: true, dropped: 0 }),
         stopProfiling: () => ({ activities: [], interactions: [{ type: 'click', target: 'button.add', duration: 300, componentId: 'aui-3', componentName: 'counter' }, { type: 'keydown', target: 'input', duration: 900 }] }),
@@ -724,27 +727,33 @@ describe('aurelia_issues', () => {
       { tree, timeline: timeline([{ id: 'w1', layer: 'warnings', title: 'AUR0001', count: 1 }, { id: 'w2', layer: 'warnings', title: 'AUR0002', count: 4, componentId: 'aui-3', componentName: 'counter' }, { id: 'e1', layer: 'events', title: 'click' }], true) },
     );
     api.stopProfiling();
+    api.provideVersions({ exact: { 2: '2.0.1' }, mixed: ['@aurelia/router is 2.0.0, but Aurelia is 2.0.1'] });
     const result = await issues();
     expect(result.issues.map((i: any) => [i.kind, i.text])).toEqual([
-      ['error', 'new'],
-      ['error', 'old'],
-      ['stuck activation', 'Activating'],
-      ['stuck activation', expect.stringMatching(/^Activating for 20\d\d ms$/)],
-      ['slow interaction', 'keydown input'],
-      ['slow interaction', 'click button.add'],
-      ['leak', 'chart: interval attached'],
-      ['leak', 'user-card'],
-      ['warning', 'AUR0002'],
-      ['warning', 'AUR0001'],
-      ['unheard publish', 'saved'],
+      ['Unhandled promise rejection', 'new'],
+      ['Error in a lifecycle hook', 'old'],
+      ['Stuck activation', 'Activating'],
+      ['Stuck activation', expect.stringMatching(/^Activating for 20\d\d ms$/)],
+      ['Unregistered element', '<user-crad> is not registered'],
+      ['Mixed versions', '@aurelia/router is 2.0.0, but Aurelia is 2.0.1'],
+      ['Slow interaction', 'keydown input'],
+      ['Slow interaction', 'click button.add'],
+      ['Leak', 'chart: interval attached'],
+      ['Leak', 'user-card'],
+      ['Aurelia warning', 'AUR0002'],
+      ['Aurelia warning', 'AUR0001'],
+      ['Unheard publish', 'saved'],
     ]);
-    expect(result.issues[1]).toEqual({ kind: 'error', text: 'old', componentId: 'aui-3', componentName: 'counter' });
-    expect(result.issues[2]).toEqual({ kind: 'stuck activation', text: 'Activating', componentId: 'aui-1', componentName: 'app' });
+    expect(result.issues[1]).toEqual({ kind: 'Error in a lifecycle hook', text: 'old', next: { tool: 'aurelia_read', args: { area: 'errors', id: 'aui-3' } }, componentId: 'aui-3', componentName: 'counter' });
+    expect(result.issues[0].next).toEqual({ tool: 'aurelia_read', args: { area: 'errors' } });
+    expect(result.issues[2]).toMatchObject({ componentId: 'aui-1', componentName: 'app' });
+    expect(result.issues[2].ms).toBeUndefined();
     expect(result.issues[3].ms).toBeGreaterThanOrEqual(2000);
-    expect(result.issues[5]).toEqual({ kind: 'slow interaction', text: 'click button.add', ms: 300, componentId: 'aui-3', componentName: 'counter' });
-    expect(result.issues[6]).toEqual({ kind: 'leak', text: 'chart: interval attached', componentName: 'chart', count: 3 });
-    expect(result.issues[8]).toEqual({ kind: 'warning', text: 'AUR0002', componentId: 'aui-3', componentName: 'counter', count: 4 });
-    expect(result.issues[10]).toEqual({ kind: 'unheard publish', text: 'saved', count: 2 });
+    expect(result.issues[4]).toMatchObject({ componentId: 'aui-1', componentName: 'app', count: 2, next: { tool: 'aurelia_read', args: { area: 'resources' } } });
+    expect(result.issues[7]).toMatchObject({ ms: 300, componentId: 'aui-3', componentName: 'counter', next: { tool: 'aurelia_profiler', args: { action: 'start' } } });
+    expect(result.issues[8]).toMatchObject({ componentName: 'chart', count: 3 });
+    expect(result.issues[10]).toEqual({ kind: 'Aurelia warning', text: 'AUR0002', next: { tool: 'aurelia_read', args: { area: 'warnings' } }, componentId: 'aui-3', componentName: 'counter', count: 4 });
+    expect(result.issues[12]).toMatchObject({ count: 2 });
     expect(result.off).toBeUndefined();
     expect(result.truncated).toBeUndefined();
   });
@@ -776,8 +785,67 @@ describe('aurelia_issues', () => {
     expect(result.truncated).toBe(true);
   });
 
+  it('merges a repeated error into one entry with its number and the newest component', async () => {
+    const error = (id: number, extra = {}) => ({ id, t: id, message: 'boom', source: 'lifecycle', componentId: `aui-${id}`, componentName: 'counter', ...extra });
+    const result = await setUp({ getErrors: () => [error(1), error(2), error(3), error(4, { message: 'bang' })] }).issues();
+    expect(result.issues.map((i: any) => [i.text, i.count, i.componentId])).toEqual([['bang', undefined, 'aui-4'], ['boom', 3, 'aui-3']]);
+  });
+
+  it('gives the advice of the Problems tab, which names nothing of the page', async () => {
+    const { issues, api } = setUp({ getUnknownElements: () => [crad] });
+    const mixed = ['@aurelia/router is 2.0.0, but Aurelia is 2.0.1'];
+    api.provideVersions({ exact: {}, mixed });
+    const rows = problemRows({ errors: [], dropped: false, unknown: [crad], mixed, warnings: [] });
+    const { issues: list } = await issues();
+    expect(list.map((i: any) => [i.kind, i.text, i.advice])).toEqual(rows.map((row) => [row.kind, row.message, row.advice]));
+    expect(list.map((i: any) => i.advice).join()).not.toMatch(/user-crad|router/);
+  });
+
+  it('names the child a stuck activation waits for, and leads to its class', async () => {
+    const pendingSince = Date.now() - 2000;
+    const tree = () => ({ version: 2, apps: [{ ...node('aui-1', 'app', [{ ...node('aui-5', 'slow-panel'), pendingSince: pendingSince + 1 }]), pendingSince }], generatedAt: 0 }) as any;
+    const waitingFor = { componentId: 'aui-5', name: 'slow-panel' };
+    const [app, child] = (await setUp({ getPendingActivation: (id: string) => ({ since: pendingSince, waitingFor: id === 'aui-1' ? waitingFor : undefined }) }, { tree }).issues()).issues;
+    expect(app).toMatchObject({ componentName: 'app', waitingFor, next: { tool: 'aurelia_read', args: { area: 'definition', id: 'aui-5' } } });
+    expect(Math.abs(app.ms - 2000)).toBeLessThan(500);
+    expect(child).toMatchObject({ componentName: 'slow-panel', next: { args: { id: 'aui-5' } } });
+    expect(child.waitingFor).toBeUndefined();
+    expect(app.advice).not.toContain('slow-panel');
+  });
+
+  it('says the Aurelia version, exact only when it is proven, and what records', async () => {
+    const tree = (version: number) => () => ({ version, apps: [node('aui-1', 'app')], generatedAt: 0 }) as any;
+    const { issues, api } = setUp({ getProfilingStatus: () => ({ recording: true }) }, { tree: tree(2), tracking: () => true });
+    let result = await issues();
+    expect(result.aurelia).toEqual({ major: 2 });
+    expect(result.records).toEqual({ timeline: false, messages: false, profiler: true, trackUpdates: true });
+    api.provideVersions({ exact: { 1: '1.4.1' }, mixed: [] });
+    expect((await issues()).aurelia).toEqual({ major: 2 });
+    api.provideVersions({ exact: { 2: '2.0.0-rc.2' }, mixed: [] });
+    expect((await issues()).aurelia).toEqual({ major: 2, version: '2.0.0-rc.2' });
+    result = await setUp({}, { tree: tree(1), timeline: timeline([], true) }).issues();
+    expect(result.records.timeline).toBe(true);
+    expect(result.off).toContain('Stuck activations: Aurelia 1 does not report them.');
+  });
+
+  it('leads on to a call that answers without an error', async () => {
+    const errors = [{ id: 1, t: 1, message: 'boom', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' }];
+    const { issues, run } = setUp({ getErrors: (id?: string) => errors.filter((e) => !id || e.componentId === id) });
+    const { next } = (await issues()).issues[0];
+    expect(next).toEqual({ tool: 'aurelia_read', args: { area: 'errors', id: 'aui-3' } });
+    expect(run(next.tool, next.args)).toMatchObject([{ message: 'boom' }]);
+  });
+
+  it('follows activations from the first call of any tool on, not from discovery', () => {
+    const followActivations = mock(() => {});
+    const { run } = discover({ followActivations });
+    expect(followActivations).not.toHaveBeenCalled();
+    run('aurelia_component_tree');
+    expect(followActivations).toHaveBeenCalled();
+  });
+
   it('skips a source that fails to read', async () => {
-    const result = await setUp({ getMessageLog: () => ({ error: 'gone' }) }, { tree: () => ({ error: 'no app' }) as any, timeline: () => ({ error: 'none' }) as any }).issues();
+    const result = await setUp({ getMessageLog: () => ({ error: 'gone' }), getUnknownElements: () => { throw new Error('no root'); } }, { tree: () => ({ error: 'no app' }) as any, timeline: () => ({ error: 'none' }) as any }).issues();
     expect(result.issues).toEqual([]);
   });
 });
@@ -889,6 +957,7 @@ describe('Hide values over every tool', () => {
     const hooks: Record<string, any> = {
       getHostElement: () => null,
       getErrors: () => [{ id: 1, t: 1, message: text('error'), stack: text('stack') }],
+      getUnknownElements: () => [{ tag: text('tag'), componentId: 'aui-1', componentName: text('name'), count: 1 }],
       getLastLeaks: () => [{ name: 'card', count: 1, reason: text('leak') }],
       getMessageLog: () => ({ entries: [{ name: text('channel'), delivered: [], framework: false }], recording: true, dropped: 0 }),
       getRouterSnapshot: () => both('router'),

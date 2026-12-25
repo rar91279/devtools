@@ -1036,15 +1036,25 @@ describe('devtools page: Sources pane', () => {
 });
 
 describe('devtools page: judgement of the agent tools', () => {
+  const realTimeout = globalThis.setTimeout;
+  const timers: Array<ReturnType<typeof setTimeout>> = [];
   let original: unknown;
   let originalFetch: typeof fetch;
 
   beforeEach(() => {
     original = (globalThis as any).chrome;
     originalFetch = globalThis.fetch;
+    globalThis.setTimeout = ((...args: Parameters<typeof setTimeout>) => {
+      const timer = realTimeout(...args);
+      timers.push(timer);
+      return timer;
+    }) as typeof setTimeout;
   });
 
+  // The page script's timers read the global chrome, so they would call into the mock of the next test
   afterEach(() => {
+    timers.splice(0).forEach(clearTimeout);
+    globalThis.setTimeout = realTimeout;
     (globalThis as any).chrome = original;
     globalThis.fetch = originalFetch;
   });
@@ -1082,6 +1092,70 @@ describe('devtools page: judgement of the agent tools', () => {
     expect(evaluated()).toEqual(['SOURCE build/hook-agents.js']);
     expect(chrome.devtools.inspectedWindow.eval.mock.calls.some((call: unknown[]) => String(call[0]).includes('steal'))).toBe(false);
     expect(panel.show).not.toHaveBeenCalled();
+  });
+
+  describe('package versions', () => {
+    const VITE = 'http://localhost:5199';
+    const dep = (name: string) => `${VITE}/node_modules/.vite/deps/${name}.js?v=1`;
+    const PROVE = 'provideVersions';
+
+    async function vitePage() {
+      const versions: Record<string, string> = { aurelia: '2.0.1', '@aurelia/router': '2.0.0' };
+      const setup = await setUp();
+      const { chrome, fetched, page } = setup;
+      const loaded = [`${VITE}/@vite/client`, dep('aurelia')];
+      const added = event();
+      const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      Object.assign(chrome.devtools.inspectedWindow, {
+        onResourceAdded: added,
+        getResources: (done: (resources: unknown[]) => void) => done([{ url: `${VITE}/`, type: 'document' }, ...loaded.map((url) => ({ url, type: 'script' }))]),
+      });
+      chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => {
+        const done = rest.at(-1);
+        if (expression.includes('getApps')) done({ origin: page.origin ?? 100, apps: [{ version: 2 }] });
+        else if (expression === 'location.origin') done(VITE);
+        else if (expression.includes('getEntriesByName')) done(loaded);
+        else answer(expression, ...rest);
+      });
+      fetched.mockImplementation(async (file: string) => {
+        const name = /node_modules\/(.+)\/package\.json$/.exec(file)?.[1];
+        return (name ? { ok: true, headers: new Headers({ 'Content-Type': 'application/json' }), json: async () => ({ name, version: versions[name] }) } : { text: async () => `SOURCE ${file}` }) as any;
+      });
+      const evals = () => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0])).filter((expression: string) => expression.startsWith('SOURCE') || expression.includes(PROVE));
+      return { ...setup, loaded, evals, addResource: (url: string) => added.fire({ url, type: 'script' }) };
+    }
+
+    it('hands the proven versions over before the script, so the first answer has them', async () => {
+      const { send, evals } = await vitePage();
+      send(wanted(), top);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(evals().length).toBe(2);
+      expect(evals()[0]).toContain('"exact":{"2":"2.0.1"},"mixed":[]');
+      expect(evals()[0]).toContain('performance.timeOrigin === 100');
+      expect(evals()[1]).toBe('SOURCE build/hook-agents.js');
+    });
+
+    it('proves again once more packages load or the page asks again, and nothing before an agent asked', async () => {
+      const { page, send, loaded, evals, addResource } = await vitePage();
+      loaded.push(dep('@aurelia_router'));
+      addResource(dep('@aurelia_router'));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(evals()).toEqual([]);
+      loaded.pop();
+      send(wanted(), top);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      loaded.push(dep('@aurelia_router'));
+      addResource(`${VITE}/src/app.ts`);
+      addResource(dep('@aurelia_router'));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(evals().length).toBe(3);
+      expect(evals()[2]).toContain('@aurelia/router is 2.0.0, but Aurelia is 2.0.1');
+      page.origin = null;
+      send(wanted(), top);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(evals().length).toBe(4);
+      expect(evals()[3]).toContain(PROVE);
+    });
   });
 
   it('ignores another tab, an iframe and a page that does not need the script', async () => {
