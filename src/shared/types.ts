@@ -457,7 +457,9 @@ export type HookEventKind =
   | 'activation-settled'
   | 'watch-stopped'
   | 'inspect-request'
-  | 'agents-wanted';
+  | 'agents-wanted'
+  | 'agents-reload'
+  | 'agents-recorded';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 
@@ -656,12 +658,13 @@ export interface ErrorEntry {
   /** The path a failed navigation was going to */
   route?: string;
 }
-export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number }
+/** agent: an agent began this recording, so its stop may end it */
+export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number; agent?: boolean }
 /** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive */
 export type ExcludeRule = { on: 'event'; layer: TimelineLayer; title: string } | { on: 'component'; name: string } | { on: 'message'; name: string };
 /** Set by "Reload and record" before the hook installs on the reloaded page. */
 export const RECORD_ON_START_KEY = '__AURELIA_DEVTOOLS_RECORD_ON_START__' as const;
-export type RecordOnStart = Partial<Pick<TimelineConfig, 'layers' | 'bufferSize'>> & { profile?: boolean };
+export type RecordOnStart = Partial<Pick<TimelineConfig, 'layers' | 'bufferSize'>> & { profile?: boolean; /** The recording is an agent's */ agent?: true };
 /** timeOrigin identifies the document: rows are numbered from 1 again in a new one */
 export interface TimelineSnapshot { rows: TimelineRow[]; dropped: number; config: TimelineConfig; timeOrigin: number }
 

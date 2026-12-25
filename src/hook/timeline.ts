@@ -25,7 +25,7 @@ export interface TimelineDeps {
   getInstanceId: (controller: Controller) => string;
   sanitize: (value: unknown) => unknown;
   unparse?: (ast: unknown) => string;
-  emit: (kind: 'timeline' | 'timeline-config', payload: TimelineRow | { recording: boolean }) => void;
+  emit: (kind: 'timeline' | 'timeline-config', payload: TimelineRow | { recording: boolean; agent?: boolean }) => void;
   protoOf: (obj: unknown, ctorName: string) => any;
   getByName: (container: unknown, name: string) => any;
   now: () => number;
@@ -677,7 +677,10 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const version = versionOf();
         const next: TimelineConfig = { ...config };
         const was = config.recording;
-        if (cfg && typeof cfg.recording === 'boolean') next.recording = cfg.recording;
+        if (cfg && typeof cfg.recording === 'boolean') {
+          next.recording = cfg.recording;
+          next.agent = (cfg.recording && cfg.agent && (!was || config.agent)) || undefined;
+        }
         if (next.recording && !config.recording) v1.startRecording();
         if (!next.recording) causes.drop();
         if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
@@ -692,7 +695,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         pushPageLoad();
         trim();
         // An agent's or the page's start and stop send no row, so the panel learns of them from this
-        if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording });
+        if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording, agent: next.agent });
         return { ...config, layers: [...config.layers] };
       } catch (error) {
         return errorOf(error);

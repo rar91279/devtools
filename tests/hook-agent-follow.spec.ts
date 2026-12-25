@@ -216,6 +216,21 @@ describe('an agent recording on the installed hook', () => {
     expect(hooks.getMessageLog(0)).toMatchObject({ entries: [], recording: false });
   });
 
+  it('stays the agent\'s when the panel takes it over a reload, with what it collects, and never takes one of the user', () => {
+    const { layers } = timeline('status');
+    hooks.configureTimeline({ recording: true, agent: true, layers });
+    expect(timeline('status')).toMatchObject({ recording: true, agent: true });
+    expect([updates().trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([true, true]);
+    expect(timeline('stop').recording).toBe(false);
+    expect([updates().trackUpdates, hooks.getMessageLog(0, true).recording, timeline('status').agent]).toEqual([false, false, undefined]);
+
+    hooks.configureTimeline({ recording: true });
+    hooks.configureTimeline({ recording: true, agent: true });
+    expect(timeline('stop').error).toContain('An agent did not start this recording');
+    expect(timeline('status').recording).toBe(true);
+    hooks.configureTimeline({ recording: false });
+  });
+
   it('ends with DevTools, for the agent and the user', async () => {
     hooks.enableUpdateHighlight(true);
     timeline('start', { watch: `${id}.count` });

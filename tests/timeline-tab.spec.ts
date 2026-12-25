@@ -55,13 +55,13 @@ function makeHost() {
 function makeShell(overrides: Record<string, unknown> = {}) {
   let listener: ((rows: TimelineRow[], dropped?: number) => void) | null = null;
   let page: (() => void) | null = null;
-  let recordingListener: ((recording: boolean) => void) | null = null;
+  let recordingListener: ((recording: boolean, agent?: boolean) => void) | null = null;
   return {
-    onTimelineRecording: mock((fn: (recording: boolean) => void) => {
+    onTimelineRecording: mock((fn: (recording: boolean, agent?: boolean) => void) => {
       recordingListener = fn;
       return mock();
     }),
-    pushRecording: (recording: boolean) => recordingListener?.(recording),
+    pushRecording: (recording: boolean, agent?: boolean) => recordingListener?.(recording, agent),
     onPageNavigated: mock((fn: () => void) => {
       page = fn;
       return mock();
@@ -341,6 +341,29 @@ describe('timeline-tab page reload', () => {
     const { tab, stop } = await render({ host, shell: makeShell({ hasTimelinePlugins: true }) });
     await tab.setRecording(true);
     expect(host.pluginTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('resumes a recording as the agent\'s or the user\'s, whoever began it', async () => {
+    const host = Object.assign(makeHost(), { reloadAndRecord: mock(async () => true) });
+    const { shell, tab, stop } = await render({ host });
+    const resumed = async () => {
+      shell.navigate();
+      await settle();
+      return host.configureTimeline.mock.lastCall![0];
+    };
+    shell.pushRecording(true, true);
+    expect(await resumed()).toMatchObject({ recording: true, agent: true });
+    expect(await resumed()).toMatchObject({ recording: true, agent: true });
+    shell.pushRecording(false);
+    await tab.setRecording(true);
+    expect(await resumed()).toEqual({ recording: true, layers: ALL, bufferSize: 500 });
+    // read instead of pushed: the tab was mounted after the agent's start
+    host.getTimeline.mockResolvedValueOnce({ rows: [], dropped: 0, config: config({ recording: true, agent: true }) });
+    await tab.catchUp();
+    expect(await resumed()).toMatchObject({ recording: true, agent: true });
+    await tab.reloadAndRecord();
+    expect(await resumed()).not.toHaveProperty('agent');
     await stop(true);
   });
 

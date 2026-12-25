@@ -88,7 +88,7 @@ export interface TimelineShell {
   activeTab?: string;
   onTimelineRows(listener: (rows: TimelineRow[], dropped?: number) => void): () => void;
   /** The hook's recording flag, pushed whenever it turns, an agent's start or stop included */
-  onTimelineRecording?(listener: (recording: boolean) => void): () => void;
+  onTimelineRecording?(listener: (recording: boolean, agent?: boolean) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
@@ -319,7 +319,7 @@ export class TimelineTab {
   attaching(): void {
     this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
-    this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording) => this.onRecordingEvent(recording)) ?? null;
+    this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording, agent) => this.onRecordingEvent(recording, agent)) ?? null;
     window.addEventListener('keydown', this.onWindowKeydown, true);
     void this.syncAndCatchUp();
   }
@@ -799,7 +799,7 @@ export class TimelineTab {
 
   private async resumeRecording(retries: number): Promise<void> {
     this.resumeTimer = null;
-    const result = await this.debugHost.configureTimeline({ recording: true, layers: this.activeLayers, bufferSize: this.bufferSize });
+    const result = await this.debugHost.configureTimeline({ recording: true, layers: this.activeLayers, bufferSize: this.bufferSize, ...(this.agentRecording && { agent: true }) });
     if (isHookCallError(result)) {
       if (retries > 0) this.resumeTimer = setTimeout(() => void this.resumeRecording(retries - 1), NAVIGATION_RETRY_MS);
       return;
@@ -852,8 +852,12 @@ export class TimelineTab {
     this.append(snapshot.rows);
   }
 
+  /** An agent began the recording, so it stays the agent's when it goes on after a reload */
+  private agentRecording = false;
+
   private adopt(config: TimelineConfig): void {
     this.recording = config.recording;
+    this.agentRecording = !!config.agent;
     this.shell?.setRecording('timeline', config.recording);
     this.followWhenQuiet();
     for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
@@ -906,6 +910,7 @@ export class TimelineTab {
     this.following = false;
     if (!isHookCallError(snapshot) && calls === this.recordCalls && snapshot.config.recording !== this.recording) {
       this.recording = snapshot.config.recording;
+      this.agentRecording = !!snapshot.config.agent;
       this.shell?.setRecording('timeline', this.recording);
       this.syncPluginRows();
     }
@@ -913,8 +918,9 @@ export class TimelineTab {
   }
 
   // The hook pushes every recording change; counting it as a call drops a follow read sent before it
-  private onRecordingEvent(recording: boolean): void {
+  private onRecordingEvent(recording: boolean, agent = false): void {
     this.recordCalls++;
+    this.agentRecording = agent;
     if (recording === this.recording) return;
     this.recording = recording;
     this.shell?.setRecording('timeline', recording);
@@ -933,6 +939,7 @@ export class TimelineTab {
     const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
     this.recording = result.recording;
+    this.agentRecording = false;
     this.shell?.setRecording('timeline', result.recording);
     this.syncPluginRows();
     this.followWhenQuiet();
@@ -952,6 +959,7 @@ export class TimelineTab {
     this.retryAction = null;
     this.resetList();
     this.recording = true;
+    this.agentRecording = false;
     this.shell?.setRecording('timeline', true);
     this.announcer.announce('Reloading the page and recording');
   }

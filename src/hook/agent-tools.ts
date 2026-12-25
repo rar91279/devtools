@@ -2,7 +2,7 @@ import { DEFAULT_HIDE_KEYS, HIDDEN, namesSecret, previewHolds, secretPattern } f
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineConfig, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { appFrame } from '../shared/stack';
 import type { diffStates } from '../shared/state-diff';
 import type { ProvenAurelia } from '../shared/package-versions';
@@ -250,7 +250,7 @@ function watchProperty(deps: AgentToolDeps, watch: string, secret: RegExp | null
   return deps.watch(id, path);
 }
 
-// the hooks' configureTimeline is the wrapper from installAgentTools, so its stop ends the claim
+// the hooks' configureTimeline is the wrapper from installAgentTools, which begins and ends the claim
 function record(deps: AgentToolDeps, action: string, own: Own, watch: string | undefined, secret: RegExp | null) {
   const { configureTimeline, getTimeline } = deps.hooks;
   const config = getTimeline(Infinity).config;
@@ -258,12 +258,9 @@ function record(deps: AgentToolDeps, action: string, own: Own, watch: string | u
     if (config.recording && watch) return { ...config, note: 'Already recording, so watch did not start. Stop the recording first.' };
     const error = watch && watchProperty(deps, watch, secret);
     if (error) return error;
-    const followed = deps.follow(true);
-    if (config.recording) return { ...config, note: followed ? 'Already recording' : 'Already recording; messages are recorded now too' };
-    own.tl = true;
+    if (config.recording) return { ...config, note: deps.follow(true) ? 'Already recording' : 'Already recording; messages are recorded now too' };
     own.watch = watch;
-    deps.track(true);
-    const started = configureTimeline({ recording: true });
+    const started = configureTimeline({ recording: true, agent: true });
     if (started.error) own.end();
     return { ...started, watch };
   }
@@ -401,9 +398,17 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       own.on = !!mine;
       return begin();
     },
-    configureTimeline(cfg?: { recording?: boolean }) {
-      if (cfg?.recording === false && own.tl) own.end();
-      return configure(cfg);
+    // the panel hands an agent's recording back with agent when it goes on after a reload
+    configureTimeline(cfg?: Partial<TimelineConfig>) {
+      const config = configure(cfg);
+      if (config.error || !config.agent === !own.tl) return config;
+      if (!config.agent) own.end();
+      else {
+        own.tl = true;
+        deps.track(true);
+        deps.follow(true);
+      }
+      return config;
     },
     setHideKeys(text: string) {
       const pattern = secretPattern(String(text));

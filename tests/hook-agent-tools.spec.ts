@@ -725,10 +725,14 @@ describe('aurelia_profiler', () => {
 
 describe('aurelia_timeline', () => {
   function timeline() {
-    const config = { recording: false, layers: ['events'], bufferSize: 500 };
+    const config: Record<string, any> = { recording: false, layers: ['events'], bufferSize: 500 };
     const hooks: Record<string, any> = {
       getHostElement: () => null,
-      configureTimeline: mock((cfg: any = {}) => (Object.assign(config, cfg), { ...config })),
+      configureTimeline: mock((cfg: any = {}) => {
+        Object.assign(config, cfg);
+        if (cfg.recording !== undefined) config.agent = (cfg.recording && cfg.agent) || undefined;
+        return { ...config };
+      }),
       getTimeline: () => ({ rows: [], dropped: 0, config: { ...config }, timeOrigin: 0 }),
     };
     const track = mock((_on: boolean) => {});
@@ -745,7 +749,7 @@ describe('aurelia_timeline', () => {
     const { config, configure, run } = timeline();
     expect(run('status')).toEqual({ recording: false, layers: ['events'], bufferSize: 500 });
     expect(run('start').recording).toBe(true);
-    expect(configure).toHaveBeenCalledWith({ recording: true });
+    expect(configure).toHaveBeenCalledWith({ recording: true, agent: true });
     expect(run('stop').recording).toBe(false);
     expect(config.recording).toBe(false);
     expect(run('stop').error).toContain('Aurelia panel');
@@ -774,6 +778,28 @@ describe('aurelia_timeline', () => {
     run('start');
     hooks.configureTimeline({ recording: false });
     hooks.configureTimeline({ recording: true });
+    expect(run('stop').error).toContain('Aurelia panel');
+    expect(config.recording).toBe(true);
+  });
+
+  it('keeps the claim when the panel takes the recording of an agent over a reload, and not for one of the user', () => {
+    const { config, hooks, track, run } = timeline();
+    hooks.configureTimeline({ recording: true, agent: true, layers: ['events'] });
+    expect(run('status').agent).toBe(true);
+    expect(track.mock.calls).toEqual([[true]]);
+    expect(run('stop').recording).toBe(false);
+    expect(track.mock.calls.at(-1)).toEqual([false]);
+
+    hooks.configureTimeline({ recording: true, layers: ['events'] });
+    expect(run('stop').error).toContain('Aurelia panel');
+    expect(config.recording).toBe(true);
+  });
+
+  it('ends the claim when the panel records for the user over it', () => {
+    const { config, hooks, track, run } = timeline();
+    run('start');
+    hooks.configureTimeline({ recording: true });
+    expect(track.mock.calls.at(-1)).toEqual([false]);
     expect(run('stop').error).toContain('Aurelia panel');
     expect(config.recording).toBe(true);
   });

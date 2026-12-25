@@ -114,7 +114,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private announcePick = false;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
   private readonly timelineListeners = new Set<(rows: TimelineRow[], dropped: number) => void>();
-  private readonly recordingListeners = new Set<(recording: boolean) => void>();
+  private readonly recordingListeners = new Set<(recording: boolean, agent?: boolean) => void>();
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly messageListeners = new Set<() => void>();
@@ -529,7 +529,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.timelineListeners.delete(listener);
   }
 
-  onTimelineRecording(listener: (recording: boolean) => void): () => void {
+  onTimelineRecording(listener: (recording: boolean, agent?: boolean) => void): () => void {
     this.recordingListeners.add(listener);
     return () => this.recordingListeners.delete(listener);
   }
@@ -680,8 +680,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (!this.status.isDetected && events.some((event) => event.kind === 'app-started' || event.kind === 'tree-changed')) void this.refreshDetectionState();
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
     if (rows.length) this.timelineListeners.forEach((listener) => listener(rows, dropped));
-    const recording = events.filter((event) => event.kind === 'timeline-config').pop()?.payload as { recording: boolean } | undefined;
-    if (recording) this.recordingListeners.forEach((listener) => listener(recording.recording));
+    const recording = events.filter((event) => event.kind === 'timeline-config').pop()?.payload as { recording: boolean; agent?: boolean } | undefined;
+    if (recording) this.recordingListeners.forEach((listener) => listener(recording.recording, recording.agent));
     const navigations = events.filter((event): event is HookEvent<RouterNavigationEvent> => event.kind === 'navigation');
     if (navigations.length) this.navigationListeners.forEach((listener) => listener(navigations));
     const actions = events.filter((event): event is HookEvent<StoreActionRecord> => event.kind === 'store-action');
