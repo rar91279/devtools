@@ -31,9 +31,9 @@ test.describe('Agent tools in real DevTools', () => {
     await context.close();
   });
 
-  for (const { version, url, failing, fail } of [
-    { version: 2, url: 'http://localhost:4192/', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check() },
-    { version: 1, url: 'http://localhost:4175/', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
+  for (const { version, url, unregistered, tag, failing, fail } of [
+    { version: 2, url: 'http://localhost:4192/', unregistered: '?nostore', tag: 'store-panel', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check() },
+    { version: 1, url: 'http://localhost:4175/', unregistered: '?nobadge', tag: 'static-badge', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
   ]) {
     test(`agent judgement loads with the first call that needs it, without the Aurelia panel, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
@@ -79,7 +79,30 @@ test.describe('Agent tools in real DevTools', () => {
       const before = await runTool(app, 'aurelia_issues');
       expect(before.off).toContain('Warnings: record the Timeline Warnings layer.');
       await fail(app);
-      await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'error', componentName: failing });
+      await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'Error in a lifecycle hook', componentName: failing });
+      const { aurelia, records, issues } = await runTool(app, 'aurelia_issues');
+      expect(aurelia.major).toBe(version);
+      expect(records).toEqual({ timeline: false, messages: false, profiler: false, trackUpdates: false });
+      expect((await runTool(app, issues[0].next.tool, issues[0].next.args))[0].message).toBe(issues[0].text);
+    });
+
+    test(`agent issues name an unregistered element with the advice of the Problems tab on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url + unregistered);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      const found = async () => (await runTool(app, 'aurelia_issues')).issues.find((issue: { kind: string }) => issue.kind === 'Unregistered element');
+      await expect.poll(async () => (await found())?.text, { timeout: 10000 }).toBe(`<${tag}> is not registered`);
+      const issue = await found();
+      expect(issue).toMatchObject({ componentName: 'app', componentId: expect.stringMatching(/^aui-\d+$/), next: { tool: 'aurelia_read', args: { area: 'resources' } } });
+
+      await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('tab-problems')`), { timeout: 15000 }).toBe(true);
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      const row = `[...document.querySelectorAll('#panel-problems [role=option]')].find((r) => r.getAttribute('aria-label').startsWith('Unregistered element'))`;
+      await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-problems [aria-label="Problem details"]').textContent.replace(/\\s+/g, ' ')`)).toContain(issue.advice);
     });
 
     test(`agent tools read the tree, a component and the Timeline on Aurelia ${version}`, async () => {
@@ -331,4 +354,20 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(pressed, { timeout: 1500 }).toBe('false');
     });
   }
+
+  test('agent issues time a stuck activation without the Aurelia panel', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4192/');
+    await expect(app.locator('counter').first()).toBeVisible();
+    await waitForHook(app);
+    await runTool(app, 'aurelia_component_tree');
+    await app.click('.show-slow-btn');
+    const stuck = async () => (await runTool(app, 'aurelia_issues')).issues.find((issue: { kind: string }) => issue.kind === 'Stuck activation');
+    await expect.poll(async () => (await stuck())?.ms ?? 0, { timeout: 10000 }).toBeGreaterThanOrEqual(500);
+    const issue = await stuck();
+    expect(issue.componentName).toBe('slow-panel');
+    expect((await runTool(app, issue.next.tool, issue.next.args)).name).toBe('slow-panel');
+    await app.click('.finish-loading-btn');
+    await expect.poll(stuck).toBeUndefined();
+  });
 });

@@ -1,9 +1,10 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
-import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, waitForHook, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor against the v2 fixture on a Vite dev server (one module per file, inline source maps),
@@ -125,6 +126,23 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await expectOpened(pane, 'src/components/user-card.ts');
     pane.close();
     devtools.close();
+  });
+
+  test('aurelia_issues gives an agent the installed Aurelia version, without the Aurelia panel and also after a reload', async () => {
+    const { version } = JSON.parse(readFileSync(path.join(FIXTURE_V2, 'node_modules', '@aurelia', 'runtime-html', 'package.json'), 'utf8'));
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(DEV_URL);
+    const answer = () => app.evaluate(async () => {
+      let group: any;
+      window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
+      return (await group.tools.find((tool: any) => tool.name === 'aurelia_issues').execute({})).aurelia;
+    });
+    for (const reload of [false, true]) {
+      if (reload) await app.reload();
+      await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+      await waitForHook(app, ['provideAgents']);
+      await expect.poll(answer, { timeout: 15000 }).toEqual({ major: 2, version });
+    }
   });
 
   test('measure the locator steps after a reload', async () => {
