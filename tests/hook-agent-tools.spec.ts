@@ -942,6 +942,7 @@ describe('judgement on demand', () => {
     void respondWith.mock.calls.at(-1)![0].tools[0].execute();
     const events = post.mock.calls.map(([batch]: any[]) => batch).filter((batch) => batch?.source === 'aurelia-devtools-hook').flatMap((batch) => batch.events).filter((event) => event.kind === 'agents-wanted');
     post.mockRestore();
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
     expect(events.map((event) => event.payload)).toEqual([null]);
   });
 });

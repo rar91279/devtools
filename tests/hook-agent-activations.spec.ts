@@ -7,7 +7,7 @@ import { install } from '@/hook/install';
 
 // One installed hook for the file: only the first one patches the activations of the framework
 describe('agent calls on the installed hook', () => {
-  it('takes the times of pending activations from the first call on until DevTools closes, and asks for versions again when an app starts', async () => {
+  it('takes the times of pending activations from the first call on until DevTools closes, and asks for versions again when an app starts before that', async () => {
     document.body.innerHTML = '';
     const log = spyOn(console, 'log').mockImplementation(() => {});
     const hooks: any = install({}).hooks;
@@ -16,6 +16,7 @@ describe('agent calls on the installed hook', () => {
     const fixture = createFixture('<slow-panel if.bind="show"></slow-panel>', class { show = false; }, [Registration.instance(IPlatform, PLATFORM), SlowPanel]);
     await fixture.startPromise;
     (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
+    const closeDevtools = () => window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
     const start = () => document.dispatchEvent(new CustomEvent('au-started'));
     start();
     const respondWith = mock((_group: any) => {});
@@ -40,7 +41,7 @@ describe('agent calls on the installed hook', () => {
     hooks.setStreaming(false);
     await show(true);
     expect(Date.now() - panel().pendingSince).toBeGreaterThanOrEqual(500);
-    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+    closeDevtools();
     expect(panel().pendingSince).toBeUndefined();
 
     const post = spyOn(window, 'postMessage').mockImplementation(() => {});
@@ -49,6 +50,9 @@ describe('agent calls on the installed hook', () => {
     expect(asked()).toBe(0);
     void run('aurelia_issues');
     expect(asked()).toBe(1);
+    start();
+    expect(asked()).toBe(2);
+    closeDevtools();
     start();
     expect(asked()).toBe(2);
     post.mockRestore();

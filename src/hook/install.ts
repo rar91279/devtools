@@ -197,6 +197,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     clearInterval: (handle) => window.clearInterval(handle),
   });
   let agentCalled = false;
+  let agentsWanted = false;
   const exclude = createExcludeRules();
   const timeline = createTimeline({
     exclude,
@@ -503,7 +504,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if (event.source !== window || data?.source !== 'aurelia-devtools-content' || data.type !== 'devtools-closed') return;
     const steps = [
       () => stream.setStreaming(false),
-      () => pending.setOn((agentCalled = false)),
+      () => pending.setOn((agentCalled = agentsWanted = false)),
       () => treeObserver.setActive(false),
       () => timeline.configurePerformanceTrack({ enabled: false }),
       () => updates.onDevtoolsClosed(),
@@ -1047,7 +1048,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     },
   };
 
-  let agentsWanted = false;
   const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks,
     wantAgents: () => {
       agentsWanted = true;
