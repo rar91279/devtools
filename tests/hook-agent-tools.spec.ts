@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
+import { installAgentTools, lineOf, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { FlowChains } from '@/shared/flow-chains';
@@ -25,7 +25,7 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
     return was;
   };
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -54,7 +54,7 @@ describe('agent tools', () => {
     for (const tool of group.tools) expect(tool.description.length).toBeLessThanOrEqual(200);
     for (const name of ['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_for_element']) expect(group.description).toContain(name);
     const read = group.tools.find((t: any) => t.name === 'aurelia_read').description;
-    for (const area of ['route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) expect(read).toContain(area);
+    for (const area of ['route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity', 'template', 'scope']) expect(read).toContain(area);
     expect(read).toContain('need an id');
   });
 
@@ -580,9 +580,25 @@ describe('aurelia_read', () => {
   });
 
   it('adds where a projected component was declared to its definition', () => {
-    const hooks = { getDefinition: () => ({ name: 'card-body', hasType: true }), getComponentByKey: () => ({ declaredIn: { componentId: 'aui-1', name: 'app' } }) };
-    expect(read(hooks, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: true, declaredIn: { componentId: 'aui-1', name: 'app' } });
-    expect(read({ ...hooks, getComponentByKey: () => ({}) }, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: true });
+    const hooks = { getDefinition: () => ({ name: 'card-body', hasType: false }), getComponentByKey: () => ({ declaredIn: { componentId: 'aui-1', name: 'app' } }) };
+    expect(read(hooks, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: false, declaredIn: { componentId: 'aui-1', name: 'app' } });
+    expect(read({ ...hooks, getComponentByKey: () => ({}) }, { area: 'definition', id: 'aui-5' })).toEqual({ name: 'card-body', hasType: false });
+  });
+
+  it('adds the file and line of a class DevTools found, and nothing when it did not', async () => {
+    const hooks = { getDefinition: () => ({ name: 'counter', hasType: true }), getComponentByKey: () => ({}) };
+    const definition = (at: any, id = 'aui-4') => {
+      const ask = mock(async (_what: string) => at);
+      return { ask, answer: read(hooks, { area: 'definition', id }, { ask }) };
+    };
+    const found = definition({ file: 'src/counter.ts', line: 7 });
+    expect(await found.answer).toEqual({ name: 'counter', hasType: true, file: 'src/counter.ts', line: 7 });
+    expect(found.ask.mock.calls).toEqual([['aui-4']]);
+    expect(await definition(null).answer).toEqual({ name: 'counter', hasType: true });
+    expect((await definition(undefined).answer).note).toBe('DevTools did not find the file in time. Read it again.');
+    const other = definition(null, 'counter-definition');
+    expect(other.answer).toEqual({ name: 'counter', hasType: true });
+    expect(other.ask).not.toHaveBeenCalled();
   });
 
   it('names an unknown id for dependencies and definition', () => {
@@ -592,7 +608,7 @@ describe('aurelia_read', () => {
   });
 
   it('names the areas for an unknown one', () => {
-    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, route, activations, dependencies, definition, updates, reactivity.' });
+    expect(read({}, { area: 'cookies' })).toEqual({ error: 'Unknown area cookies. Areas: errors, warnings, router, store, messages, services, resources, apps, forms, i18n, route, activations, dependencies, definition, updates, reactivity, template, scope.' });
   });
 });
 
@@ -1248,6 +1264,35 @@ describe('judgement on demand', () => {
   });
 });
 
+describe('asking the devtools page', () => {
+  it('names what it wants and gives the answer to every waiting call, or nothing after 5 seconds', async () => {
+    const post = spyOn(window, 'postMessage').mockImplementation(() => {});
+    const { hooks } = install({}) as any;
+    const Type = class Counter {};
+    const controller = { vmKind: 'customElement', definition: { name: 'counter', Type }, viewModel: new Type(), isActive: true, bindings: [], children: [], host: document.body };
+    (document.body as any).$au = { 'au:resource:custom-element': controller };
+    const id = hooks.getCustomElementInfo(document.body, false).customElementInfo.instanceId;
+    const respondWith = mock((_group: any) => {});
+    window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith }));
+    const definition = () => respondWith.mock.calls.at(-1)![0].tools.find((tool: any) => tool.name === 'aurelia_read').execute({ area: 'definition', id });
+    jest.useFakeTimers();
+    try {
+      const both = [definition(), definition()];
+      expect(post.mock.calls.flatMap(([batch]: any[]) => batch.events ?? []).filter((event) => event.kind === 'agents-ask').map((event) => event.payload)).toEqual([id, id]);
+      hooks.provideAnswer(id, { file: 'src/counter.ts', line: 3 });
+      for (const answer of await Promise.all(both)) expect(answer).toMatchObject({ name: 'counter', file: 'src/counter.ts', line: 3 });
+      const late = definition();
+      jest.advanceTimersByTime(5000);
+      expect((await late).note).toContain('Read it again');
+    } finally {
+      jest.useRealTimers();
+      post.mockRestore();
+      delete (document.body as any).$au;
+      window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+    }
+  });
+});
+
 describe('Hide values over every tool', () => {
   const secret = (n: string) => `leak-${n}`;
   const text = (n: string) => `Error: token: "${secret(n)} a", session=${secret(n)}; "cookie" => "${secret(n)}"`;
@@ -1275,6 +1320,11 @@ describe('Hide values over every tool', () => {
       getComponentByKey: () => ({}),
       getRecentUpdates: () => ({ updates: [{ t: 1, expression: 'note', target: 'span', value: text('value'), previous: text('previous'), cause: { label: text('cause'), parent: text('parent') } }] }),
       getDataFlow: () => ({ chains: [{ property: 'a', from: [{ componentName: 'app', property: '', expression: 'tokens', mode: 'toView', listeners: [], binding: 'repeat.for="t of tokens"', note: `item 1 of 2, key "${secret('key')}"` }], reacts: [], to: [] }] }),
+      getTemplateSnapshot: () => ({ bindings: [{ id: 'binding-0', type: 'property', expression: 'user.token', target: 'value', value: secret('binding'), valueType: 'string', isBound: true }, { id: 'binding-1', type: 'interpolation', expression: text('expression'), target: 'text', value: text('value'), valueType: 'string', isBound: true }], controllers: [] }),
+      getScopeChain: () => ({ frames: [{ kind: 'component', label: text('label'), boundary: true, beyondBoundary: false, rows: [{ name: 'token', value: secret('row'), type: 'string' }, { name: 'user', value: text('row'), type: 'object' }], hidden: [] }] }),
+      getPlugins: () => [{ id: 'au:i18n' }, { id: 'au:validation' }],
+      validationSnapshot: () => ({ version: 2, more: 0, orphans: [], controllers: [{ id: 'aui-1:v', componentId: 'aui-1', component: 'app', fields: [], rules: [], errors: [{ property: 'password', message: secret('message'), rule: 'custom' }, { property: 'name', message: text('message'), rule: 'custom' }] }] }),
+      i18nSnapshot: () => ({ locale: 'en', chain: ['en'], keys: [{ key: text('key'), ns: 'translation', values: {} }], matched: 1 }),
       startProfiling: () => ({ recording: true }),
       getProfilingStatus: () => ({ recording: false }),
       stopProfiling: () => ({ truncated: false, activities: [{ start: 0, end: 3, trigger: { kind: 'event', text: text('trigger') }, cause: { label: text('cause') }, spans }], interactions: [{ type: 'click', target: text('target'), duration: 300 }] }),
@@ -1297,7 +1347,7 @@ describe('Hide values over every tool', () => {
     for (const path of ['data', 'note', 'big', 'bad.x', 'user.token']) answers[path] = run('aurelia_component_state', { id: 'aui-1', path });
     answers.rows = run('aurelia_timeline', { action: 'rows' });
     answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
-    for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
+    for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity', 'template', 'scope', 'forms', 'i18n']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
     hooks.getLeakCheckStatus = () => ({ step: 'second-trip', agent: true });
     answers.memory = await run('aurelia_memory', { action: 'finish' });
     answers.containers = run('aurelia_read', { area: 'services' });

@@ -231,6 +231,15 @@ describe('an agent recording on the installed hook', () => {
     hooks.configureTimeline({ recording: false });
   });
 
+  it('reads what the template of a real component binds and what its names mean', async () => {
+    installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hooks });
+    const read = (area: string) => group.tools.find((t: any) => t.name === 'aurelia_read').execute({ area, id });
+    const written = (await read('template')).bindings.map(({ binding }: any) => binding);
+    expect(written).toEqual(expect.arrayContaining(['click.trigger="add()"', '${count}', '${shipping()}', 'sum.bind="total"']));
+    const { frames } = await read('scope');
+    expect(frames[0]).toMatchObject({ kind: 'component', componentId: id, names: { rate: 2 } });
+  });
+
   it('ends with DevTools, for the agent and the user', async () => {
     hooks.enableUpdateHighlight(true);
     timeline('start', { watch: `${id}.count` });

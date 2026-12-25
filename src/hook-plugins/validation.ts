@@ -137,8 +137,10 @@ export function validationTools({ appRecords, getInstanceId }: { appRecords: () 
     };
   }
 
-  function snapshot(): ValidationSnapshot {
+  /** agent: the elements the Validation tab can reveal stay as its own read left them */
+  function snapshot(agent?: boolean): ValidationSnapshot {
     const page = find();
+    const before = revealed;
     revealed = [];
     const budget = { fields: MAX_FIELDS };
     const controllers = page.found.slice(0, MAX_CONTROLLERS).map((item) => row(item, budget));
@@ -158,6 +160,7 @@ export function validationTools({ appRecords, getInstanceId }: { appRecords: () 
         }
       }
     }
+    if (agent) revealed = before;
     return { version: page.version, controllers, more: Math.max(0, page.found.length - MAX_CONTROLLERS), orphans };
   }
 

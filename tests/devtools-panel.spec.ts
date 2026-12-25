@@ -1243,6 +1243,67 @@ describe('devtools page: judgement of the agent tools', () => {
     });
   });
 
+  describe('what an agent asks for', () => {
+    const PAGE = 'http://localhost:5000';
+    const CLASS = 'class Counter { value = 0; }';
+    const MAP = JSON.stringify({ version: 3, sources: ['../src/counter.ts'], mappings: 'AAAA;EAWE' });
+    const ask = (payload: unknown) => ({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'agents-ask', seq: 0, t: 0, payload }] } });
+    const script = (text = CLASS, map = 'app.js.map') => `var a;\n  ${text}\n${map && `//# sourceMappingURL=${map}`}`;
+
+    async function page(scripts: Record<string, string>, text: unknown = CLASS) {
+      const setup = await setUp();
+      const { chrome, fetched } = setup;
+      const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      Object.assign(chrome.devtools.inspectedWindow, { getResources: (done: (list: unknown[]) => void) => done(Object.entries(scripts).map(([url, content]) => ({ url, type: 'script', getContent: (read: (content: string) => void) => read(content) }))) });
+      chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => (expression.includes('getComponentType') ? rest.at(-1)({ document: 100, origin: PAGE, text }) : answer(expression, ...rest)));
+      fetched.mockImplementation(async (file: string) => ({ ok: true, headers: new Headers(), text: async () => (file.endsWith('.map') ? MAP : `SOURCE ${file}`) }) as any);
+      const evals = () => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
+      const answers = async (what: unknown, from: object = top) => {
+        setup.send(ask(what), from);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return evals().filter((expression: string) => expression.includes('provideAnswer')).map((expression: string) => /provideAnswer\((.*)\);/.exec(expression)![1]);
+      };
+      return { ...setup, evals, answers };
+    }
+
+    it('finds the file and line of a class through the source map', async () => {
+      const { answers, evals } = await page({ [`${PAGE}/dist/app.js`]: script() });
+      expect(await answers('aui-4')).toEqual(['"aui-4", {"file":"src/counter.ts","line":12}']);
+      expect(evals().at(-1)).toStartWith('performance.timeOrigin === 100 && ');
+    });
+
+    it('gives nothing without a source map, for a class in two scripts and for one only another origin serves', async () => {
+      expect(await (await page({ [`${PAGE}/dist/app.js`]: script(CLASS, '') })).answers('aui-4')).toEqual(['"aui-4", null']);
+      expect(await (await page({ [`${PAGE}/dist/app.js`]: script(), [`${PAGE}/dist/b.js`]: script() })).answers('aui-4')).toEqual(['"aui-4", null']);
+      expect(await (await page({ 'http://localhost:50001/dist/app.js': script(), 'https://cdn.test/app.js': script() })).answers('aui-4')).toEqual(['"aui-4", null']);
+    });
+
+    it('requests nothing from another origin for a page', async () => {
+      const { answers, fetched } = await page({ [`${PAGE}/dist/app.js`]: script(CLASS, 'http://intranet.test/app.js.map') });
+      expect(await answers('aui-4')).toEqual(['"aui-4", null']);
+      expect(fetched.mock.calls.filter(([file]) => String(file).includes('intranet'))).toEqual([]);
+    });
+
+    it('asks the page nothing for any other name, tab or frame', async () => {
+      const { answers, evals } = await page({ [`${PAGE}/dist/app.js`]: script() });
+      const before = evals().length;
+      for (const what of ['aui-4"); steal(("', 'aui-', '4', null, { id: 'aui-4' }, 'hook.js']) expect(await answers(what)).toEqual([]);
+      expect(await answers('aui-4', { ...top, frameId: 3 })).toEqual([]);
+      expect(await answers('aui-4', { ...top, tab: { id: 8 } })).toEqual([]);
+      expect(evals().slice(before).filter((expression: string) => /getComponentType|steal|SOURCE/.test(expression))).toEqual([]);
+    });
+
+    it('answers when the page gives no text, so the agent does not wait', async () => {
+      expect(await (await page({}, 7)).answers('aui-4')).toEqual(['"aui-4", null']);
+    });
+
+    it('loads the page code of the plugin tabs, then says so', async () => {
+      const { answers, evaluated } = await page({});
+      expect(await answers('plugins')).toEqual(['"plugins", null']);
+      expect(evaluated()).toEqual(['SOURCE build/hook-plugins.js']);
+    });
+  });
+
   it('ignores another tab, an iframe and a page that does not need the script', async () => {
     const { page, send, evaluated } = await setUp();
     send(wanted(), { ...top, tab: { id: 8 } });

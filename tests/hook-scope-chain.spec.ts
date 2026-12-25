@@ -376,6 +376,11 @@ describe('hook Repeat context and getScopeChain', () => {
     expect(chain.frames.map((f: any) => f.label)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 3', 'app view-model']);
     expect(hooks.getScopeChain({ componentId: 'aui-999' })).toEqual({ error: expect.any(String) });
 
+    const users = (from: any) => from.frames[2].rows.find((row: any) => row.name === 'users').debugId;
+    const byAgent = hooks.getScopeChain({ componentId: info.customElementInfo.instanceId }, true);
+    expect(hooks.getExpandedDebugValueForId(users(chain))?.properties.length).toBeGreaterThan(0);
+    expect(hooks.getExpandedDebugValueForId(users(byAgent))).toBeNull();
+
     const inside = el.appendChild(document.createElement('span'));
     expect(hooks.getOverrideContextForNode(inside).properties.map((row: any) => row.name)).toEqual(expect.arrayContaining(['user', '$index']));
   });

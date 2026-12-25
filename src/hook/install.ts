@@ -52,7 +52,7 @@ import { createTemplateSnapshots } from './template-snapshot';
 import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
-import { installAgentTools } from './agent-tools';
+import { installAgentTools, lineOf } from './agent-tools';
 import { errorOf, errorText } from './error-text';
 import { appFrame } from '../shared/stack';
 import { diffStates } from '../shared/state-diff';
@@ -554,6 +554,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     win: window,
     preHookTypes: pre?.__au_devtools_prehook__ ? ['au-started', 'au-stopped', 'aurelia-composed', 'DOMContentLoaded'] : undefined,
   });
+  // an agent waits here for what the devtools page finds
+  const asked: Record<string, Array<(answer?: any) => void>> = {};
+  const ASK_MS = 5000;
   // an agent waits here for the step the devtools page runs
   let leakDone: ((result: unknown) => void) | undefined;
   const leakStepped = <T>(result: T): T => {
@@ -621,6 +624,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     scrollComponentIntoView: overlay.scrollIntoView,
     getComponentType: overlay.getComponentType,
     getPlugins: plugins.list,
+    provideAnswer: (what: string, answer: unknown) => {
+      asked[what]?.forEach((done) => done(answer));
+      delete asked[what];
+    },
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
     pluginKit: () => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }),
     getPluginPanels: plugins.panels,
@@ -1031,13 +1038,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!controller) return { error: `Unknown component ${componentId}` };
       return buildDataFlow(controller, { ...dataFlowDeps, secret });
     }),
-    getScopeChain: guarded((target: ScopeChainTarget) => {
+    // agent: its rows go again at once, so those of the panel stay
+    getScopeChain: guarded((target: ScopeChainTarget, agent?: boolean) => {
       if (target && 'nodeId' in target) return readRoot(`node:${target.nodeId}#scope`, () => nodeScopeChain(String(target.nodeId)));
       const { componentId } = target as { componentId: string };
       const controller = findControllerByKey(componentId);
       if (!controller) return { error: `Unknown component ${componentId}` };
       const id = getInstanceId(controller);
-      return readRoot(`${id}#scope`, () => scopeChain.getScopeChain(controller, id));
+      const chain = readRoot(`${id}#${agent ? 'agent' : 'scope'}`, () => scopeChain.getScopeChain(controller, id));
+      if (agent) dropDeadRoots((root) => root !== `${id}#agent`);
+      return chain;
     }),
     getMemberSource: (componentId: string, member: string) => memberSource(getControllerByInstanceId(componentId), String(member)),
     getWatchSource: (componentId: string, index: number) => watchSource(getControllerByInstanceId(componentId), Number(index)),
@@ -1093,7 +1103,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       tracks.agent = on;
       applyTracking();
     },
-    parts: { appFrame, diffStates },
+    ask: (what) => new Promise((done) => {
+      (asked[what] ??= []).push(done);
+      setTimeout(done, ASK_MS);
+      postNow('agents-ask', what);
+    }),
+    parts: { appFrame, diffStates, lineOf },
     follow: (on) => {
       if (on) stores.attachAll(true);
       return messageLog.follow(on);

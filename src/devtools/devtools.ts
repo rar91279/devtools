@@ -227,6 +227,44 @@ function reloadForAgent() {
   }, () => {});
 }
 
+const answerAgent = (what: string, answer: unknown) => hookCall('provideAnswer', [what, answer]);
+
+function loadPluginScript() {
+  getPageScript('hook-plugins.js').then((source) => evalIn(null, source, () => evalIn(null, answerAgent('plugins', null))), () => {});
+}
+
+const readClass = (id: string) => `(function() {
+    try {
+      const type = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentType(${JSON.stringify(id)});
+      return typeof type === 'function' ? { document: performance.timeOrigin, origin: location.origin, text: Function.prototype.toString.call(type).slice(0, 1000) } : null;
+    } catch (e) { return null; }
+  })()`;
+// The class text comes from the page, so only what the page's own origin serves is searched and fetched for it
+let classOrigin = '';
+const ownUrl = (url: string) => url.startsWith(`${classOrigin}/`);
+const classLocator = new SourceLocator({
+  scripts: () => pageScripts().then((scripts) => scripts.filter(({ url }) => ownUrl(url))),
+  originals: () => mappedOriginals().then((urls) => urls.filter(ownUrl)),
+  fetchText: (url) => (ownUrl(url) ? fetchText(url) : Promise.resolve(null)),
+  fetchScript: (url) => (ownUrl(url) ? fetchScript(url) : Promise.resolve({ text: null, sourceMap: null })),
+});
+
+// The file as the page's source map names it; null when that is not certain
+async function locateClass(id: string) {
+  const type = (await evalTop(readClass(id))) as { document: number; origin: string; text: string } | null | undefined;
+  if (typeof type?.document !== 'number' || typeof type.origin !== 'string' || typeof type.text !== 'string') return evalIn(null, answerAgent(id, null));
+  classOrigin = type.origin;
+  const position = await classLocator.findFunction(type.text);
+  const located = position && (await classLocator.locate(position.url, position.line, position.column));
+  const found = located && 'file' in located ? { file: 'relative' in located.file ? located.file.relative : located.file.absolute, line: located.line } : null;
+  evalIn(null, `performance.timeOrigin === ${type.document} && ${answerAgent(id, found)}`);
+}
+
+function answerAsked(what: unknown) {
+  if (what === 'plugins') loadPluginScript();
+  else if (typeof what === 'string' && /^aui-\d+$/.test(what)) void locateClass(what).catch(() => evalIn(null, answerAgent(what, null)));
+}
+
 // The steps of Check for leaks that only DevTools can run; the answer goes to the agent inside the page
 const COLLECT_LEAKS = 'globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.collectLeakGarbage?.()';
 const evalTop = (code: string) => new Promise<unknown>((resolve) => evalIn(null, code, resolve));
@@ -499,6 +537,7 @@ chrome.devtools.network.onNavigated.addListener((url) => readTimeOrigin((changed
     watches.reloaded();
     workspaceRoots.clear();
     locator.clear();
+    classLocator.clear();
     installHooksIfAllowed();
   }
   detectAfterLoad();
@@ -542,6 +581,7 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
     else if (kind === 'agents-wanted') loadAgents();
     else if (kind === 'agents-recorded') keepAgentRecording();
     else if (kind === 'agents-reload') reloadForAgent();
+    else if (kind === 'agents-ask') answerAsked(payload);
     else if (kind === 'agents-leak-next') evalIn(null, LEAK_NEXT);
     else if (kind === 'agents-leak-finish') void finishLeaks(() => evalTop(COLLECT_LEAKS), evalTop);
   }

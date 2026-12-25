@@ -461,7 +461,8 @@ export type HookEventKind =
   | 'agents-reload'
   | 'agents-recorded'
   | 'agents-leak-next'
-  | 'agents-leak-finish';
+  | 'agents-leak-finish'
+  | 'agents-ask';
 
 export interface HookEvent<T = unknown> { kind: HookEventKind; seq: number; t: number; payload: T }
 

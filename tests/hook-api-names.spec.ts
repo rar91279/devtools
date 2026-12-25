@@ -107,6 +107,7 @@ const PINNED = [
   'pluginKit',
   'provideAgentRecording',
   'provideAgents',
+  'provideAnswer',
   'provideVersions',
   'publishMessage',
   'readComputed',

@@ -1,15 +1,15 @@
 import { describe, it, expect, mock } from 'bun:test';
 import './setup';
-import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
+import { installAgentTools, lineOf, type AgentToolDeps } from '@/hook/agent-tools';
 import { installAgents } from '@/hook-agents/index';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
 
 const STACK = 'at Ea.publish (http://x/node_modules/@aurelia/kernel.js:1:1)\nat Counter.increment (http://x/src/counter.ts:23:13)';
 
-function reader(hooks: Record<string, any>) {
+function reader(hooks: Record<string, any>, deps: Partial<AgentToolDeps> = {}) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { hooks, followActivations: () => {}, parts: { appFrame, diffStates } } as unknown as AgentToolDeps);
+  const api = installAgentTools(target, { hooks, followActivations: () => {}, parts: { appFrame, diffStates, lineOf }, ...deps } as unknown as AgentToolDeps);
   installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   let group: any;
   target.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
@@ -140,5 +140,100 @@ describe('store area', () => {
     expect((await setup({ paused: true }).read('store')).note).toContain('not recorded now');
     expect(await setup().read('store', 'main#9')).toEqual({ error: 'No action 9 in this store. Read the area store for the indexes.' });
     expect(await setup().read('store', 'nope')).toEqual({ error: 'No store named "nope"' });
+  });
+});
+
+describe('template area', () => {
+  const binding = (type: string, expression: string, target: string, value: unknown = 1) => ({ id: 'binding-0', type, expression, target, value, valueType: typeof value, isBound: true });
+  const node = (componentId: string, name: string, kind: string, children: object[] = [], more: object = {}) => ({ componentId, name, kind, children, ...more });
+  const setup = (bindings: object[] | null, children: object[] = []) =>
+    reader({ getTemplateSnapshot: () => bindings && { bindings, controllers: [] } }, { tree: () => ({ apps: [node('aui-1', 'app', 'custom-element', [node('aui-2', 'counter', 'custom-element', children)])] }) as any });
+
+  it('lists the bindings as the template writes them, a hidden one without its value', async () => {
+    const read = setup([binding('listener', 'save()', 'click', null), binding('interpolation', 'total', 'text'), binding('property', 'user.password', 'value', 'pw'), binding('property', 'user', 'data', '{token: "x", id: 1}')]);
+    expect(await read('template', 'aui-2')).toEqual({
+      bindings: [{ binding: 'click.trigger="save()"', value: null }, { binding: '${total}', value: 1 }, { binding: 'value.bind="user.password"', value: '[hidden]' }, { binding: 'data.bind="user"', value: '{token: [hidden], id: 1}' }],
+      controllers: [],
+    });
+  });
+
+  it('lists the template controllers of this component only, also those in a view of another', async () => {
+    const inner = node('aui-5', 'if', 'template-controller', [], { condition: 'busy' });
+    const child = node('aui-6', 'user-card', 'custom-element', [node('aui-7', 'if', 'template-controller')]);
+    const read = setup([], [node('aui-3', 'repeat', 'template-controller', [node('aui-4', 'view', 'synthetic', [inner, child])])]);
+    expect((await read('template', 'aui-2')).controllers).toEqual([{ componentId: 'aui-3', name: 'repeat' }, { componentId: 'aui-5', name: 'if', condition: 'busy' }]);
+  });
+
+  it('keeps the first 100 bindings, and names an unknown id', async () => {
+    const { bindings } = await setup(Array.from({ length: 130 }, () => binding('ref', 'x', 'ref')))('template', 'aui-2');
+    expect([bindings.length, bindings.at(-1)]).toEqual([101, 'and 30 more']);
+    expect(await setup(null)('template', 'aui-9')).toEqual({ error: 'No component with id aui-9. Call aurelia_component_tree for ids.' });
+    expect(await setup([])('template')).toEqual({ error: 'template needs an id.' });
+  });
+});
+
+describe('scope area', () => {
+  it('gives the names of each frame with their values, nearest first', async () => {
+    const getScopeChain = mock((_target: object, _agent: boolean): object => ({
+      frames: [
+        { kind: 'component', label: 'counter view-model', componentId: 'aui-2', boundary: true, beyondBoundary: false, rows: [{ name: 'value', value: 3, type: 'number' }, { name: 'late', value: undefined, type: 'undefined' }, { name: 'token', value: 'x', type: 'string' }], hidden: [] },
+        { kind: 'component', label: 'app view-model', componentId: 'aui-1', boundary: true, beyondBoundary: true, rows: [{ name: 'value', value: 'a', type: 'string' }], hidden: ['value'] },
+      ],
+    }));
+    const read = reader({ getScopeChain });
+    expect(await read('scope', 'aui-2')).toEqual({
+      frames: [
+        { kind: 'component', label: 'counter view-model', componentId: 'aui-2', beyondBoundary: false, names: { value: 3, late: 'undefined', token: '[hidden]' }, hidden: [] },
+        { kind: 'component', label: 'app view-model', componentId: 'aui-1', beyondBoundary: true, names: { value: 'a' }, hidden: ['value'] },
+      ],
+    });
+    expect(getScopeChain).toHaveBeenCalledWith({ componentId: 'aui-2' }, true);
+    getScopeChain.mockReturnValue({ error: 'Unknown component aui-9' });
+    expect(await read('scope', 'aui-9')).toEqual({ error: 'No component with id aui-9. Call aurelia_component_tree for ids.' });
+    getScopeChain.mockReturnValue({ error: 'This component has no scope yet.' });
+    expect(await read('scope', 'aui-2')).toEqual({ error: 'This component has no scope yet.' });
+  });
+});
+
+describe('forms and i18n areas', () => {
+  const form = (componentId: string, more: object = {}) => ({
+    id: `${componentId}:validation`, componentId, component: 'forms-page', property: 'validation', trigger: 'blur', renderers: [], fieldCount: 1,
+    fields: [{ n: 0, property: 'name', element: 'input.name', trigger: 'blur', rules: 'required', ran: true }], objects: [],
+    rules: [{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }],
+    errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'password', message: 'hunter2 is too short', rule: 'minLength' }],
+    ...more,
+  });
+  const forms = (more: object = {}) => ({ version: 2, controllers: [form('aui-2'), form('aui-3')], more: 0, orphans: [], ...more });
+  const plugins = [{ id: 'au:i18n' }, { id: 'au:validation' }];
+
+  it('names the field, the rule and the message of each error, and hides the message of a hidden field', async () => {
+    const validationSnapshot = mock((_agent: boolean) => forms({ orphans: [{ n: 4, element: 'input.city', component: 'app' }] }));
+    const read = reader({ getPlugins: () => plugins, validationSnapshot });
+    const { controllers, withoutController } = await read('forms', 'aui-3');
+    expect(controllers).toEqual([{ ...form('aui-3'), fields: [{ property: 'name', element: 'input.name', trigger: 'blur', rules: 'required', ran: true }], errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'password', message: '[hidden]', rule: 'minLength' }] }]);
+    expect(withoutController).toEqual([{ element: 'input.city', component: 'app' }]);
+    expect((await read('forms')).controllers.length).toBe(2);
+    expect(validationSnapshot.mock.calls).toEqual([[true], [true]]);
+  });
+
+  it('tells the keys without any text from those only the current locale lacks', async () => {
+    const i18nSnapshot = mock((_query: object) => ({ locale: 'de', chain: ['de', 'en'], matched: 9000, keys: [{ key: 'a', ns: 'app', values: {} }, { key: 'b', ns: 'app', values: { en: 'B' } }, { key: 'c', ns: 'app', values: { en: 'C', de: 'C' } }] }));
+    expect(await reader({ getPlugins: () => plugins, i18nSnapshot })('i18n', 'app')).toEqual({ locale: 'de', fallbacks: ['en'], missing: [{ key: 'a', ns: 'app' }], untranslated: [{ key: 'b', ns: 'app', locales: ['en'] }], truncated: true });
+    expect(i18nSnapshot).toHaveBeenCalledWith({ filter: 'app' });
+  });
+
+  it('loads the plugins script only for an app that uses the plugin, and only once', async () => {
+    const ask = mock(async (_what: string): Promise<any> => null);
+    const none = reader({ getPlugins: () => [{ id: 'au:dialog' }] }, { ask });
+    expect(await none('forms')).toEqual({ error: 'This app does not use the Aurelia validation plugin.' });
+    expect(await none('i18n')).toEqual({ error: 'This app does not use the Aurelia i18n plugin.' });
+    expect(ask).not.toHaveBeenCalled();
+    const hooks: Record<string, any> = { getPlugins: () => plugins };
+    const read = reader(hooks, { ask });
+    expect((await read('forms')).error).toStartWith('The extension did not answer.');
+    ask.mockImplementation(async () => void (hooks.validationSnapshot = () => forms()));
+    expect((await read('forms')).controllers.length).toBe(2);
+    await read('forms');
+    expect(ask.mock.calls).toEqual([['plugins'], ['plugins']]);
   });
 });

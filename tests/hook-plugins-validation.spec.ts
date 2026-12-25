@@ -105,6 +105,16 @@ describe('validationSnapshot on Aurelia 2', () => {
     expect(tools.validationElement(5)).toBeNull();
   });
 
+  it('keeps the elements the tab listed when an agent reads', () => {
+    const { root, forms } = v2Page();
+    const tools = validationTools(kitFor([v2Record(root)]));
+    tools.validationSnapshot();
+    root.children.splice(0, 1);
+    expect(tools.validationSnapshot(true).controllers).toEqual([]);
+    expect(tools.validationElement(0)?.className).toBe('forms-name');
+    root.children.push(forms);
+  });
+
   it('caps a read at 200 controllers and 500 fields', () => {
     const children = Array.from({ length: MAX_CONTROLLERS + 3 }, (_, i) => {
       const bindings = new Map<object, object>();

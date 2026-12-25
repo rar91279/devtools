@@ -2,7 +2,7 @@ import { DEFAULT_HIDE_KEYS, HIDDEN, namesSecret, previewHolds, secretPattern } f
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineConfig, TimelineRow, TimelineSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, I18nSnapshot, PluginInfo, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, ScopeChain, SetPropertyResult, SlowInteraction, TimelineConfig, TemplateSnapshot, TimelineRow, TimelineSnapshot, ValidationSnapshot } from '../shared/types';
 import type { appFrame } from '../shared/stack';
 import type { diffStates } from '../shared/state-diff';
 import type { ProvenAurelia } from '../shared/package-versions';
@@ -30,6 +30,8 @@ export interface AgentToolDeps {
   recorded: () => void;
   /** asks the devtools page for a step of Check for leaks, which needs functions only DevTools has; done gets the hook's answer */
   leakStep: (step: 'next' | 'finish', done: (result: any) => void) => void;
+  /** asks the devtools page for the file and line of a component's class (its id) or for build/hook-plugins.js ('plugins'); undefined when it does not answer */
+  ask: (what: string) => Promise<{ file?: string; line?: number } | null | undefined>;
   /** Takes the times of pending activations from now on, also without a shown surface */
   followActivations: () => void;
   /** Collects updates and their causes for the agent, whatever the user's Track updates says */
@@ -40,27 +42,35 @@ export interface AgentToolDeps {
   watch: (id?: string, path?: string) => HookCallError | undefined;
   watching: () => boolean;
   /** parts hook.js holds anyway, so build/hook-agents.js needs no second copy */
-  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates };
+  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf };
 }
 
 /** hide: applies Hide values, for a value that is cut to a text */
 export type AreaAnswer = (deps: AgentToolDeps, id: string | undefined, hide: <T>(value: T) => T) => unknown;
+
+/** value: what the area's hook call answered */
+export type AreaReport<T> = (deps: AgentToolDeps, id: string | undefined, value: T, secret: RegExp | null) => unknown;
 
 /** What build/hook-agents.js brings: the answers that need the panel's judgement; the hook masks them */
 export interface Judgement {
   issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined, versions: ProvenAurelia | undefined) => unknown;
   /** kept: the recording as the next stop compares with it, empty when it is too large */
   profile: (deps: AgentToolDeps, recorded: ProfileSnapshotV3, args: { component?: string; compare?: boolean }, previous: string | undefined) => { answer: unknown; kept: string };
-  reactivity: (deps: AgentToolDeps, id: string, flow: DataFlowSnapshot, secret: RegExp | null) => unknown;
+  reactivity: AreaReport<DataFlowSnapshot>;
+  template: AreaReport<TemplateSnapshot>;
+  scope: AreaReport<ScopeChain>;
+  forms: AreaReport<ValidationSnapshot>;
+  i18n: AreaReport<I18nSnapshot>;
   /** undefined when the devtools page did not answer */
   memory: (deps: AgentToolDeps, action: string) => unknown;
   messages: AreaAnswer;
   store: AreaAnswer;
 }
 
-const BY_ID = 'route, activations, dependencies, definition, updates, reactivity';
-const AREAS = `errors, warnings, router, store, messages, services, resources, apps, ${BY_ID}`;
-const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition', updates: 'getRecentUpdates', reactivity: 'getDataFlow' };
+const BY_ID = 'route, activations, dependencies, definition, updates, reactivity, template, scope';
+const AREAS = `errors, warnings, router, store, messages, services, resources, apps, forms, i18n, ${BY_ID}`;
+const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition', updates: 'getRecentUpdates', reactivity: 'getDataFlow', template: 'getTemplateSnapshot', scope: 'getScopeChain' };
+const PLUGIN_AREAS = { forms: ['validation', 'validationSnapshot'], i18n: ['i18n', 'i18nSnapshot'] };
 
 interface AgentNode { id: string; name: string; kind: string; children: AgentNode[]; more?: number }
 
@@ -118,8 +128,8 @@ const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the 
 const BAD_ACTION = { error: 'action must be start, stop or status' };
 const BAD_TIMELINE_ACTION = { error: 'action must be start, stop, status or rows' };
 const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
-// the nodes from the root down to id
-function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
+/** the nodes from the root down to id */
+export function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
   for (const node of nodes) {
     const below = node.componentId === id ? [] : lineOf(node.children, id);
     if (below) return [node, ...below];
@@ -227,21 +237,35 @@ function hideUpdate(update: RecentUpdate, secret: RegExp) {
   return { ...update, value: shown(update.value), previous: shown(update.previous), cause: cause && { ...cause, label: hideText(cause.label, secret), parent: cause.parent && hideText(cause.parent, secret) } };
 }
 
-function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: (run: (judgement: Judgement) => unknown, max?: number) => unknown) {
+type Judged = (run: (judgement: Judgement) => unknown, max?: number) => unknown;
+
+// the plugins' page code comes with the first call that needs it
+async function readPlugin(deps: AgentToolDeps, area: keyof typeof PLUGIN_AREAS, id: string | undefined, secret: RegExp | null, judged: Judged) {
+  const { hooks } = deps;
+  const [plugin, call] = PLUGIN_AREAS[area];
+  if (!hooks.getPlugins().some((entry: PluginInfo) => entry.id === `au:${plugin}`)) return { error: `This app does not use the Aurelia ${plugin} plugin.` };
+  if (!hooks[call]) await deps.ask('plugins');
+  return hooks[call] ? judged((judgement) => judgement[area](deps, id, hooks[call](area === 'forms' || { filter: id }), secret)) : NO_ANSWER;
+}
+
+function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: Judged) {
   // these two cut their own texts
   if (area === 'store' || area === 'messages') return judged((judgement) => judgement[area](deps, id, (value) => mask(value, secret)), Infinity);
+  if (area === 'forms' || area === 'i18n') return readPlugin(deps, area, id, secret, judged);
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
   const byId = BY_ID.includes(area);
   if (byId && !id) return { error: `${area} needs an id.` };
-  let value = area === 'reactivity' ? deps.hooks[call](id, secret) : deps.hooks[call](id);
+  let value = area === 'reactivity' ? deps.hooks[call](id, secret) : area === 'scope' ? deps.hooks[call]({ componentId: id }, true) : deps.hooks[call](id);
   if (byId && (value === null || /^(gone$|Unknown c)/.test(value?.error))) return noComponent(id);
   if (value?.error) return value.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : value;
   if (area === 'updates') return { trackUpdates: deps.tracking(), updates: secret ? value.updates.map((update: RecentUpdate) => hideUpdate(update, secret)) : value.updates };
-  if (area === 'reactivity') return judged(({ reactivity }) => reactivity(deps, id!, value, secret));
+  if (area === 'reactivity' || area === 'template' || area === 'scope') return judged((judgement) => judgement[area](deps, id, value, secret));
   if (area === 'dependencies') value = { ...value, availableServices: undefined };
   if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ownersOf(deps, id) };
+  // only the devtools page can read the page's scripts
+  if (value.hasType && area === 'definition' && /^aui-\d+$/.test(id!)) return deps.ask(id!).then((at) => mask({ ...value, ...(at === undefined ? { note: 'DevTools did not find the file in time. Read it again.' } : at) }, secret));
   return mask(value, secret);
 }
 
@@ -381,8 +405,8 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       ),
       tool(
         'read',
-        `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Optional id: store, message, container, component for errors.`,
-        schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string', description: 'route: a path, nothing navigates; store: name or name#index (what that action changed); messages: a channel or type, with payloads' } }, ['area']),
+        `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Others take one to narrow it.`,
+        schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string', description: 'route: a path, nothing navigates; forms: a component; i18n: part of a key; store: name or name#index (what that action changed); messages: a channel or type, with payloads' } }, ['area']),
         ({ area, id }) => read(deps, String(area), id, secret, judged),
       ),
       tool(
