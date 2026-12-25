@@ -604,8 +604,8 @@ export interface EditorFileChoice { path: string; absolute: string }
 ### 15.4 Drift checklist additions (§10)
 
 - [ ] `inspectAurelia` and `$auN` never replace a page's own globals.
-- [ ] `inspect-request` (a user's Console call) and `agents-wanted` (an agent's tool call) are the only events posted outside the stream gate.
-- [ ] `agents-wanted` has no payload, and the devtools page reads nothing from it but its kind: any page can forge it, and all it gets is `build/hook-agents.js`, once per document, and the proven Aurelia versions.
+- [ ] `inspect-request` (a user's Console call) and `agents-wanted`, `agents-reload` and `agents-recorded` (an agent's tool calls) are the only events posted outside the stream gate.
+- [ ] `agents-wanted` has no payload, and the devtools page reads nothing from it but its kind: any page can forge it, and all it gets is `build/hook-agents.js`, once per document, and the proven Aurelia versions. `agents-reload` has none either: the devtools page reloads with its own fixed configuration (`RecordOnStart` with `profile` and `agent`). After `agents-recorded` it reads `getAgentRecording()` (at most 2 million characters), keeps it in memory only and hands it back with `provideAgentRecording()` to a document of the same origin, before the judgement script.
 - [ ] No stack is taken while `recordOrigins` is off or the log is paused; no update ring entry while Flash is off.
 - [ ] Recent updates never read or send values.
 - [ ] `panel.show()` is called only from `src/devtools/devtools.ts`.

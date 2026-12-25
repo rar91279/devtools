@@ -10,7 +10,7 @@ An agent can time an action but sees neither what was waited for nor the start o
 
 ## Capabilities
 ### Modified Capabilities
-- `agent-tools`, `profiler-recording`.
+- `agent-tools`.
 
 ## Impact
-`src/hook-agents/profile.ts`, `src/shared/startup.ts` and `profile-compare.ts` (moved), `src/devtools/devtools.ts`, `RecordOnStart` in `types.ts`, `install.ts`. About 4,900 bytes in `hook-agents.js`, up to 500 in `hook.js`, 0 in the pre-hook. Aurelia 1 and 2.
+`src/hook-agents/profile.ts`, `src/shared/startup.ts` and `profile-compare.ts` (moved), `src/devtools/devtools.ts`, `RecordOnStart` in `types.ts`, `install.ts`. 4,531 bytes in `hook-agents.js`, 1,120 in `hook.js` (planned: 4,900 and at most 500), 0 in the pre-hook. Aurelia 1 and 2.

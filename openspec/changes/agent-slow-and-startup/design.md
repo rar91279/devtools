@@ -18,5 +18,11 @@
 - The claim travels with it: the devtools page marks the recording as the agent's when it goes on after the reload.
 - "The recording stopped at its limit" and the notes of the panel come from the same constants.
 
+## As built
+- **Claim:** the hook says in its config and in `timeline-config` that an agent began the recording (`agent`), and the Timeline tab hands that back when it starts the recording again in the new page. The devtools page would have had to win a race against the tab, and a claim that waits in the page could fall on the user's next recording. A `recording: true` without `agent` ends the claim: the user wants the recording too. With the Timeline tab closed the recording does not go on, as before.
+- **Reload:** it also refuses while the Timeline records, because the marked recording would take the user's. The `stop` of the Profiler ends the Timeline that came with the reload.
+- **Previous recording:** kept as one span per row that Compare shows (`summed`), which gives the same comparison. The page holds it too, so a second `stop` in the same document waits for nothing; DevTools closing drops both. The devtools page hands it over before the judgement script, which every `stop` waits for, so it needs no signal and no wait of its own.
+- **Size (bun, made-up spans, not Chrome):** one activity of 400 spans: 60,623 characters whole, 9,691 kept. 500 activities of 40 spans: 3.0 million whole; 1.5 million kept with 15 component names, 2.4 million with 40, which is over the limit and is not kept. Summing, writing, reading and comparing 500 activities takes 35 ms.
+
 ## Noise review
 Nothing new in the panel. While an agent records, Record shows as pressed, as today.

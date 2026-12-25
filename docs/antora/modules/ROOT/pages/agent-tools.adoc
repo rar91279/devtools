@@ -174,7 +174,9 @@ The rows stay after `stop`; the updates of `aurelia_read` do not, unless *Track 
 `status` returns `recording`, `layers`, `bufferSize` and what is watched.
 Any other action returns the error "action must be start, stop, status or rows" and changes nothing.
 The Timeline tab shows an agent's start and stop (Record pressed or released) as soon as they happen.
-An agent cannot choose layers or reload and record.
+An agent cannot choose layers.
+While the Timeline tab is open, a recording goes on after a page reload and stays the agent's; its watch ends, because ids change with the reload, so start again with `watch`.
+To record from the start of the page, use `aurelia_profiler` `start` with `reload`.
 
 `aurelia_set_property`::
 Takes an `id`, a property `name` and a JSON `value`, sets one bindable or property the way the inspector's inline edit does, on Aurelia 1 and 2, and returns `{ ok: true }`.
@@ -184,8 +186,15 @@ It refuses a key matching Hide values and a property whose value holds such a ke
 `aurelia_profiler`::
 Takes an `action`, on Aurelia 1 and 2.
 `start` starts a xref:profiler.adoc[Profiler] recording; when one already runs it starts nothing and answers the status with the note "Already recording".
+With `reload`, `start` answers "The page reloads now and records from its start. Call stop when it is ready.", reloads the page once and records the Profiler and the Timeline from its start; the `stop` of `aurelia_profiler` ends both, and `rows` of `aurelia_timeline` still gives what happened.
+While the Profiler or the Timeline records, or the panel measures a startup, it returns an error and does not reload.
 `stop` ends only a recording an agent started and returns `truncated` and, per activity, its `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span as `{ kind, label, name, componentId, ms }`.
 When the Profiler has them, an activity also has `cause` (what started an update, for example `click button.increment`, when the Timeline recorded it), `components` (at most 5, in the order and with the times of the Profiler's Ranked view: `{ componentId, name, ms, own, waiting }`, where `ms` is the view's Total, own plus update time) and `bindings` (the 3 slowest bindings of its updates: `{ expression, target, ms, count }`).
+`waitedFor` names the requests the components of an activity waited for, the longest first and at most 3: `{ request, ms, status, failed, by }`, where `ms` is how long the component named in `by` waited.
+With `component`, a component name, `stop` adds `startup`: the steps of its first start as xref:components.adoc[Measure startup] shows them, in the order they ran, each with `name`, `ms`, `own`, `waiting` and what it waited for, then the `children` and the total `ms`. When it did not start while recording, `note` says so.
+With `compare`, `stop` adds `changes`: the 10 largest changes since the last recording an agent stopped, by the rule of the Profiler's xref:profiler.adoc[Compare], each `{ activity, component, step, before, after, change }` in milliseconds.
+The last recording is held in memory, by the page and by DevTools, so it survives a reload of the same origin. It goes when DevTools closes or the page goes to another origin; one of more than 2 million characters is not kept, and `note` says that there is nothing to compare with.
+When a recording stopped at its limit, `note` says so.
 When interactions of 200 ms or more happened, it also returns `interactions` with each one's `type`, `target`, `componentId`, `componentName` and `ms`.
 A recording started in the panel returns an error saying to stop it in the Aurelia panel.
 `status` returns whether the Profiler records and its activity and span counts.
@@ -208,16 +217,20 @@ After an `Authorization` or `Cookie` key, the rest of the line is hidden.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
 In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
-* Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
+* Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording, the first also with a reload of the page: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
 A Break on change watch does not pause on its writes, as for inspector edits.
 * The DevTools API behind them is experimental and may change.
 
 == Recipes
 
 Before and after a change::
-. `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`; keep the activities' `ms`, `components` and `bindings`.
+. `aurelia_profiler` `start`, do the slow action with the page tools, `aurelia_profiler` `stop`.
 . Change the code, reload the page.
-. Repeat step 1 with the same action and compare `ms` per activity; a `components` entry's `componentId` goes to `aurelia_read` `definition` for the `className` to search.
+. Repeat step 1 with the same action and `compare` on `stop`: `changes` names what got slower or faster; a `components` entry's `componentId` goes to `aurelia_read` `definition` for the `className` to search.
+
+Slow start of the page::
+. `aurelia_profiler` `start` with `reload`, wait until the page shows what it should.
+. `aurelia_profiler` `stop` with the `component` that is slow: its steps say whether it worked or waited, and for which request.
 
 Follow a flow::
 . `aurelia_timeline` `start`, do the flow.
