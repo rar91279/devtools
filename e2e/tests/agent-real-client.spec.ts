@@ -79,7 +79,7 @@ test.describe('Agent tools through the real chrome-devtools-mcp', () => {
     { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
-    test(`a leak check through the client names no component the client keeps, unless its host was read, on Aurelia ${version}`, async () => {
+    test(`a leak check through the client names no component the client keeps, unless the answer held its host, on Aurelia ${version}`, async () => {
       test.setTimeout(90_000);
       const { context, port } = await launchWithDevTools({ autoOpen: false });
       let client: McpClient | undefined;
@@ -90,11 +90,11 @@ test.describe('Agent tools through the real chrome-devtools-mcp', () => {
         await expect.poll(() => client!.call('list_3p_developer_tools', { pageId }), { timeout: 10_000 }).toContain('name="aurelia_memory"');
         // Chrome can keep a removed component without a holder past one collection, so a leak is checked twice
         expect((await aboutLeaks(client)) && (await aboutLeaks(client))).toBe(false);
-        // the client keeps the host of this answer, and with it the component
+        // the client keeps the host of this answer, and with it the component; a routed component of Aurelia 1 has no host to keep
         expect(await aboutLeaks(client, async () => {
           const { matches } = await runTool(client!, 'aurelia_component_tree', { name: 'about-page' });
           await runTool(client!, 'aurelia_component_state', { id: matches[0].id });
-        })).toBe(true);
+        })).toBe(version === 2);
       } finally {
         await client?.stop();
         await context.close();

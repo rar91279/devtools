@@ -82,10 +82,11 @@ test.describe('Performance track', () => {
       await expect(checkbox).toHaveAccessibleDescription(/Show custom tracks/);
       const boxes = page.getByRole('region', { name: 'Settings' }).getByRole('checkbox');
       const tree = ['Hide template controllers (if, repeat, with…)', 'Hide custom attributes', 'Hide framework elements (au-viewport, au-compose, au-slot)', 'Hide components whose name matches', 'Show hidden (cached) components'];
+      const AGENTS = 'Let AI agents change the app';
       const recording = ['Track updates', 'Outline updates on the page', SETTING];
       const order = surface === 'panel.html'
-        ? ['Follow Elements selection', 'Highlight on hover', ...tree, ...recording, 'Record where actions and messages come from']
-        : ['Follow Elements selection', 'Highlight on hover', ...recording];
+        ? ['Follow Elements selection', 'Highlight on hover', ...tree, ...recording, 'Record where actions and messages come from', AGENTS]
+        : ['Follow Elements selection', 'Highlight on hover', ...recording, AGENTS];
       await expect(boxes).toHaveCount(order.length);
       for (const [i, name] of order.entries()) await expect(boxes.nth(i)).toHaveAccessibleName(name);
       await expect(page.getByRole('region', { name: 'Settings' }).locator('.setting-help')).toHaveCount(0);

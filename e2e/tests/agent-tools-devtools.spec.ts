@@ -76,7 +76,8 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'Error in a lifecycle hook', componentName: failing });
       const { aurelia, records, issues } = await runTool(app, 'aurelia_issues');
       expect(aurelia.major).toBe(version);
-      expect(records).toEqual({ timeline: false, messages: false, profiler: false, trackUpdates: false });
+      // the open panel records messages for its Messaging tab
+      expect(records).toEqual({ timeline: false, messages: true, profiler: false, trackUpdates: false });
       expect((await runTool(app, issues[0].next.tool, issues[0].next.args))[0].message).toBe(issues[0].text);
     });
 
@@ -207,7 +208,8 @@ test.describe('Agent tools in real DevTools', () => {
 
       const { frames } = await runTool(app, 'aurelia_read', { area: 'scope', id: counter.id });
       expect(frames[0]).toMatchObject({ kind: 'component', componentId: counter.id, beyondBoundary: false, names: { label: 'Main Counter' } });
-      expect(frames.at(-1)).toMatchObject({ kind: 'component', componentId: root.id, beyondBoundary: true });
+      // bindings on the counter element still reach app, see the scope-chain spec
+      expect(frames.at(-1)).toMatchObject({ kind: 'component', componentId: root.id, beyondBoundary: false });
     });
 
     test(`agent reads why a form is invalid and which texts are missing, without the Aurelia panel, on Aurelia ${version}`, async () => {
