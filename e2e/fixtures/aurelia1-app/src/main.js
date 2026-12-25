@@ -6,6 +6,7 @@ import { initialState } from './store';
 import { pluginOn, registerFixturePlugin } from './plugin';
 import { startSoak } from './soak';
 import { HomePage } from './pages/home-page';
+import { startShop } from './shop/start';
 
 const params = new URLSearchParams(location.search);
 // ?starthook gives the start page a router hook, for Reload and profile's router hook row
@@ -23,6 +24,8 @@ function startSecondApp(first) {
 }
 
 export function configure(aurelia) {
+  // ?fault=<1 to 10> starts a small shop with that seeded fault instead, for the debugging jobs of agents
+  if (params.has('fault')) return startShop(aurelia, params.get('fault'));
   aurelia.use
     .standardConfiguration()
     .plugin(PLATFORM.moduleName('aurelia-store'), { initialState })

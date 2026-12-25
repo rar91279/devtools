@@ -72,7 +72,12 @@ function start() {
   if (params.has('soak')) void Promise.resolve(started).then(() => startSoak(au));
 }
 
-if (delayStart > 0) {
+// ?fault=<1 to 10> starts a small shop with that seeded fault instead, for the debugging jobs of agents
+const fault = params.get('fault');
+
+if (fault) {
+  void import('./shop/start').then(({ startShop }) => startShop(fault));
+} else if (delayStart > 0) {
   setTimeout(start, delayStart);
 } else {
   start();

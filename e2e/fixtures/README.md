@@ -13,6 +13,12 @@ dialog and the V1 Cart page-API plugin)** adds the V1 Cart panel and the i18n ta
 `/plugin-demo` adds Dialogs and the Validation section (select
 `plugin-demo`). **Turn off plugins** goes back.
 
+## Trying the seeded faults
+
+`?fault=1` to `?fault=10` opens either fixture as a small shop with one fault, for the debugging jobs of agents
+(`e2e/helpers/agent-jobs.ts`). Keep comments on the fault out of `src/shop`: a model can read the source map.
+Without the parameter nothing of it loads.
+
 ## Trying Reactivity on the fixture
 
 Try it on the fixture: select Main Counter. Its `value` comes from
