@@ -22,6 +22,8 @@ export interface Startup {
   children: { count: number; start: number; end: number; time: number } | null;
 }
 
+export const notStarted = (name: string): string => `${name} did not start while recording.`;
+
 const STEPS = new Set(['constructor', 'hydrating', 'hydrated', 'created', 'binding', 'bound', 'attaching', 'attached', 'canLoad', 'loading', 'loaded', 'bind', 'canActivate', 'activate']);
 
 const stepName = (span: WaterfallSpan): string => (span.kind === 'compile' || span.kind === 'render' ? span.kind : span.label);

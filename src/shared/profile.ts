@@ -1,4 +1,4 @@
-import type { Activity, InteractionScript, WaterfallKind, WaterfallSpan } from './types';
+import type { Activity, InteractionScript, ProfileSnapshotV3, WaterfallKind, WaterfallSpan } from './types';
 
 export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
 
@@ -25,6 +25,10 @@ const TYPE_OF: Record<WaterfallKind, RowType> = {
 };
 
 export const rowType = (kind: WaterfallKind): RowType => TYPE_OF[kind];
+
+/** Why a recording ended by itself */
+export const limitText = (truncated: ProfileSnapshotV3['truncated']): string | null =>
+  truncated ? `Recording stopped at the limit of ${truncated === 'activities' ? '500 activities' : '20,000 spans'}.` : null;
 
 export interface WaterfallRow {
   span: WaterfallSpan;

@@ -1158,6 +1158,67 @@ describe('devtools page: judgement of the agent tools', () => {
     });
   });
 
+  describe('a recording of an agent over a reload', () => {
+    const signal = (kind: string, payload: unknown = null) => ({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind, seq: 0, t: 0, payload }] } });
+    async function withRecording(read: unknown = { origin: 'http://localhost', kept: '[1]' }) {
+      const setup = await setUp();
+      const { chrome, page } = setup;
+      const reload = mock((_options: { injectedScript: string }) => {});
+      Object.assign(chrome.devtools.inspectedWindow, { reload });
+      const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => (expression.includes('getAgentRecording') ? rest.at(-1)(read) : answer(expression, ...rest)));
+      await settle();
+      const provided = () => chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0])).filter((expression: string) => expression.includes('provideAgentRecording'));
+      const goTo = async (url: string) => {
+        page.origin = page.origin! + 1;
+        chrome.devtools.network.onNavigated.fire(url);
+        setup.send(wanted(), top);
+        await settle();
+      };
+      return { ...setup, reload, provided, goTo };
+    }
+
+    it('reloads with its own configuration, whatever the payload holds, and only for the top frame', async () => {
+      const { send, reload } = await withRecording();
+      send(signal('agents-reload'), { ...top, frameId: 3 });
+      send(signal('agents-reload'), { ...top, tab: { id: 8 } });
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+      send(signal('agents-reload', { layers: ['evil'] }), top);
+      await settle();
+      expect(reload.mock.calls).toEqual([[{ injectedScript: 'if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"profile":true,"agent":true};\nSOURCE build/prehook.js;\nSOURCE build/hook.js;\n}' }]]);
+    });
+
+    it('hands the last recording to the next document of the same origin, before the script', async () => {
+      const { send, provided, goTo, chrome } = await withRecording();
+      send(wanted(), top);
+      await settle();
+      expect(provided()).toEqual([]);
+      send(signal('agents-recorded'), top);
+      await goTo('http://localhost/users');
+      expect(provided().length).toBe(1);
+      expect(provided()[0]).toContain('location.origin === "http://localhost" &&');
+      expect(provided()[0]).toContain('hook.provideAgentRecording("[1]")');
+      const order = chrome.devtools.inspectedWindow.eval.mock.calls.map((call: unknown[]) => String(call[0]));
+      expect(order.lastIndexOf(provided()[0])).toBeLessThan(order.lastIndexOf('SOURCE build/hook-agents.js'));
+    });
+
+    it('drops it on another origin, also for the way back', async () => {
+      const { send, provided, goTo } = await withRecording();
+      send(signal('agents-recorded'), top);
+      await goTo('http://localhost.example/');
+      await goTo('http://localhost/');
+      expect(provided()).toEqual([]);
+    });
+
+    it('keeps nothing when the page holds none', async () => {
+      const { send, provided, goTo } = await withRecording(null);
+      send(signal('agents-recorded'), top);
+      await goTo('http://localhost/');
+      expect(provided()).toEqual([]);
+    });
+  });
+
   it('ignores another tab, an iframe and a page that does not need the script', async () => {
     const { page, send, evaluated } = await setUp();
     send(wanted(), { ...top, tab: { id: 8 } });

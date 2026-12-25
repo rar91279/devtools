@@ -532,6 +532,24 @@ describe('record from startup', () => {
     expect(profile.activities.map((a: any) => [a.trigger.text, a.spans.map((s: any) => [s.kind, s.name])])).toEqual([['my-app activate', [['activate', 'my-app']]]]);
   });
 
+  it('is the agent\'s when armed for one: Profiler and Timeline run, the user\'s message log does not', async () => {
+    w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
+    w.__AURELIA_DEVTOOLS_RECORD_ON_START__ = { profile: true, agent: true };
+    await importFresh('@/hook/index.ts');
+    const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+    const recording = () => [hook.getProfilingStatus().recording, hook.getTimeline().config.recording];
+    expect(recording()).toEqual([true, true]);
+    expect(hook.getTimeline().config.agent).toBe(true);
+    expect([hook.getMessageLog(0).recording, hook.getMessageLog(0, true).recording]).toEqual([false, true]);
+    hook.stopProfiling();
+    expect(recording()).toEqual([false, false]);
+    expect(hook.getMessageLog(0, true).recording).toBe(false);
+
+    hook.provideAgentRecording('[]');
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+    expect(hook.getAgentRecording()).toBeUndefined();
+  });
+
   it('does not record when not armed', async () => {
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = prehook();
     await importFresh('@/hook/index.ts');

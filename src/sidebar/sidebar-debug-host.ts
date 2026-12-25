@@ -48,7 +48,6 @@ import {
   PendingActivation,
   TimelineConfig,
   TimelineSnapshot,
-  RECORD_ON_START_KEY,
   RouteTestResult,
   RecordOnStart,
   RouterSnapshot,
@@ -83,6 +82,7 @@ import {
   ScopeChainTarget,
   CollectionChange,
 } from '../shared/types';
+import { recordOnStartScript } from '../shared/record-on-start';
 import { siteKey } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { splitFrameKey } from '../shared/frame-key';
@@ -460,14 +460,12 @@ export class SidebarDebugHost {
   /** Reload and record requests so far, by any tab */
   reloads = 0;
 
-  // The pre-hook copy is a no-op when the content script's ran first; otherwise it keeps app capture and the Redux shim working
   async reloadAndRecord(config: RecordOnStart): Promise<boolean> {
     this.reloads++;
     try {
       const read = (path: string) => fetch(chrome.runtime.getURL(path)).then((response) => response.text());
       const [prehook, hook] = await Promise.all([read('build/prehook.js'), read('build/hook.js')]);
-      const injectedScript = `if (window === window.top) {\nwindow.${RECORD_ON_START_KEY} = ${JSON.stringify(config)};\n${prehook};\n${hook};\n}`;
-      chrome.devtools.inspectedWindow.reload({ injectedScript });
+      chrome.devtools.inspectedWindow.reload({ injectedScript: recordOnStartScript(config, prehook, hook) });
       return true;
     } catch {
       return false;

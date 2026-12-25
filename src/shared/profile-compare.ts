@@ -1,6 +1,8 @@
-import type { Activity } from './types';
+import type { Activity, WaterfallSpan } from './types';
 
 export const MAX_COMPARISON_ROWS = 200;
+/** Characters of a recording kept for a later comparison */
+export const MAX_KEPT = 2_000_000;
 
 export interface ProfileComparisonRow {
   key: string;
@@ -17,16 +19,25 @@ export function matchActivity(after: Activity, before: Activity[]): number | nul
   return after.index < before.length ? after.index : null;
 }
 
-function sums(activity: Activity | null): Map<string, { component: string; step: string; total: number }> {
-  const totals = new Map<string, { component: string; step: string; total: number }>();
+interface Sum { component: string; step: string; total: number; span: WaterfallSpan }
+
+function sums(activity: Activity | null): Map<string, Sum> {
+  const totals = new Map<string, Sum>();
   for (const span of activity?.spans ?? []) {
     const key = `${span.name ?? ''}|${span.kind}|${span.label}`;
     const step = span.name && span.label.startsWith(`${span.name} `) ? span.label.slice(span.name.length + 1) : span.label;
-    const entry = totals.get(key) ?? { component: span.name ?? '', step, total: 0 };
+    const entry = totals.get(key) ?? { component: span.name ?? '', step, total: 0, span };
     entry.total += span.end - span.start;
     totals.set(key, entry);
   }
   return totals;
+}
+
+/** The activity with one span per compared row: far smaller, and `compareActivities` gives the same for it */
+export function summed(activity: Activity): Activity {
+  const { index, start, end, trigger } = activity;
+  const spans = [...sums(activity).values()].map(({ span: { id, kind, label, name }, total }) => ({ id, parent: null, kind, label, name, start: 0, end: total }));
+  return { index, start, end, trigger, spans };
 }
 
 /** Rows whose change rounds to 0.0 ms are only counted in `unchanged`. */

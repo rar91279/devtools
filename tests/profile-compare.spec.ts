@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { compareActivities, matchActivity } from '@/shared/profile-compare';
+import { compareActivities, matchActivity, summed } from '@/shared/profile-compare';
 import type { Activity, WaterfallSpan } from '@/shared/types';
 
 const span = (id: number, kind: WaterfallSpan['kind'], label: string, start: number, end: number, name?: string): WaterfallSpan => ({ id, parent: null, kind, label, start, end, ...(name ? { name } : {}) });
@@ -57,5 +57,15 @@ describe('compareActivities', () => {
     const many = activity(0, 'click', Array.from({ length: 212 }, (_, i) => span(i, 'hook', `h${i}`, 0, i + 1, 'c')));
     const { rows, more } = compareActivities(null, many);
     expect([rows.length, more, rows[0].step, rows[199].step]).toEqual([200, 12, 'h211', 'h12']);
+  });
+});
+
+describe('summed', () => {
+  it('compares like the whole activity, with one span per row', () => {
+    const before = activity(0, 'click', [span(1, 'hook', 'attached', 0, 3, 'list'), span(2, 'hook', 'attached', 5, 6, 'list'), span(3, 'update', 'list updates', 6, 9, 'list'), span(4, 'request', 'GET /a|b', 6, 9)]);
+    const after = activity(0, 'click', [span(1, 'hook', 'attached', 0, 10, 'list'), span(2, 'request', 'GET /a|b', 6, 8)]);
+    expect(summed(before).spans.length).toBe(3);
+    expect(compareActivities(JSON.parse(JSON.stringify(summed(before))), after)).toEqual(compareActivities(before, after));
+    expect(matchActivity(after, [summed(before)])).toBe(0);
   });
 });

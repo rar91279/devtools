@@ -24,6 +24,10 @@ export interface AgentToolDeps {
   hooks: Record<string, (...args: any[]) => any>;
   /** asks the devtools page to evaluate build/hook-agents.js, which calls provideAgents */
   wantAgents: () => void;
+  /** asks the devtools page to reload and record, marked as the agent's */
+  reload: () => void;
+  /** tells the devtools page that getAgentRecording has a new recording to keep over a reload */
+  recorded: () => void;
   /** Takes the times of pending activations from now on, also without a shown surface */
   followActivations: () => void;
   /** Collects updates and their causes for the agent, whatever the user's Track updates says */
@@ -43,7 +47,8 @@ export type AreaAnswer = (deps: AgentToolDeps, id: string | undefined, hide: <T>
 /** What build/hook-agents.js brings: the answers that need the panel's judgement; the hook masks them */
 export interface Judgement {
   issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined, versions: ProvenAurelia | undefined) => unknown;
-  profile: (profile: ProfileSnapshotV3) => unknown;
+  /** kept: the recording as the next stop compares with it, empty when it is too large */
+  profile: (deps: AgentToolDeps, recorded: ProfileSnapshotV3, args: { component?: string; compare?: boolean }, previous: string | undefined) => { answer: unknown; kept: string };
   reactivity: (deps: AgentToolDeps, id: string, flow: DataFlowSnapshot, secret: RegExp | null) => unknown;
   messages: AreaAnswer;
   store: AreaAnswer;
@@ -60,6 +65,8 @@ const MAX_TEXT = 20_000;
 const MAX_KEYS = 100;
 const MAX_FIELD = 500;
 const WAIT_MS = 5000;
+// the client gets the answer before the page goes
+const RELOAD_MS = 100;
 const NO_ANSWER = { error: 'The extension did not answer. Close and open DevTools on this tab.' };
 const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call aurelia_component_tree for ids.` });
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
@@ -102,7 +109,7 @@ function mask(value: unknown, secret: RegExp | null, max = Infinity) {
 const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && toJson(value, secret).includes(`"${HIDDEN}"`);
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
 
-interface Own { on?: boolean; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
+interface Own { on?: boolean; /** both recordings came with a reload, so they end together */ page?: boolean; previous?: string; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
 const BAD_ACTION = { error: 'action must be start, stop or status' };
 const BAD_TIMELINE_ACTION = { error: 'action must be start, stop, status or rows' };
@@ -273,11 +280,10 @@ function record(deps: AgentToolDeps, action: string, own: Own, watch: string | u
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
   const { startProfiling: begin, stopProfiling: stop, configureTimeline: configure } = deps.hooks;
-  const actions = schema({ action: { enum: ['start', 'stop', 'status'] } }, ['action']);
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
     end() {
-      own.tl = false;
+      own.tl = own.page = false;
       own.watch = undefined;
       deps.watch();
       deps.track(false);
@@ -287,6 +293,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       own.on = false;
       const profile = stop();
       if (!profile?.error) own.slow = profile.interactions ?? [];
+      if (own.page) deps.hooks.configureTimeline({ recording: false });
       return profile;
     },
   };
@@ -303,8 +310,13 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     if (!judgement) await load();
     return judgement ? mask(run(judgement), secret, max) : NO_ANSWER;
   };
-  const profile = (action: string) => {
-    const { startProfiling, getProfilingStatus } = deps.hooks;
+  const profile = ({ action, reload, component, compare }: Args) => {
+    const { startProfiling, getProfilingStatus, getTimeline } = deps.hooks;
+    if (action === 'start' && reload) {
+      if (getProfilingStatus().recording || getTimeline(Infinity).config.recording) return { error: 'Already recording, so the page was not reloaded. Stop the recording first.' };
+      setTimeout(deps.reload, RELOAD_MS);
+      return { note: 'The page reloads now and records from its start. Call stop when it is ready.' };
+    }
     if (action === 'start') return already(getProfilingStatus()) || startProfiling(true);
     if (action != 'stop') return action == 'status' ? getProfilingStatus() : BAD_ACTION;
     if (!own.on) return NOT_OWN;
@@ -312,7 +324,11 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     return judged(({ profile }) => {
       if (!own.on) return NOT_OWN;
       const recorded = own.stop();
-      return recorded.error ? recorded : profile(recorded);
+      if (recorded.error) return recorded;
+      const { answer, kept } = profile(deps, recorded, { component: component && String(component), compare }, own.previous);
+      own.previous = kept;
+      deps.recorded();
+      return answer;
     });
   };
   // a page error can hold a hidden value too
@@ -367,9 +383,14 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       ),
       tool(
         'profiler',
-        'Time an action: start, do it, stop; status reads it. Stop gives each activity with its cause, slowest components and bindings, and slow interactions; it ends only a recording an agent started.',
-        actions,
-        ({ action }) => profile(String(action)),
+        'Time an action: start, do it, stop (per activity: cause, slowest components, bindings, requests waited for). status reads it. Slow page or component start: start with reload, stop with component.',
+        schema({
+          action: { enum: ['start', 'stop', 'status'] },
+          reload: { type: 'boolean', description: 'start: reload the page and record from its start' },
+          component: { type: 'string', description: 'stop: a component name; adds the steps of its first start' },
+          compare: { type: 'boolean', description: 'stop: adds the largest changes since the last recording an agent stopped' },
+        }, ['action']),
+        profile,
       ),
       tool(
         'timeline',
@@ -394,8 +415,9 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   return {
     stopProfiling: own.stop,
     // a start the agent did not make (the panel's, after DevTools closed and dropped the run) ends its claim
-    startProfiling(mine?: boolean) {
+    startProfiling(mine?: boolean, page?: boolean) {
       own.on = !!mine;
+      if (page) own.page = true;
       return begin();
     },
     // the panel hands an agent's recording back with agent when it goes on after a reload
@@ -417,6 +439,10 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     hideKeys: () => secret,
     provideVersions(proven: ProvenAurelia) {
       versions = proven;
+    },
+    getAgentRecording: () => own.previous,
+    provideAgentRecording(kept?: string) {
+      own.previous = kept;
     },
     provideAgents(from: Judgement) {
       judgement = from;

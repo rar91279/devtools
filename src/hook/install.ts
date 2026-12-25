@@ -527,6 +527,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => leakCheck.cancel(),
       () => forceBranches.restoreAll(),
       () => hooks.configureTimeline({ recording: false }),
+      () => agent.provideAgentRecording(),
       () => watcher.unwatchAll(),
       () => propertyWatch.clearAll(),
       () => overlay.stopPicker(),
@@ -1070,6 +1071,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       agentsWanted = true;
       postNow('agents-wanted');
     },
+    reload: () => postNow('agents-reload'),
+    recorded: () => postNow('agents-recorded'),
     followActivations: () => {
       agentCalled = true;
       if (!pending.on) pending.setOn(true);
@@ -1096,6 +1099,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   // The devtools page proves versions only for a started app
   onAppEvent(() => agentsWanted && postNow('agents-wanted'));
   Object.assign(hooks, agent);
+  if (armed?.agent) {
+    agent.configureTimeline({ recording: true, agent: true });
+    agent.startProfiling(true, true);
+  }
 
   return { hooks, debugValueLookup };
 }

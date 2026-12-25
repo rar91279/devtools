@@ -11,6 +11,8 @@ import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
 import { problemRows } from '@/shared/problems';
 import { rankComponents } from '@/shared/profile';
+import { MAX_KEPT } from '@/shared/profile-compare';
+import { startupOf } from '@/shared/startup';
 import { TIMELINE_LAYERS } from '@/shared/types';
 
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
@@ -23,7 +25,7 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
     return was;
   };
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, follow, parts: { appFrame, diffStates }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -720,6 +722,141 @@ describe('aurelia_profiler', () => {
   it('takes the action as a scalar enum', async () => {
     const { group } = discover({});
     expect(group.tools.find((t: any) => t.name === 'aurelia_profiler').inputSchema).toMatchObject({ properties: { action: { enum: ['start', 'stop', 'status'] } }, required: ['action'] });
+  });
+});
+
+describe('aurelia_profiler over a page start and between recordings', () => {
+  const activity = (text: string, spans: any[], index = 0) => ({ index, start: 0, end: 500, trigger: { kind: 'event', text }, spans });
+  const request = (id: number, by: number, label: string, start: number, end: number, extra: object = {}) => ({ id, parent: by, kind: 'request', label, start, end, request: { method: 'GET', url: label, via: 'fetch', endsAt: 'response-end', by: { spanId: by, how: 'in' }, ...extra } });
+  const START = activity('Page load', [
+    { id: 1, parent: null, kind: 'activate', label: 'activate', componentId: 'aui-1', name: 'app', start: 100, end: 400 },
+    { id: 2, parent: 1, kind: 'hook', label: 'attaching', componentId: 'aui-1', name: 'app', start: 101, end: 390, waiting: 280 },
+    request(3, 2, 'GET /a.json?token=abc', 105, 300, { status: 200 }),
+    request(4, 2, 'GET /b.json', 105, 380.04, { status: 500, failed: true }),
+    request(5, 2, 'GET /c.json', 105, 200, { status: 200 }),
+    request(6, 2, 'GET /d.json', 105, 150, { status: 200 }),
+    { id: 7, parent: 1, kind: 'activate', label: 'activate', componentId: 'aui-2', name: 'user-list', start: 110, end: 120 },
+    { id: 8, parent: null, kind: 'hook', label: 'constructor', componentId: 'aui-1', name: 'app', start: 90, end: 95 },
+  ]);
+  const click = (listMs: number) => activity('click token=abc', [
+    { id: 1, parent: null, kind: 'update', label: 'updates', componentId: 'aui-2', name: 'user-list', start: 10, end: 10 + listMs },
+    { id: 2, parent: null, kind: 'update', label: 'updates', componentId: 'aui-1', name: 'app', start: 60, end: 65 },
+  ]);
+
+  function setUp() {
+    const page = { activities: [START] as any[], truncated: false as false | string, profiling: false, timeline: false };
+    const hooks: Record<string, any> = {
+      startProfiling: () => ({ recording: (page.profiling = true) }),
+      getProfilingStatus: () => ({ recording: page.profiling }),
+      stopProfiling: () => ((page.profiling = false), { version: 3, truncated: page.truncated, activities: page.activities, otherRequests: [] }),
+      configureTimeline: mock((cfg: any) => ({ recording: (page.timeline = cfg.recording), agent: cfg.recording && cfg.agent })),
+      getTimeline: () => ({ rows: [], config: { recording: page.timeline } }),
+    };
+    const reload = mock(() => {});
+    const recorded = mock(() => {});
+    const { run, api } = discover({ hooks, reload, recorded });
+    Object.assign(hooks, api);
+    const stop = (args: object = {}, ...activities: any[]) => {
+      if (activities.length) page.activities = activities;
+      run('aurelia_profiler', { action: 'start' });
+      return run('aurelia_profiler', { action: 'stop', ...args });
+    };
+    return { page, hooks, reload, recorded, stop, run: (args: object) => run('aurelia_profiler', args as any) };
+  }
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('names at most 3 requests an activity waited for, longest first, with time, status and who waited', async () => {
+    const [{ waitedFor }] = (await setUp().stop()).activities;
+    expect(waitedFor).toEqual([
+      { request: 'GET /b.json', ms: 270, status: 500, failed: true, by: 'app' },
+      { request: 'GET /a.json?token=[hidden]', ms: 190, status: 200, by: 'app' },
+      { request: 'GET /c.json', ms: 90, status: 200, by: 'app' },
+    ]);
+    expect((await setUp().stop({}, click(5))).activities[0].waitedFor).toBeUndefined();
+  });
+
+  it('gives the steps of the first start of a component as Measure startup does', async () => {
+    const { startup, activities, note } = await setUp().stop({ component: 'App' });
+    const shown = startupOf({ activities: [START] } as any, 'aui-1', false)!;
+    expect(startup.steps.map((step: any) => [step.name, step.ms, step.waiting])).toEqual(shown.steps.map((step) => [step.name, step.end - step.start, step.waiting]));
+    expect(startup).toMatchObject({ componentId: 'aui-1', ms: 310, children: { count: 1, ms: 10 } });
+    expect(startup.steps[1].waitedFor[0]).toEqual({ request: 'GET /b.json', ms: 270 });
+    expect(activities.length).toBe(1);
+    expect(note).toBeUndefined();
+  });
+
+  it('says that a component did not start and that the recording hit its limit, beside the activities', async () => {
+    const { page, stop } = setUp();
+    page.truncated = 'activities';
+    const { startup, activities, note } = await stop({ component: 'user-card' });
+    expect(startup).toBeUndefined();
+    expect(activities.length).toBe(1);
+    expect(note).toBe('Recording stopped at the limit of 500 activities. user-card did not start while recording.');
+  });
+
+  it('answers a start with reload first and reloads 100 ms later, once', () => {
+    jest.useFakeTimers();
+    const { page, reload, run } = setUp();
+    expect(run({ action: 'start', reload: true }).note).toContain('The page reloads now');
+    expect(reload).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1000);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(page.profiling).toBe(false);
+  });
+
+  it('does not reload while anything records', () => {
+    jest.useFakeTimers();
+    for (const what of ['profiling', 'timeline'] as const) {
+      const { page, reload, run } = setUp();
+      page[what] = true;
+      expect(run({ action: 'start', reload: true })).toEqual({ error: 'Already recording, so the page was not reloaded. Stop the recording first.' });
+      jest.advanceTimersByTime(1000);
+      expect(reload).not.toHaveBeenCalled();
+    }
+  });
+
+  it('ends the Timeline that came with a reload together with the Profiler, and no other', async () => {
+    const { page, hooks, run, stop } = setUp();
+    hooks.configureTimeline({ recording: true, agent: true });
+    hooks.startProfiling(true, true);
+    await run({ action: 'stop' });
+    expect(page).toMatchObject({ profiling: false, timeline: false });
+    hooks.configureTimeline({ recording: true, agent: true });
+    await stop();
+    expect(page.timeline).toBe(true);
+  });
+
+  it('compares with the previous recording of an agent, the largest change first, masked', async () => {
+    const { stop, recorded } = setUp();
+    await stop({}, click(5));
+    expect(recorded).toHaveBeenCalledTimes(1);
+    const { changes, note } = await stop({ compare: true }, click(45));
+    expect(changes).toEqual([{ activity: 'click token=[hidden]', component: 'user-list', step: 'updates', before: 5, after: 45, change: 40 }]);
+    expect(note).toBeUndefined();
+    const many = activity('click token=abc', Array.from({ length: 12 }, (_, i) => ({ id: i, parent: null, kind: 'update', label: 'updates', name: `c${i}`, start: 0, end: i + 1 })));
+    const next = (await stop({ compare: true }, many)).changes;
+    expect(next.length).toBe(10);
+    expect(next[0]).toMatchObject({ component: 'user-list', before: 45, after: null, change: -45 });
+  });
+
+  it('compares over a reload with what DevTools hands back', async () => {
+    const first = setUp();
+    await first.stop({}, click(5));
+    const second = setUp();
+    second.hooks.provideAgentRecording(first.hooks.getAgentRecording());
+    expect((await second.stop({ compare: true }, click(45))).changes[0]).toMatchObject({ component: 'user-list', change: 40 });
+  });
+
+  it('says when there is nothing to compare with, also after a recording that is too large to keep', async () => {
+    const { stop, hooks } = setUp();
+    const missing = 'Nothing to compare with: no earlier recording of an agent on this origin, or it was too large to keep.';
+    const { note, activities, changes } = await stop({ compare: true });
+    expect([note, activities.length, changes]).toEqual([missing, 1, undefined]);
+    await stop({}, activity('x'.repeat(MAX_KEPT), []));
+    expect(hooks.getAgentRecording()).toBe('');
+    expect((await stop({ compare: true }, click(5))).note).toBe(missing);
   });
 });
 

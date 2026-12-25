@@ -2,6 +2,8 @@ import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, Inspe
 import type { PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
 import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
+import { MAX_KEPT } from '../shared/profile-compare';
+import { recordOnStartScript } from '../shared/record-on-start';
 import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
 import { isViteUrl, packageVersions, provenAurelia } from '../shared/package-versions';
@@ -188,12 +190,40 @@ function loadAgents() {
     const versions = Promise.race([sendVersions(), new Promise((resolve) => setTimeout(resolve, VERSIONS_WAIT_MS))]);
     Promise.all([getPageScript('hook-agents.js'), versions]).then(([source]) => {
       if (agentsLoading !== load) return;
+      if (agentRecording) evalIn(null, `location.origin === ${JSON.stringify(agentRecording.origin)} && ${hookCall('provideAgentRecording', [agentRecording.kept])}`);
       chrome.devtools.inspectedWindow.eval(source, (_result, failed) => {
         if (!failed) agentsDocument = origin;
         done();
       });
     }, done);
   });
+}
+
+const READ_AGENT_RECORDING = `(function() {
+    try {
+      const kept = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getAgentRecording();
+      return typeof kept === 'string' && kept.length <= ${MAX_KEPT} ? { origin: location.origin, kept } : null;
+    } catch (e) { return null; }
+  })()`;
+// What an agent's next stop compares with, over a reload of the same origin; only held here, so it goes when DevTools closes
+let agentRecording: { origin: string; kept: string } | null = null;
+
+function keepAgentRecording() {
+  evalIn<typeof agentRecording>(null, READ_AGENT_RECORDING, (read) => {
+    if (typeof read?.kept === 'string' && typeof read.origin === 'string') agentRecording = { origin: read.origin, kept: read.kept };
+  });
+}
+
+function dropForeignRecording(url: string) {
+  const { origin } = agentRecording ?? {};
+  if (origin && !(url === origin || url?.startsWith(`${origin}/`))) agentRecording = null;
+}
+
+// Forged by a page, this only reloads that page, which it can do anyway
+function reloadForAgent() {
+  Promise.all([getPageScript('prehook.js'), getPageScript('hook.js')]).then(([prehook, hook]) => {
+    chrome.devtools.inspectedWindow.reload({ injectedScript: recordOnStartScript({ profile: true, agent: true }, prehook, hook) });
+  }, () => {});
 }
 
 const VERSIONS_WAIT_MS = 3000;
@@ -453,8 +483,9 @@ const readTimeOrigin = (done: (changed: boolean) => void) => chrome.devtools.ins
 });
 readTimeOrigin(() => undefined);
 
-chrome.devtools.network.onNavigated.addListener(() => readTimeOrigin((changed) => {
+chrome.devtools.network.onNavigated.addListener((url) => readTimeOrigin((changed) => {
   if (changed) {
+    dropForeignRecording(url);
     surfaceFrames.panel = [null];
     surfaceFrames.sidebar = [null];
     surfaceFrames.sources = [null];
@@ -502,7 +533,10 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
   for (const { kind, payload } of message.batch?.events ?? []) {
     if (kind === 'tree-changed') watches.treeChanged(frame, (payload as TreeChangedPayload).removed);
     else if (kind === 'watch-stopped') watches.stopped(frame, payload as WatchStoppedPayload);
-    else if (kind === 'agents-wanted' && sender.frameId === 0) loadAgents();
+    else if (sender.frameId !== 0) continue;
+    else if (kind === 'agents-wanted') loadAgents();
+    else if (kind === 'agents-recorded') keepAgentRecording();
+    else if (kind === 'agents-reload') reloadForAgent();
   }
 });
 

@@ -9,7 +9,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedPr
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedColumn, RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankComponents, rowName, scriptText, sortRanked, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedColumn, RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, isActivation, isHookRow, limitText, longestActivity, ownTime, rankComponents, rowName, scriptText, sortRanked, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -278,9 +278,7 @@ export class ProfilerTab {
   }
 
   get truncatedText(): string | null {
-    const truncated = this.profile?.truncated;
-    if (!truncated) return null;
-    return truncated === 'activities' ? 'Recording stopped at the limit of 500 activities.' : 'Recording stopped at the limit of 20,000 spans.';
+    return limitText(this.profile?.truncated ?? false);
   }
 
   get activityItems(): ActivityItem[] {
