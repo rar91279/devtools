@@ -461,6 +461,84 @@ test.describe('Agent tools in real DevTools', () => {
       // the hook pushes the stop, so Record is released well before the 2 s quiet-window read
       await expect.poll(pressed, { timeout: 1500 }).toBe('false');
     });
+
+    test(`agent stops its Timeline that goes on after a reload on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const pressed = () => panel.eval<string | null>(`document.querySelector('#panel-timeline .record-btn')?.getAttribute('aria-pressed') ?? null`);
+      await expect.poll(pressed).toBe('false');
+      expect((await runTool(app, 'aurelia_timeline', { action: 'start' })).recording).toBe(true);
+      await expect.poll(pressed).toBe('true');
+
+      await app.reload();
+      await waitForHook(app);
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline', { action: 'status' })).recording, { timeout: 10000 }).toBe(true);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
+      await expect.poll(pressed).toBe('false');
+
+      await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(pressed).toBe('true');
+      await app.reload();
+      await waitForHook(app);
+      await expect.poll(async () => (await runTool(app, 'aurelia_timeline', { action: 'status' })).recording, { timeout: 10000 }).toBe(true);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+      expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(true);
+    });
+
+    test(`agent reads which request a navigation waited for on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
+      const link = app.locator('a.nav-user');
+      await link.scrollIntoViewIfNeeded();
+      await link.click();
+      await expect(app.locator('p.user-detail')).toHaveText('User 1');
+      const { activities } = await runTool(app, 'aurelia_profiler', { action: 'stop' });
+      const waits = activities.flatMap((activity: { waitedFor?: unknown[] }) => activity.waitedFor ?? []);
+      expect(waits).toContainEqual({ request: `GET ${version === 2 ? '/users/1.json' : '/api/users/1'}`, ms: expect.any(Number), status: 200, by: 'user-detail' });
+    });
+
+    test(`agent records the start of the page, reads the steps of app and compares two starts, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      let loads = 0;
+      app.on('load', () => loads++);
+      const recording = () => runTool(app, 'aurelia_profiler', { action: 'status' }).then((status) => status.recording, () => false);
+      const recordStart = async () => {
+        const before = loads;
+        expect((await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).note).toContain('The page reloads now');
+        await expect.poll(() => loads, { timeout: 10000 }).toBe(before + 1);
+        await expect(app.locator('counter').first()).toBeVisible();
+        await expect.poll(recording).toBe(true);
+      };
+      await recordStart();
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).error).toContain('the page was not reloaded');
+      const first = await runTool(app, 'aurelia_profiler', { action: 'stop', component: 'app', compare: true });
+      expect(first.note).toContain('Nothing to compare with');
+      const names = first.startup.steps.map((step: { name: string }) => step.name);
+      const order = ['constructor', 'compile', 'render', 'hydrated', 'created', 'binding', 'attached'];
+      expect(names.length).toBeGreaterThan(0);
+      if (version === 2) expect(names.filter((name: string) => order.includes(name))).toEqual(order.filter((name) => names.includes(name)));
+      expect(first.startup.ms).toBeGreaterThan(0);
+      expect(first.startup.children.count).toBeGreaterThan(0);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
+      expect(loads).toBe(1);
+
+      await recordStart();
+      const second = await runTool(app, 'aurelia_profiler', { action: 'stop', component: 'no-such-component', compare: true });
+      expect(second.note).toBe('no-such-component did not start while recording.');
+      expect(second.changes.length).toBeGreaterThan(0);
+      expect(second.changes.length).toBeLessThanOrEqual(10);
+      expect(second.changes.every((change: { change: number }) => typeof change.change === 'number')).toBe(true);
+    });
   }
 
   test('agent issues time a stuck activation without the Aurelia panel', async () => {
