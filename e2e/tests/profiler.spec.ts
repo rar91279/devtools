@@ -357,7 +357,8 @@ test.describe('Profiler tab', () => {
       await expect(record).toHaveAttribute('aria-pressed', 'true');
       const recorded = () => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number);
       for (let i = 1; i <= 2; i++) {
-        await clickInPage(app, 'counter button.increment');
+        // a single update can take less than the clock's 0.1 ms, and a recording without time has no share
+        for (let n = 0; n < 15; n++) await clickInPage(app, 'counter button.increment');
         await expect.poll(recorded).toBeGreaterThanOrEqual(i);
         // an activity ends 100 ms after its last work; a click before that would join it
         await app.waitForTimeout(400);

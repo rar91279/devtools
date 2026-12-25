@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { runTool } from '../helpers/agent-tool';
-import { launchWithDevTools, showPanel, waitForHook } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady, showPanel, waitForHook } from '../helpers/devtools-cdp';
 
 // Chrome DevTools for agents dispatches devtoolstooldiscovery on the page; a synthetic event checks the contract the hook answers
 
@@ -513,8 +513,7 @@ test.describe('Agent tools in real DevTools', () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url + form.path);
       await expect(app.locator(form.input)).toBeVisible();
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
-      await waitForHook(app);
+      const panel = await openPanelReady(port, app);
       await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('agent-actions')`)).toBe(true);
       await panel.eval(`(document.getElementById('agent-actions').click(), true)`);
