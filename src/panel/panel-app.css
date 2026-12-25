@@ -169,6 +169,16 @@ placeholder-tab {
   row-gap: var(--space-1);
 }
 
+/* A name in the code font and its summary stand on one text line, as high as the buttons beside them */
+.pane-toolbar:is(.messaging-detail-toolbar, .resources-detail-toolbar, .services-detail-toolbar, .router-detail-toolbar) {
+  column-gap: var(--space-3);
+}
+
+:is(.messaging-detail-toolbar, .resources-detail-toolbar, .services-detail-toolbar, .router-detail-toolbar) > span:not(.open-actions, .messaging-actions) {
+  align-self: baseline;
+  line-height: 20px;
+}
+
 /* Save and Load of the Timeline, when its toolbar has no room for them */
 .toolbar-more {
   display: none;
