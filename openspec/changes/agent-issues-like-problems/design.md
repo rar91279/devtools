@@ -16,5 +16,14 @@
 - Head of the answer: `aurelia` (major, exact version when proven) and `records` (Timeline, Messaging log, Profiler, Track updates). `off` stays: which sources collect nothing.
 - Pending activations are followed from the first agent call on until DevTools closes; a hidden panel does not turn them off.
 
+## Result
+- **Without a surface** `getPendingActivation` answers, with `waitingFor`, but `since` is `null`. Its cost: the lifecycle patch is there anyway for the error log; following adds one `Map.set` and `delete`, 0.35 µs in Bun, per activation that waits for a promise, and no timer while nothing waits. An activation that began before the first agent call still has no time.
+- **Versions:** the devtools page sends `{ exact, mixed }` with `provideVersions` before it evaluates the script, so the first answer has them, and waits for the proof at most 3 s of the call's 5 s. It sends them again 500 ms after a script of an Aurelia package or of Vite was added, and when the hook signals an app that started later. The proof is kept per document.
+- **Free text rule: not built.** Aurelia 1 throws `Unconsumed token ${raw}` and `Unexpected token ${raw}`; for an expression with `address2` the rule would hide the very name that is wrong. The other messages of both frameworks (229 files, 6,345 texts) and of the fixtures hold no hidden word before a free word. "token abc123" stays readable, and the docs do not promise otherwise.
+- **`kind`** is the kind of the Problems tab, so an error says which one it is; the other kinds are written the same way ("Stuck activation").
+- Errors and warnings have no `advice`, their text and `next` say it. Mixed versions, leaks and unheard publishes have no `next`: no tool leads on yet, items 4 and 6 add theirs in `nextOf`.
+- `count` stands only above 1. `waitingFor` is `{ componentId, name }`, as the hook gives it, and is read only for the entries shown.
+- Bytes: `hook.js` 252,149 (+196), `hook-agents.js` 8,920 (+4,016, planned 3,400), `hook-plugins.js` 18,965, `prehook.js` 3,714.
+
 ## Noise review
 The panel's advice line loses the component name, which stands beside it anyway.

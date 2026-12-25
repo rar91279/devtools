@@ -33,6 +33,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 ### Changed
 
 - **Agent tools**: `aurelia_profiler` ranks the components of an activity as the Profiler's Ranked view does, own plus update time, with `own` and `waiting` beside the total. Every tool hides the values of hidden keys inside texts too, such as `token=…` in an error message. Aurelia 1 and 2.
+- **Agent tools**: `aurelia_issues` lists the problems of the Problems tab in the same words, unregistered elements and mixed versions included, each with advice and the next call. A stuck activation says how long it waits and for which child, and the answer starts with the Aurelia version and what records. Its `kind` values are now those of the Problems tab, such as `Error in a lifecycle hook` instead of `error`. Aurelia 1 and 2.
 - **Components**: an `if`, and on Aurelia 2 a `switch`, shows its condition muted behind its name in the tree, whole in the tooltip.
 - **Router** says why a navigation was cancelled, in History and under Navigate: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches" or "redirected by a guard"; any other reason reads "cancelled". Aurelia 2; the router of Aurelia 1 gives no reason.
 - The counts on the chips of **Problems** and the **Timeline** stand in parentheses, as behind section titles: "Errors (2)".
