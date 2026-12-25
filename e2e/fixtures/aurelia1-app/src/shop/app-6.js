@@ -13,7 +13,7 @@ export class App {
 }
 inlineView(`<template>
   <h1>\${title}</h1>
-  <a class="orders" href="#/orders">Orders</a>
-  <a class="invoices" href="#/invoices">Invoices</a>
+  <a class="orders" href="?fault=6#/orders">Orders</a>
+  <a class="invoices" href="?fault=6#/invoices">Invoices</a>
   <router-view></router-view>
 </template>`)(App);
