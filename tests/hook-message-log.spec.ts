@@ -110,6 +110,20 @@ class CounterChanged {
 function onCounterChanged() {}
 
 describe('recording for an agent', () => {
+  it("keeps the user's paused messages when the agent's fill the log", () => {
+    const { ea, log } = setup();
+    log.configure({ recording: true });
+    for (let n = 0; n < 20; n++) ea.publish('user', n);
+    log.configure({ recording: false });
+    log.follow(true);
+    for (let n = 0; n < 510; n++) ea.publish('agent', n);
+    const user = log.get() as MessageLogSnapshot;
+    expect([user.entries.length, user.dropped, log.payload(1), log.json(20)]).toEqual([20, 0, { root: 0 }, '19']);
+    const agent = (log.get(0, true) as MessageLogSnapshot).entries.filter((entry) => entry.agent);
+    expect([agent.length, agent[0].payload, agent.at(-1)!.payload]).toEqual([500, 10, 509]);
+    expect(log.payload(21)).toEqual({ error: 'not-found' });
+  });
+
   const all = (log: ReturnType<typeof setup>['log']) => log.get(0, true) as MessageLogSnapshot;
 
   it('records beside a paused log and leaves the panel, its counts and its notices as they are', () => {

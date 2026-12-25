@@ -205,9 +205,12 @@ export function createMessageLog(deps: MessageLogDeps) {
     };
     entries.push(entry);
     payloads.set(entry.seq, hold(payload));
-    while (entries.length > capacity) {
-      payloads.delete(entries.shift()!.seq);
-      dropped++;
+    // each kind has its own room, so an agent's recording never pushes out what the user paused to look at
+    const kind = entries.filter((other) => other.agent === entry.agent);
+    if (kind.length > capacity) {
+      entries.splice(entries.indexOf(kind[0]), 1);
+      payloads.delete(kind[0].seq);
+      if (recording) dropped++;
     }
     if (recording && !noticePending && deps.emit && deps.isStreaming?.() !== false) {
       noticePending = true;
