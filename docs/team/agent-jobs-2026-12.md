@@ -4,6 +4,10 @@ Round 96, item `agent-jobs-measured`. Whether the agent tools help is a guess un
 
 The jobs, what the user asks and what a right answer says are in `e2e/helpers/agent-jobs.ts`. The faults are in `src/shop/app-<n>` of both fixtures; `?fault=<n>` opens a small shop with that fault instead of the fixture page. The number gives nothing away, and the code of a fault has no comment on it, because a model can read the source map.
 
+## After the QA fixes
+
+Measured again on 2026-12-25 with the built extension: Aurelia 2 solves 10 of 10. Job 9 takes 3 calls and 585 characters, job 6 takes 3 calls and 3,930 characters instead of 9,639. Aurelia 1 stays at 9 of 10. The model runs were not repeated, and the real client was not measured again. The rest of this page is the state before those fixes.
+
 ## Shortest way
 
 `bun x playwright test --config=e2e/playwright.config.ts agent-jobs` prints the numbers. Limits: 5 calls and 20,000 characters. A click of the user is no call. Tokens are the characters divided by four, a rough number.
