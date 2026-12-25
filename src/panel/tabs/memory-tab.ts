@@ -1,4 +1,5 @@
 import { resolve } from 'aurelia';
+import { COUNT_ROWS } from '../../shared/leak-text';
 import { isClearShortcut } from '../../shared/shortcuts';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -17,17 +18,7 @@ export const CAPPED_NOTE = 'Stacks stopped at the limit; totals are still exact.
 export const RECORDING_RELOADED = 'Recording stopped: page reloaded';
 export const CREATIONS_POLL_MS = 1000;
 
-type CountKey = 'components' | 'views' | 'bindings' | 'messageSubscribers' | 'signalSubscribers' | 'domNodes' | 'listeners';
-
-export const COUNT_ROWS: Array<{ key: CountKey; label: string }> = [
-  { key: 'components', label: 'Components' },
-  { key: 'views', label: 'Views' },
-  { key: 'bindings', label: 'Bindings' },
-  { key: 'messageSubscribers', label: 'Message subscribers' },
-  { key: 'signalSubscribers', label: 'Signal subscribers' },
-  { key: 'domNodes', label: 'DOM nodes' },
-  { key: 'listeners', label: 'Window and document listeners' },
-];
+type CountKey = (typeof COUNT_ROWS)[number]['key'];
 
 export interface Snapshot {
   n: number;

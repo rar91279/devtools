@@ -82,6 +82,7 @@ import {
   ScopeChainTarget,
   CollectionChange,
 } from '../shared/types';
+import { LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
 import { siteKey } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
@@ -203,14 +204,7 @@ const classArg = (classIndex?: number): number[] => (classIndex === undefined ? 
 
 // getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
 const MEMORY_COUNTS = (measure: boolean) =>
-  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
-
-const LISTENERS = "typeof getEventListeners === 'function' ? { window: getEventListeners(window), document: getEventListeners(document) } : undefined";
-const LEAK_NEXT = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.nextLeakCheck !== 'function') return null; return h.nextLeakCheck(${LISTENERS}); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
-// The full garbage collection runs first, so the hook reads its weak references after it
-const LEAK_FINISH = `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.finishLeakCheck !== 'function') return null; const gc = typeof queryObjects === 'function'; if (gc) queryObjects(function AureliaDevtoolsGc() {}); return h.finishLeakCheck(gc, ${LISTENERS}, typeof $0 === 'undefined' ? undefined : $0); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
-
-const LEAK_GC_ROUNDS = 5;
+  `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = ${LISTENERS}; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
 
 export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
@@ -1509,12 +1503,7 @@ export class SidebarDebugHost {
 
   /** Runs a full garbage collection when the Command Line API has queryObjects, then classifies what the second round trip removed */
   async finishLeakCheck(): Promise<LeakReport | HookCallError> {
-    // queryObjects alone leaves removed components alive; short-lived allocations in the page make Chrome collect them
-    for (let round = 0; round < LEAK_GC_ROUNDS; round++) {
-      const left = await this.evalHook<number>('collectLeakGarbage');
-      if (typeof left !== 'number' || left <= 0) break;
-    }
-    return this.evalCode<LeakReport>(LEAK_FINISH).then(orUnavailable);
+    return finishLeaks(() => this.evalHook<number>('collectLeakGarbage'), (code) => this.evalCode<LeakReport>(code)).then(orUnavailable);
   }
 
   cancelLeakCheck(): Promise<LeakCheckStatus | HookCallError> {

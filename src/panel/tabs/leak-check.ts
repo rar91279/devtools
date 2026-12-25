@@ -2,58 +2,17 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { LeakReason, LeakReport, LeakedComponent, MemoryCounts, isHookCallError } from '../../shared/types';
-import { COUNT_ROWS } from './memory-tab';
+import { KEPT_TEXT, NO_LEAKS, STEP_TEXT, growthLines, noReasonText, reasonText } from '../../shared/leak-text';
+import { LeakReport, isHookCallError } from '../../shared/types';
 
-export const STEP_TEXT: Record<1 | 2 | 3, string> = {
-  1: 'Go to the page you want to start from, for example Home. Then press Start.',
-  2: "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count. Press Next when you are back.",
-  3: 'Do the same round trip once more, then press Check.',
-};
 export const NO_GC_TEXT = "The extension cannot run garbage collection here. Press Collect garbage (trash can icon) in Chrome's Memory panel, then press Check.";
 export const CHECKING_TEXT = 'Collecting garbage and counting…';
-export const NO_LEAKS = 'No leaks found. Everything the second round trip removed was freed.';
-export const KEPT_TEXT = 'These are expected: cached if views and reused route components.';
 export const FOOTER = 'Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element.';
 export const LOG_TITLE = 'Logs a weak reference, so the component can still be freed.';
-export const noReasonText = (className: string): string =>
-  `No reason the extension can see. In Chrome's Memory panel, take a heap snapshot, type ${className} into the Class filter, select a row and read Retainers: the first entry that is not Aurelia's keeps it.`;
 
 type Step = 1 | 2 | 3 | 'checking' | 'done';
 
 const instances = (row: { name: string; count: number }): string => (row.count === 1 ? row.name : `${row.name} (${row.count} instances)`);
-const added = (hook: string | undefined, verb = 'added'): string => (hook ? ` (${verb} in ${hook}())` : '');
-
-export function reasonText(reason: LeakReason): string {
-  switch (reason.kind) {
-    case 'listener':
-      return `Still listening on ${reason.target} for "${reason.type}"${added(reason.hook)}`;
-    case 'message':
-      return `Message subscription to "${reason.channel}" was not disposed${added(reason.hook)}`;
-    case 'interval':
-      return `Interval still running${added(reason.hook, 'started')}`;
-    case 'signal':
-      return `Still listening to signal "${reason.name}"${added(reason.hook)}`;
-    case 'selected':
-      return 'Selected in the Elements panel ($0). Select another element to free it.';
-    case 'bindings':
-      return `${reason.count} bindings are still bound`;
-    case 'path':
-      return `Still referenced from ${reason.path}`;
-  }
-}
-
-const EXPLAINED_BY: Partial<Record<LeakReason['kind'], string>> = { listener: 'listeners', message: 'messageSubscribers', signal: 'signalSubscribers', bindings: 'bindings' };
-
-/** Each grown count, except one a shown leak reason already explains */
-export function growthLines(before: MemoryCounts | null, after: MemoryCounts | null, leaked: LeakedComponent[] = []): string[] {
-  if (!before || !after) return [];
-  const explained = new Set(leaked.flatMap((row) => row.reasons.map((reason) => EXPLAINED_BY[reason.kind])));
-  if (leaked.length) explained.add('components');
-  return COUNT_ROWS.filter(({ key }) => !explained.has(key) && before[key] != null && after[key] != null && after[key]! > before[key]!).map(
-    ({ key, label }) => `${label}: ${before[key]!.toLocaleString('en-US')} → ${after[key]!.toLocaleString('en-US')} on the second round trip.`,
-  );
-}
 
 export class LeakCheck {
   @bindable canCollectGarbage = false;
