@@ -21,6 +21,10 @@ On GitHub Actions the e2e job runs in 4 shards (`--shard=n/4`, whole spec files 
 
 Outside CI Playwright reuses a server that already answers on a port, so rebuild a fixture after you change it (`bun run build` in its folder). `bun run e2e:fixture:install` installs the Aurelia 2 fixture once. The docs screenshots have their own config: `e2e/docs/playwright.config.ts`.
 
+## The real agent client
+
+`agent-real-client` starts the published chrome-devtools-mcp, pinned in `helpers/mcp-client.ts` and fetched by `npx` (never in a package.json), without usage statistics and with temporary profiles. When npx cannot fetch it, the spec is skipped and names the reason. Do not rebuild `dist/` while it runs: the browser then finds a file missing.
+
 ## How Chrome runs
 
 | Switch | Effect |

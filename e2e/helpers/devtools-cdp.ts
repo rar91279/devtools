@@ -94,8 +94,8 @@ async function readActivePort(userDataDir: string): Promise<string> {
   }
 }
 
-/** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths); `args` are extra Chrome switches. */
-export async function launchWithDevTools(options: { preferences?: Record<string, unknown>; channel?: string; args?: string[] } = {}) {
+/** `preferences` is written to the profile's Default/Preferences before Chrome starts (e.g. devtools.file_system_paths); `args` are extra Chrome switches; `autoOpen: false` leaves DevTools closed. */
+export async function launchWithDevTools(options: { preferences?: Record<string, unknown>; channel?: string; args?: string[]; autoOpen?: boolean } = {}) {
   const extensionPath = path.join(__dirname, '..', '..', 'dist');
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'au-devtools-e2e-'));
   if (options.preferences) {
@@ -108,7 +108,7 @@ export async function launchWithDevTools(options: { preferences?: Record<string,
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
-      '--auto-open-devtools-for-tabs',
+      ...(options.autoOpen === false ? [] : ['--auto-open-devtools-for-tabs']),
       '--remote-debugging-port=0',
       '--no-first-run',
       ...(options.args ?? []),
