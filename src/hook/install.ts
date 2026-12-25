@@ -252,13 +252,21 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
     return result;
   };
+  // the user's setting and an agent's recording each want updates tracked; only the user's draws and counts
+  const tracks = { user: false, outline: true, agent: false };
+  const applyTracking = () => {
+    const on = tracks.user || tracks.agent;
+    timeline.causes(on);
+    return updates.enable(on, tracks.user && tracks.outline);
+  };
   const updates = createUpdateHighlighter({
     owners: createBindingOwners({ walk: walkControllers }),
     getRoots: v2Roots,
     getV1Roots: () => v1Roots(appRecords()),
     getInstanceId,
     cause: timeline.updateCause,
-    emit: stream.emit,
+    // tracked for an agent only, the panel shows no counts
+    emit: (kind, payload) => void (tracks.user && stream.emit(kind, payload)),
     raf: (fn) => window.requestAnimationFrame(fn),
     cancelRaf: (handle) => window.cancelAnimationFrame(handle),
     now: () => performance.now(),
@@ -507,7 +515,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       () => pending.setOn((agentCalled = agentsWanted = false)),
       () => treeObserver.setActive(false),
       () => timeline.configurePerformanceTrack({ enabled: false }),
-      () => updates.onDevtoolsClosed(),
+      () => {
+        tracks.user = tracks.agent = false;
+        updates.onDevtoolsClosed();
+      },
       () => timeline.causes(false),
       () => origins.set(false),
       () => profiler.drop(),
@@ -619,8 +630,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     converterCall: timeline.converters.paused,
     configurePerformanceTrack,
     enableUpdateHighlight: guarded((on: boolean, outline?: boolean) => {
-      timeline.causes(!!on);
-      return updates.enable(!!on, outline !== false);
+      if (!!on !== tracks.user) updates.clearCounts();
+      tracks.user = !!on;
+      tracks.outline = outline !== false;
+      const status = applyTracking();
+      return on ? status : { enabled: false, status: 'ok' };
     }),
     getUpdateCounts: updates.counts,
     clearUpdateCounts: updates.clear,
@@ -1056,6 +1070,18 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     followActivations: () => {
       agentCalled = true;
       if (!pending.on) pending.setOn(true);
+    },
+    track: (on) => {
+      if (tracks.agent === on) return;
+      tracks.agent = on;
+      applyTracking();
+    },
+    watching: propertyWatch.following,
+    watch: (id, path) => {
+      if (!id || !path) return void propertyWatch.unfollow();
+      const name = componentName(getControllerByInstanceId(id));
+      if (exclude.timeline({ layer: 'events', title: `${name}.${path}`, componentName: name })) return { error: `The user excluded ${path} or its component from the Timeline, so it cannot be watched.` };
+      return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue) => timeline.recordChange(controller, prop, oldValue, newValue, { stack: controller.definition ? callerStack(10) || undefined : '' }));
     },
   });
   // The devtools page proves versions only for a started app

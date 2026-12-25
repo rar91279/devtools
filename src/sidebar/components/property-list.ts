@@ -7,7 +7,7 @@ import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
-import { modeTitle, observeTitle } from '../../shared/observe-text';
+import { isCodeField, modeTitle, observeTitle } from '../../shared/observe-text';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -108,7 +108,6 @@ export interface CommitResult {
 }
 
 const REFOCUS_MS = 2000;
-const CLASS_PREVIEW = /^[A-Za-z_$][\w$]* \{/;
 const NOT_BOUND = 'not bound';
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
 const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
@@ -223,16 +222,9 @@ export class PropertyList implements ICustomElementViewModel {
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
-    const observed = row.depth === 0 && !this.isCodeField(row.property) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
+    const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
     const nameTitle = observed ?? row.property.name;
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
-  }
-
-  // Functions, DOM nodes, class instances and injected services are code, not view state: nobody expects them to update the view
-  private isCodeField(property: Property): boolean {
-    if (property.observe !== 'none') return false;
-    if (property.type === 'function' || property.type === 'node') return true;
-    return (property.type === 'object' && CLASS_PREVIEW.test(String(property.value))) || this.injectedFields.includes(property.name);
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {

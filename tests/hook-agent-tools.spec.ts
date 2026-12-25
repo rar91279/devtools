@@ -6,14 +6,16 @@ import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
+import { FlowChains } from '@/shared/flow-chains';
 import { problemRows } from '@/shared/problems';
 import { rankComponents } from '@/shared/profile';
+import { TIMELINE_LAYERS } from '@/shared/types';
 
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
 
 function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -28,7 +30,7 @@ describe('agent tools', () => {
     const { respondWith, group } = discover({});
     expect(respondWith).toHaveBeenCalledTimes(1);
     expect(group.name).toBe('Aurelia DevTools');
-    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_timeline_rows', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_component_for_element']);
+    expect(group.tools.map((t: any) => t.name)).toEqual(['aurelia_issues', 'aurelia_component_tree', 'aurelia_component_state', 'aurelia_set_property', 'aurelia_read', 'aurelia_profiler', 'aurelia_timeline', 'aurelia_component_for_element']);
     for (const tool of group.tools) {
       expect(tool.inputSchema.$schema).toBe('http://json-schema.org/draft-07/schema#');
       expect(tool.inputSchema.type).toBe('object');
@@ -134,7 +136,6 @@ describe('agent tools', () => {
     expect(run('aurelia_component_state', { id: appId, path: 'user' })).toEqual({ value: { name: 'a', token: '[hidden]' } });
     expect(run('aurelia_component_state', { id: appId, path: 'deep.k.session' })).toEqual({ error: 'deep.k.session is hidden by Hide values.' });
     expect(run('aurelia_component_state', { id: 'aui-999', path: 'user' }).error).toContain('No component with id aui-999');
-    expect(run('aurelia_read', { area: 'reactivity', id: appId }).chains.map((c: any) => c.property)).toContain('password');
     for (const area of ['updates', 'reactivity']) expect(run('aurelia_read', { area, id: 'aui-999' }).error).toContain('No component with id aui-999');
     expect(run('aurelia_read', { area: 'updates', id: appId })).toEqual({ trackUpdates: false, updates: [] });
     hooks.enableUpdateHighlight(true, false);
@@ -144,7 +145,7 @@ describe('agent tools', () => {
     expect([updates.trackUpdates, updates.updates.length, updates.updates[0].value]).toEqual([true, 1, '[hidden]']);
     expect(JSON.stringify(updates)).not.toContain('n3w');
     hooks.enableUpdateHighlight(false);
-    expect(run('aurelia_timeline_rows').recording).toBe(false);
+    expect(run('aurelia_timeline', { action: 'rows' }).recording).toBe(false);
     expect(run('aurelia_set_property', { id: appId, name: 'label', value: 'y' })).toEqual({ ok: true });
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('y');
     hooks.setHideKeys('label');
@@ -190,10 +191,10 @@ describe('agent tools', () => {
   });
 
   const rows = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, seq: i, t: i, layer: 'store', title: `row ${i}`, componentName: 'app', payload: { secret: 's', n: i }, stack: 'at x' }));
-  const snapshot = (recording: boolean) => () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording, layers: [], bufferSize: 500 } }) as any;
+  const snapshot = (recording: boolean) => () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any;
 
   it('returns the last rows up to the limit with payload secrets hidden', () => {
-    const result = discover({ timeline: snapshot(true) }).run('aurelia_timeline_rows', { limit: 2 });
+    const result = discover({ timeline: snapshot(true) }).run('aurelia_timeline', { action: 'rows', limit: 2 });
     expect(result.recording).toBe(true);
     expect(result.note).toBeUndefined();
     expect(result.rows).toEqual([
@@ -203,7 +204,7 @@ describe('agent tools', () => {
   });
 
   it('says when the Timeline is not recording', () => {
-    const result = discover({ timeline: snapshot(false) }).run('aurelia_timeline_rows', {});
+    const result = discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
     expect(result.recording).toBe(false);
     expect(result.rows.length).toBe(5);
     expect(result.note).toBe('The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.');
@@ -211,9 +212,9 @@ describe('agent tools', () => {
 
   it('returns the component id and detail of a row and filters by layer', () => {
     const rows = [{ id: 'r1', seq: 1, t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }, { id: 'r2', seq: 2, t: 2, layer: 'warnings', title: 'AUR0001' }];
-    const { run, group } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: [], bufferSize: 500 } }) as any });
-    expect(run('aurelia_timeline_rows', { layer: 'events' }).rows).toEqual([{ id: 'r1', t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }]);
-    expect(group.tools.find((t: any) => t.name === 'aurelia_timeline_rows').inputSchema.properties.layer.enum).toContain('events');
+    const { run, group } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: ['events'], bufferSize: 500 } }) as any });
+    expect(run('aurelia_timeline', { action: 'rows', layer: 'events' }).rows).toEqual([{ id: 'r1', t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }]);
+    expect(group.tools.find((t: any) => t.name === 'aurelia_timeline').inputSchema.properties.layer.enum).toContain('events');
   });
 
   it('masks with the pattern from setHideKeys, masks nothing for an empty one and keeps the last valid one', () => {
@@ -226,7 +227,7 @@ describe('agent tools', () => {
     expect(values()).toEqual(['[hidden]', 'p']);
     setHideKeys('');
     expect(values()).toEqual(['a@b', 'p']);
-    expect(run('aurelia_timeline_rows', { limit: 1 }).rows[0].payload).toEqual({ secret: 's', n: 4 });
+    expect(run('aurelia_timeline', { action: 'rows', limit: 1 }).rows[0].payload).toEqual({ secret: 's', n: 4 });
   });
 
   describe('aurelia_set_property', () => {
@@ -405,28 +406,91 @@ describe('aurelia_read updates and reactivity', () => {
     expect(setUp(updates(), { tracking: () => false }).read('updates')).toEqual({ trackUpdates: false, updates: [] });
   });
 
-  const chain = (property: string, hop: object = {}) => ({ property, bindable: true, mode: null, expression: null, from: [{ componentId: 'aui-1', componentName: 'app', property: '', expression: 'users', mode: 'toView', binding: 'repeat.for="user of users"', listeners: [], ...hop }], reacts: [], to: [] });
+  const hop = (rest: object = {}) => ({ componentId: 'aui-1', componentName: 'app', property: '', expression: 'users', mode: 'toView', binding: 'repeat.for="user of users"', listeners: [], ...rest });
+  const chain = (property: string, rest: object = {}) => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
+  const reactivity = (chains: object[], v1 = false) => setUp({ getDataFlow: () => ({ chains, ...(v1 && { v1Note: true }) }) }).read('reactivity');
 
-  it('hides the key note of a repeat over a hidden name and keeps the item number', () => {
-    const chains = [chain('a', { note: 'item 1 of 2, key "leak"', binding: 'repeat.for="t of tokens"' }), chain('b', { note: 'item 1 of 2, key "k1"' })];
-    const result = setUp({ getDataFlow: () => ({ chains }) }).read('reactivity');
-    expect(result.chains[0].from[0].note).toBe('item 1 of 2, key [hidden]');
-    expect(result.chains[1]).toEqual(chains[1]);
+  it('hides the key note of a repeat over a hidden name and keeps the item number', async () => {
+    const { properties } = await reactivity([
+      chain('a', { from: [hop({ note: 'item 1 of 2, key "leak"', binding: 'repeat.for="t of tokens"' })] }),
+      chain('b', { from: [hop({ note: 'item 1 of 2, key "k1"' })] }),
+    ]);
+    expect(properties.map((p: any) => p.comesFrom)).toEqual([
+      [{ text: 'app · users (repeat.for="t of tokens", item 1 of 2, key [hidden])', componentId: 'aui-1' }],
+      [{ text: 'app · users (repeat.for="user of users", item 1 of 2, key "k1")', componentId: 'aui-1' }],
+    ]);
   });
 
   it('gives the hook the pattern, so a repeat keyed by a hidden property hides its key', () => {
     const getDataFlow = mock((_id: string, _secret: RegExp | null) => ({ chains: [] }));
-    setUp({ getDataFlow }).read('reactivity');
+    void setUp({ getDataFlow }).read('reactivity');
     expect(getDataFlow.mock.calls[0][0]).toBe('aui-3');
     expect(getDataFlow.mock.calls[0][1]!.test('token')).toBe(true);
   });
 
-  it('cuts many chains at 20,000 characters', () => {
-    const chains = Array.from({ length: 400 }, (_, i) => chain(`p${i}`));
-    const result = setUp({ getDataFlow: () => ({ chains }) }).read('reactivity');
+  it('gives the reason and the fix of the Reactivity section without the name of the property, on both versions', async () => {
+    for (const v1 of [true, false]) {
+      const chains = [chain('fine'), chain('rate', { observe: 'none' }), chain('total', { observe: 'dirty', getter: true, reads: [] }), chain('title', { observe: 'unread', bindable: true })];
+      const { properties } = await reactivity(chains, v1);
+      const panel = new FlowChains({ chains, ...(v1 && { v1Note: true }) } as any);
+      expect(properties.map((p: any) => p.property)).toEqual(['rate', 'total', 'title', 'fine']);
+      for (const { property, reason, fix } of properties) {
+        const title = panel.rows.find((row) => row.property === property)!.observeTitle;
+        expect([reason, fix].filter(Boolean).join(' ')).toBe((title ?? '').replaceAll(` ${property} `, ' it '));
+      }
+      expect(properties[0].reason).toBe('Not observed: changing it does not update the view.');
+      expect(properties[0].fix).toStartWith('Bind it directly');
+      expect('reason' in properties[3] || 'fix' in properties[3]).toBe(false);
+    }
+  });
+
+  it('names the properties no binding names, which the panel marks in Properties, one entry per reason, without code fields', async () => {
+    const field = (name: string, rest: object = {}) => ({ name, type: 'number', value: 1, observe: 'none', ...rest });
+    const hooks = {
+      getDataFlow: () => ({ chains: [chain('rate', { observe: 'none' })], v1Note: true }),
+      getEnhancedDISnapshot: () => ({ dependencies: [], held: [{ field: 'api', keys: ['Api'] }] }),
+      getComponentByKey: () => ({ bindables: [], properties: [field('rate'), field('note'), field('parity'), field('seen', { observe: undefined }), field('api'), field('save', { type: 'function' }), field('el', { type: 'node' }), field('size', { observe: 'unread' })] }),
+    };
+    const { properties, others } = await setUp(hooks).read('reactivity');
+    expect(others).toEqual([
+      { names: ['note', 'parity'], reason: properties[0].reason, fix: properties[0].fix },
+      { names: ['size'], reason: "Not read by this component's view: changing it runs its change callback, if it has one, but updates nothing here." },
+    ]);
+  });
+
+  it('says that a one-time binding brings no later changes, and that a bindable is not bound', async () => {
+    const { properties } = await reactivity([chain('rate', { bindable: true, mode: 'oneTime', from: [hop({ property: 'rate', binding: 'rate.one-time="rate"', mode: 'oneTime' })] }), chain('label', { bindable: true })]);
+    expect(properties[0].reason).toBe('One time: later changes in the parent do not arrive.');
+    expect(properties[1].comesFrom).toEqual([{ text: 'not bound (default value or a plain attribute)' }]);
+  });
+
+  it('follows a value through getters, with the id and the reason of the last step', async () => {
+    const get = (member: string) => ({ kind: 'getter', label: `get ${member}`, member });
+    const to = (componentId: string | null, componentName: string, property: string) => ({ componentId, componentName, property, expression: 'x', mode: 'toView', listeners: componentId ? ['amountChanged()'] : [] });
+    const { properties } = await reactivity([
+      chain('items', { bindable: true, mode: 'toView', from: [hop({ property: 'cart', binding: 'items.bind="cart"' })], reacts: [{ kind: 'changed', label: 'itemsChanged()', member: 'itemsChanged' }, get('total')] }),
+      chain('rate', { observe: 'none', reacts: [get('total')] }),
+      chain('total', { getter: true, reads: ['items', 'rate'], to: [to(null, 'span', 'text'), to('aui-9', 'pay-button', 'amount')] }),
+    ]);
+    const of = (name: string) => properties.find((p: any) => p.property === name);
+    expect(of('items').leadsTo).toEqual([{ text: 'itemsChanged()' }, { text: 'get total → <span> text' }, { text: 'get total → pay-button · amount (reacts: amountChanged())', componentId: 'aui-9' }]);
+    expect(of('total').comesFrom).toEqual([{ text: 'reads items → app · cart (items.bind="cart")', componentId: 'aui-1' }, { text: 'reads rate', reason: 'Not observed: changing it does not update the view.' }]);
+  });
+
+  it('lists 20 ways, then how many more there are', async () => {
+    const to = Array.from({ length: 25 }, (_, i) => ({ componentId: `aui-${i}`, componentName: 'row', property: `p${i}`, expression: 'a', mode: 'toView', listeners: [] }));
+    const { leadsTo } = (await reactivity([chain('a', { to })])).properties[0];
+    expect(leadsTo.length).toBe(21);
+    expect(leadsTo.at(-1)).toEqual({ text: 'and 5 more' });
+  });
+
+  it('cuts many properties at 20,000 characters and keeps those with a reason', async () => {
+    const chains = [...Array.from({ length: 400 }, (_, i) => chain(`p${i}`, { from: [hop()] })), chain('stale', { observe: 'none' })];
+    const result = await reactivity(chains);
     expect(result.truncated).toBe(true);
-    expect(JSON.stringify(result.chains).length).toBeLessThanOrEqual(20_000);
-    expect(result.chains.length).toBeGreaterThan(10);
+    expect(JSON.stringify(result.properties).length).toBeLessThanOrEqual(20_000);
+    expect(result.properties.length).toBeGreaterThan(10);
+    expect(result.properties[0].property).toBe('stale');
   });
 
   it('needs an id and names an unknown one', () => {
@@ -640,9 +704,9 @@ describe('aurelia_profiler', () => {
     expect(state.recording).toBe(false);
   });
 
-  it('names start, stop and status in the recording tool descriptions', async () => {
+  it('names every action in the recording tool descriptions', async () => {
     const { group } = discover({});
-    for (const name of ['aurelia_profiler', 'aurelia_timeline']) expect(['start', 'stop', 'status'].filter((action) => !group.tools.find((t: any) => t.name === name).description.includes(action))).toEqual([]);
+    for (const name of ['aurelia_profiler', 'aurelia_timeline']) expect(['start', 'stop', 'status', ...(name === 'aurelia_timeline' ? ['rows'] : [])].filter((action) => !group.tools.find((t: any) => t.name === name).description.includes(action))).toEqual([]);
   });
 
   it('takes the action as a scalar enum', async () => {
@@ -659,10 +723,14 @@ describe('aurelia_timeline', () => {
       configureTimeline: mock((cfg: any = {}) => (Object.assign(config, cfg), { ...config })),
       getTimeline: () => ({ rows: [], dropped: 0, config: { ...config }, timeOrigin: 0 }),
     };
-    const { run, api } = discover({ hooks });
+    const track = mock((_on: boolean) => {});
+    const watch = mock((_id?: string, _path?: string): { error: string } | undefined => undefined);
+    const live = { watching: true };
+    const vm = () => ({ value: 1, password: 'p', user: { token: 'x' }, order: { status: 'open' } });
+    const { run, api } = discover({ hooks, track, watch, vm, watching: () => live.watching, timeline: () => hooks.getTimeline() });
     const configure = hooks.configureTimeline;
     Object.assign(hooks, api);
-    return { config, hooks, configure, run: (action: string) => run('aurelia_timeline', { action }) };
+    return { config, hooks, configure, track, watch, live, run: (action: string, args: object = {}) => run('aurelia_timeline', { action, ...args }) };
   }
 
   it('starts with the layers the hook holds, then stops and leaves the Timeline idle', () => {
@@ -677,7 +745,7 @@ describe('aurelia_timeline', () => {
 
   it('answers an error for an unknown action and leaves the Timeline as it was', () => {
     const { config, configure, run } = timeline();
-    expect(run('end')).toEqual({ error: 'action must be start, stop or status' });
+    expect(run('end')).toEqual({ error: 'action must be start, stop, status or rows' });
     expect(configure).not.toHaveBeenCalled();
     expect(config.recording).toBe(false);
   });
@@ -698,6 +766,65 @@ describe('aurelia_timeline', () => {
     hooks.configureTimeline({ recording: true });
     expect(run('stop').error).toContain('Aurelia panel');
     expect(config.recording).toBe(true);
+  });
+
+  it('follows updates while its recording runs, whoever ends it', () => {
+    const { hooks, track, watch, run } = timeline();
+    run('start');
+    expect(track.mock.calls).toEqual([[true]]);
+    run('stop');
+    expect(track.mock.calls).toEqual([[true], [false]]);
+    expect(watch.mock.calls).toEqual([[]]);
+    run('start');
+    hooks.configureTimeline({ recording: false });
+    expect(track.mock.calls.at(-1)).toEqual([false]);
+    hooks.configureTimeline({ recording: false });
+    expect(track).toHaveBeenCalledTimes(4);
+  });
+
+  it('watches one property and says when the watch is over', () => {
+    const { live, watch, run } = timeline();
+    expect(run('start', { watch: 'aui-3.order.status' }).watch).toBe('aui-3.order.status');
+    expect(watch).toHaveBeenCalledWith('aui-3', 'order.status');
+    expect(run('status').watch).toBe('aui-3.order.status');
+    expect(run('rows').note).not.toContain('watched');
+    live.watching = false;
+    expect(run('rows').note).toContain('aui-3.order.status is no longer watched');
+    run('stop');
+    expect(run('status').watch).toBeUndefined();
+  });
+
+  it('starts nothing when the property cannot be watched', () => {
+    const { config, track, watch, run } = timeline();
+    expect(run('start', { watch: 'value' }).error).toContain('like aui-3.value');
+    expect(run('start', { watch: 'aui-3.password' })).toEqual({ error: 'password is hidden by Hide values.' });
+    expect(run('start', { watch: 'aui-3.user' })).toEqual({ error: 'user is hidden by Hide values.' });
+    expect(run('start', { watch: 'aui-3.nothing' })).toEqual({ error: 'Nothing at nothing on aui-3.' });
+    expect(watch).not.toHaveBeenCalled();
+    watch.mockReturnValueOnce({ error: 'not observed' });
+    expect(run('start', { watch: 'aui-3.value' })).toEqual({ error: 'not observed' });
+    expect(track).not.toHaveBeenCalled();
+    expect(config.recording).toBe(false);
+    config.recording = true;
+    expect(run('start', { watch: 'aui-3.value' }).note).toBe('Already recording, so watch did not start. Stop the recording first.');
+  });
+
+  it('names the layers the panel leaves out, only the asked one with a layer', () => {
+    const { run } = timeline();
+    run('start');
+    expect(run('rows').note).toBe('Not recorded, because these layers are off in the panel: event-bus, navigation, errors, warnings, plugins.');
+    expect(run('rows', { layer: 'errors' }).note).toBe('Not recorded, because these layers are off in the panel: errors.');
+    expect(run('rows', { layer: 'events' }).note).toBeUndefined();
+  });
+
+  it('gives the stack of a watched change only, hides one of a hidden property, and says when the writer is not known', () => {
+    const change = (id: string, prop: string, stack?: string) => ({ id, seq: 1, t: 1, layer: 'events', title: `token-list.${prop}`, componentName: 'token-list', detail: { change: 'watched', from: '1', to: 'leak' }, payload: { oldValue: 1, newValue: 'leak' }, stack });
+    const read = (...rows: any[]) => discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any }).run('aurelia_timeline', { action: 'rows' });
+    const { rows, note } = read(change('r1', 'value', 'at save (http://x/a.js?token=abc:1:2)'), change('r2', 'user.password', ''), { id: 'r3', layer: 'warnings', title: 'w', stack: 'at x' });
+    expect(rows.map((row: any) => row.stack)).toEqual(['at save (http://x/a.js?token=[hidden])'.slice(0, -1), undefined, undefined]);
+    expect(rows[0].detail.to).toBe('leak');
+    expect(JSON.stringify(rows[1])).not.toContain('leak');
+    expect(note).toBe('Aurelia 1 reports the change later, so the writer is not known; cause says what started it.');
   });
 });
 
@@ -866,7 +993,7 @@ describe('judgement on demand', () => {
 
   it('asks for nothing on discovery and for a simple read', () => {
     const { wantAgents, run, group } = setUp();
-    expect(group.tools.length).toBe(9);
+    expect(group.tools.length).toBe(8);
     expect(run('aurelia_component_tree').components).toEqual([]);
     expect(wantAgents).not.toHaveBeenCalled();
   });
@@ -973,7 +1100,7 @@ describe('Hide values over every tool', () => {
       getDefinition: () => both('definition'),
       getComponentByKey: () => ({}),
       getRecentUpdates: () => ({ updates: [{ t: 1, expression: 'note', target: 'span', value: text('value'), previous: text('previous'), cause: { label: text('cause'), parent: text('parent') } }] }),
-      getDataFlow: () => ({ chains: [{ property: 'a', from: [{ binding: 'repeat.for="t of tokens"', note: `item 1 of 2, key "${secret('key')}"` }], reacts: [], to: [] }] }),
+      getDataFlow: () => ({ chains: [{ property: 'a', from: [{ componentName: 'app', property: '', expression: 'tokens', mode: 'toView', listeners: [], binding: 'repeat.for="t of tokens"', note: `item 1 of 2, key "${secret('key')}"` }], reacts: [], to: [] }] }),
       startProfiling: () => ({ recording: true }),
       getProfilingStatus: () => ({ recording: false }),
       stopProfiling: () => ({ truncated: false, activities: [{ start: 0, end: 3, trigger: { kind: 'event', text: text('trigger') }, cause: { label: text('cause') }, spans }], interactions: [{ type: 'click', target: text('target'), duration: 300 }] }),
@@ -993,9 +1120,9 @@ describe('Hide values over every tool', () => {
     answers.issues = await run('aurelia_issues');
     answers.state = run('aurelia_component_state', { id: 'aui-1' });
     for (const path of ['data', 'note', 'big', 'bad.x', 'user.token']) answers[path] = run('aurelia_component_state', { id: 'aui-1', path });
-    answers.rows = run('aurelia_timeline_rows');
+    answers.rows = run('aurelia_timeline', { action: 'rows' });
     answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
-    for (const area of ['errors', 'warnings', 'router', 'store', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = run('aurelia_read', { area, id: 'aui-1' });
+    for (const area of ['errors', 'warnings', 'router', 'store', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity']) answers[area] = await run('aurelia_read', { area, id: 'aui-1' });
     answers.containers = run('aurelia_read', { area: 'services' });
     expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);
     expect(Object.entries(answers).filter(([, answer]) => !JSON.stringify(answer).includes('idden')).map(([name]) => name)).toEqual([]);

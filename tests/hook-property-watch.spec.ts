@@ -450,3 +450,44 @@ describe('hook property watch: nested paths', () => {
     expect(v1rows[0].watchable).toBe(true);
   });
 });
+
+describe('hook property watch: an agent', () => {
+  const setUp = (v1: boolean) => {
+    const value = v1 ? v1Observer() : observer();
+    const vm = { value: 0, [v1 ? '__observers__' : '$observers']: { value } };
+    const controller = v1 ? { isActive: true, behavior: { elementName: 'counter' }, viewModel: vm } : v2(vm);
+    const pageLog = mock();
+    const pw = createPropertyWatch({ getController: (id) => (id === 'aui-3' && controller.isActive ? controller : null), isSelfWrite: () => false, pageLog });
+    return { value, controller, pageLog, pw, agent: mock() };
+  };
+
+  for (const v1 of [true, false]) {
+    it(`reports old and new value beside the user's watch, on Aurelia ${v1 ? 1 : 2}`, () => {
+      const { value, controller, pageLog, pw, agent } = setUp(v1);
+      expect(pw.follow('aui-3', ['value'], agent)).toBeUndefined();
+      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+      value.change(1, 0);
+      expect(agent.mock.calls.map((call) => call.slice(1))).toEqual([['value', 0, 1]]);
+      expect(agent.mock.calls[0][0] === controller).toBe(true);
+      expect(pageLog).not.toHaveBeenCalled();
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      pw.unfollow();
+      value.change(2, 1);
+      expect(agent).toHaveBeenCalledTimes(1);
+      expect(pageLog).toHaveBeenCalledTimes(1);
+      expect(value.subscribers.size).toBe(1);
+    });
+  }
+
+  it('keeps one watch at a time and is over when the component goes', () => {
+    const { value, pw, controller, agent } = setUp(false);
+    pw.follow('aui-3', ['value'], agent);
+    pw.follow('aui-3', ['value'], agent);
+    expect(value.subscribers.size).toBe(1);
+    expect(pw.following()).toBe(true);
+    controller.isActive = false;
+    expect(pw.following()).toBe(false);
+    pw.dropComponent('aui-3');
+    expect(value.subscribers.size).toBe(0);
+  });
+});

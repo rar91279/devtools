@@ -1,13 +1,14 @@
 import { isFunction } from '../hook/natives';
 import { issues } from './issues';
 import { profile } from './profile';
+import { reactivity } from './reactivity';
 
 /** Gives the installed hook's agent tools the panel's judgement, once per build */
 export function installAgents(win: any): void {
   const hook = win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
   if (!isFunction(hook?.provideAgents) || hook.__au_agents__ === __HOOK_BUILD__) return;
   hook.__au_agents__ = __HOOK_BUILD__;
-  hook.provideAgents({ issues, profile });
+  hook.provideAgents({ issues, profile, reactivity });
 }
 
 installAgents(window);

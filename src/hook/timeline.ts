@@ -54,8 +54,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
-  /** A change of a property watched with Log changes or Break on change. */
-  recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown): void;
+  /** A change of a property watched with Log changes, Break on change or by an agent, whose watch records also without the events layer. */
+  recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown, agent?: AgentChange): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
   /** Recorded warnings per component id, repeats included */
@@ -80,6 +80,9 @@ export interface Timeline {
   /** Value converter callers counted while recording: read(name), and paused() for the call running now */
   readonly converters: Pick<ConverterCallsRecorder, 'read' | 'paused'>;
 }
+
+/** The stack of the writer; empty on Aurelia 1, which reports a change in a later microtask */
+export interface AgentChange { stack?: string }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
 
@@ -750,8 +753,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.causes) row.causes = entry.causes;
       push(row);
     },
-    recordChange(controller, prop, oldValue, newValue) {
-      if (!rec.events) return;
+    recordChange(controller, prop, oldValue, newValue, agent) {
+      if (!(rec.events || (agent && config.recording))) return;
       const name = componentName(controller);
       push({
         layer: 'events',
@@ -760,6 +763,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         ...componentOf(controller),
         detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
         payload: deps.sanitize({ oldValue, newValue }),
+        ...(agent && { ...agent, cause: updateCauses.now() }),
       });
     },
     get recordsWarnings() {

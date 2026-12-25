@@ -14,6 +14,15 @@ export function modeTitle(mode: string | null | undefined, target: 'component' |
   return `${mode}: ${target === 'element' ? direction.replace('component', 'element') : direction}`;
 }
 
+const CLASS_PREVIEW = /^[A-Za-z_$][\w$]* \{/;
+
+/** Functions, DOM nodes, class instances and injected services are code, not view state: nobody expects them to update the view */
+export function isCodeField({ name, type, value, observe }: Property, injected: readonly string[]): boolean {
+  if (observe !== 'none') return false;
+  if (type === 'function' || type === 'node') return true;
+  return (type === 'object' && CLASS_PREVIEW.test(String(value))) || injected.includes(name);
+}
+
 const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
 
 /** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */

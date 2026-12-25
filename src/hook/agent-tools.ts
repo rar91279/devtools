@@ -1,8 +1,8 @@
-import { DEFAULT_HIDE_KEYS, HIDDEN, previewHolds, secretPattern } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, namesSecret, previewHolds, secretPattern } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, SetPropertyResult, SlowInteraction, TimelineRow, TimelineSnapshot } from '../shared/types';
 import type { ProvenAurelia } from '../shared/package-versions';
 import { errorOf } from './error-text';
 import { isFunction, isString } from './natives';
@@ -24,12 +24,18 @@ export interface AgentToolDeps {
   wantAgents: () => void;
   /** Takes the times of pending activations from now on, also without a shown surface */
   followActivations: () => void;
+  /** Collects updates and their causes for the agent, whatever the user's Track updates says */
+  track: (on: boolean) => void;
+  /** Records the changes of one property for the agent in place of the last one; without an id it ends */
+  watch: (id?: string, path?: string) => HookCallError | undefined;
+  watching: () => boolean;
 }
 
 /** What build/hook-agents.js brings: the answers that need the panel's judgement; the hook masks them */
 export interface Judgement {
   issues: (deps: AgentToolDeps, slow: SlowInteraction[] | undefined, versions: ProvenAurelia | undefined) => unknown;
   profile: (profile: ProfileSnapshotV3) => unknown;
+  reactivity: (deps: AgentToolDeps, id: string, flow: DataFlowSnapshot, secret: RegExp | null) => unknown;
 }
 
 const BY_ID = 'route, activations, dependencies, definition, updates, reactivity';
@@ -85,9 +91,10 @@ function mask(value: unknown, secret: RegExp | null, max = Infinity) {
 const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && toJson(value, secret).includes(`"${HIDDEN}"`);
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
 
-interface Own { on?: boolean; tl?: boolean; slow?: SlowInteraction[]; stop: () => any }
+interface Own { on?: boolean; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
 const BAD_ACTION = { error: 'action must be start, stop or status' };
+const BAD_TIMELINE_ACTION = { error: 'action must be start, stop, status or rows' };
 const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
 // the nodes from the root down to id
 function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
@@ -164,35 +171,41 @@ function setProperty(deps: AgentToolDeps, id: string, name: string, value: unkno
   return deps.set(id, name, value);
 }
 
-function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null, layer?: string) {
+// a watched property has its name in the title, not as a key over its values
+function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null) {
+  const change = detail?.change;
+  if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
+    detail = { ...detail, from: HIDDEN, to: HIDDEN };
+    payload = HIDDEN;
+  }
+  return mask({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined }, secret);
+}
+
+function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null, layer?: string, watched?: string) {
   const snapshot = deps.timeline();
   if ('error' in snapshot) return snapshot;
   const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
-  const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count).map(({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause }) => mask({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause }, secret));
-  const recording = snapshot.config.recording;
-  return { recording, rows: picked, note: recording ? undefined : 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.' };
+  const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count);
+  const { recording, layers } = snapshot.config;
+  const missing = recording ? TIMELINE_LAYERS.filter((name) => (!layer || name === layer) && !layers.includes(name)) : [];
+  const notes = [
+    !recording && 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.',
+    missing.length && `Not recorded, because these layers are off in the panel: ${missing.join(', ')}.`,
+    // only the agent's own watch on Aurelia 1 has an empty stack
+    picked.some(({ stack }) => stack === '') && 'Aurelia 1 reports the change later, so the writer is not known; cause says what started it.',
+    watched && !deps.watching() && `${watched} is no longer watched: its component or an object on its path was replaced or removed.`,
+  ].filter(Boolean);
+  return { recording, rows: picked.map((row) => agentRow(row, secret)), note: notes.join(' ') || undefined };
 }
 
-// tests each name in an expression or target, with and without its hyphens, so an anchored pattern matches it too
-const named = (text: string | undefined, secret: RegExp) => [/[^\p{L}\w$-]+/u, /[^\p{L}\w$]+/u].some((gap) => text?.split(gap).some((name) => secret.test(name)));
-
 function hideUpdate(update: RecentUpdate, secret: RegExp) {
-  const all = named(`${update.expression} ${update.target}`, secret);
+  const all = namesSecret(`${update.expression} ${update.target}`, secret);
   const shown = (text?: string) => text && (all || previewHolds(text, secret) ? HIDDEN : hideText(text, secret));
   const { cause } = update;
   return { ...update, value: shown(update.value), previous: shown(update.previous), cause: cause && { ...cause, label: hideText(cause.label, secret), parent: cause.parent && hideText(cause.parent, secret) } };
 }
 
-function hideFlow(flow: DataFlowSnapshot, secret: RegExp | null) {
-  let left = MAX_TEXT;
-  const chains = flow.chains.filter((chain) => {
-    if (secret) for (const hop of chain.from) if (named(hop.binding, secret)) hop.note = hop.note?.replace(/, key .*/s, `, key ${HIDDEN}`);
-    return (left -= JSON.stringify(chain).length + 1) > 0;
-  });
-  return { ...flow, chains, truncated: left <= 0 || undefined };
-}
-
-function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null) {
+function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: (run: (judgement: Judgement) => unknown) => unknown) {
   if (area === 'warnings') return timelineRows(deps, 500, secret, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
@@ -202,7 +215,7 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   if (byId && (value === null || /^(gone$|Unknown c)/.test(value?.error))) return noComponent(id);
   if (value?.error) return value.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : value;
   if (area === 'updates') return { trackUpdates: deps.tracking(), updates: secret ? value.updates.map((update: RecentUpdate) => hideUpdate(update, secret)) : value.updates };
-  if (area === 'reactivity') return hideFlow(value, secret);
+  if (area === 'reactivity') return judged(({ reactivity }) => reactivity(deps, id!, value, secret));
   if (area === 'dependencies') value = { ...value, availableServices: undefined };
   if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ownersOf(deps, id) };
   return mask(value, secret);
@@ -215,16 +228,31 @@ function owner(deps: AgentToolDeps, element: unknown) {
   return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
 }
 
+function watchProperty(deps: AgentToolDeps, watch: string, secret: RegExp | null) {
+  const [, id, path] = /^(aui-\d+)\.(.+)/.exec(watch) ?? [];
+  if (!path) return { error: 'watch takes a component id and a property, like aui-3.value or aui-3.order.status.' };
+  const found = valueAt(deps, id, path, secret);
+  if ('error' in found) return found;
+  if (JSON.stringify(found.value)?.includes(`"${HIDDEN}"`)) return { error: `${path} is hidden by Hide values.` };
+  return deps.watch(id, path);
+}
+
 // the hooks' configureTimeline is the wrapper from installAgentTools, so its stop ends the claim
-function record(deps: AgentToolDeps, action: string, own: Own) {
+function record(deps: AgentToolDeps, action: string, own: Own, watch: string | undefined, secret: RegExp | null) {
   const { configureTimeline, getTimeline } = deps.hooks;
   const config = getTimeline(Infinity).config;
   if (action === 'start') {
-    if (config.recording) return already(config);
+    if (config.recording) return { ...config, note: watch ? 'Already recording, so watch did not start. Stop the recording first.' : 'Already recording' };
+    const error = watch && watchProperty(deps, watch, secret);
+    if (error) return error;
     own.tl = true;
-    return configureTimeline({ recording: true });
+    own.watch = watch;
+    deps.track(true);
+    const started = configureTimeline({ recording: true });
+    if (started.error) own.end();
+    return { ...started, watch };
   }
-  if (action != 'stop') return action == 'status' ? config : BAD_ACTION;
+  if (action != 'stop') return action == 'status' ? { ...config, watch: own.watch } : BAD_TIMELINE_ACTION;
   return own.tl ? configureTimeline({ recording: false }) : NOT_OWN;
 }
 
@@ -235,6 +263,12 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   const actions = schema({ action: { enum: ['start', 'stop', 'status'] } }, ['action']);
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
+    end() {
+      own.tl = false;
+      own.watch = undefined;
+      deps.watch();
+      deps.track(false);
+    },
     stop() {
       own.on = false;
       const profile = stop();
@@ -306,12 +340,6 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         },
       ),
       tool(
-        'timeline_rows',
-        'The last Timeline rows, with componentId and detail. Record first with aurelia_timeline.',
-        schema({ limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 }, layer: { enum: TIMELINE_LAYERS } }),
-        ({ limit, layer }) => timelineRows(deps, limit, secret, layer),
-      ),
-      tool(
         'set_property',
         'Set one listed property by id, like an inspector edit; Hide values keys cannot be set. Read it back with aurelia_component_state.',
         schema({ id: TEXT, name: TEXT, value: {} }, ['id', 'name', 'value']),
@@ -321,7 +349,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'read',
         `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Optional id: store name, container, component for errors.`,
         schema({ area: { enum: AREAS.split(', ') }, id: { type: 'string', description: 'route: a path, nothing navigates' } }, ['area']),
-        ({ area, id }) => read(deps, String(area), id, secret),
+        ({ area, id }) => read(deps, String(area), id, secret, judged),
       ),
       tool(
         'profiler',
@@ -331,9 +359,14 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       ),
       tool(
         'timeline',
-        'Record what happens: start, do it, stop (status reads it), then aurelia_timeline_rows. Uses the layers chosen in the panel; stop ends only a recording an agent started.',
-        actions,
-        ({ action }) => record(deps, String(action), own),
+        'Who wrote a value, what happened: start (watch: one property), do it, rows (changes with cause and stack, events), stop. status reads it; stop ends only a recording an agent started.',
+        schema({
+          action: { enum: ['start', 'stop', 'status', 'rows'] },
+          watch: { type: 'string', description: 'start: aui-3.value or aui-3.order.status' },
+          limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 },
+          layer: { enum: TIMELINE_LAYERS, description: 'rows of this layer only' },
+        }, ['action']),
+        ({ action, watch, limit, layer }) => (action === 'rows' ? timelineRows(deps, limit, secret, layer, own.watch) : record(deps, String(action), own, watch, secret)),
       ),
       tool(
         'component_for_element',
@@ -352,7 +385,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       return begin();
     },
     configureTimeline(cfg?: { recording?: boolean }) {
-      if (cfg?.recording === false) own.tl = false;
+      if (cfg?.recording === false && own.tl) own.end();
       return configure(cfg);
     },
     setHideKeys(text: string) {

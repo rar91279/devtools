@@ -2190,6 +2190,15 @@ describe('timeline recorder: watched changes', () => {
     expect(s.deps.sanitize).not.toHaveBeenCalled();
   });
 
+  it('records a change an agent watches without the events layer, with its stack, but only while recording', () => {
+    const s = setup();
+    s.timeline.recordChange(s.counter, 'value', 1, 2, { stack: 'at save' });
+    expect(s.rows()).toHaveLength(0);
+    s.record(['errors']);
+    s.timeline.recordChange(s.counter, 'value', 1, 2, { stack: 'at save' });
+    expect(s.rows().map((row) => [row.title, row.stack])).toEqual([['counter.value', 'at save']]);
+  });
+
   it('bounds a large value and cuts its preview', () => {
     const s = setup();
     const big = Array.from({ length: 10_000 }, (_, i) => i);

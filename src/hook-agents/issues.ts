@@ -1,4 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
+import { answer } from './answer';
 import { problemRows, type Problem } from '../shared/problems';
 import type { ComponentNode, ComponentTreeSnapshot, MessageLogEntry, PendingActivation, TimelineSnapshot } from '../shared/types';
 
@@ -38,15 +39,6 @@ function nextOf({ kind, componentId, waitingFor }: Issue, severity?: Problem['se
   if (kind === UNKNOWN) return read('resources');
   if (kind === WARNING) return read('warnings');
   return kind === SLOW ? { tool: 'aurelia_profiler', args: { action: 'start' } } : undefined;
-}
-
-function answer<T>(read: () => any): T | undefined {
-  try {
-    const value = read();
-    return value?.error ? undefined : value;
-  } catch {
-    return undefined;
-  }
 }
 
 function waitingFor(deps: AgentToolDeps, id: string | undefined) {

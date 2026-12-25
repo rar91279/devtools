@@ -22,6 +22,9 @@ const PREVIEW_KEY = /"([^"]*)" => |([^\s{,][^{,]*?)(?:: | => )/g;
 /** Whether the one-line preview of an object or Map shows a key matching the pattern */
 export const previewHolds = (text: string, pattern: RegExp): boolean => [...text.matchAll(PREVIEW_KEY)].some(([, quoted, plain]) => pattern.test(quoted ?? plain));
 
+/** Whether an expression or target names a hidden key; each name is tested with and without its hyphens, so an anchored pattern matches it too */
+export const namesSecret = (text: string | undefined, pattern: RegExp): boolean => [/[^\p{L}\w$-]+/u, /[^\p{L}\w$]+/u].some((gap) => text?.split(gap).some((name) => pattern.test(name)));
+
 const STRING_ENTRY = /"((?:[^"\\]|\\.)*)"(\s*:\s*)"(?:[^"\\]|\\.)*"/g;
 
 /** Hides matching keys in JSON text the page built; keeps the page's 2-space layout. */

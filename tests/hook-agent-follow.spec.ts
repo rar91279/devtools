@@ -1,0 +1,178 @@
+import { afterAll, beforeAll, beforeEach, describe, it, expect, mock, spyOn } from 'bun:test';
+import './setup';
+import { createFixture } from '@aurelia/testing';
+import { tasksSettled } from '@aurelia/runtime';
+import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { install } from '@/hook/install';
+import { installAgents } from '@/hook-agents/index';
+import { methodOwner } from '@/hook/patch';
+
+// One installed hook for the file: only the first one patches the listeners of the framework, so they are put back for the files after it
+describe('an agent recording on the installed hook', () => {
+  let hooks: any;
+  let fixture: any;
+  let group: any;
+  let id: string;
+  let restoreListeners: () => void;
+  let log: ReturnType<typeof spyOn>;
+  let post: ReturnType<typeof spyOn>;
+  const timeline = (action: string, args: object = {}) => group.tools.find((t: any) => t.name === 'aurelia_timeline').execute({ action, ...args });
+  const updates = () => group.tools.find((t: any) => t.name === 'aurelia_read').execute({ area: 'updates', id });
+  const click = async (selector = 'button') => {
+    fixture.appHost.querySelector(selector).click();
+    await tasksSettled();
+  };
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+  const sentCounts = () => post.mock.calls.flatMap(([batch]: any[]) => batch?.events ?? []).filter((event: any) => event.kind === 'update-counts').length;
+  const watched = () => timeline('rows').rows.filter((row: any) => row.detail?.change);
+  const closeDevtools = () => window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+
+  beforeAll(async () => {
+    document.body.innerHTML = '';
+    log = spyOn(console, 'log').mockImplementation(() => {});
+    hooks = install({}).hooks;
+    fixture = createFixture(
+      '<button click.trigger="add()">${count}</button><a click.trigger="renew()">${order.status}</a>${shipping()}',
+      class {
+        count = 0;
+        order = { status: 'open' };
+        rate = 2;
+        shipping() { return this.rate * 10; }
+        add() { this.count++; }
+        renew() { this.order = { status: 'sent' }; }
+      },
+      [Registration.instance(IPlatform, PLATFORM)],
+    );
+    await fixture.startPromise;
+    fixture.appHost.$aurelia = { root: { controller: fixture.appHost.$au['au:resource:custom-element'] }, container: fixture.container };
+    const listener = methodOwner(fixture.appHost.$au['au:resource:custom-element'].bindings.find((binding: any) => 'targetEvent' in binding), 'handleEvent');
+    const { handleEvent } = listener;
+    restoreListeners = () => {
+      listener.handleEvent = handleEvent;
+      listener[Symbol.for('au-devtools:timeline')]?.delete('handleEvent');
+    };
+    const respondWith = mock((_group: any) => {});
+    window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith }));
+    group = respondWith.mock.calls.at(-1)![0];
+    id = hooks.getComponentTreeV2().apps[0].componentId;
+    post = spyOn(window, 'postMessage').mockImplementation(() => {});
+    hooks.setStreaming(true);
+  });
+
+  beforeEach(() => {
+    timeline('stop');
+    hooks.clearTimeline();
+    hooks.configureTimeline({ layers: ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'] });
+    hooks.enableUpdateHighlight(false);
+    hooks.setExcludeRules([]);
+    log.mockClear();
+    post.mockClear();
+  });
+
+  afterAll(async () => {
+    closeDevtools();
+    post.mockRestore();
+    log.mockRestore();
+    restoreListeners();
+    await fixture.stop(true);
+  });
+
+  it('says why the view does not follow a property that only a method of the template reads', async () => {
+    installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hooks });
+    const { properties, others } = await group.tools.find((t: any) => t.name === 'aurelia_read').execute({ area: 'reactivity', id });
+    expect(properties.find((p: any) => p.property === 'count')).toEqual({ property: 'count', kind: 'property', comesFrom: [], leadsTo: [{ text: '<button> text' }] });
+    expect(others).toEqual([{ names: ['rate'], reason: 'Not observed: changing it does not update the view.', fix: expect.stringContaining('Bind it directly') }]);
+  });
+
+  it('records the changes of a watched property with values and cause, and writes nothing to the Console', async () => {
+    const before = fixture.component.count;
+    expect(timeline('start', { watch: `${id}.count` })).toMatchObject({ recording: true, watch: `${id}.count` });
+    await click();
+    const clicked = timeline('rows').rows.find((row: any) => row.title === 'click');
+    expect(watched()).toEqual([expect.objectContaining({ componentId: id, detail: { change: 'watched', from: String(before), to: String(before + 1) }, payload: { oldValue: before, newValue: before + 1 }, cause: { rowId: clicked.id, label: 'click button' } })]);
+    expect(log).not.toHaveBeenCalled();
+    timeline('stop');
+    await click();
+    expect(watched()).toHaveLength(1);
+  });
+
+  it('finds the writer on the stack, because Aurelia 2 reports a change at once', async () => {
+    let stack = '';
+    const subscriber = { handleChange: () => (stack = new Error().stack ?? '') };
+    fixture.component.$observers.count.subscribe(subscriber);
+    await click();
+    fixture.component.$observers.count.unsubscribe(subscriber);
+    expect(stack).toMatch(/at add /);
+  });
+
+  it('records a watched property and its cause also when the panel leaves the events out', async () => {
+    hooks.configureTimeline({ layers: ['errors'] });
+    timeline('start', { watch: `${id}.count` });
+    await click();
+    const { rows, note } = timeline('rows');
+    expect(rows.map((row: any) => [row.detail.change, row.cause.label])).toEqual([['watched', 'click button']]);
+    expect(note).toContain('off in the panel: events');
+  });
+
+  it('records the new object when the object on the path is replaced, and says that the watch is over', async () => {
+    timeline('start', { watch: `${id}.order.status` });
+    await click('a');
+    expect(watched().map((row: any) => [row.title.split('.').slice(1).join('.'), row.payload.newValue])).toEqual([['order', { status: 'sent' }]]);
+    expect(timeline('rows').note).toContain(`${id}.order.status is no longer watched`);
+  });
+
+  it('leaves a watch of the user alone', async () => {
+    expect(hooks.setPropertyWatch(id, 'count', { log: true, break: false })).toEqual({ log: true, break: false });
+    timeline('start', { watch: `${id}.count` });
+    timeline('stop');
+    await click();
+    expect(log).toHaveBeenCalledTimes(1);
+    hooks.setPropertyWatch(id, 'count', { log: false, break: false });
+  });
+
+  it('refuses a property the user excluded from the Timeline and one that nothing observes', () => {
+    hooks.setExcludeRules([{ on: 'component', name: hooks.getComponentTreeV2().apps[0].name }]);
+    expect(timeline('start', { watch: `${id}.count` }).error).toContain('excluded count');
+    hooks.setExcludeRules([]);
+    fixture.component.plain = 1;
+    expect(timeline('start', { watch: `${id}.plain` }).error).toBe('plain is not observed, so its changes cannot be watched. Read the area reactivity.');
+    expect(timeline('status').recording).toBe(false);
+  });
+
+  it('Track updates off: causes are recorded without outline and counts, also when a surface opens, until the stop', async () => {
+    timeline('start');
+    hooks.enableUpdateHighlight(false, true);
+    await click();
+    await settled();
+    expect(updates().trackUpdates).toBe(true);
+    expect(updates().updates[0].cause.label).toBe('click button');
+    expect(hooks.getUpdateFlashes()).toEqual([]);
+    expect(document.querySelectorAll('au-devtools-updates').length).toBe(0);
+    expect(sentCounts()).toBe(0);
+    timeline('stop');
+    expect(updates()).toEqual({ trackUpdates: false, updates: [] });
+  });
+
+  it('Track updates on: it stays on after the agent, and its counts start when the user turns it on', async () => {
+    timeline('start');
+    await click();
+    expect(hooks.enableUpdateHighlight(true, false).enabled).toBe(true);
+    expect(hooks.getUpdateCounts()).toEqual({});
+    await click();
+    timeline('stop');
+    expect(updates().trackUpdates).toBe(true);
+    expect(hooks.getUpdateCounts()).toEqual({ [id]: 1 });
+    expect(hooks.enableUpdateHighlight(false)).toEqual({ enabled: false, status: 'ok' });
+    expect(updates().trackUpdates).toBe(false);
+  });
+
+  it('ends with DevTools, for the agent and the user', async () => {
+    hooks.enableUpdateHighlight(true);
+    timeline('start', { watch: `${id}.count` });
+    closeDevtools();
+    expect([timeline('status').recording, timeline('status').watch, updates().trackUpdates]).toEqual([false, undefined, false]);
+    await click();
+    expect(watched()).toEqual([]);
+    hooks.setStreaming(true);
+  });
+});
