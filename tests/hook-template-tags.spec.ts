@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { createTemplateSnapshots } from '@/hook/template-snapshot';
+import { previewValue } from '@/shared/value-preview';
 
 const { extractTemplateSnapshot } = createTemplateSnapshots({ detectControllerVersion: (c: any) => (c.behavior ? 1 : 2), formatPreview: String }) as any;
 
@@ -9,6 +10,16 @@ describe('Template snapshot shape', () => {
       .toEqual({ bindings: [], controllers: [] });
     expect(extractTemplateSnapshot({ vmKind: 'customElement', definition: { name: 'x', containerless: true, hasSlots: true }, bindings: [], children: [] }))
       .toEqual({ bindings: [], controllers: [] });
+  });
+});
+
+describe('Template binding values', () => {
+  it('writes what the DevTools answer cannot carry as text', () => {
+    const viewModel: any = { big: 5n, none: NaN, done() {}, count: 3, name: 'a' };
+    const scope = { bindingContext: viewModel, overrideContext: {} };
+    const bindings = [...Object.keys(viewModel), 'late'].map((name) => ({ ast: { $kind: 'AccessScope', name, ancestor: 0 }, target: {}, targetProperty: 'value', _scope: scope }));
+    const { extractTemplateSnapshot: extract } = createTemplateSnapshots({ detectControllerVersion: () => 2, formatPreview: previewValue }) as any;
+    expect(extract({ vmKind: 'customElement', definition: { name: 'x' }, viewModel, bindings, children: [] }).bindings.map((b: any) => b.value)).toEqual(['5n', 'NaN', 'ƒ', 3, 'a', undefined]);
   });
 });
 

@@ -546,7 +546,7 @@
                   </span>
                 </div>
                 <div if.bind="expandedBindingIds[binding.id]" class="detail">
-                  <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value)}</span></div>
+                  <div class="detail-row"><span class="detail-label">Value</span><span class="detail-value ${binding.valueType}">${formatBindingValue(binding.value, binding.valueType)}</span></div>
                   <div if.bind="!binding.isBound" class="detail-row"><span class="detail-label">Bound</span><span class="detail-value">no</span></div>
                 </div>
               </div>

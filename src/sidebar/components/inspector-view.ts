@@ -112,7 +112,7 @@ const COMPLETION_PATTERN = /(?:^|[^\w$.])this\.((?:[\w$]+\.)*)([\w$]*)$/;
 const COMPLETION_LIMIT = 50;
 const BARE_WORD = /(^|[^\w$.])([\w$]*)$/;
 /** The hook sends these as preview text because inspectedWindow.eval cannot return them by value */
-const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number']);
+const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number', 'function']);
 // The hook's error log keeps 200 as well
 const ERROR_CAP = 200;
 
@@ -1495,8 +1495,8 @@ export class InspectorView {
     return BINDING_MODE_CLASSES[mode ?? 'toView'] ?? BINDING_MODE_CLASSES.toView;
   }
 
-  formatBindingValue(value: unknown): string {
-    return formatExpandedValue(value);
+  formatBindingValue(value: unknown, type: string): string {
+    return PREVIEW_TYPES.has(type) && typeof value === 'string' ? value : formatExpandedValue(value);
   }
 
   isConditionalController(controller: TemplateControllerInfo): boolean {
@@ -1621,7 +1621,7 @@ export class InspectorView {
     }
 
     this.expressionResultType = result.type || typeof result.value;
-    this.expressionResult = PREVIEW_TYPES.has(this.expressionResultType) && typeof result.value === 'string' ? result.value : formatExpandedValue(result.value);
+    this.expressionResult = this.formatBindingValue(result.value, this.expressionResultType);
   }
 
   async logExpression(): Promise<void> {

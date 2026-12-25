@@ -1,7 +1,8 @@
 import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
-import { isArray } from './natives';
+import { isArray, isFunction } from './natives';
+import { notByValue } from './debug-values';
 
 interface TemplateSnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -61,7 +62,7 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
           }
           valueType = value === null ? 'null' : value === undefined ? 'undefined' :
                      isArray(value) ? 'array' : typeof value;
-          if (valueType === 'object' || valueType === 'array') {
+          if (valueType === 'object' || valueType === 'array' || isFunction(value) || notByValue(value)) {
             value = formatPreview(value);
           }
         } catch {}

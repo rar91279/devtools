@@ -407,7 +407,8 @@ describe('InspectorView', () => {
     });
 
     it('formats values and classifies controllers', () => {
-      expect(view.formatBindingValue({ a: 1 })).toBe('{"a":1}');
+      expect(view.formatBindingValue({ a: 1 }, 'object')).toBe('{"a":1}');
+      expect(['bigint', 'number', 'function', 'string'].map((type) => view.formatBindingValue('5n', type))).toEqual(['5n', '5n', '5n', '"5n"']);
       expect(view.isConditionalController({ type: 'else' })).toBe(true);
       expect(view.isConditionalController({ type: 'repeat' })).toBe(false);
       expect(view.hasRepeatItems({ type: 'repeat', items: [{}] })).toBe(true);
