@@ -225,7 +225,7 @@ Things to know when an answer looks incomplete:
 
 * Long answers are cut and say so with `truncated`, `more` or "…". Ask with an id, a `path` or a `limit`.
 * The writer of a value is not known on Aurelia 1 and for a getter, which report a change later. Watch what the getter reads, which `reactivity` lists.
-* Messages are recorded only while an agent's Timeline recording or the Messaging tab runs.
+* Messages are recorded only while an agent's Timeline recording runs, or while the Aurelia panel is open and its Messaging tab is not paused.
 * `definition` has no file without a source map; search your sources for its `className`.
 * During a leak check the agent must not read the view it checks, because chrome-devtools-mcp keeps the element of that answer in memory.
 * The tools answer for the top page, not for apps in iframes.
