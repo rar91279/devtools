@@ -153,7 +153,7 @@ The project folder from Settings is never given.
 
 +
 `template` answers what the inspector's Template section shows, on Aurelia 1 and 2: `bindings`, each as the template writes it, such as `click.trigger="save()"`, with its `value`, and `controllers`, the `if`, `repeat` and other template controllers of this component with their `componentId`, `name` and, for an `if` or `switch`, the `condition`.
-The value of a binding whose expression or target names a hidden key is hidden.
+The value of a binding whose expression or target names a hidden key is hidden; a listener has no value.
 
 +
 `scope` answers what a name in the template means, as the inspector's xref:components.adoc[Scope chain] does, on Aurelia 1 and 2: the `frames`, nearest first, each with its `label`, such as `repeat.for="user of users" · item 2 of 3`, the `names` it gives with their values, and in `hidden` those a nearer frame has too.
@@ -163,7 +163,8 @@ A name in its template is not looked up in a frame with `beyondBoundary: true`; 
 +
 `forms` answers what the xref:validation.adoc[Validation tab] shows, on Aurelia 1 and 2, with an id only for that component: per validation controller its `component` and `property`, the `fields` with their element, trigger and rules, the `rules`, the `renderers` (without one, errors are not shown on the page) and the `errors`, each with its `property`, `rule` and `message`.
 The message of a field with a hidden name is hidden, because it can hold the value.
-`withoutController` lists the fields with `& validate` that no controller has registered (Aurelia 2 only).
+`withoutController` lists the fields with `& validate` that no controller has registered, on the whole page, so only without an id (Aurelia 2 only).
+Past 200 validation controllers, `more` counts the ones left out.
 
 +
 `i18n` lists the keys without a text, on Aurelia 1 and 2: `missing` in every locale, and `untranslated` only in the current `locale`, each of those with the `locales` that have it.
@@ -174,7 +175,7 @@ In an app of more than 5,000 matching keys the result says `truncated: true`; na
 
 +
 An app without the validation or i18n plugin gets an error that says so.
-Past 100 bindings, controllers, fields or keys, a list ends with "and 5 more".
+Past 100 bindings, template controllers, fields or keys, a list ends with "and 5 more".
 
 +
 An unknown area returns an error that lists the areas.

@@ -1331,6 +1331,7 @@ describe('Hide values over every tool', () => {
     };
     const { run, api } = discover({
       hooks,
+      pageHook: () => hooks,
       leakStep: (_step, done) => done({ gc: 'full', leaked: [{ name: text('name'), className: 'A', count: 1, reasons: [{ kind: 'path', path: text('path') }] }], kept: [{ name: text('kept'), count: 1 }], before: null, after: null }),
       tree: () => ({ version: 2, apps: [node('aui-1', 'app')], generatedAt: 0 }) as any,
       state: () => ({ componentKey: 'aui-1', bindables: [{ name: 'token', value: secret('bindable'), type: 'string' }], properties: [{ name: 'note', value: text('state'), type: 'string' }, { name: 'user', value: `{token: "${secret('preview')}"}`, type: 'object' }], timestamp: 0 }) as any,

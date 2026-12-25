@@ -7,12 +7,16 @@
 - **WHEN** an agent reads `template` and `scope` of `counter` on both fixtures
 - **THEN** the first lists its bindings and the second starts with `counter`
 
+#### Scenario: Value that JSON cannot hold [unit]
+- **WHEN** bindings hold a bigint, `NaN` and `undefined`
+- **THEN** their values are the texts `5n`, `NaN` and `undefined`
+
 #### Scenario: Hidden binding [unit]
 - **WHEN** a binding reads `user.password`
 - **THEN** its value is `[hidden]`
 
 ### Requirement: Forms and i18n areas
-Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `forms` (per validation controller, or for those of one component with an id, its component, fields, rules and errors) and `i18n` (locale, fallbacks, missing and untranslated keys, filtered by an id). The message of a field whose name Hide values matches SHALL be hidden. Elsewhere it SHALL return an `error` that says the app does not use the plugin.
+Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `forms` (per validation controller, or for those of one component with an id, its component, fields, rules and errors) and `i18n` (locale, fallbacks, missing and untranslated keys, filtered by an id). The message of a field whose name, or a name in its path, Hide values matches SHALL be hidden. Without an id, `forms` SHALL also list the fields that no validation controller has registered. A list that is cut SHALL say how many are left out. Elsewhere it SHALL return an `error` that says the app does not use the plugin.
 
 #### Scenario: Form error [e2e]
 - **WHEN** a field of the fixture's form is invalid and an agent reads `forms`, on both fixtures
@@ -21,6 +25,14 @@ Where the app uses the validation or i18n plugin, `aurelia_read` SHALL read `for
 #### Scenario: Missing text [e2e]
 - **WHEN** an agent reads `i18n` on both fixtures
 - **THEN** the answer names the current locale and the keys without a text
+
+#### Scenario: Nested field [unit]
+- **WHEN** Hide values is `^password$` and a rule on `user.password` fails
+- **THEN** its message is `[hidden]`
+
+#### Scenario: Plugins script loaded on demand [unit]
+- **WHEN** an agent reads `forms` in the installed hook before the panel loaded the plugins script
+- **THEN** the script is asked for once and the answer holds the controllers
 
 #### Scenario: Plugin not used [unit]
 - **WHEN** the app has no validation plugin

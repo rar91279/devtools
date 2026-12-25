@@ -1084,6 +1084,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
 
   const agent = installAgentTools(window, { tree: () => hooks.getComponentTreeV2(), state: hooks.getPropertySnapshot, timeline: () => timeline.get(), set: hooks.setPropertyById, vm: (id) => getControllerByInstanceId(id)?.viewModel, tracking: updates.tracking, nearest: overlay.nearest, name: componentName, hooks,
+    pageHook: () => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__,
     wantAgents: () => {
       agentsWanted = true;
       postNow('agents-wanted');

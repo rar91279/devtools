@@ -22,6 +22,8 @@ export interface AgentToolDeps {
   name: (controller: unknown) => string;
   /** the page hook's own calls (getErrors, getRouterSnapshot, startProfiling, …) */
   hooks: Record<string, (...args: any[]) => any>;
+  /** the hook on the page, which build/hook-plugins.js extends; not the same object as hooks */
+  pageHook: () => Record<string, (...args: any[]) => any>;
   /** asks the devtools page to evaluate build/hook-agents.js, which calls provideAgents */
   wantAgents: () => void;
   /** asks the devtools page to reload and record, marked as the agent's */
@@ -241,11 +243,11 @@ type Judged = (run: (judgement: Judgement) => unknown, max?: number) => unknown;
 
 // the plugins' page code comes with the first call that needs it
 async function readPlugin(deps: AgentToolDeps, area: keyof typeof PLUGIN_AREAS, id: string | undefined, secret: RegExp | null, judged: Judged) {
-  const { hooks } = deps;
   const [plugin, call] = PLUGIN_AREAS[area];
-  if (!hooks.getPlugins().some((entry: PluginInfo) => entry.id === `au:${plugin}`)) return { error: `This app does not use the Aurelia ${plugin} plugin.` };
-  if (!hooks[call]) await deps.ask('plugins');
-  return hooks[call] ? judged((judgement) => judgement[area](deps, id, hooks[call](area === 'forms' || { filter: id }), secret)) : NO_ANSWER;
+  if (!deps.hooks.getPlugins().some((entry: PluginInfo) => entry.id === `au:${plugin}`)) return { error: `This app does not use the Aurelia ${plugin} plugin.` };
+  if (!deps.pageHook()[call]) await deps.ask('plugins');
+  const hook = deps.pageHook();
+  return hook[call] ? judged((judgement) => judgement[area](deps, id, hook[call](area === 'forms' || { filter: id }), secret)) : NO_ANSWER;
 }
 
 function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: Judged) {
