@@ -49,5 +49,6 @@ image::timeline.png["Timeline rows for a click, a message and a navigation, with
 * xref:components.adoc[Components]: the tree, search and everything the inspector shows
 * xref:timeline.adoc[Timeline]: filters, layers and saving a recording
 * xref:profiler.adoc[Profiler]: how long components take to activate and update
+* xref:agent-tools.adoc[Agent tools]: let an AI agent debug the app with the same answers
 
 Aurelia 1 works the same way; xref:aurelia-1.adoc[Aurelia 1 support] lists the few differences.

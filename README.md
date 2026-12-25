@@ -27,7 +27,7 @@ New here? Start with the [5-minute introduction](docs/user-guide.md#5-minute-int
 - **Sources pane**: at a debugger pause, the component the paused code belongs to, or else the last selected one
 - **Performance panel track**: an Aurelia track group in Chrome Performance recordings
 - **Console references**: `$au0`..`$au4`, Log to console (Alt+L) and `inspectAurelia($0)`
-- **Agent tools (experimental)**: ten `aurelia_*` tools for AI agents that drive Chrome through chrome-devtools-mcp; see [Agent tools](https://rar91279.github.io/devtools/aurelia-devtools/2.0/agent-tools.html)
+- **Agent tools (experimental)**: ten `aurelia_*` tools for AI agents that drive Chrome through chrome-devtools-mcp; see [Agent tools](https://rar91279.github.io/devtools/aurelia-devtools/2.0/agent-tools.html) for the set-up, a text for the `AGENTS.md` of your app and a skill
 - **Aurelia 1 and 2**: every tab works on both; see [Aurelia 1 differences](https://rar91279.github.io/devtools/aurelia-devtools/2.0/aurelia-1.html)
 
 The extension follows the DevTools light or dark theme.

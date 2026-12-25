@@ -117,17 +117,8 @@ describe('docs for contributors', () => {
   });
 });
 
-describe('agent set-up and detection in the docs', () => {
+describe('detection in the docs', () => {
   const page = (name: string) => read(`docs/antora/modules/ROOT/pages/${name}.adoc`);
-  const agents = page('agent-tools').split('\n== Set up')[1]?.split('\n== ')[0] ?? '';
-  const [chrome, mcp] = agents.split('\n=== chrome-devtools-mcp');
-
-  it('keeps the Chrome flags apart from the MCP flags', () => {
-    expect(['--user-data-dir', '--remote-debugging-port=9222'].filter((flag) => !chrome.includes(flag))).toEqual([]);
-    expect(chrome.includes('--browserUrl')).toBe(false);
-    expect(['--browserUrl', '--categoryExperimentalThirdParty=true'].filter((flag) => !(mcp ?? '').includes(flag))).toEqual([]);
-    expect((mcp ?? '').includes('--user-data-dir')).toBe(false);
-  });
 
   it('says what detection needs under the production build entry', () => {
     const entry = page('troubleshooting').split('A production build is not detected::')[1]?.split('\n\n')[0] ?? '';

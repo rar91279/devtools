@@ -89,11 +89,11 @@ The Components page SHALL explain dotted names under "Names with a dotted underl
 - **THEN** it has the heading "Names with a dotted underline", says "follows by polling" for Dirty-checked, and names `BindingEngine.propertyObserver` for Aurelia 1
 
 ### Requirement: Agent set-up flags
-The agent set-up on the Agent tools page SHALL give the Chrome flags (`--remote-debugging-port=9222` with `--user-data-dir=<folder>`, the extension loaded in that profile) apart from the chrome-devtools-mcp flags (`--browserUrl`, `--categoryExperimentalThirdParty=true`), and one ready MCP config snippet.
+The Agent tools page SHALL give one ready MCP config block for the way that the real-client test uses, the steps before the first question, and one check that it works. Where a step belongs to Chrome and another to chrome-devtools-mcp, they SHALL stand apart, with every flag in the part it belongs to. It SHALL say how to turn off the client's usage statistics.
 
 #### Scenario: Guide text [unit]
-- **WHEN** the agent set-up section is read
-- **THEN** `--browserUrl` appears only in the MCP part and `--user-data-dir` in the Chrome part
+- **WHEN** the set-up section is read
+- **THEN** it holds exactly one JSON block, that block parses, its flags are those of the real-client test, and `--user-data-dir` appears only in the Chrome part
 
 ### Requirement: Detection troubleshooting
 Troubleshooting SHALL say what detection needs (Aurelia 2: the `$au` property on the host; Aurelia 1: an `aurelia-app` host or `window.aurelia`) and what to check when a production build is not found: an opt-out flag left on, or a custom bootstrap without a host. The notice text SHALL stay as it is.
@@ -140,3 +140,17 @@ The Plugins page SHALL link the declaration file and say in at most three senten
 #### Scenario: Link [unit]
 - **WHEN** the Plugins page is read
 - **THEN** it links the attachment and the file exists
+
+### Requirement: Text and skill for agents
+The docs SHALL offer a text of at most 10 lines for the AGENTS.md of an app and one skill file of at most 60 lines for the debugging loop. Both SHALL name only tools, actions and areas that exist.
+
+#### Scenario: Nothing stale [unit]
+- **WHEN** the docs, the AGENTS.md text and the skill are read
+- **THEN** every `aurelia_*` name, action and area in them is in the discovery answer
+
+### Requirement: Limits said plainly
+The Agent tools page SHALL say that an agent which controls Chrome can run any script in the page, that the setting prevents accidents only, and that Hide values covers the answers of our tools only.
+
+#### Scenario: Limits [unit]
+- **WHEN** the page is read
+- **THEN** it holds these three statements

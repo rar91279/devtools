@@ -95,7 +95,7 @@ Production bundles have no such path.
 
 The other proof is a Vite dev server.
 When the page loaded Vite's client or a pre-bundled dependency from its own origin, DevTools asks that server for the `package.json` of the Aurelia packages the page uses, and the tooltip says "Installed: aurelia 2.0.0-rc.2".
-It asks once per package and page load, only when Overview, Plugins or Settings is shown, and never on any other page.
+It asks once per package and page load, only when Overview, Plugins or Settings is shown or an AI agent uses the xref:agent-tools.adoc[agent tools], and never on any other page.
 The request comes from the extension, so it is not in the page's Network panel, the Timeline or the Profiler.
 A dev server that is not on `localhost` or `127.0.0.1` answers only if you allowed the extension on that site.
 Other dev servers, such as webpack's with its default settings, do not serve `node_modules`, so their pages show the major version unless a script URL names more.
@@ -104,8 +104,8 @@ The app's version comes from `@aurelia/runtime-html`, `@aurelia/kernel`, `aureli
 A package that loads in two versions shows none.
 The exact version shows only when the app's own frame (the top frame, or the frame selected in the panel) loaded that script or Vite's client and holds no other app of that major version: a CDN copy in an iframe next to a bundled app proves nothing for the bundled app.
 A source-mapped original counts only on a page without iframes.
-Apart from those `package.json` files DevTools reads only the URLs it already has, never the scripts, when Overview, Plugins or Settings is shown.
-Agent tools do not return the exact version, because the page cannot see the DevTools resource list.
+Apart from those `package.json` files DevTools reads only the URLs it already has, never the scripts, to find the version.
+`aurelia_issues` gives an agent the same version.
 
 [#hide]
 == Hide values of keys matching

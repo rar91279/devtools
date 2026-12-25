@@ -19,3 +19,12 @@
 
 ## Noise review
 The page gets shorter.
+
+## Result
+- Way A leads: the extension is loaded once and stays, nothing specific to one machine has to stand in the AGENTS.md of an app, and the real-client spec runs it on both fixtures. Way B is a short paragraph under "Other ways", without a second JSON block, because the agent has to install the extension in every session.
+- `--autoConnect` stays documented and is marked as not tested with the extension.
+- The JSON block holds the two privacy flags of the real-client test, so statistics are off by default; the page says what they do.
+- The page went from 327 lines and 4,800 words to about 250 lines and 1,700 words. Field by field descriptions of the answers are gone; the main spec has them.
+- `tests/agent-docs.spec.ts` checks every call in the page and the skill against the schemas, and every tool, action and area named on any page of the docs.
+- The skill can only be judged by the runs of `agent-jobs-measured`.
+- The Settings page still said that agent tools do not return the exact version. Corrected: `aurelia_issues` does since item 2.
