@@ -4,7 +4,7 @@ import { isHookCallError, type ComponentNode, type ComponentTreeSnapshot, type S
 import { matchPath, type PathStep } from '../shared/selection-path';
 import { duration, formatMs } from '../shared/profile';
 import { savedProfile } from './profile-file';
-import { startupOf } from './startup';
+import { startupOf } from '../shared/startup';
 
 /** Above the 500 ms after which the page reports an activation as pending, so two answers in a row mean it is attached */
 export const MEASURE_POLL_MS = 600;

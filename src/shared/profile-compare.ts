@@ -1,4 +1,4 @@
-import type { Activity } from '../shared/types';
+import type { Activity } from './types';
 
 export const MAX_COMPARISON_ROWS = 200;
 

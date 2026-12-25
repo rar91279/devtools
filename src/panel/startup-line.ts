@@ -1,6 +1,6 @@
 import { bindable } from 'aurelia';
 import { duration, formatMs } from '../shared/profile';
-import type { Startup, StartupStep } from './startup';
+import type { Startup, StartupStep } from '../shared/startup';
 
 interface StartupBar {
   left: string;

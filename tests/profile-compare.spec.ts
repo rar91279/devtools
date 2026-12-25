@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { compareActivities, matchActivity } from '@/panel/profile-compare';
+import { compareActivities, matchActivity } from '@/shared/profile-compare';
 import type { Activity, WaterfallSpan } from '@/shared/types';
 
 const span = (id: number, kind: WaterfallSpan['kind'], label: string, start: number, end: number, name?: string): WaterfallSpan => ({ id, parent: null, kind, label, start, end, ...(name ? { name } : {}) });

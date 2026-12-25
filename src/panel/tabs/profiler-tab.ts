@@ -6,7 +6,7 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
-import { ProfileComparisonRow, compareActivities, matchActivity } from '../profile-compare';
+import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { RankedColumn, RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, isActivation, isHookRow, longestActivity, ownTime, rankComponents, rowName, scriptText, sortRanked, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';

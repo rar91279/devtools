@@ -1,5 +1,5 @@
-import type { ProfileSnapshotV3, WaterfallSpan } from '../shared/types';
-import { childrenOf, duration, isActivation, isHookRow, ownTime, unionLength, waitedFor } from '../shared/profile';
+import type { ProfileSnapshotV3, WaterfallSpan } from './types';
+import { childrenOf, duration, isActivation, isHookRow, ownTime, unionLength, waitedFor } from './profile';
 
 export interface StartupStep {
   key: string;

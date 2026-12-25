@@ -5,7 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { readFileSync } from 'node:fs';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import type { ComponentNode, ProfileSnapshotV3, WaterfallKind, WaterfallSpan } from '@/shared/types';
-import { startupOf, type Startup } from '@/panel/startup';
+import { startupOf, type Startup } from '@/shared/startup';
 import { MEASURE_LIMIT_MS, MEASURE_POLL_MS, SETTLED_MS, StartupMeasure } from '@/panel/startup-measure';
 import { StartupLine } from '@/panel/startup-line';
 import { InspectorView } from '@/sidebar/components/inspector-view';

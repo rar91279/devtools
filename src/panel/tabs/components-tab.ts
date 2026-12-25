@@ -18,7 +18,7 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
 import { matchesText } from '../status';
-import { startupOf, type Startup } from '../startup';
+import { startupOf, type Startup } from '../../shared/startup';
 import { StartupMeasure } from '../startup-measure';
 import type { GraphSource, OpenPlace } from '../reactivity-graph/reactivity-graph';
 
