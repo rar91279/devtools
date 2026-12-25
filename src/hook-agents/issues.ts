@@ -1,7 +1,7 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
 import { answer } from './answer';
 import { reasonText } from '../shared/leak-text';
-import { problemRows, type Problem } from '../shared/problems';
+import { mergeProblems, type Problem } from '../shared/problems';
 import type { ComponentNode, ComponentTreeSnapshot, LeakReason, MessageLogEntry, PendingActivation, TimelineSnapshot } from '../shared/types';
 
 interface Issue {
@@ -57,15 +57,14 @@ export const issues: Judgement['issues'] = (deps, slow, versions) => {
   const timeline = answer<TimelineSnapshot>(deps.timeline);
   const log = answer<{ entries: MessageLogEntry[]; recording: boolean }>(() => hooks.getMessageLog(0, true));
 
-  const problems = problemRows({
+  const problems = mergeProblems({
     errors: answer(hooks.getErrors) ?? [],
-    dropped: false,
     unknown: answer(hooks.getUnknownElements) ?? [],
     mixed: versions?.mixed ?? [],
     warnings: timeline?.rows.filter(({ layer }) => layer === 'warnings') ?? [],
   });
-  for (const { severity, kind, message, advice, componentId, componentName, count, t } of problems) {
-    add(severity === 'error' ? (t ?? 0) : count, { kind, text: message, advice: advice || undefined, componentId: componentId ?? undefined, componentName: componentName || undefined, count }, severity);
+  for (const [, { severity, kind, message, advice, componentId, componentName, count = 1, t }] of problems) {
+    add(severity === 'error' ? (t ?? 0) : count, { kind, text: message, advice, componentId: componentId ?? undefined, componentName: componentName || undefined, count }, severity);
   }
   const walk = (nodes: ComponentNode[]) => nodes.forEach(({ pending, pendingSince, componentId, name, children }) => {
     const ms = pendingSince && Date.now() - pendingSince;

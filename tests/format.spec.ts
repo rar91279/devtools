@@ -10,8 +10,8 @@ import {
   serializeProperties,
   toProperties,
   typeClass,
-  writtenBinding,
 } from '@/sidebar/format';
+import { writtenBinding } from '@/shared/written-binding';
 
 describe('format helpers', () => {
   describe('formatValue', () => {

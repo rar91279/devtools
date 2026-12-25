@@ -99,7 +99,7 @@ function toProblem(key: string, found: Found, dropped: boolean): Problem {
 }
 
 /** Repeated problems merged into the newest one, newest first (within one millisecond the later one); what has no time stands last */
-export function problemRows({ errors, dropped, unknown, mixed, warnings }: ProblemSources): Problem[] {
+export function mergeProblems({ errors, unknown, mixed, warnings }: Omit<ProblemSources, 'dropped'>): Array<[key: string, found: Found]> {
   const merged = new Map<string, Found>();
   for (const found of [...mixed.map(ofMixed), ...unknown.map(ofUnknown), ...warnings.map(ofWarning), ...errors.map(ofError)]) {
     const key = JSON.stringify([found.kind, found.message, found.componentName, found.site && `${found.site.url}:${found.site.line}`]);
@@ -107,5 +107,8 @@ export function problemRows({ errors, dropped, unknown, mixed, warnings }: Probl
     const newest = known && (known.t ?? 0) > (found.t ?? 0) ? known : found;
     merged.set(key, known ? { ...newest, count: (known.count ?? 1) + (found.count ?? 1) } : found);
   }
-  return [...merged].map(([key, found]) => toProblem(key, found, dropped)).reverse().sort((a, b) => (b.t ?? 0) - (a.t ?? 0));
+  return [...merged].reverse().sort(([, a], [, b]) => (b.t ?? 0) - (a.t ?? 0));
 }
+
+/** The merged problems as the Problems tab shows them */
+export const problemRows = (sources: ProblemSources): Problem[] => mergeProblems(sources).map(([key, found]) => toProblem(key, found, sources.dropped));
