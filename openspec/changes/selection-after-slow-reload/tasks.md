@@ -4,4 +4,4 @@
 - [x] 1.3 CHANGELOG (Unreleased) if behaviour changed; main specs in sync
 - [x] 1.4 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 `keep-selection-devtools` 60 times on Aurelia 1 with SLOW=4, 30 times on Aurelia 2
+- [x] 2.1 `keep-selection-devtools` 60 times on Aurelia 1 with SLOW=4, 30 times on Aurelia 2

@@ -7,5 +7,5 @@
 - [x] 1.6 Antora pages and CHANGELOG (Unreleased); main specs in sync (settings, store, messaging), `record-origins-cost.md`
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Fresh profile, both fixtures: the first action after opening the Store has its frame
-- [ ] 2.2 Origins benchmark once with the Store log paused: no difference to off
+- [x] 2.1 Fresh profile, both fixtures: the first action after opening the Store has its frame
+- [x] 2.2 Origins benchmark once with the Store log paused: no difference to off

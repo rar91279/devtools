@@ -68,6 +68,8 @@ What Bun shows:
 
 That is about 2,100 characters per record and 2 MB for both logs, just over the 2 KB per record in the budget. The panel reads the same text from the page, so it holds a second copy. The logs are capped, so it does not grow further; each further store has its own log.
 
+With the Store log paused there is no difference to off (2026-12-25, Chrome, median of 15 runs of 500 dispatches): 3.0 µs on and off on Aurelia 2, 0.4 µs on and off on Aurelia 1.
+
 ## Recommendation
 
 QA recommends **on**. The rule set before the measurement was: on when, in Chrome, every median difference stays under 50 µs and the heap grows by less than 3 MB. The largest difference is 41 µs and the heap grows by 2.0 MB. Not measured: a call deeper than 40 frames and a slow computer.

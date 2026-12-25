@@ -8,5 +8,5 @@
 - [x] 1.7 Antora pages and CHANGELOG (Unreleased); main specs in sync. Not `timeline.adoc`
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Measure startup on both fixtures ends by itself, also with SLOW=4
-- [ ] 2.2 Problems at 280 px: Sources and Editor; i18n column menu wide and narrow
+- [x] 2.1 Measure startup on both fixtures ends by itself, also with SLOW=4
+- [x] 2.2 Problems at 280 px: Sources and Editor; i18n column menu wide and narrow

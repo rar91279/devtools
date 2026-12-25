@@ -5,4 +5,4 @@
 - [x] 1.4 Antora pages and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Pictures of `counter`, `app` and `flow-chain`, light and dark, against the round 94 ones; opening time for 150 and 300 boxes
+- [x] 2.1 Pictures of `counter`, `app` and `flow-chain`, light and dark, against the round 94 ones; opening time for 150 and 300 boxes

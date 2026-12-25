@@ -5,4 +5,4 @@
 - [x] 1.4 A line in troubleshooting or panel basics only if one is needed; CHANGELOG (Unreleased); main specs in sync
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Pictures of every tab, the Elements pane and the graph in forced colours, light and dark
+- [x] 2.1 Pictures of every tab, the Elements pane and the graph in forced colours, light and dark

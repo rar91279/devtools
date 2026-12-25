@@ -6,4 +6,4 @@
 - [x] 1.5 Antora pages and CHANGELOG (Unreleased); main specs in sync (router)
 - [x] 1.6 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 The three reasons and a failing route in real Chrome; Aurelia 1 still says "cancelled"
+- [x] 2.1 The three reasons and a failing route in real Chrome; Aurelia 1 still says "cancelled"

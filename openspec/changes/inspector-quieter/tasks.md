@@ -8,4 +8,4 @@
 - [x] 1.7 Antora pages and CHANGELOG (Unreleased); main specs in sync (components, console, sources-pane)
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 The inspector in the panel, the Elements pane and the Sources pane, both fixtures: `counter`, `shadow-card`, `plain-note`, an `if`, an attribute, an item of a repeat
+- [x] 2.1 The inspector in the panel, the Elements pane and the Sources pane, both fixtures: `counter`, `shadow-card`, `plain-note`, an `if`, an attribute, an item of a repeat

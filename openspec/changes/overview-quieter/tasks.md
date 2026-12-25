@@ -7,5 +7,5 @@
 - [x] 1.6 Antora pages and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Real DevTools on a Vite dev server, on both built fixtures and with `?twoApps`; late versions move no tile (slow server)
-- [ ] 2.2 New Overview picture for the docs; it also replaces the one with the old line under the heading
+- [x] 2.1 Real DevTools on a Vite dev server, on both built fixtures and with `?twoApps`; late versions move no tile (slow server)
+- [x] 2.2 New Overview picture for the docs; it also replaces the one with the old line under the heading

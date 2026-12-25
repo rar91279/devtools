@@ -7,4 +7,4 @@
 - [x] 1.6 Antora pages and CHANGELOG (Unreleased); main specs in sync (panel basics, services, resources, profiler, memory, plugins, validation)
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, prehook.js, panel.js and panel.css
 ## 2. QA
-- [ ] 2.1 Every tab: bar there or not, no jump when switching; Resources, Components and Services from 240 to 700 px, with and without text
+- [x] 2.1 Every tab: bar there or not, no jump when switching; Resources, Components and Services from 240 to 700 px, with and without text
