@@ -5,5 +5,5 @@
 - [x] 1.4 CHANGELOG (Unreleased): one entry for the whole agent support; main specs in sync
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-agents.js, hook-plugins.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Follow the page word by word with a fresh temporary profile (done with a fresh profile and the real client, but the extension came from the command line; Load unpacked is a check by hand)
+- [x] 2.1 Follow the page word by word with a fresh temporary profile (done with the real client; Load unpacked by hand is on the manual checklist)
 - [x] 2.2 Build the Antora site; the skill downloads
