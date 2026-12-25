@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it, expect, mock, spyOn } fr
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { methodOwner } from '@/hook/patch';
@@ -32,16 +32,19 @@ describe('an agent recording on the installed hook', () => {
     log = spyOn(console, 'log').mockImplementation(() => {});
     hooks = install({}).hooks;
     fixture = createFixture(
-      '<button click.trigger="add()">${count}</button><a click.trigger="renew()">${order.status}</a>${shipping()}',
+      '<button click.trigger="add()">${count}</button><a click.trigger="renew()">${order.status}</a>${shipping()}<i click.trigger="tax()">${total}</i><tax-line sum.bind="total"></tax-line>',
       class {
         count = 0;
         order = { status: 'open' };
         rate = 2;
         shipping() { return this.rate * 10; }
+        net = 10;
+        get total() { return this.net * 2; }
+        tax() { this.net++; }
         add() { this.count++; }
         renew() { this.order = { status: 'sent' }; }
       },
-      [Registration.instance(IPlatform, PLATFORM)],
+      [Registration.instance(IPlatform, PLATFORM), CustomElement.define({ name: 'tax-line', template: '${sum}', bindables: ['sum'] }, class { sum = 0; fix() { this.sum = 1; } })],
     );
     await fixture.startPromise;
     fixture.appHost.$aurelia = { root: { controller: fixture.appHost.$au['au:resource:custom-element'] }, container: fixture.container };
@@ -103,6 +106,28 @@ describe('an agent recording on the installed hook', () => {
     await click();
     fixture.component.$observers.count.unsubscribe(subscriber);
     expect(stack).toMatch(/at add /);
+  });
+
+  // the frames of a test file have no URL, so its rows hold no stack: the note tells whether the writer counts as known
+  it('says that the writer is not known for a getter and a property bound to one, not for what the getter reads', async () => {
+    const child = hooks.getComponentTreeV2().apps[0].children[0].componentId;
+    const notes = [];
+    for (const watch of [`${id}.total`, `${child}.sum`, `${id}.net`]) {
+      hooks.clearTimeline();
+      timeline('start', { watch });
+      await click('i');
+      expect(watched().map((row: any) => row.cause.label)).toEqual(['click i']);
+      notes.push(!!timeline('rows').note?.includes('the writer is not known'));
+      timeline('stop');
+    }
+    expect(notes).toEqual([true, true, false]);
+  });
+
+  it('knows the writer when a component overwrites its own property that is bound to a getter', () => {
+    timeline('start', { watch: `${hooks.getComponentTreeV2().apps[0].children[0].componentId}.sum` });
+    fixture.appHost.querySelector('tax-line').$au['au:resource:custom-element'].viewModel.fix();
+    expect(watched()).toHaveLength(1);
+    expect(timeline('rows').note ?? '').not.toContain('writer');
   });
 
   it('records a watched property and its cause also when the panel leaves the events out', async () => {

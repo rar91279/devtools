@@ -129,7 +129,9 @@ When a recording already runs, `start` starts nothing and answers the status wit
 +
 With `watch`, such as `aui-3.value` or `aui-3.order.status`, `start` also records every change of that one property, whatever layers the panel chose, and prints nothing to the Console.
 Each change is a row with the old and new value and its `cause`, such as the click.
-On Aurelia 2 the row has the `stack` of the code that wrote the value; Aurelia 1 reports a change a moment later, so `rows` says that the writer is not known.
+On Aurelia 2 the row has the `stack` of the code that wrote the value.
+Aurelia 1, and Aurelia 2 for a getter or a property bound to one, reports a change a moment later, so `rows` says that the writer is not known: watch what the getter reads, which `comesFrom` of the area `reactivity` lists.
+When the binding computes with a getter, such as `total * 2`, the stack can hold only Aurelia's own functions; watch what the getter reads there too.
 When an object on the path is replaced, a last row shows the old and the new object, and `rows` says that the property is no longer watched.
 A property that is hidden by Hide values, that nothing observes, or that you excluded from the Timeline returns an error, and nothing starts.
 +

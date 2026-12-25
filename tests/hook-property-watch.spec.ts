@@ -467,7 +467,7 @@ describe('hook property watch: an agent', () => {
       expect(pw.follow('aui-3', ['value'], agent)).toBeUndefined();
       expect(pw.getWatchState('aui-3', 'value')).toBeNull();
       value.change(1, 0);
-      expect(agent.mock.calls.map((call) => call.slice(1))).toEqual([['value', 0, 1]]);
+      expect(agent.mock.calls.map((call) => call.slice(1, 4))).toEqual([['value', 0, 1]]);
       expect(agent.mock.calls[0][0] === controller).toBe(true);
       expect(pageLog).not.toHaveBeenCalled();
       pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });

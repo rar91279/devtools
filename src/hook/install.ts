@@ -10,7 +10,7 @@ import { getAppRecords, getApps } from './apps';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
-import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, type DataFlowDeps } from './reactivity';
+import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, writerGone, type DataFlowDeps } from './reactivity';
 import { createForceBranches } from './force-branches';
 import { createPerformanceTrack } from './performance-track';
 import { RECORD_ON_START_KEY, type ContentToPageMessage, type ExpandedValue, type PropertySnapshot, type HookBatchMessage, type HookEventKind, type MessagingGroup, type RecordOnStart, type RouteSourceTarget, type ScopeChainTarget } from '../shared/types';
@@ -1081,7 +1081,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!id || !path) return void propertyWatch.unfollow();
       const name = componentName(getControllerByInstanceId(id));
       if (exclude.timeline({ layer: 'events', title: `${name}.${path}`, componentName: name })) return { error: `The user excluded ${path} or its component from the Timeline, so it cannot be watched.` };
-      return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue) => timeline.recordChange(controller, prop, oldValue, newValue, { stack: controller.definition ? callerStack(10) || undefined : '' }));
+      return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue, observer) =>
+        timeline.recordChange(controller, prop, oldValue, newValue, { stack: writerGone(controller, prop, newValue, observer, dataFlowDeps) ? '' : callerStack(10) || undefined }));
     },
   });
   // The devtools page proves versions only for a started app

@@ -824,7 +824,7 @@ describe('aurelia_timeline', () => {
     expect(rows.map((row: any) => row.stack)).toEqual(['at save (http://x/a.js?token=[hidden])'.slice(0, -1), undefined, undefined]);
     expect(rows[0].detail.to).toBe('leak');
     expect(JSON.stringify(rows[1])).not.toContain('leak');
-    expect(note).toBe('Aurelia 1 reports the change later, so the writer is not known; cause says what started it.');
+    expect(note).toBe('A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).');
   });
 });
 

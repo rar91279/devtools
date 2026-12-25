@@ -86,6 +86,8 @@ function rootsOf(ast: unknown, into = new Set<string>(), depth = 0): Set<string>
 
 const observersOf = (obj: Obj): Obj | null => (obj && typeof obj === 'object' && obj.$observers && typeof obj.$observers === 'object' ? obj.$observers : null);
 const isGetterObserver = (observer: Obj) => !!observer?.$get && !!observer.obs;
+/** An Aurelia 2 getter tells its subscribers from the task queue, unless its flush is 'sync' */
+const reportsLate = (observer: Obj) => !!(observer?.$get || observer?.getter) && observer.flush !== 'sync';
 const readsOf = (reader: Obj): Obj[] => [...(reader?.obs?.o instanceof Map ? reader.obs.o.keys() : [])];
 const bindingReads = (binding: Obj): Obj[] => (binding.partBindings ? (binding.partBindings as Obj[]).flatMap(readsOf) : readsOf(binding));
 const objOf = (observer: Obj): unknown => observer?.o ?? observer?._obj;
@@ -190,6 +192,17 @@ export function parentBinding(controller: Obj, key: string, deps: DataFlowDeps, 
   const binding = ((parent?.bindings ?? []) as Obj[]).find((b) => b && b.target === controller.viewModel && (b.targetProperty ?? (b.ast?.iterable && 'items')) === key);
   if (!binding) return null;
   return { binding, owner: elementOf(parent) ?? null };
+}
+
+/** Whether the code that wrote `value` is off the stack when its observer reports it: Aurelia 1, a getter, or a bindable that got a getter's value */
+export function writerGone(controller: Obj, key: string, value: unknown, observer: Obj, deps: DataFlowDeps): boolean {
+  if (!controller.definition || reportsLate(observer)) return true;
+  const binding = parentBinding(controller, key, deps)?.binding;
+  try {
+    return !!binding && bindingReads(binding).some((read) => reportsLate(read) && read.getValue() === value);
+  } catch {
+    return false;
+  }
 }
 
 const CONTEXTUAL = new Set(['$index', '$first', '$last', '$middle', '$even', '$odd', '$length', '$previous']);

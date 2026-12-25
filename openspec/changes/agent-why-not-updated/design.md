@@ -9,11 +9,11 @@
 - Which layers record when the user chose fewer in the panel; `rows` must say what is missing.
 
 Result (2026-12-25):
-- Aurelia 1 is confirmed in the source of aurelia-binding and aurelia-templating: both observers queue a microtask, so the writer is gone from the stack. The cause is still there, it lasts until the next task. Aurelia 2 keeps the writer (unit test on the real framework).
+- Aurelia 1 is confirmed in the source of aurelia-binding and aurelia-templating: both observers queue a microtask, so the writer is gone from the stack. The cause is still there, it lasts until the next task. Aurelia 2 keeps the writer (unit test on the real framework), except for a getter: it reports from the task queue, so it and a bindable bound to it are treated as Aurelia 1.
 - The panel gets no `update-counts` while only an agent tracks; the counts start anew when the user turns tracking on.
 - A field that only a method of the template reads is in no chain, so the Reactivity section does not list it; the panel marks it in Properties. `others` brings those names, one entry per reason, without services, functions and nodes, by the panel's own rule.
 - An agent's watch records without the events layer, because the agent asked for it. The user's exclude rules still hold: such a property is refused.
-- Bytes: `hook.js` 254,442 (+2,306, planned 600: watch, claims, notes and the schema stay there), `hook-agents.js` 17,908 (+8,988, planned 8,500).
+- Bytes: `hook.js` 254,747 (+2,611, planned 600: watch, claims, notes and the schema stay there), `hook-agents.js` 17,908 (+8,988, planned 8,500).
 
 ## Decisions
 - A property of `reactivity`: `property`, `kind`, `reason?`, `fix?`, `comesFrom` and `leadsTo` as lists of short texts in the words of the section, joined by → through getters, with ids beside them, at most 20 per list, then "and n more". An observed property without a reason has no `reason`.

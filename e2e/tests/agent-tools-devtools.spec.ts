@@ -360,7 +360,7 @@ test.describe('Agent tools in real DevTools', () => {
       if (version === 2) expect(row.stack).toContain('increment');
       else {
         expect(row.stack).toBeUndefined();
-        expect((await rows()).note).toContain('Aurelia 1 reports the change later, so the writer is not known');
+        expect((await rows()).note).toContain('A change here is reported later, so the writer is not known');
       }
       expect(console.slice(printed)).toEqual([]);
 

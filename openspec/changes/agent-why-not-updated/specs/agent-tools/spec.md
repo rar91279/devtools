@@ -51,11 +51,15 @@ The end of the recording, by the agent, the panel or DevTools closing, SHALL end
 - **THEN** the result is an `error` that says why, and the Timeline does not record
 
 ### Requirement: Who wrote a value
-`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property, whatever layers the panel chose: old and new value, cause and, on Aurelia 2, the stack of the writer. On Aurelia 1, which reports a change later, `rows` SHALL say that the writer is not known. Nothing SHALL be written to the Console.
+`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property, whatever layers the panel chose: old and new value, cause and, on Aurelia 2, the stack of the writer. On Aurelia 1, and on Aurelia 2 for a getter and a property that got its value from a binding to a getter, the change is reported later: the row SHALL have no stack, and `rows` SHALL say that the writer is not known and to watch what the getter reads. Nothing SHALL be written to the Console.
 
 #### Scenario: Writer [e2e]
 - **WHEN** an agent starts with `watch` on `value` of `counter`, clicks increment and asks for `rows`, on both fixtures
 - **THEN** a row holds the old and new value and the click as cause; on Aurelia 2 its stack names the handler
+
+#### Scenario: Writer of a getter [unit]
+- **WHEN** an agent watches a getter, or a bindable bound to it, on Aurelia 2 and the app changes a field the getter reads
+- **THEN** the row has the cause and no stack, and `rows` says that the writer is not known; a watch on the field itself has no such note
 
 #### Scenario: Object on the path replaced [unit]
 - **WHEN** an agent watches `order.status` of a component and the app sets a new `order`

@@ -191,8 +191,8 @@ function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null
   const notes = [
     !recording && 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.',
     missing.length && `Not recorded, because these layers are off in the panel: ${missing.join(', ')}.`,
-    // only the agent's own watch on Aurelia 1 has an empty stack
-    picked.some(({ stack }) => stack === '') && 'Aurelia 1 reports the change later, so the writer is not known; cause says what started it.',
+    // only the agent's own watch has an empty stack, when the writer is gone
+    picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
     watched && !deps.watching() && `${watched} is no longer watched: its component or an object on its path was replaced or removed.`,
   ].filter(Boolean);
   return { recording, rows: picked.map((row) => agentRow(row, secret)), note: notes.join(' ') || undefined };

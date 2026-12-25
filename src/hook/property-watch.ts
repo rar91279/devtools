@@ -14,7 +14,7 @@ export interface PropertyWatchOptions {
   onStop?: (instanceId: string, path: string[], segment: string) => void;
 }
 
-type OnChange = NonNullable<PropertyWatchOptions['onChange']>;
+type OnAgentChange = (controller: any, prop: string, oldValue: unknown, newValue: unknown, observer: any) => void;
 
 interface WatchEntry extends PropertyWatchState {
   unsubscribe: () => void;
@@ -68,7 +68,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     return holders;
   }
 
-  function subscribe(instanceId: string, path: string[], controller: any, holders: object[], observer: any, agent?: OnChange): WatchEntry {
+  function subscribe(instanceId: string, path: string[], controller: any, holders: object[], observer: any, agent?: OnAgentChange): WatchEntry {
     const key = agent ? agentKey(path) : path.join(SEP);
     const label = path.join('.');
     const holder = holders.at(-1)!;
@@ -77,7 +77,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     const releases = [
       listen(controller, observer, (newValue, oldValue) => {
         if (controller.isActive === false) return release(instanceId, key);
-        if (agent) return agent(controller, label, oldValue, newValue);
+        if (agent) return agent(controller, label, oldValue, newValue, observer);
         if (entry.log || entry.break) onChange?.(controller, label, oldValue, newValue);
         const text = `${componentName(controller)}.${label}:`;
         if (entry.break && !isSelfWrite()) {
@@ -96,7 +96,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
           if (newValue === holders[i + 1]) return;
           release(instanceId, key);
           // the new object is what an agent asks for; for the user the watch only stops
-          if (agent) agent(controller, path.slice(0, i + 1).join('.'), holders[i + 1], newValue);
+          if (agent) agent(controller, path.slice(0, i + 1).join('.'), holders[i + 1], newValue, parent);
           else onStop?.(instanceId, path, segment);
         }),
       );
@@ -138,7 +138,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
   }
 
   /** An agent's own watch, one at a time and apart from the user's: no Console, no mark on the row */
-  function follow(instanceId: string, path: string[], agent: OnChange): HookCallError | undefined {
+  function follow(instanceId: string, path: string[], agent: OnAgentChange): HookCallError | undefined {
     unfollow();
     const controller = getController(instanceId);
     const holders = controller?.viewModel && resolve(controller, path);

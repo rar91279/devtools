@@ -81,7 +81,7 @@ export interface Timeline {
   readonly converters: Pick<ConverterCallsRecorder, 'read' | 'paused'>;
 }
 
-/** The stack of the writer; empty on Aurelia 1, which reports a change in a later microtask */
+/** The stack of the writer; empty when the change is reported later, without the writer: Aurelia 1 and Aurelia 2 getters */
 export interface AgentChange { stack?: string }
 
 export type PublishTap = (ea: any, channel: unknown, message: unknown) => void;
