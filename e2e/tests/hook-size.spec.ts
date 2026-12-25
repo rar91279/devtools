@@ -5,7 +5,7 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js and hook-plugins.js bytes, install time, page heap, Data flow time, tree read, size and Components first rows at ?many=5000, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
+// HOOK_MEASURE=1 prints hook.js, hook-plugins.js and hook-agents.js bytes, install time, page heap, Data flow time, tree read, size and Components first rows at ?many=5000, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
 // RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
 // PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
 
@@ -13,6 +13,8 @@ const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dis
 const HOOK_BYTE_BAR = 260000;
 const PLUGINS_PATH = path.join(path.dirname(HOOK_PATH), 'hook-plugins.js');
 const PLUGINS_BYTE_BAR = 20000;
+const AGENTS_PATH = path.join(path.dirname(HOOK_PATH), 'hook-agents.js');
+const AGENTS_BYTE_BAR = 30000;
 
 const FIXTURES = [
   { name: 'Aurelia 2', url: 'http://localhost:4192/', version: 2 },
@@ -56,11 +58,26 @@ test.describe('Built page hook', () => {
     await page.close();
   });
 
+  test('the judgement script of the agent tools is under its byte bar, adds no global and gives the hook its answers', async ({ context }) => {
+    expect(fs.statSync(AGENTS_PATH).size).toBeLessThanOrEqual(AGENTS_BYTE_BAR);
+    const page = await context.newPage();
+    await page.setContent('<!DOCTYPE html><title>blank</title>');
+    await page.addScriptTag({ path: HOOK_PATH });
+    const before = await page.evaluate(() => Object.keys(window));
+    await page.addScriptTag({ path: AGENTS_PATH });
+    expect(await page.evaluate(() => Object.keys(window))).toEqual(before);
+    expect(await page.evaluate(() => {
+      const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      return hook.__au_agents__ === hook.__au_devtools_installed__;
+    })).toBe(true);
+    await page.close();
+  });
+
   test('measure install time and page heap', async ({ context }) => {
     test.skip(!process.env.HOOK_MEASURE, 'measurement only');
     test.setTimeout(300000);
     const source = fs.readFileSync(HOOK_PATH, 'utf8');
-    console.log(`hook.js ${source.length} bytes, hook-plugins.js ${fs.statSync(PLUGINS_PATH).size} bytes`);
+    console.log(`hook.js ${source.length} bytes, hook-plugins.js ${fs.statSync(PLUGINS_PATH).size} bytes${fs.existsSync(AGENTS_PATH) ? `, hook-agents.js ${fs.statSync(AGENTS_PATH).size} bytes` : ''}`);
     for (const fixture of FIXTURES) {
       const installs: number[] = [];
       const heaps: number[] = [];

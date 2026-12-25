@@ -35,6 +35,41 @@ test.describe('Agent tools in real DevTools', () => {
     { version: 2, url: 'http://localhost:4192/', failing: 'broken-widget', fail: (app: Page) => app.locator('.break-widget input').check() },
     { version: 1, url: 'http://localhost:4175/', failing: 'failing-panel', fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
   ]) {
+    test(`agent judgement loads with the first call that needs it, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const countLoads = () => app.evaluate(() => {
+        const hook = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const provide = hook.provideAgents;
+        (window as any).agentLoads = 0;
+        hook.provideAgents = (judgement: unknown) => {
+          (window as any).agentLoads++;
+          provide(judgement);
+        };
+      });
+      const loads = () => app.evaluate(() => (window as any).agentLoads as number);
+      const bothAnswer = async () => {
+        for (const result of await Promise.all([runTool(app, 'aurelia_issues'), runTool(app, 'aurelia_issues')])) expect(Array.isArray(result.issues)).toBe(true);
+      };
+      await waitForHook(app);
+      await countLoads();
+      expect((await runTool(app, 'aurelia_component_tree')).version).toBe(version);
+      expect(await loads()).toBe(0);
+      await bothAnswer();
+      await app.evaluate(() => window.postMessage({ source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'agents-wanted', seq: 0, t: 0, payload: { code: 'window.forged = true' } }] }, '*'));
+      await bothAnswer();
+      expect(await loads()).toBe(1);
+      expect(await app.evaluate(() => 'forged' in window)).toBe(false);
+
+      await app.reload();
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      await countLoads();
+      await bothAnswer();
+      expect(await loads()).toBe(1);
+    });
+
     test(`agent issues list a thrown activation first with its component on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

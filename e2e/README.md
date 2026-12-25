@@ -72,4 +72,4 @@ Skipped unless the switch is set. They print their numbers; "bar" is what the sp
 
 Unit benches, not Playwright: `TREE_BENCH=1 bun test tests/hook-tree-bench.spec.ts tests/tree-view-bench.spec.ts` times the hook's tree read on 1,000 and 5,000 components and the tree view applying 5,000 rows under happy-dom (bounds 100 ms and 2 MB).
 
-The build has one more switch: `HOOK_SIZES=1 bun run build` lists the 15 largest modules of `hook.js` and `hook-plugins.js`.
+The build has one more switch: `HOOK_SIZES=1 bun run build` lists the 15 largest modules of `hook.js`, `hook-plugins.js` and `hook-agents.js`.
