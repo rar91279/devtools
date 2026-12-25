@@ -19,12 +19,24 @@ Answers that need the panel's judgement SHALL come from `build/hook-agents.js`, 
 - **WHEN** nothing answers for 5 s
 - **THEN** the tool returns the `error` and a later call asks again
 
+#### Scenario: Recording kept [unit]
+- **WHEN** nothing answers while `aurelia_profiler` `stop` waits
+- **THEN** the recording still runs, and a later `stop` answers it
+
 ### Requirement: One source of judgement
 A text, ranking or rule that the panel shows SHALL come to the agent from the same module in `src/shared`. Advice SHALL be a constant sentence; names, messages and values of the page SHALL stand in fields of their own, masked by Hide values and cut in length.
 
-#### Scenario: Same advice [unit]
-- **WHEN** the panel and an agent describe the same unregistered element
-- **THEN** both show the same advice, and it holds no name from the page
+#### Scenario: Same ranking [unit]
+- **WHEN** an agent stops a recording and the Profiler's Ranked view ranks the same activity by instance
+- **THEN** both name the same components in the same order with the same total, own and waiting times
+
+#### Scenario: Hidden keys in every source [unit]
+- **WHEN** the errors, warnings, store, router, services, updates, causes and component state of a page each hold a `token`, as a key and inside a text, and an agent executes every tool
+- **THEN** no answer holds a value of it
+
+#### Scenario: Long text [unit]
+- **WHEN** an error message has 600 characters and an agent executes `aurelia_issues`
+- **THEN** its `text` is the first 500 characters and "…"
 
 ## MODIFIED Requirements
 

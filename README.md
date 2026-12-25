@@ -81,7 +81,7 @@ Bun 1.4 or newer (package manager, script runner and unit tests) and Node.js 22.
 
 ### Build Commands
 - `bun run start` - Development mode with file watching (Vite build --watch)
-- `bun run build` - Production build; prints the size, the bar and the bytes left of `hook.js`, `hook-plugins.js` and `prehook.js`
+- `bun run build` - Production build; prints the size, the bar and the bytes left of `hook.js`, `hook-plugins.js`, `hook-agents.js` and `prehook.js`
 - `bun run lint` - Run ESLint (zero warnings allowed), HTMLHint and the TypeScript typecheck
 - `bun run typecheck` - Run the TypeScript compiler without emitting
 - `bun run test` - Run the unit tests with `bun test`
@@ -149,6 +149,7 @@ src/
 ├── sources/                # Sources pane application
 ├── hook/                   # Page-side hook evaluated inside the inspected page
 ├── hook-plugins/           # Page code of the i18n, Validation and Timeline tabs, loaded on demand
+├── hook-agents/            # The panel's judgement for the agent tools, loaded with the first call that needs it
 ├── prehook/                # document_start pre-hook content script
 ├── background/             # Service worker
 ├── contentscript/          # Page content interaction
@@ -248,7 +249,7 @@ See [deployment documentation](docs/deployment.md) for detailed setup instructio
 
 1. `bun install`, then `bun run start` (watch build) or `bun run build`, and load `dist/` as an unpacked extension.
 2. Read [CLAUDE.md](CLAUDE.md) first: layout, conventions and commands for people and coding agents alike ([AGENTS.md](AGENTS.md) points there too).
-3. Before you commit: `bun test`, `bun run lint` (zero warnings, typecheck included) and `bun run build`. The build prints the bytes left under the size bars of `hook.js`, `hook-plugins.js` and `prehook.js` and fails over one.
+3. Before you commit: `bun test`, `bun run lint` (zero warnings, typecheck included) and `bun run build`. The build prints the bytes left under the size bars of `hook.js`, `hook-plugins.js`, `hook-agents.js` and `prehook.js` and fails over one.
 4. End-to-end tests, their fixture apps and ports and the opt-in measure switches are described in [e2e/README.md](e2e/README.md).
 5. UI changes follow [docs/team/design-constraints.md](docs/team/design-constraints.md); user-visible changes update the Antora pages in `docs/antora`, the only full guide.
 6. Commits use Conventional Commits: `type(scope): lowercase imperative summary`.

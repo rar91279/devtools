@@ -27,5 +27,13 @@ So `hook-agents.js` ends near 21,600 bytes before the glue of items 2 to 8, whic
 - **Masking** happens in one place: the answer of `hook-agents.js` passes through `hook.js`, which masks it before it leaves.
 - Later items must stay within the bars: stop and report at 29,500 bytes of `hook-agents.js`.
 
+## Result
+- The real build: `hook.js` 251,807 bytes (253,959 before), `hook-agents.js` 4,904, `hook-plugins.js` 18,965, `prehook.js` 3,714. `hook.js` got 2,152 smaller, not 2,666: the masking inside texts stayed there and grew.
+- The hook hands its data over: `provideAgents({ issues, profile })` is the one new hook method.
+- "At most once per document" is kept in the devtools page by the page's `performance.timeOrigin`; a load that never answered is forgotten with the next document.
+- `stop` waits for the script before it stops, so a call without an answer loses no recording.
+- Masking inside texts left some values readable: after another key (`Error: token=x`), after `=>`, in escaped or cut quotes, after `Bearer`, and in every tool but `aurelia_issues`. All tools use one function now. Free text without a separator, "token abc", stays readable as before.
+- Only the ranking was shared here; the other modules move with items 2 to 7.
+
 ## Noise review
 Nothing visible in the panel.

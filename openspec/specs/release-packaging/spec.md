@@ -141,11 +141,11 @@ A unit test SHALL fail when a class member of a view-model under `src/panel`, `s
 - **THEN** the guard fails and names the file and the getter
 
 ### Requirement: Build prints byte headroom
-A production build SHALL print the size, the bar and the bytes left for `hook.js`, `hook-plugins.js` and the pre-hook. A watch build is unminified, so it SHALL neither check nor print the bars.
+A production build SHALL print the size, the bar and the bytes left for `hook.js`, `hook-plugins.js`, `hook-agents.js` and the pre-hook. A watch build is unminified, so it SHALL neither check nor print the bars.
 
 #### Scenario: Production build [unit]
 - **WHEN** `bun run build` finishes
-- **THEN** the output has a line "hook.js <size> / 260,000 bytes (<n> left)" and the same for the other two bars
+- **THEN** the output has a line "hook.js <size> / 260,000 bytes (<n> left)" and the same for the other three bars
 
 ### Requirement: Round 88 hook headroom
 The round 88 production build SHALL make `build/hook.js` at least 3,000 bytes smaller than 259,648 bytes (round 87), or the change's Results SHALL record why less was possible. Every hook method of the round 87 build SHALL still be there, with the fields its readers use, and the byte bars SHALL stay as they are.
@@ -182,3 +182,14 @@ Agents SHALL prepare a release candidate only in the working copy: version, chan
 #### Scenario: Local preparation [manual]
 - **WHEN** the rc.3 preparation is done
 - **THEN** `git tag` lists no `v2.0.0-rc.3` and `dist/manifest.json` `version_name` is `2.0.0-rc.3`
+
+### Requirement: Agent script byte bar
+The production build SHALL fail when `build/hook-agents.js` is larger than 30,000 bytes, and SHALL print its size, bar and bytes left like the other page scripts. The other bars SHALL stay as they are. The hook's build stamp SHALL change when any module that a page script imports changes, at any depth.
+
+#### Scenario: Within the bars [build]
+- **WHEN** `bun run build` runs
+- **THEN** it prints "hook-agents.js <size> / 30,000 bytes (<n> left)", and `hook.js` is smaller than 253,669 bytes after this change
+
+#### Scenario: Nested import [unit]
+- **WHEN** a module changes that only another shared module imports
+- **THEN** the stamp changes

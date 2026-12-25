@@ -43,6 +43,9 @@ Then open the Aurelia page and let the agent open DevTools on it (`open_devtools
 * chrome-devtools-mcp started its own Chrome, which does not have the extension: attach it to your Chrome as in Set up.
 * DevTools is not open on that tab, or was closed: open it again.
 
+`aurelia_issues` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
+When it does not arrive within 5 seconds, the tool returns the error "The extension did not answer. Close and open DevTools on this tab." A Profiler recording is still running then, so `stop` can be called again.
+
 == Tools
 
 `aurelia_issues`::
@@ -50,6 +53,7 @@ The agent's first call: one list of what is wrong now, worst first, on Aurelia 1
 The kinds come in this order: `error` (newest first), `stuck activation` (oldest first; Aurelia 2 only, since Aurelia 1 has no pending activation tracking), `slow interaction` (from the last stopped xref:profiler.adoc[Profiler] recording, the panel's or an agent's; longest first), `leak` (components the last xref:memory.adoc[Check for leaks] found, with their first reason), `warning` (Timeline warning rows) and `unheard publish` (messages published with no subscriber while the Messaging log records; framework messages left out); within the last three, the highest count first.
 Each entry has `kind` and `text`, and where known `componentId`, `componentName`, `ms` and `count`; there are no stacks, `aurelia_read errors` has them.
 At most 50 entries; past that the result says `truncated: true`.
+A text of more than 500 characters is cut and ends with "…".
 `off` lists, in plain sentences, the sources that collect nothing now (warnings without a Timeline recording with the Warnings layer, unheard publishes without the Messaging log, slow interactions before the first Profiler recording), so the agent knows what an empty list does not cover.
 A stuck activation shows its time only while a DevTools surface of the extension is shown; otherwise it says "Activating".
 Values of Hide values keys inside the text show `[hidden]`.
@@ -100,7 +104,7 @@ It refuses a key matching Hide values and a property whose value holds such a ke
 Takes an `action`, on Aurelia 1 and 2.
 `start` starts a xref:profiler.adoc[Profiler] recording; when one already runs it starts nothing and answers the status with the note "Already recording".
 `stop` ends only a recording an agent started and returns `truncated` and, per activity, its `trigger`, `ms`, `spans` (the span count) and `slowest`, its longest span as `{ kind, label, name, componentId, ms }`.
-When the Profiler has them, an activity also has `cause` (what started an update, for example `click button.increment`, when the Timeline recorded it), `components` (at most 5, by their own time as the Profiler tab ranks them: `{ componentId, name, ms }`) and `bindings` (the 3 slowest bindings of its updates: `{ expression, target, ms, count }`).
+When the Profiler has them, an activity also has `cause` (what started an update, for example `click button.increment`, when the Timeline recorded it), `components` (at most 5, in the order and with the times of the Profiler's Ranked view: `{ componentId, name, ms, own, waiting }`, where `ms` is the view's Total, own plus update time) and `bindings` (the 3 slowest bindings of its updates: `{ expression, target, ms, count }`).
 When interactions of 200 ms or more happened, it also returns `interactions` with each one's `type`, `target`, `componentId`, `componentName` and `ms`.
 A recording started in the panel returns an error saying to stop it in the Aurelia panel.
 `status` returns whether the Profiler records and its activity and span counts.
@@ -118,6 +122,7 @@ With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, a
 * The tools exist only on pages where the extension's page hook is installed, which happens when you open DevTools with the extension on the tab.
 They stay while DevTools is open on the tab, also after the page reloads, and go when you close DevTools and reload.
 * Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
+Inside a text, such as an error message, the value after such a key is hidden too: `token=[hidden]`.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
 In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.

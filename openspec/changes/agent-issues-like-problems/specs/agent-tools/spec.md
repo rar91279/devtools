@@ -36,6 +36,10 @@
 ### Requirement: What an issue says
 Each entry of `aurelia_issues` SHALL have `kind` and `text` and, where known, `advice`, `next` (the tool and its arguments that lead on), `componentId`, `componentName`, `ms`, `count` and `waitingFor`. Beside the list the answer SHALL hold `aurelia`, the major and, when proven, the exact version, and `records`, what records now.
 
+#### Scenario: Same advice [unit]
+- **WHEN** the panel and an agent describe the same unregistered element
+- **THEN** both show the same advice, and it holds no name from the page
+
 #### Scenario: Next call [unit]
 - **WHEN** an error of `aui-3` is listed
 - **THEN** its `next` is `aurelia_read` with `area` `errors` and `id` `aui-3`, and that call answers without `error`
