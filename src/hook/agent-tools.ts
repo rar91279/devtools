@@ -214,6 +214,8 @@ function agentRow({ id, t, layer, title, componentId, componentName, duration, p
     detail = { ...detail, from: HIDDEN, to: HIDDEN };
     payload = HIDDEN;
   }
+  // the router's instruction objects; detail has the path
+  if (layer === 'navigation') payload = { ...(payload as object), instructions: undefined };
   return mask({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined }, secret);
 }
 

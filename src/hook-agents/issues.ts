@@ -96,6 +96,7 @@ export const issues: Judgement['issues'] = (deps, slow, versions) => {
       const { kind, text, advice = ADVICE[kind], count = 1, ...rest } = found;
       return { kind, text, advice, next: nextOf(found, severity), ...rest, count: count > 1 ? count : undefined };
     }),
+    next: list.length ? undefined : 'Nothing reported. For a symptom go on with aurelia_read: a value or view does not change: reactivity; a click or name does nothing: template, scope; navigation: router; a message or action: messages, store. Slow: aurelia_profiler. Leak: aurelia_memory.',
     off: off.length ? off : undefined,
     truncated: list.length > MAX_ISSUES || undefined,
   };
