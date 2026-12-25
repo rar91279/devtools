@@ -59,7 +59,7 @@ The kinds come in this order:
 * `Slow interaction`: from the last stopped xref:profiler.adoc[Profiler] recording, the panel's or an agent's, the longest first
 * `Leak`: components the last xref:memory.adoc[Check for leaks] found, with their first reason
 * `Aurelia warning`: the warnings the Timeline holds
-* `Unheard publish`: messages published with no subscriber while the Messaging log records; framework messages left out
+* `Unheard publish`: messages published with no subscriber while an agent or the Messaging tab records; framework messages left out
 
 +
 From `Leak` on, the highest count comes first.
@@ -77,7 +77,7 @@ Each entry has `kind` and `text`, and where known:
 Beside the list, `aurelia` has the `major` version and, when the extension can prove it, the exact `version`, and `records` says whether the `timeline`, the `messages`, the `profiler` and `trackUpdates` record now.
 At most 50 entries; past that the result says `truncated: true`.
 A text of more than 500 characters is cut and ends with "…".
-`off` lists, in plain sentences, the sources that collect nothing now (warnings without a Timeline recording with the Warnings layer, unheard publishes without the Messaging log, slow interactions before the first Profiler recording, stuck activations on Aurelia 1), so the agent knows what an empty list does not cover.
+`off` lists, in plain sentences, the sources that collect nothing now (warnings without a Timeline recording with the Warnings layer, unheard publishes while no messages are recorded, slow interactions before the first Profiler recording, stuck activations on Aurelia 1), so the agent knows what an empty list does not cover.
 A stuck activation has its time when it began after the agent's first tool call on the page or while a surface of the extension was shown; otherwise it says "Activating".
 Values of Hide values keys inside the text show `[hidden]`.
 
@@ -99,7 +99,7 @@ An unknown id returns an error that names the id.
 
 `aurelia_read`::
 Takes an `area` and an optional `id` and returns one part of the app, as the panel tab reads it:
-`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` (the store named by the id, else the store named default, or the first), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while neither Track updates nor an agent's `aurelia_timeline` recording collects them) and `reactivity` (why the view does or does not follow a property, see below).
+`errors` (all recorded errors, or one component's with an id), `warnings` (the Timeline's warning rows; it says when the Timeline does not record), `router`, `route` (the id is a path such as `/users/7?tab=a`; it answers what the Router tab's Check match answers: the route, params, query, a redirect, child levels and the rest; nothing navigates), `store` and `messages` (see below), `services` (the DI containers, or one container's registrations with its id), `resources`, `apps`, `activations` (one component's pending activation; Aurelia 1 has none and says so), `dependencies` (what one component injects and the container that answered each, as the inspector's Dependency injection section shows it, without the container's full service list, which `services` with the container's id gives), `definition` (the definition facts, `owners`, the component's parents from the app root down as `{ id, name }`, `className`, the view-model class name as the page has it, minified in a minified build, plus `declaredIn` when another component's template declared it into a slot; Aurelia 2 only), `updates` (one component's last updates, newest first, at most 20, each with its `expression`, `target`, `value`, `previous` and `cause`, and `trackUpdates`, which is false while neither Track updates nor an agent's `aurelia_timeline` recording collects them) and `reactivity` (why the view does or does not follow a property, see below).
 `route`, `activations`, `dependencies`, `definition`, `updates` and `reactivity` need an id; an unknown id returns an error that names it.
 +
 `reactivity` answers what the xref:components.adoc#reactivity[Reactivity section] shows for one component, on Aurelia 1 and 2:
@@ -117,6 +117,33 @@ Each list has at most 20 steps, then "and 5 more".
 Past 20,000 characters the rest is left out and the result says `truncated: true`.
 
 +
+`messages` answers what the xref:messaging.adoc[Messaging tab] shows, on Aurelia 1 and 2: the last 100 messages, newest last, without Aurelia's own.
+`more` says how many older ones there are.
+Each has its `name`, a `preview` and, as far as known:
++
+* `receivers`: at most 20 subscribers as `{ name, componentId, callback, subscribedAt }`, the first two for one that subscribed in a component; an empty list means nobody listened
+* `from`: the function and the line of your code that sent it, or `messaging-tab`
+* `cause`: the click, message or navigation it ran in, while the Timeline records
+* `aggregator`: the component whose own event aggregator it was sent on
+
++
+With a channel or class name as the id you get only its messages, with the `payload`.
+Past 20,000 characters the oldest payloads are left out and the result says `truncated: true`.
+Messages are recorded while an agent's `aurelia_timeline` recording or the Messaging tab runs; `recording` and a `note` say when they are not.
+A name that looks like a hidden key and its value, such as `session:expired`, reads `session:[hidden]`; use it as the id in that form.
+
++
+`store` answers for the store named by the id, else the store named default, or the first: the names of all `stores`, the current `state` once, and the last 50 `actions`, newest last, each with its `index`, the `action`, the number of `changes` and its `cause`.
+A state of more than 20,000 characters is cut like a value of `aurelia_component_state`, with `truncated: true` and its first `keys`; a long action is cut at 500.
++
+With the id `<store>#<index>`, such as `default#7`, it says what that action did: `changed` lists at most 50 paths, each with the value `before` and `after` (one of them is missing where a key was added or removed), `from` is the line of your code that dispatched it, and `cause` what started it.
+A `note` says when the changes are not known, because an old state is no longer kept or a state is very large.
+Actions are recorded from the first read of the store or the first `aurelia_timeline` `start`, so start before you act; while you paused the Store tab's log they are not, and a `note` says so.
+
++
+`from` is missing while *Record where actions and messages come from* is off in Settings, and when only library code is on the stack, such as for an action a template dispatches.
+
++
 Page code cannot read the file and line a class is defined in, so `definition` has no source location: search your sources for `className` or the definition name, or use the inspector's Sources and Editor buttons.
 An unknown area returns an error that lists the areas.
 
@@ -125,7 +152,8 @@ Takes an `action`, on Aurelia 1 and 2: `start`, do something on the page, `rows`
 +
 `start` starts a xref:timeline.adoc[Timeline] recording with the layers chosen in the panel (all of them until you change the chips).
 While it runs, the causes of updates are collected too, so `aurelia_read` `updates` answers although *Track updates* is off; the page gets no outlines and the panel no counts.
-When a recording already runs, `start` starts nothing and answers the status with the note "Already recording".
+Messages are recorded too, for the area `messages`; a paused Messaging tab stays paused and does not list them.
+When a recording from the panel already runs, `start` only adds the messages and says so in its `note`.
 +
 With `watch`, such as `aui-3.value` or `aui-3.order.status`, `start` also records every change of that one property, whatever layers the panel chose, and prints nothing to the Console.
 Each change is a row with the old and new value and its `cause`, such as the click.
@@ -140,7 +168,7 @@ Each row has its `id`, `t`, `layer`, `title`, `componentId` (for `aurelia_compon
 A `note` says when the Timeline does not record and which layers are off in the panel.
 The rows stay after `stop`; the updates of `aurelia_read` do not, unless *Track updates* is on.
 +
-`stop` ends only a recording an agent started, with its watch and its collected updates; a recording started in the panel returns an error saying to stop it in the Aurelia panel, and a Stop in the panel ends the agent's recording for good.
+`stop` ends only a recording an agent started, with its watch, its collected updates and its messages; a recording started in the panel goes on, and `stop` returns an error saying to stop it in the Aurelia panel, or a note when it ended the messages the agent added, and a Stop in the panel ends the agent's recording for good.
 `status` returns `recording`, `layers`, `bufferSize` and what is watched.
 Any other action returns the error "action must be start, stop, status or rows" and changes nothing.
 The Timeline tab shows an agent's start and stop (Record pressed or released) as soon as they happen.

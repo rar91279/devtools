@@ -84,7 +84,7 @@ Only `aurelia_set_property` SHALL write app state, and only one component proper
 - **THEN** the result's `host` is that element
 
 ### Requirement: Read tool
-`aurelia_read` SHALL take an `area` and an optional `id`, and SHALL return what the matching existing hook call returns: `errors` (of one component with an id), `warnings` (recorded warning rows), `router`, `store` (the named store with an id, else the store named `default`, or the first), `services` (containers, or one container's registrations with an id), `resources`, `apps`, or `activations` (one component's pending activation; id required; Aurelia 2 only).
+`aurelia_read` SHALL take an `area` and an optional `id`, and SHALL answer from the existing hook calls: `errors` (of one component with an id), `warnings` (recorded warning rows), `router`, `store` (the named store with an id, else the store named `default`, or the first), `messages`, `services` (containers, or one container's registrations with an id), `resources`, `apps`, or `activations` (one component's pending activation; id required; Aurelia 2 only).
 
 #### Scenario: Errors [unit]
 - **WHEN** one error is recorded for `aui-3` and an agent reads `errors` with id `aui-3`
@@ -235,15 +235,15 @@ Each entry of `aurelia_issues` SHALL have `kind` and `text` and, where known, `a
 - **THEN** `aurelia` holds the major alone
 
 ### Requirement: Timeline recording tool
-`aurelia_timeline` SHALL take `action` `start`, `stop`, `status` or `rows`, on Aurelia 1 and 2. `start` SHALL start a Timeline recording with the layers the hook holds, or answer "Already recording"; `stop` SHALL stop only a recording an agent began, else return an `error`, and a panel stop SHALL end the agent's claim; `status` SHALL answer `recording` and `layers`. The panel SHALL show a recording an agent started.
+`aurelia_timeline` SHALL take `action` `start`, `stop`, `status` or `rows`, on Aurelia 1 and 2. `start` SHALL start a Timeline recording with the layers the hook holds, or answer "Already recording"; `stop` SHALL stop only a recording an agent began, else end only the messages an agent added and say so, else return an `error`, and a panel stop SHALL end the agent's claim; `status` SHALL answer `recording` and `layers`. The panel SHALL show a recording an agent started.
 
 #### Scenario: Agent Timeline start and stop [unit]
 - **WHEN** the Timeline is idle and an agent executes `start`, then `stop`
 - **THEN** the hook records between the two and is idle after `stop`
 
 #### Scenario: Panel Timeline left alone [unit]
-- **WHEN** the panel started a Timeline recording and an agent executes `start` and then `stop`
-- **THEN** `start` answers "Already recording", `stop` returns an `error`, and the recording still runs
+- **WHEN** the panel started a Timeline recording and an agent executes `start` and then `stop` twice
+- **THEN** `start` answers that it already records and adds the messages, the first `stop` ends those, the second returns an `error`, and the recording still runs
 
 #### Scenario: Timeline from an agent in Chrome [e2e]
 - **WHEN** an agent executes `aurelia_timeline` `start`, clicks increment, asks for `rows` and executes `stop` on the Aurelia 2 and the Aurelia 1 fixture
@@ -430,15 +430,11 @@ The end of the recording, by the agent, the panel or DevTools closing, SHALL end
 - **THEN** the result is an `error` that says why, and the Timeline does not record
 
 ### Requirement: Who wrote a value
-`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property, whatever layers the panel chose: old and new value, cause and, on Aurelia 2, the stack of the writer. On Aurelia 1, and on Aurelia 2 for a getter and a property that got its value from a binding to a getter, the change is reported later: the row SHALL have no stack, and `rows` SHALL say that the writer is not known and to watch what the getter reads. Nothing SHALL be written to the Console.
+`aurelia_timeline` `start` SHALL also record the causes of updates, without an outline on the page, and with `watch` the changes of one property, whatever layers the panel chose: old and new value, cause and, on Aurelia 2, the stack of the writer. Nothing SHALL be written to the Console.
 
 #### Scenario: Writer [e2e]
 - **WHEN** an agent starts with `watch` on `value` of `counter`, clicks increment and asks for `rows`, on both fixtures
 - **THEN** a row holds the old and new value and the click as cause; on Aurelia 2 its stack names the handler
-
-#### Scenario: Writer of a getter [unit]
-- **WHEN** an agent watches a getter, or a bindable bound to it, on Aurelia 2 and the app changes a field the getter reads
-- **THEN** the row has the cause and no stack, and `rows` says that the writer is not known; a watch on the field itself has no such note
 
 #### Scenario: Object on the path replaced [unit]
 - **WHEN** an agent watches `order.status` of a component and the app sets a new `order`
@@ -451,3 +447,54 @@ The end of the recording, by the agent, the panel or DevTools closing, SHALL end
 #### Scenario: Setting on [unit]
 - **WHEN** the user has Track updates on and an agent starts and stops
 - **THEN** Track updates stays on
+
+### Requirement: Writer that is not known
+On Aurelia 1, and on Aurelia 2 for a getter and a property that got its value from a binding to a getter, the change is reported later: the row SHALL have no stack, and `rows` SHALL say that the writer is not known and to watch what the getter reads.
+
+#### Scenario: Writer of a getter [unit]
+- **WHEN** an agent watches a getter, or a bindable bound to it, on Aurelia 2 and the app changes a field the getter reads
+- **THEN** the row has the cause and no stack, and `rows` says that the writer is not known; a watch on the field itself has no such note
+
+### Requirement: Messages area
+`aurelia_read` SHALL read `messages`: the last recorded messages of the app on Aurelia 1 and 2, newest last, each with its name, a preview, the receivers, where it was sent and its cause as far as known, without the framework's own messages. With an id it SHALL give only the messages of that channel or type, with payloads. It SHALL say when messages are not recorded.
+
+#### Scenario: Sent and received [e2e]
+- **WHEN** an agent executes `aurelia_timeline` `start`, clicks increment and reads `messages`, on both fixtures
+- **THEN** `counter:changed` is listed with its receivers and the place that sent it
+
+#### Scenario: Nobody listens [unit]
+- **WHEN** a message without a subscriber was published
+- **THEN** its `receivers` is empty
+
+#### Scenario: Hidden payload [unit]
+- **WHEN** a payload holds `token: 'x'`
+- **THEN** the `token` value is `[hidden]`
+
+### Requirement: Messages in an agent's recording
+`aurelia_timeline` `start` SHALL record messages too, also while the panel records the Timeline; the end of the agent's recording SHALL end that part and leave the Messaging log of the panel as it was.
+
+#### Scenario: Paused Messaging log [unit]
+- **WHEN** the Messaging log is paused and an agent's recording takes a message
+- **THEN** the agent reads it, and the panel's read says recording is off and lists nothing
+
+### Requirement: Store changes
+The area `store` SHALL give the current state once and the last 50 actions without their states, each with its index, number of changes and cause. With an id `<store>#<index>` it SHALL give that action with its changed paths, each with the value before and after, and where it was dispatched. Values under hidden keys SHALL be `[hidden]`.
+
+#### Scenario: What changed [e2e]
+- **WHEN** an agent reads `store` on both fixtures after one dispatch, and then the action by its index
+- **THEN** the second answer names each changed path with old and new value
+
+#### Scenario: State dropped [unit]
+- **WHEN** the state of an old action is no longer kept
+- **THEN** the answer says so and still names the action, its cause and origin
+
+#### Scenario: Large state [unit]
+- **WHEN** the state is longer than 20,000 characters
+- **THEN** it is cut, with `truncated` and its first keys
+
+### Requirement: Store log for an agent
+`aurelia_timeline` `start` SHALL begin the store log when it is not yet read or DevTools was closed, not when the user paused it, and the answer of `store` SHALL say when actions are not recorded.
+
+#### Scenario: DevTools closed and reopened [unit]
+- **WHEN** DevTools closed, which turned the store log off, and an agent executes `start`
+- **THEN** actions are recorded again; after a Pause by the user they are not
