@@ -464,6 +464,75 @@ test.describe('Agent tools in real DevTools', () => {
       expect((await read('messages')).recording).toBe(false);
     });
 
+    test(`agent changes the app only once the user allows it in Settings on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      // on Aurelia 2 only the about page subscribes to counter:changed
+      await app.locator('a.nav-about').click();
+      await expect(app.locator('p.about-page')).toBeVisible();
+      const { id } = flatten((await runTool(app, 'aurelia_component_tree')).components).find((node) => node.name === 'if' && node.children.some((child) => child.name === 'toggled-panel'))!;
+      await app.locator('.toggle-panel-btn').click();
+      const toggled = app.locator('toggled-panel');
+      await expect(toggled).toHaveCount(0);
+      const act = (args: Record<string, unknown>) => runTool(app, 'aurelia_act', args);
+      const read = (area: string, id?: string) => runTool(app, 'aurelia_read', { area, id });
+      const publish = { action: 'publish', channel: 'counter:changed', payload: { label: 'agent', value: 7 } };
+
+      await runTool(app, 'aurelia_timeline', { action: 'start' });
+      for (const args of [publish, { action: 'force', id, choice: 'Show' }]) expect((await act(args)).error).toContain('“Let AI agents change the app”');
+      expect((await read('messages', 'counter:changed')).messages).toEqual([]);
+      await expect(toggled).toHaveCount(0);
+
+      const setting = `document.getElementById('agent-actions')`;
+      await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean | null>(`${setting}?.checked ?? null`)).toBe(false);
+      await panel.eval(`(${setting}.click(), true)`);
+      await expect.poll(async () => (await act({ action: 'force', id, choice: 'Open' })).choices).toEqual(['Show', 'Hide']);
+
+      expect(await act({ action: 'force', id, choice: 'Show' })).toMatchObject({ ok: true, force: { kind: 'if', forced: 0 } });
+      await expect(toggled).toBeVisible();
+      expect(await act({ action: 'restore', id })).toMatchObject({ ok: true, force: { forced: null } });
+      await expect(toggled).toHaveCount(0);
+
+      const published = await act(publish);
+      expect(published.next).toEqual({ tool: 'aurelia_read', args: { area: 'messages', id: 'counter:changed' } });
+      expect((await runTool(app, published.next.tool, published.next.args)).messages).toMatchObject([{ payload: publish.payload, from: 'agent' }]);
+      expect((await act({ ...publish, channel: 'counter:chnged' })).channels).toContain('counter:changed');
+
+      const dispatched = await act({ action: 'dispatch', store: 'default', ...(version === 2 ? { payload: { type: 'increment' } } : { name: 'toggleFilter', payload: [] }) });
+      expect(dispatched.ok).toBe(true);
+      await expect.poll(async () => (await read('store')).actions.at(-1).changes, { timeout: 10000 }).toBe(1);
+      await runTool(app, 'aurelia_timeline', { action: 'stop' });
+      await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), ${VM}.activeTab = 'store', true)`);
+      const last = `document.querySelector('#panel-store [role="option"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${last}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${last}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`document.querySelector('#panel-store').textContent.includes('Dispatched from an AI agent')`)).toBe(true);
+    });
+
+    test(`agent validates a form and switches the locale on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url + form.path);
+      await expect(app.locator(form.input)).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await waitForHook(app);
+      await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.getElementById('agent-actions')`)).toBe(true);
+      await panel.eval(`(document.getElementById('agent-actions').click(), true)`);
+      await expect.poll(async () => (await runTool(app, 'aurelia_act', { action: 'locale', locale: 'xx' })).locales ?? []).toContain('de');
+
+      const forms = async () => (await runTool(app, 'aurelia_read', { area: 'forms' })).controllers[0];
+      await app.locator(form.input).fill('');
+      expect(await runTool(app, 'aurelia_act', { action: 'validate', id: (await forms()).id })).toMatchObject({ ok: true });
+      await expect.poll(async () => (await forms()).errors[0]?.property).toBe('name');
+
+      expect(await runTool(app, 'aurelia_act', { action: 'locale', locale: 'de' })).toMatchObject({ ok: true, next: { args: { area: 'i18n' } } });
+      await expect.poll(async () => (await runTool(app, 'aurelia_read', { area: 'i18n' })).locale).toBe('de');
+    });
+
     test(`agent reads why the view does not follow a property, in the words of the panel, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${url}?flow`);
