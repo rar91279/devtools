@@ -218,7 +218,7 @@ export class OverviewTab {
   get statusItems(): string[] {
     const selected = this.shell?.selectedFrame ?? null;
     const others = otherFrameApps(this.shell?.frames ?? [], selected);
-    return [plural(this.cards.length, 'app'), ...(others ? [`${others} in ${selected === null ? 'iframes' : 'other frames'}`] : [])];
+    return others ? [`${others} in ${selected === null ? 'iframes' : 'other frames'}`] : [];
   }
 
   activate(shell: OverviewShell): void {

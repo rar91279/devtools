@@ -128,6 +128,6 @@ On a quiet page it is not shown.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
-The tab has no toolbar: the status bar says "2 apps" (and "1 in iframes" when there are some, or "1 in other frames" while an iframe is selected) and holds *Refresh apps*.
+The tab has no toolbar: the status bar holds *Refresh apps*, and says "1 in iframes" when iframes have apps, or "1 in other frames" while an iframe is selected.
 The tab reads the page when you open it and when the component tree changes or an activation starts to take long or ends; *Refresh apps* reads it again.
 The panel opens on Overview the first time, and after that on the tab you had open last.

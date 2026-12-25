@@ -408,17 +408,17 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('has no toolbar and gives the status bar the app count and its Refresh', async () => {
+  it('has no toolbar and gives the status bar only the apps in other frames and its Refresh', async () => {
     const host = makeHost();
     const { appHost, shell, stop } = await render(host);
     const tab = shell.overviewTab!;
     expect(appHost.querySelector('.pane-toolbar')).toBeNull();
-    expect(tab.statusItems).toEqual(['2 apps']);
+    expect(tab.statusItems).toEqual([]);
     shell.frames = [{ url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true }];
-    expect(tab.statusItems).toEqual(['2 apps', '1 in iframes']);
+    expect(tab.statusItems).toEqual(['1 in iframes']);
     shell.frames = [{ url: null, label: 'top', title: '', apps: 3, version: 2, inspectable: true }, ...shell.frames];
     shell.selectedFrame = 'http://x/child.html';
-    expect(tab.statusItems).toEqual(['2 apps', '3 in other frames']);
+    expect(tab.statusItems).toEqual(['3 in other frames']);
     shell.selectedFrame = null;
     expect(tab.statusRefresh.things).toBe('apps');
     await tab.statusRefresh.run();

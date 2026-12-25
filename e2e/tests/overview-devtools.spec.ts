@@ -66,7 +66,7 @@ test.describe('Overview tab in real DevTools', () => {
       expect(await panel.eval<string>(`${TILE('Store')}.title`)).toBe('Show the state in the Store tab: default');
       expect(await panel.eval<boolean>(`document.querySelector('#panel-overview .overview-logo').naturalWidth > 0`)).toBe(true);
       await expect.poll(() => page(panel)).toBe('');
-      expect(await panel.eval<string[]>(STATUS)).toEqual(['2 apps']);
+      expect(await panel.eval<string[]>(STATUS)).toEqual([]);
       expect(await panel.eval<string>(`document.querySelector('footer[aria-label="Status"] refresh-button button').getAttribute('aria-label')`)).toBe('Refresh apps');
       expect(await panel.eval<number>(`document.querySelectorAll('#panel-overview .pane-toolbar').length`)).toBe(0);
       await panel.eval(`([...document.querySelectorAll('#panel-overview .overview-app')][1].querySelector('button').click(), true)`);

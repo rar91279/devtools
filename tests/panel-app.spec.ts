@@ -2112,7 +2112,7 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
 
     vm.activeTab = 'overview';
     for (let i = 0; i < 4; i++) await tasksSettled();
-    expect(items(appHost)).toEqual(['1 app']);
+    expect(items(appHost)).toEqual([]);
     expect(bar(appHost)!.querySelector('refresh-button button')!.getAttribute('aria-label')).toBe('Refresh apps');
     expect(appHost.querySelector('overview-tab .pane-toolbar')).toBeNull();
 
