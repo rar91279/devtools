@@ -85,6 +85,8 @@ export function createMessageLog(deps: MessageLogDeps) {
   let misses = new WeakSet<object>();
   const stats = new Map<string, { published: number; lastT: number }>();
   let entries: MessageLogEntry[] = [];
+  // How many entries the user's log and an agent's recording have
+  let counts = [0, 0];
   // Objects are held weakly: router payloads carry the navigation instruction, which holds every page component it created
   const payloads = new Map<number, { ref?: { deref(): object | undefined }; value?: unknown }>();
   const weakRef = deps.weakRef ?? ((value: object) => new WeakRef(value));
@@ -206,10 +208,10 @@ export function createMessageLog(deps: MessageLogDeps) {
     entries.push(entry);
     payloads.set(entry.seq, hold(payload));
     // each kind has its own room, so an agent's recording never pushes out what the user paused to look at
-    const kind = entries.filter((other) => other.agent === entry.agent);
-    if (kind.length > capacity) {
-      entries.splice(entries.indexOf(kind[0]), 1);
-      payloads.delete(kind[0].seq);
+    if (++counts[+recording] > capacity) {
+      counts[+recording]--;
+      const [oldest] = entries.splice(entries.findIndex((other) => other.agent === entry.agent), 1);
+      payloads.delete(oldest.seq);
       if (recording) dropped++;
     }
     if (recording && !noticePending && deps.emit && deps.isStreaming?.() !== false) {
@@ -276,6 +278,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     },
     clear(): true {
       entries = [];
+      counts = [0, 0];
       payloads.clear();
       stats.clear();
       dropped = 0;
