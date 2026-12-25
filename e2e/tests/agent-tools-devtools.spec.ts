@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { runTool } from '../helpers/agent-tool';
 import { launchWithDevTools, showPanel, waitForHook } from '../helpers/devtools-cdp';
 
 // Chrome DevTools for agents dispatches devtoolstooldiscovery on the page; a synthetic event checks the contract the hook answers
@@ -7,13 +8,6 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const PANEL_IDS = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].map((r) => r.id.slice(5))`;
 
 type Node = { id: string; name: string; children: Node[] };
-const runTool = (app: Page, name: string, args: Record<string, unknown> = {}) =>
-  app.evaluate(({ name, args }) => {
-    let group: any;
-    window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
-    const result = group.tools.find((tool: any) => tool.name === name).execute(args);
-    return result && 'host' in result ? { ...result, host: result.host?.localName ?? null } : result;
-  }, { name, args });
 const INSPECTOR = '#panel-components inspector-view';
 const ROW = (name: string) => `[...document.querySelectorAll('[role=treeitem]')].find((r) => r.querySelector('.node-name').textContent.trim() === '${name}')`;
 const VALUE = (name: string) => `[...document.querySelectorAll('${INSPECTOR} .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === '${name}')?.querySelector('.property-value')?.textContent.trim()`;

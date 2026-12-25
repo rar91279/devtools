@@ -25,6 +25,10 @@ Outside CI Playwright reuses a server that already answers on a port, so rebuild
 
 `agent-real-client` starts the published chrome-devtools-mcp, pinned in `helpers/mcp-client.ts` and fetched by `npx` (never in a package.json), without usage statistics and with temporary profiles. When npx cannot fetch it, the spec is skipped and names the reason. Do not rebuild `dist/` while it runs: the browser then finds a file missing.
 
+## The debugging jobs of an agent
+
+`agent-jobs` solves ten seeded faults with our tools on both fixtures and prints the calls and characters each one takes. `?fault=1` to `?fault=10` opens the fixture as a small shop with that fault (`src/shop/app-<n>`); the questions and answers are in `helpers/agent-jobs.ts`, the results in `docs/team/agent-jobs-2026-12.md`.
+
 ## How Chrome runs
 
 | Switch | Effect |
