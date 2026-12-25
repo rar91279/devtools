@@ -1,5 +1,5 @@
-import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '../shared/types';
-import { modeTitle, observeTitle } from './format';
+import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from './types';
+import { modeTitle, observeTitle } from './observe-text';
 
 export const FLOW_MAX_DEPTH = 8;
 export const FLOW_MAX_STEPS = 20;
@@ -144,6 +144,7 @@ export function partTitle(hop: DataFlowHop): string {
   return tag === tagText(hop, MARK_LENGTH) ? says : `${tag}\n${says}`;
 }
 
+export const NOT_BOUND = 'not bound (default value or a plain attribute)';
 const ONE_TIME = 'One time: later changes in the parent do not arrive.';
 export const oneTime = (mode: string | null) => (mode === 'oneTime' ? ONE_TIME : null);
 
@@ -184,7 +185,8 @@ export class FlowChains {
   private readonly readBy = new Map<string, DataFlowChain[]>();
   private readonly version: number;
 
-  constructor(snapshot: DataFlowSnapshot | null) {
+  /** `named` stands for the property in the reasons, which then hold no text of the page */
+  constructor(snapshot: DataFlowSnapshot | null, private readonly named?: string) {
     const chains = snapshot?.chains ?? [];
     this.version = snapshot?.v1Note ? 1 : 2;
     for (const chain of chains) {
@@ -223,7 +225,7 @@ export class FlowChains {
   }
 
   private observeTitle(chain: DataFlowChain): string | null {
-    return chain.getter && chain.observe === 'none' ? null : observeTitle(chain.property, chain.observe, this.version, fromViewOnly(chain));
+    return chain.getter && chain.observe === 'none' ? null : observeTitle(this.named ?? chain.property, chain.observe, this.version, fromViewOnly(chain));
   }
 
   private getters(chain: DataFlowChain): DataFlowChain[] {

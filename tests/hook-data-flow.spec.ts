@@ -4,7 +4,7 @@ import { unparseExpression } from '@/hook/expression';
 import { install } from '@/hook/install';
 import { bindingTarget, buildDataFlow, classifyBinding, memberSource, modeName, watchSource, parentBinding, templateBindingIds, type DataFlowDeps } from '@/hook/reactivity';
 import { buildGraph, chainOf, ownId } from '@/panel/reactivity-graph/graph-model';
-import { FlowChains } from '@/sidebar/flow-chains';
+import { FlowChains } from '@/shared/flow-chains';
 import type { DataFlowSnapshot } from '@/shared/types';
 
 const scope = (name: string) => ({ $kind: 'AccessScope', name, ancestor: 0 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '@/shared/types';
-import { FlowChains, type FlowGroups, type FlowStepList } from '@/sidebar/flow-chains';
+import { FlowChains, type FlowGroups, type FlowStepList } from '@/shared/flow-chains';
 
 const chain = (property: string, rest: Partial<DataFlowChain> = {}): DataFlowChain => ({ property, bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], ...rest });
 const getter = (property: string, reads: string[], rest: Partial<DataFlowChain> = {}) => chain(property, { getter: true, reads, ...rest });

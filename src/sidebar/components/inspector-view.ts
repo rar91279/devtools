@@ -10,9 +10,10 @@ import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, modeTitle, observeTitle, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import { BINDING_TYPE_LABELS, writtenBinding, formatExpandedValue, formatPath, formatTimestamp, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
 import { matchesText } from '../text-match';
-import { FlowChains, fromViewOnly, type FlowStep } from '../flow-chains';
+import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
+import { modeTitle, observeTitle } from '../../shared/observe-text';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -1661,6 +1662,7 @@ export class InspectorView {
 
   readonly typeClass = typeClass;
   readonly observeTitle = observeTitle;
+  readonly notBoundText = NOT_BOUND;
 
   /** A getter-only Computed row's mark title goes on its first focusable control: Read when it has one, else Sources */
   computedSourcesDescription(computed: ComputedPropertyInfo, readonly: boolean, version: number | null): string | null {

@@ -1,6 +1,6 @@
 import { bindable } from 'aurelia';
 import type { IControllerInfo, Property } from '../../shared/types';
-import type { FlowStep, FlowStepList } from '../flow-chains';
+import type { FlowStep, FlowStepList } from '../../shared/flow-chains';
 import { shownValue, typeClass } from '../format';
 
 /** The nested steps of one Reactivity group; renders itself for the steps below a step */

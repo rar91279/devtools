@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '@/shared/types';
-import { FlowChains } from '@/sidebar/flow-chains';
+import { FlowChains } from '@/shared/flow-chains';
 import { layoutGraph, type GraphLayout, type Size } from '@/panel/reactivity-graph/graph-layout';
 import { KIND_WORDS, buildGraph, chainOf, cutChain, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
 import snapshots from './fixtures/data-flow.json';

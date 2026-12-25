@@ -1,8 +1,9 @@
 import { bindable, watch } from 'aurelia';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import type { ComputedPropertyInfo, IControllerInfo } from '../../shared/types';
-import { shortReason, type FlowRow } from '../../sidebar/flow-chains';
-import { modeTitle, shownValue } from '../../sidebar/format';
+import { shortReason, type FlowRow } from '../../shared/flow-chains';
+import { shownValue } from '../../sidebar/format';
+import { modeTitle } from '../../shared/observe-text';
 import { readHidePattern } from '../../sidebar/preferences';
 import { GraphCanvas, ZOOM_IN, ZOOM_OUT } from './graph-canvas';
 import { valueClass } from './graph-drawing';

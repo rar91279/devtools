@@ -1,5 +1,5 @@
 import type { BindingModeName, DataFlowHop } from '../../shared/types';
-import { firstSentence, foldRepeats, hopText, oneTime, partTitle, writesProperty, type FlowRow, type SourceHop } from '../../sidebar/flow-chains';
+import { firstSentence, foldRepeats, hopText, oneTime, partTitle, writesProperty, type FlowRow, type SourceHop } from '../../shared/flow-chains';
 
 export type GraphNodeKind = 'source' | 'bindable' | 'property' | 'getter' | 'callback' | 'watcher' | 'page' | 'controller' | 'child' | 'more';
 

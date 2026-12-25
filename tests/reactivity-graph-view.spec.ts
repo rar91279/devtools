@@ -7,7 +7,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { previewValue } from '@/shared/value-preview';
 import type { ComputedPropertyInfo, DataFlowChain, DataFlowHop, DataFlowSnapshot, Property } from '@/shared/types';
-import { FlowChains } from '@/sidebar/flow-chains';
+import { FlowChains } from '@/shared/flow-chains';
 import { measureBox } from '@/panel/reactivity-graph/graph-drawing';
 import { buildGraph } from '@/panel/reactivity-graph/graph-model';
 import { MAX_BOXES, ReactivityGraph, type GraphSource } from '@/panel/reactivity-graph/reactivity-graph';

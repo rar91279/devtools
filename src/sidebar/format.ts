@@ -189,33 +189,3 @@ export function writtenBinding({ type, expression, target, mode, attr }: Element
   if (!attr) return `${target}.${command}="${expression}"`;
   return target === 'value' ? `${attr}.${command}="${expression}"` : `${attr}="${target}.${command}: ${expression}"`;
 }
-
-const MODE_DIRECTIONS: Record<string, string> = {
-  oneTime: 'set once from the parent',
-  toView: 'parent → component',
-  fromView: 'component → parent',
-  twoWay: 'parent ⇄ component',
-};
-
-/** "twoWay: parent ⇄ component"; `element` names a DOM target instead of a component */
-export function modeTitle(mode: string | null | undefined, target: 'component' | 'element' = 'component'): string {
-  const direction = mode ? MODE_DIRECTIONS[mode] : undefined;
-  if (!direction) return '';
-  return `${mode}: ${target === 'element' ? direction.replace('component', 'element') : direction}`;
-}
-
-const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
-
-/** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */
-export function observeTitle(name: string, observe: Property['observe'], version: number | null, fromView = false): string | null {
-  if (observe === 'none' && fromView) return FROM_VIEW_TITLE;
-  if (observe === 'none') {
-    const fix = version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.';
-    return `Not observed: changing ${name} does not update the view. ${fix} Reads inside a method called from the template are not tracked.`;
-  }
-  if (observe === 'unread') return `Not read by this component's view: changing ${name} runs its change callback, if it has one, but updates nothing here.`;
-  if (observe !== 'dirty') return null;
-  return version === 1
-    ? `Dirty-checked: Aurelia re-reads ${name} every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.`
-    : `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
-}

@@ -323,7 +323,7 @@
                 <dl>
                   <div if.bind="groups.showFrom" class="flow-group flow-from">
                     <dt>Comes from</dt>
-                    <dd if.bind="row.notBound" class="flow-none">not bound (default value or a plain attribute)</dd>
+                    <dd if.bind="row.notBound" class="flow-none">${notBoundText}</dd>
                     <dd if.bind="groups.from"><flow-steps list.bind="groups.from" component.bind="component" activate.bind="activateFlowStep"></flow-steps></dd>
                   </div>
                   <div if.bind="groups.reacts" class="flow-group flow-reacts">
