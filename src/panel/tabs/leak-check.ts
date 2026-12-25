@@ -2,7 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { KEPT_TEXT, NO_LEAKS, STEP_TEXT, growthLines, noReasonText, reasonText } from '../../shared/leak-text';
+import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../../shared/leak-text';
 import { LeakReport, isHookCallError } from '../../shared/types';
 
 export const NO_GC_TEXT = "The extension cannot run garbage collection here. Press Collect garbage (trash can icon) in Chrome's Memory panel, then press Check.";
@@ -68,7 +68,7 @@ export class LeakCheck {
 
   get resultHeading(): string {
     const n = this.leakedCount;
-    if (!n) return NO_LEAKS;
+    if (!n) return noLeaksText(this.growth);
     return n === 1 ? '1 removed component is still in memory' : `${n} removed components are still in memory`;
   }
 

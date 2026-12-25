@@ -296,3 +296,17 @@ The hook SHALL keep the leaked rows of the last finished Check for leaks as plai
 #### Scenario: Kept and cleared [unit]
 - **WHEN** a check finishes with `user-card` leaked twice, and later a new check starts
 - **THEN** the kept rows list `user-card` with count 2 after the first check and are empty after the start
+
+### Requirement: Views of an if without cache
+A removed component that only an Aurelia 2 `if` with `cache: false` still holds SHALL be reported as leaked when a listener, message, interval or signal it added is still there, and SHALL count as kept otherwise, because that `if` holds its last view until it makes the next one.
+
+#### Scenario: Listener left behind [unit]
+- **WHEN** a component leaves through an `if` with `cache: false` and does not remove its window listener
+- **THEN** the check reports it with the listener as the reason
+
+### Requirement: No all-clear while a count grew
+With no leaked component but a growth line, the guide and the agent answer SHALL say "No leaked component found, but these counts grew." instead of "No leaks found".
+
+#### Scenario: Views grew [unit]
+- **WHEN** nothing leaked and Views went from 1 to 2
+- **THEN** the result does not say "No leaks found"

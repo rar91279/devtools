@@ -7,6 +7,8 @@ export const STEP_TEXT: Record<1 | 2 | 3, string> = {
   3: 'Do the same round trip once more.',
 };
 export const NO_LEAKS = 'No leaks found. Everything the second round trip removed was freed.';
+/** The result when no component leaked */
+export const noLeaksText = (growth: string[]): string => (growth.length ? 'No leaked component found, but these counts grew.' : NO_LEAKS);
 export const KEPT_TEXT = 'These are expected: cached if views and reused route components.';
 export const noReasonText = (className = 'its class name'): string =>
   `No reason the extension can see. In Chrome's Memory panel, take a heap snapshot, type ${className} into the Class filter, select a row and read Retainers: the first entry that is not Aurelia's keeps it.`;

@@ -185,15 +185,20 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     }
   };
 
-  const hookAround: Around = (orig, self, args, key) => {
-    const controller = self?.$controller;
-    if (!controller) return orig.apply(self, args);
-    stack.push({ componentId: deps.getInstanceId(controller), hook: key });
+  /** What the call adds belongs to the owner */
+  const runAs = (owner: Owner, orig: Function, self: unknown, args: unknown[]): any => {
+    stack.push(owner);
     try {
       return orig.apply(self, args);
     } finally {
       stack.pop();
     }
+  };
+
+  const hookAround: Around = (orig, self, args, key) => {
+    const controller = self?.$controller;
+    if (!controller) return orig.apply(self, args);
+    return runAs({ componentId: deps.getInstanceId(controller), hook: key }, orig, self, args);
   };
 
   /** aurelia-templating calls the view model's bind, attached, detached and unbind from the controller's methods of the same name; v1 has no disposed state, so removed means unbound */
@@ -207,24 +212,14 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       for (const item of pending.get(viewModel) ?? []) if (!item.dropped) items.add(Object.assign(item, { componentId }));
       pending.delete(viewModel);
     }
-    stack.push({ componentId, hook: key });
-    try {
-      return orig.apply(self, args);
-    } finally {
-      stack.pop();
-    }
+    return runAs({ componentId, hook: key }, orig, self, args);
   };
 
   /** A router hook of a routed view model: before its controller binds, what it adds waits in pending */
   const routeHookAround: Around = (orig, self, args, key) => {
     if (!self || typeof self !== 'object') return orig.apply(self, args);
     const componentId = boundIds.get(self);
-    stack.push(componentId ? { componentId, hook: key } : { componentId: '', hook: key, viewModel: self });
-    try {
-      return orig.apply(self, args);
-    } finally {
-      stack.pop();
-    }
+    return runAs(componentId ? { componentId, hook: key } : { componentId: '', hook: key, viewModel: self }, orig, self, args);
   };
 
   const wrapTree = (controller: Controller, seen: Set<Controller>): void => {
@@ -261,8 +256,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       wrapV1RouteViewModels(patches, record.container, (viewModel) => patches.wrapHooks(viewModel, routeHookAround, V1_ROUTER_HOOKS));
     }
     const target = (self: unknown): 'window' | 'document' | null => (self === win ? 'window' : self === doc ? 'document' : null);
+    const ownersOf = (key: string) => new Set([ownerOf(win, key), ownerOf(doc, key)]);
     // window and document normally share EventTarget.prototype; the wrap is per method owner, so a page that overrides one is covered too
-    for (const owner of new Set([ownerOf(win, 'addEventListener'), ownerOf(doc, 'addEventListener')])) {
+    for (const owner of ownersOf('addEventListener')) {
       patches.wrap(owner, 'addEventListener', (orig, self, args) => {
         const on = stack.length ? target(self) : null;
         const [type, listener, options] = args;
@@ -274,7 +270,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         return orig.apply(self, args);
       });
     }
-    for (const owner of new Set([ownerOf(win, 'removeEventListener'), ownerOf(doc, 'removeEventListener')])) {
+    for (const owner of ownersOf('removeEventListener')) {
       patches.wrap(owner, 'removeEventListener', (orig, self, args) => {
         if (target(self)) forget('listener', [self, args[0], args[1], captureOf(args[2])]);
         return orig.apply(self, args);
@@ -340,18 +336,18 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     before = null;
   };
 
-  /** Every controller the app can still reach, cached views of template controllers included, active or not. */
-  const reachable = (): Set<Controller> => {
-    const seen = new Set<Controller>();
-    const visit = (controller: Controller): void => {
+  /** Every controller the app can still reach, cached views of template controllers included, active or not; false: only an `if` without cache holds it, until it makes its next view */
+  const reachable = (): Map<Controller, boolean> => {
+    const seen = new Map<Controller, boolean>();
+    const visit = (controller: Controller, reused: boolean): void => {
       if (!controller || seen.has(controller)) return;
-      seen.add(controller);
-      for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child);
+      seen.set(controller, reused);
+      for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child, reused && (child.isActive || controller.viewModel?.cache !== false));
     };
-    roots().forEach(visit);
+    roots().forEach((root) => visit(root, true));
     const visitV1 = (controller: Controller): void => {
       if (!controller?.behavior || seen.has(controller)) return;
-      seen.add(controller);
+      seen.set(controller, true);
       // a bound if keeps its hidden view while cache is on
       const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
       for (const view of [...v1Views(controller), cached]) {
@@ -367,8 +363,10 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   const signalLists = (): Array<[string, unknown[]]> =>
     withRoot().flatMap((record) => Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => isArray(entry[1])));
 
+  const itemsOf = (record: Tracked) => [...items].filter((item) => item.componentId === record.componentId);
+
   const reasonsOf = (record: Tracked, controller: Controller | null, selected: unknown, signals: () => Array<[string, unknown[]]>): LeakReason[] => {
-    const reasons = [...items].filter((item) => item.componentId === record.componentId).map((item) => item.reason);
+    const reasons = itemsOf(record).map((item) => item.reason);
     if (selected && record.host?.deref() === selected) reasons.push({ kind: 'selected' });
     const bindings: any[] = controller?.bindings ?? controller?.view?.bindings ?? [];
     const bound = bindings.filter((binding) => binding?.isBound).length;
@@ -391,7 +389,8 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       if (!controller && !record.viewModel?.deref()) continue;
       if (controller?.isActive || controller?.isBound) continue;
       const disposed = !controller || record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
-      if (!disposed && held.has(controller)) kept.push(record);
+      const reused = held.get(controller);
+      if (!disposed && (reused || (reused === false && !itemsOf(record).length))) kept.push(record);
       else leaked.push({ record, controller });
     }
     return { kept, leaked };

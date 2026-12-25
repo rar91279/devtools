@@ -1,5 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
-import { KEPT_TEXT, NO_LEAKS, STEP_TEXT, growthLines, noReasonText, reasonText } from '../shared/leak-text';
+import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../shared/leak-text';
 import type { HookCallError, LeakCheckStatus, LeakReport } from '../shared/types';
 
 // the garbage collection of a large page takes seconds
@@ -20,7 +20,7 @@ const devtools = (deps: AgentToolDeps, step: 'next' | 'finish') => new Promise<a
 function found({ gc, leaked, kept, before, after }: LeakReport) {
   const growth = growthLines(before, after, leaked);
   const notes = [
-    !leaked.length && NO_LEAKS,
+    !leaked.length && noLeaksText(growth),
     kept.length && `kept: ${KEPT_TEXT}`,
     gc === 'none' && 'Chrome ran no full garbage collection, so a listed component may still go.',
   ].filter(Boolean);

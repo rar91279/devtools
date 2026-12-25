@@ -90,7 +90,7 @@ function page(options: { collected?: Set<object>; v1?: boolean } = {}) {
     if (!keepView) ifAttr.viewModel.ifView = null;
     time += 1000;
   };
-  return { leaks, ea, signaler, show, hide, collected, deps, tick: (ms: number) => (time += ms), setCounts: (q: MemoryCounts[]) => (countsQueue = q) };
+  return { leaks, ea, signaler, ifAttr, show, hide, collected, deps, tick: (ms: number) => (time += ms), setCounts: (q: MemoryCounts[]) => (countsQueue = q) };
 }
 
 const report = (result: unknown) => result as LeakReport;
@@ -243,6 +243,21 @@ describe('hook leak check', () => {
     p.leaks.next();
     p.hide(p.show(class {}, 'cached-panel'), { keepView: true });
     expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
+  });
+
+  it('reports a component that only an if without cache holds when it left something behind, and else keeps it out', () => {
+    for (const [Type, leaked, kept] of [[Leaky, ['a-panel'], []], [Tidy, [], ['a-panel']]] as const) {
+      const p = page();
+      p.ifAttr.viewModel.cache = false;
+      (Type as any).ea = p.ea;
+      p.leaks.start();
+      p.leaks.next();
+      const panel = p.show(Type, 'a-panel');
+      p.ifAttr.viewModel.ifView.isActive = false;
+      p.hide(panel, { keepView: true });
+      const result = report(p.leaks.finish(true));
+      expect([result.leaked.map((row) => row.name), result.kept.map((row) => row.name)]).toEqual([[...leaked], [...kept]]);
+    }
   });
 
   it('reports a component nothing in the app holds that is still alive, with no reason when it removed everything', () => {

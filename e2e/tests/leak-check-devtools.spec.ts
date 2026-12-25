@@ -204,7 +204,8 @@ test.describe('Leak check in real DevTools', () => {
           await showTab(panel, 'Memory');
         },
       );
-      expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
+      // The second trip starts on user-detail and ends on home, so the counts differ
+      expect(await text(panel, '.leak-result-heading')).toMatch(/^No leak/);
       panel.close();
     });
   }

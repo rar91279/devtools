@@ -5,7 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MemoryTab } from '@/panel/tabs/memory-tab';
 import { LeakCheck, NO_GC_TEXT, CHECKING_TEXT, FOOTER, LOG_TITLE } from '@/panel/tabs/leak-check';
-import { STEP_TEXT, NO_LEAKS, KEPT_TEXT, noReasonText, reasonText, growthLines } from '@/shared/leak-text';
+import { STEP_TEXT, NO_LEAKS, KEPT_TEXT, noLeaksText, noReasonText, reasonText, growthLines } from '@/shared/leak-text';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
@@ -84,6 +84,11 @@ async function render(host: ReturnType<typeof makeHost>) {
 }
 
 describe('leak check', () => {
+  it('does not give the all-clear while a count grew', () => {
+    expect(noLeaksText([])).toBe(NO_LEAKS);
+    expect(noLeaksText(['Views: 1 → 2 on the second round trip.'])).not.toContain('No leaks found');
+  });
+
   it('leaves out the growth lines a shown reason explains', () => {
     const before = counts();
     const after = counts({ components: 33, views: 42, bindings: 213, messageSubscribers: 10, signalSubscribers: 3, domNodes: 1605, listeners: 12 });
