@@ -473,14 +473,15 @@ describe('PropertyList rendering', () => {
   });
 
 
-  function render(host: any, properties: Property[], editable = true) {
+  function render(host: any, properties: Property[], editable = true, showUnbound = false) {
     class App {
       properties = properties;
+      showUnbound = showUnbound;
       editable = editable;
       owner = { name: 'comp', key: 'comp', instanceId: 'aui-9', aliases: [], bindables: [], properties: [] };
     }
     return createFixture(
-      '<property-list properties.bind="properties" owner.bind="owner" editable.bind="editable"></property-list>',
+      '<property-list properties.bind="properties" owner.bind="owner" editable.bind="editable" show-unbound.bind="showUnbound"></property-list>',
       App,
       [PropertyListElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
     );
@@ -519,13 +520,22 @@ describe('PropertyList rendering', () => {
     await stop(true);
   });
 
-  it('Default toView: hides the mode label of a bindable bound in its default mode and keeps the mode in the title', async () => {
+  it('says that no binding writes a bindable, but not in other lists', async () => {
+    for (const [showUnbound, shown] of [[true, ['not bound', 'Default value or a plain attribute']], [false, [undefined, undefined]]] as const) {
+      const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'color', value: 'gold', type: 'string' })], true, showUnbound);
+      await startPromise;
+      const mode = appHost.querySelector('.binding-mode');
+      expect([mode?.textContent, mode?.getAttribute('title')]).toEqual([...shown]);
+      await stop(true);
+    }
+  });
+
+  it('shows the default mode toView too', async () => {
     const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'value', value: 1, type: 'number', bindingMode: 'toView' })]);
     await startPromise;
 
-    const row = appHost.querySelector('.property-row')!;
-    expect(row.querySelector('.binding-mode')).toBeNull();
-    expect(row.querySelector('.property-name')!.getAttribute('title')).toBe('value · toView: parent → component');
+    const mode = appHost.querySelector('.binding-mode')!;
+    expect([mode.textContent, mode.getAttribute('title')]).toEqual(['toView', 'toView: parent → component']);
 
     await stop(true);
   });

@@ -145,7 +145,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" from-view-fields.bind="fromViewFields"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" from-view-fields.bind="fromViewFields"></property-list>
         </div>
       </section>
 
@@ -222,7 +222,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
+            <property-list properties.bind="attr.bindables" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
           </div>
         </div>
       </section>

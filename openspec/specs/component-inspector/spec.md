@@ -1425,12 +1425,16 @@ Every section header SHALL show its count or state word in parentheses directly 
 - **WHEN** a component has 2 slots and one has content
 - **THEN** the Slots header reads "1 of 2 filled"
 
-### Requirement: Default binding mode label hidden
-A bound bindable whose binding uses `toView`, the default mode of a bindable, SHALL NOT show the mode label; the name's title SHALL keep the mode text ("value · toView: parent → component"). Other modes SHALL show the label as today, also for a bindable declared with another default mode, because the hook does not report the declared mode.
+### Requirement: Every bindable tells its binding
+Each row of the Bindables section SHALL show the mode of its binding after the name, `toView` included, or "not bound" with the title "Default value or a plain attribute" when no binding writes it (user, 2026-12-25). Nested rows and other lists SHALL NOT show "not bound".
 
 #### Scenario: Default toView [unit]
-- **WHEN** a bindable with default mode toView is bound with `value.bind`
-- **THEN** the row shows no "toView" label and its title contains "toView"
+- **WHEN** a bindable is bound with `value.bind`
+- **THEN** the row shows "toView" with the title "toView: parent → component"
+
+#### Scenario: Plain attribute [unit]
+- **WHEN** the page says `highlight="gold"` and the attribute `highlight` is selected
+- **THEN** its bindable `color` shows "not bound"
 
 ### Requirement: Causes in the Errors section
 Each error in the inspector's Errors section that has `causes` SHALL show one muted line "Cause: <message>" per cause, in order, under its message.

@@ -54,7 +54,7 @@ export interface PropertyListRow {
   /** Set when Aurelia does not observe the property or polls it: the name's title and the row's description */
   observeTitle: string | null;
   nameClass: string;
-  /** The binding mode label; empty for toView, the default mode of a bindable */
+  /** The binding mode, or "not bound" in a list of bindables */
   modeLabel: string;
   markedName: MarkedText;
   markedValue: MarkedText;
@@ -108,9 +108,7 @@ export interface CommitResult {
 
 const REFOCUS_MS = 2000;
 const CLASS_PREVIEW = /^[A-Za-z_$][\w$]* \{/;
-// shortcut: toView is the default only for most bindables; one declared with another default still shows its label until the hook reports the declared mode
-const modeFacts = ({ name, bindingMode }: Property) =>
-  bindingMode === 'toView' ? { nameTitle: `${name} · ${modeTitle(bindingMode)}`, modeLabel: '' } : { nameTitle: name, modeLabel: bindingMode ?? '' };
+const NOT_BOUND = 'not bound';
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
 const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
@@ -128,7 +126,7 @@ const ADD_LABELS: Record<AddKind, [string | null, string, string]> = {
 };
 
 export class PropertyList implements ICustomElementViewModel {
-  readonly modeTitle = modeTitle;
+  readonly modeTitle = (label: string): string => (label === NOT_BOUND ? 'Default value or a plain attribute' : modeTitle(label));
   @bindable properties: Property[] = [];
   @bindable owner: IControllerInfo | null = null;
   @bindable editable = false;
@@ -145,6 +143,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable detached = false;
   /** Picks the dirty-check fix to name: @computedFrom on Aurelia 1 */
   @bindable aureliaVersion: number | null = null;
+  /** The rows are the bindables of the component: one without a binding says so */
+  @bindable showUnbound = false;
   @bindable mark = '';
   /** Fields the DI section lists as injected: never marked as not observed */
   @bindable injectedFields: readonly string[] = [];
@@ -221,10 +221,10 @@ export class PropertyList implements ICustomElementViewModel {
     const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
-    const facts = modeFacts(row.property);
+    const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !this.isCodeField(row.property) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
-    const nameTitle = observed ? (facts.nameTitle === row.property.name ? observed : `${facts.nameTitle}\n${observed}`) : facts.nameTitle;
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, ...facts, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+    const nameTitle = observed ?? row.property.name;
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   // Functions, DOM nodes, class instances and injected services are code, not view state: nobody expects them to update the view
