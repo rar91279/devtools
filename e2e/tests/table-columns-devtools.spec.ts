@@ -468,6 +468,8 @@ test.describe('Table columns in real DevTools', () => {
     expect(Math.abs(place.rowRight - place.buttonRight)).toBeLessThanOrEqual(8);
     expect(place.overlapsRow).toBe(true);
     expect(place.buttonLeft).toBeGreaterThan(place.textRight);
+    // What the mouse really hits there: a header cell once lay over the button
+    expect(await panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-i18n ${table} caption .column-menu-btn'); const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`)).toBe(true);
   }
 
   for (const [name, url, produce] of I18N_CASES) {

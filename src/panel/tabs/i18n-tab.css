@@ -116,7 +116,11 @@ i18n-tab {
 .col-hidden-count .i18n-missing-table .i18n-count-cell { display: none; }
 
 /* A zero-height caption is as wide as the table: its Columns button lands on the right end of the header row */
-.i18n-caption column-menu { bottom: auto; }
+.i18n-caption column-menu {
+  bottom: auto;
+  /* above the header cells and their width handles, which would take its clicks */
+  z-index: 2;
+}
 
 /* The last shown column leaves room for the Columns button, header and cells alike so they stay aligned */
 .i18n-keys-table :is(th, td):nth-last-child(1 of :not(.i18n-untranslated-in)),
