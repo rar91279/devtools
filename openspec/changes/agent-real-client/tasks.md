@@ -5,4 +5,4 @@
 - [x] 1.4 Correct the roadmap and items 1, 6 and 9 when the result changes them
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-agents.js, hook-plugins.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `agent-real-client` alone, three times; no process and no profile folder left over
+- [x] 2.1 `agent-real-client` alone, three times; no process and no profile folder left over

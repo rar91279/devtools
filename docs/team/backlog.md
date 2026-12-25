@@ -2444,10 +2444,16 @@ Read in code unless a measurement is named.
 
 ### Found by the ten jobs
 
-Item 10, 2026-12-25. Seen with the built hook and the built fixtures in happy-dom, not in Chrome. Sorted by what costs an agent most; the model runs may change the order.
+Item 10, 2026-12-25. Seen with the built hook and the built fixtures in happy-dom. Sorted by what costs an agent most. The first six rows were added by the round 96 QA, from Chrome and the 20 model runs (`docs/team/agent-jobs-2026-12.md`).
 
 | Finding | What the agent gets | Idea |
 |---|---|---|
+| Aurelia 2: the leak check misses a component that leaves through an `if` with `cache: false` | `kept`, "expected", and "No leaks found", while `growth` says that a listener was added. The Memory tab says the same. The `if` holds its last view until it makes the next one | Do not count the inactive view of an `if` with `cache: false` as held; and never say "No leaks found" while `growth` has lines |
+| Aurelia 1: `definition` never has `file` and `line`, except for the root or a component somebody picked | Both are missing without a note. `getComponentType` in `src/hook/overlay.ts` answers null for every Aurelia 1 component whose id did not come through `v1Id` | Ask `c.behavior` instead of `v1Hosts.has(c)` |
+| Aurelia 1: `scope` leaves out the bindables of a component | `names` of `counter` has `ea` and `note`, not `value` and `label`. The Scope chain of the inspector has the same gap: Aurelia 1 defines them on the prototype and the rows use `Object.keys` | Add the names of `behavior.properties` |
+| An empty `aurelia_issues` does not lead on | Agents then read the tree and the states before the right area; `reactivity` was call 15 of 18 in job 1 | Name the area per symptom when the list is empty |
+| Publishing a message costs twice as much once the message log is full | 500 clicks that publish: 4.1 to 8.1 ms on Aurelia 2, 3.7 to 7.8 ms on Aurelia 1, about 0.008 ms per message, whenever the panel is open. `message-log.ts` filters all entries on every message to find its kind | Keep a count per kind |
+| The model runs do not show a gain | 10 of 10 right with and without our tools, 151 calls against 63, because each fault is a small script the model can read whole | Put the faults into the large script of the fixture and measure again |
 | Aurelia 2: the Profiler does not time the expression of an update | A method or getter in a template that takes 160 ms leaves the activity at 163 ms, but every component and binding at about 0.1 ms, so nothing is named. Only `updateTarget` is timed, and the binding evaluates its expression before that. The panel's Profiler has the same gap | Time the task of the binding, or say in the answer that the rest was spent evaluating |
 | Aurelia 2: rows of the layer `navigation` carry the router's instruction objects | 8,452 characters for one click with a redirect, nearly all "[Max Depth]"; job 6 is the largest of the ten | Drop `payload.instructions` for an agent; `detail` has the path. About 30 bytes in `hook.js` |
 | A cancelled navigation has the router's raw reason | "guardsResult is [VPI(c:'orders')]" in `payload`, while the Router tab says "redirected by a guard"; the guard itself is only in the area `router` | Use the text of `cancel-text.ts` and name the guard |

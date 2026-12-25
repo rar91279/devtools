@@ -8,6 +8,6 @@
 - [x] 1.7 agent-tools.adoc and CHANGELOG (Unreleased); main specs in sync. Not `timeline.adoc`
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-agents.js, hook-plugins.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Both fixtures without opening the panel
-- [ ] 2.2 `HOOK_MEASURE` against the round 95 build: install time and heap
-- [ ] 2.3 After a reload the script loads again with the next call
+- [x] 2.1 Both fixtures without opening the panel
+- [x] 2.2 `HOOK_MEASURE` against the round 95 build: install time and heap (install 23.8 to 24.6 ms on Aurelia 2, 24.3 to 24.9 ms on Aurelia 1, heap 0.02 MB more)
+- [x] 2.3 After a reload the script loads again with the next call

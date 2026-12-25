@@ -8,8 +8,8 @@
 - [x] 1.7 agent-tools.adoc and CHANGELOG (Unreleased); main specs in sync. Not `timeline.adoc`
 - [x] 1.8 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-agents.js, hook-plugins.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Measure startup in the panel and the agent's steps for the same component: the same steps
-- [ ] 2.2 Agent recording with reload while the panel is closed, open and hidden
-- [ ] 2.3 SLOW=4
-- [ ] 2.4 The real client: a reload right after a tool has answered (last step of `agent-real-client.spec.ts`)
-- [ ] 2.5 Characters of `getAgentRecording()` after the start of both fixtures
+- [x] 2.1 Measure startup in the panel and the agent's steps for the same component: the same steps
+- [x] 2.2 Agent recording with reload while the panel is closed, open and hidden
+- [x] 2.3 SLOW=4
+- [x] 2.4 The real client: a reload right after a tool has answered (last step of `agent-real-client.spec.ts`)
+- [x] 2.5 Characters of `getAgentRecording()` after the start of both fixtures (8,802 on Aurelia 2, 5,773 on Aurelia 1)

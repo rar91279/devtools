@@ -7,5 +7,5 @@
 - [x] 1.6 agent-tools.adoc and CHANGELOG (Unreleased); main specs in sync. Not `timeline.adoc`
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-agents.js, hook-plugins.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Problems tab and `aurelia_issues` side by side on both fixtures: the same problems, the same advice
-- [ ] 2.2 Mixed versions on a Vite dev server
+- [x] 2.1 Problems tab and `aurelia_issues` side by side on both fixtures: the same problems, the same advice
+- [x] 2.2 Mixed versions on a Vite dev server (a server that answers like Vite)
