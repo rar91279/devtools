@@ -62,6 +62,13 @@ Selecting a row SHALL show the whole message, causes, the stack, "Select in Comp
 - **WHEN** the row of `<user-crad>` is selected
 - **THEN** the detail says to import or register it or check the spelling, as visible text
 
+### Requirement: Advice without page text
+The advice of a problem SHALL be a constant sentence. The tag, component and versions SHALL stand in the message and the component field.
+
+#### Scenario: Unregistered element [unit]
+- **WHEN** the row of `<user-crad>` in `app` is selected
+- **THEN** the advice says to check the spelling in the component's template and names neither
+
 ### Requirement: Clear problems
 Clear SHALL empty the error log of the inspected frame, the error badges of that frame in the tree and the list. Problems that are still true SHALL come back with the next read. An error cleared elsewhere, such as in the Elements pane, SHALL leave the list with the next read.
 

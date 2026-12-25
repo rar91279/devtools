@@ -145,7 +145,7 @@ describe('ProblemsTab', () => {
     options()[0].click();
     await settle();
     expect(detail()).toContain('<user-crad> is not registered');
-    expect(detail()).toContain('Import or register it, or check the spelling in the template of app.');
+    expect(detail()).toContain("Import or register it, or check the spelling in the component's template.");
     button('Select in Components')!.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-1');
     expect(button('Open counter.ts:42 in Sources')).toBeNull();

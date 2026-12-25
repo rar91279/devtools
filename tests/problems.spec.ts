@@ -46,7 +46,8 @@ describe('problemRows', () => {
       ['warning', '@aurelia/router is 2.0.0, but Aurelia is 2.0.1', ''],
     ]);
     expect(rows[3]).toMatchObject({ componentId: 'aui-1', componentName: 'app', time: '' });
-    expect(rows[3].advice).toContain('Import or register it, or check the spelling');
+    expect(rows[3].advice).toContain("Import or register it, or check the spelling in the component's template.");
+    for (const { advice } of rows) expect(advice).not.toMatch(/user-crad|\bapp\b|router|2\.0/);
     expect(rows[0].rowId).toBe('tl-5');
   });
 });

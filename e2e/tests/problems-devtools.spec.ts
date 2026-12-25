@@ -63,7 +63,7 @@ test.describe('Problems tab in real DevTools', () => {
 
       await panel.eval(`(${ROWS}.at(-1).click(), true)`);
       const detail = `document.querySelector('#panel-problems [aria-label="Problem details"]').textContent.replace(/\\s+/g, ' ')`;
-      await expect.poll(() => panel.eval<string>(detail)).toContain('Import or register it, or check the spelling in the template of app.');
+      await expect.poll(() => panel.eval<string>(detail)).toContain("Import or register it, or check the spelling in the component's template.");
       await panel.eval(`(${button('Select in Components')}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
       const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;

@@ -75,7 +75,7 @@ const ofUnknown = ({ tag, componentId, componentName, count }: UnknownElement): 
   count,
   componentId,
   componentName,
-  advice: `Aurelia knows no component of this name, so it renders nothing. Import or register it, or check the spelling in the template of ${componentName}.`,
+  advice: "Aurelia knows no component of this name, so it renders nothing. Import or register it, or check the spelling in the component's template.",
 });
 
 const ofMixed = (message: string): Found => ({
