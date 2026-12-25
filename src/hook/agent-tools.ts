@@ -45,9 +45,13 @@ const noComponent = (id: unknown) => ({ error: `No component with id ${id}. Call
 const schema = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ $schema: 'http://json-schema.org/draft-07/schema#', type: 'object', properties, required, additionalProperties: false });
 const TEXT = { type: 'string' };
 type Args = Record<string, any>;
-const KEY = /(?<![\w$-])([\w$-]+)\\*"?\s*(?::|=+>?)\s*/g;
+const KEY = /(?<![\w$-])([\w$-]+)\\*["']?\s*(?::|=+>?)\s*/g;
 // the first form is a quoted text inside JSON that is cut, so not parsed
-const VALUE = /\\+".*?(?:\\+"|$)|"(?:[^"\\]|\\.)*(?:"|$)|'[^']*'|[{[](?!hidden]).*|(?:bearer |basic )?[^\s,;}]+/isy;
+const QUOTED = /\\+(["']).*?(?:\\\1|$)|(["'`])(?:(?!\2)[^\\]|\\.)*(?:\2|\\?$)|[{[](?!hidden]).*|/.source;
+const VALUE = new RegExp(`${QUOTED}(?:bearer |basic )?[^\\s,;}]+`, 'isy');
+// a header value holds spaces, commas and semicolons
+const HEADER = /(authorization|cookies?)$/i;
+const LINE = new RegExp(`${QUOTED}[^\\r\\n]+`, 'isy');
 
 // shortcut: masks key: value, key=value and key => value; free text like "token abc123" stays, widen if users report leaks
 function hideText(text: string, secret: RegExp | null) {
@@ -55,10 +59,11 @@ function hideText(text: string, secret: RegExp | null) {
   let out = '';
   let at = (KEY.lastIndex = 0);
   for (let match; (match = KEY.exec(text)); ) {
-    VALUE.lastIndex = KEY.lastIndex;
-    if (!secret.test(match[1]) || !VALUE.test(text)) continue;
+    const value = HEADER.test(match[1]) ? LINE : VALUE;
+    value.lastIndex = KEY.lastIndex;
+    if (!secret.test(match[1]) || !value.test(text)) continue;
     out += text.slice(at, KEY.lastIndex) + HIDDEN;
-    at = KEY.lastIndex = VALUE.lastIndex;
+    at = KEY.lastIndex = value.lastIndex;
   }
   return out + text.slice(at);
 }

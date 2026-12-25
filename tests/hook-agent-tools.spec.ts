@@ -935,12 +935,26 @@ describe('Hide values over every tool', () => {
     const note = (value: string) => discover({ vm: () => ({ note: value }) }).run('aurelia_component_state', { id: 'aui-3', path: 'note' }).value;
     expect(note('Error: token=abc for ann')).toBe('Error: token=[hidden] for ann');
     expect(note('{"token":"a\\"b","n":1}')).toBe('{"token":[hidden],"n":1}');
-    expect(note('Authorization: Bearer abc.def, n: 1')).toBe('Authorization: [hidden], n: 1');
+    expect(note('auth_token: Bearer abc.def, n: 1')).toBe('auth_token: [hidden], n: 1');
+    expect(note("{ 'x-api-key': 'abc' }")).toBe("{ 'x-api-key': [hidden] }");
+    expect(note("{'token':'abc'}")).toBe("{'token':[hidden]}");
+    expect(note("token: 'abc def")).toBe('token: [hidden]');
+    expect(note("token: 'a\\'b' and more")).toBe('token: [hidden] and more');
+    expect(note('token: `a "b"` and more')).toBe('token: [hidden] and more');
     expect(note("password: 'a b' and more")).toBe('password: [hidden] and more');
     expect(note('session: {a: "x", b: [1]} rest')).toBe('session: [hidden]');
     expect(note('token: "cut in the midd')).toBe('token: [hidden]');
     expect(note('token: [hidden] stays')).toBe('token: [hidden] stays');
     expect(note('at 10:30, https://x.y/z')).toBe('at 10:30, https://x.y/z');
+  });
+
+  it('hides an authorization or cookie header to the end of its line', () => {
+    const note = (value: string) => discover({ vm: () => ({ note: value }) }).run('aurelia_component_state', { id: 'aui-3', path: 'note' }).value;
+    expect(note('Authorization: Bearer abc.def, n: 1')).toBe('Authorization: [hidden]');
+    expect(note('Authorization: Token abc')).toBe('Authorization: [hidden]');
+    expect(note('Proxy-Authorization: Digest abc def\nStatus: 401')).toBe('Proxy-Authorization: [hidden]\nStatus: 401');
+    expect(note('Cookie: a=1; b=2\r\nHost: x.y')).toBe('Cookie: [hidden]\r\nHost: x.y');
+    expect(note("{ cookie: 'a=1; b=2', n: 1 }")).toBe('{ cookie: [hidden], n: 1 }');
   });
 
   it('reads a long text without a separator fast', () => {

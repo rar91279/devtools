@@ -123,6 +123,7 @@ With xref:settings.adoc#performance[Show Aurelia in the Performance panel] on, a
 They stay while DevTools is open on the tab, also after the page reloads, and go when you close DevTools and reload.
 * Values under keys matching your xref:settings.adoc#hide[Hide values of keys matching] setting show `[hidden]`; by default `password`, `token`, `secret`, `cookie`, `session` and similar.
 Inside a text, such as an error message, the value after such a key is hidden too: `token=[hidden]`.
+After an `Authorization` or `Cookie` key, the rest of the line is hidden.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
 In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
