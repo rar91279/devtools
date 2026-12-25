@@ -35,7 +35,7 @@ In an MCP config:
 }
 ----
 
-Then open the Aurelia page and open DevTools on that tab once. The tools stay while DevTools is open on the tab, also after the page reloads.
+Then open the Aurelia page and let the agent open DevTools on it (`open_devtools`), or open it yourself, once per tab. The tools stay while DevTools is open on the tab, also after the page reloads.
 
 == Tools do not show
 

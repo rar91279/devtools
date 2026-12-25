@@ -4,7 +4,9 @@
 - Descriptions are limited to 200 characters each, and the group description leads the agent.
 
 ## Verify first
-- The result table in `agent-real-client/design.md`. If `open_devtools` works, no step says "open DevTools by hand".
+- The result table in `agent-real-client/design.md`. `open_devtools` works both ways, so no step says "open DevTools by hand".
+- Which way leads. A: Chrome with a port and the extension loaded once, `--browserUrl`. B: one config block without a Chrome part (`--categoryExtensions`, `--filesystemRoot=<folder of the extension>`), but the agent must call `install_extension` in every session. A second page needs its own `open_devtools`.
+- Not tried yet: the extension loaded by hand into the profile the client keeps. If it stays there, B needs no `install_extension`.
 - Every call in the docs is run by a unit test against the schemas, so no example is wrong.
 
 ## Decisions

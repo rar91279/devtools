@@ -14,7 +14,7 @@ So `hook-agents.js` ends near 21,600 bytes before the glue of items 2 to 8, whic
 
 ## Verify first
 - The path of the signal: the content script forwards hook events already, without a streaming check (`inspect-request` uses it). Does it arrive in the devtools page when no surface was ever shown, on both fixtures?
-- The result of `agent-real-client`: a tool may answer late.
+- Proved in `agent-real-client`: a tool may answer late (5 s tried), and `open_devtools` loads the devtools page without a panel. The agent can call before the hook has its extra script, so the wait below is the normal first call.
 - `hookBuildStamp()` follows imports of shared modules one level deep only. `flow-chains` imports `format`, which imports `value-preview`: make it follow all levels, or an old page keeps old judgement.
 - Panel and hook of the same build only: the pinned hook method names stay, new ones are added.
 

@@ -4,7 +4,7 @@
 - Objects that DevTools or a debugger client still holds count as leaked.
 
 ## Verify first
-- From `agent-real-client`: does a snapshot of the client keep removed elements alive? If so, the text of `finish` says to take no snapshot between `next` and `finish`, or the reason is named, whichever the test proves.
+- Proved in `agent-real-client`: `take_snapshot` and `click` keep nothing alive. An element given to `aurelia_component_for_element` by uid stays until the page reloads, and the `host` in an answer of `aurelia_component_state` stays until another answer has an element. Either would make its component look leaked. So the answers of `start` and `next` say: "Until finish, do not call aurelia_component_state or aurelia_component_for_element on the view you check." A test with the real client shows the false leak and that following the text avoids it.
 - The full garbage collection works from the devtools page when no panel is open.
 
 ## Decisions

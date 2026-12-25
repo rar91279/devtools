@@ -306,7 +306,7 @@ Decided by the user on 2026-12-24, not reopened here:
 If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Findings and measurements: backlog, "Round 96".
 
 **0. The real client, then the carry-over.**
-- `agent-real-client`, M, 0 bytes, first of all. Does `open_devtools` load our devtools page? Two ways are tried: attach to a browser with the extension, or let the client start Chrome and install the extension. The result decides items 1, 6 and 9. If it does not work, the manual way stays.
+- `agent-real-client`, M, 0 bytes, first of all. Does `open_devtools` load our devtools page? Two ways are tried: attach to a browser with the extension, or let the client start Chrome and install the extension. Result (2026-12-25): both ways work on Aurelia 1 and 2, so nobody has to open DevTools by hand; items 1, 6 and 9 are corrected.
 - `round-95-followups`, S, 0 bytes. Unknown cancel reason, Measure startup pressed again, "1 app" in the Overview bar.
 
 **1. Shared judgement and `hook-agents.js`.** `agent-judgement-module`, L, about 6,100 bytes there, -2,666 in `hook.js`.
