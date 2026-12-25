@@ -81,6 +81,7 @@ Press *Next*.
 . Do the same round trip once more and press *Check*.
 
 *Cancel* ends the check at any step.
+While an xref:agent-tools.adoc[AI agent] runs its own check, *Start* says so and leaves that check alone.
 Check first makes Chrome collect garbage: it allocates short-lived memory in the page for a few hundred milliseconds, because the DevTools command `queryObjects` alone leaves removed components in memory.
 Then it runs `queryObjects` (the Console may show an empty list) and lists each component the second round trip removed that is still in memory, for example "leaky-panel" ("leaky-panel (2 instances)" for more than one), with the reasons it found:
 

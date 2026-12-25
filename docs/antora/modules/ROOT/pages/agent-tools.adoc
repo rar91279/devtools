@@ -43,7 +43,7 @@ Then open the Aurelia page and let the agent open DevTools on it (`open_devtools
 * chrome-devtools-mcp started its own Chrome, which does not have the extension: attach it to your Chrome as in Set up.
 * DevTools is not open on that tab, or was closed: open it again.
 
-`aurelia_issues`, the `reactivity` area of `aurelia_read` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
+`aurelia_issues`, `aurelia_memory`, the `reactivity` area of `aurelia_read` and the `stop` of `aurelia_profiler` need a second script, which the extension loads with the first such call; the Aurelia panel can stay closed.
 When it does not arrive within 5 seconds, the tool returns the error "The extension did not answer. Close and open DevTools on this tab." A Profiler recording is still running then, so `stop` can be called again.
 
 == Tools
@@ -57,7 +57,7 @@ The kinds come in this order:
 * `Unregistered element`: a tag that Aurelia does not know
 * `Mixed versions`: an Aurelia 2 package of another version than Aurelia
 * `Slow interaction`: from the last stopped xref:profiler.adoc[Profiler] recording, the panel's or an agent's, the longest first
-* `Leak`: components the last xref:memory.adoc[Check for leaks] found, with their first reason
+* `Leak`: components the last xref:memory.adoc[Check for leaks] or `aurelia_memory` found, with their first reason; `next` runs the check again
 * `Aurelia warning`: the warnings the Timeline holds
 * `Unheard publish`: messages published with no subscriber while an agent or the Messaging tab records; framework messages left out
 
@@ -200,6 +200,22 @@ A recording started in the panel returns an error saying to stop it in the Aurel
 `status` returns whether the Profiler records and its activity and span counts.
 Any other action returns the error "action must be start, stop or status".
 
+`aurelia_memory`::
+Runs xref:memory.adoc[Check for leaks] step by step, on Aurelia 1 and 2, with the `action` `start`, `next`, `finish` or `cancel`.
+Between the calls the agent opens the view to check and comes back, once before `next` and once before `finish`; the `note` of each answer says so.
+`finish` returns `leaked`, the components the second round trip removed that are still in memory: `{ name, className, count, reasons }`, with the reasons in the words of the Memory tab.
+`growth` names the counts that grew without such a reason, and `kept` what Aurelia keeps on purpose.
+When nothing leaked, `leaked` is empty and `note` says so.
++
+chrome-devtools-mcp keeps the last page elements it got, and with them their component.
+So until `finish`, an agent must not call `aurelia_component_state` or `aurelia_component_for_element` on the view it checks, or that view shows up as a leak.
+An element passed to `aurelia_component_for_element` stays until the page reloads.
+Chrome sometimes keeps a removed component although nothing holds it; run the check again when a component has no visible reason.
++
+A call out of order returns an error that names the call that is due.
+When the user runs a check in the Memory tab or records creations there, `start` returns an error, and no action ends the user's check.
+When the extension does not finish a step within 30 seconds, the tool returns the error "The extension did not answer. Close and open DevTools on this tab."
+
 `aurelia_component_for_element`::
 Takes an `element` from the agent's page snapshot, on Aurelia 1 and 2, and returns the `id` and `name` of the component that owns it, the same one Inspect selects (inside an `if` or `repeat` view, that template controller).
 Use the id with `aurelia_component_state`.
@@ -217,7 +233,7 @@ After an `Authorization` or `Cookie` key, the rest of the line is hidden.
 A property whose value holds such a key at any depth shows `[hidden]` as a whole; with a `path`, an agent reads the rest of it.
 In `updates`, the values of a binding are hidden when a name in its expression or target matches or when the value shows such a key; in `reactivity`, so is the key of a `repeat` item.
 An empty setting shows every value and lets `aurelia_set_property` set every listed property.
-* Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording, the first also with a reload of the page: while DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
+* Only `aurelia_set_property` changes the app, and only `aurelia_profiler` and `aurelia_timeline` start or stop a recording, the first also with a reload of the page; `aurelia_memory` allocates memory for a moment so that Chrome collects garbage. While DevTools is open on a tab, an agent with the experimental flag can change that page's component state.
 A Break on change watch does not pause on its writes, as for inspector edits.
 * The DevTools API behind them is experimental and may change.
 
@@ -231,6 +247,11 @@ Before and after a change::
 Slow start of the page::
 . `aurelia_profiler` `start` with `reload`, wait until the page shows what it should.
 . `aurelia_profiler` `stop` with the `component` that is slow: its steps say whether it worked or waited, and for which request.
+
+Memory grows::
+. Go to the page to start from, `aurelia_memory` `start`.
+. Open the view and come back, `aurelia_memory` `next`; the same once more, `aurelia_memory` `finish`.
+. Undo in the class what `reasons` name, reload and check again.
 
 Follow a flow::
 . `aurelia_timeline` `start`, do the flow.

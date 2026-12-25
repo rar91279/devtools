@@ -6,7 +6,7 @@ Only the last result of Check for leaks reaches an agent; it cannot run the chec
 
 ## Capabilities
 ### Modified Capabilities
-- `agent-tools`.
+- `agent-tools`, `leak-check`.
 
 ## Impact
-`src/hook-agents/memory.ts`, texts out of `leak-check.ts` and `memory-tab.ts` into `src/shared/`, `src/devtools/devtools.ts`. About 2,200 bytes in `hook-agents.js`, about 300 in `hook.js`. Aurelia 1 and 2.
+`src/hook-agents/memory.ts`, texts out of `leak-check.ts` and `memory-tab.ts` into `src/shared/`, `src/devtools/devtools.ts`. 3,364 bytes in `hook-agents.js`, about 580 in `hook.js`. Aurelia 1 and 2.
