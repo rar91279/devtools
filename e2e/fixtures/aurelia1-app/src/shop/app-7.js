@@ -3,14 +3,14 @@ import { PLATFORM } from 'aurelia-pal';
 import { Store } from 'aurelia-store';
 import { element } from './element';
 
-const empty = { lines: ['Notebook'], discount: 10, note: '' };
+const empty = { lines: [], discount: 0, note: '' };
 
 function addLine(state, name) {
   return { ...state, lines: [...state.lines, name] };
 }
 
 function removeLine(state) {
-  return { ...empty, lines: state.lines.slice(0, -1), discount: 0 };
+  return { ...empty, lines: state.lines.slice(0, -1) };
 }
 
 function setNote(state, note) {
@@ -47,7 +47,7 @@ class BasketActions {
 });
 
 export const elements = [BasketTotal, BasketActions];
-export const plugins = { addTo: (use) => use.plugin(PLATFORM.moduleName('aurelia-store'), { initialState: empty }) };
+export const plugins = { addTo: (use) => use.plugin(PLATFORM.moduleName('aurelia-store'), { initialState: { ...empty, lines: ['Notebook'], discount: 10 } }) };
 
 export class App {
   title = 'Basket';

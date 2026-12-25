@@ -9,7 +9,7 @@ interface BasketState {
 
 type BasketAction = { type: 'addLine'; name: string } | { type: 'removeLine' } | { type: 'setNote'; note: string };
 
-const empty: BasketState = { lines: ['Notebook'], discount: 10, note: '' };
+const empty: BasketState = { lines: [], discount: 0, note: '' };
 
 function basket(state: BasketState, action: unknown): BasketState {
   const act = action as BasketAction;
@@ -17,7 +17,7 @@ function basket(state: BasketState, action: unknown): BasketState {
     case 'addLine':
       return { ...state, lines: [...state.lines, act.name] };
     case 'removeLine':
-      return { ...empty, lines: state.lines.slice(0, -1), discount: 0 };
+      return { ...empty, lines: state.lines.slice(0, -1) };
     case 'setNote':
       return { ...state, note: act.note };
     default:
@@ -52,4 +52,4 @@ export class App {
   title = 'Basket';
 }
 
-export const plugins = [StateDefaultConfiguration.init(empty, basket)];
+export const plugins = [StateDefaultConfiguration.init({ ...empty, lines: ['Notebook'], discount: 10 }, basket)];
