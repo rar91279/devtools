@@ -132,6 +132,9 @@ const nameHost = (node: ComponentNode, element: any) => {
   if (node.kind === 'custom-attribute' && element?.localName) node.hostTag = element.localName;
 };
 
+// View model of an if or switch -> its condition, which never changes, so only the first read of a tree looks it up
+const conditions = new WeakMap<object, string>();
+
 export type Annotate = (controller: Controller, node: ComponentNode) => void;
 
 export interface CollectedTree {
@@ -155,7 +158,9 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   // View model -> expression of its value binding, and expression -> text, which every copy of a template shares
   const values = new Map<unknown, any>();
   // The binding is in the list of the controller the if was created in. A hidden if no longer knows it, so the parent row and its views are read instead. Each list is read once, so many ifs in one view stay cheap
-  const conditionOf = (viewModel: object, parent: Controller) => {
+  const conditionOf = (viewModel: object, parent: Controller): string | undefined => {
+    const known = conditions.get(viewModel);
+    if (known) return known;
     if (!values.has(parent)) {
       values.set(parent, 0);
       for (const b of [parent, ...viewsOf(parent)].flatMap((host) => host.bindings ?? [])) if (b.targetProperty === 'value') values.set(b.target, b.ast);
@@ -166,7 +171,9 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
       // unparseExpression puts Binary, Unary and Conditional whole in parentheses
       values.set(ast, (/nary|nal/.test(ast.$kind) ? text?.slice(1, -1) : text)?.slice(0, 200));
     }
-    return values.get(ast);
+    const condition = values.get(ast);
+    if (condition) conditions.set(viewModel, condition);
+    return condition;
   };
 
   const add = ({ controller, parent, appIndex, inactive }: WalkedController) => {
