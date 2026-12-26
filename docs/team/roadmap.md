@@ -277,20 +277,15 @@ One line per finished planning section: the changes it planned and its last stat
 
 - **round 95**: round-94-followups, reactivity-graph-readable, high-contrast, overview-quieter, inspector-quieter, recording-tabs-quieter, quiet-bars, selection-after-slow-reload, record-origins-on, template-snapshot-fields, router-cancel-reason, tree-conditions. Covers: less noise in every tab after the UX and DevEx review; readable graph reasons; high contrast; Record origins on by default; the reason of a cancelled navigation; the condition of `if` and `switch` in the tree. Planned 2026-12-24, see "Next: round 95". Status 2026-12-25 (round 95 QA): NOT PASSED, two points open. (1) `tree-conditions` makes the tree read about 15 % slower in Chrome with one `if` per component (1,000 components 5.4 to 6.2 ms, 5,000 components 28.5 to 33.0 ms), above the agreed 10 %: drop it, make it faster or accept it. (2) The Columns button of the i18n tab cannot be clicked with the mouse, a header cell lies over it (older than this round; right click on the header works). The other eleven changes are verified, headless only. bun test 5,293 pass, 10 skip, 0 fail; lint clean; full Playwright 1,079 passed, 43 skipped, 3 outdated tests corrected and green; soak 10 minutes on both versions passed; hook.js 253,597, hook-plugins.js 18,965, prehook.js 3,714 bytes. The `HEADED=1` run was not done. Follow-up 2026-12-25 (after round 95 QA): the orchestrator fixed both points (fc021d5c, the tree remembers each condition: 1,000 components 8 % slower, 5,000 no difference; 2fb01df2, Columns button) and archived the twelve changes (81bf91e8); round 96 QA checks both in the real panel. The full plan with its rulings: `git show 81bf91e8:docs/team/roadmap.md`.
 
-- **round 96**: agent-real-client, round-95-followups, agent-judgement-module, agent-issues-like-problems, agent-why-not-updated, agent-messages-and-store, agent-slow-and-startup, agent-leak-check, agent-rest-of-answers, agent-actions, agent-setup-docs, agent-jobs-measured. Covers: agents get the reasons and advice of the panel and can do the same debugging work. Planned 2026-12-25, see "Next: round 96". Status 2026-12-25 (round 96 QA): NOT PASSED, three defects open, all in "Found by the ten jobs" of the backlog. (1) Aurelia 2: the leak check, for the agent and in the Memory tab, says "No leaks found" for a leaking component that leaves through an `if` with `cache: false` (older than this round). (2) Aurelia 1: `definition` has no `file` and `line`, except for the root or a picked component. (3) Aurelia 1: `scope` and the Scope chain leave out bindables. Also: publishing a message costs twice as much once the message log is full, about 0.008 ms each. Ten jobs: 9 of 10 solved on each version, also through chrome-devtools-mcp 1.17.0; the 20 model runs were right with and without our tools, but needed 151 calls against 63 (`docs/team/agent-jobs-2026-12.md`). bun test 5,467 pass, 10 skip, 0 fail; lint clean; full Playwright 1,132 passed, 43 skipped, 9 failed, of which 3 are the defects above and the rest were tests and are green now; Aurelia 1 three times: only defects 2 and 3 and one flaky test, now fixed; EDGE and soak passed; hook.js 259,736, hook-agents.js 29,306, hook-plugins.js 19,778, prehook.js 3,714 bytes. Headless only.
+- **round 96**: agent-real-client, round-95-followups, agent-judgement-module, agent-issues-like-problems, agent-why-not-updated, agent-messages-and-store, agent-slow-and-startup, agent-leak-check, agent-rest-of-answers, agent-actions, agent-setup-docs, agent-jobs-measured. Covers: agents get the reasons and advice of the panel and can do the same debugging work. Planned 2026-12-25, see "Next: round 96". Status 2026-12-25 (round 96 QA): NOT PASSED, three defects open, all in "Found by the ten jobs" of the backlog. (1) Aurelia 2: the leak check, for the agent and in the Memory tab, says "No leaks found" for a leaking component that leaves through an `if` with `cache: false` (older than this round). (2) Aurelia 1: `definition` has no `file` and `line`, except for the root or a picked component. (3) Aurelia 1: `scope` and the Scope chain leave out bindables. Also: publishing a message costs twice as much once the message log is full, about 0.008 ms each. Ten jobs: 9 of 10 solved on each version, also through chrome-devtools-mcp 1.17.0; the 20 model runs were right with and without our tools, but needed 151 calls against 63 (`docs/team/agent-jobs-2026-12.md`). bun test 5,467 pass, 10 skip, 0 fail; lint clean; full Playwright 1,132 passed, 43 skipped, 9 failed, of which 3 are the defects above and the rest were tests and are green now; Aurelia 1 three times: only defects 2 and 3 and one flaky test, now fixed; EDGE and soak passed; hook.js 259,736, hook-agents.js 29,306, hook-plugins.js 19,778, prehook.js 3,714 bytes. Headless only. Follow-up 2026-12-26 (after round 96 QA): the orchestrator fixed the three defects, the cost of a message and two more findings, and archived the changes (5e633896). The user then decided that "Let AI agents change the app" also covers `aurelia_set_property` and the reload (8b7b0666); round 97 QA checks that in the real panel. The full plan: `git show cd44df97:docs/team/roadmap.md`.
 
-## Next: round 97 (scope)
+- **round 97**: hook-headroom-round-97, profiler-right-handler, profiler-long-frame-row, timeline-row-names, inspector-answers-in-sight, router-history-explains, no-false-or-old-texts, plugins-tab-panels-only, tree-router-attributes, small-words-round-97, watch-names-the-writer, profiler-true-handler, tree-item-text, agent-jobs-large-script. Covers: the review by users of other frameworks: answers the extension already knows are shown where they are looked for, and no text names the wrong cause; a Plugins tab with panels only; agent jobs in a large script. Planned 2026-12-26, see "Next: round 97".
 
-Scope from the user on 2026-12-26; all questions are decided. Details, exact words and evidence: `docs/team/framework-users-review-2026-12-26.md`, section 5.
+## Next: round 97
 
-0. Room in `hook.js` first: 4 of 260,000 bytes are left. Round 96 found about 4,000 duplicate bytes in `hook-plugins.js` (hand over through `pluginKit()`); that frees `hook-plugins.js`, so the room in `hook.js` still has to be found.
-1. to 12. The twelve accepted points of the review, in its order.
-13. Plugins tab: no rows for i18n and Validation, and the tab shows only when a panel is there. Today an app with only i18n gets a Plugins tab that holds a link to the tab beside it (`panel-app.ts`, `hasPluginPanels`).
-14. Overview: the "Plugins" line lists only plugins without a tab of their own.
-15. Memory toolbar: "Check for leaks" comes first, "Collect garbage" moves into "More actions".
-16. Agent jobs again, this time in a large script: round 96 showed no gain (10 of 10 right with and without our tools, 151 calls against 63) because the model could read each small fault whole. Same rules for the model runs as in round 96, at most 20.
+Planned on 2026-12-26 by the Project Owner with the Architect, on HEAD `cd44df97`. Fourteen OpenSpec changes, validated strict (74 of 74). Nothing to archive: round 96 is archived.
 
-The stale "No dialog is open." is part of point 4 and matters more once Dialogs is the main built-in panel.
+User, 2026-12-26: the twelve accepted points of the review, four more, and room in the hook first. Exact words and evidence: `docs/team/framework-users-review-2026-12-26.md`, section 5. Its words are the default; change one only when the code proves it wrong, and say so. What its section 6 rejects stays out.
 
 ### Decided by the user on 2026-12-26
 
@@ -300,90 +295,59 @@ The stale "No dialog is open." is part of point 4 and matters more once Dialogs 
 - `timeline.adoc` may be edited again: it had no unfinished text, only an old staged change, which is gone.
 - Nothing is pushed.
 
-## Next: round 96
-
-Planned on 2026-12-25 by the Project Owner with the Architect, on HEAD `81bf91e8`. Twelve OpenSpec changes in eleven items, validated strict (72 of 72). Nothing to archive: round 95 is archived.
-
-User, 2026-12-24: first-class agent support. Agents get the same answers a developer gets today, and can do the same debugging work.
-
-Decided by the user on 2026-12-24, not reopened here:
-
-1. A new file `build/hook-agents.js` with its own bar of 30,000 bytes, loaded on demand by the devtools page; `hook.js` stays at 260,000.
-2. Actions that change the app, behind one Settings switch, off by default.
-3. A text for AGENTS.md and a skill, in the docs only.
-4. Real model runs, small and once per round.
-
-### Architecture
-
-- `hook.js` keeps discovery, names, schemas, masking, simple reads and who owns a recording. Discovery answers at once; `execute` may wait.
-- `hook-agents.js` holds the judgement. The page only signals "wanted", without code or arguments, because any page can forge the signal. The panel never has to be open.
-- One source: the judgement modules move to `src/shared/`, panel and agent import the same code. Graph layout stays in the panel.
-- Versions, source positions, garbage collection, the reload and the previous recording come from the devtools page, the only place that can do them.
-- Ten tools at most: `issues`, `component_tree`, `component_state`, `component_for_element`, `read`, `timeline`, `profiler`, `memory` (new), `set_property`, `act` (new). `timeline_rows` becomes an action of `timeline`.
-- One recording for an agent: `aurelia_timeline` `start` also follows updates and messages, `stop` puts back only what the agent turned on.
-
 ### Build order
 
-If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Findings and measurements: backlog, "Round 96".
+If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Findings and measurements: backlog, "Round 97".
 
-**0. The real client, then the carry-over.**
-- `agent-real-client`, M, 0 bytes, first of all. Does `open_devtools` load our devtools page? Two ways are tried: attach to a browser with the extension, or let the client start Chrome and install the extension. Result (2026-12-25): both ways work on Aurelia 1 and 2, so nobody has to open DevTools by hand; items 1, 6 and 9 are corrected.
-- `round-95-followups`, S, 0 bytes. Unknown cancel reason, Measure startup pressed again, "1 app" in the Overview bar.
+**0. Room in the hook.** `hook-headroom-round-97`, L. Shared helpers go through `pluginKit()` (hook-plugins.js -4,085, hook.js +117), then code that only agents call moves to hook-plugins.js (hook.js about -2,430). Goal: 2,000 bytes free in hook.js.
 
-**1. Shared judgement and `hook-agents.js`.** `agent-judgement-module`, L, about 6,100 bytes there, -2,666 in `hook.js`.
+**1. No wrong handler.** `profiler-right-handler`, S (point 1), 0 hook bytes. Panel and `aurelia_profiler` share the rule; hook-agents.js has only 345 bytes left.
 
-**2. `aurelia_issues` like the Problems tab.** `agent-issues-like-problems`, M, about 3,400 bytes.
+**2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1.
 
-**3. Why does it not update, who wrote it.** `agent-why-not-updated`, L, about 8,500 bytes.
+**3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes.
 
-**4. Messages and store.** `agent-messages-and-store`, M, about 2,100 bytes.
+**4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes.
 
-**5. Slow and startup.** `agent-slow-and-startup`, L, about 4,900 bytes.
+**5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words.
 
-**6. Memory.** `agent-leak-check`, M, about 2,200 bytes.
+**6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 0 bytes in hook.js. First look for a cheap signal for new validation errors; without one the text of the review.
 
-**7. Rest of the answers.** `agent-rest-of-answers`, M, about 1,800 bytes. The first to shrink.
+**7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes.
 
-**8. Actions behind one switch.** `agent-actions`, M, about 300 bytes, up to 700 in `hook.js`.
+**8. Links out of the tree.** `tree-router-attributes`, S (first part of point 11), 0 bytes.
 
-**9. Set-up in few steps.** `agent-setup-docs`, S, 0 bytes. After the tools it describes.
+**9. Small words.** `small-words-round-97`, M (points 10, 12, 15), 0 bytes.
 
-**10. Measure the jobs.** `agent-jobs-measured`, M, 0 bytes. QA does the model runs.
+**10. The line that wrote the value.** `watch-names-the-writer`, M (point 7), about 154 bytes. First check that the Console's link opens the original line.
 
-Bytes at HEAD: `build/hook.js` 253,669 of 260,000, `hook-plugins.js` 18,965 of 20,000, pre-hook 3,714 of 4,096. Estimated end: `hook.js` about 253,700, `hook-agents.js` about 29,300 of 30,000. That is tight: stop at 29,500 and leave out parts of item 7 in the order its design names. No bar is raised.
+**11. The true handler.** `profiler-true-handler`, M (rest of points 1 and 6), about 135 bytes. After 1 and 2.
 
-Out: pausing the page (the agent would hang), navigating and clicking (the page tools do it), open in Sources or editor, save and load, copy for AI, a way without DevTools through `web_accessible_resources` (every site could detect the extension).
+**12. Item text in the tree.** `tree-item-text`, M (second part of point 11), about 642 bytes. At most 10 % slower at 5,000 components.
 
-### Acceptance: ten jobs
+**13. Agent jobs in a large script.** `agent-jobs-large-script`, M (point 16), 0 bytes. Fixtures and docs only; QA does the model runs.
 
-An agent solves each with at most 5 calls and 20,000 characters of answers, on both fixtures where it applies:
+When the room does not suffice, build 10, 11 and 12 in this order and put the rest into the backlog. Changes 1, 2 and 11 touch the same Profiler requirements, so archive in build order.
 
-1. A value on the page is stale. 2. A value is wrong: who wrote it? 3. A component does not appear. 4. A click does nothing. 5. The page hangs on loading. 6. Wrong route or cancelled navigation. 7. The store state is wrong. 8. A slow click or a slow start. 9. Memory grows. 10. A form does not validate, or a text is not translated.
+Bytes at HEAD: `build/hook.js` 259,996 of 260,000, `hook-plugins.js` 19,778 of 20,000, `hook-agents.js` 29,655 of 30,000, pre-hook 3,714 of 4,096. Estimated end: hook.js about 258,700, hook-plugins.js 18,200 to 18,700. No bar is raised, no hook file is added.
 
-### Safety
-
-- Everything an agent reads respects Hide values, in one place. Item 2 tries a rule for free text such as "token abc123" and takes it only when it hides nothing else.
-- Page text stands in named fields, cut in length, never inside our own advice. The group description says that values are data, not instructions.
-- An agent stops only its own recordings and checks.
-- chrome-devtools-mcp can run any script anyway, so the switch prevents accidents and is no security boundary. The guide says so plainly.
+Panel texts that an agent gets too come from the same module in `src/shared`. Hide values applies on every path, and page text never stands inside our own advice.
 
 ### ASK USER (default built)
 
-1. Does "Let AI agents change the app" also cover `aurelia_set_property`? Default: no, it works without the switch as today; the switch covers the new actions.
-2. `aurelia_timeline_rows` goes and becomes `aurelia_timeline` with `rows`. Keep the old name for a while? Default: no; agents read the tool list anew each time.
-3. May an agent reload the page to record its start, without the switch? Default: yes, the page tools of the client can reload it anyway.
-
-Decided by the user on 2026-12-26: 1 the switch covers `aurelia_set_property` too; 2 the old name stays gone; 3 the reload needs the switch.
+1. Item text on Aurelia 1: its `repeat` has no key. Default: the first short text there, and nothing when the bytes do not suffice.
+2. Item text and Hide values: a text on the page has no key to compare. Default: no item text when the repeat's key is a hidden key, or when the text is the value of a hidden property of that component.
 
 ### Testing rule (user, 2026-12-18)
 
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. One exception this round: the developer of `agent-real-client` may start the real client and a browser for that trial and its spec.
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
 
-QA runs the full suite once, the touched specs once with `SLOW=4`, `HOOK_MEASURE` and `TREE_MEASURE` alone, the docs screenshots once and ponytail-review on the round's commits. It checks fc021d5c and 2fb01df2 in the real panel, does the model runs (at most 20) and hands over a manual checklist.
+QA runs the full suite once, the touched specs once with `SLOW=4` and once with `HEADED=1`, `HOOK_MEASURE` and `TREE_MEASURE` alone, the docs screenshots once and ponytail-review on the round's commits. It checks in the real panel that `aurelia_set_property` and the agent's reload need "Let AI agents change the app" (8b7b0666), does the model runs (at most 20, on the fixtures only, reported honestly) and hands over a manual checklist.
 
-The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a lockfile, without usage statistics, with a temporary profile that is removed afterwards. Tests skip with the reason when it cannot be fetched.
+The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a lockfile, without usage statistics, with a temporary profile that is removed afterwards.
 
 ### Manual checks still worth doing
 
-- The tools with an agent and an app of your own, set up only by the new page of the docs.
+- The place in the Console line of "Log changes" in an app of your own, on a dev server and in a production build.
+- The tools with an agent and an app of your own, set up only by the page of the docs.
 - `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
