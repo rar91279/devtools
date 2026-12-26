@@ -238,7 +238,12 @@ export class TreeView {
     this.applyInitialCollapse(previous);
     this.refresh();
     const focused = this.focusedId;
-    if (!focused || this.index.has(focused)) return;
+    if (!focused) return;
+    if (this.index.has(focused)) {
+      // focusRow asked for it before its row was listed
+      if (!previous.has(focused)) this.focusRow(focused);
+      return;
+    }
     const hadFocus = this.host.contains(document.activeElement);
     this.focusedId = this.survivorOf(focused, previous);
     if (hadFocus) this.focusLater(this.focusedId);

@@ -65,7 +65,7 @@ A tile that would show 0 is left out.
 |Tile |What it says
 
 |Components
-|The number of components, counted the way the xref:components.adoc[Components] status bar counts them; the status bar has the number of custom attributes too
+|The number of components of the app, the same as in the xref:components.adoc[Components] status bar as long as *Hide in the tree* hides none
 
 |Routes
 |The number of routes and where the page is, for example "at /users/1", for the first app with a router. On the home route only the tooltip says so; see xref:router.adoc[Router]

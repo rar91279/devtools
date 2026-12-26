@@ -29,6 +29,7 @@ function find(items: TreeItem[], id: string): TreeItem | null {
 }
 
 describe('ComponentsTab frame rows', () => {
+
   let tab: ComponentsTab;
   let debugHost: any;
   let announcer: Announcer;
@@ -80,6 +81,19 @@ describe('ComponentsTab frame rows', () => {
     tab.detaching();
     announcer.dispose();
     jest.useRealTimers();
+  });
+
+  it('leaves the router attributes of each frame out by the Aurelia version of that frame', async () => {
+    const attr = (id: string, name: string): ComponentNode => ({ ...node(id, name), kind: 'custom-attribute' });
+    trees.top = snapshot(node('aui-1', 'app', [attr('aui-4', 'load'), attr('aui-5', 'route-href')]));
+    trees[SAME] = snapshot(node('aui-1', 'app', [attr('aui-4', 'load'), attr('aui-5', 'route-href')]));
+    shell.frames = [TOP, frame(SAME, { version: 1 })];
+    tab.attaching();
+    await flush();
+    tab.onToggle(`frame@${SAME}`, true);
+    await flush();
+    const names = (id: string) => find(tab.shownItems, id)!.children.map((item) => item.label).filter((label) => !label.startsWith('iframe'));
+    expect([names('aui-1'), names(`aui-1@${SAME}`)]).toEqual([['route-href'], ['load']]);
   });
 
   it('Owner placement: a frame row is the last child of the component that renders its iframe, else at the end of the top level', async () => {

@@ -72,7 +72,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${ids.repeat[0]} .node-kind`).first()).toHaveText(/^\d+ items$/);
     const kinds = await app.evaluate(() => {
       const counts = { elements: 0, attributes: 0 };
-      const visit = (nodes: any[]) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && counts.attributes++, visit(n.children)));
+      const visit = (nodes: any[]) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && !['href', 'load'].includes(n.name) && counts.attributes++, visit(n.children)));
       visit((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps);
       return counts;
     });

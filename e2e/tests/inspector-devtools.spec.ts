@@ -61,11 +61,23 @@ test.describe('Components inspector in real DevTools', () => {
     await expect(app.locator('shadow-card')).toBeVisible();
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     const rows = `[...document.querySelectorAll('#component-tree [role=treeitem]')].filter((r) => r.checkVisibility()).map((r) => r.querySelector('.node-name').textContent.trim())`;
-    await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual(expect.arrayContaining(['a[load]', 'shadow-card[highlight]', 'if']));
+    await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual(expect.arrayContaining(['shadow-card[highlight]', 'if']));
+    expect((await panel.eval<string[]>(rows)).filter((name) => /\[(href|load)\]/.test(name))).toEqual([]);
     expect((await panel.eval<string[]>(rows)).filter((name) => /^(load|highlight)$|\[(if|repeat)\]/.test(name))).toEqual([]);
 
-    await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = 'highlight'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    const search = (text: string) => panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = ${js(text)}; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await search('href');
+    await expect.poll(() => panel.eval<string[]>(rows)).toContain('a[href]');
+    await search('load');
+    await expect.poll(() => panel.eval<string[]>(rows)).toContain('a[load]');
+    await panel.eval(`(document.getElementById('tree-' + ${COMPONENT_ID('a[load]')}).querySelector('.node-name').click(), true)`);
+    await search('');
+    await expect.poll(async () => (await panel.eval<string[]>(rows)).filter((name) => /\[(href|load)\]/.test(name))).toEqual(['a[load]']);
+    expect(await panel.eval<string>(`document.querySelector('#component-tree [aria-selected="true"] .node-name')?.textContent.trim()`)).toBe('a[load]');
+    expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .tree-hidden-note')`)).toBe(false);
+    await search('highlight');
     await expect.poll(() => panel.eval<string[]>(rows)).not.toContain('a[load]');
+    await expect.poll(() => panel.eval<string[]>(rows)).toContain('shadow-card[highlight]');
     await panel.eval(`(document.getElementById('tree-' + ${COMPONENT_ID('shadow-card[highlight]')}).querySelector('.node-name').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('highlight');
     panel.close();

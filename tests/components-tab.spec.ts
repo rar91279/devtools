@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:test';
 import './setup';
-import { DI, Registration } from 'aurelia';
+import { createFixture } from '@aurelia/testing';
+import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { tasksSettled } from '@aurelia/runtime';
 import { ComponentsTab, badgesOf, hiddenRowIds, parseTreeQuery, rowFilterOf, toTreeItems, withoutRows } from '@/panel/tabs/components-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { ComponentNode, TreeChangedPayload } from '@/shared/types';
 import { PROPERTY_WRITTEN_EVENT } from '@/sidebar/components/property-list';
+import { TreeView } from '@/sidebar/components/tree-view';
+import { defineElement } from './helpers';
 
 const node = (componentId: string, name: string, children: ComponentNode[] = [], extra: Partial<ComponentNode> = {}): ComponentNode =>
   ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children, ...extra });
@@ -332,6 +335,103 @@ describe('ComponentsTab', () => {
     expect(await counted(snapshot(node('app', 'app', [node('a', 'user-card'), node('b', 'user-card')])))).toEqual(['3 components']);
     expect(await counted(snapshot(node('app', 'app', [node('t', 'tooltip', [], { kind: 'custom-attribute' })])))).toEqual(['1 component', '1 attribute']);
     expect(announcer.message).toBe('Tree updated, 1 component.');
+  });
+
+  describe('router attributes', () => {
+    const attr = (id: string, name: string, hostTag = 'a') => node(id, name, [], { kind: 'custom-attribute', hostTag });
+    const nav = (...names: string[]) => [node('app', 'app', [node('nav', 'nav-bar', names.map((name, i) => attr(`n${i}`, name))), attr('tip', 'tooltip', 'div'), node('own', 'load')])];
+    const load = async (version: 1 | 2, ...names: string[]) => {
+      debugHost.getComponentTreeV2.mockResolvedValue({ version, apps: nav(...names), generatedAt: 0 });
+      tab.attaching();
+      await flush();
+    };
+    const ids = () => {
+      const walk = (items: typeof tab.shownItems): string[] => items.flatMap((item) => [item.id, ...walk(item.children)]);
+      return walk(tab.shownItems);
+    };
+
+    it('Own attribute: href and load leave the tree and the count; the app\'s attributes and an element named load stay', async () => {
+      await load(2, 'href', 'load', 'route-href');
+      expect(ids()).toEqual(['app', 'nav', 'n2', 'tip', 'own']);
+      expect(tab.statusItems).toEqual(['3 components', '2 attributes']);
+    });
+
+    it('Aurelia 1: route-href leaves the tree; href and load are the app\'s own there', async () => {
+      await load(1, 'route-href', 'load');
+      expect(ids()).toEqual(['app', 'nav', 'n1', 'tip', 'own']);
+    });
+
+    it('Search: they are in the tree while a search or qualifier runs, and the status bar keeps its count', async () => {
+      await load(2, 'href', 'load');
+      for (const filter of ['href', 'is:starred', '-tooltip']) {
+        tab.filter = filter;
+        expect(ids()).toEqual(['app', 'nav', 'n0', 'n1', 'tip', 'own']);
+        expect(tab.statusItems).toEqual(['3 components', '1 attribute']);
+      }
+      tab.filter = 'is:foo';
+      expect(ids()).not.toContain('n0');
+      tab.filter = '';
+      expect(ids()).toEqual(['app', 'nav', 'tip', 'own']);
+    });
+
+    it('Selected on the page: its row is listed and counted without a note about a setting', async () => {
+      await load(2, 'href', 'load');
+      shell.selectedComponentKey = 'n1';
+      expect(ids()).toEqual(['app', 'nav', 'n1', 'tip', 'own']);
+      expect(tab.selectionHidden).toBe(false);
+      expect(tab.statusItems).toEqual(['3 components', '2 attributes']);
+      shell.selectedComponentKey = 'own';
+      expect(ids()).not.toContain('n1');
+    });
+
+    it('with Hide custom attributes on, a selected one gets the note and Show it lists it', async () => {
+      await load(2, 'href');
+      shell.treeHide = { templateControllers: false, attributes: true, framework: false, names: '', namesOn: false };
+      shell.applySetting = mock((_key: string, value: unknown) => (shell.treeHide = value));
+      shell.selectedComponentKey = 'n0';
+      expect([tab.selectionHidden, ids().includes('n0')]).toEqual([true, false]);
+      tab.showSelection();
+      expect([tab.selectionHidden, ids().includes('n0')]).toEqual([false, true]);
+    });
+
+    it('the command palette still lists them', async () => {
+      await load(2, 'href');
+      expect(tab.paletteRows().map((row) => row.name)).toContain('a[href]');
+    });
+
+    it('selecting other rows does not rebuild the tree, and a link to a router attribute opens its closed parent and focuses its row', async () => {
+      await load(2, 'href');
+      const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
+      const App = class { tab = tab; };
+      const { appHost, stop, startPromise } = createFixture('<tree-view component.ref="tab.treeView" nodes.bind="tab.shownItems" selected-id.bind="tab.selectedKey" search.bind="tab.search"></tree-view>', App, [TreeViewElement, Registration.instance(IPlatform, PLATFORM)]);
+      await startPromise;
+      // Aurelia passes on the first change of a computed getter without comparing
+      tab.selectTreeNode('nav');
+      await tasksSettled();
+      let changes = 0;
+      const nodesChanged = tab.treeView!.nodesChanged;
+      tab.treeView!.nodesChanged = function (nodes) {
+        changes++;
+        nodesChanged.call(this, nodes);
+      };
+      tab.selectTreeNode('own');
+      await tasksSettled();
+      expect(changes).toBe(0);
+      tab.treeView!.toggle('nav');
+      tab.selectComponent('n0');
+      await tasksSettled();
+      expect(appHost.querySelector('#tree-n0')?.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement?.id).toBe('tree-n0');
+      await stop(true);
+    });
+  });
+
+  it('counts only the rows the tree settings leave', async () => {
+    debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app', [node('vp', 'au-viewport', [node('u', 'user-card')]), node('t', 'tooltip', [], { kind: 'custom-attribute' })])));
+    await tab.loadComponentTree();
+    expect(tab.statusItems).toEqual(['3 components', '1 attribute']);
+    shell.treeHide = { templateControllers: true, attributes: true, framework: true, names: '', namesOn: false };
+    expect(tab.statusItems).toEqual(['2 components']);
   });
 
   it('shows the rows the tree settings leave and says when the selection is hidden', async () => {

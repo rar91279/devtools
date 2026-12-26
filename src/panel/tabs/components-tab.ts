@@ -286,6 +286,16 @@ export function hiddenRowIds(nodes: ComponentNode[], hide: TreeHide, out = new S
   return out;
 }
 
+/** The router's own link attributes; an app's attribute of the same name cannot be told apart */
+const ROUTER_ATTRIBUTES = { 1: ['route-href'], 2: ['href', 'load'] };
+
+function addRouterRows(nodes: ComponentNode[], version: 1 | 2, out: Set<string>): void {
+  for (const node of nodes) {
+    if (node.kind === 'custom-attribute' && ROUTER_ATTRIBUTES[version].includes(node.name)) out.add(node.componentId);
+    addRouterRows(node.children, version, out);
+  }
+}
+
 function findNode(nodes: ComponentNode[], id: string): ComponentNode | null {
   for (const node of nodes) {
     const found = node.componentId === id ? node : findNode(node.children, id);
@@ -315,14 +325,23 @@ interface KindCounts {
   attributes: number;
 }
 
-function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>, counts: KindCounts) {
+function indexParents(nodes: ComponentNode[], parentId: string | null, out: Map<string, string | null>): Map<string, string | null> {
   for (const node of nodes) {
     out.set(node.componentId, parentId);
-    if (node.kind === 'custom-element') counts.elements++;
-    else if (node.kind === 'custom-attribute') counts.attributes++;
-    indexParents(node.children, node.componentId, out, counts);
+    indexParents(node.children, node.componentId, out);
   }
   return out;
+}
+
+function countKinds(nodes: ComponentNode[], leftOut?: Set<string>, counts: KindCounts = { elements: 0, attributes: 0 }): KindCounts {
+  for (const node of nodes) {
+    if (!leftOut?.has(node.componentId)) {
+      if (node.kind === 'custom-element') counts.elements++;
+      else if (node.kind === 'custom-attribute') counts.attributes++;
+    }
+    countKinds(node.children, leftOut, counts);
+  }
+  return counts;
 }
 
 /** A startup to show with the recording it comes from */
@@ -397,7 +416,8 @@ export class ComponentsTab {
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private keptUntil = 0;
   private lastCount: number | null = null;
-  kindCounts: KindCounts = { elements: 0, attributes: 0 };
+  componentTreeCount = 0;
+  private routerRows = new Set<string>();
   // The tree refresh an inspector edit causes is not news: the edited row reports the result
   private lastWriteAt = -Infinity;
   private readonly onPropertyWritten = () => (this.lastWriteAt = Date.now());
@@ -640,12 +660,11 @@ export class ComponentsTab {
   private applySnapshot(snapshot: ComponentTreeSnapshot, retried: string | null): void {
     this.snapshot = snapshot;
     this.setPendingStarts(pendingStartsOf(snapshot.apps));
-    const counts = { elements: 0, attributes: 0 };
-    this.parents = indexParents(snapshot.apps, null, new Map(), counts);
-    this.kindCounts = counts;
+    this.parents = indexParents(snapshot.apps, null, new Map());
+    this.routerRows = this.routerRowsOf(snapshot);
     this.knownParents = this.keptParents();
 
-    const count = counts.elements;
+    const count = (this.componentTreeCount = countKinds(snapshot.apps).elements);
     if (this.lastCount !== null && count !== this.lastCount && Date.now() - this.lastWriteAt >= OWN_WRITE_QUIET_MS) this.announcer.announceThrottled(`Tree updated, ${plural(count, 'component')}.`);
     this.lastCount = count;
 
@@ -661,6 +680,13 @@ export class ComponentsTab {
       this.pendingSelection = this.retryId = null;
       this.announcer.announce(GONE_NOTICE);
     }
+  }
+
+  private routerRowsOf({ version }: ComponentTreeSnapshot): Set<string> {
+    const rows = new Set<string>();
+    addRouterRows(this.topApps, version, rows);
+    for (const [url, apps] of this.frameTrees) addRouterRows(apps, this.shell?.frames?.find((frame) => frame.url === url)?.version ?? version, rows);
+    return rows;
   }
 
   private startRestore(): void {
@@ -1097,17 +1123,11 @@ export class ComponentsTab {
     return Object.fromEntries(Object.entries(slots).map(([id, n]) => [frameKey(id, frame), text(n)]));
   }
 
-  get componentTreeCount(): number {
-    return this.kindCounts.elements;
-  }
-
   private get scopedCounts(): KindCounts {
+    const apps = ProxyObservable.unwrap(this.snapshot?.apps ?? []);
     const root = this.shell?.scopeRootId;
-    const node = root && this.snapshot ? findNode(ProxyObservable.unwrap(this.snapshot.apps), root) : null;
-    if (!node) return this.kindCounts;
-    const counts = { elements: 0, attributes: 0 };
-    indexParents([node], null, new Map(), counts);
-    return counts;
+    const node = root ? findNode(apps, root) : null;
+    return countKinds(node ? [node] : apps, ProxyObservable.unwrap(this.leftOutIds));
   }
 
   /** The top-level row of a tree row, or null when the tree does not list it */
@@ -1132,7 +1152,25 @@ export class ComponentsTab {
     return hiddenRowIds(this.snapshot?.apps ?? [], this.shell?.treeHide ?? SHOW_ALL_ROWS);
   }
 
-  /** The component rows the tree shows, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its shown parent and which one it is */
+  /** Its own getter, so that selecting any other row does not rebuild the tree */
+  private get selectedRouterRow(): string | null {
+    const id = this.selectedKey;
+    return id && this.routerRows.has(id) ? id : null;
+  }
+
+  /** Rows the tree leaves out without a search: those a Hide setting hides, and the router's link attributes except the selected one */
+  private get leftOutIds(): Set<string> {
+    const hidden = this.hiddenIds;
+    const routerRows = new Set(this.routerRows);
+    if (this.selectedRouterRow) routerRows.delete(this.selectedRouterRow);
+    return routerRows.size ? new Set([...hidden, ...routerRows]) : hidden;
+  }
+
+  private get searching(): boolean {
+    return !!this.search.text || !!this.search.test;
+  }
+
+  /** The component rows the tree can show, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its shown parent and which one it is */
   paletteRows(): { id: string; name: string; detail?: string }[] {
     const hidden = this.hiddenIds;
     const rows: { id: string; name: string; frame?: string; parent?: string }[] = [];
@@ -1161,7 +1199,7 @@ export class ComponentsTab {
 
   // items and counts are replaced whole, never mutated: walking them raw skips the observation proxy (13 ms on 2,000 rows)
   get shownItems(): TreeItem[] {
-    const items = withoutRows(this.scopedItems, this.hiddenIds);
+    const items = withoutRows(this.scopedItems, this.searching || this.pendingOnly ? this.hiddenIds : this.leftOutIds);
     const shown = this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
     return this.sortByUpdates ? mostUpdated(shown, this.tracking ? ProxyObservable.unwrap(this.updateCounts) : {}) : shown;
   }

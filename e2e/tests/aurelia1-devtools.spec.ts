@@ -107,7 +107,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<string>(`document.querySelector('panel-app').innerText`)).toContain('Aurelia 1');
     expect(await panel.eval<boolean>(`!!document.querySelector('panel-app [role=alert]')`)).toBe(false);
     const names = await panel.eval<string[]>(VISIBLE_ROWS);
-    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'counter[highlight]', 'div[highlight]', 'p[highlight]', 'a[route-href]', 'plain-note']));
+    expect(names).toEqual(expect.arrayContaining(['counter', 'user-card', 'counter[highlight]', 'div[highlight]', 'p[highlight]', 'plain-note']));
+    expect(names).not.toContain('a[route-href]');
     const labels = await panel.eval<string[]>(`[...document.querySelectorAll('[role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     expect(labels.filter((l) => /no host element/.test(l))).toEqual([expect.stringContaining('plain-note')]);
     expect(await panel.eval<string[]>(`[...${ROW('plain-note')}.querySelectorAll('.node-kind')].map((b) => b.textContent.trim())`)).toEqual(['no host element']);
@@ -120,6 +121,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('counter');
     expect(await panel.eval<string[]>(VISIBLE_ROWS)).toContain('a[route-href]');
     await panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+
+    await expect.poll(() => panel.eval<string[]>(VISIBLE_ROWS)).toContain('counter');
+    expect(await panel.eval<string[]>(VISIBLE_ROWS)).not.toContain('a[route-href]');
 
     await app.locator('a.nav-about').click();
     await expect(app.locator('message-log')).toBeVisible();
@@ -145,7 +149,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .pending-only')`)).toBe(false);
     const kinds = await panel.eval<{ elements: number; attributes: number }>(`(() => {
       const counts = { elements: 0, attributes: 0 };
-      const visit = (nodes) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && counts.attributes++, visit(n.children)));
+      const visit = (nodes) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && n.name !== 'route-href' && counts.attributes++, visit(n.children)));
       visit(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.componentsTab.snapshot.apps);
       return counts;
     })()`);
