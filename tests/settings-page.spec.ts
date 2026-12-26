@@ -236,7 +236,7 @@ describe('shell settings', () => {
     app.attaching();
     app.servicesTab = { onTabActive: mock() };
     app.messagingTab = { onTabActive: mock() };
-    app.pluginsTab = { onTabActive: mock() };
+    app.pluginsTab = { onTabActive: mock(), onTabShown: mock() };
     app.toggleSettings();
     expect([app.servicesTab, app.messagingTab, app.pluginsTab].map((tab: any) => tab.onTabActive.mock.calls.length)).toEqual([1, 1, 1]);
     window.dispatchEvent(new KeyboardEvent('keydown', { altKey: true, code: 'BracketRight', bubbles: true }));

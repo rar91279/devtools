@@ -21,6 +21,10 @@ describe('Shared component styles', () => {
     expect(rest).toBe('');
   });
 
+  it('hides the inspector when it has the hidden attribute, which its own display rule would beat', () => {
+    expect(readFileSync(resolve(src, 'sidebar/styles/inspector-header.css'), 'utf8')).toMatch(/inspector-view\[hidden\]\s*\{\s*display: none;/);
+  });
+
   it('pairs no stylesheet with a component registered on both surfaces', () => {
     const panel = registeredModules('panel/main.ts');
     const shared = [...registeredModules('sidebar/main.ts')].filter((module) => panel.has(module) && existsSync(`${module}.html`));

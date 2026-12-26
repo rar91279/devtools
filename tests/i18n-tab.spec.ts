@@ -99,7 +99,7 @@ describe('i18n tab Missing view', () => {
     tab().onTabActive(true);
     await settle();
     expect(host.i18nMissing).toHaveBeenCalledTimes(1);
-    expect(appHost.querySelector('.i18n-missing-empty')!.textContent!.trim()).toBe('Not recording. Record, then use the page or Re-translate page.');
+    expect(appHost.querySelector('.i18n-missing-empty')!.textContent!.trim()).toBe('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
     await stop(true);
   });
 

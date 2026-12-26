@@ -603,6 +603,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.storeTab?.onTabActive(shown && this.activeTab === 'store');
     this.i18nTab?.onTabActive(shown && this.activeTab === 'i18n');
     this.validationTab?.onTabActive(shown && this.activeTab === 'validation');
+    this.pluginsTab?.onTabShown(shown && this.activeTab === 'plugins');
     if (this.problems.found !== null && this.problemsShown) void (this.activeTab === 'problems' ? this.problems.read() : this.problems.readUnknown());
     void this.compareCollections();
   }

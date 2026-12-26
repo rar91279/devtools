@@ -40,6 +40,7 @@ Listed with a link to its own tab, see xref:i18n.adoc[i18n].
 While the Timeline records, each locale change is a Plugins row tagged "i18n".
 Dialogs (`@aurelia/dialog`, `aurelia-dialog`)::
 The "Open dialogs" table with Component and State ("modal", "locked", both or empty), or "No dialog is open." (also before the app opens its first dialog).
+While it is shown, the view follows the page within about a second; panels of other plugins need *Refresh*.
 On Aurelia 1 State reads only "locked", and the panel appears once the app has created its `DialogService`.
 While a dialog is open, *Close dialog* closes it the way its own cancel button would, so the app's cancel code runs; with two or more open, it closes the one picked in its list (`<order>. <Component>`, the topmost first).
 A dialog that closed meanwhile says "That dialog is already closed".

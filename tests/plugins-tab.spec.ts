@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { afterEach, describe, it, expect, jest, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -29,7 +29,7 @@ const panel = (id: string, label: string, order = 0): PluginResult => ({
 
 function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), panel('cart', 'Cart')], versions: Record<string, { version: string; url: string }> = {}) {
   return {
-    getPluginPanels: mock(async () => panels),
+    getPluginPanels: mock(async (id?: string) => panels.filter((p) => !id || p.id === id)),
     getPackageVersions: mock(async () => versions),
     runPluginAction: mock(async () => ({ ok: true })),
     editPluginValue: mock(async () => ({ ok: true })),
@@ -201,6 +201,69 @@ describe('PluginsTab rows for plugins with their own tab', () => {
     expect(options(appHost).map(text)).toEqual(['i18n own tab']);
     expect(shell.pluginsTab!.statusItems).toEqual([]);
     expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
+    await stop(true);
+  });
+});
+
+describe('PluginsTab follows a built-in panel', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const dialogs = (summary: string): PluginResult => ({ id: 'au:dialog', label: 'Dialogs', order: 101, builtIn: true, content: { summary, sections: [] } });
+  const reads = (host: ReturnType<typeof makeHost>) => host.getPluginPanels.mock.calls.map(([id]) => id);
+
+  it('shows a dialog the page opens without Refresh, and reads only that panel', async () => {
+    jest.useFakeTimers();
+    const panels = [dialogs('No dialog is open.'), panel('cart', 'Cart')];
+    const { host, appHost, shell, stop } = await render(makeHost(panels));
+    const same = shell.pluginsTab!.panels;
+    jest.advanceTimersByTime(1000);
+    await settle();
+    expect(shell.pluginsTab!.panels === same).toBe(true);
+    panels[0] = dialogs('One dialog');
+    jest.advanceTimersByTime(1000);
+    await settle();
+    expect(text(appHost.querySelector('.plugin-summary')!)).toBe('One dialog');
+    expect(reads(host)).toEqual([undefined, 'au:dialog', 'au:dialog']);
+    await stop(true);
+  });
+
+  it('asks an app plugin nothing by itself, and reads the built-in panel when it is selected', async () => {
+    jest.useFakeTimers();
+    const { host, appHost, shell, stop } = await render(makeHost([panel('cart', 'Cart'), dialogs('No dialog is open.')]));
+    jest.advanceTimersByTime(3000);
+    await settle();
+    expect(reads(host)).toEqual([undefined]);
+    options(appHost)[1].click();
+    await settle();
+    expect(reads(host)).toEqual([undefined, 'au:dialog']);
+    await stop(true);
+  });
+
+  it('asks nothing while the panel is hidden, and at once when it is shown again', async () => {
+    jest.useFakeTimers();
+    const { host, shell, stop } = await render(makeHost([dialogs('No dialog is open.')]));
+    shell.pluginsTab!.onTabShown(false);
+    jest.advanceTimersByTime(5000);
+    await settle();
+    expect(reads(host)).toEqual([undefined]);
+    shell.pluginsTab!.onTabShown(true);
+    await settle();
+    expect(reads(host)).toEqual([undefined, 'au:dialog']);
+    await stop(true);
+    jest.advanceTimersByTime(5000);
+    expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops a slow answer that a full read has overtaken', async () => {
+    const host = makeHost([dialogs('No dialog is open.')]);
+    const { shell, stop } = await render(host);
+    let answer: (rows: PluginResult[]) => void = () => {};
+    host.getPluginPanels.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    shell.pluginsTab!.select('au:dialog');
+    await shell.pluginsTab!.refresh();
+    answer([dialogs('old')]);
+    await settle();
+    expect(shell.pluginsTab!.panels[0].content!.summary).toBe('No dialog is open.');
     await stop(true);
   });
 });

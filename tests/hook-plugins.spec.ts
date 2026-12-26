@@ -49,6 +49,15 @@ describe('plugin registry', () => {
     expect(plugins.list().find((p) => p.id === 'cart')?.version).toBe('1.2.0');
   });
 
+  it('calls only the plugin asked for', () => {
+    const { plugins, register } = setup();
+    const cart = mock(() => content());
+    register({ id: 'cart', label: 'Cart', panel: cart });
+    register({ id: 'other', label: 'Other', panel: () => content() });
+    expect(plugins.panels('other').map((p) => p.id)).toEqual(['other']);
+    expect(cart).not.toHaveBeenCalled();
+  });
+
   it('ignores registrations without id, label or api 2', () => {
     const { plugins, send } = setup();
     send('aurelia-devtools-plugin-register', { label: 'x', api: 2 });

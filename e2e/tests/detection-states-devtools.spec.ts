@@ -109,7 +109,8 @@ test.describe('Detection states in real DevTools', () => {
 
       await inspect(sidebar, outside);
       await expect.poll(() => sidebar.eval<string | null>(OUTSIDE), { timeout: 10000 }).toBe(`<${outside}> is not inside an Aurelia component. Select an element inside the app, or pick one on the page.`);
-      expect(await sidebar.eval<boolean>(`document.querySelector('sidebar-app inspector-view').hidden`)).toBe(true);
+      expect(await sidebar.eval<string>(`getComputedStyle(document.querySelector('sidebar-app inspector-view')).display`)).toBe('none');
+      expect(await sidebar.eval<string>(`document.querySelector('sidebar-app').innerText`)).not.toMatch(/\btree\b/);
       sidebar.close();
     });
   }

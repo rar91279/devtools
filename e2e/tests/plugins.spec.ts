@@ -70,7 +70,7 @@ test.describe('Plugins tab', () => {
     await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
     const i18n = panel.locator('#panel-i18n');
     await i18n.getByRole('tab', { name: 'Missing' }).click();
-    await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Not recording. Record, then use the page or Re-translate page.');
+    await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
     expect(await hasScript()).toBe(true);
     await i18n.getByRole('button', { name: 'Record', exact: true }).click();
     await i18n.getByRole('button', { name: 'Re-translate page' }).click();

@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { afterEach, describe, it, expect, jest, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -28,7 +28,7 @@ const controller = (componentId: string, component: string, property: string, ex
   trigger: 'focusout',
   renderers: ['validation-container'],
   fieldCount: 1,
-  fields: [{ n: 0, property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required', ran: false }],
+  fields: [{ n: 0, property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required' }],
   objects: [],
   rules: [{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }],
   errors: [],
@@ -38,10 +38,11 @@ const FORMS = controller('aui-3', 'forms-page', 'validation');
 const snapshotOf = (controllers: ValidationControllerRow[] = [FORMS], extra: Partial<ValidationSnapshot> = {}): ValidationSnapshot => ({ version: 2, controllers, more: 0, orphans: [], ...extra });
 
 function makeHost(snapshot = snapshotOf()) {
-  const state = { snapshot };
+  const state = { snapshot, changed: false };
   return {
     state,
     validationSnapshot: mock(async () => state.snapshot),
+    validationChanged: mock(async () => state.changed),
     validationRun: mock(async (_id: string, _action: string) => true as const),
     revealValidationElement: mock(async (_n: number) => true as const),
   };
@@ -53,7 +54,8 @@ async function settle() {
 }
 
 async function render(host = makeHost(), activeTab = 'validation') {
-  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {}, selectComponent: mock((_id: string) => {}) };
+  let treeListener = () => {};
+  const shell = { activeTab, settingsOpen: false, validationTab: null as ValidationTab | null, onPageNavigated: () => () => {}, onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}), selectComponent: mock((_id: string) => {}) };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
     class { tab = TabElement; shell = shell; },
@@ -61,7 +63,7 @@ async function render(host = makeHost(), activeTab = 'validation') {
   );
   await fixture.startPromise;
   await settle();
-  return Object.assign(fixture, { host, shell, tab: () => shell.validationTab! });
+  return Object.assign(fixture, { host, shell, tab: () => shell.validationTab!, treeChanged: () => treeListener() });
 }
 
 const button = (root: Element, text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
@@ -82,7 +84,7 @@ describe('Validation tab', () => {
     expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '0']]);
     expect(tab().selectedId).toBe('aui-3:validation');
     expect([...appHost.querySelectorAll('.validation-detail .facts > *')].map((el) => el.textContent!.trim())).toEqual(['Default trigger', 'focusout', 'Renderers', 'validation-container']);
-    expect(rows(appHost, '.validation-fields')).toEqual([['name', 'input.forms-name', 'focusout', 'required', 'no', '']]);
+    expect(rows(appHost, '.validation-fields')).toEqual([['name', 'input.forms-name', 'focusout', 'required', '']]);
     expect(appHost.querySelector('.validation-rules')).toBeNull();
     (appHost.querySelector('.section[aria-label="Rules"] .section-header') as HTMLButtonElement).click();
     await settle();
@@ -152,9 +154,8 @@ describe('Validation tab', () => {
     const { appHost, stop } = await render(host);
     const detail = appHost.querySelector('.validation-detail')!;
     expect(detail.querySelector('h3')).toBeNull();
-    const fieldHeads = [...detail.querySelectorAll('.validation-fields thead th')].slice(0, 5);
-    expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Validated']);
-    expect(fieldHeads[4].getAttribute('title')).toBe('Whether the field has validated once');
+    const fieldHeads = [...detail.querySelectorAll('.validation-fields thead th')];
+    expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Reveal']);
     const headers = [...detail.querySelectorAll('.section-header')];
     expect(headers.map((h) => [h.querySelector('.section-title')!.textContent, h.querySelector('.section-count')?.textContent ?? '', h.getAttribute('aria-expanded')])).toEqual([
       ['Errors', '2', 'true'], ['Fields', '1', 'true'], ['Rules', '1', 'false'],
@@ -222,6 +223,72 @@ describe('Validation tab', () => {
   it('says how many controllers are past the cap', async () => {
     const { tab, stop } = await render(makeHost(snapshotOf([FORMS], { more: 4 })));
     expect(tab().statusItems).toEqual(['and 4 more']);
+    await stop(true);
+  });
+});
+
+describe('Validation tab follows the page', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const withError = () => snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }] })]);
+
+  it('reads again once the page has other errors, and keeps the focus in the Fields table', async () => {
+    jest.useFakeTimers();
+    const { host, appHost, stop } = await render();
+    const reveal = appHost.querySelector('.validation-fields .nav-elements') as HTMLButtonElement;
+    reveal.focus();
+    jest.advanceTimersByTime(1000);
+    await settle();
+    expect(host.validationChanged).toHaveBeenCalledTimes(1);
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(1);
+    host.state.snapshot = withError();
+    host.state.changed = true;
+    jest.advanceTimersByTime(1000);
+    await settle();
+    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required', '']]);
+    expect(document.activeElement === reveal).toBe(true);
+    await stop(true);
+  });
+
+  it('asks the page nothing while another tab is shown', async () => {
+    jest.useFakeTimers();
+    const { host, tab, treeChanged, stop } = await render();
+    treeChanged();
+    tab().onTabActive(false);
+    treeChanged();
+    jest.advanceTimersByTime(5000);
+    await settle();
+    expect(host.validationChanged).not.toHaveBeenCalled();
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(1);
+    tab().onTabActive(true);
+    await settle();
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(2);
+    await stop(true);
+    jest.advanceTimersByTime(5000);
+    expect(host.validationChanged).not.toHaveBeenCalled();
+  });
+
+  it('reads once for a burst of component tree changes, so a form that opens later is listed', async () => {
+    jest.useFakeTimers();
+    const { host, appHost, treeChanged, stop } = await render(makeHost(snapshotOf([])));
+    host.state.snapshot = withError();
+    treeChanged();
+    treeChanged();
+    jest.advanceTimersByTime(300);
+    await settle();
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(2);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '1']]);
+    await stop(true);
+  });
+
+  it('drops the note about a gone element with the next read', async () => {
+    const host = makeHost();
+    host.revealValidationElement.mockImplementation(async () => false as never);
+    const { tab, stop } = await render(host);
+    await tab().reveal(0);
+    expect(tab().revealNote).toContain('no longer on the page');
+    await tab().refresh();
+    expect(tab().revealNote).toBe('');
     await stop(true);
   });
 });

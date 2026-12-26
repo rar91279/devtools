@@ -380,6 +380,15 @@ describe('SidebarDebugHost', () => {
       });
     });
 
+    it('asks for changed errors without loading the script', async () => {
+      jest.useRealTimers();
+      await withFetch(async () => {
+        const state = page();
+        expect(await host.validationChanged()).toBe(false);
+        expect(state.evaluated).toBe(0);
+      });
+    });
+
     it('Loaded for Timeline rows: on loads the script, off never does', async () => {
       jest.useRealTimers();
       await withFetch(async (fetchMock) => {

@@ -109,8 +109,8 @@ export interface I18nUse { n: number; label: string }
 /** kind: "missing" or "fell back to <locale>" */
 export interface I18nMissingRow { key: string; ns: string; locale: string; kind: string; count: number }
 export interface I18nMissingAnswer { recording: boolean; rows: I18nMissingRow[]; more: number; moreCapped: boolean }
-/** n: the index validationElement(n) reveals; ran: the field has validated once */
-export interface ValidationFieldRow { n: number; property: string; element: string; trigger: string; rules: string; ran: boolean }
+/** n: the index validationElement(n) reveals */
+export interface ValidationFieldRow { n: number; property: string; element: string; trigger: string; rules: string }
 /** sequence counts from 1; when: the rule has a condition */
 export interface ValidationRuleRow { property: string; rule: string; sequence: number; tag: string; when: boolean }
 export interface ValidationErrorRow { property: string; message: string; rule: string }

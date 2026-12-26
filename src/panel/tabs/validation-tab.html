@@ -81,15 +81,14 @@
               <table else class="plugin-table validation-fields">
                 <caption class="sr-only">Fields</caption>
                 <thead>
-                  <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col" title="Whether the field has validated once">Validated</th><th scope="col"><span class="sr-only">Reveal</span></th></tr>
+                  <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col"><span class="sr-only">Reveal</span></th></tr>
                 </thead>
                 <tbody>
-                  <tr repeat.for="field of selected.fields">
+                  <tr repeat.for="field of selected.fields; key: n">
                     <td>${field.property}</td>
                     <td><code>${field.element}</code></td>
                     <td>${field.trigger}</td>
                     <td>${field.rules}</td>
-                    <td>${field.ran ? 'yes' : 'no'}</td>
                     <td><nav-action if.bind="field.n >= 0" kind="elements" compact.bind="true" subject.bind="field.element" action.bind="() => revealField(field)"></nav-action></td>
                   </tr>
                 </tbody>

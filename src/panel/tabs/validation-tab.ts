@@ -9,11 +9,14 @@ export interface ValidationShell {
   settingsOpen?: boolean;
   validationTab: ValidationTab | null;
   onPageNavigated(listener: () => void): () => void;
+  onTreeChanged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
 }
 
 type Section = 'errors' | 'fields' | 'objects' | 'rules';
 
+const POLL_MS = 1000;
+const TREE_COALESCE_MS = 300;
 const V2_WAY = 'newInstanceForScope(IValidationController)';
 const V1_WAY = 'NewInstance.of(ValidationController)';
 
@@ -31,7 +34,9 @@ export class ValidationTab implements StatusSource {
   private reads = 0;
   // From the inspector: the component whose first controller the next read selects
   private wanted: string | null = null;
-  private stopNavigation: (() => void) | null = null;
+  private stops: Array<() => void> = [];
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly debugHost = resolve(IDebugHost);
 
   readonly refresh = (): Promise<void> => this.load();
@@ -43,22 +48,44 @@ export class ValidationTab implements StatusSource {
   }
 
   attaching(): void {
-    this.stopNavigation = this.shell?.onPageNavigated(() => {
-      if (this.active) void this.load();
-    }) ?? null;
-    if (this.shell?.activeTab === 'validation' && !this.shell.settingsOpen) this.onTabActive(true);
+    if (!this.shell) return;
+    this.stops = [
+      this.shell.onPageNavigated(() => {
+        if (this.active) void this.load();
+      }),
+      this.shell.onTreeChanged(() => this.onTreeChanged()),
+    ];
+    if (this.shell.activeTab === 'validation' && !this.shell.settingsOpen) this.onTabActive(true);
   }
 
   detaching(): void {
-    this.stopNavigation?.();
-    this.active = false;
+    this.stops.forEach((stop) => stop());
+    this.onTabActive(false);
     if (this.shell?.validationTab === this) this.shell.validationTab = null;
   }
 
   onTabActive(active: boolean): void {
     if (active === this.active) return;
     this.active = active;
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.treeTimer) clearTimeout(this.treeTimer);
+    this.treeTimer = null;
+    this.pollTimer = active ? setInterval(() => void this.poll(), POLL_MS) : null;
     if (active) void this.load();
+  }
+
+  /** A validated field changes no component, so the page is asked whether its errors differ from the shown ones */
+  private async poll(): Promise<void> {
+    if ((await this.debugHost.validationChanged()) && this.active) await this.load();
+  }
+
+  /** A form that opens or closes brings or takes its controllers */
+  private onTreeChanged(): void {
+    if (!this.active) return;
+    this.treeTimer ??= setTimeout(() => {
+      this.treeTimer = null;
+      void this.load();
+    }, TREE_COALESCE_MS);
   }
 
   get controllers(): ValidationControllerRow[] {
@@ -120,6 +147,7 @@ export class ValidationTab implements StatusSource {
     const snapshot = await this.debugHost.validationSnapshot();
     if (read !== this.reads || this.failed(snapshot)) return;
     this.snapshot = snapshot;
+    this.revealNote = '';
     const wanted = this.wanted && snapshot.controllers.find((row) => row.componentId === this.wanted);
     this.wanted = null;
     if (wanted) this.selectedId = wanted.id;

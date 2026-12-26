@@ -81,6 +81,10 @@ inspector-view {
   container-type: inline-size;
 }
 
+inspector-view[hidden] {
+  display: none;
+}
+
 .more-actions {
   position: relative;
 }

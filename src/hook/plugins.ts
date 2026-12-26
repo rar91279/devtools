@@ -217,7 +217,7 @@ export function createPlugins(deps: PluginDeps) {
 
   return {
     list: (): PluginInfo[] => all().map((p) => ({ ...head(p), hasPanel: !!p.panel, hasInspector: !!p.inspector, hasTimeline: !!p.timeline })),
-    panels: (): PluginResult[] => all().filter((p) => p.panel).map((p) => call(p, 'panel')),
+    panels: (id?: string): PluginResult[] => all().filter((p) => p.panel && (!id || p.id === id)).map((p) => call(p, 'panel')),
     sections(componentId: string, ids?: string[]): PluginResult[] | HookCallError {
       const ctx = deps.context(componentId);
       if (!ctx) return { error: `Component ${componentId} is no longer on the page` };

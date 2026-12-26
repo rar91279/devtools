@@ -32,7 +32,7 @@ function v2Page() {
   (when as any).canExecute = () => false;
   when.tag = 'strict';
   vm[metadata] = { [RULES_KEY]: [{ property: { name: 'name' }, $rules: [[new Rule('required')], [when]] }] };
-  const connector = { propertyBinding: binding, trigger: 'focusout', defaultTrigger: 'focusout', validatedOnce: true };
+  const connector = { propertyBinding: binding, trigger: 'focusout', defaultTrigger: 'focusout', validatedOnce: false };
   const container = { $controller: { definition: { name: 'validation-container' } } };
   vm.validation = v2Controller(new Map([[binding, { target: el, scope: { bindingContext: vm }, rules: undefined, propertyInfo: undefined }]]), [connector, container], [
     { valid: false, propertyName: 'name', message: 'Name is required.', rule: new Rule('required') },
@@ -64,7 +64,7 @@ describe('validationSnapshot on Aurelia 2', () => {
       trigger: 'focusout',
       renderers: ['validation-container'],
       fieldCount: 1,
-      fields: [{ n: 0, property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required, email', ran: true }],
+      fields: [{ n: 0, property: 'name', element: 'input.forms-name', trigger: 'focusout', rules: 'required, email' }],
       objects: [],
       rules: [
         { property: 'name', rule: 'required', sequence: 1, tag: '', when: false },
@@ -116,6 +116,27 @@ describe('validationSnapshot on Aurelia 2', () => {
     root.children.push(forms);
   });
 
+  it('says that the errors differ from those the tab last read, and only then', () => {
+    const { root, vm } = v2Page();
+    const tools = validationTools(kitFor([v2Record(root)]));
+    expect(tools.validationChanged()).toBe(false);
+    vm.validation.results = [];
+    tools.validationSnapshot();
+    expect(tools.validationChanged()).toBe(false);
+    const failed = (message: string) => ({ valid: false, propertyName: 'name', message, rule: new Rule('required') });
+    vm.validation.results.push({ valid: true, propertyName: 'name', message: '', rule: new Rule('email') });
+    expect(tools.validationChanged()).toBe(false);
+    vm.validation.results.push(failed('Name is required.'));
+    expect(tools.validationChanged()).toBe(true);
+    tools.validationSnapshot(true);
+    expect(tools.validationChanged()).toBe(true);
+    tools.validationSnapshot();
+    vm.validation.results[1] = failed('Name is required.');
+    expect(tools.validationChanged()).toBe(false);
+    vm.validation.results[1] = failed('Name is too short.');
+    expect(tools.validationChanged()).toBe(true);
+  });
+
   it('caps a read at 200 controllers and 500 fields', () => {
     const children = Array.from({ length: MAX_CONTROLLERS + 3 }, (_, i) => {
       const bindings = new Map<object, object>();
@@ -152,7 +173,7 @@ describe('validationSnapshot on Aurelia 1', () => {
     expect(row.property).toBe('controller');
     expect(row.trigger).toBe('blur');
     expect(row.renderers).toEqual(['MyRenderer']);
-    expect(row.fields).toEqual([{ n: 0, property: 'name', element: 'input.name-input', trigger: 'change', rules: 'required', ran: false }]);
+    expect(row.fields).toEqual([{ n: 0, property: 'name', element: 'input.name-input', trigger: 'change', rules: 'required' }]);
     expect(row.rules).toEqual([{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }]);
     expect(row.objects).toEqual([{ name: 'Person', rules: 0 }]);
   });

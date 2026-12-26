@@ -1603,6 +1603,11 @@ export class SidebarDebugHost {
     return this.evalPlugin<ValidationSnapshot>('validationSnapshot');
   }
 
+  /** Whether the page's errors differ from the last snapshot; never loads the script */
+  validationChanged(): Promise<boolean> {
+    return this.evalHook<boolean>('validationChanged').then((changed) => changed === true);
+  }
+
   validationRun(id: string, action: 'validate' | 'reset'): Promise<true | HookCallError> {
     return this.evalPlugin<true>('validationRun', id, action);
   }
@@ -1612,8 +1617,9 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('validationElement', n));
   }
 
-  getPluginPanels(): Promise<PluginResult[] | HookCallError> {
-    return this.evalHook<PluginResult[]>('getPluginPanels').then(orUnavailable);
+  /** id: that plugin only, so no other plugin's function runs */
+  getPluginPanels(id?: string): Promise<PluginResult[] | HookCallError> {
+    return (id ? this.evalHook<PluginResult[]>('getPluginPanels', id) : this.evalHook<PluginResult[]>('getPluginPanels')).then(orUnavailable);
   }
 
   getPluginSections(componentId: string, ids: string[]): Promise<PluginResult[] | HookCallError> {

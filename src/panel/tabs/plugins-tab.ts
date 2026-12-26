@@ -20,6 +20,8 @@ export type PluginRow = PluginResult & { tab?: string };
 
 export interface PluginVersion { text: string; title: string | null }
 
+const POLL_MS = 1000;
+
 const OWN_TABS: Array<{ id: string; tab: string; label: string; flag: 'hasI18n' | 'hasValidation' }> = [
   { id: 'au:i18n', tab: 'i18n', label: 'i18n', flag: 'hasI18n' },
   { id: 'au:validation', tab: 'validation', label: 'Validation', flag: 'hasValidation' },
@@ -35,6 +37,8 @@ export class PluginsTab {
 
   private shell: PluginsShell | null = null;
   private stop: (() => void) | null = null;
+  private reads = 0;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
   private readonly debugHost = resolve(IDebugHost);
 
   readonly refresh = (): Promise<void> => this.load();
@@ -53,15 +57,37 @@ export class PluginsTab {
       if (this.isActive) void this.load();
     }) ?? null;
     if (this.isActive) void this.load();
+    this.onTabShown(this.isActive);
   }
 
   detaching(): void {
     this.stop?.();
+    this.onTabShown(false);
     if (this.shell?.pluginsTab === this) this.shell.pluginsTab = null;
   }
 
   onTabActive(): void {
     if (this.isActive) void this.load();
+  }
+
+  /** shown: the tab is active and DevTools shows the panel */
+  onTabShown(shown: boolean): void {
+    if (shown === !!this.pollTimer) return;
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = shown ? setInterval(() => void this.readBuiltIn(), POLL_MS) : null;
+    if (shown) void this.readBuiltIn();
+  }
+
+  /** A dialog opens outside the app's component tree and tells nobody, so a selected built-in panel is read again; an app's own plugin runs no code for it */
+  private async readBuiltIn(): Promise<void> {
+    const id = this.selectedPanel?.builtIn && this.selectedId;
+    if (!id) return;
+    const read = this.reads;
+    const result = await this.debugHost.getPluginPanels(id);
+    const row = !isHookCallError(result) && result.find((panel) => panel.id === id);
+    if (!row || read !== this.reads) return;
+    // an unchanged panel keeps its rows, and with them the focus
+    if (JSON.stringify(row) !== JSON.stringify(this.panels.find((panel) => panel.id === id))) this.panels = this.panels.map((panel) => (panel.id === id ? row : panel));
   }
 
   readonly statusRefresh = { things: 'plugin data', run: this.refresh };
@@ -100,7 +126,9 @@ export class PluginsTab {
   }
 
   async load(): Promise<void> {
+    const read = ++this.reads;
     const [result, versions] = await Promise.all([this.debugHost.getPluginPanels(), this.debugHost.getPackageVersions()]);
+    if (read !== this.reads) return;
     this.packageVersions = versions;
     if (isHookCallError(result)) {
       this.error = result.error;
@@ -114,12 +142,13 @@ export class PluginsTab {
 
   select(id: string): void {
     this.selectedId = id;
+    void this.readBuiltIn();
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
     const id = listboxMove(event.key, this.rows.map((row) => row.id), this.selectedId);
     if (id === null) return true;
-    this.selectedId = id;
+    this.select(id);
     focusSelected(this.list);
     return false;
   }

@@ -256,7 +256,7 @@ describe('answers of the plugins script', () => {
 describe('forms and i18n areas', () => {
   const form = (componentId: string, more: object = {}) => ({
     id: `${componentId}:validation`, componentId, component: 'forms-page', property: 'validation', trigger: 'blur', renderers: [], fieldCount: 1,
-    fields: [{ n: 0, property: 'name', element: 'input.name', trigger: 'blur', rules: 'required', ran: true }], objects: [],
+    fields: [{ n: 0, property: 'name', element: 'input.name', trigger: 'blur', rules: 'required' }], objects: [],
     rules: [{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }],
     errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'password', message: 'hunter2 is too short', rule: 'minLength' }],
     ...more,
@@ -268,7 +268,7 @@ describe('forms and i18n areas', () => {
     const validationSnapshot = mock((_agent: boolean) => forms({ orphans: [{ n: 4, element: 'input.city', component: 'app' }] }));
     const read = reader({ getPlugins: () => plugins, validationSnapshot });
     const { controllers, withoutController } = await read('forms', 'aui-3');
-    expect(controllers).toEqual([{ ...form('aui-3'), fields: [{ property: 'name', element: 'input.name', trigger: 'blur', rules: 'required', ran: true }], errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'password', message: '[hidden]', rule: 'minLength' }] }]);
+    expect(controllers).toEqual([{ ...form('aui-3'), fields: [{ property: 'name', element: 'input.name', trigger: 'blur', rules: 'required' }], errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'password', message: '[hidden]', rule: 'minLength' }] }]);
     expect(withoutController).toBeUndefined();
     const all = await read('forms');
     expect([all.controllers.length, all.more, all.withoutController]).toEqual([2, undefined, [{ element: 'input.city', component: 'app' }]]);

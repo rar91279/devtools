@@ -13,7 +13,6 @@ const rowValue = (panel: Cdp, scope: string, name: string) =>
 const clickButton = (panel: Cdp, scope: string, label: string) =>
   panel.eval(`([...document.querySelectorAll(${js(`${scope} button`)})].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('.panel-bar [role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
-const refreshPlugin = (panel: Cdp) => panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
 const LOCALES = `[...document.querySelectorAll('#panel-i18n .i18n-locale option')].map((o) => o.value)`;
 const setLocale = (panel: Cdp, locale: string) =>
   panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = ${js(locale)}; s.dispatchEvent(new Event('change')); return true; })()`);
@@ -93,8 +92,11 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();
-    await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
+    // no Refresh here and below: the shown Dialogs panel follows the page
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('fixture-dialog');
+    await app.locator('.close-dialog').click();
+    await expect(app.locator('.fixture-dialog')).toHaveCount(0);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
     panel.close();
   });
 
@@ -137,7 +139,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'i18n');
     await showView(panel, 'missing');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Not recording. Record, then use the page or Re-translate page.');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
     await clickButton(panel, '#panel-i18n', 'Record');
     await expect.poll(() => ownTr(app)).toBe(true);
     await app.locator('.nav-forms').click();
@@ -151,17 +153,11 @@ test.describe('Plugins tab in real DevTools', () => {
     await choose(panel, 'Dialogs');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();
-    await expect.poll(async () => {
-      await refreshPlugin(panel);
-      return panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`);
-    }).toBe('fixture-dialog');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('fixture-dialog');
     expect(await panel.eval<boolean>(`!document.querySelector('#panel-plugins select[aria-label="Close dialog"]')`)).toBe(true);
     await clickButton(panel, '#panel-plugins', 'Close dialog');
     await expect(app.locator('.fixture-dialog')).toHaveCount(0);
-    await expect.poll(async () => {
-      await refreshPlugin(panel);
-      return panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`);
-    }).toBe('No dialog is open.');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
 
     await showTab(panel, 'i18n');
     await showView(panel, 'missing');
@@ -188,6 +184,26 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('elements');
     await expect.poll(() => devtools.eval<string>(SELECTED_NODE)).toBe('input.forms-name');
     devtools.close();
+    panel.close();
+  });
+
+  test('lists the error of a field the user leaves empty without Refresh, and drops it when the field is valid', async () => {
+    const app = await turnOn(context);
+    await app.locator('.nav-forms').click();
+    await expect(app.locator('.forms-page')).toBeVisible();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Validation');
+    const errors = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-errors tbody tr')].map((tr) => tr.children[0].textContent.trim() + ' | ' + tr.children[2].textContent.trim())`);
+    const noErrors = () => panel.eval<string | undefined>(`document.querySelector('#panel-validation .validation-no-errors')?.textContent.trim()`);
+    await expect.poll(noErrors).toBe('No errors.');
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Reveal']);
+    await app.locator('.forms-name').focus();
+    await app.locator('.forms-name').blur();
+    await expect.poll(errors).toEqual(['name | required']);
+    await app.locator('.forms-name').fill('Ann');
+    await app.locator('.forms-name').blur();
+    await expect.poll(noErrors).toBe('No errors.');
     panel.close();
   });
 

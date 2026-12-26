@@ -1121,13 +1121,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.fixture-dialog-text')).toHaveText('Fixture dialog');
     const headers = `[...document.querySelectorAll('#panel-plugins table.plugin-table th')].map((th) => th.textContent.trim())`;
     // aurelia-dialog lists the dialog only after its open transition ends
-    await expect.poll(async () => {
-      await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
-      return panel.eval<string[]>(headers);
-    }).toEqual(['Component', 'State']);
+    await expect.poll(() => panel.eval<string[]>(headers)).toEqual(['Component', 'State']);
     expect(await panel.eval<number>(`document.querySelectorAll('#panel-plugins table.plugin-table tbody tr').length`)).toBe(1);
     await app.getByRole('button', { name: 'Close' }).click();
     await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
 
     await showTab(panel, 'Components');
     await selectRow(panel, 'plugin-demo');
@@ -1154,6 +1152,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-validation .validation-orphans')`)).toBe(false);
     await validationButton('Reset');
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '0']]);
+    // leaving the empty field lists its error without Refresh
+    await app.locator('.name-input').focus();
+    await app.locator('.name-input').blur();
+    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
+    await validationButton('Reset');
+    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '0']]);
     await validationButton('Validate');
     await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), 'required', '']]);
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
@@ -1169,12 +1173,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Plugins');
     await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
     const click = (label: string, tab = 'plugins') => panel.eval(`([...document.querySelectorAll('#panel-${tab} button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
-    const refresh = () => panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh plugin data"]').click(), true)`);
     const ownTr = () => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 
     await showTab(panel, 'i18n');
     await panel.eval(`(document.querySelector('#panel-i18n #tab-missing').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Not recording. Record, then use the page or Re-translate page.');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-i18n .i18n-missing-empty')?.textContent.trim()`)).toBe('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
     await click('Record', 'i18n');
     await expect.poll(ownTr).toBe(true);
     await click('Re-translate page', 'i18n');
@@ -1187,17 +1190,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.getByRole('button', { name: 'Open dialog' }).click();
     await expect(app.locator('.fixture-dialog-text')).toHaveText('Fixture dialog');
     // aurelia-dialog lists the dialog only after its open transition ends
-    await expect.poll(async () => {
-      await refresh();
-      return panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`);
-    }).toBe('fixture-dialog');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins table.plugin-table tbody td')?.textContent.trim()`)).toBe('fixture-dialog');
     expect(await panel.eval<boolean>(`!document.querySelector('#panel-plugins select[aria-label="Close dialog"]')`)).toBe(true);
     await click('Close dialog');
     await expect(app.locator('.fixture-dialog-text')).toHaveCount(0);
-    await expect.poll(async () => {
-      await refresh();
-      return panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`);
-    }).toBe('No dialog is open.');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugin-summary')?.textContent.trim()`)).toBe('No dialog is open.');
 
     await showTab(panel, 'i18n');
     await panel.eval(`(document.querySelector('#panel-i18n #tab-missing').click(), true)`);

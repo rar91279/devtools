@@ -148,7 +148,7 @@ export class I18nTab implements StatusSource {
   }
 
   get emptyText(): string {
-    return this.recording ? 'Recording. No missing or fallen-back keys yet.' : 'Not recording. Record, then use the page or Re-translate page.';
+    return this.recording ? 'Recording. No missing or fallen-back keys yet.' : 'Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.';
   }
 
   get moreText(): string {
