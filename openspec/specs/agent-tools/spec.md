@@ -716,3 +716,10 @@ Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which th
 #### Scenario: Hidden values stay hidden [unit]
 - **WHEN** a handler answers a row with the value of a hidden key
 - **THEN** the tool's answer holds "[hidden]" in its place
+
+### Requirement: Profiler triggers in the panel's words
+The trigger text of an activity in `aurelia_profiler` `stop` SHALL be the one the Profiler's Activities list shows, " and more" included.
+
+#### Scenario: Later slow click [unit]
+- **WHEN** an agent stops a recording in which a second click caused the long frame
+- **THEN** the activity's trigger reads "click → increment() and more"

@@ -43,6 +43,14 @@ The longest script SHALL be named without ever taking another event's handler. W
 - **WHEN** no slow interaction covers a frame whose longest script is `BUTTON.onclick`
 - **THEN** it reads `BUTTON.onclick (301 ms)`
 
+#### Scenario: Two interactions in one frame [unit]
+- **WHEN** a frame handled two slow interactions
+- **THEN** it reads as the one whose listeners worked longer
+
+#### Scenario: Listener of the page [unit]
+- **WHEN** the script is `BUTTON.onclick` with a file, so no handler Aurelia bound
+- **THEN** the interaction names no Aurelia handler
+
 ### Requirement: Activities list
 After a recording the tab SHALL show a `role=listbox` "Activities" with one option per activity in time order, named "<trigger text>, <ms> ms" (plus ", cut at 30 s" when cut, and ", longest frame <ms> ms" when a long frame outlasts the activity), and a last option "Other requests (<n>)" when there are other requests. After Stop the activity with the longest time, its own or its longest frame, SHALL be selected. Up, Down, Home and End SHALL move the selection.
 

@@ -301,7 +301,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **0. Room in the hook.** `hook-headroom-round-97`, L. Shared helpers go through `pluginKit()` (hook-plugins.js -4,085, hook.js +117), then code that only agents call moves to hook-plugins.js (hook.js about -2,430). Goal: 2,000 bytes free in hook.js.
 
-**1. No wrong handler.** `profiler-right-handler`, S (point 1), 0 hook bytes. Panel and `aurelia_profiler` share the rule; hook-agents.js has only 345 bytes left.
+**1. No wrong handler.** `profiler-right-handler`, S (point 1), 0 hook bytes. Panel and `aurelia_profiler` share the rule; Built; hook-agents.js has only 31 bytes left.
 
 **2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1.
 
