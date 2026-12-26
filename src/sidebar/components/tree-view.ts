@@ -136,6 +136,8 @@ export class TreeView {
   private closed: Record<string, boolean> = {};
   private filterOn = false;
   focusedId: string | null = null;
+  /** What had the focus when focusRow asked for a row that is not listed yet */
+  private askedFrom: Element | null = null;
   rows: TreeRow[] = [];
   visibleRows: TreeRow[] = [];
   /** A field, not a getter: observing a getter would subscribe to every row of every search */
@@ -237,11 +239,14 @@ export class TreeView {
     this.index = indexTree(nodes ?? []);
     this.applyInitialCollapse(previous);
     this.refresh();
+    const askedFrom = this.askedFrom;
+    this.askedFrom = null;
     const focused = this.focusedId;
     if (!focused) return;
     if (this.index.has(focused)) {
-      // focusRow asked for it before its row was listed
-      if (!previous.has(focused)) this.focusRow(focused);
+      // The row came after focusRow asked for it; a user who is on another control by now keeps the focus
+      const active = document.activeElement;
+      if (askedFrom && (active === askedFrom || active === document.body)) this.focusRow(focused);
       return;
     }
     const hadFocus = this.host.contains(document.activeElement);
@@ -432,6 +437,7 @@ export class TreeView {
     if (!id) return;
     if (!this.positions.has(id) && this.index.has(id)) this.reveal(id);
     this.focusedId = id;
+    this.askedFrom = this.index.has(id) ? null : document.activeElement;
     this.scrollToRow(id);
     // scrollToRow placed a virtual row already, and its window offset may not be applied yet
     const options = { preventScroll: this.virtual };

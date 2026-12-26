@@ -424,6 +424,27 @@ describe('ComponentsTab', () => {
       expect(document.activeElement?.id).toBe('tree-n0');
       await stop(true);
     });
+
+    it('a hidden row that a setting lists later leaves the focus on the control the user is on', async () => {
+      await load(2, 'href');
+      const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
+      const App = class { tab = tab; };
+      const { appHost, stop, startPromise } = createFixture('<button id="only"></button><tree-view component.ref="tab.treeView" nodes.bind="tab.shownItems" selected-id.bind="tab.selectedKey" search.bind="tab.search"></tree-view>', App, [TreeViewElement, Registration.instance(IPlatform, PLATFORM)]);
+      await startPromise;
+      const hide = { templateControllers: false, attributes: false, framework: false, names: 'nav-bar', namesOn: true };
+      shell.treeHide = hide;
+      tab.selectTreeNode('own');
+      await tasksSettled();
+      tab.selectComponent('nav');
+      await tasksSettled();
+      appHost.querySelector<HTMLElement>('#only')!.focus();
+      expect([tab.selectionHidden, !!appHost.querySelector('#tree-nav')]).toEqual([true, false]);
+      shell.treeHide = { ...hide, namesOn: false };
+      await tasksSettled();
+      expect(appHost.querySelector('#tree-nav')?.getAttribute('aria-selected')).toBe('true');
+      expect(document.activeElement?.id).toBe('only');
+      await stop(true);
+    });
   });
 
   it('counts only the rows the tree settings leave', async () => {
