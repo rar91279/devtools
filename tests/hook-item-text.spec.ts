@@ -6,6 +6,8 @@ import { install } from '@/hook/install';
 import { readItemTexts } from '@/hook/item-text';
 
 let getterRuns = 0;
+class Service { session = {}; }
+class Login { password = 'hunter22'; }
 const element = (name: string, template: string, bindables: string[] = [], Type: any = class {}, more = {}) => CustomElement.define({ name, template, bindables, ...more }, Type);
 const elements = () => [
   element('name-card', '<b>${name}</b>', ['name']),
@@ -17,6 +19,13 @@ const elements = () => [
   element('shadow-row', '<style>p { color: red }</style><p>${name}</p>', ['name'], class {}, { shadowOptions: { mode: 'open' } }),
   element('outer-row', '<name-card name.bind="name"></name-card>', ['name']),
   element('token-row', '<b>${token}</b>', ['token']),
+  element('wrap-row', '<token-row token.bind="code"></token-row>', ['code']),
+  element('slice-row', '<b>PIN: ${token.slice(0, 10)}</b>', ['token']),
+  element('auth-row', '<b>${auth.password}</b>', ['auth']),
+  element('deep-row', '<b>${entry.auth.password}</b>', ['entry']),
+  element('list-row', '<b>${entry.logins[0].password}</b>', ['entry']),
+  element('map-row', '<b>${entry.fields.get("password")}</b>', ['entry']),
+  element('service-row', '<b>${name}</b>', ['name'], class { api = new Service(); }),
   element('entry-row', '<b>${entry.token}</b>', ['entry']),
   element('getter-row', '<b>${name}</b>', ['name'], class { get secretCode() { getterRuns++; return 'x'; } }),
 ];
@@ -99,6 +108,44 @@ describe('item text and Hide values', () => {
 
   it('keeps another text of an item that also holds a hidden value', async () => {
     expect(await texts('<name-card repeat.for="u of users" name.bind="u.name"></name-card>', { users: users() })).toEqual([['name-card', 'John Doe'], ['name-card', 'Jane Smith']]);
+  });
+
+  it('shows nothing when the text is a hidden value deep in the item', async () => {
+    const show = (tag: string, entry: object) => texts(`<${tag} repeat.for="e of list" entry.bind="e" auth.bind="e.auth"></${tag}>`, { list: [entry] });
+    expect(await show('deep-row', { auth: { password: 'hunter22' } })).toEqual([]);
+    expect(await show('deep-row', { auth: new Login() })).toEqual([]);
+    expect(await show('auth-row', { auth: new Login() })).toEqual([]);
+    expect(await show('list-row', { logins: [{ password: 'hunter22' }] })).toEqual([]);
+    expect(await show('map-row', { fields: new Map([['password', 'hunter22']]) })).toEqual([]);
+  });
+
+  it('shows nothing when the text is a hidden value of a component inside', async () => {
+    const markup = '<wrap-row repeat.for="code of codes" code.bind="code"></wrap-row>';
+    expect(await texts(markup, { codes: ['abc-9'] })).toEqual([]);
+    expect(await texts(markup, { codes: ['abc-9'] }, '^other$')).toEqual([['wrap-row', 'abc-9']]);
+  });
+
+  it('shows nothing when the text holds a part of a hidden value, but passes over parts of three characters or less', async () => {
+    expect(await texts('<slice-row repeat.for="t of list" token.bind="t"></slice-row>', { list: ['abcdefghijklm'] })).toEqual([]);
+    expect(await texts('<name-card repeat.for="u of users" name.bind="u.name"></name-card>', { users: [{ name: 'Ada', token: 'xAdaz' }] })).toEqual([['name-card', 'Ada']]);
+  });
+
+  it('shows nothing when the key is the value of a hidden property', async () => {
+    const markup = '<name-card repeat.for="u of users; key: id" name.bind="u.name"></name-card>';
+    expect(await texts(markup, { users: [{ id: 'abc-1', name: 'Ada', token: 'abc-1' }] })).toEqual([]);
+    expect(await texts(markup, { users: [{ id: 'abc-1', name: 'Ada', token: 'abc-1' }] }, '')).toEqual([['name-card', 'abc-1']]);
+  });
+
+  it('keeps the text of a component with a service that has a hidden name, and of items that lead back to their list', async () => {
+    expect(await texts('<service-row repeat.for="n of names" name.bind="n"></service-row>', { names: ['Ada'] })).toEqual([['service-row', 'Ada']]);
+    const list: any[] = ['Ada', 'Bob'].map((name, i) => ({ name, token: `abc-${i}` }));
+    for (const item of list) item.all = list;
+    expect(await texts('<name-card repeat.for="u of list" name.bind="u.name"></name-card>', { list })).toEqual([['name-card', 'Ada'], ['name-card', 'Bob']]);
+  });
+
+  it('shows nothing for an item that leads to more hidden values than can be compared', async () => {
+    const all = Array.from({ length: 101 }, (_, i) => ({ token: `abc-${i}` }));
+    expect(await texts('<name-card repeat.for="u of users" name.bind="u.name"></name-card>', { users: [{ name: 'Ada', all: all.slice(1) }, { name: 'Bob', all }] })).toEqual([['name-card', 'Ada']]);
   });
 
   it('runs no getter of the app', async () => {

@@ -1,7 +1,7 @@
 import { namesSecret } from '../shared/hide-secrets';
 import { unparseExpression } from './expression';
-import { isObject, isString, ownDesc } from './natives';
-import { walkRendered, walkV1Controllers } from './tree';
+import { getProto, isArray, isFunction, isObject, isString, ownDesc } from './natives';
+import { walkAll, walkControllers, walkV1Controllers } from './tree';
 import { componentName } from './v1';
 
 // Initials, bullets and icons come before the text that tells two cards apart
@@ -26,25 +26,49 @@ const observersIn = (owner: any) => owner.$observers ?? owner.__observers__;
 /** A property without running a getter that Aurelia does not already run; the owner itself when only such a getter knows the value */
 const peek = (owner: any, name: string): any => (observersIn(owner)?.[name] || 'value' in (ownDesc(owner, name) ?? {}) ? owner[name] : owner);
 
-const hides = (secret: RegExp, owner: any, text: string): boolean =>
-  isObject(owner) && [...Object.keys(owner), ...Object.keys(observersIn(owner) ?? {})].some((name) => {
-    const value = secret.test(name) && peek(owner, name);
-    return value && typeof value !== 'function' && (isObject(value) || text.includes(value));
-  });
+const isPlain = (value: object) => isArray(value) || !getProto(getProto(value) ?? Object.prototype);
+const DEPTH = 5;
+const MAX_HIDDEN = 100;
 
-function shownText(controller: any, context: any, secret: RegExp | null): string {
+/** Whether a text holds a hidden value below the owners, or a part of one. '' stands for a value that is not read, which every text holds */
+function createHides(secret: RegExp) {
+  // items often lead to the same objects, so each is read once per depth
+  const read: Map<object, string[]>[] = [];
+  // data: goes into class instances too; those of a component are often services, with hidden names of their own
+  const secretsIn = (owner: any, data: boolean, depth = DEPTH): string[] => {
+    const known = (read[data ? depth : depth + DEPTH] ??= new Map());
+    if (known.has(owner)) return known.get(owner)!;
+    let found = [...new Set<string>(Object.keys(owner).concat(Object.keys(observersIn(owner) ?? {})).flatMap((name) => {
+      const value = peek(owner, name);
+      if (!value || isFunction(value)) return [];
+      if (secret.test(name)) return isObject(value) ? '' : `${value}`.trim();
+      return isObject(value) && value !== owner && depth > 1 && (data || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, data, depth - 1) : [];
+    }))];
+    // comparing every item with a long shared list would block the page
+    if (found.length > MAX_HIDDEN) found = [''];
+    known.set(owner, found);
+    return found;
+  };
+  return (text: string, context: object, component: any): boolean => {
+    // a component often shows a part of a value; one of three characters or less is in too many values to tell
+    const parts = [text, ...text.split(/\s+/)].filter((part) => part.length > 3);
+    return [...secretsIn(context, true), ...[...(component.behavior ? walkV1Controllers : walkControllers)([component])].flatMap(({ controller }) => secretsIn(controller.viewModel ?? {}, false))]
+      .some((value) => text.includes(value) || parts.some((part) => value.includes(part)));
+  };
+}
+
+function shownText(controller: any): string {
   // Aurelia 2 keeps its nodes in `nodes`, 1 in `view`; a containerless one ends at its comment, any other at the end of its host
   const first = (controller.nodes ?? controller.view).firstChild;
   const end = controller.location ?? controller.container.element;
-  const text = textIn(first, end, TELLING) || textIn(first, end, /\S/);
-  // the repeated item too: a component often gets the whole item, or one of its fields under another name
-  return secret && [controller.viewModel, context, ...Object.keys(context).map((name) => peek(context, name))].some((owner) => hides(secret, owner, text)) ? '' : text;
+  return textIn(first, end, TELLING) || textIn(first, end, /\S/);
 }
 
 /** Component id -> the text that tells a component directly in a repeat from the others: the key of the repeat, else the first text it shows. secret: the keys of Hide values */
 export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller: any) => string, secret: RegExp | null): Record<string, string> {
   const texts: Record<string, string> = {};
-  for (const { controller } of [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots)]) {
+  const hides = secret && createHides(secret);
+  for (const { controller } of walkAll(v2Roots, v1Roots)) {
     if (componentName(controller) !== 'repeat') continue;
     const repeat = controller.viewModel;
     const key = controller.definition && repeat.key;
@@ -57,8 +81,10 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
       for (const child of view.controllers ?? view.children ?? []) {
         if (child.vmKind !== 'customElement' && !child.behavior?.elementName) continue;
         try {
-          const text = ((isObject(known ?? repeat) ? '' : `${known}`) || shownText(child, (view.scope ?? view).bindingContext, secret)).trim().replace(/\s+/g, ' ');
-          if (text) texts[getId(child)] = text.length > 20 ? `${text.slice(0, 19)}…` : text;
+          const text = ((isObject(known ?? repeat) ? '' : `${known}`) || shownText(child)).trim();
+          if (!text || hides?.(text, (view.scope ?? view).bindingContext, child)) continue;
+          const line = text.replace(/\s+/g, ' ');
+          texts[getId(child)] = line.length > 20 ? `${line.slice(0, 19)}…` : line;
         } catch {
           // one odd component leaves the others their texts
         }

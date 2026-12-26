@@ -78,7 +78,7 @@ It is the key of the repeat (Aurelia 2, `key: id`), else the first text the comp
 Initials and other texts of one or two letters count only when there is no other text.
 The tree search and kbd:[Ctrl+K] find a component by it, and `-john` leaves it out.
 The texts are read again whenever the tree changes, so a text that changes alone can stay old until then.
-With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's key is a hidden key, or when the text holds the value of a hidden property of the component or of the item.
+With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's key is a hidden key, or when the text holds the value of a hidden property, or a part of it, of the item, of the component or of a component inside it.
 
 Selection is kept by component id, so it survives tree updates.
 When the selected component is removed from the page, the inspector keeps its last values read-only and shows *Component was detached* with a *Select parent* button.
