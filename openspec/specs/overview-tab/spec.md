@@ -111,7 +111,7 @@ The Overview tab SHALL read the apps through the existing `getApps` hook call, r
 - **THEN** the first summary has `router: true` and `stores: ['default']`, the second `router: false` and `stores: []`
 
 ### Requirement: Facts per app
-The tiles SHALL hold Components (counted as the Components status bar does), Routes (the route count and current path, for the app whose router the panel reads), Store (the count, and the names from two stores on) and Problems (as many as the Problems tab lists). A single app SHALL own every problem of the page; with several, an app owns those of its components. Plugins without a tab of their own SHALL be listed below, and the line SHALL be left out when there are none.
+The tiles SHALL hold Components (the app's custom elements, whatever a tree setting hides), Routes (the route count and current path, for the app whose router the panel reads), Store (the count, and the names from two stores on) and Problems (as many as the Problems tab lists). A single app SHALL own every problem of the page; with several, an app owns those of its components. Plugins without a tab of their own SHALL be listed below, and the line SHALL be left out when there are none.
 
 #### Scenario: Bare app [unit]
 - **WHEN** an app has no router, no store and no plugins

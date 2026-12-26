@@ -335,7 +335,7 @@ The Components toolbar SHALL show a toggle "Still activating (<n>)" (`aria-label
 - **THEN** the tree shows `slow-panel` and its ancestors only
 
 ### Requirement: Component count in words
-The Components status bar SHALL count custom elements as "<n> components" and custom attributes, without template controllers, as a second item ("19 components" and "4 attributes"), left out when there are none. The tree announcement SHALL use the element count. The tree search field SHALL have the `aria-label` "Find component".
+The Components status bar SHALL count custom elements as "<n> components" and custom attributes, without template controllers, as a second item ("19 components" and "4 attributes"), left out when there are none. Only rows that the tree lists without a search SHALL count, so neither router attributes that are not selected nor rows hidden by a tree setting. The tree announcement SHALL use the element count. The tree search field SHALL have the `aria-label` "Find component".
 
 #### Scenario: Count [unit]
 - **WHEN** the tree has 32 custom elements and nothing else
@@ -351,7 +351,11 @@ The Components status bar SHALL count custom elements as "<n> components" and cu
 
 #### Scenario: Both fixtures [e2e]
 - **WHEN** the Components tab shows the Aurelia 2 or the Aurelia 1 fixture
-- **THEN** the status bar reads "<elements> components", followed by "<attributes> attributes" with the number of custom-attribute nodes when there are any
+- **THEN** the status bar reads "<elements> components", followed by "<attributes> attributes" with the number of listed custom-attribute rows when there are any
+
+#### Scenario: Hidden rows [unit]
+- **WHEN** the three Hide settings are on
+- **THEN** the status bar counts neither framework elements nor custom attributes
 
 ### Requirement: Unknown id waits for one more tree
 For an id that is not in the current tree, `selectComponent` SHALL keep the id as the pending selection and read the tree once more. When the new tree has the id it SHALL select that row; otherwise it SHALL keep the current selection and announce "This component is no longer on the page.".
@@ -1065,3 +1069,26 @@ An `if` row, and on Aurelia 2 a `switch` row, SHALL show its condition muted beh
 #### Scenario: Narrow [unit]
 - **WHEN** the condition is longer than the row
 - **THEN** it is cut and the title holds all of it
+
+### Requirement: Router attributes stay out of the tree
+The tree SHALL leave out the router's own link attributes (`href` and `load` on Aurelia 2, `route-href` on Aurelia 1, by the version of the frame), except while the search matches one or one is selected. No setting SHALL exist for it, and no note SHALL speak of one. Template controllers and all other custom attributes SHALL stay. The command palette and the agent tools SHALL still list them. An app's own attribute with such a name is left out too, because the tree data hold only the name.
+
+#### Scenario: First open [e2e]
+- **WHEN** the panel opens on the Aurelia 2 or the Aurelia 1 fixture
+- **THEN** no row reads `a[href]`, `a[load]` or `a[route-href]`
+
+#### Scenario: Search [unit]
+- **WHEN** the user searches `href`
+- **THEN** the `a[href]` rows are matches
+
+#### Scenario: Selected on the page [unit]
+- **WHEN** a link with such an attribute is selected from outside the tree
+- **THEN** its row is shown and no note about a tree setting appears
+
+#### Scenario: Row in a closed parent [unit]
+- **WHEN** a link in the panel selects such an attribute whose parent row is closed
+- **THEN** the parent opens and the attribute's row has the focus
+
+#### Scenario: Own attribute [unit]
+- **WHEN** a component's template uses the app's attribute `tooltip`
+- **THEN** its row is listed

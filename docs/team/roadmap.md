@@ -315,7 +315,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes. An Aurelia 1 app creates its DialogService late, so while no panel is known there the plugin list is read again after a tree change. Built.
 
-**8. Links out of the tree.** `tree-router-attributes`, S (first part of point 11), 0 bytes.
+**8. Links out of the tree.** `tree-router-attributes`, S (first part of point 11), 0 bytes. The status bar leaves out rows hidden by a tree setting too. Built.
 
 **9. Small words.** `small-words-round-97`, M (points 10, 12, 15), 0 bytes.
 

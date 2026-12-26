@@ -6,7 +6,7 @@ The first three rows under `app` are `a[href]`: links say nothing about the app'
 
 ## Capabilities
 ### Modified Capabilities
-- `component-tree-ui`.
+- `component-tree-ui`, `overview-tab`.
 
 ## Impact
 `components-tab.ts`. 0 hook bytes. Aurelia 1: the router's `route-href` in the same way.
