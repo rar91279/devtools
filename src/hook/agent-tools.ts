@@ -1,9 +1,9 @@
 import { AGENT_ACTIONS_LABEL } from '../shared/agent-actions';
-import { DEFAULT_HIDE_KEYS, HIDDEN, namesSecret, previewHolds, secretPattern } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
-import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, I18nSnapshot, PluginInfo, ProfileSnapshotV3, PropertySnapshot, RecentUpdate, ScopeChain, SetPropertyResult, SlowInteraction, TimelineConfig, TemplateSnapshot, TimelineRow, TimelineSnapshot, ValidationSnapshot } from '../shared/types';
+import type { ComponentNode, ComponentTreeSnapshot, DataFlowSnapshot, HookCallError, I18nSnapshot, PluginInfo, ProfileSnapshotV3, PropertySnapshot, ScopeChain, SetPropertyResult, SlowInteraction, TimelineConfig, TemplateSnapshot, TimelineSnapshot, ValidationSnapshot } from '../shared/types';
 import type { appFrame } from '../shared/stack';
 import type { diffStates } from '../shared/state-diff';
 import type { ProvenAurelia } from '../shared/package-versions';
@@ -207,43 +207,9 @@ function setProperty(deps: AgentToolDeps, id: string, name: string, value: unkno
   return deps.set(id, name, value);
 }
 
-// a watched property has its name in the title, not as a key over its values
-function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null) {
-  const change = detail?.change;
-  if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
-    detail = { ...detail, from: HIDDEN, to: HIDDEN };
-    payload = HIDDEN;
-  }
-  // the router's instruction objects; detail has the path
-  if (layer === 'navigation') payload = { ...(payload as object), instructions: undefined };
-  return mask({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined }, secret);
-}
-
-function timelineRows(deps: AgentToolDeps, limit: unknown, secret: RegExp | null, layer?: string, watched?: string) {
-  const snapshot = deps.timeline();
-  if ('error' in snapshot) return snapshot;
-  const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
-  const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count);
-  const { recording, layers } = snapshot.config;
-  const missing = recording ? TIMELINE_LAYERS.filter((name) => (!layer || name === layer) && !layers.includes(name)) : [];
-  const notes = [
-    !recording && 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.',
-    missing.length && `Not recorded, because these layers are off in the panel: ${missing.join(', ')}.`,
-    // only the agent's own watch has an empty stack, when the writer is gone
-    picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
-    watched && !deps.watching() && `${watched} is no longer watched: its component or an object on its path was replaced or removed.`,
-  ].filter(Boolean);
-  return { recording, rows: picked.map((row) => agentRow(row, secret)), note: notes.join(' ') || undefined };
-}
-
-function hideUpdate(update: RecentUpdate, secret: RegExp) {
-  const all = namesSecret(`${update.expression} ${update.target}`, secret);
-  const shown = (text?: string) => text && (all || previewHolds(text, secret) ? HIDDEN : hideText(text, secret));
-  const { cause } = update;
-  return { ...update, value: shown(update.value), previous: shown(update.previous), cause: cause && { ...cause, label: hideText(cause.label, secret), parent: cause.parent && hideText(cause.parent, secret) } };
-}
-
 type Judged = (run: (judgement: Judgement) => unknown, max?: number) => unknown;
+/** Calls a method of build/hook-plugins.js, which gets the hidden keys first, and applies Hide values to its answer */
+type Answered = (call: string, ...args: unknown[]) => Promise<any>;
 
 // build/hook-plugins.js comes with the first call that needs it
 async function withPlugins(deps: AgentToolDeps, plugin: string | undefined, call: string, run: (hook: ReturnType<AgentToolDeps['pageHook']>) => unknown) {
@@ -253,14 +219,14 @@ async function withPlugins(deps: AgentToolDeps, plugin: string | undefined, call
   return hook[call] ? run(hook) : NO_ANSWER;
 }
 
-function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: Judged) {
+function read(deps: AgentToolDeps, area: string, id: string | undefined, secret: RegExp | null, judged: Judged, answered: Answered) {
   // these two cut their own texts
   if (area === 'store' || area === 'messages') return judged((judgement) => judgement[area](deps, id, (value) => mask(value, secret)), Infinity);
   if (area === 'forms' || area === 'i18n') {
     const [plugin, call] = PLUGIN_AREAS[area];
     return withPlugins(deps, plugin, call, (hook) => judged((judgement) => judgement[area](deps, id, hook[call](area === 'forms' || { filter: id }), secret)));
   }
-  if (area === 'warnings') return timelineRows(deps, 500, secret, area);
+  if (area === 'warnings') return answered('agentRows', 500, area);
   const call = area === 'services' && id ? 'listRegistrations' : CALLS[area];
   if (!call) return { error: `Unknown area ${area}. Areas: ${AREAS}.` };
   const byId = BY_ID.includes(area);
@@ -268,7 +234,7 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
   let value = area === 'reactivity' ? deps.hooks[call](id, secret) : area === 'scope' ? deps.hooks[call]({ componentId: id }, true) : deps.hooks[call](id);
   if (byId && (value === null || /^(gone$|Unknown c)/.test(value?.error))) return noComponent(id);
   if (value?.error) return value.error === 'unsupported' ? { error: 'Aurelia 1 has no pending activations.' } : value;
-  if (area === 'updates') return { trackUpdates: deps.tracking(), updates: secret ? value.updates.map((update: RecentUpdate) => hideUpdate(update, secret)) : value.updates };
+  if (area === 'updates') return answered('agentUpdates', value.updates).then((updates) => (updates.error ? updates : { trackUpdates: deps.tracking(), updates }));
   if (area === 'reactivity' || area === 'template' || area === 'scope') return judged((judgement) => judgement[area](deps, id, value, secret));
   if (area === 'dependencies') value = { ...value, availableServices: undefined };
   if (area === 'definition') value = { ...value, declaredIn: deps.hooks.getComponentByKey(id)?.declaredIn, owners: ownersOf(deps, id) };
@@ -363,6 +329,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
     if (!judgement) await load();
     return (judgement && mask(await run(judgement), secret, max)) ?? NO_ANSWER;
   };
+  const answered: Answered = (call, ...args) => withPlugins(deps, undefined, call, (hook) => mask(hook[call](secret, ...args), secret));
   const profile = ({ action, reload, component, compare }: Args) => {
     const { startProfiling, getProfilingStatus, getTimeline } = deps.hooks;
     if (action === 'start' && reload) {
@@ -434,7 +401,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'read',
         `One area of the app. ${BY_ID} need an id: a path for route, else a component id. Others take one to narrow it.`,
         schema({ area: { enum: AREAS.split(', ') }, id: text('route: a path, nothing navigates; forms: a component; i18n: part of a key; store: name or name#index (what that action changed); messages: a channel or type, with payloads') }, ['area']),
-        ({ area, id }) => read(deps, String(area), id, secret, judged),
+        ({ area, id }) => read(deps, String(area), id, secret, judged, answered),
       ),
       tool(
         'profiler',
@@ -456,7 +423,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
           limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 },
           layer: { enum: TIMELINE_LAYERS, description: 'rows of this layer only' },
         }, ['action']),
-        ({ action, watch, limit, layer }) => (action === 'rows' ? timelineRows(deps, limit, secret, layer, own.watch) : record(deps, String(action), own, watch, secret)),
+        ({ action, watch, limit, layer }) => (action === 'rows' ? answered('agentRows', limit, layer, !deps.watching() && own.watch) : record(deps, String(action), own, watch, secret)),
       ),
       tool(
         'memory',

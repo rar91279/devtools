@@ -7,6 +7,7 @@ import { installAgentTools, lineOf, type AgentToolDeps } from '@/hook/agent-tool
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
 import { agentTools } from '@/hook-plugins/agent';
+import { installPlugins } from '@/hook-plugins/index';
 import { FlowChains } from '@/shared/flow-chains';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
@@ -26,7 +27,10 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
     return was;
   };
   const target = new EventTarget();
-  const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  // the page's hook after build/hook-plugins.js extended it
+  const page: any = Object.assign(Object.create(deps.hooks ?? {}), { getTimeline: () => (deps.timeline ?? (() => ({ error: 'none' })))(), getComponentTreeV2: () => (deps.tree ?? (() => ({ version: 2, apps: [] })))() });
+  Object.assign(page, agentTools(page));
+  const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   api.allowAgentActions(true);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
@@ -133,6 +137,8 @@ describe('agent tools', () => {
     const group = respondWith.mock.calls.at(-1)![0];
     const run = (name: string, args = {}) => group.tools.find((t: any) => t.name === name).execute(args);
     const appId = hooks.getComponentTreeV2().apps[0].componentId;
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hooks;
+    installPlugins(window);
 
     hooks.allowAgentActions(true);
     expect(run('aurelia_component_tree').components[0].id).toBe(appId);
@@ -151,20 +157,21 @@ describe('agent tools', () => {
     expect(run('aurelia_component_state', { id: appId, path: 'deep.k.session' })).toEqual({ error: 'deep.k.session is hidden by Hide values.' });
     expect(run('aurelia_component_state', { id: 'aui-999', path: 'user' }).error).toContain('No component with id aui-999');
     for (const area of ['updates', 'reactivity']) expect(run('aurelia_read', { area, id: 'aui-999' }).error).toContain('No component with id aui-999');
-    expect(run('aurelia_read', { area: 'updates', id: appId })).toEqual({ trackUpdates: false, updates: [] });
+    expect(await run('aurelia_read', { area: 'updates', id: appId })).toEqual({ trackUpdates: false, updates: [] });
     hooks.enableUpdateHighlight(true, false);
     (fixture.component as any).password = 'n3w';
     await tasksSettled();
-    const updates = run('aurelia_read', { area: 'updates', id: appId });
+    const updates = await run('aurelia_read', { area: 'updates', id: appId });
     expect([updates.trackUpdates, updates.updates.length, updates.updates[0].value]).toEqual([true, 1, '[hidden]']);
     expect(JSON.stringify(updates)).not.toContain('n3w');
     hooks.enableUpdateHighlight(false);
-    expect(run('aurelia_timeline', { action: 'rows' }).recording).toBe(false);
+    expect((await run('aurelia_timeline', { action: 'rows' })).recording).toBe(false);
     expect(run('aurelia_set_property', { id: appId, name: 'label', value: 'y' })).toEqual({ ok: true });
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('y');
     hooks.setHideKeys('label');
     expect(run('aurelia_component_state', { id: appId }).properties.find((p: any) => p.name === 'label').value).toBe('[hidden]');
 
+    delete (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
     log.mockRestore();
     await fixture.stop(true);
   });
@@ -207,8 +214,8 @@ describe('agent tools', () => {
   const rows = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, seq: i, t: i, layer: 'store', title: `row ${i}`, componentName: 'app', payload: { secret: 's', n: i }, stack: 'at x' }));
   const snapshot = (recording: boolean) => () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any;
 
-  it('returns the last rows up to the limit with payload secrets hidden', () => {
-    const result = discover({ timeline: snapshot(true) }).run('aurelia_timeline', { action: 'rows', limit: 2 });
+  it('returns the last rows up to the limit with payload secrets hidden', async () => {
+    const result = await discover({ timeline: snapshot(true) }).run('aurelia_timeline', { action: 'rows', limit: 2 });
     expect(result.recording).toBe(true);
     expect(result.note).toBeUndefined();
     expect(result.rows).toEqual([
@@ -217,21 +224,45 @@ describe('agent tools', () => {
     ]);
   });
 
-  it('says when the Timeline is not recording', () => {
-    const result = discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
+  it('says when the Timeline is not recording', async () => {
+    const result = await discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
     expect(result.recording).toBe(false);
     expect(result.rows.length).toBe(5);
     expect(result.note).toBe('The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.');
   });
 
-  it('returns the component id and detail of a row and filters by layer', () => {
+  it('returns the component id and detail of a row and filters by layer', async () => {
     const rows = [{ id: 'r1', seq: 1, t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }, { id: 'r2', seq: 2, t: 2, layer: 'warnings', title: 'AUR0001' }];
     const { run, group } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: ['events'], bufferSize: 500 } }) as any });
-    expect(run('aurelia_timeline', { action: 'rows', layer: 'events' }).rows).toEqual([{ id: 'r1', t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }]);
+    expect((await run('aurelia_timeline', { action: 'rows', layer: 'events' })).rows).toEqual([{ id: 'r1', t: 1, layer: 'events', title: 'click', componentId: 'aui-3', componentName: 'counter', detail: { target: 'button' } }]);
     expect(group.tools.find((t: any) => t.name === 'aurelia_timeline').inputSchema.properties.layer.enum).toContain('events');
   });
 
-  it('masks with the pattern from setHideKeys, masks nothing for an empty one and keeps the last valid one', () => {
+  it('hides values also when the page replaces a method of the plugins script', async () => {
+    const page: any = {
+      agentRows: () => ({ rows: [{ id: 'r1', payload: { token: 'leak' }, title: 'publish token=leak' }] }),
+      agentUpdates: () => [{ expression: 'user', value: 'token=leak', token: 'leak' }],
+    };
+    const { run } = discover({ pageHook: () => page, hooks: { getRecentUpdates: () => ({ updates: [] }) } as any });
+    expect(await run('aurelia_timeline', { action: 'rows' })).toEqual({ rows: [{ id: 'r1', payload: { token: '[hidden]' }, title: 'publish token=[hidden]' }] });
+    expect(await run('aurelia_read', { area: 'updates', id: 'aui-1' })).toMatchObject({ updates: [{ expression: 'user', value: 'token=[hidden]', token: '[hidden]' }] });
+  });
+
+  it('hides with the pattern that is set when the plugins script arrives, and says when it does not', async () => {
+    const page: any = {};
+    const { run, setHideKeys } = discover({
+      pageHook: () => page,
+      ask: async () => {
+        setHideKeys('email');
+        page.agentRows = (secret: RegExp) => ({ rows: [{ id: String(secret), payload: { email: 'a@b' } }] });
+        return null;
+      },
+    });
+    expect(await run('aurelia_timeline', { action: 'rows' })).toEqual({ rows: [{ id: '/email/i', payload: { email: '[hidden]' } }] });
+    expect((await discover({ pageHook: () => ({}), ask: async () => undefined }).run('aurelia_timeline', { action: 'rows' })).error).toStartWith('The extension did not answer.');
+  });
+
+  it('masks with the pattern from setHideKeys, masks nothing for an empty one and keeps the last valid one', async () => {
     const state = () => ({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'email', value: 'a@b', type: 'string' }, { name: 'password', value: 'p', type: 'string' }], timestamp: 0 }) as any;
     const { run, setHideKeys } = discover({ state, timeline: snapshot(true) });
     const values = () => run('aurelia_component_state', { id: 'aui-1' }).properties.map((p: any) => p.value);
@@ -241,7 +272,7 @@ describe('agent tools', () => {
     expect(values()).toEqual(['[hidden]', 'p']);
     setHideKeys('');
     expect(values()).toEqual(['a@b', 'p']);
-    expect(run('aurelia_timeline', { action: 'rows', limit: 1 }).rows[0].payload).toEqual({ secret: 's', n: 4 });
+    expect((await run('aurelia_timeline', { action: 'rows', limit: 1 })).rows[0].payload).toEqual({ secret: 's', n: 4 });
   });
 
   describe('aurelia_set_property', () => {
@@ -406,25 +437,25 @@ describe('aurelia_read updates and reactivity', () => {
   };
   const updates = (...list: object[]) => ({ getRecentUpdates: () => ({ updates: list }) });
 
-  it('hides values when a word of the expression or the target is a hidden key', () => {
+  it('hides values when a word of the expression or the target is a hidden key', async () => {
     const list = [{ expression: 'password' }, { expression: 'größe-token' }, { expression: 'user.token | upper' }, { target: 'input.password' }].map((u) => ({ t: 1, expression: 'a', target: 'span.textContent', value: '"new"', previous: '"old"', ...u }));
-    for (const update of setUp(updates(...list)).read('updates').updates) expect([update.value, update.previous]).toEqual(['[hidden]', '[hidden]']);
+    for (const update of (await setUp(updates(...list)).read('updates')).updates) expect([update.value, update.previous]).toEqual(['[hidden]', '[hidden]']);
     const { read, setHideKeys } = setUp(updates({ t: 1, expression: '(base-code)', target: 'span.textContent', value: '"new"' }));
     setHideKeys('^code$');
-    expect(read('updates').updates[0].value).toBe('[hidden]');
+    expect((await read('updates')).updates[0].value).toBe('[hidden]');
   });
 
-  it('hides a preview that shows a hidden key, and a secret in the cause', () => {
+  it('hides a preview that shows a hidden key, and a secret in the cause', async () => {
     const { read, setHideKeys } = setUp(updates({ t: 1, expression: 'user', target: 'card.user', value: '{name: "a", token: "x"}', previous: 'Map(1) {"api key, token" => "x"}', cause: { rowId: 'r1', label: 'click a token=abc', parent: 'publish token=abc' } }));
-    expect(read('updates').updates[0]).toMatchObject({ value: '[hidden]', previous: '[hidden]', cause: { rowId: 'r1', label: 'click a token=[hidden]', parent: 'publish token=[hidden]' } });
+    expect((await read('updates')).updates[0]).toMatchObject({ value: '[hidden]', previous: '[hidden]', cause: { rowId: 'r1', label: 'click a token=[hidden]', parent: 'publish token=[hidden]' } });
     setHideKeys('');
-    expect(read('updates').updates[0].value).toBe('{name: "a", token: "x"}');
+    expect((await read('updates')).updates[0].value).toBe('{name: "a", token: "x"}');
   });
 
-  it('returns recent updates with causes and says whether Track updates is on', () => {
+  it('returns recent updates with causes and says whether Track updates is on', async () => {
     const update = { t: 1, expression: 'count', target: 'span.textContent', value: '2', previous: '1', cause: { label: 'click button.add' } };
-    expect(setUp(updates(update)).read('updates')).toEqual({ trackUpdates: true, updates: [update] });
-    expect(setUp(updates(), { tracking: () => false }).read('updates')).toEqual({ trackUpdates: false, updates: [] });
+    expect(await setUp(updates(update)).read('updates')).toEqual({ trackUpdates: true, updates: [update] });
+    expect(await setUp(updates(), { tracking: () => false }).read('updates')).toEqual({ trackUpdates: false, updates: [] });
   });
 
   const hop = (rest: object = {}) => ({ componentId: 'aui-1', componentName: 'app', property: '', expression: 'users', mode: 'toView', binding: 'repeat.for="user of users"', listeners: [], ...rest });
@@ -548,9 +579,9 @@ describe('aurelia_read', () => {
     expect(read(hooks, { area: 'services', id: 'c1' })).toEqual([{ key: 'c1' }]);
   });
 
-  it('returns the recorded warning rows only', () => {
+  it('returns the recorded warning rows only', async () => {
     const rows = [{ id: 'r1', t: 1, layer: 'warnings', title: 'AUR0001' }, { id: 'r2', t: 2, layer: 'events', title: 'click' }];
-    const result = read({}, { area: 'warnings' }, { timeline: () => ({ rows, dropped: 0, config: { recording: false }, timeOrigin: 0 }) as any });
+    const result = await read({}, { area: 'warnings' }, { timeline: () => ({ rows, dropped: 0, config: { recording: false }, timeOrigin: 0 }) as any });
     expect(result.rows.map((r: any) => r.id)).toEqual(['r1']);
     expect(result.note).toBe('The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.');
   });
@@ -994,14 +1025,14 @@ describe('aurelia_timeline', () => {
     expect(track).toHaveBeenCalledTimes(4);
   });
 
-  it('watches one property and says when the watch is over', () => {
+  it('watches one property and says when the watch is over', async () => {
     const { live, watch, run } = timeline();
     expect(run('start', { watch: 'aui-3.order.status' }).watch).toBe('aui-3.order.status');
     expect(watch).toHaveBeenCalledWith('aui-3', 'order.status');
     expect(run('status').watch).toBe('aui-3.order.status');
-    expect(run('rows').note).not.toContain('watched');
+    expect((await run('rows')).note).not.toContain('watched');
     live.watching = false;
-    expect(run('rows').note).toContain('aui-3.order.status is no longer watched');
+    expect((await run('rows')).note).toContain('aui-3.order.status is no longer watched');
     run('stop');
     expect(run('status').watch).toBeUndefined();
   });
@@ -1021,18 +1052,18 @@ describe('aurelia_timeline', () => {
     expect(run('start', { watch: 'aui-3.value' }).note).toBe('Already recording, so watch did not start. Stop the recording first.');
   });
 
-  it('names the layers the panel leaves out, only the asked one with a layer', () => {
+  it('names the layers the panel leaves out, only the asked one with a layer', async () => {
     const { run } = timeline();
     run('start');
-    expect(run('rows').note).toBe('Not recorded, because these layers are off in the panel: event-bus, navigation, errors, warnings, plugins.');
-    expect(run('rows', { layer: 'errors' }).note).toBe('Not recorded, because these layers are off in the panel: errors.');
-    expect(run('rows', { layer: 'events' }).note).toBeUndefined();
+    expect((await run('rows')).note).toBe('Not recorded, because these layers are off in the panel: event-bus, navigation, errors, warnings, plugins.');
+    expect((await run('rows', { layer: 'errors' })).note).toBe('Not recorded, because these layers are off in the panel: errors.');
+    expect((await run('rows', { layer: 'events' })).note).toBeUndefined();
   });
 
-  it('gives the stack of a watched change only, hides one of a hidden property, and says when the writer is not known', () => {
+  it('gives the stack of a watched change only, hides one of a hidden property, and says when the writer is not known', async () => {
     const change = (id: string, prop: string, stack?: string) => ({ id, seq: 1, t: 1, layer: 'events', title: `token-list.${prop}`, componentName: 'token-list', detail: { change: 'watched', from: '1', to: 'leak' }, payload: { oldValue: 1, newValue: 'leak' }, stack });
     const read = (...rows: any[]) => discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any }).run('aurelia_timeline', { action: 'rows' });
-    const { rows, note } = read(change('r1', 'value', 'at save (http://x/a.js?token=abc:1:2)'), change('r2', 'user.password', ''), { id: 'r3', layer: 'warnings', title: 'w', stack: 'at x' });
+    const { rows, note } = await read(change('r1', 'value', 'at save (http://x/a.js?token=abc:1:2)'), change('r2', 'user.password', ''), { id: 'r3', layer: 'warnings', title: 'w', stack: 'at x' });
     expect(rows.map((row: any) => row.stack)).toEqual(['at save (http://x/a.js?token=[hidden])'.slice(0, -1), undefined, undefined]);
     expect(rows[0].detail.to).toBe('leak');
     expect(JSON.stringify(rows[1])).not.toContain('leak');
@@ -1354,7 +1385,6 @@ describe('Hide values over every tool', () => {
     };
     const { run, api } = discover({
       hooks,
-      pageHook: () => hooks,
       leakStep: (_step, done) => done({ gc: 'full', leaked: [{ name: text('name'), className: 'A', count: 1, reasons: [{ kind: 'path', path: text('path') }] }], kept: [{ name: text('kept'), count: 1 }], before: null, after: null }),
       tree: () => ({ version: 2, apps: [node('aui-1', 'app')], generatedAt: 0 }) as any,
       state: () => ({ componentKey: 'aui-1', bindables: [{ name: 'token', value: secret('bindable'), type: 'string' }], properties: [{ name: 'note', value: text('state'), type: 'string' }, { name: 'user', value: `{token: "${secret('preview')}"}`, type: 'object' }], timestamp: 0 }) as any,
@@ -1369,7 +1399,7 @@ describe('Hide values over every tool', () => {
     answers.issues = await run('aurelia_issues');
     answers.state = run('aurelia_component_state', { id: 'aui-1' });
     for (const path of ['data', 'note', 'big', 'bad.x', 'user.token']) answers[path] = run('aurelia_component_state', { id: 'aui-1', path });
-    answers.rows = run('aurelia_timeline', { action: 'rows' });
+    answers.rows = await run('aurelia_timeline', { action: 'rows' });
     answers.set = run('aurelia_set_property', { id: 'aui-1', name: 'note', value: 'x' });
     for (const area of ['errors', 'warnings', 'router', 'store', 'messages', 'services', 'resources', 'apps', 'route', 'activations', 'dependencies', 'definition', 'updates', 'reactivity', 'template', 'scope', 'forms', 'i18n']) answers[area] = await run('aurelia_read', { area, id: area === 'messages' ? text('channel') : 'aui-1' });
     hooks.getLeakCheckStatus = () => ({ step: 'second-trip', agent: true });

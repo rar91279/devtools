@@ -5,6 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 import { installAgents } from '@/hook-agents/index';
+import { installPlugins } from '@/hook-plugins/index';
 import { methodOwner } from '@/hook/patch';
 
 // One installed hook for the file: only the first one patches the listeners of the framework, so they are put back for the files after it
@@ -24,13 +25,15 @@ describe('an agent recording on the installed hook', () => {
   };
   const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
   const sentCounts = () => post.mock.calls.flatMap(([batch]: any[]) => batch?.events ?? []).filter((event: any) => event.kind === 'update-counts').length;
-  const watched = () => timeline('rows').rows.filter((row: any) => row.detail?.change);
+  const watched = async () => (await timeline('rows')).rows.filter((row: any) => row.detail?.change);
   const closeDevtools = () => window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
 
   beforeAll(async () => {
     document.body.innerHTML = '';
     log = spyOn(console, 'log').mockImplementation(() => {});
     hooks = install({}).hooks;
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hooks;
+    installPlugins(window);
     fixture = createFixture(
       '<button click.trigger="add()">${count}</button><a click.trigger="renew()">${order.status}</a>${shipping()}<i click.trigger="tax()">${total}</i><tax-line sum.bind="total"></tax-line>',
       class {
@@ -81,6 +84,7 @@ describe('an agent recording on the installed hook', () => {
     post.mockRestore();
     log.mockRestore();
     restoreListeners();
+    delete (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
     await fixture.stop(true);
   });
 
@@ -95,12 +99,12 @@ describe('an agent recording on the installed hook', () => {
     const before = fixture.component.count;
     expect(timeline('start', { watch: `${id}.count` })).toMatchObject({ recording: true, watch: `${id}.count` });
     await click();
-    const clicked = timeline('rows').rows.find((row: any) => row.title === 'click');
-    expect(watched()).toEqual([expect.objectContaining({ componentId: id, detail: { change: 'watched', from: String(before), to: String(before + 1) }, payload: { oldValue: before, newValue: before + 1 }, cause: { rowId: clicked.id, label: 'click button' } })]);
+    const clicked = (await timeline('rows')).rows.find((row: any) => row.title === 'click');
+    expect(await watched()).toEqual([expect.objectContaining({ componentId: id, detail: { change: 'watched', from: String(before), to: String(before + 1) }, payload: { oldValue: before, newValue: before + 1 }, cause: { rowId: clicked.id, label: 'click button' } })]);
     expect(log).not.toHaveBeenCalled();
     timeline('stop');
     await click();
-    expect(watched()).toHaveLength(1);
+    expect(await watched()).toHaveLength(1);
   });
 
   it('finds the writer on the stack, because Aurelia 2 reports a change at once', async () => {
@@ -120,25 +124,25 @@ describe('an agent recording on the installed hook', () => {
       hooks.clearTimeline();
       timeline('start', { watch });
       await click('i');
-      expect(watched().map((row: any) => row.cause.label)).toEqual(['click i']);
-      notes.push(!!timeline('rows').note?.includes('the writer is not known'));
+      expect((await watched()).map((row: any) => row.cause.label)).toEqual(['click i']);
+      notes.push(!!(await timeline('rows')).note?.includes('the writer is not known'));
       timeline('stop');
     }
     expect(notes).toEqual([true, true, false]);
   });
 
-  it('knows the writer when a component overwrites its own property that is bound to a getter', () => {
+  it('knows the writer when a component overwrites its own property that is bound to a getter', async () => {
     timeline('start', { watch: `${hooks.getComponentTreeV2().apps[0].children[0].componentId}.sum` });
     fixture.appHost.querySelector('tax-line').$au['au:resource:custom-element'].viewModel.fix();
-    expect(watched()).toHaveLength(1);
-    expect(timeline('rows').note ?? '').not.toContain('writer');
+    expect(await watched()).toHaveLength(1);
+    expect((await timeline('rows')).note ?? '').not.toContain('writer');
   });
 
   it('records a watched property and its cause also when the panel leaves the events out', async () => {
     hooks.configureTimeline({ layers: ['errors'] });
     timeline('start', { watch: `${id}.count` });
     await click();
-    const { rows, note } = timeline('rows');
+    const { rows, note } = await timeline('rows');
     expect(rows.map((row: any) => [row.detail.change, row.cause.label])).toEqual([['watched', 'click button']]);
     expect(note).toContain('off in the panel: events');
   });
@@ -146,8 +150,8 @@ describe('an agent recording on the installed hook', () => {
   it('records the new object when the object on the path is replaced, and says that the watch is over', async () => {
     timeline('start', { watch: `${id}.order.status` });
     await click('a');
-    expect(watched().map((row: any) => [row.title.split('.').slice(1).join('.'), row.payload.newValue])).toEqual([['order', { status: 'sent' }]]);
-    expect(timeline('rows').note).toContain(`${id}.order.status is no longer watched`);
+    expect((await watched()).map((row: any) => [row.title.split('.').slice(1).join('.'), row.payload.newValue])).toEqual([['order', { status: 'sent' }]]);
+    expect((await timeline('rows')).note).toContain(`${id}.order.status is no longer watched`);
   });
 
   it('leaves a watch of the user alone', async () => {
@@ -173,13 +177,13 @@ describe('an agent recording on the installed hook', () => {
     hooks.enableUpdateHighlight(false, true);
     await click();
     await settled();
-    expect(updates().trackUpdates).toBe(true);
-    expect(updates().updates[0].cause.label).toBe('click button');
+    expect((await updates()).trackUpdates).toBe(true);
+    expect((await updates()).updates[0].cause.label).toBe('click button');
     expect(hooks.getUpdateFlashes()).toEqual([]);
     expect(document.querySelectorAll('au-devtools-updates').length).toBe(0);
     expect(sentCounts()).toBe(0);
     timeline('stop');
-    expect(updates()).toEqual({ trackUpdates: false, updates: [] });
+    expect(await updates()).toEqual({ trackUpdates: false, updates: [] });
   });
 
   it('Track updates on: it stays on after the agent, and its counts start when the user turns it on', async () => {
@@ -189,10 +193,10 @@ describe('an agent recording on the installed hook', () => {
     expect(hooks.getUpdateCounts()).toEqual({});
     await click();
     timeline('stop');
-    expect(updates().trackUpdates).toBe(true);
+    expect((await updates()).trackUpdates).toBe(true);
     expect(hooks.getUpdateCounts()).toEqual({ [id]: 1 });
     expect(hooks.enableUpdateHighlight(false)).toEqual({ enabled: false, status: 'ok' });
-    expect(updates().trackUpdates).toBe(false);
+    expect((await updates()).trackUpdates).toBe(false);
   });
 
   it('records messages with receivers and cause, and leaves a paused Messaging log alone', async () => {
@@ -232,13 +236,13 @@ describe('an agent recording on the installed hook', () => {
     expect(await read('store', `default#${last.index}`)).toMatchObject({ changed: [{ path: 'count', before: 0, after: 1 }] });
   });
 
-  it('stays the agent\'s when the panel takes it over a reload, with what it collects, and never takes one of the user', () => {
+  it('stays the agent\'s when the panel takes it over a reload, with what it collects, and never takes one of the user', async () => {
     const { layers } = timeline('status');
     hooks.configureTimeline({ recording: true, agent: true, layers });
     expect(timeline('status')).toMatchObject({ recording: true, agent: true });
-    expect([updates().trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([true, true]);
+    expect([(await updates()).trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([true, true]);
     expect(timeline('stop').recording).toBe(false);
-    expect([updates().trackUpdates, hooks.getMessageLog(0, true).recording, timeline('status').agent]).toEqual([false, false, undefined]);
+    expect([(await updates()).trackUpdates, hooks.getMessageLog(0, true).recording, timeline('status').agent]).toEqual([false, false, undefined]);
 
     hooks.configureTimeline({ recording: true });
     hooks.configureTimeline({ recording: true, agent: true });
@@ -260,9 +264,9 @@ describe('an agent recording on the installed hook', () => {
     hooks.enableUpdateHighlight(true);
     timeline('start', { watch: `${id}.count` });
     closeDevtools();
-    expect([timeline('status').recording, timeline('status').watch, updates().trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([false, undefined, false, false]);
+    expect([timeline('status').recording, timeline('status').watch, (await updates()).trackUpdates, hooks.getMessageLog(0, true).recording]).toEqual([false, undefined, false, false]);
     await click();
-    expect(watched()).toEqual([]);
+    expect(await watched()).toEqual([]);
     hooks.setStreaming(true);
   });
 });

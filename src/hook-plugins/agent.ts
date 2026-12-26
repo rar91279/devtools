@@ -1,10 +1,50 @@
 import { isArray } from '../hook/natives';
+import { HIDDEN, namesSecret, previewHolds } from '../shared/hide-secrets';
+import { TIMELINE_LAYERS, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
 const shows = (result: any, area: string, id?: string) => (result.error ? result : { area, id });
 
-/** What aurelia_act runs beside force and restore, once the hook found the setting on; answers the area that shows the effect. hook: the hook on the page with this script's methods */
+// a watched property has its name in the title, not as a key over its values
+function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null) {
+  const change = detail?.change;
+  if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
+    detail = { ...detail, from: HIDDEN, to: HIDDEN };
+    payload = HIDDEN;
+  }
+  // the router's instruction objects; detail has the path
+  if (layer === 'navigation') payload = { ...(payload as object), instructions: undefined };
+  return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined };
+}
+
+/** The answers and actions only agents ask for. build/hook.js checks the setting first and applies Hide values to every answer, so only what a key does not show is hidden here. hook: the hook on the page with this script's methods */
 export const agentTools = (hook: any) => ({
+  /** gone: the watched property whose watch is over */
+  agentRows(secret: RegExp | null, limit: unknown, layer?: string, gone?: string | false) {
+    const snapshot: TimelineSnapshot | HookCallError = hook.getTimeline();
+    if ('error' in snapshot) return snapshot;
+    const count = Math.min(500, Math.max(1, Math.floor(Number(limit) || 100)));
+    const picked = snapshot.rows.filter((row) => !layer || row.layer === layer).slice(-count);
+    const { recording, layers } = snapshot.config;
+    const missing = recording ? TIMELINE_LAYERS.filter((name) => (!layer || name === layer) && !layers.includes(name)) : [];
+    const notes = [
+      !recording && 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.',
+      missing.length && `Not recorded, because these layers are off in the panel: ${missing.join(', ')}.`,
+      // only the agent's own watch has an empty stack, when the writer is gone
+      picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
+      gone && `${gone} is no longer watched: its component or an object on its path was replaced or removed.`,
+    ].filter(Boolean);
+    return { recording, rows: picked.map((row) => agentRow(row, secret)), note: notes.join(' ') || undefined };
+  },
+  agentUpdates(secret: RegExp | null, updates: RecentUpdate[]) {
+    if (!secret) return updates;
+    return updates.map((update) => {
+      const all = namesSecret(`${update.expression} ${update.target}`, secret);
+      const shown = (text?: string) => text && (all || previewHolds(text, secret) ? HIDDEN : text);
+      return { ...update, value: shown(update.value), previous: shown(update.previous) };
+    });
+  },
+  /** What aurelia_act runs beside force and restore; answers the area that shows the effect */
   agentChange({ action, id, app = 0, channel, store, name, payload, locale }: Record<string, any>) {
     const json = JSON.stringify(payload);
     if (action === 'publish') {
