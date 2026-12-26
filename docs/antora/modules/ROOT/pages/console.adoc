@@ -46,7 +46,7 @@ If the component was removed, the inspector shows "Component is no longer attach
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
 DevTools stays on the current panel.
 
-TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_log_changes_and_pause_on_change[Log changes to console] output.
+TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_log_changes_and_pause_on_change[Log changes to console] output. A logged change also names the line of your code that wrote the value.
 
 == From the Console to the panel
 

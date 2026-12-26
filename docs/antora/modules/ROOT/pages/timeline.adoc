@@ -39,6 +39,7 @@ Each row's *Type* column uses the chip's name in the singular.
 |DOM event
 |A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). The row is named after its handler, `click → addFromCode()`, else after its element, `click button.save`. Detail shows the target; payload shows the event. When the handler threw, the row reads `click → fail(): handler threw`.
 A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload.
+Its details say "Set from app.ts:101", with *Sources* and *Editor*, when xref:components.adoc#writer[the line of your code that wrote the value] is known.
 See <<_restore_old_value,Restore old value>> to write the old value back.
 
 |Messages

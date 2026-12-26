@@ -35,6 +35,7 @@ Components entries are for custom elements only; activate spans `bind` to the en
 Timeline::
 A navigation's Trigger is what aurelia-router reports, so the navigation of a full page load or a refresh has none.
 Warnings are aurelia-logging `WARN [logger]` messages.
+A logged change and its Change row do not name the line that wrote the value, because Aurelia 1 reports a change after the writer has finished.
 Names::
 Lifecycle hooks are `bind`, `attached`, `detached` and `unbind` (Memory reasons, Timeline errors, Profiler rows); the Profiler and xref:components.adoc#startup[Measure startup] also time the constructor and `created`.
 Aurelia 1 has no `@lifecycleHooks` classes, so Lifecycle hooks lists only the view-model's own.

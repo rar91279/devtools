@@ -678,6 +678,7 @@ Nested rows have them too, for example `name` under an open `selectedUser`, when
 
 Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
 Old and new values are separate arguments, so objects stay expandable.
+Below it stands the line of your code that wrote the value, `at App.increment (app.ts:101:7)`, as a link to the original file; see <<writer,when it is known>>.
 The prefix is the same as Log to console, so the Console filter `[Aurelia DevTools]` finds both.
 Pause when it changes (kbd:[B]):: Pauses the page debugger right after the property changes.
 The Console shows the same line followed by "(paused by Aurelia DevTools, step out (Shift+F11) to see the write)".
@@ -691,6 +692,11 @@ Edits you make in the inspector are logged but never pause.
 While the Timeline records the DOM events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
 To put a value back, select its Change row in the Timeline and pick *Restore old value* in the *More actions* menu of its Details.
+
+[#writer]
+The writer is known on Aurelia 2, when your code sets the property.
+The line is without it when the change is reported after the writer has finished (Aurelia 1, getters, a write inside `batch`), when a binding sets the value, and for an edit in the inspector.
+In a production bundle that holds Aurelia too, a value that a template sets, for example with `value.two-way`, can name Aurelia's own function.
 
 A Computed row whose getter Aurelia already observes has two buttons for the same switches, *Log changes of <name> to console* and *Pause when <name> changes*, and its own "N watched" count in the Computed header.
 

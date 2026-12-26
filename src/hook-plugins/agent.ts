@@ -11,7 +11,7 @@ const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. Se
 const shows = (result: any, area: string, id?: string) => (result.error ? result : { area, id });
 
 // a watched property has its name in the title, not as a key over its values
-function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null, rows: TimelineRow[]) {
+function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack, site }: TimelineRow, secret: RegExp | null, rows: TimelineRow[]) {
   const change = detail?.change;
   if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
     detail = { ...detail, from: HIDDEN, to: HIDDEN };
@@ -23,7 +23,7 @@ function agentRow({ id, t, layer, title, componentId, componentName, duration, p
     if (event.reason) event.reason = cancelText(event.reason, rows.some((row) => row.layer === layer && row.detail?.error && row.detail.id === detail?.id));
     payload = event;
   }
-  return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined };
+  return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined, site: change && !stack ? site : undefined };
 }
 
 /** The answers and actions only agents ask for. build/hook.js checks the setting first and applies Hide values to the values answered, so only what a key does not show is hidden here. hook: the hook on the page with this script's methods */

@@ -30,6 +30,9 @@ export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist
 export const appFrame = (stack: string | undefined, ownUrl?: string): StackFrame | undefined =>
   parseStack(stack).find(({ site }) => site && site.url !== ownUrl && !FRAMEWORK_URL.test(site.url));
 
+/** The app frame that set `key`, looked for behind Aurelia's setter, which V8 names `set [as key]`: a bundle holds the observers in the app's own file. None when no setter ran, as for a value set by a binding. */
+export const writerFrame = (stack: string | undefined, key: string): StackFrame | undefined => appFrame(stack?.split(`[as ${key}]`)[1]);
+
 const AREAS: Array<[RegExp, string]> = [
   [/^router/, 'router'],
   [/^(?:runtime-html|template-compiler|templating|templating-resources)$/, 'templating'],

@@ -57,7 +57,7 @@ import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools, lineOf } from './agent-tools';
 import { errorOf, errorText } from './error-text';
-import { appFrame } from '../shared/stack';
+import { appFrame, writerFrame } from '../shared/stack';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
 import { getProto, hostedV2, isArray, isFunction, ownDesc } from './natives';
@@ -309,10 +309,13 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   };
   const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById, resolveEntry });
   const pageLog = createPageLog();
+  // Aurelia 1 reports a change later, when the writer is off the stack
+  const writer = (controller: any, prop: string, stack = callerStack(10)) => (controller.definition ? writerFrame(stack, prop.split('.').at(-1)!) : undefined);
   const propertyWatch = createPropertyWatch({
     getController: getControllerByInstanceId,
     isSelfWrite: watcher.isSelfWrite,
     pageLog,
+    writer,
     onChange: timeline.recordChange,
     onStop: (componentId, path, segment) => stream.emit('watch-stopped', { componentId, path, segment }),
   });
@@ -1115,8 +1118,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!id || !path) return void propertyWatch.unfollow();
       const name = componentName(getControllerByInstanceId(id));
       if (exclude.timeline({ layer: 'events', title: `${name}.${path}`, componentName: name })) return { error: `The user excluded ${path} or its component from the Timeline, so it cannot be watched.` };
-      return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue, observer) =>
-        timeline.recordChange(controller, prop, oldValue, newValue, { stack: writerGone(controller, prop, newValue, observer, dataFlowDeps) ? '' : callerStack(10) || undefined }));
+      return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue, observer) => {
+        const gone = writerGone(controller, prop, newValue, observer, dataFlowDeps);
+        const stack = callerStack(10);
+        timeline.recordChange(controller, prop, oldValue, newValue, gone ? null : writer(controller, prop, stack)?.site, { stack: gone ? '' : stack || undefined });
+      });
     },
   });
   // The devtools page proves versions only for a started app

@@ -1,11 +1,13 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, expectConsoleOpensWriter, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path on the production fixture build: the page console and the debugger pause are read
 // from the inspected page target over CDP, the row menu and keys are driven in the real Aurelia panel.
 
 const PROD_URL = 'http://localhost:4174/';
 const PREFIX_STYLE = 'color:#c8017f;font-weight:600';
+// the page sends the writer's frame as an Error, whose description CDP gives
+const PLACE = expect.stringMatching(/^ \n {4}at \S*increment \(http:\/\/localhost:4174\/assets\/\S+:\d+:\d+\)$/);
 const HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
 const C = '#panel-components';
 
@@ -106,7 +108,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
 
     await app.locator('counter').first().locator('.increment').click();
     await expect.poll(() => lines.length).toBe(1);
-    expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1]);
+    expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, PLACE]);
 
     await panel.eval(`(${row('value')}.focus(), true)`);
     await realKey(panel, 'KeyW', 'w', 0);
@@ -115,6 +117,15 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     // a check that nothing is logged once logging is off: give a late log time to show
     await app.waitForTimeout(500);
     expect(lines).toHaveLength(1);
+  });
+
+  test('the logged line names the line that wrote the value, and its link opens it', async () => {
+    const { app, lines, pressed, choose } = await openCounter(context, port);
+    await choose('Log changes to console');
+    await expect.poll(() => pressed('Log changes to console')).toBe('true');
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(() => lines.length).toBe(1);
+    await expectConsoleOpensWriter(port);
   });
 
   test('the row menu works by keyboard alone: Tab, Enter, ArrowDown, Enter runs Log to console', async () => {
@@ -163,7 +174,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
     await paused;
-    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, PLACE, HINT]]);
     await page.send('Debugger.resume');
   });
 
@@ -179,7 +190,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     // not awaited: the evaluation only answers once the page resumes
     void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
     await paused;
-    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+    expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, PLACE, HINT]]);
 
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await page.send('Debugger.resume');
@@ -262,7 +273,7 @@ test.describe('Watches after a reload', () => {
       // not awaited: the evaluation only answers once the page resumes
       void page.send('Runtime.evaluate', { expression: `document.querySelector('counter .increment').click()` });
       await paused;
-      expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, HINT]]);
+      expect(lines).toEqual([['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, ...(version === 2 ? [PLACE] : []), HINT]]);
       await page.send('Debugger.resume');
     });
   }

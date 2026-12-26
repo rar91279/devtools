@@ -1109,6 +1109,10 @@ describe('aurelia_timeline', () => {
     expect(rows.map((row: any) => row.stack)).toEqual(['at save (http://x/a.js?token=[hidden])'.slice(0, -1), undefined, undefined]);
     expect(rows[0].detail.to).toBe('leak');
     expect(JSON.stringify(rows[1])).not.toContain('leak');
+    // a change the user watches has the place without a stack; the agent's own watch keeps its stack alone
+    const site = { url: 'http://x/a.js', line: 1, column: 2 };
+    const placed = await read({ ...change('r4', 'value'), site }, { ...change('r5', 'value', 'at save (http://x/a.js:1:2)'), site });
+    expect(placed.rows.map((row: any) => [row.site, row.stack])).toEqual([[site, undefined], [undefined, 'at save (http://x/a.js:1:2)']]);
     expect(note).toBe('A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).');
   });
 });

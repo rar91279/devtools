@@ -89,7 +89,7 @@ import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../sh
 import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
-import { siteLabel } from './format';
+import { pathLabel, siteLabel } from './format';
 import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 import type { PackageVersions } from '../shared/package-versions';
@@ -278,7 +278,6 @@ function showConsoleDrawer(): void {
   document.dispatchEvent(event);
 }
 
-const pathLabel = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 
 const argumentSource = (arg: unknown): string => {
   if (arg === undefined) return 'undefined';

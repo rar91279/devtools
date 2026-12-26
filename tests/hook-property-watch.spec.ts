@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { createPropertyWatch } from '@/hook/property-watch';
+import { parseStack } from '@/shared/stack';
 import type { Property } from '@/shared/types';
 
 const HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write)';
@@ -40,6 +41,8 @@ describe('hook property watch', () => {
   let pageLog: ReturnType<typeof mock>;
   let pause: ReturnType<typeof mock>;
   let selfWrite: boolean;
+  let writer: string;
+  let onChange: ReturnType<typeof mock>;
   let pw: ReturnType<typeof createPropertyWatch>;
   let value: ReturnType<typeof observer>;
   let vm: Record<string, any>;
@@ -49,6 +52,8 @@ describe('hook property watch', () => {
     pageLog = mock();
     pause = mock();
     selfWrite = false;
+    writer = '';
+    onChange = mock();
     value = observer();
     vm = { value: 0, note: '', $observers: { value } };
     registry.set('aui-3', v2(vm));
@@ -60,6 +65,8 @@ describe('hook property watch', () => {
       isSelfWrite: () => selfWrite,
       pageLog,
       pause,
+      writer: () => parseStack(writer)[0],
+      onChange,
     });
   });
 
@@ -141,6 +148,35 @@ describe('hook property watch', () => {
     it('never calls console directly', async () => {
       const source = await Bun.file(new URL('../src/hook/property-watch.ts', import.meta.url)).text();
       expect(source).not.toMatch(/\bconsole\./);
+    });
+  });
+
+  describe('the line that wrote', () => {
+    const FRAME = 'at App.increment (http://localhost:4173/src/app.ts:101:7)';
+
+    it('ends the line with the frame as an Error, which DevTools maps to the original file, without the word Error', () => {
+      writer = FRAME;
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(1, 0);
+      const [label, before, arrow, after, place, ...rest] = pageLog.mock.calls[0];
+      expect([label, before, arrow, after, rest]).toEqual(['counter.value:', 0, '→', 1, []]);
+      expect(place).toBeInstanceOf(Error);
+      expect([place.name, place.message, place.stack]).toEqual([' ', '', `\n    ${FRAME}`]);
+    });
+
+    it('puts it before the hint of a pause, and gives the Timeline its site', () => {
+      writer = FRAME;
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });
+      value.change(1, 0);
+      expect(pageLog.mock.calls[0].slice(4).map((arg: any) => arg.stack ?? arg)).toEqual([`\n    ${FRAME}`, HINT]);
+      expect(onChange.mock.calls[0].slice(1)).toEqual(['value', 0, 1, { url: 'http://localhost:4173/src/app.ts', line: 101, column: 7 }]);
+    });
+
+    it('adds nothing when nobody is known', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(1, 0);
+      expect(pageLog.mock.calls).toEqual([['counter.value:', 0, '→', 1]]);
+      expect(onChange.mock.calls[0].slice(1)).toEqual(['value', 0, 1, undefined]);
     });
   });
 

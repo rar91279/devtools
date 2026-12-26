@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { FRAMEWORK_URL, appFrameFirst, frameworkArea, parseStack } from '@/shared/stack';
+import { FRAMEWORK_URL, appFrameFirst, frameworkArea, parseStack, writerFrame } from '@/shared/stack';
 
 describe('parseStack', () => {
   it('reads named, anonymous, async and new frames with line and column', () => {
@@ -58,6 +58,30 @@ describe('frameworkArea', () => {
   it('marks a linked Aurelia checkout as framework', () => {
     expect(FRAMEWORK_URL.test('http://localhost:5173/@fs/C:/Code/aurelia-core/packages/runtime-html/dist/esm/index.dev.mjs')).toBe(true);
     expect(FRAMEWORK_URL.test('http://localhost:5173/packages/shop/dist/index.js')).toBe(false);
+  });
+});
+
+describe('writerFrame', () => {
+  // as V8 prints them; the app and Aurelia share one file in a bundle
+  const url = 'http://localhost:4174/assets/index.js';
+  const notify = [`at h.notify (${url}:4:4096)`, `at gs.setValue (${url}:4:15870)`];
+  const writer = (key: string, ...frames: string[]) => writerFrame([...notify, ...frames].join('\n'), key);
+
+  it('finds the frame that set the property, also in a minified bundle', () => {
+    expect(writer('value', `at Ue.set [as value] (${url}:4:16292)`, `at Ue.increment (${url}:6:185)`, `at ${url}:6:572`))
+      .toEqual({ fn: 'Ue.increment', site: { url, line: 6, column: 185 }, raw: `at Ue.increment (${url}:6:185)` });
+    expect(writer('name', `at Object.set [as name] (${url}:4:16292)`, 'at Object.assign (<anonymous>)', `at ${url}:6:624`)?.raw).toBe(`at ${url}:6:624`);
+  });
+
+  it('leaves out the setter of another property and framework files', () => {
+    expect(writer('total', `at Ue.set [as value] (${url}:4:1)`, `at Ue.increment (${url}:6:185)`)).toBeUndefined();
+    expect(writer('value', `at App.set [as value] (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:1:1)`, 'at astAssign (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:2:2)')).toBeUndefined();
+  });
+
+  it('names nobody when no setter ran, as for a getter or a value set by a binding, or without a stack', () => {
+    expect(writer('value', `at n.updateTarget (${url}:4:1)`, `at Ue.increment (${url}:6:185)`)).toBeUndefined();
+    expect(writerFrame('', 'value')).toBeUndefined();
+    expect(writerFrame(undefined, 'value')).toBeUndefined();
   });
 });
 

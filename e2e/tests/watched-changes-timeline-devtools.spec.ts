@@ -1,5 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { chooseRowAction, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { chooseRowAction, expectAppSource, frontend, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // Log changes on the counter's value, then record: each + click adds a Change row with the old and new value next to its click row
 
@@ -9,6 +11,8 @@ const INSPECTOR = '#panel-components inspector-view';
 const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === 'counter')?.id.slice(5)`;
 const VALUE_ROW = `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].find((r) => r.querySelector('.property-name').textContent === 'value')`;
 const CHANGE_ROWS = `[...document.querySelectorAll('#panel-timeline [role=option]')].filter((r) => r.querySelector('.timeline-tag').textContent.trim() === 'Change').map((r) => r.querySelector('.timeline-title').textContent.trim()).reverse()`;
+
+const WRITTEN_AT = readFileSync(path.join(__dirname, '../fixtures/aurelia-app/src/components/counter.ts'), 'utf8').split('\n').findIndex((line) => line.includes('this.value++')) + 1;
 
 test.describe('Watched changes in the Timeline in real DevTools', () => {
   let context: BrowserContext;
@@ -72,6 +76,21 @@ test.describe('Watched changes in the Timeline in real DevTools', () => {
       await app.locator('counter .increment').first().click();
       await expect.poll(() => panel.eval<string[]>(CHANGE_ROWS), { timeout: 10000 }).toEqual([`counter.value: ${start} → ${start + 1}`]);
       await panel.eval(`([...document.querySelectorAll('#panel-timeline [role=option]')].find((r) => r.querySelector('.timeline-tag').textContent.trim() === 'Change').click(), true)`);
+      const setFrom = `document.querySelector('#panel-timeline .timeline-set-from')?.textContent ?? ''`;
+      if (version === 2) {
+        await expect.poll(() => panel.eval<string>(setFrom), { timeout: 10000 }).toBe(`Set from counter.ts:${WRITTEN_AT}`);
+        const button = (target: string) => `document.querySelector('#panel-timeline button[aria-label="Open counter.ts:${WRITTEN_AT} in ${target}"]')`;
+        expect(await panel.eval<boolean[]>(`[!!${button('Sources')}, !!${button('editor')}]`)).toEqual([true, true]);
+        await panel.eval(`(${button('Sources')}.click(), true)`);
+        const devtools = await frontend(port);
+        await expectAppSource(devtools, /counter\.ts +this\.value\+\+;/);
+        devtools.close();
+        (await showPanel(port, 'Aurelia', '/panel.html')).close();
+      } else {
+        // a check that nothing shows: give a late place time to show
+        await app.waitForTimeout(500);
+        expect(await panel.eval<string>(setFrom)).toBe('');
+      }
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-actions more-menu button[aria-haspopup="menu"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-restore')`)).toBe(true);
       expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-restore').title`)).toBe(`Set value back to ${start}`);

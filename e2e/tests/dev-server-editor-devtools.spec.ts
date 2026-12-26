@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
-import { connectSidebar, inspectInElements, launchWithDevTools, showPanel, waitForHook, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connectSidebar, expectConsoleOpensWriter, inspectInElements, launchWithDevTools, showPanel, waitForHook, type Cdp } from '../helpers/devtools-cdp';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor against the v2 fixture on a Vite dev server (one module per file, inline source maps),
@@ -109,6 +109,20 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await expectOpened(panel, 'src/components/user-card.ts');
     await openClass(panel, 'app');
     await expectOpened(panel, 'src/app.ts');
+    panel.close();
+  });
+
+  test('Log changes names the line of counter.ts that wrote the value, not the line of the transformed module', async () => {
+    const { panel, app } = await openPanel(context, port);
+    await waitForRow(panel, 'counter', 15000);
+    const id = await panel.eval<string>(COMPONENT_ID('counter'));
+    await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
+    const valueRow = `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].find((r) => r.querySelector('.property-name').textContent === 'value')`;
+    await expect.poll(() => panel.eval<boolean>(`!!(${valueRow})`)).toBe(true);
+    await panel.eval(chooseRowAction(valueRow, 'Log changes to console'));
+    await expect.poll(() => panel.eval<string>(`${valueRow}.querySelector('.watch-badge')?.textContent.trim()`)).toBe('logs changes');
+    await app.locator('counter .increment').first().click();
+    await expectConsoleOpensWriter(port);
     panel.close();
   });
 

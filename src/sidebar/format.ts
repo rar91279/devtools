@@ -1,6 +1,7 @@
 import { ConsolePathSegment, Property, SourceSite } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
 import { previewValue } from '../shared/value-preview';
+import type { SourcePath } from '../shared/editor-link';
 
 export const TYPE_CLASSES: Record<string, string> = {
   string: 'type-string',
@@ -165,6 +166,8 @@ export function toProperties(value: unknown): Property[] {
   if (!value || typeof value !== 'object') return [];
   return Object.entries(value).map(([name, v]) => ({ name, value: v, type: typeOf(v), canExpand: false }));
 }
+
+export const pathLabel = (path: SourcePath): string => ('relative' in path ? path.relative : path.absolute);
 
 export const siteLabel = (site: SourceSite): string => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;
 

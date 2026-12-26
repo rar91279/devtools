@@ -287,7 +287,8 @@ timeline-tab {
 
 .stack-trace .stack-folded { padding-left: var(--space-4); }
 
-.timeline-cause {
+.timeline-cause,
+.timeline-set-from {
   margin: var(--space-2) 0 0;
   padding: 0 var(--space-4);
   color: var(--text-muted);

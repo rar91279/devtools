@@ -1,4 +1,5 @@
-import type { HookCallError, Property, PropertyWatchState, SetPropertyWatchResult } from '../shared/types';
+import type { StackFrame } from '../shared/stack';
+import type { HookCallError, Property, PropertyWatchState, SetPropertyWatchResult, SourceSite } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { errorOf } from './error-text';
@@ -9,7 +10,9 @@ export interface PropertyWatchOptions {
   isSelfWrite: () => boolean;
   pageLog: PageLog;
   pause?: () => void;
-  onChange?: (controller: any, prop: string, oldValue: unknown, newValue: unknown) => void;
+  /** The app frame that writes the property now, when it can be known */
+  writer?: (controller: any, prop: string) => StackFrame | undefined;
+  onChange?: (controller: any, prop: string, oldValue: unknown, newValue: unknown, site?: SourceSite | null) => void;
   /** A parent on a nested path was replaced, so its watch stopped */
   onStop?: (instanceId: string, path: string[], segment: string) => void;
 }
@@ -32,6 +35,9 @@ const debuggerPause = () => {
   debugger;
 };
 
+// DevTools takes the frames of an Error through source maps, but not a URL in a text. The blank name keeps the word "Error" out of the line.
+const placeOf = ({ raw }: StackFrame) => Object.assign(new Error(), { name: ' ', stack: `\n    ${raw}` });
+
 const subscribable = (observer: any) => (isFunction(observer?.subscribe) ? observer : null);
 
 const notObserved = (name: string) => `${name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
@@ -39,7 +45,7 @@ const notObserved = (name: string) => `${name} is not observed yet. Watch works 
 const isPlainHolder = (value: unknown): value is Record<string, any> =>
   !!value && typeof value === 'object' && !isArray(value) && !(value instanceof Map) && !(value instanceof Set);
 
-export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, onChange, onStop }: PropertyWatchOptions) {
+export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, writer, onChange, onStop }: PropertyWatchOptions) {
   const components = new Map<string, Map<string, WatchEntry>>();
   const byHolder = new WeakMap<object, Map<string, WatchEntry>>();
   let followed: { instanceId: string; key: string } | null = null;
@@ -78,14 +84,11 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
       listen(controller, observer, (newValue, oldValue) => {
         if (controller.isActive === false) return release(instanceId, key);
         if (agent) return agent(controller, label, oldValue, newValue, observer);
-        if (entry.log || entry.break) onChange?.(controller, label, oldValue, newValue);
-        const text = `${componentName(controller)}.${label}:`;
-        if (entry.break && !isSelfWrite()) {
-          pageLog(text, oldValue, '→', newValue, BREAK_HINT);
-          pause();
-        } else if (entry.log || entry.break) {
-          pageLog(text, oldValue, '→', newValue);
-        }
+        const place = writer?.(controller, label);
+        onChange?.(controller, label, oldValue, newValue, place?.site);
+        const pauses = entry.break && !isSelfWrite();
+        pageLog(`${componentName(controller)}.${label}:`, oldValue, '→', newValue, ...(place ? [placeOf(place)] : []), ...(pauses ? [BREAK_HINT] : []));
+        if (pauses) pause();
       }),
     ];
     path.slice(0, -1).forEach((segment, i) => {

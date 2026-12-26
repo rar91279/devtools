@@ -310,6 +310,32 @@ export async function expectAppSource(devtools: Cdp, file: RegExp): Promise<void
   expect(await devtools.eval<string>(SOURCES_SELECTION)).not.toMatch(/\/assets\/index-[\w-]+\.js|@aurelia|kernel/);
 }
 
+// The last "Log changes" line in the Console drawer as it reads, and the links in it; `click` follows its first link
+export const consoleWatchLine = (click = false): string => `(() => {
+  const all = [];
+  const walk = (root) => { for (const el of root.querySelectorAll('*')) { all.push(el); if (el.shadowRoot) walk(el.shadowRoot); } };
+  walk(document);
+  const text = (n) => n.nodeType === 3 ? n.nodeValue : n.localName === 'style' ? '' : [...(n.shadowRoot?.childNodes ?? []), ...n.childNodes].map(text).join('');
+  const line = all.filter((e) => e.classList.contains('console-message-text') && text(e).includes('counter.value:')).at(-1);
+  if (!line) return null;
+  const inside = (e) => { for (let n = e; n; n = n.parentNode ?? n.host) if (n === line) return true; return false; };
+  const links = all.filter((e) => e.classList.contains('devtools-link') && inside(e));
+  if (${click}) links[0].click();
+  return { text: text(line).replace(/\\s+/g, ' ').trim(), links: links.map((e) => text(e).trim()) };
+})()`;
+
+/** The Console names the line that wrote the counter's value as the source has it, and its link opens that line */
+export async function expectConsoleOpensWriter(port: string): Promise<void> {
+  const devtools = await frontend(port);
+  for (const type of ['rawKeyDown', 'keyUp']) await devtools.send('Input.dispatchKeyEvent', { type, code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
+  type Line = { text: string; links: string[] } | null;
+  await expect.poll(async () => (await devtools.eval<Line>(consoleWatchLine()))?.text, { timeout: 10000 }).toMatch(/counter\.value: 0 → 1 at \S*increment \(counter\.ts:\d+:\d+\)$/);
+  expect((await devtools.eval<Line>(consoleWatchLine()))!.links).toHaveLength(1);
+  await devtools.eval(consoleWatchLine(true));
+  await expectAppSource(devtools, /\/src\/components\/counter\.ts +this\.value\+\+;/);
+  devtools.close();
+}
+
 // Selects a node the way a click in the Elements tree does, and shows the extension's Elements pane
 export async function inspectInElements(port: string, selector: string): Promise<Cdp> {
   const devtools = await frontend(port);

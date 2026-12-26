@@ -1,4 +1,4 @@
-import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot, UpdateCause } from '../shared/types';
+import type { ErrorEntry, HookCallError, PageLoad, PerformanceTrackConfig, TimelineConfig, TimelineLayer, TimelineRow, TimelineSnapshot, SourceSite, UpdateCause } from '../shared/types';
 import { TIMELINE_LAYERS } from '../shared/types';
 import type { AppRecord } from './apps';
 import { componentLabel, createPerformanceTrack, eventLabel, messageLabel, routerLabel, type PerformanceTrack } from './performance-track';
@@ -54,8 +54,8 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
-  /** A change of a property watched with Log changes, Break on change or by an agent, whose watch records also without the events layer. */
-  recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown, agent?: AgentChange): void;
+  /** A change of a property watched with Log changes, Break on change or by an agent, whose watch records also without the events layer. site: the app line that wrote it, when known. */
+  recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown, site?: SourceSite | null, agent?: AgentChange): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
   /** Recorded warnings per component id, repeats included */
@@ -756,7 +756,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.causes) row.causes = entry.causes;
       push(row);
     },
-    recordChange(controller, prop, oldValue, newValue, agent) {
+    recordChange(controller, prop, oldValue, newValue, site, agent) {
       if (!(rec.events || (agent && config.recording))) return;
       const name = componentName(controller);
       push({
@@ -766,6 +766,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         ...componentOf(controller),
         detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
         payload: deps.sanitize({ oldValue, newValue }),
+        ...(site && { site }),
         ...(agent && { ...agent, cause: updateCauses.now() }),
       });
     },

@@ -5,7 +5,7 @@ import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { formatTimestamp, siteLabel, toProperties } from '../../sidebar/format';
+import { formatTimestamp, pathLabel, siteLabel, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
@@ -22,6 +22,7 @@ import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 import { count, matchesText } from '../status';
 import { triggerWords } from '../../shared/trigger-words';
+import { FRAMEWORK_URL } from '../../shared/stack';
 import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { previewValue } from '../../shared/value-preview';
@@ -260,6 +261,8 @@ export class TimelineTab {
   private filterCounts: Partial<Record<TimelineLayer, number>> = {};
   revealNote: { rowId: string; text: string } | null = null;
   selectedDropped = false;
+  /** Where the selected change was written, as the source has it; empty while unknown */
+  setFrom = '';
   focusId: string | null = null;
   loading = false;
   error: string | null = null;
@@ -758,11 +761,13 @@ export class TimelineTab {
   }
 
   get site(): SourceSite | null {
-    return this.selected?.row.site ?? null;
+    const row = this.selected?.row;
+    if (!row?.site || (row.detail?.change === 'watched' && !this.loaded && !this.setFrom)) return null;
+    return row.site;
   }
 
   get siteName(): string {
-    return this.site ? siteLabel(this.site) : '';
+    return this.setFrom || (this.site ? siteLabel(this.site) : '');
   }
 
   async openSite(site = this.site): Promise<void> {
@@ -1236,6 +1241,18 @@ export class TimelineTab {
     this.revealNote = null;
     this.focusId = item.row.id;
     void this.checkComponent(item);
+    void this.locateWriter(item);
+  }
+
+  /** A bundle can hold Aurelia itself, so only the original file tells whether app code wrote the value */
+  private async locateWriter(item: TimelineItem): Promise<void> {
+    this.setFrom = '';
+    const { site, detail } = item.row;
+    if (this.loaded || !site || detail?.change !== 'watched') return;
+    const located = await this.debugHost.locateForEditor({ kind: 'site', site }).catch(() => null);
+    if (this.selected?.row.id !== item.row.id) return;
+    const place = located && 'file' in located ? { ...located, url: located.url ?? `/${pathLabel(located.file)}` } : site;
+    if (!FRAMEWORK_URL.test(place.url)) this.setFrom = siteLabel(place);
   }
 
   private async checkComponent(item: TimelineItem): Promise<void> {

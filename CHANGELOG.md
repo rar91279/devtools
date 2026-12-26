@@ -57,6 +57,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - **Messaging**: the name of a message gets the room first and the preview the rest; its tooltip shows the whole name. Aurelia 1 and 2.
 - The tooltip of every *Editor* button names the program it opens, such as "Open the component class in JetBrains IDEs (Alt+Shift+O)", and until you save an Editor setting where to change it. Aurelia 1 and 2.
 - **Store**: an action that no code of your app dispatched says "a template binding or other framework code" instead of "2 framework frames", and rows you can jump to say how. Aurelia 1 and 2.
+- **Log changes to console** and **Pause when it changes** name the line of your code that wrote the value, "at App.increment (app.ts:101:7)", below the values, as a link to the original file. The Change row in the **Timeline** says "Set from app.ts:101", with *Sources* and *Editor*, and agents read the same place. Aurelia 2; Aurelia 1 and getters report a change when the writer is gone.
 - **Reactivity graph**: when the details open, the graph moves so that they do not cover the chain of the box. Aurelia 1 and 2.
 - With Windows **high contrast** (forced colours) icons, dots and dividers are visible, and the active tab, pressed buttons and selected rows have an outline.
 - **Search** is the first row of the tree or list in every tab and in the inspector: no box, a magnifier in line with the first column, and at the right end, while it has text, the match count, the previous and next arrows and *Clear text*. The count left the status bar.
