@@ -61,7 +61,7 @@ On both versions, when an existing instance has the shape of the i18n service (`
 - **THEN** `getPlugins()` lists `au:i18n` with `hasPanel` false and `getPluginPanels()` returns no "i18n" panel
 
 ### Requirement: Page access for the on-demand plugin script
-The hook SHALL offer `build/hook-plugins.js` one read-only entry point with the app records, a controller's component id, the listener function, the plugin Timeline row function (kept only while the Timeline records with the Plugins layer on) and the hook's own helpers for app roots, views, component names, services and Record creations, so the script shares the hook's ids and Timeline and holds no second copy of a helper. A script that meets the hook of an older build, which hands over less, SHALL change nothing. It SHALL add no global other than the hook object.
+The hook SHALL offer `build/hook-plugins.js` one read-only entry point with the app records, a controller's component id, the listener function, the plugin Timeline row function (kept only while the Timeline records with the Plugins layer on) and the hook's own helpers for app roots, views, component names, services and Record creations, so the script shares its ids and Timeline and holds no second copy. It SHALL add no global other than the hook object.
 
 #### Scenario: Helpers of Record creations [unit]
 - **WHEN** the creation recording is built from the entry point of an installed hook
