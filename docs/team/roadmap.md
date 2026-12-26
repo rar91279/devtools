@@ -279,6 +279,22 @@ One line per finished planning section: the changes it planned and its last stat
 
 - **round 96**: agent-real-client, round-95-followups, agent-judgement-module, agent-issues-like-problems, agent-why-not-updated, agent-messages-and-store, agent-slow-and-startup, agent-leak-check, agent-rest-of-answers, agent-actions, agent-setup-docs, agent-jobs-measured. Covers: agents get the reasons and advice of the panel and can do the same debugging work. Planned 2026-12-25, see "Next: round 96". Status 2026-12-25 (round 96 QA): NOT PASSED, three defects open, all in "Found by the ten jobs" of the backlog. (1) Aurelia 2: the leak check, for the agent and in the Memory tab, says "No leaks found" for a leaking component that leaves through an `if` with `cache: false` (older than this round). (2) Aurelia 1: `definition` has no `file` and `line`, except for the root or a picked component. (3) Aurelia 1: `scope` and the Scope chain leave out bindables. Also: publishing a message costs twice as much once the message log is full, about 0.008 ms each. Ten jobs: 9 of 10 solved on each version, also through chrome-devtools-mcp 1.17.0; the 20 model runs were right with and without our tools, but needed 151 calls against 63 (`docs/team/agent-jobs-2026-12.md`). bun test 5,467 pass, 10 skip, 0 fail; lint clean; full Playwright 1,132 passed, 43 skipped, 9 failed, of which 3 are the defects above and the rest were tests and are green now; Aurelia 1 three times: only defects 2 and 3 and one flaky test, now fixed; EDGE and soak passed; hook.js 259,736, hook-agents.js 29,306, hook-plugins.js 19,778, prehook.js 3,714 bytes. Headless only.
 
+## Next: round 97 (scope chosen, not started)
+
+Scope from the user on 2026-12-26. The round starts only when the user has decided the open questions below and says so. Details, exact words and evidence: `docs/team/framework-users-review-2026-12-26.md`, section 5.
+
+0. Room in `hook.js` first: 4 of 260,000 bytes are left. Round 96 found about 4,000 duplicate bytes in `hook-plugins.js` (hand over through `pluginKit()`); that frees `hook-plugins.js`, so the room in `hook.js` still has to be found.
+1. to 12. The twelve accepted points of the review, in its order.
+13. Plugins tab: no rows for i18n and Validation, and the tab shows only when a panel is there. Today an app with only i18n gets a Plugins tab that holds a link to the tab beside it (`panel-app.ts`, `hasPluginPanels`).
+14. Overview: the "Plugins" line lists only plugins without a tab of their own.
+
+The stale "No dialog is open." is part of point 4 and matters more once Dialogs is the main built-in panel.
+
+### Decided by the user on 2026-12-26
+
+- The tab order stays. The groups say what a tab is about: the app itself (Components, Services, Resources), over time (Timeline, Messaging, Profiler, Memory), well-known plugins (Router, Store, i18n, Validation), all other plugins (Plugins). A new tab for a well-known plugin joins that group. Do not propose an order by frequency again without usage data.
+- The i18n and Validation rows leave the Plugins tab. This replaces the earlier decision to keep them.
+
 ## Next: round 96
 
 Planned on 2026-12-25 by the Project Owner with the Architect, on HEAD `81bf91e8`. Twelve OpenSpec changes in eleven items, validated strict (72 of 72). Nothing to archive: round 95 is archived.
