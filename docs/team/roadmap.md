@@ -313,7 +313,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 15 bytes in hook.js. A cheap signal for new validation errors exists, so the fallback text is not used; an open dialog does not change the component tree, so Dialogs is read once a second while shown. Built.
 
-**7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes.
+**7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes. An Aurelia 1 app creates its DialogService late, so while no panel is known there the plugin list is read again after a tree change. Built.
 
 **8. Links out of the tree.** `tree-router-attributes`, S (first part of point 11), 0 bytes.
 

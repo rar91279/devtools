@@ -193,7 +193,7 @@ The Pick button SHALL be rendered in the panel and the Elements pane only while 
 - **THEN** no "Pick a component on the page" button exists in either shell
 
 ### Requirement: Tabs the page can use
-The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation, Plugins and Problems, in that order. It SHALL leave out Router or Store when no app of the frame has one, i18n without `au:i18n`, Validation without `au:validation`, and Plugins without a plugin panel, i18n or validation, and Problems without a problem. A tab SHALL be kept while its presence is unknown and it is active.
+The panel SHALL render one `role=tablist` with Overview, Components, Services, Resources, Timeline, Messaging, Profiler, Memory, Router, Store, i18n, Validation, Plugins and Problems, in that order. It SHALL leave out Router or Store when no app of the frame has one, i18n without `au:i18n`, Validation without `au:validation`, and Plugins without a plugin panel, and Problems without a problem. A tab SHALL be kept while its presence is unknown and it is active.
 
 #### Scenario: v2 without plugins [unit]
 - **WHEN** the panel is detected on Aurelia 2 without plugin panels, i18n or validation, with a router and a store
@@ -209,7 +209,7 @@ The panel SHALL render one `role=tablist` with Overview, Components, Services, R
 
 #### Scenario: Only i18n [unit]
 - **WHEN** `getPlugins()` lists `au:i18n` and no `au:validation` and no plugin panel
-- **THEN** the tab list has i18n after Store, no Validation tab, and Plugins last
+- **THEN** the tab list has i18n after Store, no Validation tab and no Plugins tab
 
 #### Scenario: i18n and Validation stay unknown [unit]
 - **WHEN** `getPlugins()` has not answered yet and the active tab is Components

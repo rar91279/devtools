@@ -58,7 +58,7 @@ The hook SHALL call a plugin's `panel()` only from `getPluginPanels(id?)` and it
 - **THEN** `getPluginPanels()` includes `Cart` with a section containing the row `Items` = 2
 
 ### Requirement: Built-in i18n detection
-On both versions, when an existing instance has the shape of the i18n service (`getLocale`, `setLocale`, `i18next`), `getPlugins()` SHALL list `au:i18n` labelled "i18n" without a panel, so the panel can show the i18n tab, the Plugins tab can list it with a link to that tab, and the Overview can name the plugin. The hook SHALL NOT create the service.
+On both versions, when an existing instance has the shape of the i18n service (`getLocale`, `setLocale`, `i18next`), `getPlugins()` SHALL list `au:i18n` labelled "i18n" without a panel, so the panel can show the i18n tab. The hook SHALL NOT create the service.
 
 #### Scenario: Listed without a panel [unit]
 - **WHEN** a v2 container holds an `I18N` instance, or a v1 root container an `I18N`-shaped instance

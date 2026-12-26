@@ -15,6 +15,10 @@ The name of an app SHALL be the button that selects its root component in Compon
 - **WHEN** the app's plugins are i18n, Validation and Cart, which has a panel
 - **THEN** only "Cart" is listed, and it shows the Plugins tab
 
+#### Scenario: No Plugins tab to open [unit]
+- **WHEN** the app's plugins hold Cart and the Plugins tab is left out
+- **THEN** "Cart" is plain text without a button
+
 ### Requirement: Facts per app
 The tiles SHALL hold Components (counted as the Components status bar does), Routes (the route count and current path, for the app whose router the panel reads), Store (the count, and the names from two stores on) and Problems (as many as the Problems tab lists). A single app SHALL own every problem of the page; with several, an app owns those of its components. Plugins without a tab of their own SHALL be listed below, and the line SHALL be left out when there are none.
 
