@@ -707,7 +707,7 @@ An agent SHALL be able to solve each of ten seeded faults with at most 5 calls a
 - **THEN** `aurelia_issues` is empty and there is no Problems tab
 
 ### Requirement: Agent handlers loaded on demand
-Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which the first call that needs them loads. Hide values SHALL be applied to the values of the answer in `build/hook.js`, with the keys that are set when the handler has answered; the component tree holds names and ids only. The switch "Let AI agents change the app" SHALL be checked in `build/hook.js`, also after the script has loaded. When the script does not arrive, the tool SHALL say that the extension did not answer.
+Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which the first call that needs them loads. Hide values SHALL be applied to the values of the answer in `build/hook.js`, with the keys that are set when the handler has answered; item texts of the tree are hidden when read. The switch "Let AI agents change the app" SHALL be checked in `build/hook.js`, also after the script has loaded. Without the script, the tool SHALL say that the extension did not answer.
 
 #### Scenario: First call loads the script [e2e]
 - **WHEN** an agent reads the component tree on a page whose panel was never opened
@@ -737,3 +737,10 @@ A row of `aurelia_timeline` for a change of a property the user watches SHALL ca
 #### Scenario: Both watches [unit]
 - **WHEN** the rows hold a change with a place and no stack, and one with both
 - **THEN** the first has `site` and the second only its `stack`
+
+### Requirement: Item text in the component tree tool
+`aurelia_component_tree` SHALL answer the item text of a repeated component as `item`, the same text as in the panel, and `name` SHALL find a component by it.
+
+#### Scenario: Find by text [unit]
+- **WHEN** an agent asks for the name "john"
+- **THEN** `matches` holds the `user-card` with `item` "John Doe"
