@@ -1,4 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
+import { filled } from './answer';
 import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../shared/leak-text';
 import type { HookCallError, LeakCheckStatus, LeakReport } from '../shared/types';
 
@@ -26,8 +27,8 @@ function found({ gc, leaked, kept, before, after }: LeakReport) {
   ].filter(Boolean);
   return {
     leaked: leaked.map(({ name, className, count, reasons }) => ({ name, className, count, reasons: reasons.length ? reasons.map(reasonText) : [noReasonText()] })),
-    growth: growth.length ? growth : undefined,
-    kept: kept.length ? kept : undefined,
+    growth: filled(growth),
+    kept: filled(kept),
     note: notes.join(' ') || undefined,
   };
 }

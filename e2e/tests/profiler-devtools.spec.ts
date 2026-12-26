@@ -79,6 +79,53 @@ test.describe('Profiler tab in real DevTools', () => {
     panel.close();
   });
 
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    const options = `[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label=Activities] [role=option]')]`;
+    const longFrames = `[...document.querySelectorAll('#panel-profiler .profiler-frame-text')].map((l) => l.textContent).join('\\n')`;
+    const detail = `document.querySelector('#panel-profiler .profiler-detail').innerText`;
+    const select = (panel: Cdp, label: string) => panel.eval(`(${options}.find((o) => o.getAttribute('aria-label').startsWith(${JSON.stringify(label)})).click(), true)`);
+    const labels = (panel: Cdp) => panel.eval<string>(`${options}.map((o) => o.getAttribute('aria-label')).join('\\n')`);
+
+    test(`names the handler of a single slow click on ${name}`, async () => {
+      const { panel } = await record(url, async (app) => {
+        const slow = app.locator('.slow-click-btn');
+        await slow.scrollIntoViewIfNeeded();
+        await slow.click();
+        await expect.poll(() => clickTimed(app)).toBe(true);
+      });
+      await expect.poll(() => labels(panel)).toMatch(/^click → slowClick\(\), .*\n(.*\n)*Slow interactions \(1\)$/m);
+      await select(panel, 'Slow interactions');
+      await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+      panel.close();
+    });
+
+    for (const gap of [30, 60, 90]) {
+      test(`blames no innocent handler for a slow click ${gap} ms after another one on ${name}`, async () => {
+        const { panel } = await record(url, async (app) => {
+          // Aurelia handles the click before the timer, so both land in one activity however long the driver takes; the second is still trusted input
+          const slow = app.locator('.slow-click-btn');
+          const first = app.locator('.increment-btn');
+          await slow.scrollIntoViewIfNeeded();
+          const box = (await slow.boundingBox())!;
+          await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await first.evaluate((b: HTMLElement) => b.click());
+          await app.waitForTimeout(gap);
+          await app.mouse.down();
+          await app.mouse.up();
+          await expect.poll(() => clickTimed(app)).toBe(true);
+        });
+        await expect.poll(() => labels(panel)).toMatch(/^click → increment\(\) and more, /m);
+        await select(panel, 'click → increment() and more');
+        await expect.poll(() => panel.eval<string>(longFrames)).toMatch(/Longest script: click on button "Slow click" \(\d+ ms\)/);
+        expect(await panel.eval<string>(longFrames)).not.toContain('increment');
+        await select(panel, 'Slow interactions');
+        await expect.poll(() => panel.eval<string>(detail)).toContain('click on button "Slow click"');
+        expect(await panel.eval<string>(detail)).not.toMatch(/increment|Longest script/);
+        panel.close();
+      });
+    }
+  }
+
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/?profile'], ['Aurelia 1', 'http://localhost:4175/?profile']]) {
     test(`says how long updates ran inside profile-card's activation on ${name}`, async () => {
       const { panel } = await record(url, async (app) => {

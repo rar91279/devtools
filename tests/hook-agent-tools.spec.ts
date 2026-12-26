@@ -693,6 +693,30 @@ describe('aurelia_profiler', () => {
     expect((await run('stop')).interactions).toEqual([{ type: 'click', target: 'button', componentId: 'aui-3', componentName: 'counter', ms: 250 }]);
   });
 
+  it('names an activity in the words of the Activities list, "and more" and the Aurelia 1 word included', async () => {
+    const frame = { start: 62, duration: 305, blocking: 250, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } };
+    const hooks = {
+      getHostElement: () => null,
+      startProfiling: () => ({ recording: true }),
+      getProfilingStatus: () => ({ recording: false }),
+      stopProfiling: () => ({
+        version: 3,
+        truncated: false,
+        activities: [
+          { index: 0, start: 0, end: 370, trigger: { kind: 'event', text: 'click → increment()' }, spans: [], frames: [frame] },
+          { index: 1, start: 600, end: 601, trigger: { kind: 'activation', text: 'user-card activate' }, spans: [] },
+        ],
+        otherRequests: [],
+        interactions: [{ type: 'click', target: 'button', start: 60, duration: 312, inputDelay: 4, processing: 300, presentation: 8 }],
+      }),
+    };
+    const { run, api } = discover({ hooks, tree: () => ({ version: 1, apps: [], generatedAt: 0 }) });
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    const { activities } = await run('aurelia_profiler', { action: 'stop' });
+    expect(activities.map((a: any) => a.trigger)).toEqual([{ kind: 'event', text: 'click → increment() and more' }, { kind: 'activation', text: 'user-card attach' }]);
+  });
+
   it('reports per activity its cause, the components as Ranked orders them and the slowest bindings, masked', async () => {
     const spans = [
       { id: 1, parent: null, kind: 'activate', label: 'a', componentId: 'aui-1', name: 'app', start: 0, end: 10, ownUpdates: 1.5 },

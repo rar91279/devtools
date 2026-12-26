@@ -1,5 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
-import { answer } from './answer';
+import { answer, filled } from './answer';
 import { firstSentence, FlowChains, NOT_BOUND, type FlowRow, type FlowStep, type FlowStepList } from '../shared/flow-chains';
 import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 import { isCodeField, observeTitle } from '../shared/observe-text';
@@ -73,5 +73,5 @@ export const reactivity: Judgement['reactivity'] = (deps, id, snapshot, secret) 
   let left = MAX_TEXT;
   const properties = all.filter((property) => (left -= JSON.stringify(property).length + 1) > 0);
   const others = othersOf(deps, id!, flow, snapshot.v1Note ? 1 : 2);
-  return { properties, others: others.length ? others : undefined, truncated: left <= 0 || undefined };
+  return { properties, others: filled(others), truncated: left <= 0 || undefined };
 };

@@ -1,7 +1,8 @@
-import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
+import type { Judgement } from '../hook/agent-tools';
 import type { Activity, ProfileSnapshotV3, SlowInteraction } from '../shared/types';
-import { duration, limitText, rankComponents, waitedFor } from '../shared/profile';
+import { activityText, duration, limitText, rankComponents, waitedFor } from '../shared/profile';
 import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/profile-compare';
+import { filled } from './answer';
 import { notStarted, startupOf } from '../shared/startup';
 
 const MAX_COMPONENTS = 5;
@@ -23,17 +24,15 @@ function bindingsOf(activity: Activity) {
   return [...bindings.values()].sort((a, b) => b.ms - a.ms).slice(0, MAX_BINDINGS).map((binding) => ({ ...binding, ms: round(binding.ms) }));
 }
 
-const filled = <T>(list: T[]) => (list.length ? list : undefined);
-
 function waitsOf({ spans }: Activity) {
   const waits = spans.flatMap((span) => waitedFor(span, spans).map(({ request, overlap }) => ({ request: request.label, ms: round(overlap), status: request.request?.status, failed: request.request?.failed, by: span.name })));
   return waits.sort((a, b) => b.ms - a.ms).slice(0, MAX_WAITS);
 }
 
-function startupSteps(deps: AgentToolDeps, recorded: ProfileSnapshotV3, component: string) {
+function startupSteps(recorded: ProfileSnapshotV3, component: string, v1: boolean) {
   const name = component.toLowerCase();
   const first = recorded.activities.flatMap(({ spans }) => spans).find((span) => span.kind === 'activate' && span.componentId && span.name?.toLowerCase() === name);
-  const startup = first && startupOf(recorded, first.componentId!, (deps.tree() as { version?: number }).version === 1);
+  const startup = first && startupOf(recorded, first.componentId!, v1);
   return startup && {
     componentId: first.componentId,
     ms: round(duration(startup)),
@@ -51,8 +50,8 @@ function startupSteps(deps: AgentToolDeps, recorded: ProfileSnapshotV3, componen
 
 const rounded = (ms: number | null) => ms && round(ms);
 
-function changesSince(before: Activity[], after: Activity[]) {
-  const changes = after.flatMap((activity) => compareActivities(before[matchActivity(activity, before) ?? -1] ?? null, activity).rows.map((row) => ({ ...row, activity: activity.trigger.text })));
+function changesSince(before: Activity[], after: Activity[], nameOf: (activity: Activity) => string) {
+  const changes = after.flatMap((activity) => compareActivities(before[matchActivity(activity, before) ?? -1] ?? null, activity).rows.map((row) => ({ ...row, activity: nameOf(activity) })));
   return changes
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, MAX_CHANGES)
@@ -60,10 +59,9 @@ function changesSince(before: Activity[], after: Activity[]) {
 }
 
 function report(activity: Activity) {
-  const { spans, trigger, cause } = activity;
+  const { spans, cause } = activity;
   const slowest = spans.reduce((top, next) => (duration(next) > duration(top) ? next : top), spans[0]);
   return {
-    trigger,
     ms: duration(activity),
     spans: spans.length,
     slowest: slowest && { kind: slowest.kind, label: slowest.label, name: slowest.name, componentId: slowest.componentId, ms: duration(slowest) },
@@ -75,8 +73,10 @@ function report(activity: Activity) {
 }
 
 export const profile: Judgement['profile'] = (deps, recorded, { component, compare }, previous) => {
-  const { truncated, activities, interactions } = recorded;
-  const startup = component ? startupSteps(deps, recorded, component) : undefined;
+  const { truncated, activities, interactions = [] } = recorded;
+  const v1 = (deps.tree() as { version?: number }).version === 1;
+  const nameOf = (activity: Activity) => activityText(activity, v1, interactions);
+  const startup = component ? startupSteps(recorded, component, v1) : undefined;
   const kept = JSON.stringify(activities.map(summed));
   const notes = [limitText(truncated), component && !startup && notStarted(component), compare && !previous && NO_PREVIOUS].filter(Boolean);
   return {
@@ -84,9 +84,9 @@ export const profile: Judgement['profile'] = (deps, recorded, { component, compa
       truncated,
       note: notes.join(' ') || undefined,
       startup,
-      changes: compare && previous ? changesSince(JSON.parse(previous), activities) : undefined,
-      activities: activities.map(report),
-      interactions: filled((interactions ?? []).map(({ type, target, componentId, componentName, duration: ms }: SlowInteraction) => ({ type, target, componentId, componentName, ms }))),
+      changes: compare && previous ? changesSince(JSON.parse(previous), activities, nameOf) : undefined,
+      activities: activities.map((activity) => ({ ...report(activity), trigger: { kind: activity.trigger.kind, text: nameOf(activity) } })),
+      interactions: filled(interactions.map(({ type, target, componentId, componentName, duration: ms }: SlowInteraction) => ({ type, target, componentId, componentName, ms }))),
     },
     kept: kept.length > MAX_KEPT ? '' : kept,
   };

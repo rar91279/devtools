@@ -1,4 +1,4 @@
-import type { Activity, InteractionScript, ProfileSnapshotV3, WaterfallKind, WaterfallSpan } from './types';
+import type { Activity, InteractionScript, LongFrame, ProfileSnapshotV3, SlowInteraction, WaterfallKind, WaterfallSpan } from './types';
 
 export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
 
@@ -69,11 +69,58 @@ export const duration = (span: { start: number; end: number }): number => span.e
 const V1_WORDS: Partial<Record<WaterfallKind, string>> = { activate: 'attach', deactivate: 'detach' };
 /** The kind as shown: Aurelia 1 attaches and detaches, so its activations read that way; saved data keeps the kind */
 export const kindWord = (kind: WaterfallKind, v1: boolean): string => (v1 && V1_WORDS[kind]) || kind;
-export const activityText = (activity: Activity, v1: boolean): string => (v1 && activity.trigger.kind === 'activation' ? activity.trigger.text.replace(/ activate$/, ' attach') : activity.trigger.text);
 
-/** Chrome names a listener added by Aurelia after its element (`BUTTON.onclick`); the Aurelia trigger says which handler ran */
-export const scriptText = (script: InteractionScript, activity: Pick<Activity, 'trigger'> | undefined): string =>
-  activity?.trigger.kind === 'event' && /\.on\w+$/.test(script.name) ? activity.trigger.text : script.name;
+// Chrome rounds page times to 0.1 ms, so two times of one moment can differ by a hair
+const CLOCK_MS = 0.2;
+
+
+/** Whether the interaction's first listener ran between `from` and `to` ms after the start of a frame or activity */
+const ranIn = ({ start }: { start: number }, interaction: SlowInteraction, from: number, to: number): boolean => {
+  const gap = interaction.start + interaction.inputDelay - start;
+  return gap >= from && gap <= to;
+};
+
+/** Chrome names a listener without a function name after its element (`BUTTON.onclick`), as every one that Aurelia adds */
+const eventOf = (script: InteractionScript): string | undefined => /\.on(\w+)$/.exec(script.name)?.[1];
+
+/** The slow interaction a frame handled; of several the one that worked longest */
+const handledIn = (frame: LongFrame, interactions: SlowInteraction[]): SlowInteraction | undefined =>
+  interactions.filter((i) => ranIn(frame, i, 0, frame.duration)).sort((a, b) => b.processing - a.processing)[0];
+
+/** The name of an activity; "and more" says that an event after the one it is named after caused a long frame in it */
+export function activityText(activity: Activity, v1: boolean, interactions: SlowInteraction[]): string {
+  const { kind, text } = activity.trigger;
+  if (kind === 'activation' && v1) return text.replace(/ activate$/, ' attach');
+  const later = (interaction?: SlowInteraction) => interaction && ranIn(activity, interaction, CLOCK_MS, duration(activity));
+  return kind === 'event' && activity.frames?.some((frame) => later(handledIn(frame, interactions))) ? `${text} and more` : text;
+}
+
+/** The longest script of a long frame; an element handler reads as the slow interaction it handled */
+export function frameScriptText(script: InteractionScript, frame: LongFrame, interactions: SlowInteraction[]): string {
+  const interaction = handledIn(frame, interactions);
+  return interaction && interaction.type === eventOf(script) ? `${interaction.type} on ${interaction.target}` : script.name;
+}
+
+/** The longest script of a slow interaction. An element handler reads as the activity's trigger only when the interaction's own event opened the activity; else null, as its name says no more than the interaction does. */
+export function interactionScriptText(script: InteractionScript, interaction: SlowInteraction, activity: Activity | undefined): string | null {
+  const event = eventOf(script);
+  if (!event) return script.name;
+  if (!activity || script.url || activity.trigger.kind !== 'event' || !activity.trigger.text.startsWith(`${event} → `)) return null;
+  return ranIn(activity, interaction, -interaction.processing - CLOCK_MS, CLOCK_MS) ? activity.trigger.text : null;
+}
+
+/** The activity that ran at the interaction's start, else the first one that began in it, or -1 */
+export function activityOf(activities: Activity[], { start, duration }: SlowInteraction): number {
+  const running = activities.findIndex((a) => a.start <= start && a.end >= start);
+  return running >= 0 ? running : activities.findIndex((a) => a.start >= start && a.start <= start + duration);
+}
+
+/** The components updated or activated in the activity from the interaction's start on */
+export function updatedIn(activity: Pick<Activity, 'spans'> | undefined, interaction: SlowInteraction): string[] {
+  const counts = new Map<string, number>();
+  for (const { kind, name, end } of activity?.spans ?? []) if ((kind === 'update' || kind === 'activate') && name && end >= interaction.start) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return [...counts].map(([name, n]) => (n > 1 ? `${name} (${n} times)` : name));
+}
 
 export function rowName(span: WaterfallSpan, v1 = false): string {
   switch (span.kind) {
@@ -186,6 +233,8 @@ export function spansMatching(spans: WaterfallSpan[], test: (text: string) => bo
   return lastMatch.result;
 }
 
+const compareNames = (a: RankedComponent, b: RankedComponent) => a.name.localeCompare(b.name);
+
 /** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
 export function rankComponents(activities: WaterfallSpan[][], byName: boolean): RankedComponent[] {
   const items = new Map<string, RankedComponent>();
@@ -240,7 +289,7 @@ export function rankComponents(activities: WaterfallSpan[][], byName: boolean): 
     item.total = item.own + item.update;
     item.average = item.updates ? item.update / item.updates : 0;
   }
-  return sortRanked([...items.values()], 'total', true);
+  return [...items.values()].sort((a, b) => b.total - a.total || compareNames(a, b));
 }
 
 function idsByName(spans: WaterfallSpan[]): Map<string, string> {
@@ -253,8 +302,7 @@ export type RankedColumn = 'name' | 'count' | 'start' | 'updates' | 'average' | 
 
 export function sortRanked(items: RankedComponent[], column: RankedColumn, descending: boolean): RankedComponent[] {
   const sign = descending ? -1 : 1;
-  const byName = (a: RankedComponent, b: RankedComponent) => a.name.localeCompare(b.name);
-  return [...items].sort(column === 'name' ? (a, b) => sign * byName(a, b) : (a, b) => sign * (a[column] - b[column]) || byName(a, b));
+  return [...items].sort(column === 'name' ? (a, b) => sign * compareNames(a, b) : (a, b) => sign * (a[column] - b[column]) || compareNames(a, b));
 }
 
 /** How long the request was open during the span's waiting tail. */

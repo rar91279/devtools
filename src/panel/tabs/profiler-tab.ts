@@ -9,7 +9,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedPr
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedColumn, RankedComponent, activityAt, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, isActivation, isHookRow, limitText, longestActivity, ownTime, rankComponents, rowName, scriptText, sortRanked, spansMatching, tinyOr, waitedFor, waterfallRows } from '../../shared/profile';
+import { RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, frameScriptText, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, ownTime, rankComponents, rowName, sortRanked, spansMatching, tinyOr, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -289,13 +289,14 @@ export class ProfilerTab {
     for (const [index, activity] of profile.activities.entries()) {
       const longest = Math.max(0, ...(activity.frames ?? []).map((f) => f.duration));
       const frame = longest > duration(activity) ? `${wholeMs(longest)} frame` : undefined;
+      const text = activityText(activity, v1, this.interactions);
       items.push({
         index,
         domId: `profiler-activity-${index}`,
-        text: activityText(activity, v1),
+        text,
         ms: ms(duration(activity)),
         frame,
-        label: `${activityText(activity, v1)}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${wholeMs(longest)}` : ''}`,
+        label: `${text}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${wholeMs(longest)}` : ''}`,
       });
     }
     if (profile.otherRequests.length) {
@@ -320,9 +321,9 @@ export class ProfilerTab {
   get longFrameItems(): LongFrameItem[] {
     const loaded = this.loaded;
     const editorUnavailable = this.editor.unavailableReason;
-    const activity = this.showingInteractions ? undefined : this.currentActivity;
-    return (activity?.frames ?? []).map(({ duration, blocking, script }) => ({
-      text: `${wholeMs(duration)} frame · ${script ? `Longest script: ${scriptText(script, activity)} (${wholeMs(script.duration)})` : 'no script attribution'}`,
+    const frames = (this.showingInteractions ? undefined : this.currentActivity)?.frames ?? [];
+    return frames.map(({ duration, blocking, script }, i) => ({
+      text: `${wholeMs(duration)} frame · ${script ? `Longest script: ${frameScriptText(script, frames[i], this.interactions)} (${wholeMs(script.duration)})` : 'no script attribution'}`,
       title: [`blocking ${wholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
       script: script?.url ? script : undefined,
       sourcesTitle: loaded ? LOADED_TITLE : `Open ${script?.name} in Sources`,
@@ -356,7 +357,7 @@ export class ProfilerTab {
   }
 
   get comparedOptions(): { index: number; text: string }[] {
-    return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: activityText(a, this.v1) }));
+    return (this.comparison?.profile.activities ?? []).map((a, index) => ({ index, text: activityText(a, this.v1, this.comparison?.profile.interactions ?? []) }));
   }
 
   get comparisonResult(): { items: ComparisonItem[]; moreText: string | null; unchangedText: string | null } {
@@ -419,7 +420,7 @@ export class ProfilerTab {
     const activity = this.currentActivity;
     if (!activity || !this.profile) return null;
     const span = this.view === 'waterfall' ? activity.spans.find((s) => s.id === this.selectedSpanId && s.kind === 'navigation') : undefined;
-    return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activityText(activity, this.v1) };
+    return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activityText(activity, this.v1, this.interactions) };
   }
 
   get matcher(): TextMatcher {
@@ -995,16 +996,14 @@ export class ProfilerTab {
   private interactionDetail(interaction: SlowInteraction | undefined): Detail | null {
     if (!interaction) return null;
     const { type, target, componentId, componentName, script } = interaction;
-    const end = interaction.start + interaction.duration;
     const activities = this.profile!.activities;
-    const activity = activities.findIndex((a) => a.start <= end && a.end >= interaction.start);
-    const counts = new Map<string, number>();
-    for (const span of activities[activity]?.spans ?? []) if ((span.kind === 'update' || span.kind === 'activate') && span.name) counts.set(span.name, (counts.get(span.name) ?? 0) + 1);
-    const updated = [...counts].map(([name, n]) => (n > 1 ? `${name} (${n} times)` : name));
+    const activity = activityOf(activities, interaction);
+    const scriptName = script && interactionScriptText(script, interaction, activities[activity]);
+    const updated = updatedIn(activities[activity], interaction);
     const lines = [
       componentName ? `${type} on ${target} in ${componentName}` : `${type} on ${target}`,
       `${wholeMs(interaction.duration)}: input delay ${wholeMs(interaction.inputDelay)}, processing ${wholeMs(interaction.processing)}, presentation ${wholeMs(interaction.presentation)}`,
-      ...(script ? [`Longest script: ${scriptText(script, activities[activity])} (${wholeMs(script.duration)})`] : []),
+      ...(scriptName ? [`Longest script: ${scriptName} (${wholeMs(script.duration)})`] : []),
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
     return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };

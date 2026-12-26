@@ -1849,12 +1849,32 @@ describe('profiler-tab slow interactions', () => {
     await f.stop(true);
   });
 
+  const ONCLICK = { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 };
+
   it('names a script without a URL and offers no Open in Sources for it', async () => {
-    const f = await shown({ ...WITH, interactions: [{ ...SLOW, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }] });
+    const f = await shown({ ...WITH, interactions: [{ ...SLOW, start: -5, script: ONCLICK }] });
     await click(last(f.appHost));
     expect(detail(f.appHost)[2]).toBe('Longest script: click → increment() (301 ms)');
     expect(button(f.appHost, 'Open in Sources')).toBeUndefined();
     await f.stop(true);
+  });
+
+  it('blames no innocent handler for the second of two quick clicks', async () => {
+    const twice = activity(0, 0, 370, 'click → increment()', [
+      span(30, 'update', 1, 2, null, { componentId: 'aui-4', name: 'counter', count: 1, label: 'updates' }),
+      span(31, 'update', 366, 367, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' }),
+    ]);
+    const f = await shown(snapshot([{ ...twice, frames: [{ start: 62, duration: 305, blocking: 250, script: ONCLICK }] }], []) as any);
+    expect(activities(f.appHost)[0].getAttribute('aria-label')).toBe('click → increment(), 370 ms');
+    await f.stop(true);
+
+    const g = await shown({ ...snapshot([{ ...twice, frames: [{ start: 62, duration: 305, blocking: 250, script: ONCLICK }] }], []), interactions: [{ ...SLOW, start: 60, script: ONCLICK }] });
+    expect(activities(g.appHost).map((a) => a.getAttribute('aria-label'))).toEqual(['click → increment() and more, 370 ms', 'Slow interactions (1)']);
+    expect(button(g.appHost, 'Show click → increment() and more in Timeline')).toBeDefined();
+    expect(g.appHost.querySelector('.profiler-frame-text')!.textContent).toBe('305 ms frame · Longest script: click on button "Slow click" (301 ms)');
+    await click(last(g.appHost));
+    expect(detail(g.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Updated: app']);
+    await g.stop(true);
   });
 
   it('keeps Show activity but disables live actions for a loaded profile', async () => {
@@ -1886,7 +1906,7 @@ describe('profiler-tab long frames', () => {
     const f = await shown(WITH);
     await click(activities(f.appHost)[0]);
     expect(f.appHost.querySelector('[role="group"][aria-label="Long frames"]')).not.toBeNull();
-    expect(lines(f.appHost)).toEqual(['180 ms frame · Longest script: renderChart (150 ms)', '90 ms frame · Longest script: click → increment() (80 ms)', '60 ms frame · no script attribution']);
+    expect(lines(f.appHost)).toEqual(['180 ms frame · Longest script: renderChart (150 ms)', '90 ms frame · Longest script: BUTTON.onclick (80 ms)', '60 ms frame · no script attribution']);
     expect([...f.appHost.querySelectorAll('.profiler-frame-text')].map((l) => l.getAttribute('title'))).toEqual(['blocking 130 ms · app.ts', 'blocking 40 ms', 'blocking 10 ms']);
     expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
     await click(activities(f.appHost)[1]);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, scriptText, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
-import type { Activity, WaterfallKind, WaterfallSpan } from '@/shared/types';
+import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, interactionScriptText, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
 const groupRanked = (spans: WaterfallSpan[]) => rankComponents([spans], true);
@@ -23,6 +23,72 @@ describe('formatMs', () => {
 
   it('reads a time that rounds to 0.0, an exact 0 included, as "<0.1"', () => {
     expect([formatMs(0), formatMs(0.03), formatMs(0.05)]).toEqual(['<0.1', '<0.1', '0.1']);
+  });
+});
+
+describe('names of slow events', () => {
+  const script = (name: string, extra: Partial<InteractionScript> = {}): InteractionScript => ({ name, url: '', charPosition: -1, duration: 301, ...extra });
+  const ONCLICK = script('BUTTON.onclick');
+  // the click came in at `start`, its first listener ran 4 ms later
+  const click = (start: number, extra: Partial<SlowInteraction> = {}): SlowInteraction => ({ type: 'click', target: 'button "Slow click"', start, duration: 312, inputDelay: 4, processing: 301, presentation: 7, ...extra });
+  const act = (start: number, end: number, text = 'click → increment()', extra: Partial<Activity> = {}): Activity => ({ index: 0, start, end, trigger: { kind: 'event', text }, spans: [], ...extra });
+  const frame = (start: number, duration = 305) => ({ start, duration, blocking: 250, script: ONCLICK });
+
+  it('names the handler of the event that opened the activity', () => {
+    expect(interactionScriptText(ONCLICK, click(100), act(104.3, 405, 'click → slowClick()'))).toBe('click → slowClick()');
+    expect(interactionScriptText(ONCLICK, click(100), act(103.9, 405, 'click → slowClick()'))).toBe('click → slowClick()');
+    expect(interactionScriptText(script('busyScript'), click(100), act(104, 405))).toBe('busyScript');
+  });
+
+  it('names no handler when another event or listener may have run', () => {
+    const none = (s: InteractionScript, i: SlowInteraction, a?: Activity) => expect(interactionScriptText(s, i, a)).toBeNull();
+    for (const gap of [1, 30, 60, 90]) none(ONCLICK, click(100 + gap), act(104, 500));
+    none(ONCLICK, click(100), act(406, 407));
+    none(ONCLICK, click(100), undefined);
+    none(ONCLICK, click(100), act(104, 405, 'Navigation to /', { trigger: { kind: 'navigation', text: 'Navigation to /' } }));
+    none(ONCLICK, click(100), act(104, 405, 'change → pick()'));
+    // Chrome gives no file for a handler Aurelia binds, so one with a file is the page's own listener
+    none(script('BUTTON.onclick', { url: 'http://x/app.js' }), click(100), act(104, 405));
+  });
+
+  it('names the script of a frame by the slow interaction it handled', () => {
+    expect(frameScriptText(ONCLICK, frame(162), [click(160)])).toBe('click on button "Slow click"');
+    expect(frameScriptText(script('busyScript'), frame(162), [click(160)])).toBe('busyScript');
+    expect(frameScriptText(ONCLICK, frame(162), [])).toBe('BUTTON.onclick');
+    expect(frameScriptText(ONCLICK, frame(600), [click(160)])).toBe('BUTTON.onclick');
+    expect(frameScriptText(script('INPUT.oninput'), frame(162), [click(160, { type: 'keydown' })])).toBe('INPUT.oninput');
+  });
+
+  it('takes the interaction that worked longest when a frame handled two', () => {
+    const quick = click(100, { target: 'button "+"', processing: 0.3 });
+    expect(frameScriptText(ONCLICK, frame(102), [quick, click(110)])).toBe('click on button "Slow click"');
+  });
+
+  it('adds "and more" to an activity in which a later event caused a long frame', () => {
+    const text = (activity: Activity, ...interactions: SlowInteraction[]) => activityText(activity, false, interactions);
+    const twice = act(100, 465, undefined, { frames: [frame(162)] });
+    expect(text(twice, click(160))).toBe('click → increment() and more');
+    expect(text(twice)).toBe('click → increment()');
+    expect(text(act(100, 465), click(160))).toBe('click → increment()');
+    expect(text(act(164, 465, undefined, { frames: [frame(162)] }), click(160))).toBe('click → increment()');
+    expect(text(act(100, 163, undefined, { frames: [frame(162)] }), click(160))).toBe('click → increment()');
+    expect(text(act(100, 465, 'Updates', { trigger: { kind: 'updates', text: 'Updates' }, frames: [frame(162)] }), click(160))).toBe('Updates');
+  });
+
+  it('does not add "and more" for a quick click that waited in the first one\'s frame', () => {
+    const waited = click(120, { inputDelay: 285, processing: 0.3 });
+    expect(activityText(act(104, 406, undefined, { frames: [frame(103)] }), false, [click(100), waited])).toBe('click → increment()');
+  });
+
+  it('finds the activity at the interaction\'s start, else the first one that began in it', () => {
+    const list = [act(0, 99), act(150, 170), act(300, 310), act(900, 901)];
+    expect([click(90), click(160), click(180), click(500)].map((i) => activityOf(list, i))).toEqual([0, 1, 2, -1]);
+  });
+
+  it('counts only the updates and activations from the interaction\'s start on', () => {
+    const spans = [s('update', 100, 101, null, { name: 'counter' }), s('update', 170, 171, null, { name: 'app' }), s('activate', 172, 173, null, { name: 'row' }), s('activate', 174, 175, null, { name: 'row' }), s('hook', 172, 173, null, { name: 'late' })];
+    expect(updatedIn({ spans }, click(160))).toEqual(['app', 'row (2 times)']);
+    expect(updatedIn(undefined, click(160))).toEqual([]);
   });
 });
 
@@ -50,15 +116,6 @@ describe('waterfallRows', () => {
       [compile.id, 2],
       [req.id, 2],
     ]);
-  });
-
-  it('names the longest script by the Aurelia trigger when Chrome only names an element handler', () => {
-    const script = (name: string) => ({ name, url: '', charPosition: -1, duration: 1 });
-    const click = { trigger: { kind: 'event' as const, text: 'click → slowClick()' } };
-    expect(scriptText(script('BUTTON.onclick'), click)).toBe('click → slowClick()');
-    expect(scriptText(script('busyScript'), click)).toBe('busyScript');
-    expect(scriptText(script('BUTTON.onclick'), { trigger: { kind: 'navigation', text: 'Navigation to /' } })).toBe('BUTTON.onclick');
-    expect(scriptText(script('BUTTON.onclick'), undefined)).toBe('BUTTON.onclick');
   });
 
   it('names rows per kind', () => {
