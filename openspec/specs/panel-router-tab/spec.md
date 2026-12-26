@@ -48,7 +48,7 @@ The tab SHALL re-read the router snapshot when a navigation ends, is cancelled o
 - **THEN** no snapshot calls are made until it is shown again
 
 ### Requirement: Navigation history
-The History sub tab SHALL list one row per navigation id in start order, updated in place when the navigation ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled", with the reason when it is known, or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History", without a count.
+The History sub tab SHALL list one row per navigation id, newest first, updated in place when it ends. Each row SHALL show the time, the path and Details: "Navigating…" while it runs; when it ended the duration, "redirected from <path>" and "by <trigger>" ("link or code", "back or forward"), joined by " · "; "cancelled", with the reason when it is known, or "failed: <message>" otherwise. There SHALL be no Id or Kind column. The sub-tab label SHALL read "History", without a count.
 
 #### Scenario: Start and end rows
 - **WHEN** the page navigates to `/users/2`
@@ -76,8 +76,16 @@ The History sub tab SHALL list one row per navigation id in start order, updated
 - **WHEN** a `start` event for id 4 arrives and no end yet
 - **THEN** the row for id 4 reads "Navigating…" in Details, and after the `end` event the same row shows the duration
 
+#### Scenario: One failure, one row [unit]
+- **WHEN** an error event and then a cancel event arrive for the same id
+- **THEN** the list has one row for it, which reads "failed: <message>"
+
+#### Scenario: Focus stays [unit]
+- **WHEN** a row has focus and a new navigation starts
+- **THEN** the same navigation's row still has focus
+
 ### Requirement: Why a navigation was cancelled
-On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected by a guard" or "cancelled: no route matches". It SHALL say "redirected by a guard" only when the router's text holds a route. When the same navigation failed before, or the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
+On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected to <path> by a guard" or "cancelled: no route matches". It SHALL speak of a redirect only when the router's text holds a route, and say "redirected by a guard" when the target cannot be read. When the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
 
 #### Scenario: Guard says no [e2e]
 - **WHEN** a `canLoad` returns false
@@ -85,7 +93,11 @@ On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload r
 
 #### Scenario: Guard redirects [e2e]
 - **WHEN** a `canLoad` returns another route, which the router reports as "guardsResult is [VPI(c:'about')]"
-- **THEN** Details read "redirected by a guard" and the new navigation has its own row
+- **THEN** Details read "redirected to about by a guard" and the new navigation has its own row
+
+#### Scenario: Target not readable [unit]
+- **WHEN** the router's text holds a route whose path cannot be read
+- **THEN** it reads "redirected by a guard"
 
 #### Scenario: Unknown route [e2e]
 - **WHEN** the user navigates to `/nope`
@@ -93,7 +105,7 @@ On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload r
 
 #### Scenario: Old route restored after an error [unit]
 - **WHEN** a cancel event with "guardsResult is true" follows an error event with the same id
-- **THEN** it reads "cancelled"
+- **THEN** no row says "no route matches" and the failed row stays as it was
 
 #### Scenario: Unknown reason [unit]
 - **WHEN** a cancel event has the reason "guardsResult is [object Object]"
@@ -605,3 +617,25 @@ The Router tab's read right after the inspected tab moves to another app can com
 #### Scenario: Older answer dropped [unit]
 - **WHEN** a routes read answers "no router" after a newer read has answered with routes
 - **THEN** the Router tab keeps the newer routes and its selection
+
+### Requirement: Parameter ready to type in Navigate
+"Use in Navigate" SHALL have the title "Put this route in Navigate, then press Enter". When it puts a pattern into the field, the first parameter SHALL be selected, so typing replaces it.
+
+#### Scenario: Parameter [unit]
+- **WHEN** the inactive route `users/:id` is selected and the user activates "Use in Navigate"
+- **THEN** the field holds `/users/:id` with `:id` selected, and typing 2 gives `/users/2`
+
+### Requirement: Selected navigation explains itself
+Selecting a History row that failed, was cancelled or was redirected SHALL show "<path> <Details>" as the first line of the route detail, wrapped and never cut. Final path, Params, Query params and Data SHALL be hidden unless the selected navigation is the current one; Component, Hooks, Open in Sources and Open in editor SHALL stay. The result line of another navigation SHALL go.
+
+#### Scenario: Failed on the open pattern [e2e]
+- **WHEN** `users/1` is open, a navigation to `users/fail` failed and the user selects its row
+- **THEN** the first line reads "users/fail failed: User fail could not be loaded", and neither `users/1` nor the id 1 is shown
+
+#### Scenario: Current navigation [unit]
+- **WHEN** the user selects the row of the navigation that led to the open page
+- **THEN** its Final path and Params are shown and there is no such line
+
+#### Scenario: Picked in the tree [unit]
+- **WHEN** the user selects the active route in the Routes tree
+- **THEN** all its values are shown

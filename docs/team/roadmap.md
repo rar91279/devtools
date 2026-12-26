@@ -309,7 +309,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes. Built.
 
-**5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words.
+**5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words. Built.
 
 **6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 0 bytes in hook.js. First look for a cheap signal for new validation errors; without one the text of the review.
 
