@@ -325,7 +325,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **12. Item text in the tree.** `tree-item-text`, M (second part of point 11), 1,541 bytes. The texts are a read of their own after the tree, because inside it they made 5,000 components at least 40 % slower. Aurelia 1 has the text, not a key. Built.
 
-**13. Agent jobs in a large script.** `agent-jobs-large-script`, M (point 16), 0 bytes. Fixtures and docs only; QA does the model runs.
+**13. Agent jobs in a large script.** `agent-jobs-large-script`, M (point 16), 0 bytes. Fixtures and docs only; QA does the model runs. Built, the runs are open.
 
 When the room does not suffice, build 10, 11 and 12 in this order and put the rest into the backlog. Changes 1, 2 and 11 touch the same Profiler requirements, so archive in build order.
 

@@ -2,7 +2,37 @@
 
 Round 96, item `agent-jobs-measured`. Whether the agent tools help is a guess until an agent has solved real faults with and without them. QA fills the empty cells.
 
-The jobs, what the user asks and what a right answer says are in `e2e/helpers/agent-jobs.ts`. The faults are in `src/shop/app-<n>` of both fixtures; `?fault=<n>` opens a small shop with that fault instead of the fixture page. The number gives nothing away, and the code of a fault has no comment on it, because a model can read the source map.
+The jobs, what the user asks and what a right answer says are in `e2e/helpers/agent-jobs.ts`. The faults are in `src/shop` of both fixtures, and `src/shop/start` has the module of each number; `?fault=<n>` opens a small shop with that fault instead of the fixture page. Since round 97 they are part of the fixture's main script. The number gives nothing away, and the code of a fault has no comment on it, because a model can read the source map.
+
+## Round 97
+
+In round 96 a model could read each fault as a script of about 3,000 characters. Now all ten are in the main script of the fixture, as the code of a real app is:
+
+| Script | Characters |
+|---|---|
+| Aurelia 2, `dist` (port 4192) | 300,513 |
+| Aurelia 2, `dist-prod` (port 4174) | 265,303 |
+| Aurelia 1, `dist/app.js` (port 4175) | 598,913 |
+
+chrome-devtools-mcp 1.17.0 shows at most 10,000 characters of a response body. `evaluate_script` has no limit of its own, so a model can still search the script or read the source map in parts. That is fair: it can do so in a real app too.
+
+The rules and the prompt of "Runs with a model" below apply, so that the numbers compare: Aurelia 2, one run per job and side, 5 minutes and 30 turns each, at most 20 runs with failed ones included. Without new credentials or settings only; else no runs, and this part says so. Tokens are new input plus output. One run each proves nothing, also when one side looks better.
+
+QA fills the table.
+
+| Job | With our tools: right | calls | tokens | errors | Plain client: right | calls | tokens | errors |
+|---|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | | |
+| 2 | | | | | | | | |
+| 3 | | | | | | | | |
+| 4 | | | | | | | | |
+| 5 | | | | | | | | |
+| 6 | | | | | | | | |
+| 7 | | | | | | | | |
+| 8 | | | | | | | | |
+| 9 | | | | | | | | |
+| 10 | | | | | | | | |
+| Sum | | | | | | | | |
 
 ## After the QA fixes
 

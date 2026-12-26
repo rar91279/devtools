@@ -706,6 +706,10 @@ An agent SHALL be able to solve each of ten seeded faults with at most 5 calls a
 - **WHEN** the fixtures open without the parameter
 - **THEN** `aurelia_issues` is empty and there is no Problems tab
 
+#### Scenario: Faults inside a large script [e2e]
+- **WHEN** the fixtures are built
+- **THEN** each of the ten faults is in the fixture's main script of more than 200,000 bytes and in no other script
+
 ### Requirement: Agent handlers loaded on demand
 Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which the first call that needs them loads. Hide values SHALL be applied to the values of the answer in `build/hook.js`, with the keys that are set when the handler has answered; item texts of the tree are hidden when read. The switch "Let AI agents change the app" SHALL be checked in `build/hook.js`, also after the script has loaded. Without the script, the tool SHALL say that the extension did not answer.
 

@@ -20,3 +20,21 @@
 - Only the test fixtures, an empty temporary folder, a fresh browser profile that is removed afterwards.
 - No model starts without new credentials or settings: no runs, and the page says so.
 - The report gives both sides, also when our tools do not help, and says that one run each proves nothing.
+
+## Results
+Verify first:
+- **What one answer holds.** chrome-devtools-mcp 1.17.0 cuts a response body at 10,000 characters (`BODY_CONTEXT_SIZE_LIMIT`). `evaluate_script` cuts nothing, so the model's own program sets the limit there.
+- **Without `?fault`.** Aurelia 1 only bundles the modules; none runs before `loadModule`. On Aurelia 2 the classes are defined and nothing is registered. Both pages open without an error. That `aurelia_issues` stays empty is left to the e2e test.
+- **The ten faults.** All 20 shops were opened and clicked in headless Chrome with a fresh profile, without the extension: each shows its fault. The ideal ways with their limits are QA's.
+
+| Main script | Before | Now |
+|---|---|---|
+| Aurelia 2 `dist` | 288,594 | 300,513 |
+| Aurelia 1 `app.js` | 590,717 | 600,368 bytes |
+
+Decided while building:
+- Every class with a decorator needs a name of its own on Aurelia 2: Rollup renames a second `App` to an expression, where esbuild allows no decorator. So the roots are `DeliveryApp`, `VoucherApp` and so on, exported as `App`; the component is still `app`.
+- The links and the guard's redirect kept `?fault=6` in the text, on the faulty line itself. They take `location.search` now, so the word is in `main` and `start` only, and a reload still opens the shop.
+- The check of the built scripts is an e2e test without a browser, not a unit test: only the e2e run is certain to have built fixtures. A unit test checks the sources.
+
+No product code changed: hook.js 259,976, hook-plugins.js 19,027, hook-agents.js 29,980, prehook.js 3,714.
