@@ -115,7 +115,7 @@ async function selectComponent(panel: Cdp, name: string) {
   await waitForRow(panel, name, 10000);
   const id = await panel.eval<string>(COMPONENT_ID(name));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Scroll into view')}`)).toBe(true);
 }

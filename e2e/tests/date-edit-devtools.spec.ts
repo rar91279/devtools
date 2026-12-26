@@ -17,7 +17,7 @@ async function select(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 15000 }).toBeTruthy();
   const id = await panel.eval<string>(COMPONENT_ID(name));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 async function press(cdp: Cdp, key: string, keyCode: number) {

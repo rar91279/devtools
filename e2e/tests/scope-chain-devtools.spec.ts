@@ -28,7 +28,7 @@ async function selectSecond(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<number>(`${ROWS(name)}.length`), { timeout: 15000 }).toBeGreaterThan(1);
   await panel.eval(`(${ROWS(name)}[1].querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`${ROWS(name)}[1].getAttribute('aria-selected')`)).toBe('true');
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 async function expandScopeChain(panel: Cdp, scope = INSPECTOR) {

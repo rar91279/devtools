@@ -75,7 +75,7 @@ async function openPanel(port: string, app?: Page, methods?: string[]): Promise<
 async function selectRow(panel: Cdp, name: string) {
   await panel.eval(`(${ROW(name)}.querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`${ROW(name)}.getAttribute('aria-selected')`)).toBe('true');
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 function aureliaLogs(app: Page) {
@@ -630,9 +630,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'History');
     const ended = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim()).filter((t) => / by /.test(t))`;
     await expect.poll(() => panel.eval<string[]>(ended), { timeout: 10000 }).toEqual([
-      expect.stringMatching(/about \d+ ms · by link or code$/),
-      expect.stringMatching(/users\/1 \d+ ms · by link or code$/),
       expect.stringMatching(/about \d+ ms · by back or forward$/),
+      expect.stringMatching(/users\/1 \d+ ms · by link or code$/),
+      expect.stringMatching(/about \d+ ms · by link or code$/),
     ]);
     panel.close();
   });

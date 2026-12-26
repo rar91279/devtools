@@ -175,7 +175,7 @@ test.describe('Validation tab', () => {
     const cells = (table: string) => validation.locator(`${table} tbody tr`).first().locator('td');
     await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '0']);
     await expect(validation.locator('.validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
-    await expect(cells('.validation-fields')).toHaveText(['name', 'input.forms-name', 'focusout', 'required', /^(yes|no)$/, '']);
+    await expect(cells('.validation-fields')).toHaveText(['name', 'input.forms-name', 'focusout', 'required', '']);
     await validation.locator('.section[aria-label="Rules"] .section-header').click();
     await expect(cells('.validation-rules')).toHaveText(['name', '1. required', '', '']);
     await expect(validation.locator('.validation-orphans')).toHaveCount(0);

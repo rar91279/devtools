@@ -19,7 +19,7 @@ async function select(panel: Cdp, row: string, name: string) {
   await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 15000 }).toBe(true);
   await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT)).toBe(name);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 test.describe('Declared in line in real DevTools', () => {

@@ -17,7 +17,7 @@ async function select(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<string>(COMPONENT_ID(name)), { timeout: 15000 }).toBeTruthy();
   const id = await panel.eval<string>(COMPONENT_ID(name));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 test.describe('One watch per surface in real DevTools', () => {

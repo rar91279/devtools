@@ -23,7 +23,7 @@ async function select(panel: Cdp, name: string, row = name) {
   await expect.poll(() => panel.eval<string>(COMPONENT_ID(row)), { timeout: 10000 }).toBeTruthy();
   const id = await panel.eval<string>(COMPONENT_ID(row));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 test.describe('Components inspector in real DevTools', () => {

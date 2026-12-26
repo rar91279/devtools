@@ -74,7 +74,7 @@ async function openPanel(port: string): Promise<Cdp> {
 async function openInEditor(panel: Cdp, name: string) {
   await waitForRow(panel, name, 10000);
   await panel.eval(`(${ROW(name)}.querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
   await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);

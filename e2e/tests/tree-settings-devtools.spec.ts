@@ -85,6 +85,8 @@ test.describe('Components tree settings in real DevTools', () => {
       await expect.poll(() => panel.eval<string[][]>(cards)).toEqual([john]);
       await search('');
 
+      // a shortcut reaches the panel only while something in it has the focus
+      await expect.poll(() => panel.eval<boolean>(`(() => { const tab = document.querySelector('#tab-components'); tab.focus(); return document.activeElement === tab; })()`)).toBe(true);
       for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'KeyK', key: 'k', windowsVirtualKeyCode: 75 });
       await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('combobox');
       await panel.send('Input.insertText', { text: 'john' });

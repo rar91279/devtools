@@ -71,7 +71,7 @@ async function openClass(panel: Cdp, name: string) {
   await waitForRow(panel, name, 15000);
   const id = await panel.eval<string>(COMPONENT_ID(name));
   await panel.eval(`(document.getElementById(${js(`tree-${id}`)}).querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
   await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${MENU_ITEM('Open in editor')}`)).toBe(true);
   opened = [];
@@ -123,6 +123,20 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${valueRow}.querySelector('.watch-badge')?.textContent.trim()`)).toBe('logs changes');
     await app.locator('counter .increment').first().click();
     await expectConsoleOpensWriter(port);
+    panel.close();
+  });
+
+  // in a bundle Aurelia and the app share one file, so only separate files tell them apart
+  test('a store dispatch from a template says so in words, with its frames behind it', async () => {
+    const { panel, app } = await openPanel(context, port);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`)).toBe(1);
+    await app.locator('.store-increment-btn').click();
+    const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
+    await expect.poll(() => panel.eval<string[]>(`[...(${region}?.querySelectorAll('ol.stack-trace li') ?? [])].map((row) => row.textContent.trim())`), { timeout: 10000 }).toEqual(['a template binding or other framework code']);
+    expect(await panel.eval<string>(`${region}.querySelector('.stack-fold-btn').title`)).toBe('Record the Timeline to see the event that caused it.');
+    await panel.eval(`(${region}.querySelector('.stack-fold-btn').click(), true)`);
+    await expect.poll(() => panel.eval<number>(`${region}.querySelectorAll('.stack-fn').length`)).toBeGreaterThan(0);
     panel.close();
   });
 

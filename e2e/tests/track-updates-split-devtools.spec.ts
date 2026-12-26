@@ -38,7 +38,7 @@ async function openPanel(port: string): Promise<Cdp> {
 async function selectInPanel(panel: Cdp, name: string) {
   await waitForRow(panel, name);
   await panel.eval(`(${ROW(name)}.querySelector('.node-name').click(), true)`);
-  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe(name);
+  await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
 }
 
 async function showSourcesPane(port: string): Promise<Cdp> {
