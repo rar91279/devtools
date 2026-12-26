@@ -2464,3 +2464,62 @@ Item 10, 2026-12-25. Seen with the built hook and the built fixtures in happy-do
 | `template` on Aurelia 1 leaves out the value of an `if` | One more call for the condition's value | Read it from the controller |
 | Aurelia 1: a guard that never settles is no problem in `aurelia_issues` | Only `aurelia_profiler` shows it, as waiting time of the component | An entry while the router navigates for longer than some seconds |
 | A property that does not exist reads "undefined" once a binding has looked at it | A misspelled name looks like an empty value | Compare with the property list |
+
+## Round 97
+
+Planned on 2026-12-26 by the Project Owner with the Architect, on HEAD `cd44df97`.
+
+Context:
+- The user put the twelve points of the review by users of other frameworks (`framework-users-review-2026-12-26.md`, section 5), four more and room in the hook into this round, and decided the open questions (roadmap, "Next: round 97").
+- Nothing to archive: round 96 is archived. Fourteen changes, `openspec validate --all --strict`: 74 of 74.
+- Every point was checked in code. All of them are still true; nothing was dropped.
+
+Bytes at HEAD (real build): `hook.js` 259,996 of 260,000, `hook-plugins.js` 19,778 of 20,000, `hook-agents.js` 29,655 of 30,000, `prehook.js` 3,714 of 4,096.
+
+Measured in scratch builds with esbuild; the repo was not changed:
+
+| Step | `hook.js` | `hook-plugins.js` |
+|---|---|---|
+| Shared helpers through `pluginKit()` | +117 | -4,085 |
+| Agent's Timeline rows, `hideUpdate` out | -1,535 | about the same up |
+| Agent's component tree out | -490 | same |
+| `act` out | -408 | same |
+| Agent's recording and property watch out (reserve) | -918 | same |
+| `valueAt` out (reserve) | -552 | same |
+| Point 7, writer of a change | +154 | 0 |
+| True handler in the Profiler | +135 | 0 |
+| Point 11, item text (Aurelia 2, with key and Hide values) | +642 | 0 |
+
+### Checked against HEAD
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| 0 Room in the hook | true. The kit alone frees `hook-plugins.js`; code that only agents call can then move there | 97/0 `hook-headroom-round-97` |
+| 1 Wrong handler | true, `scriptText` in `src/shared/profile.ts`; `aurelia_profiler` gives the same wrong hint | 97/1 `profiler-right-handler`; the true name 97/11 `profiler-true-handler` |
+| 2 Reason not in sight | true | 97/4 `inspector-answers-in-sight` |
+| 3 Router History | true; the router's reason holds the redirect target, so no hook bytes | 97/5 `router-history-explains` |
+| 4 False and old texts | true, all five; a signal for new validation errors is not found yet | 97/6 `no-false-or-old-texts` |
+| 5 Timeline row names | true; the row has the handler already | 97/3 `timeline-row-names` |
+| 6 Long frame | true | 97/2 `profiler-long-frame-row` |
+| 7 Who wrote it | true. An agent's watch has it already. The page knows only the built file; whether the Console maps the link is checked first | 97/10 `watch-names-the-writer` |
+| 8 Computed, `this.doubled` | true; the data are loaded already | 97/4 `inspector-answers-in-sight` |
+| 9 Turn off, check marks | true; `aria-checked` is set, no style shows it | 97/4 `inspector-answers-in-sight` |
+| 10 "Used by" | true | 97/9 `small-words-round-97` |
+| 11 Router attributes; item text | true. The tree data have only the name, so an app's own `href` attribute is left out too | 97/8 `tree-router-attributes`, 97/12 `tree-item-text` |
+| 12 Small points | true, all six | 97/9 `small-words-round-97` |
+| 13, 14 Plugins tab and Overview line | true | 97/7 `plugins-tab-panels-only` |
+| 15 Memory toolbar | true | 97/9 `small-words-round-97` |
+| 16 Agent jobs | true: Aurelia 2 has one small script per fault, Aurelia 1 one of 11,253 bytes for all ten | 97/13 `agent-jobs-large-script` |
+
+Taken along from "Found by the ten jobs": the router's raw reason on a cancelled navigation (97/5), and the model runs without a gain (97/13).
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| `next` of the leak check beside the one in the Memory tab (ponytail review of round 96) | open | not the same code; one version for both costs hook bytes |
+| Job 6 on Aurelia 1: the guard of a closed route is not named | open | needs hook bytes |
+| The other rows of "Found by the ten jobs" | open | nobody asked for them, and most need hook bytes |
+| Old and new text of an interpolation in Updates; the event behind a store action without a recording | open | candidates of the review, not accepted yet |
+| Item text on Aurelia 1 by key | not possible | its `repeat` has no key |
+| Everything in section 6 of the review | ruled out | rejected there |
