@@ -321,7 +321,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **10. The line that wrote the value.** `watch-names-the-writer`, M (point 7), 249 bytes. The Console links the original line only for the frame of an `Error`, so the place stands on a line below the values. Built.
 
-**11. The true handler.** `profiler-true-handler`, M (rest of points 1 and 6), about 135 bytes. After 1 and 2.
+**11. The true handler.** `profiler-true-handler`, M (rest of points 1 and 6), 147 bytes. An agent does not get the long frame, hook-agents.js has no room (backlog). Built.
 
 **12. Item text in the tree.** `tree-item-text`, M (second part of point 11), about 642 bytes. At most 10 % slower at 5,000 components.
 

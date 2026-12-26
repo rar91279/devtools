@@ -6,7 +6,7 @@ After item 1 the Profiler no longer names a wrong handler, but after two quick c
 
 ## Capabilities
 ### Modified Capabilities
-- `profiler-recording`, `profiler-tab-ui`, `agent-tools`.
+- `profiler-recording`, `profiler-tab-ui`.
 
 ## Impact
-`src/hook/profiler.ts`, `interactions.ts`, types, `profile.ts`, `profile-file.ts`. Measured in a scratch build: +135 bytes in hook.js. Aurelia 1 and 2.
+`src/hook/profiler.ts`, `interactions.ts`, types, `profile.ts`, `profile-file.ts`. +147 bytes in hook.js. Aurelia 1 and 2.
