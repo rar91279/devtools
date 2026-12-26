@@ -25,11 +25,19 @@ The tab SHALL say "Press Record, use the app, then press Stop to see where the t
 - **THEN** the tab shows "Nothing was recorded. Use the app while recording."
 
 ### Requirement: Activities list
-After a recording the tab SHALL show a `role=listbox` "Activities" with one option per activity in time order, named "<trigger text>, <ms> ms" (plus ", cut at 30 s" when cut, and ", longest frame <ms> ms" when a long frame outlasts the activity), and a last option "Other requests (<n>)" when there are other requests. After Stop the longest activity SHALL be selected. Up, Down, Home and End SHALL move the selection.
+After a recording the tab SHALL show a `role=listbox` "Activities" with one option per activity in time order, named "<trigger text>, <ms> ms" (plus ", cut at 30 s" when cut, and ", longest frame <ms> ms" when a long frame outlasts the activity), and a last option "Other requests (<n>)" when there are other requests. After Stop the activity with the longest time, its own or its longest frame, SHALL be selected. Up, Down, Home and End SHALL move the selection.
 
 #### Scenario: Longest selected [unit]
 - **WHEN** a profile with activities of 9, 412 and 30 ms is shown
 - **THEN** "Navigation to /users/1, 412 ms" is selected
+
+#### Scenario: Short activity with a long frame [unit]
+- **WHEN** one activity lasts 40 ms and another 0.5 ms with a 302 ms frame
+- **THEN** the second is selected after Stop
+
+#### Scenario: Two activities in one frame [unit]
+- **WHEN** one long frame overlaps two activities and is longer than both
+- **THEN** the one that took longer itself is selected after Stop
 
 ### Requirement: Waterfall tree
 The Waterfall view SHALL show the selected activity as a `role=tree` "Waterfall": one `treeitem` per span in start order, nested by parent (`aria-level`, `aria-expanded`), with a name column and a bar on a shared time axis with a ruler. Own time SHALL be solid in the type colour and waiting SHALL use the hatch pattern. Each item SHALL be named "<row name>, <ms> ms" plus ", waiting <ms> ms" when it waited.
@@ -467,16 +475,35 @@ The Profiler SHALL list, in a hook or router-hook detail, each request the hook 
 - **WHEN** the user records navigating to `/users/1` on either fixture and selects the `user-detail` routing hook (`loading()` on Aurelia 2, `activate()` on Aurelia 1)
 - **THEN** its detail says "waits for GET" with the fixture's user request, and the `user-detail` activation repeats it
 
-### Requirement: Long frames in the activity detail
-An activity with long frames SHALL show a "Long frames" group in its detail, one line per frame, "<ms> ms frame · Longest script: <name> (<ms> ms)" (the blocking time and the script's file in the line's title), with Open in Sources and Open in editor at the right end, or "<ms> ms frame · no script attribution" when Chrome names no script.
+### Requirement: Long frame row
+Each long frame of the shown activity SHALL be a row of the Waterfall, before the spans, longest first, named "Long frame · <handler>" when an Aurelia handler is certain ("One longest script format") and "Long frame" otherwise, with its duration. The time axis SHALL hold it. It SHALL have no row type button, the filter SHALL find it by its name, and Ranked SHALL not list it. After Stop it SHALL be selected when it is the longest row.
+
+#### Scenario: Slow click [e2e]
+- **WHEN** the user records one click on Slow click and presses Stop, on either fixture
+- **THEN** the first row reads "Long frame · click → slowClick()", is selected, has the widest bar, and the details name the script with its time
+
+#### Scenario: No sure name [unit]
+- **WHEN** the frame's handler is not certain
+- **THEN** the row reads "Long frame" and the details name what is known
+
+#### Scenario: No long frame [unit]
+- **WHEN** the activity has none
+- **THEN** the Waterfall has no such row and the selection after Stop is as before
+
+### Requirement: Long frame details
+The details of a long frame SHALL read "Longest script: <name> (<ms> ms)" with Open in Sources and Open in editor when the script has a file, or "no script attribution", with the blocking time and the file in the title. The details of other rows SHALL NOT list long frames.
 
 #### Scenario: No script attribution [unit]
-- **WHEN** an activity has a frame without a script
-- **THEN** its line reads "no script attribution" and has no open actions
+- **WHEN** a frame has no script
+- **THEN** its details read "no script attribution" and have no open actions
+
+#### Scenario: Other rows [unit]
+- **WHEN** the row of `app` is selected in an activity with a long frame
+- **THEN** its details have no "Long frames" group
 
 #### Scenario: Slow script in real DevTools [e2e]
-- **WHEN** the user records a click on Slow script click (`?slowscript`) on either fixture
-- **THEN** the activity's Long frames line names the click listener's function, and Open in Sources opens the fixture file
+- **WHEN** the user records a click on Slow script click (`?slowscript`) on either fixture and presses Stop
+- **THEN** the row "Long frame" is selected, its details name the click listener's function, and Open in Sources opens the fixture file
 
 ### Requirement: Drag on the ruler to zoom
 Dragging across the waterfall's ruler SHALL show a band over the dragged range and, on release, SHALL zoom so the range fills the visible track, capped at 64x, with its start at the left edge; Esc during the drag SHALL cancel and a drag under 4 px SHALL change nothing. The ruler SHALL carry the title "Drag to zoom to a range".
@@ -658,7 +685,7 @@ An activity whose longest long frame lasts longer than the activity SHALL show "
 - **THEN** its row shows no frame text
 
 ### Requirement: One longest script format
-The longest script SHALL never get the name of another event's handler. When Chrome names it after an element handler (`.on<event>`), a slow interaction SHALL print "Longest script: <handler> (<ms>)" only when its own event opened the activity, and otherwise no such line. A long frame SHALL print "<type> on <target> (<ms>)" of the slow interaction of that event that it handled, else Chrome's name. A Long frames line SHALL have the blocking time and the file in its title.
+The longest script SHALL be named without ever taking another event's handler. When Chrome names it after an element handler (`.on<event>`), it SHALL read "Longest script: <handler> (<ms>)" only when the slow interaction's own event opened the activity. Otherwise a slow interaction SHALL have no such line, and a long frame SHALL name "<type> on <target>" of the slow interaction of that event that it handled, or Chrome's name without one.
 
 #### Scenario: Second click [unit]
 - **WHEN** an activity starts with "click → increment()" and a click on `button "Slow click"` 60 ms later causes a frame whose longest script is `BUTTON.onclick` (301 ms)
@@ -666,7 +693,7 @@ The longest script SHALL never get the name of another event's handler. When Chr
 
 #### Scenario: Aurelia trigger [unit]
 - **WHEN** the activity "click → slowClick()" began right after the interaction's first listener ran
-- **THEN** its line reads "Longest script: click → slowClick() (300 ms)"
+- **THEN** its line and the frame's read "Longest script: click → slowClick() (300 ms)"
 
 #### Scenario: No interaction [unit]
 - **WHEN** no slow interaction covers a frame whose longest script is `BUTTON.onclick`

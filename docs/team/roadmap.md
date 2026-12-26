@@ -303,7 +303,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **1. No wrong handler.** `profiler-right-handler`, S (point 1), 0 hook bytes. Panel and `aurelia_profiler` share the rule; Built; hook-agents.js has only 31 bytes left.
 
-**2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1.
+**2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1. Built.
 
 **3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes.
 

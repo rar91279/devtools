@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Long frame row
-Each long frame of the shown activity SHALL be a row of the Waterfall, before the spans, longest first, named "Long frame · <handler>" when the handler is certain and "Long frame" otherwise, with its duration. The time axis SHALL hold it. After Stop it SHALL be selected when it is the longest row.
+Each long frame of the shown activity SHALL be a row of the Waterfall, before the spans, longest first, named "Long frame · <handler>" when an Aurelia handler is certain ("One longest script format") and "Long frame" otherwise, with its duration. The time axis SHALL hold it. It SHALL have no row type button, the filter SHALL find it by its name, and Ranked SHALL not list it. After Stop it SHALL be selected when it is the longest row.
 
 #### Scenario: Slow click [e2e]
 - **WHEN** the user records one click on Slow click and presses Stop, on either fixture
@@ -26,17 +26,21 @@ The details of a long frame SHALL read "Longest script: <name> (<ms> ms)" with O
 - **WHEN** the row of `app` is selected in an activity with a long frame
 - **THEN** its details have no "Long frames" group
 
+#### Scenario: Slow script in real DevTools [e2e]
+- **WHEN** the user records a click on Slow script click (`?slowscript`) on either fixture and presses Stop
+- **THEN** the row "Long frame" is selected, its details name the click listener's function, and Open in Sources opens the fixture file
+
 ## MODIFIED Requirements
 
 ### Requirement: One longest script format
-The longest script SHALL be named without ever taking another event's handler. When Chrome names it after an element handler (`.on<event>`), it SHALL read "Longest script: <handler> (<ms>)" only when the first listener of the slow interaction that covers it ran when the activity started. Otherwise a slow interaction SHALL have no such line, and a long frame SHALL name "<type> on <target>" of that interaction, or Chrome's name without one.
+The longest script SHALL be named without ever taking another event's handler. When Chrome names it after an element handler (`.on<event>`), it SHALL read "Longest script: <handler> (<ms>)" only when the slow interaction's own event opened the activity. Otherwise a slow interaction SHALL have no such line, and a long frame SHALL name "<type> on <target>" of the slow interaction of that event that it handled, or Chrome's name without one.
 
 #### Scenario: Second click [unit]
 - **WHEN** an activity starts with "click → increment()" and a click on `button "Slow click"` 60 ms later causes a frame whose longest script is `BUTTON.onclick` (301 ms)
 - **THEN** the frame reads `click on button "Slow click" (301 ms)`, the interaction has no "Longest script" line, and "increment" stands in neither
 
 #### Scenario: Aurelia trigger [unit]
-- **WHEN** the interaction's first listener ran when the activity "click → slowClick()" started
+- **WHEN** the activity "click → slowClick()" began right after the interaction's first listener ran
 - **THEN** its line and the frame's read "Longest script: click → slowClick() (300 ms)"
 
 #### Scenario: No interaction [unit]
@@ -61,6 +65,10 @@ After a recording the tab SHALL show a `role=listbox` "Activities" with one opti
 #### Scenario: Short activity with a long frame [unit]
 - **WHEN** one activity lasts 40 ms and another 0.5 ms with a 302 ms frame
 - **THEN** the second is selected after Stop
+
+#### Scenario: Two activities in one frame [unit]
+- **WHEN** one long frame overlaps two activities and is longer than both
+- **THEN** the one that took longer itself is selected after Stop
 
 ## REMOVED Requirements
 
