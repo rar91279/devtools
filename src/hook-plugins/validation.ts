@@ -1,10 +1,7 @@
-import type { AppRecord } from '../hook/apps';
-import { isValidationController } from '../hook/plugins/validation';
-import { viewsOf, walkRendered, walkV1Controllers } from '../hook/tree';
-import { componentName, v1Roots } from '../hook/v1';
 import type { HookCallError, ValidationControllerRow, ValidationOrphanRow, ValidationRuleRow, ValidationSnapshot } from '../shared/types';
 import { elementLabel } from './i18n';
 import { isString } from '../hook/natives';
+import type { PluginKit } from './kit';
 
 export const MAX_CONTROLLERS = 200;
 export const MAX_FIELDS = 500;
@@ -47,7 +44,9 @@ const typeName = (value: any): string => String(value?.$controller?.definition?.
 
 interface Found { id: string; componentId: string; component: string; property: string; viewModel: any; controller: any; version: 1 | 2 }
 
-export function validationTools({ appRecords, getInstanceId }: { appRecords: () => AppRecord[]; getInstanceId: (controller: any) => string }) {
+type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
+
+export function validationTools({ appRecords, componentName, getInstanceId, isValidationController, v1Roots, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
   let revealed: WeakRef<Element>[] = [];
 
   function find(): { version: 1 | 2; found: Found[]; owners: any[] } {

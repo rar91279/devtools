@@ -1,6 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import { validationTools, MAX_CONTROLLERS, MAX_FIELDS } from '@/hook-plugins/validation';
 import type { AppRecord } from '@/hook/apps';
+import { KIT_HELPERS } from './plugin-kit';
 
 const RULES_KEY = 'au:annotation:validation-rules:__default';
 const metadata: symbol = (Symbol as any).metadata ?? Symbol.for('Symbol.metadata');
@@ -44,7 +45,7 @@ function v2Page() {
 
 function kitFor(records: AppRecord[]) {
   const ids = new Map<object, string>();
-  return { appRecords: () => records, getInstanceId: (c: object) => ids.get(c) ?? (ids.set(c, `aui-${ids.size + 1}`), ids.get(c)!) };
+  return { ...KIT_HELPERS, appRecords: () => records, getInstanceId: (c: object) => ids.get(c) ?? (ids.set(c, `aui-${ids.size + 1}`), ids.get(c)!) };
 }
 const v2Record = (root: object) => ({ version: 2, aurelia: { root: { controller: root } } } as any as AppRecord);
 

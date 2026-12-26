@@ -3,6 +3,7 @@ import { i18nTools, recordI18n, missingAnswer, MAX_MISSING, MAX_MORE, MAX_KEYS, 
 import { installPlugins } from '@/hook-plugins/index';
 import type { AppRecord } from '@/hook/apps';
 import { importFresh } from './helpers';
+import { KIT_HELPERS } from './plugin-kit';
 
 const RESOURCES: Record<string, Record<string, string>> = { en: { hello: 'Hello', onlyEn: 'Only English' }, de: { hello: 'Hallo' } };
 
@@ -111,7 +112,7 @@ describe('i18n Missing recording', () => {
 describe('i18n hook methods', () => {
   it('reads the locale and locales, re-translates with the current locale and sets a locale', () => {
     const i18n = new Service();
-    const tools = i18nTools({ appRecords: () => [v2Record(i18n)] } as any);
+    const tools = i18nTools({ ...KIT_HELPERS, appRecords: () => [v2Record(i18n)] });
     expect(tools.i18nSnapshot()).toMatchObject({ locale: 'de', locales: ['en', 'de'] });
     expect(tools.i18nRetranslate()).toBe(true);
     expect(i18n.setLocale).toHaveBeenLastCalledWith('de');
@@ -124,7 +125,7 @@ describe('i18n hook methods', () => {
   });
 
   it('answers null and false without an i18n service', () => {
-    const tools = i18nTools({ appRecords: () => [] } as any);
+    const tools = i18nTools({ ...KIT_HELPERS, appRecords: () => [] });
     expect(tools.i18nSnapshot()).toBeNull();
     expect(tools.i18nRetranslate()).toBe(false);
     expect(tools.i18nRecord(true)).toMatchObject({ recording: false });
@@ -142,7 +143,7 @@ describe('i18n catalog', () => {
     options: { skipTranslationOnMissingKey: true },
     i18next: { language: locale, languages: [locale, 'en'], options: { supportedLngs: ['en', 'de'], fallbackLng: ['en'], defaultNS: 'translation', keySeparator: '.', nsSeparator: ':', saveMissing: false }, store: { data } },
   });
-  const tools = (service: object) => i18nTools({ appRecords: () => [v2Record(service)] } as any);
+  const tools = (service: object) => i18nTools({ ...KIT_HELPERS, appRecords: () => [v2Record(service)] });
 
   it('lists one row per key with a value per locale, cut at 120 characters, and counts what the active locale lacks', () => {
     const snapshot = tools(catalogService()).i18nSnapshot()!;
@@ -167,7 +168,7 @@ describe('i18n catalog', () => {
     const binding = (value: string) => ({ isBound: true, i18n: service, target: input, ast: { $kind: 'Custom', value } });
     const controller = { vmKind: 'customElement', bindings: [binding('[title]forms.nameHint'), binding('forms.title'), binding('shop:cart.total')] };
     const record = { version: 2, aurelia: { root: { controller }, container: v2Record(service).aurelia.container } } as any;
-    const snapshot = i18nTools({ appRecords: () => [record] } as any).i18nSnapshot()!;
+    const snapshot = i18nTools({ ...KIT_HELPERS, appRecords: () => [record] }).i18nSnapshot()!;
     expect(snapshot).toMatchObject({ total: 6, untranslated: 1, missing: 2 });
     expect(snapshot.keys.slice(4)).toEqual([{ key: 'forms.nameHint', ns: 'translation', values: {} }, { key: 'cart.total', ns: 'shop', values: {} }]);
     expect(snapshot.namespaces).toEqual(['translation', 'shop']);
@@ -221,7 +222,7 @@ describe('i18n key uses', () => {
     };
     const root = { controller };
     const record = { version: 2, host: document.body, aurelia: { root, container: v2Record(service).aurelia.container } } as any;
-    const tool = i18nTools({ appRecords: () => [record] } as any);
+    const tool = i18nTools({ ...KIT_HELPERS, appRecords: () => [record] });
     expect(tool.i18nUses('forms.nameHint', 'translation')).toEqual([
       { n: 0, label: 'input.forms-name [title]' },
       { n: 1, label: 'span (expression)' },
@@ -234,7 +235,7 @@ describe('i18n key uses', () => {
     const container = { _resolvers: new Map([['I18N', { strategy: 0, state: service }]]) };
     element('<div><p class="greeting" t="greeting"></p><b i18n="[title]greeting"></b><i t="other"></i></div>');
     const record = { version: 1, aurelia: { root: { behavior: {} }, container }, container, host: document.body } as any;
-    const tool = i18nTools({ appRecords: () => [record] } as any);
+    const tool = i18nTools({ ...KIT_HELPERS, appRecords: () => [record] });
     expect(tool.i18nUses('greeting', 'translation').map((use) => use.label)).toEqual(['p.greeting', 'b [title]']);
   });
 });
@@ -243,7 +244,7 @@ describe('on-demand script install', () => {
   const pageWith = (hook: any) => {
     const listeners: Array<(event: any) => void> = [];
     const win: any = { __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook };
-    hook.pluginKit = () => ({ appRecords: () => [v2Record(win.service)], listen: (_t: unknown, _type: string, fn: any) => listeners.push(fn) });
+    hook.pluginKit = () => ({ ...KIT_HELPERS, appRecords: () => [v2Record(win.service)], listen: (_t: unknown, _type: string, fn: any) => listeners.push(fn) });
     return { win, listeners };
   };
 

@@ -1,11 +1,9 @@
 import type { CreationKind, CreationRecording, CreationStack } from '../shared/types';
 import type { AppRecord } from '../hook/apps';
-import type { registeredInstance } from '../hook/di';
-import type { callerStack } from '../hook/origins';
 import { methodOwner } from '../hook/patch';
-import type { eventAggregatorOf, v1Instance, v1Records } from '../hook/v1';
-import type { createPatches, Patches } from '../hook/vm-hooks';
+import type { Patches } from '../hook/vm-hooks';
 import { isFunction } from '../hook/natives';
+import type { PluginKit } from './kit';
 
 export const CREATION_RATE = 1;
 export const MAX_CREATION_STACKS = 2000;
@@ -13,16 +11,7 @@ export const MAX_CREATION_SAMPLES = 20_000;
 const MAX_FRAMES = 32;
 const KINDS: CreationKind[] = ['component', 'view', 'binding', 'subscription'];
 
-/** The hook's own helpers, handed over by pluginKit() so they are not bundled twice */
-export interface CreationKit {
-  appRecords: () => AppRecord[];
-  callerStack: typeof callerStack;
-  createPatches: typeof createPatches;
-  eventAggregatorOf: typeof eventAggregatorOf;
-  registeredInstance: typeof registeredInstance;
-  v1Instance: typeof v1Instance;
-  v1Records: typeof v1Records;
-}
+type CreationKit = Pick<PluginKit, 'appRecords' | 'callerStack' | 'createPatches' | 'eventAggregatorOf' | 'registeredInstance' | 'v1Instance' | 'v1Records'>;
 
 const isV1Locator = (value: any): boolean => isFunction(value.getObserver) && isFunction(value.getArrayObserver);
 

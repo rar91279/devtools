@@ -4,10 +4,8 @@ import { IObserverLocator } from '@aurelia/runtime';
 import { creationTools } from '@/hook-plugins/creations';
 import { installPlugins } from '@/hook-plugins/index';
 import type { AppRecord } from '@/hook/apps';
-import { registeredInstance } from '@/hook/di';
 import { trimStack } from '@/hook/origins';
-import { eventAggregatorOf, v1Instance, v1Records } from '@/hook/v1';
-import { createPatches } from '@/hook/vm-hooks';
+import { KIT_HELPERS } from './plugin-kit';
 import type { CreationRecording } from '@/shared/types';
 
 class SubscriberRecord {
@@ -40,13 +38,9 @@ class Controller {
 const frame = (fn: string, line: number) => `    at ${fn} (http://localhost/src/app.ts:${line}:1)`;
 
 const kitOf = (records: AppRecord[], stack: () => string) => ({
+  ...KIT_HELPERS,
   appRecords: () => records,
   callerStack: (max?: number) => trimStack(stack(), undefined, max),
-  createPatches,
-  eventAggregatorOf,
-  registeredInstance,
-  v1Instance,
-  v1Records,
 });
 
 function v2Page() {

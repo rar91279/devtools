@@ -1,0 +1,30 @@
+import type { AppRecord } from '../hook/apps';
+import type { registeredInstance } from '../hook/di';
+import type { listen } from '../hook/listen';
+import type { callerStack } from '../hook/origins';
+import type { i18nService } from '../hook/plugins/i18n';
+import type { isValidationController } from '../hook/plugins/validation';
+import type { viewsOf, walkRendered, walkV1Controllers } from '../hook/tree';
+import type { componentName, eventAggregatorOf, v1Instance, v1Records, v1Roots } from '../hook/v1';
+import type { createPatches } from '../hook/vm-hooks';
+
+/** The hook's own helpers, handed over by pluginKit() so they are not bundled twice */
+export interface PluginKit {
+  appRecords: () => AppRecord[];
+  getInstanceId: (controller: any) => string;
+  listen: typeof listen;
+  record: (label: string, row: unknown) => void;
+  callerStack: typeof callerStack;
+  componentName: typeof componentName;
+  createPatches: typeof createPatches;
+  eventAggregatorOf: typeof eventAggregatorOf;
+  i18nService: typeof i18nService;
+  isValidationController: typeof isValidationController;
+  registeredInstance: typeof registeredInstance;
+  v1Instance: typeof v1Instance;
+  v1Records: typeof v1Records;
+  v1Roots: typeof v1Roots;
+  viewsOf: typeof viewsOf;
+  walkRendered: typeof walkRendered;
+  walkV1Controllers: typeof walkV1Controllers;
+}

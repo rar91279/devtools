@@ -5,9 +5,12 @@ import { listen } from './listen';
 import { listRegistrations, getByName, protoOf, registeredInstance, resolverInstance } from './di';
 import { createPlugins } from './plugins';
 import { builtInPlugins } from './plugins/builtins';
+import { i18nService } from './plugins/i18n';
+import { isValidationController } from './plugins/validation';
+import type { PluginKit } from '../hook-plugins/kit';
 import { componentName, eventAggregatorOf, isEventAggregator, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
-import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, walkControllers } from './tree';
+import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, viewsOf, walkControllers, walkRendered, walkV1Controllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
 import { bindingsOn, buildDataFlow, hostOf, memberSource, parentBinding, v1ControllerOf, watchSource, writerGone, type DataFlowDeps } from './reactivity';
@@ -630,7 +633,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       delete asked[what];
     },
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
-    pluginKit: () => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }),
+    pluginKit: (): PluginKit => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, componentName, createPatches, eventAggregatorOf, i18nService, isValidationController, registeredInstance, v1Instance, v1Records, v1Roots, viewsOf, walkRendered, walkV1Controllers }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
@@ -751,7 +754,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           elementToNode.set(element, {
             id: nodeId,
             domPath,
-            tagName: element.tagName ? element.tagName.toLowerCase() : null,
+            tagName: element.tagName.toLowerCase(),
             customElementInfo: info.customElementInfo,
             customAttributesInfo: info.customAttributesInfo || [],
             children: [],
@@ -767,7 +770,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             parent = parent.parentElement;
           }
 
-          if (parent && elementToNode.has(parent)) {
+          if (parent) {
             elementToNode.get(parent).children.push(node);
           } else {
             roots.push(node);
@@ -811,12 +814,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             // Look for custom attributes with various patterns
             const customAttributeKeys = Object.getOwnPropertyNames(auV2).filter(
               (key) => {
-                // Standard custom attribute patterns
-                if (key.includes("custom-attribute") || key.includes("au:resource:custom-attribute")) {
-                  return true;
-                }
-                // Any au:resource that isn't a custom element
-                if (key.startsWith("au:resource:") && key !== "au:resource:custom-element") {
+                if (key.includes("custom-attribute") || (key.startsWith("au:resource:") && key !== "au:resource:custom-element")) {
                   return true;
                 }
                 // Check for specific attribute patterns like 'aut-sort'
@@ -844,7 +842,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
                 overlay.v1Id(element);
               }
               // Get v1 custom attributes
-              const tagName = element.tagName ? element.tagName.toLowerCase() : null;
+              const tagName = element.tagName.toLowerCase();
               Object.keys(auV1).forEach(key => {
                 const controller = auV1[key];
                 // Check for custom attribute controllers (they have behavior and viewModel)
@@ -957,9 +955,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         if (result === null) {
           serializedValue = null;
           resultType = 'null';
-        } else if (result === undefined) {
-          serializedValue = undefined;
-          resultType = 'undefined';
         } else if (isFunction(result)) {
           serializedValue = '[Function: ' + (result.name || 'anonymous') + ']';
           resultType = 'function';

@@ -1,12 +1,11 @@
-import type { AppRecord } from '../hook/apps';
-import { i18nService } from '../hook/plugins/i18n';
 import { errorText } from '../hook/error-text';
 import { isFunction } from '../hook/natives';
+import type { PluginKit } from './kit';
 
 type Controllers = () => Array<{ controller: any; component: string; property: string }>;
 
 /** The built-in plugins' Timeline rows; the hook drops them unless it records with the Plugins layer, so they only cost a listener and a wrapper while on */
-export function timelineTools({ appRecords, record, controllers }: { appRecords: () => AppRecord[]; record: (label: string, row: unknown) => void; controllers?: Controllers }) {
+export function timelineTools({ appRecords, i18nService, record, controllers }: Pick<PluginKit, 'appRecords' | 'i18nService' | 'record'> & { controllers?: Controllers }) {
   let off: Array<() => void> = [];
   let rows = false;
   return {

@@ -2,6 +2,7 @@ import { describe, it, expect, mock } from 'bun:test';
 import { timelineTools } from '@/hook-plugins/timeline';
 import { installPlugins } from '@/hook-plugins/index';
 import type { AppRecord } from '@/hook/apps';
+import { KIT_HELPERS } from './plugin-kit';
 
 class I18next {
   language = 'en';
@@ -30,7 +31,7 @@ const pageWith = () => {
     aurelia: { container: { resolvers: new Map<object, object>([[{ friendlyName: 'IContainer' }, { $isResolver: true }], [{ friendlyName: 'I18N' }, { $isResolver: true, _state: service }]]) } },
   } as unknown as AppRecord;
   const rows = mock((_label: string, _row: unknown) => {});
-  return { i18next, record: rows, kit: { appRecords: () => [record], record: rows } };
+  return { i18next, record: rows, kit: { ...KIT_HELPERS, appRecords: () => [record], record: rows } };
 };
 
 describe('built-in plugin Timeline rows', () => {
@@ -60,7 +61,15 @@ describe('built-in plugin Timeline rows', () => {
   });
 
   it('hooks nothing without an i18n service', () => {
-    expect(timelineTools({ appRecords: () => [], record: () => {} }).pluginTimeline(true)).toBe(false);
+    expect(timelineTools({ ...KIT_HELPERS, appRecords: () => [], record: () => {} }).pluginTimeline(true)).toBe(false);
+  });
+
+  it('leaves the hook of an older build, which hands over less, as it is', () => {
+    const pluginTimeline = mock((_on: boolean) => true);
+    const hook = { __au_plugins__: 'older', pluginTimeline, pluginRowsOn: () => true, pluginKit: () => ({ appRecords: () => [], record: () => {}, listen: () => {} }) };
+    installPlugins({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook });
+    expect(pluginTimeline).not.toHaveBeenCalled();
+    expect(hook.pluginTimeline === pluginTimeline).toBe(true);
   });
 
   it('turns off when DevTools closes and when a newer build installs', () => {
@@ -97,7 +106,7 @@ describe('built-in validation Timeline rows', () => {
   const setup = (results: Array<{ valid: boolean }>) => {
     const controller = new Controller(results);
     const record = mock((_label: string, _row: unknown) => {});
-    const tools = timelineTools({ appRecords: () => [], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
+    const tools = timelineTools({ ...KIT_HELPERS, appRecords: () => [], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
     return { controller, record, tools };
   };
 
@@ -148,7 +157,7 @@ describe('built-in validation Timeline rows', () => {
     const construct = factory.construct;
     const record = mock((_label: string, _row: unknown) => {});
     const app = { version: 2, aurelia: {}, container: { R: new Map([[{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
-    const tools = timelineTools({ appRecords: () => [app], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
+    const tools = timelineTools({ ...KIT_HELPERS, appRecords: () => [app], record, controllers: () => [{ controller, component: 'form', property: 'validation' }] });
     tools.pluginTimeline(true);
     tools.pluginTimeline(true);
     expect(Controller.prototype.validate).not.toBe(original);
@@ -166,7 +175,7 @@ describe('built-in validation Timeline rows', () => {
     class Factory { construct() { return new Controller([]); } }
     const factory = new Factory();
     const app = { version: 2, aurelia: {}, container: { R: new Map([[{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
-    const tools = timelineTools({ appRecords: () => [app], record: () => {}, controllers: () => [] });
+    const tools = timelineTools({ ...KIT_HELPERS, appRecords: () => [app], record: () => {}, controllers: () => [] });
     tools.pluginTimeline(true);
     expect(Object.hasOwn(factory, 'construct')).toBe(true);
     tools.pluginTimeline(false);
@@ -180,7 +189,7 @@ describe('built-in validation Timeline rows', () => {
     const record = mock((_label: string, _row: unknown) => {});
     const app = { version: 2, aurelia: {}, container: { R: new Map<object, unknown>([[{ friendlyName: 'IContainer' }, {}], [{ friendlyName: 'IValidationController' }, factory]]) } } as unknown as AppRecord;
     const controllers = mock(() => made.map((controller) => ({ controller, component: 'form', property: 'validation' })));
-    const tools = timelineTools({ appRecords: () => [app], record, controllers });
+    const tools = timelineTools({ ...KIT_HELPERS, appRecords: () => [app], record, controllers });
     expect(tools.pluginTimeline(true)).toBe(true);
     const controller = factory.construct();
     await controller.validate();
@@ -202,7 +211,7 @@ describe('built-in validation Timeline rows', () => {
     const attribute = { target: { inject: () => [Object, { _key: ValidationController }] } };
     const app = { version: 1, aurelia: { resources: { getAttribute: (name: string) => (name === 'validation-errors' ? attribute : null) } }, container: null } as unknown as AppRecord;
     const record = mock((_label: string, _row: unknown) => {});
-    const tools = timelineTools({ appRecords: () => [app], record, controllers: () => [] });
+    const tools = timelineTools({ ...KIT_HELPERS, appRecords: () => [app], record, controllers: () => [] });
     expect(tools.pluginTimeline(true)).toBe(true);
     await new ValidationController().validate();
     await Promise.resolve();

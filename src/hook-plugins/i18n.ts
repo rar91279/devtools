@@ -1,8 +1,6 @@
-import type { AppRecord } from '../hook/apps';
-import { i18nService } from '../hook/plugins/i18n';
-import { viewsOf, walkRendered } from '../hook/tree';
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nQuery, I18nSnapshot, I18nUse } from '../shared/types';
 import { isString } from '../hook/natives';
+import type { PluginKit } from './kit';
 
 export const MAX_MISSING = 200;
 export const MAX_MORE = 1000;
@@ -111,7 +109,7 @@ export function recordI18n(service: any, clear = false): void {
 
 export const missingAnswer = (): I18nMissingAnswer => ({ recording: !!wrapped, rows: [...rows.values()].map((row) => ({ ...row })), more: more.size, moreCapped: more.size >= MAX_MORE });
 
-export function i18nTools({ appRecords }: { appRecords: () => AppRecord[] }) {
+export function i18nTools({ appRecords, i18nService, viewsOf, walkRendered }: Pick<PluginKit, 'appRecords' | 'i18nService' | 'viewsOf' | 'walkRendered'>) {
   const find = () => i18nService(appRecords());
   let used: WeakRef<Element>[] = [];
 

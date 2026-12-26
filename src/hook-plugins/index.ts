@@ -1,6 +1,7 @@
 import { agentTools } from './agent';
 import { creationTools } from './creations';
 import { i18nTools, recordI18n } from './i18n';
+import type { PluginKit } from './kit';
 import { timelineTools } from './timeline';
 import { validationTools } from './validation';
 import { isFunction } from '../hook/natives';
@@ -9,10 +10,12 @@ import { isFunction } from '../hook/natives';
 export function installPlugins(win: any): void {
   const hook = win.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
   if (!isFunction(hook?.pluginKit) || hook.__au_plugins__ === __HOOK_BUILD__) return;
+  const kit: PluginKit = hook.pluginKit();
+  // the hook of an older build hands over less; the panel asks for a reload of that page
+  if (!kit.viewsOf) return;
   // a newer build keeps the rows of a recording the older one served
   const rows = hook.pluginRowsOn?.();
   hook.pluginTimeline?.(false);
-  const kit = hook.pluginKit();
   const validation = validationTools(kit);
   const timeline = timelineTools({ ...kit, controllers: validation.validationControllers });
   Object.assign(hook, i18nTools(kit), validation, timeline, agentTools(hook), { __au_plugins__: __HOOK_BUILD__ });
