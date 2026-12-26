@@ -305,7 +305,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1. Built.
 
-**3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes.
+**3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes. Built.
 
 **4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes.
 

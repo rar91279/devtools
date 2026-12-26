@@ -18,7 +18,7 @@ The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "S
 - **THEN** it has `aria-pressed="false"`, no "✓", and `configureTimeline` is called without `event-bus`
 
 ### Requirement: Row type words
-Each row SHALL show its type in a "Type" column as DOM event, Message, Navigation, Error or Warning, matching the chip names. A DOM event row whose handler threw SHALL read "<event>: handler threw".
+Each row SHALL show its type in a "Type" column as DOM event, Message, Navigation, Error or Warning, matching the chip names. A DOM event row whose handler threw SHALL read its name followed by ": handler threw", such as "click → fail(): handler threw".
 
 #### Scenario: Message row [unit]
 - **WHEN** an event-bus row is listed
@@ -67,7 +67,7 @@ Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and h
 - **THEN** the list shows "All layers are off." with a "Show all" button that turns all of them back on
 
 ### Requirement: Text filter
-The filter SHALL hide the rows whose title, component name, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
+The filter SHALL hide the rows whose shown name, title, component name, handler, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
 
 #### Scenario: Filter hides non-matching rows
 - **GIVEN** rows titled `click` and `counter:changed`
@@ -77,6 +77,10 @@ The filter SHALL hide the rows whose title, component name, target and channel d
 #### Scenario: Nothing matches
 - **WHEN** the filter matches no row
 - **THEN** the list shows `No events match "<text>" in the selected layers.` with a "Clear filter" button
+
+#### Scenario: Handler [unit]
+- **WHEN** the filter is "addfrom" and one click row has the handler `addFromCode()`
+- **THEN** only that row is visible
 
 ### Requirement: Event detail
 Selecting a row SHALL show the detail region "Details" with one action row (Show subscribers, Show in Router, Show in Profiler and "Select in Components" when they apply, then "More actions" with the Exclude actions), an Event facts list of the row's `detail` fields (see "Event facts without repeats") and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
@@ -800,3 +804,18 @@ Where, with the default column widths, the Name column would fall below 12 chara
 #### Scenario: Component is hidden [e2e]
 - **WHEN** the Timeline is 480 px wide and the user hides Component in the Columns menu
 - **THEN** Duration shows, Name keeps room for 12 characters, and the menu entry Duration hides and shows the column
+
+### Requirement: Names of DOM event rows
+A DOM event row SHALL read "<event> → <handler>" with a named handler, else "<event> <target>", else the event type, in the list, the accessible name and the detail header. The stored title SHALL stay the event type, which exclude rules, saved files and copied rows use. The details SHALL have no Handler line when the name holds the handler.
+
+#### Scenario: Named handler [unit]
+- **WHEN** a row has the title `click` and the handler `addFromCode()`
+- **THEN** it reads "click → addFromCode()" and its details have no Handler line
+
+#### Scenario: No named handler [unit]
+- **WHEN** a row has the title `click`, no handler and the target `button.store-code-btn`
+- **THEN** it reads "click button.store-code-btn"
+
+#### Scenario: Exclude rule [unit]
+- **WHEN** the user stops recording `click` from the details of such a row
+- **THEN** the rule holds the stored title `click`
