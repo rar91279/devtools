@@ -148,7 +148,7 @@ src/
 ├── panel/                  # Aurelia panel (panel-app, tabs/)
 ├── sources/                # Sources pane application
 ├── hook/                   # Page-side hook evaluated inside the inspected page
-├── hook-plugins/           # Page code of the i18n, Validation and Timeline tabs, loaded on demand
+├── hook-plugins/           # Page code of the i18n, Validation and Timeline tabs and of some agent tools, loaded on demand
 ├── hook-agents/            # The panel's judgement for the agent tools, loaded with the first call that needs it
 ├── prehook/                # document_start pre-hook content script
 ├── background/             # Service worker

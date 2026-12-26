@@ -2490,6 +2490,8 @@ Measured in scratch builds with esbuild; the repo was not changed:
 | True handler in the Profiler | +135 | 0 |
 | Point 11, item text (Aurelia 2, with key and Hide values) | +642 | 0 |
 
+Item 0 is built with the first three steps: `hook.js` 257,923 (2,077 left), `hook-plugins.js` 17,807 (2,193 left). `act`, the recording with the property watch and `valueAt` stay in `hook.js` as the reserve for later rounds.
+
 ### Checked against HEAD
 
 | Point | State at HEAD | Pick |

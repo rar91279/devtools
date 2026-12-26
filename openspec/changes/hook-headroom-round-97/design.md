@@ -30,3 +30,22 @@ The first four steps leave about 2,200 bytes, minus the glue. hook-plugins.js en
 
 ## Risks
 - Tests that read an agent's answer without `await` turn red; the client already accepts a promise.
+
+## Results
+Real builds, one commit per step:
+
+| Step | hook.js | hook-plugins.js |
+|---|---|---|
+| Before | 259,996 | 19,778 |
+| Helpers through `pluginKit()` | 259,987 | 15,583 |
+| Timeline rows and updates out | 258,443 | 17,227 |
+| Component tree out | 257,923 | 17,807 |
+
+2,077 bytes are free in hook.js and 2,193 in hook-plugins.js. hook-agents.js (29,655) and prehook.js (3,714) did not change.
+
+- The goal is met after the third step, so `act` stayed in hook.js. It is the first reserve (about 400 bytes), then `record` with `watchProperty` and `valueAt`.
+- The kit alone would put hook.js 113 bytes over the bar. Checks in `getCustomElementInfo`, `getComponentTree` and `evaluateInComponentContext` that could never matter are gone, which makes up for it.
+- Hide values runs on the whole answer of the rows and the updates, with the keys set at that moment. So a hidden key that an update's expression writes with a value is now hidden too. The component tree is not masked, as before: a key such as "name" would hide every component name.
+- An answer that needs the script is a promise now, also when the script is there. Without the devtools page it is "The extension did not answer" after 5 s; the component tree, the rows and the updates answered without it before.
+- A second evaluation changes nothing. On a page with the hook of an older build the new script changes nothing either; that page needs a reload, as the panel says.
+- Not checked here, because it needs a browser: the first call right after the page start (QA 2.1) and the speed (QA 2.2).

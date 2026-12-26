@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Agent handlers loaded on demand
-Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which the first call that needs them loads. Hide values and the switch "Let AI agents change the app" SHALL be applied in `build/hook.js`, after the handler answered. When the script does not arrive, the tool SHALL say that the extension did not answer.
+Handlers that only agent tools use MAY live in `build/hook-plugins.js`, which the first call that needs them loads. Hide values SHALL be applied to the values of the answer in `build/hook.js`, with the keys that are set when the handler has answered; the component tree holds names and ids only. The switch "Let AI agents change the app" SHALL be checked in `build/hook.js`, also after the script has loaded. When the script does not arrive, the tool SHALL say that the extension did not answer.
 
 #### Scenario: First call loads the script [e2e]
 - **WHEN** an agent reads the component tree on a page whose panel was never opened

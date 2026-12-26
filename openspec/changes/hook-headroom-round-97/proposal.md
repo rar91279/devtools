@@ -8,7 +8,7 @@
 
 ## Capabilities
 ### Modified Capabilities
-- `release-packaging`, `agent-tools`.
+- `release-packaging`, `agent-tools`, `plugin-api`, `i18n-tab` (what loads the script).
 
 ## Impact
 `src/hook/install.ts` (`pluginKit`), `src/hook/agent-tools.ts`, `src/hook-plugins/`. No new file, no higher bar, no change of a public hook method.
