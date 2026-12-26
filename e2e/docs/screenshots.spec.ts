@@ -443,11 +443,8 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.bringToFront();
     await record.click();
     await expect.poll(() => panel.evaluate(() => (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel.profile?.activities.some((a: any) => a.frames?.some((f: any) => f.script?.url)) ?? false)).toBe(true);
-    await panel.evaluate(() => {
-      const vm = (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel;
-      vm.selectActivity(vm.profile.activities.findIndex((a: any) => a.frames?.some((f: any) => f.script?.url)));
-    });
-    await expect(profiler.locator('.profiler-frame-text').first()).toContainText('Longest script: busyScript');
+    await expect(profiler.locator('.profiler-detail-heading')).toHaveText('Long frame');
+    await expect(profiler.locator('.profiler-detail-text').first()).toContainText('Longest script: busyScript');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-long-frames');
   });

@@ -160,6 +160,7 @@
           <p if.bind="activityCause" class="profiler-cause">Caused by <button if.bind="!loaded" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${activityCause.label}</button><template else>${activityCause.label}</template>${causeParentText}</p>
           <profiler-waterfall if.bind="showWaterfall"
                               spans.bind="currentSpans"
+                              frames.bind="currentFrames"
                               filter.bind="spanFilter"
                               v1.bind="v1"
                               start.bind="axisStart"
@@ -258,19 +259,9 @@
               </dl>
               <p if.bind="detail.share" class="profiler-share">${detail.share}</p>
               <div if.bind="detailHead.lines.length" class="profiler-detail-lines">
-                <span repeat.for="line of detailHead.lines" class="profiler-detail-text" title.bind="line">${line}</span>
+                <span repeat.for="line of detailHead.lines" class="profiler-detail-text" title.bind="detail.scriptFacts || line">${line}</span>
               </div>
             </template>
-            <div if.bind="longFrameItems.length" class="profiler-frames" role="group" aria-label="Long frames">
-              <h4 class="profiler-detail-title">Long frames</h4>
-              <div repeat.for="frame of longFrameItems" class="profiler-frame">
-                <span class="profiler-detail-text profiler-frame-text" title.bind="frame.title">${frame.text}</span>
-                <span if.bind="frame.script" class="open-actions">
-                  <nav-action kind="sources" subject.bind="frame.script.name" tip.bind="frame.sourcesTitle" disabled.bind="!!loaded" action.bind="() => openScript(frame.script)"></nav-action>
-                  <nav-action kind="editor" subject.bind="frame.script.name" tip.bind="frame.editorTitle" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(frame.script)"></nav-action>
-                </span>
-              </div>
-            </div>
           </section>
         </div>
       </split-pane>

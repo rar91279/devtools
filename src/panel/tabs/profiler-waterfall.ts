@@ -1,18 +1,20 @@
 import { bindable } from 'aurelia';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
+import { FrameSpan, ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
 export const ROW_STEP = 500;
 export const MAX_ZOOM = 64;
 
-export interface WaterfallItem extends WaterfallRow {
+type Row = WaterfallRow<WaterfallSpan | FrameSpan>;
+
+export interface WaterfallItem extends Row {
   domId: string;
   name: string;
   msText: string;
   label: string;
-  type: RowType;
+  type: RowType | 'frame';
   indent: string;
   expanded: boolean | null;
   left: string;
@@ -29,6 +31,8 @@ const MIN_DRAG_PX = 4;
 
 export class ProfilerWaterfall {
   @bindable spans: WaterfallSpan[] = [];
+  /** The rows before the spans: panel only, without a row type to switch off */
+  @bindable frames: FrameSpan[] = [];
   @bindable start = 0;
   @bindable end = 0;
   @bindable selectedId: number | null = null;
@@ -96,12 +100,14 @@ export class ProfilerWaterfall {
     return Math.max(0, this.end - this.start);
   }
 
-  get rows(): WaterfallRow[] {
-    return waterfallRows(this.filter ? spansMatching(this.spans, this.filter, this.v1).kept : this.spans, this.hidden);
+  get rows(): Row[] {
+    const filter = this.filter;
+    const frames = filter ? this.frames.filter((frame) => filter(frame.label)) : this.frames;
+    return [...frames.map((span) => ({ span, level: 1, parent: null, children: 0 })), ...waterfallRows(filter ? spansMatching(this.spans, filter, this.v1).kept : this.spans, this.hidden)];
   }
 
   /** Rows not inside a collapsed row. */
-  get openRows(): WaterfallRow[] {
+  get openRows(): Row[] {
     const closed = new Set<number>();
     return this.rows.filter((row) => {
       if (row.parent !== null && closed.has(row.parent)) {
@@ -120,14 +126,15 @@ export class ProfilerWaterfall {
       const ms = duration(span);
       const waiting = Math.min(span.waiting ?? 0, ms);
       const read = span.request?.read ? Math.min(span.request.read.end - span.request.read.start, ms - waiting) : 0;
-      const name = rowName(span, this.v1);
+      const isFrame = span.kind === 'frame';
+      const name = isFrame ? span.label : rowName(span, this.v1);
       return {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
         msText: `${formatMs(ms)} ms`,
         label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${span.request?.read ? `, read ${formatMs(read)} ms` : ''}`,
-        type: rowType(span.kind),
+        type: isFrame ? 'frame' : rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,
         expanded: row.children ? !this.collapsed[span.id] : null,
         left: pct(((span.start - this.start) / range) * 100),

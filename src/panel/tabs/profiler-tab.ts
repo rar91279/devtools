@@ -9,7 +9,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedPr
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, frameScriptText, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, ownTime, rankComponents, rowName, sortRanked, spansMatching, tinyOr, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
+import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, ownTime, rankComponents, rowName, sortRanked, spansMatching, tinyOr, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -94,17 +94,12 @@ export interface Detail {
   /** A Ranked row: its key numbers and its part of the component time. */
   numbers?: { label: string; value: string }[];
   share?: string;
-  /** A slow interaction: the activity it overlaps and its longest script. */
+  /** A slow interaction: the activity it overlaps. */
   activity?: number;
+  /** The longest script of a slow interaction or a long frame. */
   script?: InteractionScript;
-}
-
-export interface LongFrameItem {
-  text: string;
-  title: string;
-  script?: InteractionScript;
-  sourcesTitle: string;
-  editorTitle: string;
+  /** A long frame: how long it blocked and the script's file, on hover. */
+  scriptFacts?: string;
 }
 
 export interface InteractionItem {
@@ -287,7 +282,7 @@ export class ProfilerTab {
     const v1 = this.v1;
     const items: ActivityItem[] = profile.activities.length > 1 ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
     for (const [index, activity] of profile.activities.entries()) {
-      const longest = Math.max(0, ...(activity.frames ?? []).map((f) => f.duration));
+      const longest = longestFrame(activity);
       const frame = longest > duration(activity) ? `${wholeMs(longest)} frame` : undefined;
       const text = activityText(activity, v1, this.interactions);
       items.push({
@@ -316,19 +311,6 @@ export class ProfilerTab {
 
   get showingInteractions(): boolean {
     return !!this.profile && this.interactions.length > 0 && this.selectedActivity === this.profile.activities.length + 1;
-  }
-
-  get longFrameItems(): LongFrameItem[] {
-    const loaded = this.loaded;
-    const editorUnavailable = this.editor.unavailableReason;
-    const frames = (this.showingInteractions ? undefined : this.currentActivity)?.frames ?? [];
-    return frames.map(({ duration, blocking, script }, i) => ({
-      text: `${wholeMs(duration)} frame · ${script ? `Longest script: ${frameScriptText(script, frames[i], this.interactions)} (${wholeMs(script.duration)})` : 'no script attribution'}`,
-      title: [`blocking ${wholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
-      script: script?.url ? script : undefined,
-      sourcesTitle: loaded ? LOADED_TITLE : `Open ${script?.name} in Sources`,
-      editorTitle: loaded ? LOADED_TITLE : (editorUnavailable ?? `Open ${script?.name} in your editor`),
-    }));
   }
 
   get showComparison(): boolean {
@@ -407,12 +389,19 @@ export class ProfilerTab {
     return this.currentActivity?.spans ?? (this.profile && this.selectedActivity === this.profile.activities.length ? this.profile.otherRequests : []);
   }
 
+  /** The long frames of the selected activity, longest first */
+  get currentFrames(): FrameSpan[] {
+    const activity = this.currentActivity;
+    return activity ? frameSpans(activity, this.interactions) : [];
+  }
+
+  /** A long frame can begin before its activity and outlast it */
   get axisStart(): number {
-    return this.currentActivity?.start ?? Math.min(...this.currentSpans.map((s) => s.start));
+    return Math.min(this.currentActivity?.start ?? Infinity, ...[...this.currentFrames, ...this.currentSpans].map((s) => s.start));
   }
 
   get axisEnd(): number {
-    return Math.max(this.currentActivity?.end ?? -Infinity, ...this.currentSpans.map((s) => s.end));
+    return Math.max(this.currentActivity?.end ?? -Infinity, ...[...this.currentFrames, ...this.currentSpans].map((s) => s.end));
   }
 
   /** The selected navigation row, else the selected activity, as a Timeline moment. */
@@ -514,7 +503,7 @@ export class ProfilerTab {
   get matchText(): string {
     const filter = this.spanFilter;
     if (!filter || !this.filterShown) return '';
-    return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches : this.rankedMatches.length);
+    return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches + this.currentFrames.filter((f) => filter(f.label)).length : this.rankedMatches.length);
   }
 
   get rankedEmptyText(): string | null {
@@ -541,6 +530,8 @@ export class ProfilerTab {
       const spanDetail = this.spanDetail(activation, spans);
       return { ...spanDetail, lines: [head, ...spanDetail.lines], ...key };
     }
+    const frame = this.currentFrames.find((f) => f.id === this.selectedSpanId);
+    if (frame) return this.frameDetail(frame);
     const span = spans.find((s) => s.id === this.selectedSpanId);
     return span ? this.spanDetail(span, spans) : null;
   }
@@ -823,7 +814,9 @@ export class ProfilerTab {
   selectActivity(index: number): void {
     if (!this.activityItems.some((item) => item.index === index)) return;
     this.selectedActivity = index;
-    this.selectedSpanId = waterfallRows(this.currentSpans, {})[0]?.span.id ?? null;
+    const frame = this.currentFrames[0];
+    const frameIsLongest = frame && this.currentSpans.every((span) => duration(span) < duration(frame));
+    this.selectedSpanId = (frameIsLongest ? frame : waterfallRows(this.currentSpans, {})[0]?.span)?.id ?? null;
     this.selectedRankedKey = null;
     this.selectedInteraction = 0;
     const activity = this.currentActivity;
@@ -1007,6 +1000,15 @@ export class ProfilerTab {
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
     return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };
+  }
+
+  private frameDetail({ label, frame }: FrameSpan): Detail {
+    const { blocking, script } = frame;
+    return {
+      lines: [`${label} · ${wholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${wholeMs(script.duration)})` : 'no script attribution'],
+      script,
+      scriptFacts: [`blocking ${wholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
+    };
   }
 
   private keyNumbers(item: RankedComponent): Pick<Detail, 'numbers' | 'share'> {

@@ -127,6 +127,7 @@ profiler-waterfall {
 .wf-request { --wf-color: var(--wf-request); }
 .wf-template { --wf-color: var(--wf-template); }
 .wf-update { --wf-color: var(--wf-update); }
+.wf-frame { --wf-color: var(--warn); }
 
 .wf-more {
   margin: var(--space-2);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, interactionScriptText, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
@@ -52,16 +52,34 @@ describe('names of slow events', () => {
   });
 
   it('names the script of a frame by the slow interaction it handled', () => {
-    expect(frameScriptText(ONCLICK, frame(162), [click(160)])).toBe('click on button "Slow click"');
-    expect(frameScriptText(script('busyScript'), frame(162), [click(160)])).toBe('busyScript');
-    expect(frameScriptText(ONCLICK, frame(162), [])).toBe('BUTTON.onclick');
-    expect(frameScriptText(ONCLICK, frame(600), [click(160)])).toBe('BUTTON.onclick');
-    expect(frameScriptText(script('INPUT.oninput'), frame(162), [click(160, { type: 'keydown' })])).toBe('INPUT.oninput');
+    const first = act(100, 465);
+    expect(frameScriptText(ONCLICK, frame(162), [click(160)], first)).toBe('click on button "Slow click"');
+    expect(frameScriptText(script('busyScript'), frame(162), [click(160)], first)).toBe('busyScript');
+    expect(frameScriptText(ONCLICK, frame(162), [], first)).toBe('BUTTON.onclick');
+    expect(frameScriptText(ONCLICK, frame(600), [click(160)], first)).toBe('BUTTON.onclick');
+    expect(frameScriptText(script('INPUT.oninput'), frame(162), [click(160, { type: 'keydown' })], first)).toBe('INPUT.oninput');
+  });
+
+  it('names the script of a frame by its handler when the event that opened the activity caused it', () => {
+    expect(frameScriptText(ONCLICK, frame(102), [click(100)], act(104.3, 405, 'click → slowClick()'))).toBe('click → slowClick()');
+  });
+
+  it('draws one row per long frame, with the handler in its name only when it is certain', () => {
+    const labels = (activity: Activity, ...interactions: SlowInteraction[]) => frameSpans(activity, interactions).map((f) => f.label);
+    const opened = (frames: Activity['frames']) => act(104, 405, 'click → slowClick()', { frames });
+    expect(frameSpans(opened([frame(102), { start: 500, duration: 60, blocking: 10 }]), [click(100)])).toMatchObject([
+      { id: -1, kind: 'frame', label: 'Long frame · click → slowClick()', start: 102, end: 407 },
+      { id: -2, kind: 'frame', label: 'Long frame', start: 500, end: 560 },
+    ]);
+    expect(labels(opened([frame(102)]))).toEqual(['Long frame']);
+    expect(labels(opened([{ ...frame(102), script: script('busyScript', { url: 'http://x/app.js' }) }]), click(100))).toEqual(['Long frame']);
+    expect(labels(act(100, 465, undefined, { frames: [frame(162)] }), click(160))).toEqual(['Long frame']);
+    expect(labels(act(104, 405))).toEqual([]);
   });
 
   it('takes the interaction that worked longest when a frame handled two', () => {
     const quick = click(100, { target: 'button "+"', processing: 0.3 });
-    expect(frameScriptText(ONCLICK, frame(102), [quick, click(110)])).toBe('click on button "Slow click"');
+    expect(frameScriptText(ONCLICK, frame(102), [quick, click(110)], act(104, 405))).toBe('click on button "Slow click"');
   });
 
   it('adds "and more" to an activity in which a later event caused a long frame', () => {
@@ -298,6 +316,13 @@ describe('activity helpers', () => {
     const act = (index: number, ms: number): Activity => ({ index, start: index * 1000, end: index * 1000 + ms, trigger: { kind: 'updates', text: 'Updates' }, spans: [] });
     expect(longestActivity([act(0, 9), act(1, 412), act(2, 30)])).toBe(1);
     expect(longestActivity([])).toBe(-1);
+  });
+
+  it('counts an activity as long as its longest frame, and of two in one frame the one that took longer', () => {
+    const act = (start: number, ms: number, ...frames: number[]): Activity => ({ index: 0, start, end: start + ms, trigger: { kind: 'updates', text: 'Updates' }, spans: [], frames: frames.map((duration) => ({ start, duration, blocking: 0 })) });
+    expect(longestActivity([act(0, 40), act(100, 0.5, 302)])).toBe(1);
+    expect(longestActivity([act(0, 412), act(500, 0.5, 302)])).toBe(0);
+    expect(longestActivity([act(0, 0.5, 302), act(10, 290, 302)])).toBe(1);
   });
 
   it('puts ruler ticks at round values that get finer when zoomed', () => {

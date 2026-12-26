@@ -6,6 +6,7 @@ import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey,
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const RECORD = `document.querySelector('#panel-profiler .record-btn')`;
+const ROWS = '#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]';
 const button = (name: string) => `[...document.querySelectorAll('#panel-profiler button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === ${JSON.stringify(name)})`;
 /** Event Timing and the long animation frame report a click after its next paint: waits until the page has both entries, which the recording takes on Stop */
 const clickTimed = (app: Page) =>
@@ -81,12 +82,12 @@ test.describe('Profiler tab in real DevTools', () => {
 
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     const options = `[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label=Activities] [role=option]')]`;
-    const longFrames = `[...document.querySelectorAll('#panel-profiler .profiler-frame-text')].map((l) => l.textContent).join('\\n')`;
     const detail = `document.querySelector('#panel-profiler .profiler-detail').innerText`;
+    const rowLabels = `[...document.querySelectorAll('${ROWS}')].map((r) => r.getAttribute('aria-label')).join('\\n')`;
     const select = (panel: Cdp, label: string) => panel.eval(`(${options}.find((o) => o.getAttribute('aria-label').startsWith(${JSON.stringify(label)})).click(), true)`);
     const labels = (panel: Cdp) => panel.eval<string>(`${options}.map((o) => o.getAttribute('aria-label')).join('\\n')`);
 
-    test(`names the handler of a single slow click on ${name}`, async () => {
+    test(`shows the long frame of a single slow click first and names its handler on ${name}`, async () => {
       const { panel } = await record(url, async (app) => {
         const slow = app.locator('.slow-click-btn');
         await slow.scrollIntoViewIfNeeded();
@@ -94,6 +95,22 @@ test.describe('Profiler tab in real DevTools', () => {
         await expect.poll(() => clickTimed(app)).toBe(true);
       });
       await expect.poll(() => labels(panel)).toMatch(/^click → slowClick\(\), .*\n(.*\n)*Slow interactions \(1\)$/m);
+      const selected = /^Long frame · click → slowClick\(\), \d+ ms$/;
+      const longestRow = `(() => {
+        const rows = [...document.querySelectorAll('${ROWS}')];
+        const box = (e) => e.getBoundingClientRect();
+        const bars = rows.map((r) => box(r.querySelector('.wf-bar')));
+        const view = box(document.querySelector('#panel-profiler .wf-scroll'));
+        return { selected: rows.filter((r) => r.getAttribute('aria-selected') === 'true').map((r) => r.getAttribute('aria-label')).join(), first: rows[0]?.getAttribute('aria-label') ?? '', widest: bars.length > 0 && bars.every((b) => b.width <= bars[0].width), inView: bars.length > 0 && bars[0].left >= view.left - 1 && bars[0].right <= view.right + 1 && bars[0].top >= view.top && bars[0].bottom <= view.bottom };
+      })()`;
+      type LongestRow = { selected: string; first: string; widest: boolean; inView: boolean };
+      await expect.poll(() => panel.eval<LongestRow>(longestRow)).toEqual({ selected: expect.stringMatching(selected), first: expect.stringMatching(selected), widest: true, inView: true });
+      expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+      const devtools = await frontend(port);
+      await devtools.send('Emulation.setDeviceMetricsOverride', { width: 480, height: 900, deviceScaleFactor: 1, mobile: false });
+      await expect.poll(() => panel.eval<number>('innerWidth')).toBeLessThanOrEqual(480);
+      await expect.poll(() => panel.eval<LongestRow>(longestRow)).toEqual({ selected: expect.stringMatching(selected), first: expect.stringMatching(selected), widest: true, inView: true });
+      devtools.close();
       await select(panel, 'Slow interactions');
       await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
       panel.close();
@@ -119,8 +136,10 @@ test.describe('Profiler tab in real DevTools', () => {
         });
         await expect.poll(() => labels(panel)).toMatch(/^click → increment\(\) and more, /m);
         await select(panel, 'click → increment() and more');
-        await expect.poll(() => panel.eval<string>(longFrames)).toMatch(/Longest script: click on button "Slow click" \(\d+ ms\)/);
-        expect(await panel.eval<string>(longFrames)).not.toContain('increment');
+        await expect.poll(() => panel.eval<string>(rowLabels)).toMatch(/^Long frame, \d+ ms$/m);
+        expect(await panel.eval<string>(rowLabels)).not.toMatch(/Long frame ·/);
+        await panel.eval(`(document.querySelector('${ROWS}').click(), true)`);
+        await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click on button "Slow click" \(\d+ ms\)$/m);
         await select(panel, 'Slow interactions');
         await expect.poll(() => panel.eval<string>(detail)).toContain('click on button "Slow click"');
         expect(await panel.eval<string>(detail)).not.toMatch(/increment|Longest script/);
@@ -224,7 +243,7 @@ test.describe('Profiler tab in real DevTools', () => {
 
   // the Aurelia 2 build minifies function names; the Aurelia 1 build keeps them
   for (const [name, base, file, fn] of [['Aurelia 2', 'http://localhost:4192/', 'app\\.ts', '\\S+'], ['Aurelia 1', 'http://localhost:4175/', 'app\\.js', 'busyScript']]) {
-    test(`lists the long frame of Slow script click with its listener and opens it in Sources on ${name}`, async () => {
+    test(`selects the long frame of Slow script click after Stop, names its listener and opens it in Sources on ${name}`, async () => {
       const { panel } = await record(`${base}?slowscript`, async (page) => {
         test.skip(!(await page.evaluate(() => PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'))), 'this Chrome has no long-animation-frame entries');
         const slow = page.locator('.slow-script-btn');
@@ -232,12 +251,9 @@ test.describe('Profiler tab in real DevTools', () => {
         await slow.click();
         await expect.poll(() => clickTimed(page)).toBe(true);
       });
-      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
-      const activity = `${tab}.profile?.activities.findIndex((a) => a.frames?.some((f) => f.script?.url && f.script.duration >= 250)) ?? -1`;
-      await expect.poll(() => panel.eval<number>(activity), { timeout: 10000 }).toBeGreaterThanOrEqual(0);
-      await panel.eval(`(${tab}.selectActivity(${activity}), true)`);
-      const frame = `[...document.querySelectorAll('#panel-profiler .profiler-frame')].find((f) => f.querySelector('.open-actions'))`;
-      await expect.poll(() => panel.eval<string | null>(`${frame}?.querySelector('.profiler-frame-text').textContent ?? null`)).toMatch(new RegExp(`^\\d+ ms frame · Longest script: ${fn} \\(\\d+ ms\\)$`));
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${ROWS}[aria-selected=true]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(/^Long frame, \d+ ms$/);
+      const frame = `document.querySelector('#panel-profiler .profiler-detail')`;
+      expect(await panel.eval<string>(`${frame}.innerText`)).toMatch(new RegExp(`^Longest script: ${fn} \\(\\d+ ms\\)$`, 'm'));
       expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in Sources,Open ${fn} in editor$`));
       await panel.eval(`(${frame}.querySelector('.open-actions button').click(), true)`);
 

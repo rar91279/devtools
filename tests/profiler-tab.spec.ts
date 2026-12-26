@@ -1871,7 +1871,8 @@ describe('profiler-tab slow interactions', () => {
     const g = await shown({ ...snapshot([{ ...twice, frames: [{ start: 62, duration: 305, blocking: 250, script: ONCLICK }] }], []), interactions: [{ ...SLOW, start: 60, script: ONCLICK }] });
     expect(activities(g.appHost).map((a) => a.getAttribute('aria-label'))).toEqual(['click → increment() and more, 370 ms', 'Slow interactions (1)']);
     expect(button(g.appHost, 'Show click → increment() and more in Timeline')).toBeDefined();
-    expect(g.appHost.querySelector('.profiler-frame-text')!.textContent).toBe('305 ms frame · Longest script: click on button "Slow click" (301 ms)');
+    await click(row(g.appHost, 'Long frame'));
+    expect(detail(g.appHost)).toEqual(['Long frame · 305 ms', 'Longest script: click on button "Slow click" (301 ms)']);
     await click(last(g.appHost));
     expect(detail(g.appHost)).toEqual(['click on button "Slow click" in app', '312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms', 'Updated: app']);
     await g.stop(true);
@@ -1899,18 +1900,86 @@ describe('profiler-tab long frames', () => {
     { start: 5, duration: 60.2, blocking: 10 },
   ];
   const WITH = snapshot([{ ...PROFILE.activities[0], frames: FRAMES }, ...PROFILE.activities.slice(1)], OTHER);
-  const lines = (root: Element) => [...root.querySelectorAll('.profiler-frame-text')].map((l) => l.textContent);
-  const frameRows = (root: Element) => [...root.querySelectorAll('.profiler-frame')] as HTMLElement[];
+  const openButtons = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('.profiler-detail .open-actions button')];
+  const selected = (root: Element) => rows(root).filter((r) => r.getAttribute('aria-selected') === 'true').map((r) => r.getAttribute('aria-label'));
+  const slowClick = (extra: Partial<Activity> = {}) => ({
+    ...snapshot([
+      activity(0, 0, 40, 'click → increment()', PROFILE.activities[0].spans),
+      activity(1, 104, 405, 'click → slowClick()', [span(50, 'update', 405, 405.3, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' })], { frames: [{ start: 102, duration: 303, blocking: 250, script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }], ...extra }),
+    ]),
+    interactions: [{ type: 'click', target: 'button "Slow click"', start: 100, duration: 312, inputDelay: 4, processing: 301, presentation: 7 }],
+  });
 
-  it('lists the long frames of the selected activity', async () => {
+  it('selects the long frame of a slow click after Stop, named after its handler', async () => {
+    const f = await shown(slowClick());
+    expect(rowNames(f.appHost)).toEqual(['Long frame · click → slowClick(), 303 ms', 'app: 1 update, 0.3 ms']);
+    expect(selected(f.appHost)).toEqual(['Long frame · click → slowClick(), 303 ms']);
+    expect(detail(f.appHost)).toEqual(['Long frame · click → slowClick() · 303 ms', 'Longest script: click → slowClick() (301 ms)']);
+    expect(openButtons(f.appHost).length).toBe(0);
+    expect(button(f.appHost, 'Select in Components')).toBeUndefined();
+    await f.stop(true);
+  });
+
+  it('widens the time axis to hold the long frames', async () => {
+    const f = await shown(slowClick({ end: 104.5, spans: [] }));
+    const bar = rows(f.appHost)[0].querySelector('.wf-bar') as HTMLElement;
+    expect([bar.style.left, bar.style.width]).toEqual(['0.000%', '100.000%']);
+    await f.stop(true);
+  });
+
+  it('draws a row per long frame before the spans and describes the selected one', async () => {
+    const f = await shown(WITH);
+    expect(selected(f.appHost)).toEqual(['Navigation to /users/1, 412 ms']);
+    expect(rowNames(f.appHost).some((name) => name!.startsWith('Long frame'))).toBe(false);
+    await click(activities(f.appHost)[0]);
+    expect(rowNames(f.appHost)).toEqual(['Long frame, 180 ms', 'Long frame, 90 ms', 'Long frame, 60 ms', 'counter: 1 update, 1.0 ms']);
+    const seen: unknown[] = [];
+    for (const frame of rows(f.appHost).slice(0, 3)) {
+      await click(frame);
+      seen.push([detail(f.appHost), f.appHost.querySelector('.profiler-detail-text')!.getAttribute('title'), openButtons(f.appHost).map((b) => b.getAttribute('aria-label'))]);
+    }
+    expect(seen).toEqual([
+      [['Long frame · 180 ms', 'Longest script: renderChart (150 ms)'], 'blocking 130 ms · app.ts', ['Open renderChart in Sources', 'Open renderChart in editor']],
+      [['Long frame · 90 ms', 'Longest script: BUTTON.onclick (80 ms)'], 'blocking 40 ms', []],
+      [['Long frame · 60 ms', 'no script attribution'], 'blocking 10 ms', []],
+    ]);
+    await click(row(f.appHost, 'counter'));
+    expect(detail(f.appHost)).toEqual(['counter · 1 binding update · 1.0 ms']);
+    expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
+    await f.stop(true);
+  });
+
+  it('moves through the frame rows with the keyboard and finds them with the filter', async () => {
     const f = await shown(WITH);
     await click(activities(f.appHost)[0]);
-    expect(f.appHost.querySelector('[role="group"][aria-label="Long frames"]')).not.toBeNull();
-    expect(lines(f.appHost)).toEqual(['180 ms frame · Longest script: renderChart (150 ms)', '90 ms frame · Longest script: BUTTON.onclick (80 ms)', '60 ms frame · no script attribution']);
-    expect([...f.appHost.querySelectorAll('.profiler-frame-text')].map((l) => l.getAttribute('title'))).toEqual(['blocking 130 ms · app.ts', 'blocking 40 ms', 'blocking 10 ms']);
-    expect(frameRows(f.appHost).map((r) => [...r.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))).toEqual([['Open renderChart in Sources', 'Open renderChart in editor'], [], []]);
-    await click(activities(f.appHost)[1]);
-    expect(f.appHost.querySelector('[aria-label="Long frames"]')).toBeNull();
+    const focused = () => document.activeElement?.getAttribute('aria-label');
+    rows(f.appHost)[0].focus();
+    key(rows(f.appHost)[0], 'End');
+    await settle();
+    expect(focused()).toBe('counter: 1 update, 1.0 ms');
+    key(rows(f.appHost)[3], 'ArrowUp');
+    await settle();
+    expect(focused()).toBe('Long frame, 60 ms');
+    key(rows(f.appHost)[2], 'Enter');
+    await settle();
+    expect(selected(f.appHost)).toEqual(['Long frame, 60 ms']);
+    f.tab.filterText = 'long';
+    await settle();
+    expect(rowNames(f.appHost)).toEqual(['Long frame, 180 ms', 'Long frame, 90 ms', 'Long frame, 60 ms']);
+    expect(f.tab.matchText).toBe('3 matches');
+    f.tab.filterText = 'counter';
+    await settle();
+    expect(rowNames(f.appHost)).toEqual(['counter: 1 update, 1.0 ms']);
+    await f.stop(true);
+  });
+
+  it('has no row type for a long frame and shows none in Ranked', async () => {
+    const f = await shown(WITH);
+    await click(activities(f.appHost)[0]);
+    expect(f.appHost.querySelectorAll('[aria-label="Row types"] button').length).toBe(0);
+    await click(button(f.appHost, 'Ranked'));
+    expect(ranked(f.appHost).map((r) => r.querySelector('.ranked-name')!.textContent)).toEqual(['counter']);
+    expect(text(f.appHost.querySelector('.profiler-detail')!)).toContain('Select a row to see its details.');
     await f.stop(true);
   });
 
@@ -1932,7 +2001,7 @@ describe('profiler-tab long frames', () => {
       openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })),
       scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })),
     });
-    const [sources, editor] = [...frameRows(f.appHost)[0].querySelectorAll('button')];
+    const [sources, editor] = openButtons(f.appHost);
     await click(sources);
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts', 40]);
     expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
@@ -1948,7 +2017,7 @@ describe('profiler-tab long frames', () => {
     await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: WITH })], 'p.json'));
     await settle();
     await click(activities(f.appHost)[0]);
-    const buttons = [...frameRows(f.appHost)[0].querySelectorAll('button')];
+    const buttons = openButtons(f.appHost);
     expect(buttons.map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([['true', 'Not available for a loaded profile'], ['true', 'Not available for a loaded profile']]);
     await f.stop(true);
   });

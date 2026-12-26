@@ -30,8 +30,14 @@ export const rowType = (kind: WaterfallKind): RowType => TYPE_OF[kind];
 export const limitText = (truncated: ProfileSnapshotV3['truncated']): string | null =>
   truncated ? `Recording stopped at the limit of ${truncated === 'activities' ? '500 activities' : '20,000 spans'}.` : null;
 
-export interface WaterfallRow {
-  span: WaterfallSpan;
+/** A long frame as a row of the Waterfall; its id is negative, so no span has it */
+export interface FrameSpan extends Pick<WaterfallSpan, 'id' | 'label' | 'start' | 'end' | 'waiting' | 'request'> {
+  kind: 'frame';
+  frame: LongFrame;
+}
+
+export interface WaterfallRow<Span = WaterfallSpan> {
+  span: Span;
   level: number;
   parent: number | null;
   children: number;
@@ -73,7 +79,6 @@ export const kindWord = (kind: WaterfallKind, v1: boolean): string => (v1 && V1_
 // Chrome rounds page times to 0.1 ms, so two times of one moment can differ by a hair
 const CLOCK_MS = 0.2;
 
-
 /** Whether the interaction's first listener ran between `from` and `to` ms after the start of a frame or activity */
 const ranIn = ({ start }: { start: number }, interaction: SlowInteraction, from: number, to: number): boolean => {
   const gap = interaction.start + interaction.inputDelay - start;
@@ -95,19 +100,30 @@ export function activityText(activity: Activity, v1: boolean, interactions: Slow
   return kind === 'event' && activity.frames?.some((frame) => later(handledIn(frame, interactions))) ? `${text} and more` : text;
 }
 
-/** The longest script of a long frame; an element handler reads as the slow interaction it handled */
-export function frameScriptText(script: InteractionScript, frame: LongFrame, interactions: SlowInteraction[]): string {
-  const interaction = handledIn(frame, interactions);
-  return interaction && interaction.type === eventOf(script) ? `${interaction.type} on ${interaction.target}` : script.name;
-}
-
-/** The longest script of a slow interaction. An element handler reads as the activity's trigger only when the interaction's own event opened the activity; else null, as its name says no more than the interaction does. */
-export function interactionScriptText(script: InteractionScript, interaction: SlowInteraction, activity: Activity | undefined): string | null {
+/** The Aurelia handler an element handler ran: the activity's trigger, only when the interaction's own event opened the activity; else null */
+function handlerText(script: InteractionScript | undefined, interaction: SlowInteraction | undefined, activity: Activity | undefined): string | null {
+  if (!script || script.url || !interaction || activity?.trigger.kind !== 'event') return null;
   const event = eventOf(script);
-  if (!event) return script.name;
-  if (!activity || script.url || activity.trigger.kind !== 'event' || !activity.trigger.text.startsWith(`${event} → `)) return null;
+  if (!event || !activity.trigger.text.startsWith(`${event} → `)) return null;
   return ranIn(activity, interaction, -interaction.processing - CLOCK_MS, CLOCK_MS) ? activity.trigger.text : null;
 }
+
+/** The longest script of a long frame in an activity; an element handler reads as its Aurelia handler, else as the slow interaction it handled */
+export function frameScriptText(script: InteractionScript, frame: LongFrame, interactions: SlowInteraction[], activity: Activity): string {
+  const interaction = handledIn(frame, interactions);
+  return handlerText(script, interaction, activity) ?? (interaction && interaction.type === eventOf(script) ? `${interaction.type} on ${interaction.target}` : script.name);
+}
+
+/** The longest script of a slow interaction; null for an element handler that is not certain, as its name says no more than the interaction does */
+export const interactionScriptText = (script: InteractionScript, interaction: SlowInteraction, activity: Activity | undefined): string | null =>
+  eventOf(script) ? handlerText(script, interaction, activity) : script.name;
+
+/** The long frames of an activity as Waterfall rows, longest first as the recording keeps them */
+export const frameSpans = (activity: Activity, interactions: SlowInteraction[]): FrameSpan[] =>
+  (activity.frames ?? []).map((frame, i) => {
+    const handler = handlerText(frame.script, handledIn(frame, interactions), activity);
+    return { id: -1 - i, kind: 'frame', label: handler ? `Long frame · ${handler}` : 'Long frame', start: frame.start, end: frame.start + frame.duration, frame };
+  });
 
 /** The activity that ran at the interaction's start, else the first one that began in it, or -1 */
 export function activityOf(activities: Activity[], { start, duration }: SlowInteraction): number {
@@ -318,10 +334,15 @@ export function waitedFor(span: WaterfallSpan, spans: WaterfallSpan[]): Array<{ 
     .sort((a, b) => b.overlap - a.overlap);
 }
 
+export const longestFrame = (activity: Activity): number => Math.max(0, ...(activity.frames ?? []).map((frame) => frame.duration));
+
+/** The activity that took longest, its longest frame included; activities that share that frame count by their own time */
 export function longestActivity(activities: Activity[]): number {
+  const total = (activity: Activity) => Math.max(duration(activity), longestFrame(activity));
   let best = -1;
   activities.forEach((activity, i) => {
-    if (best < 0 || duration(activity) > duration(activities[best])) best = i;
+    const longer = best < 0 ? 1 : total(activity) - total(activities[best]) || duration(activity) - duration(activities[best]);
+    if (longer > 0) best = i;
   });
   return best;
 }
