@@ -51,7 +51,7 @@ test.describe('Strict CSP page in real DevTools', () => {
     await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.evaluate(() => (document.querySelector('button.increment-btn') as HTMLButtonElement).click());
-    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline [role=option] .timeline-title')].map((t) => t.textContent.trim())`)).toContain('click');
+    await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline [role=option] .timeline-title')].map((t) => t.textContent.trim())`)).toContain('click → increment()');
     panel.close();
   });
 });

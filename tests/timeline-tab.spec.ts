@@ -19,6 +19,7 @@ import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } fr
 import { controlNames, defineElement, typeAndPress } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { IEditorOpener } from '@/sidebar/editor-opener';
+import { saveTimelineFile } from '@/panel/timeline-file';
 
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
@@ -637,6 +638,83 @@ describe('timeline-tab list', () => {
     const title = q(appHost, '[role="option"] .timeline-title')!;
     expect(title.textContent!.trim()).toBe('click: handler threw');
     expect(title.classList.contains('error')).toBe(true);
+    await stop(true);
+  });
+});
+
+describe('timeline-tab names of DOM event rows', () => {
+  const NAMED = { target: 'button.store-code-btn', handler: 'addFromCode()' };
+  const names = (root: Element) => options(root).map((o) => q(o, '.timeline-title')!.textContent!.trim());
+
+  it('names the row after its handler, else after its element, else after the event', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row(), row({ detail: { target: 'button.store-code-btn' } }), row({ detail: { ...NAMED } }));
+    await settle();
+    expect(names(appHost)).toEqual(['click → addFromCode()', 'click button.store-code-btn', 'click']);
+    await stop(true);
+  });
+
+  it('says that the handler threw behind the name, also in the accessible name', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row({ detail: { target: 'button.x', error: 'boom' } }), row({ detail: { target: 'button.x', handler: 'fail()', error: 'boom' } }));
+    await settle();
+    expect(names(appHost)).toEqual(['click → fail(): handler threw', 'click button.x: handler threw']);
+    expect(options(appHost)[0].getAttribute('aria-label')).toBe(`${formatTimestamp(T0)}, DOM events, click → fail(): handler threw, counter`);
+    await stop(true);
+  });
+
+  it('shows the name in the accessible name and the detail header, without a Handler line', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row({ detail: { ...NAMED } }));
+    await settle();
+    expect(options(appHost)[0].getAttribute('aria-label')).toBe(`${formatTimestamp(T0)}, DOM events, click → addFromCode(), counter`);
+    options(appHost)[0].click();
+    await settle();
+    expect(q(appHost, '.timeline-detail-title')!.textContent).toBe('click → addFromCode()');
+    expect([...appHost.querySelectorAll('.timeline-detail dl.facts dt')].map((dt) => dt.textContent!.trim())).toEqual(['Target']);
+    await stop(true);
+  });
+
+  it('finds a row by its handler, and still by the whole event type as a regular expression', async () => {
+    const { shell, tab, stop } = await render();
+    shell.push(row({ detail: { ...NAMED } }), row({ detail: { target: 'button.increment', handler: 'increment()' } }));
+    await settle();
+    const shown = () => tab.visibleItems.map((item) => item.row.detail!.handler);
+    tab.filter = 'addfrom';
+    await settle();
+    expect(shown()).toEqual(['addFromCode()']);
+    tab.filter = '^click$';
+    tab.regex = true;
+    await settle();
+    expect(shown()).toEqual(['increment()', 'addFromCode()']);
+    await stop(true);
+  });
+
+  it('keeps the event type for an exclude rule and a copied row', async () => {
+    const shell: any = makeShell({ excludeRules: [] });
+    shell.addExcludeRule = mock();
+    const { appHost, tab, stop } = await render({ shell });
+    const writeText = mock(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    shell.push(row({ detail: { ...NAMED } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(tab.excludeEventTitle).toBe('Stop recording DOM events click rows');
+    tab.excludeEvent();
+    expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'click' }]]);
+    key(options(appHost)[0], 'c', { ctrlKey: true });
+    expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tDOM events\tclick\tcounter`);
+    await stop(true);
+  });
+
+  it('names the rows of a saved file and leaves plugin and changed value rows alone', async () => {
+    const { tab, stop } = await render();
+    const rows = [row({ detail: { ...NAMED } }), row({ layer: 'plugins', title: 'saved', detail: { handler: 'x()' } }), row({ title: 'counter.value', detail: { change: 'watched', from: '0', to: '1' } })];
+    const file = saveTimelineFile(rows, { url: 'http://localhost/', aureliaVersion: 2 }, 0, new Date(T0));
+    expect(JSON.parse(file).rows[0].title).toBe('click');
+    await tab.loadFile(new File([file], 'saved.json'));
+    expect(tab.shownItems.map((item) => item.title)).toEqual(['click → addFromCode()', 'saved', 'counter.value: 0 → 1']);
     await stop(true);
   });
 });
@@ -2617,12 +2695,12 @@ describe('timeline-tab one row per navigation', () => {
 });
 
 describe('timeline-tab event facts without repeats', () => {
-  it('shows Target in sentence case without Type, name or time for a click row', async () => {
+  it('shows Target in sentence case without Type, name, time or handler for a click row', async () => {
     const { shell, tab, stop } = await render();
     shell.push(row({ detail: { target: 'button.increment', handler: 'increment()' } }));
     await settle();
     tab.select(tab.items[0]);
-    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Target', 'button.increment'], ['Handler', 'increment()']]);
+    expect(tab.eventFacts.map((f) => [f.term, f.value])).toEqual([['Target', 'button.increment']]);
     await stop(true);
   });
 

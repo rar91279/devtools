@@ -161,6 +161,7 @@ function ownFields(row: TimelineRow, detail: Record<string, unknown>): Record<st
   for (const [key, raw] of Object.entries(detail)) {
     const value = row.layer === 'warnings' && key === 'message' && typeof raw === 'string' ? warningRest(row, raw) : raw;
     if (value === row.title || value === '' || (key === 'code' && typeof value === 'string' && row.title.includes(value))) continue;
+    if (row.layer === 'events' && key === 'handler') continue;
     if (row.layer === 'errors' && key === 'route') continue;
     if (row.layer === 'errors' && key === 'source') fields['Raised in'] = `${RAISED_IN[String(value)] ?? value}${detail.route ? ` to ${detail.route}` : ''}`;
     else fields[key[0].toUpperCase() + key.slice(1)] = value;
@@ -213,6 +214,12 @@ function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, 
   return { added, replaced };
 }
 
+/** The name shown for a DOM event row; row.title stays the event type, which exclude rules, saved files and copies use */
+function eventName({ title, detail }: TimelineRow): string {
+  const name = detail?.handler ? `${title} → ${detail.handler}` : detail?.target ? `${title} ${detail.target}` : title;
+  return detail?.error == null ? name : `${name}: handler threw`;
+}
+
 function toItem(row: TimelineRow): TimelineItem {
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
@@ -220,7 +227,7 @@ function toItem(row: TimelineRow): TimelineItem {
   const isError = row.detail?.error != null;
   const isChange = row.detail?.change === 'watched';
   const durationText = row.duration === undefined ? '' : `${row.duration.toFixed(1)} ms`;
-  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : (row.count ?? 0) > 1 ? `${row.title} (${row.count} times)` : isNavigationStart(row) ? `${row.title}…` : row.title;
+  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : row.layer === 'events' ? eventName(row) : (row.count ?? 0) > 1 ? `${row.title} (${row.count} times)` : isNavigationStart(row) ? `${row.title}…` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -230,11 +237,11 @@ function toItem(row: TimelineRow): TimelineItem {
     tag: isChange ? 'Change' : row.layer === 'plugins' && row.detail?.Plugin != null ? String(row.detail.Plugin) : info.tag,
     component,
     componentText: component,
-    title: isError && row.layer === 'events' ? `${row.title}: handler threw` : title,
+    title,
     durationText,
     isError,
     label: `${time}, ${info.label}, ${title}, ${component || '-'}${durationText ? `, ${durationText}` : ''}`,
-    search: [row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
+    search: [title, row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
   };
 }
 

@@ -52,7 +52,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     const panel = await openPanel(port);
     await record(panel, app);
     await app.locator('counter button.increment').first().click();
-    await selectRow(panel, '^click$');
+    await selectRow(panel, '^click → increment\\(\\)$');
     await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.increment in Elements');
     await panel.eval(`(${DETAIL_BUTTON('Elements')}.click(), true)`);
 
@@ -70,7 +70,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     const panel = await openPanel(port);
     await record(panel, app);
     await app.locator('button.scope-ping').click();
-    await selectRow(panel, '^click$');
+    await selectRow(panel, '^click → ping\\(\\)$');
     await expect.poll(() => panel.eval<string>(`${DETAIL_BUTTON('Elements')}?.getAttribute('aria-label')`)).toBe('Reveal button.scope-ping.au-target in Elements');
     await panel.eval(`(${DETAIL_BUTTON('Elements')}.click(), true)`);
 

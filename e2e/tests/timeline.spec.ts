@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
 import { misplaced, sectionIndents } from '../helpers/indent';
+import { clickInPage } from '../helpers/panel-bridge';
 
 // The flag-only cost of the patches when not recording (AC3) is a unit test: tests/hook-timeline.spec.ts, "flag-only cost".
 
@@ -166,12 +167,14 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
     await clickIncrement(app);
 
-    const option = tab.getByRole('option', { name: /DOM events, click, counter, <?[\d.]+ ms$/ }).first();
+    const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ }).first();
     await expect(option).toBeVisible();
     await option.click();
     const detail = tab.getByRole('region', { name: 'Details' });
     await expect(detail).toContainText('type');
     await expect(detail).toContainText('button.increment');
+    await expect(detail.locator('.timeline-detail-title')).toHaveText('click → increment()');
+    await expect(detail.locator('dl.facts dt').filter({ hasText: 'Handler' })).toHaveCount(0);
     await expect(detail).toContainText('isTrusted');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-timeline')))).toEqual([]);
 
@@ -216,7 +219,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeDisabled();
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app);
-    await expect(tab.getByRole('option', { name: /DOM events, click, counter, <?[\d.]+ ms$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ })).toHaveCount(1);
     await expect(tab.getByRole('option', { name: /Messages, counter:changed/ })).toHaveCount(1);
 
     const filter = tab.getByRole('searchbox', { name: 'Filter events' });
@@ -232,7 +235,7 @@ test.describe('Timeline tab', () => {
     await busChip.click();
     await expect(busChip).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('option', { name: /Messages,/ })).toHaveCount(0);
-    await expect(tab.getByRole('option', { name: /DOM events, click, counter, <?[\d.]+ ms$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ })).toHaveCount(1);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().layers)).not.toContain('event-bus');
 
     await tab.getByRole('button', { name: 'Clear timeline' }).click();
@@ -244,6 +247,22 @@ test.describe('Timeline tab', () => {
     await panel.close();
   });
 
+  test('names a click after its handler, says when it threw, and the filter finds the handler', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId);
+    const tab = timelinePanel(panel);
+    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await clickIncrement(app);
+    await clickInPage(app, '.throw-btn');
+    const names = tab.locator('.timeline-row.layer-events .timeline-title');
+    await expect(names).toHaveText(['click → throwError(): handler threw', 'click → increment()']);
+
+    // no row has this text in its type, component or target
+    await tab.getByRole('searchbox', { name: 'Filter events' }).fill('throwerror(');
+    await expect(names).toHaveText(['click → throwError(): handler threw']);
+    await app.close();
+    await panel.close();
+  });
+
   test('chip counts follow the text filter and the duration column has a header', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
@@ -251,7 +270,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.locator('.timeline-header .timeline-duration')).toHaveText('Duration');
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app, 3);
-    await expect(tab.getByRole('option', { name: /DOM events, click, counter/ })).toHaveCount(3);
+    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter/ })).toHaveCount(3);
     const eventsChip = layers.getByRole('button', { name: /^DOM events/ });
     await expect(layers.getByRole('button', { name: /^Messages/ })).toHaveText(/^Messages [1-9]/);
 
@@ -365,7 +384,7 @@ test.describe('Timeline tab', () => {
       await tab.getByRole('button', { name: 'Start recording' }).click();
       await expect(toolbar.getByText('Stop', { exact: true })).toBeVisible();
       await clickIncrement(app);
-      const option = tab.getByRole('option', { name: /DOM events, click, counter, <?[\d.]+ ms$/ }).first();
+      const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ }).first();
       await expect(option).toBeVisible();
       await option.click();
 
