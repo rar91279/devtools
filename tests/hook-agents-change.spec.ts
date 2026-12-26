@@ -7,7 +7,7 @@ import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { agentTools } from '@/hook-plugins/agent';
 
-const OFF = { error: 'Changing the app is off. The user can turn on “Let AI agents change the app” in the Aurelia DevTools settings.' };
+const OFF = { error: 'Not allowed. The user can turn on “Let AI agents change the app” in the Aurelia DevTools settings.' };
 
 function actor(overrides: Record<string, any> = {}, deps: Partial<AgentToolDeps> = {}) {
   const force = { kind: 'if', choices: ['Show', 'Hide'], forced: 0 };

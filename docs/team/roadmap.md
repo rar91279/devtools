@@ -352,6 +352,8 @@ An agent solves each with at most 5 calls and 20,000 characters of answers, on b
 2. `aurelia_timeline_rows` goes and becomes `aurelia_timeline` with `rows`. Keep the old name for a while? Default: no; agents read the tool list anew each time.
 3. May an agent reload the page to record its start, without the switch? Default: yes, the page tools of the client can reload it anyway.
 
+Decided by the user on 2026-12-26: 1 the switch covers `aurelia_set_property` too; 2 the old name stays gone; 3 the reload needs the switch.
+
 ### Testing rule (user, 2026-12-18)
 
 Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run. One exception this round: the developer of `agent-real-client` may start the real client and a browser for that trial and its spec.

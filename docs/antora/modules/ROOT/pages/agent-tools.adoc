@@ -121,7 +121,7 @@ Which action broke the store?::
 
 Why is this slow?::
 . `aurelia_profiler {"action":"start"}`, the slow action, then `aurelia_profiler {"action":"stop"}` names the slowest components and bindings and the requests they waited for.
-. For a slow start of the page: `aurelia_profiler {"action":"start","reload":true}`, then `aurelia_profiler {"action":"stop","component":"user-list"}` for the steps of that component.
+. For a slow start of the page, when you allow it: `aurelia_profiler {"action":"start","reload":true}`, then `aurelia_profiler {"action":"stop","component":"user-list"}` for the steps of that component.
 . After the fix, the same again with `aurelia_profiler {"action":"stop","compare":true}` names what got faster or slower.
 
 What leaks when I leave this view?::
@@ -136,9 +136,8 @@ Why is the form invalid, or a text not translated?::
 == What an agent may do
 
 * *Read* what the panel shows, except the values you hide.
-* *Set one property* with `aurelia_set_property`, as an edit in the inspector does. This needs no setting. It does not trigger *Break on change*.
-* *Record* with the Timeline and the Profiler, and reload the page once to record its start. An agent stops only what an agent started; your own recording goes on.
-* *Change the app* with `aurelia_act` only when xref:settings.adoc#agent-actions[Let AI agents change the app] is on; it is off by default. The Store and Messaging tabs mark what came from an agent, and closing DevTools restores forced branches.
+* *Record* with the Timeline and the Profiler. An agent stops only what an agent started; your own recording goes on.
+* *Change the app* only when xref:settings.adoc#agent-actions[Let AI agents change the app] is on; it is off by default. This covers `aurelia_set_property`, `aurelia_act` and the reload that records the start of the page. Setting a property does not trigger *Break on change*. The Store and Messaging tabs mark what came from an agent, and closing DevTools restores forced branches.
 
 Limits you should know:
 
@@ -181,10 +180,10 @@ Free text such as "token abc" stays readable.
 |Which removed components are still in memory, and why.
 
 |`aurelia_set_property`
-|Sets one property of a component.
+|Sets one property of a component, when you allow it.
 
 |`aurelia_act`
-|Forces a branch of an `if`, `switch` or `promise` and restores it, publishes, dispatches, validates and switches the locale.
+|Forces a branch of an `if`, `switch` or `promise` and restores it, publishes, dispatches, validates and switches the locale, when you allow it.
 |===
 
 The areas of `aurelia_read`:

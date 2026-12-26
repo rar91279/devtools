@@ -24,6 +24,17 @@ Only `aurelia_set_property` and `aurelia_act` SHALL change app state, `aurelia_s
 - **WHEN** the discovery answer is read
 - **THEN** it holds at most ten tools
 
+### Requirement: Setting a property and reloading behind the same switch
+While the setting "Let AI agents change the app" is off, `aurelia_set_property` SHALL write nothing and `aurelia_profiler` `start` with `reload` SHALL not reload or record. Both SHALL return the `error` of `aurelia_act` that names the setting. Recording without a reload SHALL work without the setting.
+
+#### Scenario: Both off [e2e]
+- **WHEN** the setting is off and an agent sets a property and starts the Profiler with `reload`, on both fixtures
+- **THEN** both errors name the setting, the value is unchanged and the page is not reloaded
+
+#### Scenario: Recording needs no setting [unit]
+- **WHEN** the setting is off and an agent starts the Profiler without `reload`
+- **THEN** it records
+
 ### Requirement: Actions behind one switch
 `aurelia_act` SHALL force and restore a branch, publish a message, dispatch a store action, run a validation and switch the locale, on Aurelia 1 and 2. While the setting "Let AI agents change the app" is off, which is the default, every action but `restore` SHALL do nothing and return an `error` that names the setting. Store actions and messages it causes SHALL say that they came from an agent.
 
@@ -97,14 +108,14 @@ An action that ran SHALL return `{ ok: true, next }`, where `next` is the call t
 - **THEN** the `label` value is `[hidden]`, and after the user empties the field it shows again
 
 ### Requirement: Set property tool
-`aurelia_set_property` SHALL take a component id, a property name and a JSON value, and SHALL write it through the hook call the inspector's inline edit uses, on Aurelia 1 and Aurelia 2. It SHALL write only a bindable or property that `aurelia_component_state` lists for that id, and SHALL exist only where the read tools exist, with no new permission.
+`aurelia_set_property` SHALL take a component id, a property name and a JSON value, and SHALL write it through the hook call the inspector's inline edit uses, on Aurelia 1 and Aurelia 2. It SHALL write only a bindable or property that `aurelia_component_state` lists for that id, and SHALL exist only where the read tools exist, with no new permission. It needs the setting "Let AI agents change the app".
 
 #### Scenario: Unknown name [unit]
 - **WHEN** the name is not among the component's bindables and properties
 - **THEN** it returns an `error` naming the property and `aurelia_component_state`, and nothing is written
 
 #### Scenario: Set a value [e2e]
-- **WHEN** an agent executes `aurelia_set_property` with `counter`'s id, `value` and `42` on the Aurelia 2 and the Aurelia 1 fixture
+- **WHEN** the setting is on and an agent executes `aurelia_set_property` with `counter`'s id, `value` and `42` on the Aurelia 2 and the Aurelia 1 fixture
 - **THEN** the result is `{ ok: true }`, the page shows 42 and `aurelia_component_state` returns `value: 42`
 
 ### Requirement: Hidden keys stay unwritable
@@ -564,7 +575,7 @@ The area `store` SHALL give the current state once and the last 50 actions witho
 `aurelia_profiler` `start` with `reload` SHALL answer, reload the page once and record the Profiler and the Timeline from its start; the `stop` SHALL end both. `stop` with a component's name SHALL give the steps of its first activation as Measure startup shows them. While the Profiler or the Timeline records, it SHALL return an `error` and not reload.
 
 #### Scenario: Startup [e2e]
-- **WHEN** an agent starts with `reload`, waits for the page and stops with `component` `app`, on both fixtures
+- **WHEN** the setting is on and an agent starts with `reload`, waits for the page and stops with `component` `app`, on both fixtures
 - **THEN** the page was reloaded once and the answer lists the steps in the order they ran, with total and children
 
 #### Scenario: Unknown component [unit]
@@ -572,7 +583,7 @@ The area `store` SHALL give the current state once and the last 50 actions witho
 - **THEN** the answer holds the activities and says that the component did not start
 
 #### Scenario: Panel records [unit]
-- **WHEN** the user records in the Profiler and an agent starts with `reload`
+- **WHEN** the setting is on, the user records in the Profiler and an agent starts with `reload`
 - **THEN** it returns an `error` and the page is not reloaded
 
 ### Requirement: Compare with the previous recording

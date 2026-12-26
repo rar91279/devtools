@@ -280,9 +280,8 @@ function read(deps: AgentToolDeps, area: string, id: string | undefined, secret:
 const CHANGES = ['force', 'restore', 'publish', 'dispatch', 'validate', 'locale'];
 const CHANGE_PLUGIN: Record<string, string> = { validate: 'validation', locale: 'i18n' };
 
-function act(deps: AgentToolDeps, args: Args, allowed: () => boolean, secret: RegExp | null): unknown {
+function act(deps: AgentToolDeps, args: Args, off: () => false | { error: string }, secret: RegExp | null): unknown {
   const { action, id, choice } = args;
-  const off = () => !allowed() && { error: `Changing the app is off. The user can turn on “${AGENT_ACTIONS_LABEL}” in the Aurelia DevTools settings.` };
   const done = ({ force, area, id: about, ...rest }: any) =>
     rest.error ? rest : mask({ ok: true, force, next: { tool: `aurelia_${area ? 'read' : 'component_tree'}`, args: area ? { area, id: about } : { rootId: id } } }, secret);
   // what is forced can always go back
@@ -328,10 +327,11 @@ function record(deps: AgentToolDeps, action: string, own: Own, watch: string | u
   return deps.follow(false) ? { ...config, note: 'Only the messages stopped: an agent did not start the Timeline.' } : NOT_OWN;
 }
 
-/** Answers Chrome DevTools for agents' tool discovery with Aurelia tools; nothing runs until an agent asks, and aurelia_act changes the app only once the user allows it. */
+/** Answers Chrome DevTools for agents' tool discovery with Aurelia tools; nothing runs until an agent asks, and nothing changes or reloads the app until the user allows it. */
 export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   let secret: RegExp | null = new RegExp(DEFAULT_HIDE_KEYS, 'i');
   let allowed = false;
+  const off = () => !allowed && { error: `Not allowed. The user can turn on “${AGENT_ACTIONS_LABEL}” in the Aurelia DevTools settings.` };
   const { startProfiling: begin, stopProfiling: stop, configureTimeline: configure } = deps.hooks;
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
@@ -366,6 +366,8 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   const profile = ({ action, reload, component, compare }: Args) => {
     const { startProfiling, getProfilingStatus, getTimeline } = deps.hooks;
     if (action === 'start' && reload) {
+      const error = off();
+      if (error) return error;
       if (getProfilingStatus().recording || getTimeline(Infinity).config.recording) return { error: 'Already recording, so the page was not reloaded. Stop the recording first.' };
       setTimeout(deps.reload, RELOAD_MS);
       return { note: 'The page reloads now and records from its start. Call stop when it is ready.' };
@@ -424,9 +426,9 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
       ),
       tool(
         'set_property',
-        'Set one listed property by id, like an inspector edit; Hide values keys cannot be set. Read it back with aurelia_component_state.',
+        'Set one listed property by id, if the user allows it; not Hide values keys. Read it back with aurelia_component_state.',
         schema({ id: TEXT, name: TEXT, value: {} }, ['id', 'name', 'value']),
-        ({ id, name, value }) => setProperty(deps, String(id), String(name), value, secret),
+        ({ id, name, value }) => off() || setProperty(deps, String(id), String(name), value, secret),
       ),
       tool(
         'read',
@@ -439,7 +441,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'Time an action: start, do it, stop (per activity: cause, slowest components, bindings, requests waited for). status reads it. Slow page or component start: start with reload, stop with component.',
         schema({
           action: { enum: ['start', 'stop', 'status'] },
-          reload: { type: 'boolean', description: 'start: reload the page and record from its start' },
+          reload: { type: 'boolean', description: 'start: reload the page, if the user allows it, and record its start' },
           component: text('stop: a component name; adds the steps of its first start'),
           compare: { type: 'boolean', description: 'stop: adds the largest changes since the last recording an agent stopped' },
         }, ['action']),
@@ -476,7 +478,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
           payload: { description: 'publish: the message; dispatch: the action, on Aurelia 1 its arguments as a list' },
           locale: TEXT,
         }, ['action']),
-        (args) => act(deps, args, () => allowed, secret),
+        (args) => act(deps, args, off, secret),
       ),
       tool(
         'component_for_element',

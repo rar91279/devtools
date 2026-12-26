@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { runTool } from '../helpers/agent-tool';
+import { allowChanges, runTool } from '../helpers/agent-tool';
 import { launchWithDevTools, openPanelReady, showPanel, waitForHook } from '../helpers/devtools-cdp';
 
 // Chrome DevTools for agents dispatches devtoolstooldiscovery on the page; a synthetic event checks the contract the hook answers
@@ -293,6 +293,7 @@ test.describe('Agent tools in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(VALUE('value'))).toBe('0');
 
       const counter = flatten((await runTool(app, 'aurelia_component_tree')).components).find((node) => node.name === 'counter')!;
+      await allowChanges(app);
       expect(await runTool(app, 'aurelia_set_property', { id: counter.id, name: 'value', value: 42 })).toEqual({ ok: true });
       await expect(app.locator('counter .counter-value').first()).toHaveText('42');
       expect((await runTool(app, 'aurelia_component_state', { id: counter.id })).properties.concat((await runTool(app, 'aurelia_component_state', { id: counter.id })).bindables).find((row: { name: string }) => row.name === 'value').value).toBe(42);
@@ -479,6 +480,12 @@ test.describe('Agent tools in real DevTools', () => {
 
       await runTool(app, 'aurelia_timeline', { action: 'start' });
       for (const args of [publish, { action: 'force', id, choice: 'Show' }]) expect((await act(args)).error).toContain('“Let AI agents change the app”');
+      const counter = flatten((await runTool(app, 'aurelia_component_tree')).components).find((node) => node.name === 'counter')!;
+      const set = () => runTool(app, 'aurelia_set_property', { id: counter.id, name: 'value', value: 42 });
+      expect((await set()).error).toContain('“Let AI agents change the app”');
+      await app.evaluate(() => ((window as any).samePage = true));
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).error).toContain('“Let AI agents change the app”');
+      await expect(app.locator('counter .counter-value').first()).toHaveText('0');
       expect((await read('messages', 'counter:changed')).messages).toEqual([]);
       await expect(toggled).toHaveCount(0);
 
@@ -493,6 +500,8 @@ test.describe('Agent tools in real DevTools', () => {
       expect(await act({ action: 'restore', id })).toMatchObject({ ok: true, force: { forced: null } });
       await expect(toggled).toHaveCount(0);
 
+      // the reload would have come 100 ms after its answer
+      expect(await app.evaluate(() => (window as any).samePage)).toBe(true);
       const published = await act(publish);
       expect(published.next).toEqual({ tool: 'aurelia_read', args: { area: 'messages', id: 'counter:changed' } });
       expect((await runTool(app, published.next.tool, published.next.args)).messages).toMatchObject([{ payload: publish.payload, from: 'agent' }]);
@@ -501,6 +510,8 @@ test.describe('Agent tools in real DevTools', () => {
       const dispatched = await act({ action: 'dispatch', store: 'default', ...(version === 2 ? { payload: { type: 'increment' } } : { name: 'toggleFilter', payload: [] }) });
       expect(dispatched.ok).toBe(true);
       await expect.poll(async () => (await read('store')).actions.at(-1).changes, { timeout: 10000 }).toBe(1);
+      expect(await set()).toEqual({ ok: true });
+      await expect(app.locator('counter .counter-value').first()).toHaveText('42');
       await runTool(app, 'aurelia_timeline', { action: 'stop' });
       await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), ${VM}.activeTab = 'store', true)`);
       const last = `document.querySelector('#panel-store [role="option"]')`;
@@ -627,12 +638,14 @@ test.describe('Agent tools in real DevTools', () => {
       const recording = () => runTool(app, 'aurelia_profiler', { action: 'status' }).then((status) => status.recording, () => false);
       const recordStart = async () => {
         const before = loads;
-        expect((await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).note).toContain('The page reloads now');
+        // the DevTools page may hand over the setting, which is off, after the first try
+        await expect.poll(async () => (await allowChanges(app), (await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).note ?? '')).toContain('The page reloads now');
         await expect.poll(() => loads, { timeout: 10000 }).toBe(before + 1);
         await expect(app.locator('counter').first()).toBeVisible();
         await expect.poll(recording).toBe(true);
       };
       await recordStart();
+      await allowChanges(app);
       expect((await runTool(app, 'aurelia_profiler', { action: 'start', reload: true })).error).toContain('the page was not reloaded');
       const first = await runTool(app, 'aurelia_profiler', { action: 'stop', component: 'app', compare: true });
       expect(first.note).toContain('Nothing to compare with');

@@ -27,6 +27,8 @@ async function openAndRead(client: McpClient, url: string, version: number) {
 
   // the page goes 100 ms after this answer
   const profiler = async (params: object) => json(await client.call('execute_3p_developer_tool', { pageId, toolName: 'aurelia_profiler', params: JSON.stringify(params) }).catch(() => '{}'));
+  expect((await profiler({ action: 'start', reload: true })).error).toContain('“Let AI agents change the app”');
+  await client.call('evaluate_script', { pageId, function: '() => window.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.allowAgentActions(true)' });
   expect((await profiler({ action: 'start', reload: true })).note).toContain('The page reloads now');
   await expect.poll(async () => (await profiler({ action: 'status' })).activities ?? 0, { timeout: 10_000 }).toBeGreaterThan(0);
   expect((await profiler({ action: 'stop', component: 'app' })).startup.steps.length).toBeGreaterThan(0);

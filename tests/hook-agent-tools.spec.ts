@@ -27,6 +27,7 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   };
   const target = new EventTarget();
   const api = installAgentTools(target, { tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  api.allowAgentActions(true);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
   const event = Object.assign(new Event('devtoolstooldiscovery'), { respondWith });
@@ -133,6 +134,7 @@ describe('agent tools', () => {
     const run = (name: string, args = {}) => group.tools.find((t: any) => t.name === name).execute(args);
     const appId = hooks.getComponentTreeV2().apps[0].componentId;
 
+    hooks.allowAgentActions(true);
     expect(run('aurelia_component_tree').components[0].id).toBe(appId);
     expect(run('aurelia_component_for_element', { element: fixture.appHost.querySelector('span') })).toEqual({ id: appId, name: hooks.getComponentTreeV2().apps[0].name });
     const state = run('aurelia_component_state', { id: appId });
@@ -259,6 +261,13 @@ describe('agent tools', () => {
       const { run, set } = setUp();
       expect(run('aurelia_set_property', { id: 'aui-3', name: 'label', value: 42 })).toEqual({ ok: true });
       expect(set.mock.calls).toEqual([['aui-3', 'label', 42]]);
+    });
+
+    it('writes nothing while the user does not let agents change the app', () => {
+      const { run, set, api } = setUp();
+      api.allowAgentActions(false);
+      expect(run('aurelia_set_property', { id: 'aui-3', name: 'label', value: 42 }).error).toContain('“Let AI agents change the app”');
+      expect(set).not.toHaveBeenCalled();
     });
 
     it('refuses an unknown id, an unknown name, a hidden name and a value holding a hidden key', () => {
@@ -822,6 +831,18 @@ describe('aurelia_profiler over a page start and between recordings', () => {
     jest.advanceTimersByTime(1000);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(page.profiling).toBe(false);
+  });
+
+  it('records without the setting, but does not reload', () => {
+    jest.useFakeTimers();
+    const { page, hooks, reload, run } = setUp();
+    hooks.allowAgentActions(false);
+    expect(run({ action: 'start', reload: true }).error).toContain('“Let AI agents change the app”');
+    jest.advanceTimersByTime(1000);
+    expect(reload).not.toHaveBeenCalled();
+    expect(page.profiling).toBe(false);
+    run({ action: 'start' });
+    expect(page.profiling).toBe(true);
   });
 
   it('does not reload while anything records', () => {
