@@ -1,4 +1,4 @@
-import type { Activity, InteractionScript, LongFrame, ProfileSnapshotV3, SlowInteraction, WaterfallKind, WaterfallSpan } from './types';
+import type { Activity, HandledEvent, InteractionScript, LongFrame, ProfileSnapshotV3, SlowInteraction, WaterfallKind, WaterfallSpan } from './types';
 
 export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
 
@@ -100,12 +100,28 @@ export function activityText(activity: Activity, v1: boolean, interactions: Slow
   return kind === 'event' && activity.frames?.some((frame) => later(handledIn(frame, interactions))) ? `${text} and more` : text;
 }
 
-/** The Aurelia handler an element handler ran: the activity's trigger, only when the interaction's own event opened the activity; else null */
+/** The handled events an activity lists; the hook drops later ones */
+export const MAX_EVENTS = 100;
+
+/** The only handler that started inside the script; the next script can begin as this one ends. After the end of a full list an unlisted one may have run too. */
+function handlerIn(start: number, duration: number, events: HandledEvent[]): string | undefined {
+  const end = start + duration - CLOCK_MS;
+  if (events.length >= MAX_EVENTS && events[events.length - 1].start <= end) return undefined;
+  const inside = events.filter((event) => event.start >= start && event.start <= end);
+  return inside.length === 1 ? inside[0].text : undefined;
+}
+
+/** The activity's trigger when the interaction's own event opened it: all that a profile saved without handlers can tell */
+const openedBy = ({ trigger, ...activity }: Activity, interaction: SlowInteraction | undefined): string | undefined =>
+  trigger.kind === 'event' && interaction && ranIn(activity, interaction, -interaction.processing - CLOCK_MS, CLOCK_MS) ? trigger.text : undefined;
+
+/** The Aurelia handler an element handler ran, or null when it is not certain */
 function handlerText(script: InteractionScript | undefined, interaction: SlowInteraction | undefined, activity: Activity | undefined): string | null {
-  if (!script || script.url || !interaction || activity?.trigger.kind !== 'event') return null;
-  const event = eventOf(script);
-  if (!event || !activity.trigger.text.startsWith(`${event} → `)) return null;
-  return ranIn(activity, interaction, -interaction.processing - CLOCK_MS, CLOCK_MS) ? activity.trigger.text : null;
+  const event = script && !script.url && eventOf(script);
+  if (!event || !activity) return null;
+  const { start, duration } = script;
+  const text = start !== undefined && activity.events ? handlerIn(start, duration, activity.events) : openedBy(activity, interaction);
+  return text?.startsWith(`${event} → `) ? text : null;
 }
 
 /** The longest script of a long frame in an activity; an element handler reads as its Aurelia handler, else as the slow interaction it handled */

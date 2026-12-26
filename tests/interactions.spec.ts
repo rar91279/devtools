@@ -94,11 +94,11 @@ describe('slow interactions', () => {
         duration: 320,
         scripts: [
           { duration: 20, sourceFunctionName: 'small', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 5 },
-          { duration: 298, sourceFunctionName: 'slowClick', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 120 },
+          { startTime: 103, duration: 298, sourceFunctionName: 'slowClick', invoker: 'BUTTON.onclick', sourceURL: 'http://x/app.js', sourceCharPosition: 120 },
         ],
       },
     ];
-    expect(interactions.stop()![0].script).toEqual({ name: 'slowClick', url: 'http://x/app.js', charPosition: 120, duration: 298 });
+    expect(interactions.stop()![0].script).toEqual({ name: 'slowClick', url: 'http://x/app.js', charPosition: 120, duration: 298, start: 103 });
   });
 
   it('names the script by its invoker without a function name and keeps scripts without a url', () => {

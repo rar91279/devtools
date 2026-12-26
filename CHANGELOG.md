@@ -79,7 +79,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - *Measure startup* pressed for another component while the tree is still being read no longer jumps back to the first one. Aurelia 1 and 2.
 - After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
-- **Profiler**: the second of two quick clicks no longer gets the name of the first one's handler. A long frame names the click that caused it, the activity reads "click → increment() and more", and *Updated* and *Show activity* of a slow interaction look only at what happened from its start on. `aurelia_profiler` uses the same names. Aurelia 1 and 2.
+- **Profiler**: the second of two quick clicks no longer gets the name of the first one's handler. A long frame and a slow interaction name the handler that ran in their longest script, the activity reads "click → increment() and more", and *Updated* and *Show activity* of a slow interaction look only at what happened from its start on. `aurelia_profiler` uses the same names. Aurelia 1 and 2.
 
 ## [2.0.0-rc.3] - 2026-12-22
 

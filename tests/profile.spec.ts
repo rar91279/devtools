@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
@@ -62,6 +62,56 @@ describe('names of slow events', () => {
 
   it('names the script of a frame by its handler when the event that opened the activity caused it', () => {
     expect(frameScriptText(ONCLICK, frame(102), [click(100)], act(104.3, 405, 'click → slowClick()'))).toBe('click → slowClick()');
+  });
+
+  describe('with the recorded handlers', () => {
+    const INCREMENT = 'click → increment()';
+    const SLOW = 'click → slowClick()';
+    const timed = (start: number, extra: Partial<InteractionScript> = {}) => ({ ...ONCLICK, start, ...extra });
+    const names = (scriptAt: InteractionScript, events: Activity['events'], ...interactions: SlowInteraction[]) => {
+      const activity = act(104, 900, INCREMENT, { events, frames: [{ ...frame(102), script: scriptAt }] });
+      return [frameSpans(activity, interactions)[0].label, frameScriptText(scriptAt, activity.frames![0], interactions, activity), interactionScriptText(scriptAt, click(100), activity)];
+    };
+    const both = [{ start: 104, text: INCREMENT }, { start: 164, text: SLOW }];
+
+    it('names the handler that started inside the script, also for the second of two clicks', () => {
+      expect(names(timed(163.9), both, click(160))).toEqual([`Long frame · ${SLOW}`, SLOW, SLOW]);
+      expect(names(timed(164), both)).toEqual([`Long frame · ${SLOW}`, SLOW, SLOW]);
+    });
+
+    it('tells two clicks of one animation frame apart', () => {
+      expect(names(timed(104.2), [{ start: 104.1, text: INCREMENT }, { start: 104.3, text: SLOW }], click(100))[2]).toBe(SLOW);
+    });
+
+    it('leaves out the handler that starts as the script ends, such as one of a clickable row', () => {
+      const row = { start: 405.1, text: 'click → openRow()' };
+      expect(names(timed(104.1), [{ start: 104.1, text: SLOW }, row], click(100))[2]).toBe(SLOW);
+    });
+
+    it('names the handler of an event that Chrome does not measure itself', () => {
+      const input = timed(104, { name: 'INPUT.oninput' });
+      expect(names(input, [{ start: 104.1, text: 'input → search()' }], click(100, { type: 'keydown' }))[0]).toBe('Long frame · input → search()');
+    });
+
+    const unnamed = ['Long frame', 'click on button "Slow click"', null];
+    it('names none of two handlers in one script', () => {
+      expect(names(timed(104), both, click(100))).toEqual(unnamed);
+    });
+
+    it('names none when no recorded handler started inside the script', () => {
+      expect(names(timed(500), both, click(100))).toEqual(unnamed);
+    });
+
+    it('names none for the page\'s own listener or for a script of another event', () => {
+      expect(names(timed(164, { url: 'http://x/app.js' }), both, click(100))[2]).toBeNull();
+      expect(names(timed(164), [{ start: 164, text: 'submit → save()' }], click(100))).toEqual(unnamed);
+    });
+
+    it('names none where a full list may miss a handler', () => {
+      const full = Array.from({ length: MAX_EVENTS }, (_, i) => ({ start: 104 + i, text: INCREMENT }));
+      expect(names(timed(203), full, click(100))).toEqual(unnamed);
+      expect(names(timed(110, { duration: 0.5 }), full, click(100))[2]).toBe(INCREMENT);
+    });
   });
 
   it('draws one row per long frame, with the handler in its name only when it is certain', () => {

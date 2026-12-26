@@ -34,7 +34,7 @@ function describeTarget(target: Element | null | undefined): string {
 function scriptOf(frame: Frame | undefined): InteractionScript | undefined {
   const script = frame?.scripts.reduce((a, b) => (b.duration > a.duration ? b : a), frame.scripts[0]);
   if (!script) return undefined;
-  return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL ?? '', charPosition: script.sourceCharPosition, duration: script.duration };
+  return { name: script.sourceFunctionName || script.invoker || '(anonymous)', url: script.sourceURL ?? '', charPosition: script.sourceCharPosition, duration: script.duration, start: script.startTime };
 }
 
 // The entry whose handlers ran longest describes the interaction best: a pointerdown that only waited for the click handler can last longer

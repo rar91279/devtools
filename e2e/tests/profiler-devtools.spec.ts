@@ -117,7 +117,7 @@ test.describe('Profiler tab in real DevTools', () => {
     });
 
     for (const gap of [30, 60, 90]) {
-      test(`blames no innocent handler for a slow click ${gap} ms after another one on ${name}`, async () => {
+      test(`names the handler of a slow click ${gap} ms after another one on ${name}`, async () => {
         const { panel } = await record(url, async (app) => {
           // The profiler closes an activity after 100 ms of quiet. Chrome dispatches mouseup and click in one task, so holding that task
           // for the gap keeps both clicks in one activity on any machine; the slow click is still trusted input.
@@ -136,13 +136,14 @@ test.describe('Profiler tab in real DevTools', () => {
         });
         await expect.poll(() => labels(panel)).toMatch(/^click → increment\(\) and more, /m);
         await select(panel, 'click → increment() and more');
-        await expect.poll(() => panel.eval<string>(rowLabels)).toMatch(/^Long frame, \d+ ms$/m);
-        expect(await panel.eval<string>(rowLabels)).not.toMatch(/Long frame ·/);
+        await expect.poll(() => panel.eval<string>(rowLabels)).toMatch(/^Long frame · click → slowClick\(\), \d+ ms$/m);
+        expect(await panel.eval<string>(rowLabels)).not.toMatch(/Long frame · click → increment/);
         await panel.eval(`(document.querySelector('${ROWS}').click(), true)`);
-        await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click on button "Slow click" \(\d+ ms\)$/m);
+        await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
         await select(panel, 'Slow interactions');
         await expect.poll(() => panel.eval<string>(detail)).toContain('click on button "Slow click"');
-        expect(await panel.eval<string>(detail)).not.toMatch(/increment|Longest script/);
+        expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+        expect(await panel.eval<string>(detail)).not.toMatch(/increment/);
         panel.close();
       });
     }

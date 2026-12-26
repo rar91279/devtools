@@ -149,7 +149,7 @@ image::profiler-long-frames.png["Profiler with an Updates activity selected: the
 The row reads "Long frame · click → slowClick()" with its time when it is certain that this handler ran, else only "Long frame".
 Its details name the script that ran longest, for example `Longest script: busyScript (300 ms)`, with *Open in Sources* and *Open in editor*.
 Hover that line for how long the frame blocked input and the script's file.
-Chrome names a handler Aurelia binds only by its element, "BUTTON.onclick". The details name the handler when its event started the activity, else the slow interaction that caused the frame: `Longest script: click on button "Slow click" (301 ms)`.
+Chrome names a handler Aurelia binds only by its element, "BUTTON.onclick". The Profiler records when each handler started, so it names the one that ran in the script, also for the second of two quick clicks. When several handlers ran in one script, the details name the slow interaction that caused the frame: `Longest script: click on button "Slow click" (301 ms)`.
 A frame Chrome names no script for says "no script attribution"; a script without a file, such as a handler Aurelia binds with `click.trigger`, has no Open buttons.
 The recording keeps the 200 longest frames, and saved profiles keep them too.
 Ranked does not list them, because a frame is no component.
@@ -236,7 +236,7 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave (298 ms)") and which components the activity updated from that moment on ("Updated: app, counter (2 times)").
 *Show activity* selects the activity that ran when the interaction began, or the first one it started, *Select in Components* selects the component the clicked element is in, and *Open in Sources* and *Open in editor* open the longest script; the tooltip of Sources names the file.
 
-The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome does not say which file a handler Aurelia binds came from, such as `click.trigger`, so Open in Sources is not offered. When this interaction started the activity, the line names the Aurelia event, such as "click → slowClick()". When it did not, for example at the second of two quick clicks, the Profiler cannot tell which handler ran and leaves the line out.
+The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. Chrome does not say which file a handler Aurelia binds came from, such as `click.trigger`, so Open in Sources is not offered. The line names the Aurelia handler that ran in the script, such as "click → slowClick()". When several ran in it, or none, the Profiler leaves the line out. A profile saved by an older version names a handler only when its event started the activity.
 At most 100 interactions are kept, the longest.
 Saved profiles keep them.
 The observers run only while recording.

@@ -869,10 +869,12 @@ export interface RequestTiming { connect: number; waitingForServer: number; down
 /** One binding of an update span: its expression text, its target when known, how often and how long it updated. */
 export interface BindingStat { expression: string; target?: string; count: number; time: number }
 export interface WaterfallSpan { id: number; parent: number | null; kind: WaterfallKind; label: string; componentId?: string; name?: string; start: number; end: number; waiting?: number; count?: number; request?: RequestInfo; error?: string; /** Update time of the component's own bindings that ran inside this span */ ownUpdates?: number; /** Update spans: the longest bindings first, at most 10 */ bindings?: BindingStat[]; /** Update spans: bindings left out of `bindings` */ moreBindings?: number }
-export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true; frames?: LongFrame[]; cause?: UpdateCause }
+export interface Activity { index: number; start: number; end: number; trigger: { kind: 'navigation' | 'event' | 'activation' | 'updates'; text: string }; spans: WaterfallSpan[]; cut?: true; frames?: LongFrame[]; /** The handled DOM events in order, at most 100 */ events?: HandledEvent[]; cause?: UpdateCause }
 export interface ProfileSnapshotV3 { version: 3; timeOrigin: number; startedAt: number; stoppedAt: number; truncated: false | 'activities' | 'spans'; activities: Activity[]; otherRequests: WaterfallSpan[]; interactions?: SlowInteraction[] }
+/** "click → increment()", just before the handler ran */
+export interface HandledEvent { start: number; text: string }
 /** The longest script of the animation frame that handled a slow interaction; `charPosition` is an offset into the script at `url`. */
-export interface InteractionScript { name: string; url: string; charPosition: number; duration: number }
+export interface InteractionScript { name: string; url: string; charPosition: number; duration: number; /** Missing in older saved profiles */ start?: number }
 /** A long animation frame that overlaps an activity, with its longest script when Chrome names one. */
 export interface LongFrame { start: number; duration: number; blocking: number; script?: InteractionScript }
 /** One interaction of 200 ms or more (Event Timing), in the profile clock. */

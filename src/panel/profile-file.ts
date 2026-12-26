@@ -70,14 +70,18 @@ function isSpanList(spans: unknown): spans is WaterfallSpan[] {
   });
 }
 
-const isScript = (script: unknown): boolean => script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration));
+const isScript = (script: unknown): boolean => script === undefined || (isRecord(script) && typeof script.name === 'string' && typeof script.url === 'string' && isTime(script.duration) && (script.start === undefined || isTime(script.start)));
 
 const isFrame = (frame: unknown): boolean => isRecord(frame) && [frame.start, frame.duration, frame.blocking].every(isTime) && isScript(frame.script);
+
+const isEvent = (event: unknown): boolean => isRecord(event) && isTime(event.start) && typeof event.text === 'string';
+
+const isListOf = (list: unknown, test: (item: unknown) => boolean): boolean => list === undefined || (Array.isArray(list) && list.every(test));
 
 function isActivity(activity: unknown): activity is Activity {
   if (!isRecord(activity) || !isTime(activity.index) || !isTime(activity.start) || !isTime(activity.end)) return false;
   const trigger = activity.trigger;
-  return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans) && (activity.frames === undefined || (Array.isArray(activity.frames) && activity.frames.every(isFrame)));
+  return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans) && isListOf(activity.frames, isFrame) && isListOf(activity.events, isEvent);
 }
 
 function isInteraction(item: unknown): boolean {
@@ -100,6 +104,6 @@ export function parseProfileFile(text: string, bytes = 0): SavedProfile | { erro
   if (typeof saved.version === 'number' && saved.version > 1) return { error: NEWER_FILE };
   const profile = saved.profile;
   if (profile?.version !== 3 || !Array.isArray(profile.activities) || !profile.activities.every(isActivity) || !isSpanList(profile.otherRequests)) return { error: NOT_A_PROFILE };
-  if (profile.interactions !== undefined && !(Array.isArray(profile.interactions) && profile.interactions.every(isInteraction))) return { error: NOT_A_PROFILE };
+  if (!isListOf(profile.interactions, isInteraction)) return { error: NOT_A_PROFILE };
   return { format: saved.format, version: 1, savedAt: String(saved.savedAt ?? ''), page: { url: String(saved.page?.url ?? ''), aureliaVersion: saved.page?.aureliaVersion ?? null }, profile };
 }

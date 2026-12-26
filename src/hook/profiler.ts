@@ -1,4 +1,4 @@
-import type { Activity, HookCallError, LongFrame, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, UpdateCause, WaterfallKind, WaterfallSpan } from '../shared/types';
+import type { Activity, HandledEvent, HookCallError, LongFrame, ProfileSnapshotV3, ProfilingStatus, RequestInfo, SlowInteraction, UpdateCause, WaterfallKind, WaterfallSpan } from '../shared/types';
 import { registeredInstance } from './di';
 import { methodOwner } from './patch';
 import { componentLabel, eventLabel, type PerformanceTrack } from './performance-track';
@@ -7,6 +7,7 @@ import { createRequests, type RequestPage } from './requests';
 import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
+import { MAX_EVENTS } from '../shared/profile';
 import { isFunction, isObject } from './natives';
 
 type Controller = any;
@@ -55,6 +56,7 @@ interface OpenActivity {
   last: number;
   end: number | null;
   trigger: Trigger;
+  events: HandledEvent[];
   spans: Span[];
   updates: Map<object, UpdateStat>;
   waiting: number;
@@ -156,7 +158,7 @@ export function createProfiler(deps: ProfilerDeps) {
       halt('activities');
       return null;
     }
-    const act: OpenActivity = { start: t, last: t, end: null, trigger: trigger(), spans: [], updates: new Map(), waiting: 0, cause: deps.cause?.() };
+    const act: OpenActivity = { start: t, last: t, end: null, trigger: trigger(), events: [], spans: [], updates: new Map(), waiting: 0, cause: deps.cause?.() };
     activities.push((current = act));
     deps.setTimeout(() => check(act), QUIET_MS);
     return act;
@@ -541,6 +543,7 @@ export function createProfiler(deps: ProfilerDeps) {
     for (const span of all) if (span.kind === 'update') span.id = ++ids;
     const activity: Activity = { index, start: act.start, end: act.end ?? act.last, trigger: act.trigger, spans: all };
     if (act.cut) activity.cut = true;
+    if (act.events.length) activity.events = act.events;
     if (act.cause) activity.cause = act.cause;
     const overlapping = frames.filter((f) => f.start <= activity.end && f.start + f.duration >= activity.start).slice(0, MAX_FRAMES_PER_ACTIVITY);
     if (overlapping.length) activity.frames = overlapping;
@@ -575,10 +578,13 @@ export function createProfiler(deps: ProfilerDeps) {
       return time;
     },
 
-    /** A DOM event handler is about to run: an activity it opens is named after it. */
+    /** A DOM event handler is about to run: an activity it opens is named after it, and any lists it. */
     event(type: string, handler: string): void {
       if (!profiler.on) return;
-      activityAt(deps.now(), () => ({ kind: 'event', text: eventLabel(type, handler) }));
+      const start = deps.now();
+      const text = eventLabel(type, handler);
+      const events = activityAt(start, () => ({ kind: 'event', text }))?.events;
+      if (events && events.length < MAX_EVENTS) events.push({ start, text });
     },
 
     navigation(kind: string, id: unknown, path: string, error?: unknown): void {

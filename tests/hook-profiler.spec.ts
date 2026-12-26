@@ -144,6 +144,37 @@ describe('profiler activities', () => {
     expect(snap.activities[0].end).toBeLessThanOrEqual(snap.activities[1].start);
   });
 
+  it('lists the handlers of an activity with their starts, at most 100, and only while recording', () => {
+    const s = setup();
+    s.profiler.event('click', 'early()');
+    expect(s.now).not.toHaveBeenCalled();
+    s.profiler.start();
+    s.profiler.event('click', 'increment()');
+    s.tick(60);
+    s.profiler.event('click', 'slowClick()');
+    s.profiler.update(s.binding, s.profiler.begin());
+    s.advance(500);
+    s.profiler.update(s.binding, s.profiler.begin());
+    s.advance(500);
+    for (let i = 0; i < 150; i++) s.profiler.event('mousemove', `track(${i})`);
+    s.profiler.update(s.binding, s.profiler.begin());
+    const [clicks, update, moves] = s.stop().activities;
+    s.profiler.event('click', 'late()');
+    expect(clicks.events).toEqual([{ start: 100, text: 'click → increment()' }, { start: 160, text: 'click → slowClick()' }]);
+    expect('events' in update).toBe(false);
+    expect(moves.events).toHaveLength(100);
+    expect(moves.events![99].text).toBe('mousemove → track(99)');
+  });
+
+  it('lists a handler that ran in an activity something else opened', () => {
+    const s = setup();
+    s.profiler.start();
+    s.profiler.update(s.binding, s.profiler.begin());
+    s.tick(20);
+    s.profiler.event('click', 'increment()');
+    expect(s.stop().activities[0]).toMatchObject({ trigger: { kind: 'updates' }, events: [{ start: 120, text: 'click → increment()' }] });
+  });
+
   it('runs no timer while no activity is open', () => {
     const s = setup();
     s.profiler.start();
