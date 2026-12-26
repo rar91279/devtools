@@ -161,6 +161,9 @@ export function readEditorPrefs(origin: string | null, claimOldRoot = false): Ed
   return { ...prefs, root: own ?? '' };
 }
 
+/** False while every reader gets the default editor */
+export const hasEditorChoice = (): boolean => readPref<boolean>(PREF_EDITOR, () => true, false);
+
 export function writeEditorPrefs(origin: string | null, { root, ...choice }: EditorPrefs): void {
   writePref(PREF_EDITOR, JSON.stringify(choice));
   if (!origin || origin === 'null') return;

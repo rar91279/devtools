@@ -1837,7 +1837,7 @@ describe('profiler-tab slow interactions', () => {
     expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
     Object.assign(f.host, { scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })) });
     await settle();
-    expect(button(f.appHost, 'Open in editor').title).toBe('Open slowClick in your editor');
+    expect(button(f.appHost, 'Open in editor').title).toBe('Open slowClick in JetBrains IDEs');
     await click(button(f.appHost, 'Open in editor'));
     await settle();
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });

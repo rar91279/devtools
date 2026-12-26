@@ -533,7 +533,7 @@ export class ServicesTab {
   }
 
   get editorTitle(): string {
-    return this.noClassReason ?? this.editor.unavailableReason ?? `Open the ${this.selectedName} class in your editor`;
+    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selectedName} class`);
   }
 
   async openSource(): Promise<void> {
@@ -732,7 +732,7 @@ export class ServicesTab {
   }
 
   get usedByTitle(): string {
-    return this.usedByEmpty ? 'No component injects it. Service-to-service injection is not tracked.' : '';
+    return `${this.usedByEmpty ? 'No component injects it. ' : ''}Services that inject it are not listed.`;
   }
 
   // Read once per selected registration: walking every component on each refresh would cost the page too much

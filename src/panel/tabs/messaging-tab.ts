@@ -457,6 +457,12 @@ export class MessagingTab {
     return rows;
   }
 
+  /** Characters of the longest name: the names are in a code font, so all rows and the header get one width. One more, so that rounding cuts no name */
+  @computed({ deps: ['messageRows'], flush: 'sync' })
+  get messageNameLength(): number {
+    return this.messageRows.reduce((longest, row) => Math.max(longest, row.label.length), 'Message'.length) + 1;
+  }
+
   @computed({ deps: ['messageRows'], flush: 'sync' })
   get messageOptionCount(): number {
     return this.messageRows.filter((row) => !row.divider).length;
@@ -473,7 +479,7 @@ export class MessagingTab {
           domId: `messaging-message-${messageKey(m)}`,
           time,
           label,
-          title: m.group === 'type' ? typeTitle(m.name) : null,
+          title: [label, m.group === 'type' && typeTitle(m.name)].filter(Boolean).join('\n'),
           preview: m.group === 'type' && m.preview.startsWith(`${m.name} `) ? m.preview.slice(m.name.length + 1) : m.preview,
           countText: String(count),
           countTitle: count ? plural(count, 'subscriber') : NO_SUBSCRIBERS,
@@ -1003,8 +1009,8 @@ export class MessagingTab {
     return this.canOpenSource;
   }
 
-  get editorTitle(): string {
-    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? this.editor.unavailableReason ?? 'Open in your editor';
+  get noEditorReason(): string | null {
+    return this.rowReason ?? this.selectedRow?.listener.sourceless ?? null;
   }
 
   get selectTitle(): string {

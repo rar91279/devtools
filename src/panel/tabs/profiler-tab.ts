@@ -571,7 +571,7 @@ export class ProfilerTab {
   }
 
   get scriptEditorTitle(): string {
-    return this.loaded ? LOADED_TITLE : (this.editor.unavailableReason ?? `Open ${this.detail?.script?.name} in your editor`);
+    return this.loaded ? LOADED_TITLE : this.editor.titleOf(`Open ${this.detail?.script?.name}`);
   }
 
   get codeTarget(): string {
@@ -588,7 +588,7 @@ export class ProfilerTab {
   }
 
   get openInEditorTitle(): string {
-    return this.liveUnavailable ?? this.editor.unavailableReason ?? (this.detail?.hook ? `Open ${this.codeTarget} in your editor` : `Open the ${this.codeTarget} class in your editor`);
+    return this.liveUnavailable ?? this.editor.titleOf(this.detail?.hook ? `Open ${this.codeTarget}` : `Open the ${this.codeTarget} class`);
   }
 
   // Actions

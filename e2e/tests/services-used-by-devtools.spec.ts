@@ -44,9 +44,11 @@ for (const [label, url, aggregator] of [
         const panel = await showPanel(port, 'Aurelia', '/panel.html');
         await showServicesWithFramework(panel);
         await click(panel, `#panel-services [role=option][aria-label^="${aggregator},"]`);
-        const items = `[...document.querySelectorAll('#panel-services section[aria-label="Used by"] li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
+        const items = `[...document.querySelectorAll('#panel-services section[aria-label="Used by components"] li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())`;
         await expect.poll(() => panel.eval<string[]>(items), { timeout: 10000 }).toContainEqual(expect.stringMatching(/^counter · field ea( · \d+ instances)?$/));
-        await click(panel, '#panel-services section[aria-label="Used by"] button[title^="Select counter in Components"]');
+        const header = `document.querySelector('#panel-services section[aria-label="Used by components"] .section-header')`;
+        expect(await panel.eval<string[]>(`[${header}.querySelector('.section-title').textContent, ${header}.title]`)).toEqual(['Used by components', 'Services that inject it are not listed.']);
+        await click(panel, '#panel-services section[aria-label="Used by components"] button[title^="Select counter in Components"]');
         await expect.poll(() => panel.eval<string>(`document.getElementById('tab-components')?.getAttribute('aria-selected') ?? ''`)).toBe('true');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^counter/);
         panel.close();
@@ -78,7 +80,7 @@ for (const [label, url, aggregator] of [
         await showServicesWithFramework(panel);
         await app.evaluate(() => { (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getRegistrationConsumers = () => ({ error: 'read failed' }); });
         await click(panel, `#panel-services [role=option][aria-label^="${aggregator},"]`);
-        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-services section[aria-label="Used by"] state-notice .notice-error')`), { timeout: 10000 }).toBe(true);
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-services section[aria-label="Used by components"] state-notice .notice-error')`), { timeout: 10000 }).toBe(true);
         expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents('#panel-services')))).toEqual([]);
         panel.close();
       } finally {

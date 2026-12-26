@@ -51,7 +51,7 @@ messaging-tab {
 }
 
 .messaging-message-name {
-  flex: 1 1 0;
+  flex: 0 1 var(--message-name);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -61,8 +61,9 @@ messaging-tab {
   font-size: var(--size-code);
 }
 
+/* The name keeps its text; the preview takes what is left, and at least its start */
 .messaging-preview {
-  flex: 0 1 var(--col-preview, 30%);
+  flex: 1 0 7ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -71,6 +72,12 @@ messaging-tab {
   font-family: var(--font-code);
   font-size: var(--size-code);
 }
+
+/* A preview width the user set wins */
+[style*="--col-preview"] .messaging-message-name,
+.col-hidden-preview .messaging-message-name { flex: 1 1 0; }
+
+[style*="--col-preview"] .messaging-preview { flex: 0 1 var(--col-preview); }
 
 .messaging-delivered {
   flex: 0 0 var(--col-delivered, 12ch);
@@ -227,7 +234,7 @@ messaging-tab {
 }
 
 /* a header cell sized in ch takes the font of its row cells, so both resolve the same width; the label keeps the header font */
-.messaging-message-columns > .timeline-time { font-family: var(--font-code); font-size: var(--size-code); }
+.messaging-message-columns > :is(.timeline-time, .messaging-message-name, .messaging-preview) { font-family: var(--font-code); font-size: var(--size-code); }
 .messaging-message-columns > .messaging-delivered { font-size: var(--size-small); }
 .messaging-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
 

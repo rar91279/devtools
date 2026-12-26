@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { NavAction } from '@/sidebar/components/nav-action';
+import { IEditorOpener, NO_PROJECT_ROOT } from '@/sidebar/editor-opener';
 import { defineElement } from './helpers';
 
 const NavActionElement = await defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html');
@@ -50,16 +51,28 @@ describe('nav-action', () => {
     expect(names).toEqual([
       'Reveal in Elements | Reveal in Elements',
       'Open in Sources | Open in Sources',
-      'Open in editor | Open in editor',
+      `Open in editor | ${NO_PROJECT_ROOT}`,
       'Reveal user-card in Elements | Reveal user-card in Elements',
       'Open user-card in Sources | Open user-card in Sources',
-      'Open AuthService in editor | Open AuthService in editor',
+      `Open AuthService in editor | ${NO_PROJECT_ROOT}`,
     ]);
   });
 
   it('uses the given tooltip and shortcut', async () => {
     const { button } = await render('<nav-action kind="sources" tip="Open in Sources (Alt+O)" shortcut="Alt+O"></nav-action>');
     expect([button().title, button().getAttribute('aria-keyshortcuts')]).toEqual(['Open in Sources (Alt+O)', 'Alt+O']);
+  });
+
+  it('names the program an Editor button opens, and follows a new choice', async () => {
+    const { button, container } = await render('<nav-action kind="editor" subject="AuthService"></nav-action>');
+    const opener = container.get(IEditorOpener);
+    opener.detectedRoot = 'C:/dev/app';
+    await tasksSettled();
+    expect(button().title).toBe('Open AuthService in JetBrains IDEs. Change it in Settings > Editor.');
+    opener.save({ root: '', preset: 'vscode', template: '' });
+    await tasksSettled();
+    expect(button().title).toBe('Open AuthService in VS Code');
+    localStorage.clear();
   });
 
   it('shows only the icon when compact', async () => {

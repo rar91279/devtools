@@ -128,7 +128,7 @@
               <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
               <span if.bind="item.siteName" class="open-actions">
                 <nav-action kind="sources" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
-                <nav-action kind="editor" subject.bind="item.siteName" tip.bind="errorEditorTitle" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
+                <nav-action kind="editor" subject.bind="item.siteName" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
               </span>
             </div>
             <p repeat.for="text of item.entry.causes" class="error-cause" title.bind="text">Cause: ${text}</p>
@@ -197,7 +197,7 @@
             </button>
             <span class="open-actions">
               <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" description.bind="computedSourcesDescription(computed, readonly, aureliaVersion)" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
-              <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" tip="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
+              <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
             </span>
           </div>
         </div>
@@ -454,7 +454,7 @@
                 <span class="hook-class-text">${hookClass.text}</span>
                 <span class="open-actions">
                   <nav-action kind="sources" compact.bind="true" subject.bind="hookClass.method" action.bind="() => openHookInSources(hook.name, hookClass)"></nav-action>
-                  <nav-action kind="editor" compact.bind="true" subject.bind="hookClass.method" tip.bind="hookClass.editorTitle" action.bind="() => openHookInEditor(hook.name, hookClass)"></nav-action>
+                  <nav-action kind="editor" compact.bind="true" subject.bind="hookClass.method" action.bind="() => openHookInEditor(hook.name, hookClass)"></nav-action>
                 </span>
               </div>
             </div>
@@ -505,7 +505,7 @@
               <span class="property-name">Template</span><span class="property-colon">:</span> <span class="definition-value">${templateName}</span>
               <span class="open-actions">
                 <nav-action if.bind="templateFile.url" kind="sources" subject="template ${templateName}" action.bind="() => openTemplateInSources()"></nav-action>
-                <nav-action kind="editor" subject="template ${templateName}" tip.bind="templateEditorTitle" action.bind="() => openTemplateInEditor()"></nav-action>
+                <nav-action kind="editor" subject="template ${templateName}" action.bind="() => openTemplateInEditor()"></nav-action>
               </span>
             </div>
             <template if.bind="watchRows.length">
@@ -518,7 +518,7 @@
                 <span class="watch-callback">${watch.name}()</span>
                 <span class="open-actions">
                   <nav-action kind="sources" compact.bind="true" subject="watch callback ${watch.name}" action.bind="() => openMemberInSources('definition', watch.name, watch.isMember ? null : watch.index)"></nav-action>
-                  <nav-action kind="editor" compact.bind="true" subject="watch callback ${watch.name}" tip.bind="watch.editorTitle" action.bind="() => openMemberInEditor('definition', watch.name, watch.isMember ? null : watch.index)"></nav-action>
+                  <nav-action kind="editor" compact.bind="true" subject="watch callback ${watch.name}" action.bind="() => openMemberInEditor('definition', watch.name, watch.isMember ? null : watch.index)"></nav-action>
                 </span>
               </div>
             </template>
@@ -554,7 +554,7 @@
                   </button>
                   <span if.bind="binding.member" class="open-actions">
                     <nav-action kind="sources" compact.bind="true" subject.bind="binding.member" action.bind="() => openMemberInSources('template', binding.member)"></nav-action>
-                    <nav-action kind="editor" compact.bind="true" subject.bind="binding.member" tip="${memberEditorReason || 'Open ' + binding.member + ' in your editor'}" action.bind="() => openMemberInEditor('template', binding.member)"></nav-action>
+                    <nav-action kind="editor" compact.bind="true" subject.bind="binding.member" action.bind="() => openMemberInEditor('template', binding.member)"></nav-action>
                   </span>
                 </div>
                 <div if.bind="expandedBindingIds[binding.id]" class="detail">

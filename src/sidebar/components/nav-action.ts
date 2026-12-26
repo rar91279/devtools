@@ -1,4 +1,5 @@
-import { bindable, containerless } from 'aurelia';
+import { bindable, containerless, resolve } from 'aurelia';
+import { IEditorOpener } from '../editor-opener';
 
 export type NavKind = 'elements' | 'sources' | 'editor';
 
@@ -12,13 +13,16 @@ const KINDS: Record<NavKind, { label: string; d: string; verb: string; target: s
 export class NavAction {
   @bindable kind: NavKind = 'sources';
   @bindable subject = '';
-  @bindable tip = '';
+  /** The title, or empty for one made from the subject */
+  @bindable tip: string | null = '';
   /** The button's accessible description, such as a row mark it stands in for */
   @bindable description: string | null = '';
   @bindable disabled = false;
   @bindable compact = false;
   @bindable shortcut = '';
   @bindable action: (() => unknown) | null = null;
+
+  private readonly editor = resolve(IEditorOpener);
 
   get spec() {
     return KINDS[this.kind] ?? KINDS.sources;
@@ -30,7 +34,8 @@ export class NavAction {
   }
 
   get title(): string {
-    return this.tip || this.ariaLabel;
+    if (this.tip) return this.tip;
+    return this.kind === 'editor' ? this.editor.titleOf(this.subject ? `Open ${this.subject}` : 'Open') : this.ariaLabel;
   }
 
   get buttonClass(): string {

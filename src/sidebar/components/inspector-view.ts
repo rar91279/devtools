@@ -78,7 +78,6 @@ interface HookClassRow {
   index: number;
   method: string;
   text: string;
-  editorTitle: string;
 }
 
 export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'scope' | 'dependencies' | 'route' | 'slots' | 'template' | 'definition';
@@ -203,7 +202,6 @@ export interface WatchRow {
   expression: string;
   name: string;
   isMember: boolean;
-  editorTitle: string;
 }
 
 export interface DefinitionRow {
@@ -1446,11 +1444,7 @@ export class InspectorView {
   }
 
   get watchRows(): WatchRow[] {
-    const reason = this.editor.unavailableReason;
-    return (this.definition?.watches ?? []).map((watch, index) => {
-      const name = watch.callback ?? '(anonymous)';
-      return { index, expression: watch.expression, name, isMember: watch.callbackIsMember, editorTitle: reason ?? `Open watch callback ${name} in your editor` };
-    });
+    return (this.definition?.watches ?? []).map((watch, index) => ({ index, expression: watch.expression, name: watch.callback ?? '(anonymous)', isMember: watch.callbackIsMember }));
   }
 
   get showTemplate(): boolean {
@@ -1841,20 +1835,19 @@ export class InspectorView {
 
   get editorTitle(): string {
     if (this.openUnavailable) return this.openTitle;
-    return this.editor.unavailableReason ?? 'Open the component class in your editor (Alt+Shift+O)';
+    return this.editor.titleOf('Open the component class', 'Alt+Shift+O');
   }
 
   get hookRows(): Array<{ name: string; implemented: boolean; isAsync: boolean; router?: boolean; label: string; sourcesTitle: string; editorTitle: string; classRows: HookClassRow[] }> {
     const owner = this.component?.name ?? 'component';
-    const reason = this.editor.unavailableReason;
     return (this.lifecycleHooks?.hooks ?? []).filter((hook) => hook.implemented || hook.classes?.length).map((hook) => ({
       ...hook,
       label: hook.router ? `router hook ${hook.name}` : hook.name,
       sourcesTitle: `Open ${owner}.${hook.name}() in Sources`,
-      editorTitle: reason ?? `Open ${owner}.${hook.name}() in your editor`,
+      editorTitle: this.editor.titleOf(`Open ${owner}.${hook.name}()`),
       classRows: (hook.classes ?? []).map(({ name, index }) => {
         const method = `${name}.${hook.name}()`;
-        return { hook: hook.name, index, method, text: `${hook.implemented ? 'also runs' : 'runs'} ${method}`, editorTitle: reason ?? `Open ${method} in your editor` };
+        return { hook: hook.name, index, method, text: `${hook.implemented ? 'also runs' : 'runs'} ${method}` };
       }),
     }));
   }
@@ -1900,10 +1893,6 @@ export class InspectorView {
     if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = `Could not open ${hookClass?.method ?? hook} in your editor: ${opened.message}`;
   }
 
-  get errorEditorTitle(): string {
-    return this.editor.unavailableReason ?? 'Open this error in your editor';
-  }
-
   openInEditor(): Promise<void> {
     return this.navigate('editor');
   }
@@ -1935,7 +1924,7 @@ export class InspectorView {
   }
 
   get templateEditorTitle(): string {
-    return this.editor.unavailableReason ?? `Open template ${this.templateName} in your editor`;
+    return this.editor.titleOf(`Open template ${this.templateName}`);
   }
 
   async openTemplateInSources(): Promise<void> {

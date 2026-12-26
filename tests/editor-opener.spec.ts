@@ -3,7 +3,7 @@ import './setup';
 import { DI, Registration } from 'aurelia';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { IAnnouncer } from '@/sidebar/announcer';
-import { IEditorOpener, NO_PROJECT_ROOT } from '@/sidebar/editor-opener';
+import { CHANGE_EDITOR, IEditorOpener, NO_PROJECT_ROOT, NO_TEMPLATE } from '@/sidebar/editor-opener';
 
 const TARGET = { kind: 'component', id: 'aui-4', componentName: 'user-card' } as const;
 
@@ -33,6 +33,21 @@ describe('EditorOpener', () => {
     expect(await opener.open(TARGET)).toEqual({ ok: false, message: NO_PROJECT_ROOT });
     expect(openSettings.mock.calls).toEqual([['editor-root']]);
     expect(openInEditor).not.toHaveBeenCalled();
+  });
+
+  it('names the program in a title, and Settings only until an editor is saved', () => {
+    const { opener } = create('C:/dev/app');
+    expect(opener.titleOf('Open the component class', 'Alt+Shift+O')).toBe('Open the component class in VS Code (Alt+Shift+O)');
+    localStorage.clear();
+    opener.load();
+    expect(opener.titleOf('Open the component class')).toBe(NO_PROJECT_ROOT);
+    opener.detectedRoot = 'C:/dev/app';
+    expect(CHANGE_EDITOR).toBe('Change it in Settings > Editor.');
+    expect(opener.titleOf('Open the component class', 'Alt+Shift+O')).toBe('Open the component class in JetBrains IDEs (Alt+Shift+O). Change it in Settings > Editor.');
+    opener.save({ ...opener.prefs, preset: 'jetbrains' });
+    expect(opener.titleOf('Open the component class')).toBe('Open the component class in JetBrains IDEs');
+    opener.save({ ...opener.prefs, preset: 'custom', template: 'x' });
+    expect(opener.titleOf('Open the component class')).toBe(NO_TEMPLATE);
   });
 
   it('uses the detected folder without saving it and says where it came from', async () => {

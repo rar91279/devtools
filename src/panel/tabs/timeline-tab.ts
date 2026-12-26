@@ -770,10 +770,6 @@ export class TimelineTab {
     this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   }
 
-  get siteEditorTitle(): string {
-    return this.editor.unavailableReason ?? `Open ${this.siteName} in your editor`;
-  }
-
   async openSiteInEditor(site = this.site): Promise<void> {
     if (site) await this.editor.open({ kind: 'site', site });
   }

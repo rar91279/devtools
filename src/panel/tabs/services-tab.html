@@ -105,15 +105,15 @@
               </div>
             </div>
           </section>
-          <section class="section" role="region" aria-label="Used by">
+          <section class="section" role="region" aria-label="Used by components">
             <button type="button" class="section-header" data-section="usedBy" aria-expanded="${usedByOpen}" title.bind="usedByTitle" click.trigger="toggleSection('usedBy')">
               <span class="disclosure ${usedByOpen ? 'open' : ''}"></span>
-              <span class="section-title">Used by</span>
+              <span class="section-title">Used by components</span>
               <span if.bind="usedBy.length" class="section-count">${usedBy.length}</span>
               <span if.bind="usedByEmpty" class="section-count">none</span>
             </button>
             <div if.bind="usedByOpen" class="section-body">
-              <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by" retry.bind="() => loadUsedBy()"></state-notice>
+              <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by components" retry.bind="() => loadUsedBy()"></state-notice>
               <ul if.bind="usedBy.length" class="services-used-by">
                 <li repeat.for="use of usedByRows">
                   <button type="button" class="link-btn" title.bind="use.title" click.trigger="selectComponent(use.componentId)">${use.name}</button>

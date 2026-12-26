@@ -50,7 +50,7 @@
                     title="Show Aurelia's own messages (router, i18n)"
                     click.trigger="toggleFramework()">Framework</button>
           </search-row>
-          <div class="messaging-tree messaging-log-scroller" ref="messageScroller" scroll.trigger="updateMessageView()">
+          <div class="messaging-tree messaging-log-scroller" style="--message-name: ${messageNameLength}ch" ref="messageScroller" scroll.trigger="updateMessageView()">
             <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
               <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
@@ -204,7 +204,7 @@
                     <span if.bind="row.mutedSite" class="messaging-owner">${row.mutedSite}</span>
                     <span if.bind="row.src" class="open-actions">
                       <nav-action kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>
-                      <nav-action kind="editor" subject.bind="row.label" tip.bind="editor.unavailableReason" compact.bind="true" action.bind="() => openSiteInEditor(row.src)"></nav-action>
+                      <nav-action kind="editor" subject.bind="row.label" compact.bind="true" action.bind="() => openSiteInEditor(row.src)"></nav-action>
                     </span>
                   </li>
                 </ul>
@@ -255,7 +255,7 @@
                       click.trigger="openPublish()">Publish…</button>
               <span if.bind="!isSignal" class="open-actions">
                 <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
-                <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="editorTitle" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
+                <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="noEditorReason" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
               </span>
               </span>
             </div>

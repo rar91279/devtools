@@ -980,7 +980,7 @@ describe('ServicesTab class source', () => {
     await select(root, 'AuthService');
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
-    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in your editor']);
+    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in VS Code']);
     expect([sources, editor].map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     sources.click();
     await settle();
@@ -1275,12 +1275,12 @@ describe('ServicesTab Used by', () => {
     const { root, stop } = await render(host, makeShell({ selectComponent }));
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const section = root.querySelector('section[aria-label="Used by"]')!;
+    const section = root.querySelector('section[aria-label="Used by components"]')!;
     expect(section.querySelector('.section-header')!.getAttribute('data-section')).toBe('usedBy');
     const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
     expect(items).toEqual(['counter · field ea', 'profile-card · in inject']);
     expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('2');
-    expect(section.querySelector<HTMLElement>('.section-header')!.title).toBe('');
+    expect([section.querySelector('.section-title')!.textContent, section.querySelector<HTMLElement>('.section-header')!.title]).toEqual(['Used by components', 'Services that inject it are not listed.']);
     const link = section.querySelector<HTMLButtonElement>('button.link-btn')!;
     expect(link.title).toBe('Select counter in Components');
     link.click();
@@ -1299,7 +1299,7 @@ describe('ServicesTab Used by', () => {
     const { root, stop } = await render(host, makeShell({ selectComponent }));
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const section = root.querySelector('section[aria-label="Used by"]')!;
+    const section = root.querySelector('section[aria-label="Used by components"]')!;
     const items = [...section.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
     expect(items).toEqual(['counter · field ea · 12 instances', 'app · in inject']);
     expect(section.querySelector('.section-count')!.textContent!.trim()).toBe('13');
@@ -1316,10 +1316,10 @@ describe('ServicesTab Used by', () => {
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const items = [...root.querySelectorAll('section[aria-label="Used by"] li')].map((li) => li.textContent!.trim());
+    const items = [...root.querySelectorAll('section[aria-label="Used by components"] li')].map((li) => li.textContent!.trim());
     expect(items.length).toBe(201);
     expect(items[200]).toBe('and 5 more');
-    expect(root.querySelector('section[aria-label="Used by"] .section-count')!.textContent!.trim()).toBe('205');
+    expect(root.querySelector('section[aria-label="Used by components"] .section-count')!.textContent!.trim()).toBe('205');
     await stop(true);
   });
 
@@ -1328,15 +1328,15 @@ describe('ServicesTab Used by', () => {
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const header = root.querySelector<HTMLElement>('section[aria-label="Used by"] .section-header')!;
+    const header = root.querySelector<HTMLElement>('section[aria-label="Used by components"] .section-header')!;
     expect(header.querySelector('.section-count')!.textContent!.trim()).toBe('none');
-    expect(header.title).toBe('No component injects it. Service-to-service injection is not tracked.');
-    expect(root.querySelector('section[aria-label="Used by"] .section-body')).toBeNull();
+    expect(header.title).toBe('No component injects it. Services that inject it are not listed.');
+    expect(root.querySelector('section[aria-label="Used by components"] .section-body')).toBeNull();
     host.getRegistrationConsumers.mockImplementation(async () => ({ error: 'service-not-found' }));
     root.querySelector<HTMLElement>('[role="option"][aria-label^="ApiClient"]')!.click();
     await settle();
-    expect(root.querySelector('section[aria-label="Used by"] state-notice')).not.toBeNull();
-    expect(root.querySelector('section[aria-label="Used by"] .empty')).toBeNull();
+    expect(root.querySelector('section[aria-label="Used by components"] state-notice')).not.toBeNull();
+    expect(root.querySelector('section[aria-label="Used by components"] .empty')).toBeNull();
     await stop(true);
   });
 });

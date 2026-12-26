@@ -321,7 +321,7 @@ export class ResourcesTab {
   }
 
   get editorTitle(): string {
-    return this.noClassReason ?? this.editor.unavailableReason ?? `Open the ${this.selected?.name} class in your editor`;
+    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selected?.name} class`);
   }
 
   async openInEditor(): Promise<void> {

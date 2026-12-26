@@ -968,6 +968,14 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('gives the names the width of the longest one and titles each with its full text', async () => {
+    const { root, messages, stop } = await render(withLog([entry(1, 'counter:changed'), entry(2, 'a')]));
+    const log = root.querySelector<HTMLElement>('.messaging-log-scroller')!;
+    expect(log.getAttribute('style')).toContain('--message-name: 16ch');
+    expect(messages().map((row) => row.querySelector('.messaging-message-name')!.getAttribute('title'))).toEqual(['a', 'counter:changed']);
+    await stop(true);
+  });
+
   it('Messaging scoped: shows only the picked app group and its messages, with counts that follow', async () => {
     const host = withLog([entry(1, 'a'), entry(2, 'b', { appIndex: 1 }), entry(3, 'c')], makeHost(snap(app(), app({}, 1))));
     const shell = Object.assign(makeShell(), { appScope: null as number | null });
@@ -1067,7 +1075,7 @@ describe('MessagingTab messages', () => {
     const host = withLog([entry(1, 'au:router:navigation-end'), entry(2, 'md', { group: 'type' })]);
     const { root, messages, click, stop } = await render(host);
     expect(messages().map(nameOf)).toEqual(['md']);
-    expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('Class names are minified in production builds');
+    expect(messages()[0].querySelector('.messaging-message-name')!.getAttribute('title')).toBe('md\nClass names are minified in production builds');
     await click(root.querySelector('search-row .layer-chip')!);
     expect(messages().map(nameOf)).toEqual(['md', 'au:router:navigation-end']);
     host.getMessageLog.mockResolvedValue({ entries: [], recording: true, dropped: 0 });

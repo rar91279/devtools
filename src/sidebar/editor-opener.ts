@@ -1,18 +1,21 @@
 import { DI, resolve } from 'aurelia';
-import { editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
+import { editorName, editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
-import { readEditorPrefs, writeEditorPrefs } from './preferences';
+import { hasEditorChoice, readEditorPrefs, writeEditorPrefs } from './preferences';
 import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './editor-open';
 import { ROOT_FIELD_ID, TEMPLATE_FIELD_ID } from './components/settings-page';
 
 export const NO_PROJECT_ROOT = 'Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.';
+export const CHANGE_EDITOR = 'Change it in Settings > Editor.';
 export const FROM_DEV_SERVER = '(project folder from your dev server)';
 export const NO_TEMPLATE = 'Set a URL template in Settings to open files in your editor.';
 
 /** The Editor settings of this surface and the one Open in editor path every view uses. */
 export class EditorOpener {
   prefs: EditorPrefs = readEditorPrefs(null);
+  /** Nothing was ever saved, so `prefs` names an editor nobody chose */
+  private isDefault = !hasEditorChoice();
   /** The inspected page origin the root belongs to; null while it cannot be read */
   origin: string | null = null;
   /** Set by the shell from com.chrome.devtools.json; never saved on its own */
@@ -33,6 +36,7 @@ export class EditorOpener {
 
   load(): void {
     this.prefs = readEditorPrefs(this.origin);
+    this.isDefault = !hasEditorChoice();
   }
 
   /** Called once Aurelia is detected, so a root saved before roots were kept per site moves to an app, not any page */
@@ -42,6 +46,7 @@ export class EditorOpener {
 
   save(prefs: EditorPrefs): void {
     this.prefs = prefs;
+    this.isDefault = false;
     writeEditorPrefs(this.origin, prefs);
   }
 
@@ -54,6 +59,12 @@ export class EditorOpener {
   get unavailableReason(): string | null {
     if (!this.effectiveRoot) return NO_PROJECT_ROOT;
     return isValidTemplate(editorTemplate(this.prefs)) ? null : NO_TEMPLATE;
+  }
+
+  /** The title of an Editor button: the reason it cannot run yet, else the action with the program it opens */
+  titleOf(action: string, shortcut = ''): string {
+    const title = `${action} in ${editorName(this.prefs)}${shortcut && ` (${shortcut})`}`;
+    return this.unavailableReason ?? (this.isDefault ? `${title}. ${CHANGE_EDITOR}` : title);
   }
 
   open(target: EditorTarget): Promise<EditorOpenResult> {

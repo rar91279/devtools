@@ -498,16 +498,12 @@ export class RouterTab {
     return this.openSourceReason ?? `Open ${this.sourceName} in Sources (Alt+O)`;
   }
 
-  get openEditorReason(): string | null {
-    return this.openSourceReason ?? this.editor.unavailableReason;
-  }
-
   get openEditorDisabled(): boolean {
     return this.openPending || !!this.openSourceReason;
   }
 
-  get openEditorTitle(): string {
-    return this.openEditorReason ?? `Open ${this.sourceName} in your editor`;
+  get fallbackEditorTitle(): string {
+    return this.editor.titleOf('Open the fallback function');
   }
 
   async openInEditor(target?: RouteSourceTarget): Promise<void> {

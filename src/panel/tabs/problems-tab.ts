@@ -149,10 +149,6 @@ export class ProblemsTab {
     return this.gone ? `<${this.selected?.componentName}> is detached` : 'Select in Components (Alt+Enter)';
   }
 
-  get editorTitle(): string {
-    return this.editor.unavailableReason ?? `Open ${this.selected?.siteName} in your editor`;
-  }
-
   /** The Timeline row the newest of the selected problem was recorded as */
   get timelineRow(): string | null {
     const problem = this.selected;

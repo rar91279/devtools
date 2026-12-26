@@ -16,6 +16,7 @@ A `0` in the warning colour means nobody was listening.
 A message published on a component's own event aggregator reads "scope:ping on service-scope"; one published on an aggregator outside every app and component container reads "… on an unregistered event aggregator".
 The panel reads the log only when the page reports a new message, so an idle Messages view makes no calls into the page.
 * The header names the columns *Time*, *Message*, *Preview* and *Received by*; all but Message can be resized and hidden, see xref:timeline.adoc#columns[Columns].
+Message is as wide as its longest name while there is room, and Preview takes the rest until you resize it; the tooltip of a name shows all of it.
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.

@@ -373,6 +373,17 @@ test.describe('Open in editor in real DevTools', () => {
     await rustrover.close();
   });
 
+  test('the Editor tooltip names JetBrains IDEs and Settings until an editor is chosen, then only the program', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
+    await expectDetectedRoot(panel, FIXTURE_V2);
+    await selectComponent(panel, 'user-card');
+    const title = `document.querySelector('#panel-components .header-actions .nav-editor')?.title ?? ''`;
+    await expect.poll(() => panel.eval<string>(title)).toBe('Open the component class in JetBrains IDEs (Alt+Shift+O). Change it in Settings > Editor.');
+    await panel.eval(`(${VM}.editor.save({ ...${VM}.editor.prefs, preset: 'vscode' }), true)`);
+    await expect.poll(() => panel.eval<string>(title)).toBe('Open the component class in VS Code (Alt+Shift+O)');
+    panel.close();
+  });
+
   test('Alt+Shift+O opens the selected component class in the editor', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await useCustomEditor(panel);

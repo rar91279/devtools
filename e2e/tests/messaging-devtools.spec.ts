@@ -266,6 +266,28 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
+  test('a message name is not cut at 1200 px; at 900 px it is, with the whole name as title and the start of the preview', async () => {
+    const app = await openApp(context, '/about');
+    const panel = await openMessaging(port, app);
+    await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
+    await messageLogRecording(app);
+    await clickIncrement(app);
+    await expect.poll(() => panel.eval<number>(COUNTER_MESSAGES), { timeout: 10000 }).toBe(1);
+    const at = async (width: number) => {
+      await panel.eval(`(document.querySelector('panel-app').style.width = '${width}px', true)`);
+      return panel.eval<{ cut: boolean; title: string; preview: number; aligned: boolean }>(`(() => {
+        const row = document.querySelector('#panel-messaging .messaging-log [role="option"]');
+        const name = row.querySelector('.messaging-message-name');
+        const left = (within) => within.querySelector('.messaging-preview').getBoundingClientRect().left;
+        return { cut: name.scrollWidth > name.clientWidth, title: name.title, preview: row.querySelector('.messaging-preview').clientWidth, aligned: Math.abs(left(row) - left(document.querySelector('#panel-messaging .messaging-message-columns'))) < 1 };
+      })()`);
+    };
+    await expect.poll(() => at(1200)).toEqual({ cut: false, title: 'counter:changed', preview: expect.any(Number), aligned: true });
+    await expect.poll(() => at(900)).toEqual({ cut: true, title: 'counter:changed', preview: expect.any(Number), aligned: true });
+    expect((await at(900)).preview).toBeGreaterThan(40);
+    panel.close();
+  });
+
   test('with nothing chosen in Settings, the counter message is published from counter.ts', async () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port, app);

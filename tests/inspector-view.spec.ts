@@ -1914,7 +1914,7 @@ describe('InspectorView open in editor (rendered)', () => {
     const openInEditor = mock().mockResolvedValue({ ok: false, message: "Could not find this code in the page's scripts." });
     const { appHost, item, stop } = await render(openInEditor, { root: 'C:/app' });
     expect(item.getAttribute('aria-disabled')).toBeNull();
-    expect(item.title).toBe('Open the component class in your editor (Alt+Shift+O)');
+    expect(item.title).toBe('Open the component class in JetBrains IDEs (Alt+Shift+O)');
     item.click();
     await settle();
     expect(openInEditor).toHaveBeenCalledWith({ kind: 'component', id: 'aui-4', componentName: 'user-card' }, { root: 'C:/app', preset: 'jetbrains', template: '' });
@@ -1965,7 +1965,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     const { appHost, editor, host, stop } = await render();
     const labels = [...appHost.querySelectorAll('.header-actions button')].map((el) => el.getAttribute('aria-label'));
     expect(labels.indexOf('Open in editor')).toBe(labels.indexOf('Open in Sources') + 1);
-    expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in your editor (Alt+Shift+O)', 'Open in editor', null]);
+    expect([editor.title, editor.getAttribute('aria-label'), editor.getAttribute('aria-disabled')]).toEqual(['Open the component class in JetBrains IDEs (Alt+Shift+O)', 'Open in editor', null]);
     editor.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'component', id: 'aui-4', componentName: 'user-card' });
@@ -2079,7 +2079,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
     expect(appHost.querySelector('[data-section="lifecycle"] .section-count')!.textContent!.trim()).toBe('1');
     expect(row('binding').querySelectorAll('button')).toHaveLength(2);
     expect(button('Open binding in Sources')!.title).toBe('Open broken-widget.binding() in Sources');
-    expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in your editor', null]);
+    expect([button('Open binding in editor')!.title, button('Open binding in editor')!.getAttribute('aria-disabled')]).toEqual(['Open broken-widget.binding() in JetBrains IDEs', null]);
     await stop(true);
   });
 
@@ -3497,7 +3497,7 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'doubled');
     expect(appHost.querySelector('[data-section="computed"]')!.parentElement!.querySelector('.hook-error[role="alert"]')!.textContent!.trim()).toBe('Could not open doubled in Sources: nope');
-    expect(button('Open doubled in editor')!.title).toBe('Open doubled in your editor');
+    expect(button('Open doubled in editor')!.title).toBe('Open doubled in JetBrains IDEs');
     button('Open doubled in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'member', id: 'aui-4', member: 'doubled' });
@@ -3517,7 +3517,7 @@ describe('InspectorView member sources (rendered)', () => {
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'onValue');
     expect(host.openWatchSource).toHaveBeenCalledWith('aui-4', 1);
-    expect(button('Open watch callback logTotal in editor')!.title).toBe('Open watch callback logTotal in your editor');
+    expect(button('Open watch callback logTotal in editor')!.title).toBe('Open watch callback logTotal in JetBrains IDEs');
     button('Open watch callback logTotal in editor')!.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toMatchObject({ kind: 'watch', id: 'aui-4', index: 1 });
@@ -3564,7 +3564,7 @@ describe('InspectorView member sources (rendered)', () => {
     const { appHost, button, host, stop } = await render();
     const rows = [...appHost.querySelectorAll('.binding-row')];
     expect(rows.map((row) => row.querySelectorAll('.open-actions button').length)).toEqual([2, 0]);
-    expect(button('Open increment in editor')!.title).toBe('Open increment in your editor');
+    expect(button('Open increment in editor')!.title).toBe('Open increment in JetBrains IDEs');
     button('Open increment in Sources')!.click();
     await settle();
     expect(host.openMemberSource).toHaveBeenCalledWith('aui-4', 'increment');
