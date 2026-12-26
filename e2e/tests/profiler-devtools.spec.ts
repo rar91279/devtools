@@ -102,16 +102,19 @@ test.describe('Profiler tab in real DevTools', () => {
     for (const gap of [30, 60, 90]) {
       test(`blames no innocent handler for a slow click ${gap} ms after another one on ${name}`, async () => {
         const { panel } = await record(url, async (app) => {
-          // Aurelia handles the click before the timer, so both land in one activity however long the driver takes; the second is still trusted input
+          // The profiler closes an activity after 100 ms of quiet. Chrome dispatches mouseup and click in one task, so holding that task
+          // for the gap keeps both clicks in one activity on any machine; the slow click is still trusted input.
           const slow = app.locator('.slow-click-btn');
-          const first = app.locator('.increment-btn');
           await slow.scrollIntoViewIfNeeded();
-          const box = (await slow.boundingBox())!;
-          await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-          await first.evaluate((b: HTMLElement) => b.click());
-          await app.waitForTimeout(gap);
-          await app.mouse.down();
-          await app.mouse.up();
+          await slow.evaluate((button, gap) => {
+            const hold = () => {
+              const until = performance.now() + gap;
+              document.querySelector<HTMLElement>('.increment-btn')!.click();
+              while (performance.now() < until);
+            };
+            button.addEventListener('mouseup', hold, { once: true });
+          }, gap);
+          await slow.click();
           await expect.poll(() => clickTimed(app)).toBe(true);
         });
         await expect.poll(() => labels(panel)).toMatch(/^click → increment\(\) and more, /m);
