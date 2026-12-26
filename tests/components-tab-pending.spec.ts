@@ -68,6 +68,7 @@ describe('ComponentsTab pending activations', () => {
   const mount = async (snapshot: ComponentTreeSnapshot = tree()) => {
     debugHost = {
       getComponentTreeV2: mock().mockResolvedValue(snapshot),
+      getItemTexts: mock().mockResolvedValue({}),
       selectComponentByKey: mock(),
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),

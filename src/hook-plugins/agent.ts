@@ -4,7 +4,7 @@ import { cancelText } from '../shared/cancel-text';
 import { HIDDEN, namesSecret, previewHolds } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
 
-interface AgentNode { id: string; name: string; kind: string; children: AgentNode[]; more?: number }
+interface AgentNode { id: string; name: string; kind: string; item?: string; children: AgentNode[]; more?: number }
 const MAX_NODES = 2000;
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
@@ -32,6 +32,7 @@ export const agentTools = (hook: any) => ({
   agentTree({ name, rootId, depth = Infinity }: { name?: unknown; rootId?: unknown; depth?: any }, line: typeof lineOf) {
     const tree: ComponentTreeSnapshot | HookCallError = hook.getComponentTreeV2();
     if ('error' in tree) return tree;
+    const items: Record<string, string> = hook.getItemTexts();
     const root = rootId && line(tree.apps, rootId)?.at(-1);
     if (rootId && !root) return null;
     const find = name ? String(name).toLowerCase() : '';
@@ -46,8 +47,8 @@ export const agentTools = (hook: any) => ({
           break;
         }
         count++;
-        const item = { id: node.componentId, name: node.name, kind: node.kind };
-        if (find && node.name.toLowerCase().includes(find)) matches.push(item);
+        const item = { id: node.componentId, name: node.name, kind: node.kind, item: items[node.componentId] };
+        if (find && [item.name, item.item].some((text) => text?.toLowerCase().includes(find))) matches.push(item);
         const more = level >= depth && node.children.length;
         out.push(more ? { ...item, children: [], more } : { ...item, children: trim(node.children, level + 1) });
       }

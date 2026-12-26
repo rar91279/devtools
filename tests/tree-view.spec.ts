@@ -621,6 +621,30 @@ describe('condition of if and switch', () => {
   });
 });
 
+describe('item text of a repeated component', () => {
+  const nodes = () => [{ ...leaf('a', 'user-card', [{ text: 'forced', word: 'forced' }]), itemText: 'John Doe' }, { ...leaf('b', 'user-card'), itemText: 'Jane Smith' }];
+
+  it('stands between the name and the badges, in the title and the accessible name', async () => {
+    const { appHost, stop } = await render(nodes());
+    const el = row(appHost, 'a');
+    expect([...el.querySelectorAll('span[class]')].map((s) => [s.className, s.textContent!.trim()]).slice(1)).toEqual([['node-name', 'user-card'], ['node-condition node-item', 'John Doe'], ['node-kind', 'forced']].map(([c, t]) => [expect.stringContaining(c), t]));
+    expect([el.getAttribute('aria-label'), el.title]).toEqual(['user-card, John Doe, forced', 'user-card, John Doe']);
+    await stop(true);
+  });
+
+  it('is found by the filter and by the Components search', async () => {
+    const { appHost, app, stop } = await render(nodes());
+    const shown = () => rows(appHost).filter((r) => !r.hidden).map((r) => r.id);
+    app.filter = 'john';
+    await tasksSettled();
+    expect(shown()).toEqual(['tree-a']);
+    app.search = { text: 'jane', test: null };
+    await tasksSettled();
+    expect(shown()).toEqual(['tree-b']);
+    await stop(true);
+  });
+});
+
 describe('attribute rows with their host tag', () => {
   it('are found and reached by the attribute name alone and by the shown text', async () => {
     const nodes = [...toTreeItems([

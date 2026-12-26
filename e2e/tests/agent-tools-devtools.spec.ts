@@ -152,6 +152,7 @@ test.describe('Agent tools in real DevTools', () => {
       const found = await runTool(app, 'aurelia_component_tree', { name: 'COUNTER' });
       expect(found.components).toBeUndefined();
       expect(found.matches.map((m: { id: string }) => m.id)).toEqual(nodes.filter((node) => node.name.includes('counter')).map((node) => node.id));
+      expect((await runTool(app, 'aurelia_component_tree', { name: 'john' })).matches).toEqual([{ id: expect.any(String), name: 'user-card', kind: 'custom-element', item: 'John Doe' }]);
 
       for (const area of ['router', 'services', 'apps']) {
         const result = await runTool(app, 'aurelia_read', { area });

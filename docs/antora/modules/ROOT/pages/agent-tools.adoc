@@ -159,7 +159,7 @@ Free text such as "token abc" stays readable.
 |What is wrong now, worst first, with advice, the next call, the Aurelia version and what records. The first call.
 
 |`aurelia_component_tree`
-|The components with their ids, whole, from one component down, or by name.
+|The components with their ids, whole, from one component down, or by name. A component in a `repeat` has its xref:components.adoc#item-text[item text] as `item`, and `name` finds it too.
 
 |`aurelia_component_state`
 |Bindables, properties and parents of one component, or one value inside it by path.

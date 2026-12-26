@@ -32,6 +32,7 @@
       <span else class="disclosure-spacer"></span>
       <span class="node-name" title="${row.nameTitle}">${row.matchBefore}<mark if.bind="row.match">${row.match}</mark>${row.matchAfter}</span>
       <span if.bind="row.condition" class="node-condition">${row.condition}</span>
+      <span if.bind="row.itemText" class="node-condition node-item">${row.itemText}</span>
       <span repeat.for="badge of row.badges" class="node-kind ${badge.className}" title="${badge.title}" aria-hidden="true">${badge.mark ? badge.mark.before : badge.text}<mark if.bind="badge.mark">${badge.mark.match}</mark>${badge.mark ? badge.mark.after : ''}</span>
       <span if.bind="hints[row.id]" class="console-hint" aria-hidden="true">${hints[row.id]}</span>
     </div>

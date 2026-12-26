@@ -48,3 +48,4 @@ Live values::
 Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
 Component tree::
 If no app root is found, the tree falls back to a DOM scan.
+The `repeat` has no key, so a repeated component always shows its first text, see xref:components.adoc#item-text[item text].

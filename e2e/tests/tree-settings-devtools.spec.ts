@@ -71,6 +71,34 @@ test.describe('Components tree settings in real DevTools', () => {
       panel.close();
     });
 
+    test(`shows, finds and hides the item text of a repeated component on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('user-card').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const cards = `[...document.querySelectorAll('#component-tree [role=treeitem]:not([hidden])')].filter((r) => r.querySelector('.node-name').textContent.trim() === 'user-card').map((r) => [r.querySelector('.node-item')?.textContent ?? null, r.title, r.getAttribute('aria-label')])`;
+      const john = ['John Doe', 'user-card, John Doe', 'user-card, John Doe'];
+      await expect.poll(() => panel.eval<string[][]>(cards), { timeout: 15000 }).toEqual([john, ['Jane Smith', 'user-card, Jane Smith', 'user-card, Jane Smith']]);
+
+      const search = (text: string) => panel.eval(`(() => { const s = document.querySelector('#panel-components .tree-search input'); s.value = ${js(text)}; s.dispatchEvent(new Event('input')); return true; })()`);
+      await search('john');
+      await expect.poll(() => panel.eval<string[][]>(cards)).toEqual([john]);
+      await search('');
+
+      for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'KeyK', key: 'k', windowsVirtualKeyCode: 75 });
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('combobox');
+      await panel.send('Input.insertText', { text: 'john' });
+      await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('command-palette [role=option]')].map((o) => o.querySelector('.palette-label').textContent.trim() + ': ' + o.querySelector('.palette-detail')?.textContent.trim())`)).toEqual(['user-card: John Doe · in repeat · 1 of 2']);
+      for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
+
+      await panel.eval(`(document.querySelector('button[aria-label="Settings"]').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#hide-keys')`)).toBe(true);
+      await panel.eval(`(() => { const f = document.querySelector('#hide-keys'); f.value = '^name$'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+      await panel.eval(`(document.querySelector('#settings-page .settings-back').click(), true)`);
+      await expect.poll(() => panel.eval<string[][]>(cards), { timeout: 10000 }).toEqual([[null, '', 'user-card'], [null, '', 'user-card']]);
+      panel.close();
+    });
+
     test(`Components only, Expand all and Collapse all work in place on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);

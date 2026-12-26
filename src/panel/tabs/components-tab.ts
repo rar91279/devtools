@@ -160,11 +160,12 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   return badges;
 }
 
-export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}): TreeItem[] {
+export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null = null, errors: Record<string, number> = {}, pending: PendingStarts | null = null, starred?: Set<string>, warnings: Record<string, number> = {}, itemTexts: Record<string, string> = {}): TreeItem[] {
   return nodes.map((node) => {
-    const item: TreeItem = { id: node.componentId, label: node.hostTag ? `${node.hostTag}[${node.name}]` : node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings) };
+    const item: TreeItem = { id: node.componentId, label: node.hostTag ? `${node.hostTag}[${node.name}]` : node.tag ?? node.name, badges: badgesOf(node, updates, errors, pending, starred, warnings), children: toTreeItems(node.children, updates, errors, pending, starred, warnings, itemTexts) };
     if (node.hostTag) item.name = node.name;
     if (node.condition) item.condition = node.condition;
+    if (itemTexts[node.componentId]) item.itemText = itemTexts[node.componentId];
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });
@@ -230,7 +231,7 @@ export function rowFilterOf(query: TreeQuery, files?: Set<string> | null, dirtyI
   const excluded = query.exclude.map((word) => nameMatcher(word));
   return (item) => {
     const badges = item.badges ?? [];
-    return tests.every((test) => test(item, dirtyIds)) && !excluded.some((m) => m.test(item.label) || searchable(badges, m))
+    return tests.every((test) => test(item, dirtyIds)) && !excluded.some((m) => m.test(item.label) || (!!item.itemText && m.test(item.itemText)) || searchable(badges, m))
       && (!byFile || (!!files && foldedNames(item).some((name) => files.has(name))));
   };
 }
@@ -303,6 +304,9 @@ function findNode(nodes: ComponentNode[], id: string): ComponentNode | null {
   }
   return null;
 }
+
+const hasRepeatedElement = (nodes: ComponentNode[]): boolean =>
+  nodes.some((node) => (node.name === 'repeat' && node.children.some((child) => child.kind === 'custom-element')) || hasRepeatedElement(node.children));
 
 /** Children of a hidden row move up to its nearest shown ancestor */
 export function withoutRows(items: TreeItem[], hidden: Set<string>): TreeItem[] {
@@ -401,6 +405,7 @@ export class ComponentsTab {
   private treeTimer: ReturnType<typeof setTimeout> | null = null;
   private navigationRetries = 0;
   private treeReads = 0;
+  private itemTexts: Record<string, string> = {};
   /** From a new document until its first tree: the rows are the previous page's */
   private previousTree = false;
   private frameRows = '[]';
@@ -471,6 +476,7 @@ export class ComponentsTab {
           this.startup.onPageNavigated();
           this.knownParents = new Map();
           this.frameTrees.clear();
+          this.itemTexts = {};
           this.expandedFrames.clear();
           this.frameOwners = {};
           this.onUpdateCounts({}, true);
@@ -604,6 +610,7 @@ export class ComponentsTab {
     this.topApps = result.apps;
     this.applySnapshot({ ...result, apps: [...result.apps, ...[...this.frameTrees.values()].flat()] }, retried);
     if (this.query.include.includes('has:dirty')) void this.readDirty();
+    void this.readItemTexts(started);
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
   }
@@ -740,7 +747,7 @@ export class ComponentsTab {
   private rebuildItems(): void {
     const updates = this.tracking ? { counts: this.updateCounts, recent: this.recentIds, last: this.lastUpdates } : null;
     const stars = this.shell?.stars;
-    const build = (apps: ComponentNode[]) => toTreeItems(apps, updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined, this.warningCounts);
+    const build = (apps: ComponentNode[]) => toTreeItems(apps, updates, this.errorCounts, { starts: this.pendingStarts, now: Date.now() }, stars?.length ? new Set(stars) : undefined, this.warningCounts, this.itemTexts);
     const items = build(this.snapshot ? this.topApps : []);
     if (this.shell?.selectedFrame) highlightInTop(items);
     this.items = this.withFrameRows(items, build);
@@ -1170,16 +1177,16 @@ export class ComponentsTab {
     return !!this.search.text || !!this.search.test;
   }
 
-  /** The component rows the tree can show, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its shown parent and which one it is */
+  /** The component rows the tree can show, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its item text, its shown parent and which one it is */
   paletteRows(): { id: string; name: string; detail?: string }[] {
     const hidden = this.hiddenIds;
-    const rows: { id: string; name: string; frame?: string; parent?: string }[] = [];
+    const rows: { id: string; name: string; itemText?: string; frame?: string; parent?: string }[] = [];
     const stack: [TreeItem, string | undefined, string | undefined][] = this.scopedItems.map((item): [TreeItem, undefined, undefined] => [item, undefined, undefined]).reverse();
     while (stack.length) {
       const [item, frame, parent] = stack.pop()!;
       const frameRow = item.id.startsWith(FRAME_ROW);
       const shown = !frameRow && item.id !== FRAMES_MORE && !hidden.has(item.id);
-      if (shown) rows.push({ id: item.id, name: item.label, frame, parent });
+      if (shown) rows.push({ id: item.id, name: item.label, itemText: item.itemText, frame, parent });
       const inner = frameRow ? item.label : frame;
       const innerParent = frameRow ? undefined : shown ? item.label : parent;
       for (let i = item.children.length - 1; i >= 0; i--) stack.push([item.children[i], inner, innerParent]);
@@ -1187,12 +1194,12 @@ export class ComponentsTab {
     const total = new Map<string, number>();
     for (const row of rows) total.set(row.name, (total.get(row.name) ?? 0) + 1);
     const seen = new Map<string, number>();
-    return rows.map(({ id, name, frame, parent }) => {
+    return rows.map(({ id, name, itemText, frame, parent }) => {
       const n = total.get(name)!;
       const i = (seen.get(name) ?? 0) + 1;
       seen.set(name, i);
       const place = n > 1 && parent ? `in ${parent} · ${i} of ${n}` : undefined;
-      const detail = [frame, place].filter(Boolean).join(' · ');
+      const detail = [itemText, frame, place].filter(Boolean).join(' · ');
       return detail ? { id, name, detail } : { id, name };
     });
   }
@@ -1415,6 +1422,17 @@ export class ComponentsTab {
 
   private applySearch(): void {
     this.search = { text: this.query.text, test: rowFilterOf(this.query, this.fileNames, this.dirtyIds) };
+  }
+
+  /** A read of its own after the tree, so a long list delays no row; the texts of the read before stay until it answers */
+  private async readItemTexts(treeRead: number): Promise<void> {
+    const frames = [[null, this.topApps] as const, ...this.frameTrees].filter(([, apps]) => hasRepeatedElement(apps)).map(([frame]) => frame);
+    const answers = await Promise.all(frames.map((frame) => this.debugHost.getItemTexts(frame)));
+    if (treeRead !== this.treeReads) return;
+    const next = Object.assign({}, ...answers.map((texts, i) => (isHookCallError(texts) ? {} : keyedBy(texts, frames[i]))));
+    if (JSON.stringify(next) === JSON.stringify(this.itemTexts)) return;
+    this.itemTexts = next;
+    this.rebuildItems();
   }
 
   /** Asks the top frame and every frame whose rows are loaded; a frame without the hook has no rows to match */

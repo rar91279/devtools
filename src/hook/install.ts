@@ -10,6 +10,7 @@ import { isValidationController } from './plugins/validation';
 import type { PluginKit } from '../hook-plugins/kit';
 import { componentName, eventAggregatorOf, isEventAggregator, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
+import { readItemTexts } from './item-text';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, viewsOf, walkControllers, walkRendered, walkV1Controllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
 import { createErrorLog } from './errors';
@@ -695,6 +696,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getErrorCounts: errors.counts,
     getWarningCounts: timeline.warningCounts,
     getUnknownElements: () => unknownElements(v2Roots(), v1Roots(appRecords()), getInstanceId),
+    getItemTexts: guarded(() => readItemTexts(v2Roots(), v1Roots(appRecords()), getInstanceId, agent.hideKeys())),
     getDirtyChecked: guarded(() => dirtyCheckedIds(v2Roots(), v1Roots(appRecords()), getInstanceId)),
     clearErrors: errors.clear,
     getRouterSnapshot: () => router.getRouterSnapshot(appRecords(), routerDeps),
@@ -1127,7 +1129,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   // The devtools page proves versions only for a started app
   onAppEvent(() => agentsWanted && postNow('agents-wanted'));
-  Object.assign(hooks, agent);
+  Object.assign(hooks, agent, {
+    // the item texts of the shown tree follow the new keys
+    setHideKeys: (text: string) => forceChanged(agent.setHideKeys(text)),
+  });
   if (armed?.agent) {
     agent.configureTimeline({ recording: true, agent: true });
     agent.startProfiling(true, true);

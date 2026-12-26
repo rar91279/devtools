@@ -99,6 +99,10 @@
   font-size: var(--size-small);
 }
 
+.node-item {
+  font-family: inherit;
+}
+
 .tree-node.selected .node-condition {
   color: var(--text);
 }

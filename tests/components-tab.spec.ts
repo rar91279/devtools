@@ -266,6 +266,7 @@ describe('ComponentsTab', () => {
     jest.useFakeTimers();
     debugHost = {
       getComponentTreeV2: mock().mockResolvedValue(fixtureTree()),
+      getItemTexts: mock().mockResolvedValue({}),
       selectComponentByKey: mock(),
       getErrorCounts: mock().mockResolvedValue({}),
       getWarningCounts: mock().mockResolvedValue({}),
@@ -475,6 +476,28 @@ describe('ComponentsTab', () => {
     expect(details()).toEqual([['app', null], ['if', null], ['panel', null], ['repeat', null], ['u1', 'in repeat · 1 of 2'], ['u2', 'in repeat · 2 of 2']]);
     shell.treeHide = { templateControllers: true, attributes: false, framework: false, names: '', namesOn: false };
     expect(details()).toEqual([['app', null], ['panel', null], ['u1', 'in app · 1 of 2'], ['u2', 'in app · 2 of 2']]);
+  });
+
+  it('Item texts: read after the tree, in the rows, the exclusions and the command palette', async () => {
+    let answer!: (texts: unknown) => void;
+    debugHost.getItemTexts.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    tab.attaching();
+    await flush();
+    const texts = () => { const out: unknown[] = []; const visit = (items: any[]) => items.forEach((i) => (i.itemText && out.push([i.id, i.itemText]), visit(i.children))); visit(tab.items); return out; };
+    expect([tab.items.length > 0, texts()]).toEqual([true, []]);
+    answer({ u1: 'John Doe', u2: 'Jane Smith' });
+    await flush();
+    expect(texts()).toEqual([['u1', 'John Doe'], ['u2', 'Jane Smith']]);
+    expect(tab.paletteRows().slice(-2).map((row) => row.detail)).toEqual(['John Doe · in repeat · 1 of 2', 'Jane Smith · in repeat · 2 of 2']);
+    tab.filter = '-john';
+    const all = tab.items.flatMap(function flat(item): any[] { return [item, ...item.children.flatMap(flat)]; });
+    expect(all.filter((item) => item.name !== 'x' && !tab.search.test!(item)).map((item) => item.id)).toEqual(['u1']);
+    void tab.loadComponentTree();
+    await flush();
+    expect(texts().length).toBe(2);
+    answer({ error: 'gone' });
+    await flush();
+    expect(texts()).toEqual([]);
   });
 
   it('Ordered flat: sort:updates lists the counted rows by count, highest first, at the first level', async () => {

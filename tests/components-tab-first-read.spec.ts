@@ -46,6 +46,7 @@ describe('ComponentsTab first tree read on open', () => {
     jest.useFakeTimers();
     debugHost = {
       getComponentTreeV2: mock(),
+      getItemTexts: mock().mockResolvedValue({}),
       getUpdateCounts: mock().mockResolvedValue({}),
       getErrorCounts: mock().mockResolvedValue({}),
       getWarningCounts: mock().mockResolvedValue({}),

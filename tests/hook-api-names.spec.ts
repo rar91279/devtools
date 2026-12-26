@@ -49,6 +49,7 @@ const PINNED = [
   'getExpandedDebugValueForId',
   'getFrameHosts',
   'getHostElement',
+  'getItemTexts',
   'getLastLeaks',
   'getLeakCheckStatus',
   'getLeakSource',

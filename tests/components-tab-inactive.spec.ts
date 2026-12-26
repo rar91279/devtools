@@ -28,6 +28,7 @@ describe('ComponentsTab while another tab is shown', () => {
     jest.setSystemTime(10_000);
     debugHost = {
       getComponentTreeV2: mock().mockResolvedValue(tree()),
+      getItemTexts: mock().mockResolvedValue({}),
       selectComponentByKey: mock(),
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),

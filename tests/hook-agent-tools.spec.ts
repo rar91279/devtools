@@ -28,7 +28,7 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   };
   const target = new EventTarget();
   // the page's hook after build/hook-plugins.js extended it
-  const page: any = Object.assign(Object.create(deps.hooks ?? {}), { getTimeline: () => (deps.timeline ?? (() => ({ error: 'none' })))(), getComponentTreeV2: () => (deps.tree ?? (() => ({ version: 2, apps: [] })))() });
+  const page: any = Object.assign(Object.create(deps.hooks ?? {}), { getItemTexts: () => (deps.hooks as any)?.getItemTexts?.() ?? {}, getTimeline: () => (deps.timeline ?? (() => ({ error: 'none' })))(), getComponentTreeV2: () => (deps.tree ?? (() => ({ version: 2, apps: [] })))() });
   Object.assign(page, agentTools(page));
   const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   api.allowAgentActions(true);
@@ -97,6 +97,13 @@ describe('agent tools', () => {
       matches: [{ id: 'aui-2', name: 'counter', kind: 'custom-element' }, { id: 'aui-3', name: 'counter-badge', kind: 'custom-element' }],
     });
     expect((await run('aurelia_component_tree', { name: '' })).components).toHaveLength(1);
+  });
+
+  it('answers the item text of a repeated component and finds it by that text', async () => {
+    const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'user-card'), node('aui-3', 'user-card')])], generatedAt: 0 }) as any;
+    const { run } = discover({ tree, hooks: { getItemTexts: () => ({ 'aui-2': 'John Doe', 'aui-3': 'Jane Smith' }) } as any });
+    expect(await run('aurelia_component_tree', { name: 'john' })).toEqual({ version: 2, matches: [{ id: 'aui-2', name: 'user-card', kind: 'custom-element', item: 'John Doe' }] });
+    expect((await run('aurelia_component_tree')).components[0].children.map((child: any) => child.item)).toEqual(['John Doe', 'Jane Smith']);
   });
 
   it('adds the host element to the component state', () => {

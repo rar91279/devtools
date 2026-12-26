@@ -78,6 +78,7 @@ describe('ComponentsTab update counts', () => {
     jest.useFakeTimers();
     debugHost = {
       getComponentTreeV2: mock().mockResolvedValue(tree()),
+      getItemTexts: mock().mockResolvedValue({}),
       selectComponentByKey: mock(),
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),

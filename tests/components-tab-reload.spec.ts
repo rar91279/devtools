@@ -50,6 +50,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
     jest.useFakeTimers();
     debugHost = {
       getComponentTreeV2: mock(),
+      getItemTexts: mock().mockResolvedValue({}),
       selectComponentByKey: mock(),
       unwatchComponent: mock().mockResolvedValue(true),
       getUpdateCounts: mock().mockResolvedValue({}),

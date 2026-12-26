@@ -45,6 +45,8 @@ describe('ComponentsTab frame rows', () => {
     };
     debugHost = {
       getComponentTreeV2: mock(async (_options: unknown, frameURL?: string | null) => trees[frameURL ?? 'top']),
+
+      getItemTexts: mock().mockResolvedValue({}),
       getFrameHosts: mock().mockResolvedValue([{ src: SAME, ownerId: 'aui-2' }, { src: CROSS, ownerId: null }]),
       readFrames: mock().mockResolvedValue(true),
       selectComponentByKey: mock(),
@@ -154,6 +156,19 @@ describe('ComponentsTab frame rows', () => {
       { id: `aui-3@${SAME}`, name: 'counter', detail: 'iframe localhost:4173/ · in app · 1 of 2' },
       { id: 'aui-3', name: 'counter', detail: 'in app · 2 of 2' },
     ]);
+  });
+
+  it('reads the item texts of each frame that repeats a component', async () => {
+    const user = (componentId: string): ComponentNode => ({ componentId, name: 'user-card', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] });
+    trees[SAME].apps[0].children = [{ ...user('aui-8'), name: 'repeat', kind: 'template-controller', children: [user('aui-9')] }];
+    debugHost.getItemTexts.mockImplementation(async (frame: string | null) => (frame === SAME ? { 'aui-9': 'John Doe' } : { error: 'gone' }));
+    await tab.loadComponentTree();
+    expect(debugHost.getItemTexts.mock.calls).toEqual([]);
+    tab.onToggle(`frame@${SAME}`, true);
+    await flush();
+    await flush();
+    expect(debugHost.getItemTexts.mock.calls).toEqual([[SAME]]);
+    expect(find(tab.items, `aui-9@${SAME}`)!.itemText).toBe('John Doe');
   });
 
   it('A frame DevTools cannot evaluate is listed but does not expand', async () => {
