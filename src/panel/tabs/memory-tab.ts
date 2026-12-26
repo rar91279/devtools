@@ -308,7 +308,7 @@ export class MemoryTab {
   }
 
   get showEmpty(): boolean {
-    return !this.snapshots.length && !this.error;
+    return !this.snapshots.length && !this.creations && !this.error;
   }
 
   /** While recording and reading, creations holds the live totals */

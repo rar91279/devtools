@@ -91,7 +91,10 @@ test.describe('Memory tab in real DevTools', () => {
   test('Collect garbage adds one Console message and keeps the Aurelia panel shown', async ({ baseURL }) => {
     const { panel } = await openMemory(`${baseURL}/`);
     const devtools = await frontend(port);
-    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-memory .memory-toolbar button')].find((b) => b.textContent.trim() === 'Collect garbage').title`)).toBe(
+    const names = `[...document.querySelectorAll('#panel-memory .memory-toolbar button')].map((b) => b.getAttribute('aria-label') ?? b.textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(names)).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
+    await panel.eval(`(document.querySelector('#panel-memory .memory-toolbar [aria-label="More actions"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-memory .memory-toolbar [role="menuitem"]')?.title ?? ''`)).toBe(
       'Runs a full garbage collection. It may print an empty list in the Console.'
     );
     const before = await consoleCount(devtools);

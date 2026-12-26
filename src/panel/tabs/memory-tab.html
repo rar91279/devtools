@@ -1,6 +1,7 @@
 <template>
   <div class="memory-tab" ref="root">
     <div if.bind="!leakOpen" class="pane-toolbar toolbar-wrap memory-toolbar">
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
@@ -12,8 +13,9 @@
         <span class="btn-text">Clear</span>
       </button>
       <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking" click.trigger="takeSnapshot()">Take snapshot</button>
-      <button if.bind="canCollectGarbage" type="button" class="text-btn" data-icon="gc" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
+      <more-menu if.bind="canCollectGarbage">
+        <button type="button" role="menuitem" class="more-item" title.bind="gcTitle" click.trigger="collectGarbage()">Collect garbage</button>
+      </more-menu>
     </div>
 
     <leak-check if.bind="leakOpen" can-collect-garbage.bind="canCollectGarbage" close.trigger="closeLeakCheck()"></leak-check>

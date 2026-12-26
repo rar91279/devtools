@@ -117,7 +117,7 @@ describe('leak check', () => {
 
   it('walks the three steps with focus on each heading and announces them', async () => {
     const t = await render(makeHost());
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Collect garbage', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
     await t.press('Check for leaks');
     expect(t.el.querySelector('.memory-empty')).toBeNull();
     expect(t.text('.leak-step-heading')).toBe('Step 1 of 3');

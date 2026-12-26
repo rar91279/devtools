@@ -80,10 +80,16 @@ describe('MemoryTab', () => {
 
   it('starts with the toolbar and the empty text', async () => {
     const t = await render(makeHost([]));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Collect garbage', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
     expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar .memory-clear')!.disabled).toBe(true);
     expect(['.memory-record-btn', '.memory-clear'].map((sel) => t.el.querySelector(sel)!.getAttribute('aria-keyshortcuts'))).toEqual(['Control+E', 'Control+L']);
-    expect(t.el.querySelector('.memory-toolbar [data-icon="gc"]')!.getAttribute('title')).toBe(GC_TITLE);
+    t.el.querySelector<HTMLButtonElement>('.memory-toolbar [aria-label="More actions"]')!.click();
+    await settle();
+    const items = [...t.el.querySelectorAll<HTMLButtonElement>('.memory-toolbar [role="menuitem"]')];
+    expect(items.map((item) => [item.textContent!.trim(), item.title])).toEqual([['Collect garbage', GC_TITLE]]);
+    items[0].click();
+    await settle();
+    expect(t.host.collectGarbage).toHaveBeenCalledTimes(1);
     expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks.');
     expect(t.el.querySelector('table')).toBeNull();
@@ -91,7 +97,7 @@ describe('MemoryTab', () => {
 
   it('leaves Collect garbage out without the Command Line API', async () => {
     const t = await render(makeHost([], false));
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot']);
   });
 
   it('shows +1 on Components on the page after one more user-card', async () => {
@@ -433,6 +439,18 @@ describe('MemoryTab creations', () => {
     expect(t.text('.memory-creations-capped')).toBe(CAPPED_NOTE);
   });
 
+  it('drops the first-run text once creations are recorded, and shows it again after Clear', async () => {
+    const t = await render(creationsHost());
+    expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
+    await t.tab.toggleCreations();
+    await t.tab.toggleCreations();
+    await settle();
+    expect(t.text('.memory-empty')).toBeNull();
+    t.tab.clear();
+    await settle();
+    expect(t.text('.memory-empty')).toBe(EMPTY_TEXT);
+  });
+
   it('hides the toolbar while Check for leaks is open and brings it back on close', async () => {
     const t = await render(creationsHost());
     t.tab.openLeakCheck();
@@ -440,7 +458,7 @@ describe('MemoryTab creations', () => {
     expect(t.el.querySelector('.memory-toolbar')).toBeNull();
     t.tab.closeLeakCheck();
     await settle();
-    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Record creations', 'Clear', 'Take snapshot', 'Collect garbage', 'Check for leaks']);
+    expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
   });
 
   it('disables Check for leaks while a recording runs', async () => {
