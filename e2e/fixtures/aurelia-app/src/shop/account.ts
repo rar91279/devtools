@@ -15,7 +15,7 @@ export class InvoiceList {
   private readonly session = resolve(Session);
 
   canLoad() {
-    return this.session.roles.includes('accounting') ? true : 'orders?fault=6';
+    return this.session.roles.includes('accounting') ? true : `orders${location.search}`;
   }
 }
 
@@ -23,11 +23,11 @@ export class InvoiceList {
   name: 'app',
   template: `
     <h1>\${title}</h1>
-    <a class="orders" href="orders?fault=6">Orders</a>
-    <a class="invoices" href="invoices?fault=6">Invoices</a>
+    <a class="orders" href="orders${location.search}">Orders</a>
+    <a class="invoices" href="invoices${location.search}">Invoices</a>
     <au-viewport></au-viewport>`,
 })
-export class App {
+export class AccountApp {
   static routes = [
     { path: ['', 'orders'], component: OrderList, title: 'Orders' },
     { path: 'invoices', component: InvoiceList, title: 'Invoices' },
@@ -37,3 +37,5 @@ export class App {
 }
 
 export const plugins = [RouterConfiguration];
+
+export { AccountApp as App };

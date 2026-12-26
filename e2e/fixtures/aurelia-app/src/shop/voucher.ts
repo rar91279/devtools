@@ -55,6 +55,8 @@ export class VoucherBox {
     <voucher-box></voucher-box>`,
   dependencies: [QuantityField, VoucherBox],
 })
-export class App {
+export class VoucherApp {
   title = 'Basket';
 }
+
+export { VoucherApp as App };

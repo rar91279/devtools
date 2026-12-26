@@ -36,6 +36,8 @@ export class DeliveryNote {
     <delivery-note></delivery-note>`,
   dependencies: [BasketLines, DeliveryNote],
 })
-export class App {
+export class BasketApp {
   title = 'Basket';
 }
+
+export { BasketApp as App };

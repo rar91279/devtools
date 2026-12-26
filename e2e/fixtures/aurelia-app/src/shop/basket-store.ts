@@ -48,8 +48,10 @@ export class BasketActions {}
     <basket-actions></basket-actions>`,
   dependencies: [BasketTotal, BasketActions],
 })
-export class App {
+export class BasketStoreApp {
   title = 'Basket';
 }
 
 export const plugins = [StateDefaultConfiguration.init({ ...empty, lines: ['Notebook'], discount: 10 }, basket)];
+
+export { BasketStoreApp as App };

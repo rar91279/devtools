@@ -32,8 +32,10 @@ export class SignUp {
     <sign-up></sign-up>`,
   dependencies: [SignUp],
 })
-export class App {
+export class NewsletterApp {
   title = 'Newsletter';
 }
 
 export const plugins = [ValidationHtmlConfiguration];
+
+export { NewsletterApp as App };

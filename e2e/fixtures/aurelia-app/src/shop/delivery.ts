@@ -42,7 +42,9 @@ export class DeliveryPicker {
     <delivery-picker></delivery-picker>`,
   dependencies: [BasketLine, DeliveryPicker],
 })
-export class App {
+export class DeliveryApp {
   title = 'Basket';
   products = ['Notebook', 'Pencil'];
 }
+
+export { DeliveryApp as App };

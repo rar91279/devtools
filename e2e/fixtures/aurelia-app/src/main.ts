@@ -33,6 +33,7 @@ import { ProbeLocaleValueConverter } from './pages/home-page';
 import { PluginsConfiguration, registerFixturePlugin } from './plugins';
 import { I18N } from '@aurelia/i18n';
 import { startSecondApp } from './second-app';
+import { startShop } from './shop/start';
 
 const params = new URLSearchParams(location.search);
 
@@ -76,7 +77,7 @@ function start() {
 const fault = params.get('fault');
 
 if (fault) {
-  void import('./shop/start').then(({ startShop }) => startShop(fault));
+  void startShop(fault);
 } else if (delayStart > 0) {
   setTimeout(start, delayStart);
 } else {

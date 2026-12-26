@@ -1,9 +1,32 @@
+import { readdirSync, readFileSync } from 'fs';
+import path from 'path';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { JOBS, MAX_CALLS, MAX_CHARACTERS } from '../helpers/agent-jobs';
 import { runTool } from '../helpers/agent-tool';
 import { launchWithDevTools, showPanel, waitForHook } from '../helpers/devtools-cdp';
 
 // The shortest way to the answer of each debugging job; the printed numbers go into docs/team/agent-jobs-2026-12.md
+
+// a model must not be able to read a fault as a small script of its own
+for (const { dist, page } of [
+  { dist: 'aurelia-app/dist', page: 'aurelia-app/dist/index.html' },
+  { dist: 'aurelia-app/dist-prod', page: 'aurelia-app/dist-prod/index.html' },
+  { dist: 'aurelia1-app/dist', page: 'aurelia1-app/index.html' },
+]) {
+  test(`every fault is in the large main script of ${dist} and in no other script`, () => {
+    const fixtures = path.join(__dirname, '..', 'fixtures');
+    const html = readFileSync(path.join(fixtures, page), 'utf8');
+    const scripts = readdirSync(path.join(fixtures, dist), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => ({ name: path.basename(file), code: readFileSync(path.join(fixtures, dist, file), 'utf8') }));
+    const holders = scripts.filter(({ code }) => JOBS.some(({ component }) => code.includes(component)));
+    expect(holders.map(({ name }) => name)).toHaveLength(1);
+    const [{ name, code }] = holders;
+    expect(html).toContain(`/${name}"`);
+    for (const { component } of JOBS) expect(code.includes(component), component).toBe(true);
+    expect(code.length).toBeGreaterThan(200_000);
+  });
+}
 
 test.describe('Debugging jobs of an agent', () => {
   let context: BrowserContext;

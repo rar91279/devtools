@@ -27,7 +27,7 @@ Outside CI Playwright reuses a server that already answers on a port, so rebuild
 
 ## The debugging jobs of an agent
 
-`agent-jobs` solves ten seeded faults with our tools on both fixtures and prints the calls and characters each one takes. `?fault=1` to `?fault=10` opens the fixture as a small shop with that fault (`src/shop/app-<n>`); the questions and answers are in `helpers/agent-jobs.ts`, the results in `docs/team/agent-jobs-2026-12.md`.
+`agent-jobs` solves ten seeded faults with our tools on both fixtures and prints the calls and characters each one takes. `?fault=1` to `?fault=10` opens the fixture as a small shop with that fault (`src/shop`, part of the main script); the questions and answers are in `helpers/agent-jobs.ts`, the results in `docs/team/agent-jobs-2026-12.md`.
 
 ## How Chrome runs
 

@@ -1,4 +1,4 @@
-// Ten debugging jobs for an agent. The fault of job n is in src/shop/app-<n> of both fixtures and shows with ?fault=<n>
+// Ten debugging jobs for an agent. The fault of job n is in src/shop of both fixtures and shows with ?fault=<n>
 
 export const MAX_CALLS = 5;
 export const MAX_CHARACTERS = 20_000;
@@ -13,6 +13,10 @@ export interface JobSession {
 
 export interface AgentJob {
   fault: number;
+  /** the module in src/shop of both fixtures that ?fault=<fault> opens */
+  file: string;
+  /** a component beside the fault, by the name a build keeps */
+  component: string;
   job: string;
   /** what a user asks; it names what they see and never the reason */
   ask: string;
@@ -43,6 +47,8 @@ const read = ({ tool }: JobSession, area: string, id?: string) => tool('aurelia_
 export const JOBS: AgentJob[] = [
   {
     fault: 1,
+    file: 'delivery',
+    component: 'delivery-picker',
     job: 'A stale value',
     ask: 'I press Express, but the page still says "Standard, 3 days". Why?',
     expect: 'delivery-picker: its field method is read only inside the method label(), which the template calls, so Aurelia does not observe it.',
@@ -55,6 +61,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 2,
+    file: 'voucher',
+    component: 'voucher-box',
     job: 'The writer of a wrong value',
     ask: 'I have 3 notebooks in my basket. When I press Apply voucher, there is only 1 left. Which code changes the quantity?',
     expect: 'The click on Apply voucher: voucher-box apply() calls redeem() of the basket, whose settle() cuts quantity to perCustomer (1).',
@@ -70,6 +78,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 3,
+    file: 'offers',
+    component: 'member-offer',
     job: 'A missing component',
     ask: 'Ann is a member, so the page should show the offer for members. It does not. Why?',
     expect: 'The if around member-offer reads customer.isMember, and customer has no isMember, only memberSince.',
@@ -85,6 +95,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 4,
+    file: 'basket',
+    component: 'basket-lines',
     job: 'A dead click',
     ask: 'The Remove button in the basket does nothing. Why?',
     expect: 'basket-lines: the button calls removeLine(line), but the class has no removeLine; its method is called remove.',
@@ -101,6 +113,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 5,
+    file: 'prices',
+    component: 'price-list',
     job: 'A page that hangs',
     ask: 'I click Prices, but the exchange rate never appears. What is the page waiting for?',
     expect: 'A promise that never settles: rateOf("CHF") of the rate service, awaited in binding() of currency-note (Aurelia 1: canActivate() of price-list).',
@@ -123,6 +137,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 6,
+    file: 'account',
+    component: 'invoice-list',
     job: 'A wrong navigation',
     ask: 'I click Invoices and end up on Orders. Why?',
     expect: 'The guard of invoice-list (canLoad, Aurelia 1: canActivate) sends the user to orders, because their roles hold billing and not accounting.',
@@ -140,6 +156,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 7,
+    file: 'basket-store',
+    component: 'basket-actions',
     job: 'A wrong store state',
     ask: 'I add a pencil, say it is a gift and remove the last product. Then my 10 % discount is gone. Which action does that?',
     expect: 'The action removeLine: it starts from the empty state, so discount goes from 10 to 0 and note is lost too.',
@@ -155,6 +173,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 8,
+    file: 'products',
+    component: 'price-tag',
     job: 'A slow click',
     ask: 'Show all products takes too long for 30 products. What is slow?',
     expect: 'binding() of price-tag (Aurelia 1: bind()): it makes 400 number formats for each price.',
@@ -168,6 +188,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 9,
+    file: 'order',
+    component: 'order-chat',
     job: 'Growing memory',
     ask: 'The memory of this page grows each time I open and close Chat. What is not released?',
     expect: 'order-chat: the listener on window for "online", added in attached(), is never removed; only "offline" is.',
@@ -186,6 +208,8 @@ export const JOBS: AgentJob[] = [
   },
   {
     fault: 10,
+    file: 'newsletter',
+    component: 'sign-up',
     job: 'A form that says nothing',
     ask: 'I press Save without an email address and nothing happens, not even a message. Why?',
     expect: 'sign-up: validation runs and finds "Email is required.", but nothing shows it, because the controller has no renderer.',

@@ -39,7 +39,7 @@ export class ProductRow {
     <product-row repeat.for="product of products" product.bind="product"></product-row>`,
   dependencies: [ProductRow],
 })
-export class App {
+export class ProductsApp {
   title = 'Products';
   products: { name: string; price: number }[] = [];
 
@@ -47,3 +47,5 @@ export class App {
     this.products = Array.from({ length: 30 }, (_, i) => ({ name: `Product ${i + 1}`, price: 10 + i }));
   }
 }
+
+export { ProductsApp as App };

@@ -34,7 +34,9 @@ export class OrderSummary {}
     <order-chat if="value.bind: open; cache: false"></order-chat>`,
   dependencies: [OrderChat, OrderSummary],
 })
-export class App {
+export class OrderApp {
   title = 'Order';
   open = false;
 }
+
+export { OrderApp as App };

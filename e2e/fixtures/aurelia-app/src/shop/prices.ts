@@ -44,11 +44,11 @@ export class StartPage {}
   name: 'app',
   template: `
     <h1>\${title}</h1>
-    <a class="start" href="start?fault=5">Start</a>
-    <a class="prices" href="prices?fault=5">Prices</a>
+    <a class="start" href="start${location.search}">Start</a>
+    <a class="prices" href="prices${location.search}">Prices</a>
     <au-viewport></au-viewport>`,
 })
-export class App {
+export class PricesApp {
   static routes = [
     { path: ['', 'start'], component: StartPage, title: 'Start' },
     { path: 'prices', component: PriceList, title: 'Prices' },
@@ -58,3 +58,5 @@ export class App {
 }
 
 export const plugins = [RouterConfiguration];
+
+export { PricesApp as App };

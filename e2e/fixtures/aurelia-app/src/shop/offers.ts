@@ -25,8 +25,10 @@ export class ProductCard {
     <product-card repeat.for="product of products" name.bind="product.name" price.bind="product.price"></product-card>`,
   dependencies: [MemberOffer, ProductCard],
 })
-export class App {
+export class OffersApp {
   title = 'Offers';
   customer = { name: 'Ann', memberSince: 2024 };
   products = [{ name: 'Notebook', price: 4 }, { name: 'Pencil', price: 1 }];
 }
+
+export { OffersApp as App };
