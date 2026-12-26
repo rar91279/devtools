@@ -480,6 +480,21 @@ A watched-change row SHALL show the type word "Change" and `<old> → <new>` as 
 - **WHEN** Log changes is on for the counter's `value`, the Timeline records and + is clicked twice
 - **THEN** two Change rows read `1 → 2` and `2 → 3`
 
+### Requirement: Set from on a change
+The details of a Change row SHALL show "Set from <file>:<line>" of the original source, with Open in Sources and Open in editor in the action row, when the line of app code that wrote the value is known, and nothing about it otherwise. Without a source map file and line are those of the built file. An original in Aurelia or `node_modules` counts as not known. In a loaded file the line stays "Recorded at <file>:<line>".
+
+#### Scenario: Known writer [e2e]
+- **WHEN** the Timeline records, `value` is watched and `Counter.increment` sets it
+- **THEN** the details of its Change row read "Set from" with the original file and line
+
+#### Scenario: Unknown writer [unit]
+- **WHEN** a Change row has no place
+- **THEN** its details have no "Set from" and no Sources and Editor
+
+#### Scenario: Aurelia inside the bundle [unit]
+- **WHEN** the source map places the write in `node_modules/@aurelia/runtime`
+- **THEN** the details have no "Set from"
+
 ### Requirement: First rows after Reload and record
 After Reload and record the Timeline SHALL show every row the reloaded page recorded from its start, the first page load navigation row included; when the panel's first read after the reload finds no hook or no rows, it SHALL read again until the hook answers or the navigation retry gives up.
 

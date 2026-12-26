@@ -2523,5 +2523,6 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 | Job 6 on Aurelia 1: the guard of a closed route is not named | open | needs hook bytes |
 | The other rows of "Found by the ten jobs" | open | nobody asked for them, and most need hook bytes |
 | Old and new text of an interpolation in Updates; the event behind a store action without a recording | open | candidates of the review, not accepted yet |
+| A value that a template sets in a bundle with Aurelia inside names Aurelia's own function in the Console (97/10) | open | the page has no source map; the Timeline checks the original file and shows nothing |
 | Item text on Aurelia 1 by key | not possible | its `repeat` has no key |
 | Everything in section 6 of the review | ruled out | rejected there |

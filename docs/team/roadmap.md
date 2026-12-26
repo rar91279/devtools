@@ -319,7 +319,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **9. Small words.** `small-words-round-97`, M (points 10, 12, 15), 0 bytes. In Messaging all names share the width of the longest. Built.
 
-**10. The line that wrote the value.** `watch-names-the-writer`, M (point 7), about 154 bytes. First check that the Console's link opens the original line.
+**10. The line that wrote the value.** `watch-names-the-writer`, M (point 7), 249 bytes. The Console links the original line only for the frame of an `Error`, so the place stands on a line below the values. Built.
 
 **11. The true handler.** `profiler-true-handler`, M (rest of points 1 and 6), about 135 bytes. After 1 and 2.
 
