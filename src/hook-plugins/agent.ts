@@ -1,5 +1,6 @@
 import type { lineOf } from '../hook/agent-tools';
 import { isArray } from '../hook/natives';
+import { cancelText } from '../shared/cancel-text';
 import { HIDDEN, namesSecret, previewHolds } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
 
@@ -10,14 +11,18 @@ const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. Se
 const shows = (result: any, area: string, id?: string) => (result.error ? result : { area, id });
 
 // a watched property has its name in the title, not as a key over its values
-function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null) {
+function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack }: TimelineRow, secret: RegExp | null, rows: TimelineRow[]) {
   const change = detail?.change;
   if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
     detail = { ...detail, from: HIDDEN, to: HIDDEN };
     payload = HIDDEN;
   }
-  // the router's instruction objects; detail has the path
-  if (layer === 'navigation') payload = { ...(payload as object), instructions: undefined };
+  if (layer === 'navigation') {
+    // the router's instruction objects; detail has the path
+    const event: { reason?: string; instructions: undefined } = { ...(payload as object), instructions: undefined };
+    if (event.reason) event.reason = cancelText(event.reason, rows.some((row) => row.layer === layer && row.detail?.error && row.detail.id === detail?.id));
+    payload = event;
+  }
   return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined };
 }
 
@@ -66,7 +71,7 @@ export const agentTools = (hook: any) => ({
       picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
       gone && `${gone} is no longer watched: its component or an object on its path was replaced or removed.`,
     ].filter(Boolean);
-    return { recording, rows: picked.map((row) => agentRow(row, secret)), note: notes.join(' ') || undefined };
+    return { recording, rows: picked.map((row) => agentRow(row, secret, snapshot.rows)), note: notes.join(' ') || undefined };
   },
   agentUpdates(secret: RegExp | null, updates: RecentUpdate[]) {
     if (!secret) return updates;

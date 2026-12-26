@@ -58,6 +58,60 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
+  test('2b: a failed navigation is one row that explains itself, without the values of the open page', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    const detail = routerTab(panel).locator('.router-detail');
+    const line = detail.locator('.navigation-outcome');
+    const load = (path: string) => app.evaluate((to) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad(to), path);
+    await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
+    await expect(historyRows(panel)).toHaveCount(1);
+    await load('/users/fail');
+    // the failure, and the router's own way back to users/1 above it
+    await expect(historyRows(panel)).toHaveCount(3);
+    await expect(historyRows(panel).nth(0)).toContainText('users/1');
+    await expect(historyRows(panel).nth(1)).toContainText('failed: User fail could not be loaded');
+
+    await historyRows(panel).nth(1).click();
+    await expect(line).toHaveText('users/fail failed: User fail could not be loaded');
+    await expect(detail.locator('.router-path')).toHaveText('users/:id');
+    await expect(detail).not.toContainText('users/1');
+    await expect(detail.getByRole('region', { name: 'Params' })).toHaveCount(0);
+    await expect(detail.getByRole('region', { name: 'Hooks' })).toHaveCount(1);
+
+    await load('/about');
+    await expect(historyRows(panel).nth(0)).toContainText('about');
+    await expect(historyRows(panel).nth(2)).toBeFocused();
+    await expect(historyRows(panel).nth(2)).toHaveAttribute('aria-selected', 'true');
+
+    await historyRows(panel).nth(0).click();
+    await expect(line).toHaveCount(0);
+    await load('/users/2');
+    await expect(historyRows(panel).nth(0)).toContainText('users/2');
+    await app.goBack();
+    await expect(historyRows(panel).nth(0)).toContainText('by back or forward');
+    await load('/users/1');
+    await expect(historyRows(panel).nth(0)).toContainText('users/1');
+    await historyRows(panel).nth(0).click();
+    await expect(detail.getByRole('region', { name: 'Params' })).toContainText('1');
+    await app.close();
+    await panel.close();
+  });
+
+  test('2c: Use in Navigate selects the parameter, so typing replaces it', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
+    await route(panel, 'users/:id').click();
+    await routerTab(panel).getByRole('button', { name: 'Use in Navigate' }).click();
+    const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
+    await expect(input).toHaveValue('/users/:id');
+    await expect(input).toBeFocused();
+    await panel.keyboard.type('2');
+    await expect(input).toHaveValue('/users/2');
+    await panel.keyboard.press('Enter');
+    await expect(app).toHaveURL(/\/users\/2$/);
+    await app.close();
+    await panel.close();
+  });
+
   test('3: route detail and Select in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/2?tab=posts', tab: 'router' });
     await route(panel, 'users/:id').click();
@@ -249,7 +303,7 @@ test.describe('Router tab', () => {
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
     for (const [path, words] of [
       ['users/locked', 'cancelled: canLoad or canUnload returned false'],
-      ['users/guest', 'redirected by a guard'],
+      ['users/guest', 'redirected to about by a guard'],
     ]) {
       await input.fill(`/${path}`);
       await go.click();
@@ -484,7 +538,7 @@ test.describe('Router tab', () => {
     await clickInPage(app, 'a.nav-about');
     await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location', { timeout: 1000 });
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
-    await historyRows(panel).first().click();
+    await historyRows(panel).filter({ hasText: 'Page loaded' }).click();
     await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).not.toHaveText('about');
     await expect(panel.getByText('No route matches this navigation now.')).toHaveCount(0);
     await app.close();

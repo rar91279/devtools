@@ -660,6 +660,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(history)).toContainEqual(expect.stringMatching(/users\/locked cancelled$/));
     // Aurelia 1 puts back the address before the redirect
     await expect(app).toHaveURL(/\/old-users$/);
+    const outcome = `document.querySelector('#panel-router .navigation-outcome')?.textContent ?? ''`;
+    const params = `!!document.querySelector('#panel-router .router-detail [role="region"][aria-label="Params"]')`;
+    const row = (words: string) => `([...document.querySelectorAll('#panel-history [role="option"]')].find((el) => el.textContent.includes(${js(words)})).click(), true)`;
+    await panel.eval(row('users/locked'));
+    await expect.poll(() => panel.eval<string>(outcome)).toBe('users/locked cancelled');
+    expect(await panel.eval<boolean>(params)).toBe(false);
+    expect(await panel.eval<boolean>(`!!document.getElementById('router-navigate-result')`)).toBe(false);
+    // the redirect led to the page that is still open
+    await panel.eval(row('redirected from /old-users'));
+    await expect.poll(() => panel.eval<boolean>(params)).toBe(true);
+    expect(await panel.eval<string>(outcome)).toBe('');
 
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');

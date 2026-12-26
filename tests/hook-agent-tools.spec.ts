@@ -1076,6 +1076,24 @@ describe('aurelia_timeline', () => {
     expect(run('start', { watch: 'aui-3.value' }).note).toBe('Already recording, so watch did not start. Stop the recording first.');
   });
 
+  it("says why a navigation was cancelled in the panel's words, not in the router's", async () => {
+    const row = (id: number, kind: string, detail: object, payload: object) => ({ id: `r${id}${kind}`, seq: id, t: id, layer: 'navigation', title: `${kind} ${id}`, detail: { id, path: '/x', ...detail }, payload: { id, instructions: {}, ...payload } });
+    const cancel = (id: number, reason?: string) => row(id, 'cancel', {}, { reason });
+    const rows = [
+      cancel(1, "guardsResult is [VPI(c:'orders')]"),
+      row(2, 'error', { error: 'boom' }, {}),
+      cancel(2, 'guardsResult is true'),
+      cancel(3, 'guardsResult is true'),
+      cancel(4),
+    ];
+    const { run } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+    const answer = await run('aurelia_timeline', { action: 'rows' });
+    expect(answer.rows.map((r: any) => r.payload.reason)).toEqual(['redirected to orders by a guard', undefined, 'cancelled', 'cancelled: no route matches', undefined]);
+    expect(JSON.stringify(answer)).not.toContain('guardsResult');
+    // the failed navigation is known even when the limit leaves its row out
+    expect((await run('aurelia_timeline', { action: 'rows', limit: 3 })).rows[0].payload.reason).toBe('cancelled');
+  });
+
   it('names the layers the panel leaves out, only the asked one with a layer', async () => {
     const { run } = timeline();
     run('start');

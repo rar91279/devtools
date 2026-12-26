@@ -16,6 +16,7 @@ Child routes can only be asked while their parent route is open, so from another
 If a child route cannot check its part of the path, the line says why.
 The deepest matched route is selected in Routes.
 *Use in Navigate* in the route detail (or kbd:[Alt+Enter] or a double-click on a route) copies the selected route's path into the field without navigating.
+A route that is not open gives its pattern with the first parameter selected: for `/users/:id` type `2` and press kbd:[Enter].
 
 == Routes
 
@@ -63,15 +64,18 @@ The Components inspector's *Show in Router* (in its Route section) opens this ta
 .History after a page load and two navigations
 image::router-history.png["History rows: a page load row, then one row per navigation with its duration, the redirect and what started it"]
 
-*History* lists the navigations since the panel attached, one row per navigation, under a header with *Time*, *Path* and *Details*.
+*History* lists the navigations since the panel attached, one row per navigation, newest first, under a header with *Time*, *Path* and *Details*.
 Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes, once more when the new app has started; a reload of the same app keeps them.
 A running navigation reads "Navigating…"; when it ends the same row shows where it went and, in Details, the duration, "redirected from /old-users" when a redirect route moved it (Aurelia 1 and 2), and what started it: "8 ms · redirected from /old-users · by link or code" ("by back or forward" for Back or Forward).
 Hover a cut-off Details to read all of it.
-A failed navigation says "failed: <message>".
-A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected by a guard" when a guard returned another route; that navigation has its own row.
-It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know, and when the router goes back to the old route after a failed navigation.
+A failed navigation says "failed: <message>"; on Aurelia 2 the router then goes back to the old route, which is a row of its own.
+A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected to about by a guard" when a guard returned another route; that navigation has its own row.
+It says "redirected by a guard" when the target has no single path, for example with several viewports.
+It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know.
 The clear button empties the list.
+Selecting a row that failed, was cancelled or was redirected says so in full above the route: "users/fail failed: User fail could not be loaded".
+Final path, params, query params and data stand there only for the navigation that led to the open page; the router no longer has those of the others.
 Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now, the home route for a "/" row (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.

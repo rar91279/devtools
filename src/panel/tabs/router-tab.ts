@@ -34,6 +34,8 @@ const ACTIVE_DESC_ID = 'route-active-desc';
 const REFRESH_KINDS = ['end', 'cancel', 'error'];
 const ORIGIN_RETRIES = 10;
 const ORIGIN_RETRY_MS = 200;
+/** A route pattern's parameter with its colon, constraint and optional mark */
+const PARAM = /:\w+(\{\{.*?\}\})?\??/;
 
 export interface RouterShell {
   timelineBufferSize: number;
@@ -142,6 +144,8 @@ function ownSegment(node: RouteNodeInfo): string {
   return tail && node.finalPath.endsWith(`/${tail}`) ? node.finalPath.slice(0, -tail.length - 1) : node.finalPath || node.path;
 }
 
+const routePath = (chain: RouteNodeInfo[]): string => `/${chain.map(ownSegment).filter(Boolean).join('/')}`;
+
 function findWhere(node: RouteNodeInfo | null | undefined, test: (node: RouteNodeInfo) => boolean): RouteNodeInfo | null {
   if (!node) return null;
   if (test(node)) return node;
@@ -202,7 +206,7 @@ export class RouterTab {
   navigateValue = '';
   result: NavigateResult | null = null;
   loadPending = false;
-  historyFocus = 0;
+  historyFocusKey: string | null = null;
   historyKey: string | null = null;
   expanded: Record<string, boolean> = { route: true, config: true, hooks: true, params: true, query: true, data: true };
   @observable searchText = '';
@@ -380,13 +384,38 @@ export class RouterTab {
     return this.canSelectInComponents ? 'Select in Components (Alt+C)' : 'Route is not active';
   }
 
+  get selectedNavigation(): HistoryItem | null {
+    return this.history.find((item) => item.key === this.historyKey) ?? null;
+  }
+
+  /** What became of the selected navigation when it did not arrive */
+  get outcome(): string | null {
+    const item = this.selectedNavigation;
+    return item && (item.isError || item.isCancel) ? `${item.instructions || '/'} ${item.extra}` : null;
+  }
+
+  private get openPath(): string {
+    return routePath(chainTo(this.snapshot?.tree, this.deepestId ?? '').slice(1));
+  }
+
+  /** The route tree holds the open page's values, so those of another navigation are not known */
+  get valuesShown(): boolean {
+    const item = this.selectedNavigation;
+    if (!item) return true;
+    if (item.key !== this.history.find(({ kind }) => kind === 'end' || kind === 'page load')?.key) return false;
+    if (item.kind === 'end') return true;
+    // the app may have navigated on before DevTools listened; a base path or #/ stands in front of the route's path
+    const loaded = item.instructions.replace(/\?.*|#(?!\/).*/, '');
+    return [this.openPath, this.currentPath].some((path) => loaded.endsWith(path));
+  }
+
   get routeFacts(): Fact[] {
     const node = this.selected;
     if (!node) return [];
     const component = isUnloaded(node) && node.lazy ? '(lazy, not loaded)' : node.component;
     const route: Record<string, unknown> = {
       Path: node.path && node.path !== this.selectedLabel ? node.path : undefined,
-      'Final path': node.finalPath && node.finalPath !== node.path ? node.finalPath : undefined,
+      'Final path': this.valuesShown && node.finalPath && node.finalPath !== node.path ? node.finalPath : undefined,
       Component: component || undefined,
       Title: node.title && node.title !== this.selectedLabel ? node.title : undefined,
     };
@@ -492,7 +521,7 @@ export class RouterTab {
   }
 
   get detailSections(): DetailSection[] {
-    const node = this.selected;
+    const node = this.valuesShown ? this.selected : null;
     return [
       { key: 'params', title: 'Params', facts: facts(node?.params ?? {}) },
       { key: 'query', title: 'Query params', facts: facts(node?.queryParams ?? {}) },
@@ -526,6 +555,14 @@ export class RouterTab {
     { id: 'path', label: 'Path' },
     { id: 'extra', label: 'Details' },
   ]);
+
+  private get historyFocus(): number {
+    return Math.max(0, this.history.findIndex((item) => item.key === this.historyFocusKey));
+  }
+
+  get historyTabKey(): string | null {
+    return this.history[this.historyFocus]?.key ?? null;
+  }
 
   get historyEmpty(): boolean {
     return this.history.length === 0;
@@ -651,6 +688,11 @@ export class RouterTab {
   }
 
   select(id: string): void {
+    this.historyKey = null;
+    this.pick(id);
+  }
+
+  private pick(id: string): void {
     this.openError = null;
     this.manualSelection = true;
     this.selectedId = id;
@@ -658,6 +700,7 @@ export class RouterTab {
   }
 
   selectCurrentRoute(): void {
+    this.historyKey = null;
     this.manualSelection = false;
     this.reconcile();
   }
@@ -679,9 +722,8 @@ export class RouterTab {
   /** Cross-tab entry point from the Timeline: the navigation in History, else the route its path matches, else the current route. */
   async showNavigation({ id, path }: NavigationTarget): Promise<void> {
     await this.refresh();
-    let index = -1;
-    if (id != null) this.history.forEach((item, i) => (index = item.id === id ? i : index));
-    if (index >= 0) return this.showHistoryItem(index);
+    const item = id == null ? null : this.history.find((entry) => entry.id === id);
+    if (item) return this.showHistoryItem(item);
     this.subTab = 'routes';
     if (this.searchText || this.filter) this.clearSearch();
     const node = path ? await this.routeForPath(path) : null;
@@ -693,12 +735,14 @@ export class RouterTab {
     this.revealSelected();
   }
 
-  private showHistoryItem(index: number): void {
-    const item = this.history[index];
+  private showHistoryItem(item: HistoryItem): void {
     this.subTab = 'history';
-    this.historyFocus = index;
     void this.selectHistory(item);
-    setTimeout(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus());
+    setTimeout(() => this.focusHistoryRow());
+  }
+
+  private focusHistoryRow(): void {
+    this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[this.historyFocus]?.focus();
   }
 
   private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
@@ -780,15 +824,15 @@ export class RouterTab {
     let refresh = false;
     for (const event of events) {
       const item = this.addHistory(event);
-      this.correlate(item, event.payload);
-      refresh ||= REFRESH_KINDS.includes(item.kind);
+      if (item) this.correlate(item, event.payload);
+      refresh ||= !item || REFRESH_KINDS.includes(item.kind);
     }
     this.evict();
     if (refresh) this.scheduleRefresh();
   }
 
-  /** One row per navigation: its end, cancel or error replaces the start's row in place */
-  private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem {
+  /** One row per navigation, newest first: its end, cancel or error updates the start's row. Null for the cancel that follows an error, with which the router restores the old route */
+  private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem | null {
     const { channel, id, instructions, trigger, error, redirectedFrom, reason } = event.payload;
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
     if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
@@ -800,6 +844,7 @@ export class RouterTab {
       }
       return this.pushHistory(event, { id, kind, channel, instructions, extra: 'Navigating…' });
     }
+    if (kind === 'cancel' && id != null && this.failed.has(id)) return null;
     const started = id != null ? this.starts.get(id) : undefined;
     if (id != null) {
       this.starts.delete(id);
@@ -808,33 +853,25 @@ export class RouterTab {
     const by = trigger ?? started?.trigger;
     const extra =
       kind === 'error' ? `failed: ${error ?? ''}`
-      : kind === 'cancel' ? cancelText(reason, id != null && this.failed.has(id))
+      : kind === 'cancel' ? cancelText(reason, false)
       : [started ? `${event.t - started.t} ms` : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
-    let at = -1;
-    if (started) for (let i = this.history.length - 1; i >= 0 && at < 0; i--) if (this.history[i].id === id && this.history[i].kind === 'start') at = i;
-    return this.pushHistory(event, { id, kind, channel, instructions, extra }, at);
+    const start = started && this.history.find((item) => item.id === id && item.kind === 'start');
+    const fields = { id, kind, channel, instructions, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
+    // the row stays the same object, so it keeps the focus
+    return start ? Object.assign(start, fields) : this.pushHistory(event, fields);
   }
 
-  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'>, at = -1): HistoryItem {
-    const start = this.history[at];
-    const time = start?.time ?? formatTimestamp(event.t);
-    const item: HistoryItem = {
-      ...fields,
-      key: start?.key ?? `nav-${event.seq}`,
-      time,
-      shortTime: time.slice(0, 8),
-      isError: fields.kind === 'error',
-      isCancel: fields.kind === 'cancel',
-    };
-    if (start) this.history.splice(at, 1, item);
-    else this.history.push(item);
+  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'> & Partial<HistoryItem>): HistoryItem {
+    const time = formatTimestamp(event.t);
+    const item: HistoryItem = { isError: false, isCancel: false, ...fields, key: `nav-${event.seq}`, time, shortTime: time.slice(0, 8) };
+    this.history.unshift(item);
     return item;
   }
 
   private evict(): void {
     const overflow = this.history.length - (this.shell?.timelineBufferSize ?? 500);
     if (overflow <= 0) return;
-    this.history.splice(0, overflow);
+    this.history.splice(-overflow);
     this.dropped += overflow;
   }
 
@@ -860,7 +897,7 @@ export class RouterTab {
     this.pageOrigin = origin;
     if (!moved) return;
     this.clearHistory();
-    this.selectedId = this.lastSelected = this.historyKey = this.result = this.load = null;
+    this.selectedId = this.lastSelected = this.result = this.load = null;
     this.manualSelection = false;
     this.navigateValue = '';
     void this.refresh();
@@ -869,17 +906,18 @@ export class RouterTab {
   clearHistory(): void {
     this.history = [];
     this.dropped = 0;
-    this.historyFocus = 0;
+    this.historyKey = this.historyFocusKey = null;
     this.starts.clear();
   }
 
   async selectHistory(item: HistoryItem): Promise<void> {
-    this.historyKey = item.key;
+    this.historyKey = this.historyFocusKey = item.key;
+    this.result = null;
     const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>
       !node ? null : node.active && node.finalPath === item.instructions ? node : node.children.map(match).find(Boolean) ?? null;
     const found = match(this.snapshot?.tree) ?? (await this.routeForPath(item.instructions));
     if (this.historyKey !== item.key) return;
-    if (found) this.select(found.id);
+    if (found) this.pick(found.id);
     else this.announcer.announce('No route matches this navigation now.');
   }
 
@@ -887,8 +925,8 @@ export class RouterTab {
     const last = this.history.length - 1;
     const moves: Record<string, number> = { ArrowDown: this.historyFocus + 1, ArrowUp: this.historyFocus - 1, Home: 0, End: last };
     if (event.key in moves && last >= 0) {
-      this.historyFocus = Math.max(0, Math.min(last, moves[event.key]));
-      queueMicrotask(() => this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[this.historyFocus]?.focus());
+      this.historyFocusKey = this.history[Math.max(0, Math.min(last, moves[event.key]))].key;
+      queueMicrotask(() => this.focusHistoryRow());
     } else if (event.key === 'Enter' && this.history[this.historyFocus]) {
       void this.selectHistory(this.history[this.historyFocus]);
     } else return true;
@@ -994,8 +1032,13 @@ export class RouterTab {
     const node = this.selected;
     if (!node) return;
     const chain = chainTo(this.snapshot?.tree, node.id).slice(1);
-    this.navigateValue = `/${(chain.length ? chain : [node]).map(ownSegment).filter(Boolean).join('/')}`;
+    const path = (this.navigateValue = routePath(chain.length ? chain : [node]));
     this.result = null;
-    queueMicrotask(() => this.input?.focus());
+    // only an inactive route gives its pattern; a value such as 12:30 is no parameter
+    const param = node.finalPath ? null : PARAM.exec(path);
+    queueTask(() => {
+      this.input?.focus();
+      if (param) this.input?.setSelectionRange(param.index, param.index + param[0].length);
+    });
   }
 }

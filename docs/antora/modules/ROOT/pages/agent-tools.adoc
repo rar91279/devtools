@@ -113,7 +113,7 @@ Why does the page hang while it loads?::
 
 Why does a link open the wrong page?::
 . `aurelia_read {"area":"route","id":"/users/7?tab=a"}` matches the path without navigating.
-. `aurelia_timeline {"action":"rows","layer":"navigation"}` shows redirected and cancelled navigations, once the Timeline records.
+. `aurelia_timeline {"action":"rows","layer":"navigation"}` shows redirected and cancelled navigations with the reason the Router tab gives, once the Timeline records.
 
 Which action broke the store?::
 . `aurelia_read {"area":"store"}` gives the state and the last 50 actions.
