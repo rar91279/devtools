@@ -842,7 +842,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
                 overlay.v1Id(element);
               }
               // Get v1 custom attributes
-              const tagName = element.tagName.toLowerCase();
+              const tagName = element.tagName?.toLowerCase();
               Object.keys(auV1).forEach(key => {
                 const controller = auV1[key];
                 // Check for custom attribute controllers (they have behavior and viewModel)

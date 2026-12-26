@@ -59,6 +59,16 @@ describe('hook instance registry', () => {
     expect(info.customAttributesInfo.map((a: any) => a.name)).toEqual(['highlight']);
   });
 
+  it('lists the v1 template controller that hangs on a comment', () => {
+    const anchor = document.createComment('anchor');
+    document.body.appendChild(anchor);
+    (anchor as any).au = { if: { behavior: { attributeName: 'if' }, viewModel: { condition: true } } };
+
+    const info = hooks.getCustomElementInfo(anchor as any, false);
+
+    expect(info?.customAttributesInfo.map((a: any) => a.name)).toEqual(['if']);
+  });
+
   it('gives repeated components distinct instanceIds', () => {
     const a = makeV2Component('my-item', { label: 'one' });
     const b = makeV2Component('my-item', { label: 'two' });
