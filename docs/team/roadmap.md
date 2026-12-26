@@ -311,7 +311,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words. Built.
 
-**6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 0 bytes in hook.js. First look for a cheap signal for new validation errors; without one the text of the review.
+**6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 15 bytes in hook.js. A cheap signal for new validation errors exists, so the fallback text is not used; an open dialog does not change the component tree, so Dialogs is read once a second while shown. Built.
 
 **7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes.
 

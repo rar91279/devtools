@@ -1,15 +1,26 @@
 ## ADDED Requirements
 
-### Requirement: Errors are current or say when they were read
-While the Validation tab is shown, new errors SHALL appear after the page validated a field, without Refresh. Where the page gives no cheap signal for it, the empty Errors section SHALL read "No errors when last read. Refresh to read again." instead of "No errors." A hidden tab SHALL read nothing.
+### Requirement: Errors are current
+While the Validation tab is shown, changed errors SHALL appear without Refresh after the page validated or reset a field. It SHALL also read again within 300 ms after the component tree changes. A hidden tab SHALL read nothing.
 
 #### Scenario: Errors after a blur [e2e]
 - **WHEN** the tab is shown and the user leaves a required field empty on the page
-- **THEN** the error is listed, or the section says that it shows what was last read
+- **THEN** the error is listed; after a valid value and another blur the section says "No errors."
 
 #### Scenario: Hidden tab [unit]
 - **WHEN** another tab is shown
 - **THEN** no validation data is read
+
+#### Scenario: Form opened later [unit]
+- **WHEN** the component tree changes twice within 300 ms
+- **THEN** the controllers are read once
+
+### Requirement: Cheap signal for changed errors
+Once a second the shown tab SHALL ask the page whether the errors of the controllers it last read differ from the shown ones, and read again only when they do. The page SHALL answer with true or false only, without a walk through the app, and SHALL add nothing to the app's controllers.
+
+#### Scenario: Unchanged errors [unit]
+- **WHEN** a field is validated again with the same message, or an agent reads the forms
+- **THEN** the page answers false, or as before the agent's read
 
 ## MODIFIED Requirements
 
@@ -27,3 +38,10 @@ The controller detail SHALL show, as collapsible sections with their row count i
 #### Scenario: Validated header [unit]
 - **WHEN** a controller with one field is selected
 - **THEN** the Fields headers read Property, Element, Trigger and Rules, and no column says whether the field has validated
+
+### Requirement: Validation tab reads on demand
+The Validation tab's page code SHALL live in `build/hook-plugins.js` (see the i18n tab) and SHALL read only public or unmangled framework fields: controller `bindings`, `subscribers`, `results`, `objects`, `renderers`, `validateTrigger`; connector `trigger`, `defaultTrigger`, `propertyBinding`; rules from `Symbol.metadata` (Aurelia 2) or `__rules__` (Aurelia 1). A read SHALL be capped at 200 controllers and 500 fields.
+
+#### Scenario: Production build [e2e]
+- **WHEN** the tab reads the production-built v2 fixture
+- **THEN** the trigger and rules shown match the unminified values

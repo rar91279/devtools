@@ -396,7 +396,7 @@ export interface FrameSelectMessage { type: 'au-devtools:frame'; tabId: number; 
 | Feature | Methods |
 |---|---|
 | profiler-tab | `startProfiling(): ProfilingStatus \| { error }` (`{ error: 'unsupported' }` on Aurelia 1), `stopProfiling(): ProfileSnapshot \| { error }`, `getProfilingStatus(): ProfilingStatus`. Stopped and cleared by the devtools-closed message |
-| plugin-api-v2 | `getPlugins(): PluginInfo[]`, `getPluginPanels(): PluginResult[] \| { error }`, `getPluginSections(componentId, ids?): PluginResult[] \| { error }`, `runPluginAction(pluginId, actionId, value?, componentId?): PluginActionResult`; replaces `getExternalPanelsSnapshot` |
+| plugin-api-v2 | `getPlugins(): PluginInfo[]`, `getPluginPanels(id?): PluginResult[] \| { error }`, `getPluginSections(componentId, ids?): PluginResult[] \| { error }`, `runPluginAction(pluginId, actionId, value?, componentId?): PluginActionResult`; replaces `getExternalPanelsSnapshot` |
 | open-in-editor | none; a page-only eval returns the function text from the existing `getComponentType` / `getRouteSource` / `getMessagingSource` lookups |
 | iframe-apps | none; the same methods, evaluated with `{ frameURL }` |
 

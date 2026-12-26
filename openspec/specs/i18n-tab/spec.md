@@ -105,7 +105,7 @@ The Missing view SHALL keep at most 200 rows, then show "and N more" up to 1000 
 
 #### Scenario: Empty states [unit]
 - **WHEN** the view is not recording and has no rows
-- **THEN** it reads "Not recording. Record, then use the page or Re-translate page."
+- **THEN** it reads "Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys."
 
 ### Requirement: Config view
 The Config view SHALL list Language, Resolved chain (`i18next.languages`), Fallback, Supported locales, Namespaces, Default namespace, Key separator, Namespace separator, Save missing, Skip missing keys (`skipTranslationOnMissingKey`) and Loaded (languages and namespaces present in the store), each as a property row, with "not set" for an absent option.

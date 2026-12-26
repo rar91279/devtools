@@ -1,8 +1,16 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
-### Requirement: Empty Missing view points to Keys
-Without rows and while not recording, the Missing view SHALL say "Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys."
+### Requirement: Missing view limits
+The Missing view SHALL keep at most 200 rows, then show "and N more" up to 1000 more keys, then "and at least 1000 more". One recording SHALL run per page: starting it for another app stops the first and restores that app's `tr`.
 
-#### Scenario: Not recording [unit]
-- **WHEN** the Missing view is opened before any recording
-- **THEN** it shows that text
+#### Scenario: Overflow capped [unit]
+- **WHEN** more than 200 missing keys are recorded
+- **THEN** the view shows "and N more" below the table, and past 1000 more "and at least 1000 more"
+
+#### Scenario: Recording moves to another app [unit]
+- **WHEN** app A records and the user starts recording for app B
+- **THEN** app A's `tr` is the original again and only app B is recorded
+
+#### Scenario: Empty states [unit]
+- **WHEN** the view is not recording and has no rows
+- **THEN** it reads "Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys."

@@ -40,6 +40,10 @@ When following the Elements selection and the selected element is not a componen
 - **WHEN** the user selects `<body>` in the real Elements panel after inspecting `user-card`
 - **THEN** the pane shows "<body> is not inside an Aurelia component." and no `user-card` header
 
+#### Scenario: One notice [e2e]
+- **WHEN** `<body>` is selected
+- **THEN** the inspector is not displayed, and no text of the pane speaks of a tree
+
 ### Requirement: Containing component note
 When the selected element is inside a component but is not its host, the pane SHALL show that component with the line "Showing <name>, the component that contains <label>.". A host element SHALL show no line.
 
