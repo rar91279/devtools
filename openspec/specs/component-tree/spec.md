@@ -285,7 +285,7 @@ The tree snapshot SHALL carry no item text, so that a long list delays no row. T
 - **THEN** reading the texts does not run it
 
 ### Requirement: Hide values and item texts
-A component SHALL have no item text when the name of the repeat's key is a hidden key, or when its text, the key's value included, holds the value of a property with a hidden name, or a part of that value with at least four characters. The properties SHALL be those of the repeated item and of the repeat's local, and of the component and every component rendered inside it, and those of the objects, lists and Maps in them, five levels deep; an instance of a class in a component's property is not entered, because it is often a service. A hidden name whose value only a getter knows, or whose value is an object, SHALL also leave the text out, and so SHALL an object with more than 100 hidden values below it. New keys SHALL make the panel read the tree again.
+A component SHALL have no item text when the name of the repeat's key is a hidden key, or when its text, the key's value included, holds the value of a property with a hidden name, or a part of that value with at least four characters. A hidden name whose value only a getter knows, or whose value is an object, SHALL also leave the text out. New keys SHALL make the panel read the tree again.
 
 #### Scenario: Hidden property [unit]
 - **WHEN** the component's text is the value of its property `token` and Hide values holds `token`
@@ -310,3 +310,10 @@ A component SHALL have no item text when the name of the repeat's key is a hidde
 #### Scenario: Key with a hidden value [unit]
 - **WHEN** the `repeat` has `key: id`, and the item's `id` and `token` are both "abc-1"
 - **THEN** the component has no item text
+
+### Requirement: Where hidden values are looked for
+For item texts, hidden values SHALL be looked for in the repeated item, the repeat's local, the component and every component rendered inside it, and in the objects, lists and Maps in them, five levels deep. An instance of a class in a component's property SHALL NOT be entered, because it is often a service. An object with more than 100 hidden values below it SHALL leave the text out.
+
+#### Scenario: Service in a property [unit]
+- **WHEN** a component's property holds an instance of a class with a property `session`, and Hide values holds `session`
+- **THEN** the component keeps its item text
