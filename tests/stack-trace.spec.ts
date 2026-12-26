@@ -16,15 +16,17 @@ const STACK = [
   '    at Array.map (<anonymous>)',
 ].join('\n');
 
-async function render(stack: string) {
+async function render(stack: string, noAppText = '', noAppTitle = '') {
   const open = mock();
   const openInEditor = mock();
   const App = class {
     stack = stack;
     open = open;
     openInEditor = openInEditor;
+    noAppText = noAppText;
+    noAppTitle = noAppTitle;
   };
-  const fixture = createFixture('<stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor"></stack-trace>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" no-app-title.bind="noAppTitle"></stack-trace>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   return Object.assign(fixture, { open, openInEditor });
 }
@@ -96,6 +98,22 @@ describe('stack-trace', () => {
     fold.click();
     await tasksSettled();
     expect(items(appHost)).toHaveLength(4);
+    await stop(true);
+  });
+
+  it('says in words that no app frame is in the stack, with all frames behind it', async () => {
+    const framework = '    at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
+    const { appHost, component, stop } = await render(`Error\n${framework}\n    at Array.map (<anonymous>)\n${framework}`, 'framework code', 'Record the Timeline');
+    expect(items(appHost)).toEqual(['framework code']);
+    const fold = appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+    expect(fold.title).toBe('Record the Timeline');
+    fold.click();
+    await tasksSettled();
+    expect(items(appHost)).toEqual(['framework code', 'dispatch @aurelia_state.js:1', 'Array.map', 'dispatch @aurelia_state.js:1']);
+    (component as unknown as { stack: string }).stack = `Error\n    at app (http://localhost:4173/src/app.ts:3:1)\n${framework}\n${framework}`;
+    await tasksSettled();
+    expect(items(appHost)).toEqual(['app app.ts:3', '2 framework frames']);
+    expect(appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!.title).toBe('');
     await stop(true);
   });
 

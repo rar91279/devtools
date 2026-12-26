@@ -1510,6 +1510,22 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
+  it('says on a row how to jump to its state, only where that works', async () => {
+    const hint = 'Double-click or press Enter to jump to this state';
+    const host = makeHost();
+    const actions = [rec(0, '@init', { a: 0 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'first', { a: 2 }), rec(3, 'last', { a: 3 })];
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions, currentIndex: 3 }));
+    const { root, stop } = await render(host);
+    const titles = (within: Element) => [...within.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => [row.title, row.querySelector<HTMLElement>('.store-label')!.title]);
+    expect(titles(root)).toEqual([['', 'last'], [hint, `first\n${hint}`], ['', 'gone'], [hint, `@init\n${hint}`]]);
+    await stop(true);
+    const offHost = makeHost();
+    offHost.getStoreSnapshot.mockResolvedValue(snapshot({ actions, currentIndex: 3, timeTravel: false }));
+    const off = await render(offHost);
+    expect(titles(off.root).map(([title]) => title)).toEqual(['', '', '', '']);
+    await off.stop(true);
+  });
+
   it('logs current and past state rows by store and record index, never payload rows', async () => {
     const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
     const { root, stop } = await render(host);
@@ -1691,6 +1707,18 @@ describe('StoreTab Dispatched from', () => {
     region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
     await settle();
     expect(host.openSourceSite.mock.calls[0]).toEqual([{ url: 'http://localhost:4173/src/components/store-panel.ts', line: 9, column: 16 }]);
+    await stop(true);
+  });
+
+  it('names a template binding or framework code when the stack has no app frame', async () => {
+    const { root, stop } = await renderWith({ stack: `${FRAMEWORK}\n${FRAMEWORK}` }, true);
+    const fold = region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!;
+    expect([fold.textContent!.trim(), fold.title, region(root)!.querySelectorAll('ol.stack-trace li').length]).toEqual([
+      'a template binding or other framework code', 'Record the Timeline to see the event that caused it.', 1,
+    ]);
+    fold.click();
+    await settle();
+    expect(region(root)!.querySelectorAll('ol.stack-trace .stack-fn').length).toBe(2);
     await stop(true);
   });
 

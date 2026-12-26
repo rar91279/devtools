@@ -82,6 +82,24 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
+  test('a dispatch from a template says so with its frames behind it, and an earlier row says how to jump', async ({ baseURL }) => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(baseURL!);
+    const panel = await openPanelReady(port, app);
+    await panel.eval(`(${VM}.activeTab = 'store', true)`);
+    await expect.poll(() => labels(panel)).toEqual(['@init']);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
+    const titles = `[...document.querySelectorAll('#panel-store [role=option]')].map((row) => row.title)`;
+    await expect.poll(() => panel.eval<string[]>(titles)).toEqual(['', 'Double-click or press Enter to jump to this state']);
+    const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
+    await expect.poll(() => panel.eval<string[]>(`[...(${region}?.querySelectorAll('ol.stack-trace li') ?? [])].map((row) => row.textContent.trim())`)).toEqual(['a template binding or other framework code']);
+    expect(await panel.eval<string>(`${region}.querySelector('.stack-fold-btn').title`)).toBe('Record the Timeline to see the event that caused it.');
+    await panel.eval(`(${region}.querySelector('.stack-fold-btn').click(), true)`);
+    await expect.poll(() => panel.eval<number>(`${region}.querySelectorAll('.stack-fn').length`)).toBeGreaterThan(0);
+    panel.close();
+  });
+
   test('Record origins in the Dispatched from section turns the setting on, and the next dispatch lists its store-panel.ts frame', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);

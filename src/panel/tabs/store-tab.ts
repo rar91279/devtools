@@ -41,6 +41,9 @@ const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kep
 const TOO_LARGE = 'Too large to compare (over 1 MB).';
 const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
 const EARLIER = 'From before the reload';
+export const JUMP_HINT = 'Double-click or press Enter to jump to this state';
+export const DISPATCHED_BY_FRAMEWORK = 'a template binding or other framework code';
+export const FIND_THE_EVENT = 'Record the Timeline to see the event that caused it.';
 const BOTH_STATES_NOT_KEPT = 'The state before or after this action was not kept';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
@@ -107,6 +110,8 @@ export interface RowMark {
   marker: boolean;
   selected: boolean;
   title: string;
+  /** The whole label, for a cut one, with the hint how to jump there */
+  labelTitle: string;
 }
 
 interface Note {
@@ -163,6 +168,8 @@ export class StoreTab {
   copyAsTestDisabled = true;
   paused = false;
   payloadOpen = true;
+  readonly frameworkText = DISPATCHED_BY_FRAMEWORK;
+  readonly frameworkTitle = FIND_THE_EVENT;
   originOpen = true;
   originsTurnedOn = false;
   changesOpen = true;
@@ -461,17 +468,19 @@ export class StoreTab {
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
   // Keyed by row key: the same index can stand on two pages
-  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText', 'records.length'] })
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText', 'records.length', 'timeTravel'] })
   get marks(): Record<string, RowMark> {
     const marks: Record<string, RowMark> = {};
     const pin = this.pinText;
     const newest = this.records.at(-1)?.index;
+    const reachable = new Set(this.timeTravel ? this.records.filter((record) => kept(record) && !record.stateDropped).map((record) => record.index) : []);
     for (const row of this.rendered.items) {
       if (!row.isOption) continue;
       const earlier = row.page !== this.page;
       const current = !earlier && row.index === this.currentIndex;
       const after = !earlier && row.index > this.currentIndex;
       const selected = row.page === this.selectedPage && row.index === this.selectedIndex;
+      const hint = !earlier && !current && reachable.has(row.index) ? JUMP_HINT : '';
       const suffix = earlier ? ', from before the reload' : current ? ', current state' : after ? ', after current state' : '';
       marks[row.key] = {
         name: `#${row.index} ${row.label}${row.changesWord ? `, ${row.changesWord}` : ''}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
@@ -479,7 +488,8 @@ export class StoreTab {
         current,
         marker: current && row.index !== newest,
         selected,
-        title: earlier ? EARLIER : '',
+        title: earlier ? EARLIER : hint,
+        labelTitle: hint ? `${row.label}\n${hint}` : row.label,
       };
     }
     return marks;
