@@ -8,24 +8,13 @@ export interface PluginsShell {
   activeTab: string;
   settingsOpen?: boolean;
   pluginsTab: PluginsTab | null;
-  hasI18n: boolean | null;
-  hasValidation: boolean | null;
   status?: { version: number | null };
-  showTab(id: string): void;
   onPluginsChanged(listener: () => void): () => void;
 }
-
-/** A plugin with its own panel tab: listed here as a link, never as a hook panel */
-export type PluginRow = PluginResult & { tab?: string };
 
 export interface PluginVersion { text: string; title: string | null }
 
 const POLL_MS = 1000;
-
-const OWN_TABS: Array<{ id: string; tab: string; label: string; flag: 'hasI18n' | 'hasValidation' }> = [
-  { id: 'au:i18n', tab: 'i18n', label: 'i18n', flag: 'hasI18n' },
-  { id: 'au:validation', tab: 'validation', label: 'Validation', flag: 'hasValidation' },
-];
 
 /** Panels added by plugins and apps; pulled only while the tab is shown */
 export class PluginsTab {
@@ -98,31 +87,17 @@ export class PluginsTab {
     return this.shell?.activeTab === 'plugins' && !this.shell.settingsOpen;
   }
 
-  get rows(): PluginRow[] {
-    const shell = this.shell;
-    const links = OWN_TABS.filter((own) => shell?.[own.flag]);
-    return [...this.panels, ...links.map(({ id, tab, label }): PluginRow => ({ id, tab, label, order: 0, builtIn: false }))];
-  }
-
-  get selected(): PluginRow | null {
-    return this.rows.find((row) => row.id === this.selectedId) ?? null;
+  get selectedPanel(): PluginResult | null {
+    return this.panels.find((panel) => panel.id === this.selectedId) ?? null;
   }
 
   /** The version the plugin reports, else its proven package version */
   get selectedVersion(): PluginVersion | null {
-    const selected = this.selected;
+    const selected = this.selectedPanel;
     if (!selected) return null;
     if (selected.version) return { text: `${selected.version}, reported by the plugin`, title: null };
     const proven = pluginPackageVersion(this.packageVersions, selected.id, this.shell?.status?.version ?? null);
     return proven ? { text: `${proven.name} ${proven.version}`, title: proven.installed ? versionTitle(proven) : `From ${proven.url}` } : null;
-  }
-
-  get selectedPanel(): PluginRow | null {
-    return this.selected?.tab ? null : this.selected;
-  }
-
-  openTab(id: string): void {
-    this.shell?.showTab(id);
   }
 
   async load(): Promise<void> {
@@ -136,8 +111,7 @@ export class PluginsTab {
     }
     this.error = null;
     this.panels = result;
-    const rows = this.rows;
-    if (!rows.some((row) => row.id === this.selectedId)) this.selectedId = rows[0]?.id ?? null;
+    if (!this.selectedPanel) this.selectedId = result[0]?.id ?? null;
   }
 
   select(id: string): void {
@@ -146,7 +120,7 @@ export class PluginsTab {
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.selectedId);
+    const id = listboxMove(event.key, this.panels.map((panel) => panel.id), this.selectedId);
     if (id === null) return true;
     this.select(id);
     focusSelected(this.list);

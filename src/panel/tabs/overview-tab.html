@@ -43,7 +43,12 @@
             </template>
             <template if.bind="card.plugins.length">
               <dt>Plugins</dt>
-              <dd><button repeat.for="plugin of card.plugins" type="button" class="text-btn" data-icon="go-to" title.bind="pluginLinks[plugin].title" click.trigger="showTab(pluginLinks[plugin].tab)">${plugin}</button></dd>
+              <dd>
+                <template repeat.for="plugin of card.plugins">
+                  <button if.bind="pluginsTabShown" type="button" class="text-btn" data-icon="go-to" title="Show ${plugin} in the Plugins tab" click.trigger="showTab('plugins')">${plugin}</button>
+                  <span else>${plugin}</span>
+                </template>
+              </dd>
             </template>
           </dl>
         </div>

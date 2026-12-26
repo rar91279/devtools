@@ -9,7 +9,8 @@ Aurelia 1 applications. It adds three things to DevTools:
 
 - the **Aurelia panel**, a top-level DevTools tab with the Overview, Components,
   Services, Resources, Timeline, Messaging, Profiler, Memory, Router and Store tabs,
-  plus i18n, Validation and Plugins when the page registers those plugins, and
+  plus i18n and Validation when the page registers those plugins, Plugins when a
+  plugin has a panel, and
   Problems once something is wrong
 - the **Aurelia pane** in the Elements panel, a quick inspector for the element
   selected in Elements (`$0`)

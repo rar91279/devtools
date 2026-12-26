@@ -149,13 +149,10 @@ export const provenAurelia = (versions: PackageVersions): ProvenAurelia => ({
   mixed: mixedLibraries(versions),
 });
 
-const PLUGIN_PACKAGES: Record<string, string> = { 'au:dialog': 'dialog', 'au:i18n': 'i18n', 'au:validation': 'validation' };
-
-/** The package version of a built-in plugin row (Dialogs, i18n, Validation), by the detected major */
+/** The package version of the built-in Dialogs panel, by the detected major */
 export function pluginPackageVersion(versions: PackageVersions, pluginId: string, major: number | null): NamedVersion | null {
-  const base = PLUGIN_PACKAGES[pluginId];
-  if (!base || (major !== 1 && major !== 2)) return null;
-  const name = major === 1 ? `aurelia-${base}` : `@aurelia/${base}`;
+  if (pluginId !== 'au:dialog' || (major !== 1 && major !== 2)) return null;
+  const name = major === 1 ? 'aurelia-dialog' : '@aurelia/dialog';
   const found = versions[name];
   return found ? { name, ...found } : null;
 }

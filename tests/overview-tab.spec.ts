@@ -24,7 +24,7 @@ const node = (componentId: string, name: string, kind: ComponentNode['kind'] = '
   ({ componentId, name, kind, children, containerless: false, inShadowRoot: false, appIndex: 0 });
 
 const APPS: AppSummary[] = [
-  { version: 2, host: 'app', startedAt: 1, rootId: 'aui-1', router: true, stores: ['default'], plugins: ['i18n'] },
+  { version: 2, host: 'app', startedAt: 1, rootId: 'aui-1', router: true, stores: ['default'], plugins: ['i18n', 'Dialogs'] },
   { version: 2, host: 'second-app', startedAt: 2, rootId: 'aui-9', router: false, stores: [], plugins: [] },
 ];
 const ROOTS = [
@@ -95,7 +95,7 @@ describe('appCards', () => {
 
   it('names each section by its root and leaves out tiles that would show 0', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER);
-    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['i18n'], ['Components, 3', 'Routes, 3, at /users', 'Store, 1']]);
+    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['Dialogs'], ['Components, 3', 'Routes, 3, at /users', 'Store, 1']]);
     expect([second.name, second.plugins, names(second)]).toEqual(['second-app', [], ['Components, 1']]);
   });
 
@@ -335,16 +335,34 @@ describe('OverviewTab', () => {
     await stop(true);
   });
 
-  it('links i18n and Validation to their own tabs when shown, other plugins to Plugins', async () => {
-    const host = makeHost([{ ...APPS[0], plugins: ['i18n', 'Validation', 'Cart'] }]);
-    const { appHost, shell, stop } = await render(host);
+  const pluginNames = (card: Element) => {
+    const term = [...card.querySelectorAll('dt')].find((dt) => text(dt) === 'Plugins');
+    return term ? [...term.nextElementSibling!.children].map(text) : null;
+  };
+
+  it('lists only plugins without a tab of their own, and links them to Plugins', async () => {
+    const { appHost, shell, stop } = await render(makeHost([{ ...APPS[0], plugins: ['i18n', 'Cart', 'Validation'] }]));
     const card = cards(appHost)[0];
-    expect(button(card, 'i18n').title).toBe('Show i18n in the Plugins tab');
-    shell.barTabs = [{ id: 'plugins' }, { id: 'i18n' }, { id: 'validation' }];
+    expect(pluginNames(card)).toEqual(['Cart']);
+    expect(button(card, 'Cart').title).toBe('Show Cart in the Plugins tab');
+    button(card, 'Cart').click();
+    expect(shell.showTab.mock.calls).toEqual([['plugins']]);
+    await stop(true);
+  });
+
+  it('names a plugin as plain text while the Plugins tab is left out', async () => {
+    const { appHost, shell, stop } = await render(makeHost([{ ...APPS[0], plugins: ['Cart'] }]));
+    shell.barTabs = [{ id: 'overview' }];
     await settle();
-    expect(['i18n', 'Validation', 'Cart'].map((name) => button(card, name).title)).toEqual(['Show i18n in the i18n tab', 'Show Validation in the Validation tab', 'Show Cart in the Plugins tab']);
-    for (const name of ['i18n', 'Validation', 'Cart']) button(card, name).click();
-    expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['i18n', 'validation', 'plugins']);
+    const card = cards(appHost)[0];
+    expect(pluginNames(card)).toEqual(['Cart']);
+    expect([...card.querySelectorAll('dd button')]).toHaveLength(0);
+    await stop(true);
+  });
+
+  it('has no Plugins line when every plugin has a tab of its own', async () => {
+    const { appHost, stop } = await render(makeHost([{ ...APPS[0], plugins: ['i18n', 'Validation'] }]));
+    expect(pluginNames(cards(appHost)[0])).toBeNull();
     await stop(true);
   });
 

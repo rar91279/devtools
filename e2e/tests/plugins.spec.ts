@@ -12,6 +12,7 @@ const PROD_FORMS = 'http://localhost:4174/forms?plugins';
 
 const pluginsTab = (panel: Page) => panel.locator('#panel-plugins');
 const panelOption = (panel: Page, name: string) => pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option', { name: new RegExp(`^${name}`) });
+const showI18n = (panel: Page) => panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { name: 'i18n' }).click();
 const rowValue = (scope: ReturnType<Page['locator']>, name: string) =>
   scope.locator('.property-row', { has: scope.page().locator('.property-name', { hasText: new RegExp(`^${name}$`) }) }).locator('.property-value');
 
@@ -36,10 +37,10 @@ test.describe('Plugins tab', () => {
     await panel.close();
   });
 
-  test('lists the page plugin and the built-ins, last in the tab list', async ({ context, extensionId }) => {
+  test('lists only panels, last in the tab list', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
     await expect(panel.getByRole('tab').last()).toHaveText('Plugins');
-    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/, /^\s*i18n\s*own tab\s*$/, /^\s*Validation\s*own tab\s*$/]);
+    await expect(pluginsTab(panel).getByRole('listbox', { name: 'Plugin panels' }).getByRole('option')).toHaveText([/^\s*Cart\s*$/, /^\s*Dialogs\s*built-in\s*$/]);
     await expect(panel.locator('footer[aria-label="Status"] .status-item')).toHaveCount(0);
     await expect(panel.locator('footer[aria-label="Status"]').getByRole('button', { name: 'Refresh plugin data' })).toHaveAttribute('title', 'Read plugin data again from the page');
     await expect(rowValue(pluginsTab(panel), 'Items')).toHaveText('2');
@@ -49,14 +50,22 @@ test.describe('Plugins tab', () => {
     await panel.close();
   });
 
-  test('links Validation to its own tab', async ({ context, extensionId }) => {
+  test('is left out on a page whose only plugins are i18n and Validation', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
+    await panel.evaluate(async () => {
+      const { __vm: vm } = window as any;
+      const plugins = await vm.debugHost.getPlugins();
+      vm.debugHost.getPlugins = async () => plugins.filter((plugin: any) => ['au:i18n', 'au:validation'].includes(plugin.id));
+      await vm.refreshOptionalTabs();
+    });
     const tablist = panel.getByRole('tablist', { name: 'Aurelia panel' });
+    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Overview');
     await expect(tablist.getByRole('tab', { name: 'Validation' })).toHaveCount(1);
-    await panelOption(panel, 'Validation').click();
-    await expect(pluginsTab(panel).locator('.plugins-own-tab p')).toHaveText('Validation has its own tab.');
-    await pluginsTab(panel).getByRole('button', { name: 'Open Validation tab' }).click();
-    await expect(tablist.getByRole('tab', { selected: true })).toHaveText('Validation');
+    await expect(tablist.getByRole('tab', { name: 'i18n' })).toHaveCount(1);
+    await expect(tablist.getByRole('tab', { name: 'Plugins' })).toHaveCount(0);
+    // The page's Dialogs plugin has no tab of its own, so its name stays, without a link
+    await expect(panel.locator('#panel-overview dt', { hasText: 'Plugins' }).locator('xpath=following-sibling::dd[1]')).toHaveText('Dialogs');
+    await expect(panel.locator('#panel-overview').getByRole('button', { name: 'Dialogs' })).toHaveCount(0);
     await app.close();
     await panel.close();
   });
@@ -65,9 +74,7 @@ test.describe('Plugins tab', () => {
     const { app, panel } = await openForms(context, extensionId);
     const hasScript = () => app.evaluate(() => typeof (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.i18nSnapshot === 'function');
     expect(await hasScript()).toBe(false);
-    await panelOption(panel, 'i18n').click();
-    await expect(pluginsTab(panel).locator('.plugins-own-tab p')).toHaveText('i18n has its own tab.');
-    await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
+    await showI18n(panel);
     const i18n = panel.locator('#panel-i18n');
     await i18n.getByRole('tab', { name: 'Missing' }).click();
     await expect(i18n.locator('.i18n-missing-empty')).toHaveText('Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys.');
@@ -85,8 +92,7 @@ test.describe('Plugins tab', () => {
 
   test('lists the keys per locale, where a key is used and the config in the i18n tab', async ({ context, extensionId }) => {
     const { app, panel } = await openForms(context, extensionId);
-    await panelOption(panel, 'i18n').click();
-    await pluginsTab(panel).getByRole('button', { name: 'Open i18n tab' }).click();
+    await showI18n(panel);
     const i18n = panel.locator('#panel-i18n');
     await expect(i18n.getByRole('tab', { name: 'Keys' })).toHaveAttribute('aria-selected', 'true');
     const keyRow = (key: string) => i18n.locator('.i18n-keys-table tbody tr', { has: panel.locator('.i18n-key', { hasText: new RegExp(`^${key.replace('.', '\\.')}$`) }) });

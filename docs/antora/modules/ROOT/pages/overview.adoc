@@ -90,7 +90,7 @@ Only the facts that exist are shown.
 |"2 still activating, longest 2.3 s" while components wait in a lifecycle hook; it opens Components with the search `is:activating`
 
 |Plugins
-|i18n, Dialogs and Validation as the xref:plugins.adoc[Plugins] tab finds them, only when there are some; "i18n" and "Validation" open their own tabs (xref:i18n.adoc[i18n], xref:validation.adoc[Validation]) when the bar shows them, every other name opens the Plugins tab
+|The plugins without a tab of their own, such as Dialogs; the name opens the xref:plugins.adoc[Plugins] tab while that tab is shown. xref:i18n.adoc[i18n] and xref:validation.adoc[Validation] have their own tabs and are not listed here
 |===
 
 [#libraries]

@@ -970,7 +970,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await app.evaluate(() => window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-unregister', { detail: { id: 'v1-cart' } })));
-    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['i18n', 'Validation']);
+    // i18n and Validation have tabs of their own, so nothing is left for Plugins
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Validation');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.textContent.trim()`)).toBe('Overview');
+    // the component that injects DialogService creates it, and then Dialogs is a panel
+    await app.evaluate(() => {
+      history.pushState({}, '', '/plugin-demo?plugin');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await expect(app.locator('.greeting')).toHaveText('Hello');
+    await expect.poll(() => panel.eval<string>(lastTab)).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['Dialogs']);
     panel.close();
   });
 
@@ -1092,15 +1103,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs']);
     expect((await panel.eval<string[]>(`[...document.querySelectorAll('.panel-bar [role=tab]')].map((t) => t.textContent.trim())`)).slice(-3)).toEqual(['i18n', 'Validation', 'Plugins']);
-    await choosePlugin(panel, 'Validation');
-    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Open Validation tab').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.textContent.trim()`)).toBe('Validation');
-    await showTab(panel, 'Plugins');
-
-    await choosePlugin(panel, 'i18n');
-    await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Open i18n tab').click(), true)`);
+    await showTab(panel, 'i18n');
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-locale option')].map((o) => o.value)`)).toEqual(['en', 'de']);
     await panel.eval(`(() => { const s = document.querySelector('#panel-i18n .i18n-locale select'); s.value = 'de'; s.dispatchEvent(new Event('change')); return true; })()`);
     await expect(app.locator('.greeting')).toHaveText('Hallo');
@@ -1171,7 +1176,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs', 'i18n', 'Validation']);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toEqual(['V1 Cart', 'Dialogs']);
     const click = (label: string, tab = 'plugins') => panel.eval(`([...document.querySelectorAll('#panel-${tab} button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
     const ownTr = () => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 

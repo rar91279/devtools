@@ -1666,10 +1666,10 @@ describe('PanelApp plugins tab', () => {
   const i18n = { id: 'au:i18n', label: 'i18n', order: 100, builtIn: true, hasPanel: false, hasInspector: false, hasTimeline: false };
   const validation = { ...i18n, id: 'au:validation', label: 'Validation' };
 
-  it('Only i18n: lists i18n after Store, no Validation, and Plugins last', async () => {
+  it('Only i18n: lists i18n after Store, no Validation and no Plugins', async () => {
     const { app } = create([i18n]);
     await app.refreshDetectionState();
-    expect(ids(app).slice(-4)).toEqual(['router', 'store', 'i18n', 'plugins']);
+    expect(ids(app).slice(-3)).toEqual(['router', 'store', 'i18n']);
   });
 
   it('lists i18n and Validation between Store and Plugins when the page has both', async () => {
@@ -1704,17 +1704,42 @@ describe('PanelApp plugins tab', () => {
     expect(app.announcer.message).toBe('Validation tab closed: no validation on this page');
   });
 
-  it('keeps Plugins while i18n is the only row and drops it with the last plugin', async () => {
-    const { app, debugHost } = create([panel, i18n]);
+  it('closes Plugins when only i18n and Validation are left', async () => {
+    const { app, debugHost } = create([panel, i18n, validation]);
     await app.refreshDetectionState();
-    debugHost.getPlugins.mockResolvedValue([i18n]);
-    await app.refreshOptionalTabs();
-    expect(ids(app)).toContain('plugins');
     app.activeTab = 'plugins';
-    debugHost.getPlugins.mockResolvedValue([]);
+    debugHost.getPlugins.mockResolvedValue([i18n, validation]);
     await app.refreshOptionalTabs();
+    expect(ids(app).slice(-2)).toEqual(['i18n', 'validation']);
     expect(app.activeTab).toBe('overview');
     expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
+  });
+
+  it('shows Plugins once an Aurelia 1 app creates its DialogService with a later component, and then reads no more', async () => {
+    jest.useFakeTimers();
+    try {
+      const { app, debugHost } = create([i18n]);
+      debugHost.getApps.mockResolvedValue([{ version: 1, host: 'a', startedAt: 0, router: false, stores: [] }]);
+      app.attaching();
+      await app.refreshDetectionState();
+      const reads = debugHost.getPlugins.mock.calls.length;
+      const treeChanges = async () => {
+        for (let i = 0; i < 3; i++) app.onHookEvents([{ kind: 'tree-changed', payload: {} }]);
+        jest.advanceTimersByTime(300);
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+      };
+      await treeChanges();
+      expect(debugHost.getPlugins.mock.calls.length).toBe(reads + 1);
+      expect(ids(app)).not.toContain('plugins');
+      debugHost.getPlugins.mockResolvedValue([i18n, { ...panel, id: 'au:dialog', label: 'Dialogs', builtIn: true }]);
+      await treeChanges();
+      expect(ids(app)).toContain('plugins');
+      await treeChanges();
+      expect(debugHost.getPlugins.mock.calls.length).toBe(reads + 2);
+      app.detaching();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('reads the plugin list again for a new page, so a reload without plugins drops the tab', async () => {

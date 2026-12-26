@@ -8,7 +8,7 @@
              aria-label="Plugin panels"
              ref="list"
              keydown.trigger="onListKeydown($event)">
-          <div repeat.for="panel of rows; key: id"
+          <div repeat.for="panel of panels; key: id"
                role="option"
                class="timeline-row plugins-row ${panel.id === selectedId ? 'selected' : ''}"
                aria-selected="${panel.id === selectedId}"
@@ -16,18 +16,13 @@
                click.trigger="select(panel.id)">
             <span class="timeline-title">${panel.label}</span>
             <span if.bind="panel.builtIn" class="section-count">built-in</span>
-            <span if.bind="panel.tab" class="section-count">own tab</span>
           </div>
         </div>
       </div>
       <div au-slot="end" class="plugins-detail">
         <div class="pane-toolbar">
-          <span class="plugins-title">${selected.label}</span>
+          <span class="plugins-title">${selectedPanel.label}</span>
           <span if.bind="selectedVersion" class="plugins-version" title.bind="selectedVersion.title">${selectedVersion.text}</span>
-        </div>
-        <div if.bind="selected.tab" class="plugins-own-tab">
-          <p>${selected.label} has its own tab.</p>
-          <button type="button" class="text-btn" data-icon="go-to" click.trigger="openTab(selected.tab)">Open ${selected.label} tab</button>
         </div>
         <plugin-content if.bind="selectedPanel" result.bind="selectedPanel" run-action.bind="runAction" edit-value.bind="editValue" refresh.bind="refresh"></plugin-content>
       </div>

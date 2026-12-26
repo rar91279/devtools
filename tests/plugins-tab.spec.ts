@@ -36,11 +36,10 @@ function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), 
   };
 }
 
-async function render(host = makeHost(), active = true, own: { hasI18n?: boolean; hasValidation?: boolean } = {}) {
+async function render(host = makeHost(), active = true) {
   let pluginsListener: () => void = () => {};
   const shell = {
-    activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, hasI18n: false, hasValidation: false, status: { version: 2 }, ...own,
-    showTab: mock((id: string) => void id),
+    activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, status: { version: 2 },
     onPluginsChanged: (fn: () => void) => ((pluginsListener = fn), () => {}),
   };
   const fixture = createFixture(
@@ -149,41 +148,17 @@ describe('PluginsTab with no plugin panels', () => {
   });
 });
 
-describe('PluginsTab rows for plugins with their own tab', () => {
-  it('lists i18n and Validation after the panels', async () => {
-    const host = makeHost([panel('cart', 'Cart'), panel('au:dialog', 'Dialogs', 200)]);
-    const { appHost, shell, stop } = await render(host, true, { hasI18n: true, hasValidation: true });
-    expect(options(appHost).map(text)).toEqual(['Cart', 'Dialogs built-in', 'i18n own tab', 'Validation own tab']);
-    expect(shell.pluginsTab!.statusItems).toEqual([]);
-    await stop(true);
-  });
-
-  it('Link to the i18n tab: says it has its own tab and opens it', async () => {
-    const host = makeHost([panel('cart', 'Cart')]);
-    const { appHost, shell, stop } = await render(host, true, { hasI18n: true });
+describe('PluginsTab versions', () => {
+  it('shows the proven package version of Dialogs after its title, with the URL in the title', async () => {
+    const url = 'https://unpkg.com/@aurelia/dialog@2.0.0-rc.2/dist/esm/index.mjs';
+    const { appHost, stop } = await render(makeHost(undefined, { '@aurelia/dialog': { version: '2.0.0-rc.2', url } }));
+    const header = appHost.querySelector('.plugins-detail > .pane-toolbar')!;
+    expect(text(header)).toBe('Dialogs @aurelia/dialog 2.0.0-rc.2');
+    expect(header.querySelector('.plugins-version')!.getAttribute('title')).toBe(`From ${url}`);
     options(appHost)[1].click();
     await settle();
-    const detail = appHost.querySelector('.plugins-detail')!;
-    expect(detail.querySelector('plugin-content')).toBeNull();
-    expect(text(detail.querySelector('.plugins-own-tab')!)).toBe('i18n has its own tab. Open i18n tab');
-    const open = detail.querySelector<HTMLButtonElement>('.plugins-own-tab button')!;
-    expect([open.className, open.dataset.icon]).toEqual(['text-btn', 'go-to']);
-    open.click();
-    expect(shell.showTab).toHaveBeenCalledWith('i18n');
-    await stop(true);
-  });
-
-  it('shows the proven package version of a built-in row after its title, with the URL in the title', async () => {
-    const url = 'https://unpkg.com/@aurelia/i18n@2.0.0-rc.2/dist/esm/index.mjs';
-    const { appHost, stop } = await render(makeHost([], { '@aurelia/i18n': { version: '2.0.0-rc.2', url } }), true, { hasI18n: true, hasValidation: true });
-    const header = () => appHost.querySelector('.plugins-detail > .pane-toolbar')!;
-    expect(text(header())).toBe('i18n @aurelia/i18n 2.0.0-rc.2');
-    expect(header().querySelector('.plugins-version')!.getAttribute('title')).toBe(`From ${url}`);
-    options(appHost)[1].click();
-    await settle();
-    expect(text(header())).toBe('Validation');
-    expect(header().querySelector('.plugins-version')).toBeNull();
-    expect(options(appHost).map(text)).toEqual(['i18n own tab', 'Validation own tab']);
+    expect(text(header)).toBe('Cart');
+    expect(header.querySelector('.plugins-version')).toBeNull();
     await stop(true);
   });
 
@@ -193,14 +168,6 @@ describe('PluginsTab rows for plugins with their own tab', () => {
     expect(text(header)).toBe('Cart 1.2.0, reported by the plugin');
     expect(header.querySelector('.plugins-version')!.hasAttribute('title')).toBe(false);
     expect(options(appHost).map(text)).toEqual(['Cart']);
-    await stop(true);
-  });
-
-  it('Only i18n: the listbox holds only i18n, selected', async () => {
-    const { appHost, shell, stop } = await render(makeHost([]), true, { hasI18n: true });
-    expect(options(appHost).map(text)).toEqual(['i18n own tab']);
-    expect(shell.pluginsTab!.statusItems).toEqual([]);
-    expect(options(appHost)[0].getAttribute('aria-selected')).toBe('true');
     await stop(true);
   });
 });

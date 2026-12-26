@@ -67,21 +67,20 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
-  test('shows Cart, i18n and Dialogs content after turning plugins on from the home page', async () => {
+  test('lists Cart and Dialogs in Plugins and i18n in its tab after turning plugins on from the home page', async () => {
     const app = await turnOn(context);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     expect((await panel.eval<string[]>(TABS)).slice(-5)).toEqual(['Router', 'Store', 'i18n', 'Validation', 'Plugins']);
     await showTab(panel, 'Plugins');
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs', 'i18n', 'Validation']);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs']);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugins-detail > .pane-toolbar')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('Cart 1.2.0, reported by the plugin');
 
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('2');
     await clickButton(panel, '#panel-plugins', 'Add item');
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('3');
 
-    await choose(panel, 'i18n');
-    await clickButton(panel, '#panel-plugins', 'Open i18n tab');
+    await showTab(panel, 'i18n');
     await expect.poll(() => panel.eval<string[]>(LOCALES)).toEqual(['en', 'de']);
     await setLocale(panel, 'de');
     await showTab(panel, 'Plugins');
@@ -149,7 +148,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => ownTr(app)).toBe(false);
     await showTab(panel, 'Plugins');
 
-    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs', 'i18n', 'Validation']);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toEqual(['Cart', 'Dialogs']);
     await choose(panel, 'Dialogs');
     await app.locator('.open-dialog').click();
     await expect(app.locator('.fixture-dialog')).toBeVisible();

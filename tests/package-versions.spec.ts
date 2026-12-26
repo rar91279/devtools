@@ -96,20 +96,17 @@ describe('aureliaPackageVersion', () => {
 
 describe('pluginPackageVersion', () => {
   const versions = packageVersions([
-    'https://unpkg.com/@aurelia/i18n@2.0.0-rc.2/dist/esm/index.mjs',
     'https://unpkg.com/aurelia-dialog@2.0.0/dist/native-modules/aurelia-dialog.js',
   ]);
 
-  it('maps the built-in rows to their package by the detected version', () => {
-    expect(pluginPackageVersion(versions, 'au:i18n', 2)?.name).toBe('@aurelia/i18n');
+  it('finds the package of the Dialogs panel by the detected version', () => {
     expect(pluginPackageVersion(versions, 'au:dialog', 1)).toEqual({ name: 'aurelia-dialog', version: '2.0.0', url: 'https://unpkg.com/aurelia-dialog@2.0.0/dist/native-modules/aurelia-dialog.js' });
   });
 
   it('shows nothing for other plugins or an unproven package', () => {
     expect(pluginPackageVersion(versions, 'au:dialog', 2)).toBeNull();
-    expect(pluginPackageVersion(versions, 'au:validation', 2)).toBeNull();
     expect(pluginPackageVersion(versions, 'cart', 2)).toBeNull();
-    expect(pluginPackageVersion(versions, 'au:i18n', null)).toBeNull();
+    expect(pluginPackageVersion(versions, 'au:dialog', null)).toBeNull();
   });
 });
 

@@ -15,7 +15,7 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
-import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type TimelineRow, isHookCallError } from '../shared/types';
+import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
 import { focusLeavesMenu, menuKeydown } from '../sidebar/components/property-list';
@@ -114,6 +114,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   profilerTab: { profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;
+  private dialogsTimer: ReturnType<typeof setTimeout> | null = null;
   /** The elements of a page are rendered after its first read */
   private treePending = true;
   frames: InspectedFrame[] = [];
@@ -455,7 +456,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     void this.refreshOptionalTabs();
   }
 
-  /** Whether the Plugins tab has a row: a plugin panel, i18n or validation; null until the plugin list is read */
+  /** null until the plugin list is read */
   hasPluginPanels: boolean | null = null;
   hasI18n: boolean | null = null;
   hasValidation: boolean | null = null;
@@ -479,11 +480,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), appsRead]);
     if (!isHookCallError(plugins)) {
       this.optionalTabsStale = false;
-      this.hasI18n = plugins.some((plugin) => plugin.id === 'au:i18n');
-      this.hasValidation = plugins.some((plugin) => plugin.id === 'au:validation');
-      this.hasPluginPanels = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasPanel);
-      this.hasTimelinePlugins = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasTimeline);
-      this.timelineTab?.syncPluginRows();
+      this.applyPlugins(plugins);
     }
     if (!isHookCallError(apps)) {
       this.hasRouter = apps.some((app) => app.router);
@@ -494,6 +491,24 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');
     }
     this.closeMissingTab();
+  }
+
+  private applyPlugins(plugins: PluginInfo[]): void {
+    this.hasI18n = plugins.some((plugin) => plugin.id === 'au:i18n');
+    this.hasValidation = plugins.some((plugin) => plugin.id === 'au:validation');
+    this.hasPluginPanels = plugins.some((plugin) => plugin.hasPanel);
+    this.hasTimelinePlugins = this.hasI18n || this.hasValidation || plugins.some((plugin) => plugin.hasTimeline);
+    this.timelineTab?.syncPluginRows();
+  }
+
+  // An Aurelia 1 app creates its DialogService with the first component that injects it, and nothing announces it
+  private onTreeChangedForDialogs(): void {
+    if (this.dialogsTimer || this.hasPluginPanels !== false || !this.apps.some((app) => app.version === 1)) return;
+    this.dialogsTimer = setTimeout(async () => {
+      this.dialogsTimer = null;
+      const plugins = await this.debugHost.getPlugins();
+      if (!isHookCallError(plugins) && plugins.some((plugin) => plugin.hasPanel)) this.applyPlugins(plugins);
+    }, TREE_COALESCE_MS);
   }
 
   private closeMissingTab(): void {
@@ -658,6 +673,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.onPluginsChanged(() => void this.refreshOptionalTabs()),
       this.onErrors((entries) => this.problems.add(entries)),
       this.onTreeChanged(() => this.onTreeChangedForProblems()),
+      this.onTreeChanged(() => this.onTreeChangedForDialogs()),
       this.debugHost.onFrameDocumentAdded(() => {
         if (this.visible) void this.refreshFrames();
       })
@@ -683,6 +699,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override detaching(): void {
     if (this.matchTimer) clearTimeout(this.matchTimer);
+    if (this.dialogsTimer) clearTimeout(this.dialogsTimer);
     this.stopUnknownTimer();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('keydown', this.onKeydown, true);

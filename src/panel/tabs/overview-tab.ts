@@ -52,6 +52,7 @@ export interface AppCard {
   rootId: string | null;
   router: boolean;
   stores: string;
+  /** Without those that have a tab of their own */
   plugins: string[];
   counts: string;
   tiles: Tile[];
@@ -85,12 +86,7 @@ export interface PageItem {
   link?: string;
 }
 
-export interface PluginLink {
-  tab: string;
-  title: string;
-}
-
-const PLUGIN_TABS: Record<string, string> = { i18n: 'i18n', Validation: 'validation' };
+const PLUGINS_WITH_TAB = ['i18n', 'Validation'];
 
 const shortcutKeys = (action: string) => SHORTCUTS.find((shortcut) => shortcut.action.startsWith(action))!.keys;
 
@@ -159,7 +155,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       rootId: root?.componentId ?? null,
       router: !!app.router,
       stores: stores.length ? `${plural(stores.length, 'store')} · ${stores.join(', ')}` : '',
-      plugins: app.plugins ?? [],
+      plugins: (app.plugins ?? []).filter((name) => !PLUGINS_WITH_TAB.includes(name)),
       counts: [plural(sum.elements, 'component'), ...(attributes ? [attributes] : [])].join(' · '),
       tiles: [
         tile('components', 'Components', sum.elements, '', 'Show the tree in the Components tab'),
@@ -370,15 +366,8 @@ export class OverviewTab {
     return loose ? [{ text: `${plural(loose, 'problem')} not tied to an app`, dot: 'danger', tab: 'problems', link: 'Problems' }, ...items] : items;
   }
 
-  /** Per plugin name: i18n and Validation open their own tab when the bar shows it, the rest Plugins */
-  get pluginLinks(): Record<string, PluginLink> {
-    const shown = new Set((this.shell?.barTabs ?? []).map((tab) => tab.id));
-    const links: Record<string, PluginLink> = {};
-    for (const name of this.cards.flatMap((card) => card.plugins)) {
-      const own = PLUGIN_TABS[name];
-      links[name] = own && shown.has(own) ? { tab: own, title: `Show ${name} in the ${name} tab` } : { tab: 'plugins', title: `Show ${name} in the Plugins tab` };
-    }
-    return links;
+  get pluginsTabShown(): boolean {
+    return !!this.shell?.barTabs?.some((tab) => tab.id === 'plugins');
   }
 
   showRoot(card: AppCard): void {
