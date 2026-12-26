@@ -26,7 +26,7 @@ Read in the source of Chrome's DevTools front end (branches of Chrome 151, 158 a
 
 ## Decisions made while building
 - The Console shows the place on a line of its own, `at App.increment (app.ts:101:7)`, not behind the values. DevTools always puts a line break before the frames of an error. A link that opens the wrong place was the alternative.
-- The setter also answers the unknown cases: a getter, a change inside `batch` and a value set by a binding have no setter on the stack. The user's watch therefore does not need `writerGone`; the agent's still uses it for its note.
+- The setter also answers the unknown cases: a getter, a change inside `batch` and a value set by a binding have no setter of their own on the stack. Behind a binding stands the setter of its source, which often has the same name (`value.bind="value"`), so the setter counts only directly behind the observer's `notify` and `setValue`. The user's watch therefore does not need `writerGone`; the agent's still uses it for its note.
 - The Change row has only the place (`site`), not the stack, so its details show no list of frames.
 - In the Timeline the original file decides: when it is Aurelia's own, nothing shows. The line appears once the source map is read.
 - Agents read the same place as `site` in rows of the user's watch. The rows of their own watch did not change.
@@ -35,7 +35,7 @@ Read in the source of Chrome's DevTools front end (branches of Chrome 151, 158 a
 In a production bundle with Aurelia inside, a value that a template sets (`value.two-way`, `click.trigger="value = 1"`) names Aurelia's own function in the Console; its link then says so with the original file. The Timeline hides it.
 
 ## Results
-hook.js 258,188 (was 257,939), hook-plugins.js 18,732 (was 18,705), hook-agents.js 29,980 and prehook.js 3,714 (unchanged). The plan said 154 bytes for hook.js; it is 249, because of the setter search and the error.
+hook.js 258,252 (was 257,939), hook-plugins.js 18,732 (was 18,705), hook-agents.js 29,980 and prehook.js 3,714 (unchanged). The plan said 154 bytes for hook.js; it is 313, because of the setter search and the error.
 
 ## Noise review
 One line in the Console of a watch the user turned on, one in the details of its Change row with the two known buttons. Nothing is shown when the writer is not known.

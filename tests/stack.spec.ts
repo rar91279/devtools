@@ -78,8 +78,27 @@ describe('writerFrame', () => {
     expect(writer('value', `at App.set [as value] (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:1:1)`, 'at astAssign (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:2:2)')).toBeUndefined();
   });
 
-  it('names nobody when no setter ran, as for a getter or a value set by a binding, or without a stack', () => {
-    expect(writer('value', `at n.updateTarget (${url}:4:1)`, `at Ue.increment (${url}:6:185)`)).toBeUndefined();
+  it.each([
+    ['separate files', 'http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs', 'http://x/src/app.ts'],
+    ['one bundle', url, url],
+  ])('names nobody for a value set by a binding, whatever the name of the source property: %s', (_, aurelia, app) => {
+    const bound = (source: string) => [
+      `at SubscriberRecord.notify (${aurelia}:2639:21)`,
+      `at SetterObserver.setValue (${aurelia}:4040:23)`,
+      `at PropertyBinding.updateTarget (${aurelia}:1:1)`,
+      `at PropertyBinding.handleChange (${aurelia}:1:2)`,
+      `at SubscriberRecord.notify (${aurelia}:2639:21)`,
+      `at SetterObserver.setValue (${aurelia}:4040:23)`,
+      `at App.set [as ${source}] (${aurelia}:4085:26)`,
+      `at App.increment (${app}:9:5)`,
+    ].join('\n');
+    expect(writerFrame(bound('value'), 'value')).toBeUndefined();
+    expect(writerFrame(bound('other'), 'value')).toBeUndefined();
+    expect(writerFrame(bound('value').split('\n').slice(4).join('\n'), 'value')?.fn).toBe('App.increment');
+  });
+
+  it('names nobody when no setter ran, as for a getter, or without a stack', () => {
+    expect(writer('value', `at n.handleChange (${url}:4:1)`, `at Ue.increment (${url}:6:185)`)).toBeUndefined();
     expect(writerFrame('', 'value')).toBeUndefined();
     expect(writerFrame(undefined, 'value')).toBeUndefined();
   });

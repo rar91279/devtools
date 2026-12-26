@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Log names the line that wrote
-When the app code that set a watched property is on the stack, the Console line SHALL end with that frame below the values, "at <function> (<file>:<line>:<column>)", in the line of a pause before its hint. The writer is the first app frame behind Aurelia's setter of that property. When it cannot be known (Aurelia 1, a getter, a write inside `batch`, a value set by a binding, an edit in the inspector), the line SHALL have no place.
+When the app code that set a watched property is on the stack, the Console line SHALL end with that frame below the values, "at <function> (<file>:<line>:<column>)", in the line of a pause before its hint. The writer is the first app frame behind Aurelia's setter of that property, and only when that setter raised the change itself. When it cannot be known (Aurelia 1, a getter, a write inside `batch`, a value set by a binding, also from a source property of the same name, an edit in the inspector), the line SHALL have no place.
 
 #### Scenario: Write from app code [e2e]
 - **WHEN** Log changes is on for `value` and `Counter.increment` sets it from 0 to 1, on the built fixture and on a Vite dev server

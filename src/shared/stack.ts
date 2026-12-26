@@ -30,8 +30,11 @@ export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist
 export const appFrame = (stack: string | undefined, ownUrl?: string): StackFrame | undefined =>
   parseStack(stack).find(({ site }) => site && site.url !== ownUrl && !FRAMEWORK_URL.test(site.url));
 
-/** The app frame that set `key`, looked for behind Aurelia's setter, which V8 names `set [as key]`: a bundle holds the observers in the app's own file. None when no setter ran, as for a value set by a binding. */
-export const writerFrame = (stack: string | undefined, key: string): StackFrame | undefined => appFrame(stack?.split(`[as ${key}]`)[1]);
+/** The app frame that set `key`, looked for behind Aurelia's setter, which V8 names `set [as key]`: a bundle holds the observers in the app's own file. Only `notify` and `setValue` may stand before that setter: further down it belongs to the source of a binding, which can have the same name. */
+export function writerFrame(stack: string | undefined, key: string): StackFrame | undefined {
+  const [before, after] = (stack ?? '').split(`[as ${key}]`);
+  return before.split('\n').length > 3 ? undefined : appFrame(after);
+}
 
 const AREAS: Array<[RegExp, string]> = [
   [/^router/, 'router'],
