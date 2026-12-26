@@ -307,7 +307,7 @@ If the round runs short, finished items stay complete and the rest is reported a
 
 **3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes. Built.
 
-**4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes.
+**4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes. Built.
 
 **5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words.
 

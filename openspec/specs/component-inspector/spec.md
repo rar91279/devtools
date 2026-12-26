@@ -344,11 +344,11 @@ The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" w
 - **THEN** the menu lists exactly "Scroll into view", "Log to console", "Copy as JSON", "Show in Services"
 
 ### Requirement: Inspector section order
-The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. "Reactivity" and "Internals" SHALL be collapsed by default and remembered. "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Computed, Scope chain, Definition and Template. The order SHALL be the same on every surface.
+The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Computed (if any), Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. "Reactivity" and "Internals" SHALL be collapsed by default and remembered. "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Scope chain, Definition and Template. The order SHALL be the same on every surface.
 
 #### Scenario: Default view [unit]
 - **WHEN** Main Counter is selected for the first time
-- **THEN** no Controller or Lifecycle hooks header is visible, "Reactivity" follows "Updates" with `aria-expanded="false"`, "Internals" has `aria-expanded="false"` and the "Dependency injection" header follows "Properties" and is expanded
+- **THEN** no Controller or Lifecycle hooks header is visible, "Reactivity" follows "Updates" with `aria-expanded="false"`, "Internals" has `aria-expanded="false"` and the "Computed" header follows "Properties", and "Dependency injection" follows it and is expanded
 
 #### Scenario: Internals remembered [e2e]
 - **WHEN** the user expands "Internals" and selects another component
@@ -357,6 +357,10 @@ The inspector SHALL show, in order: Errors (only when present), Bindables, Prope
 #### Scenario: Reactivity without Internals [unit]
 - **WHEN** the stored sections hold `reactivity: true` and `internals: false`
 - **THEN** Reactivity is expanded and its data flow is loaded, and Internals is collapsed
+
+#### Scenario: No getters [unit]
+- **WHEN** a component has no getters
+- **THEN** no Computed header is shown and "Dependency injection" follows "Properties"
 
 ### Requirement: Implemented lifecycle hooks only
 The Lifecycle hooks section SHALL list only the hooks the component implements or that a `@lifecycleHooks` class runs for it, with their count in the header, and SHALL say "This component implements no lifecycle hooks." when there are none.
@@ -554,7 +558,7 @@ On Aurelia 1, a custom element's DI rows SHALL offer Show in Services, and the M
 - **THEN** the Services tab selects the `service-scope` container, which lists `ScopedCounter`
 
 ### Requirement: Scope chain section
-Internals SHALL have a "Scope chain" subsection after Computed, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with the intro copy of `design.md` ("Bindings on <name> look up names in these scopes, nearest first. …") and show one disclosure per frame at the same level, rows one indent step in, read-only, without a Log action.
+Internals SHALL have a "Scope chain" subsection after Lifecycle hooks, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with the intro copy of `design.md` ("Bindings on <name> look up names in these scopes, nearest first. …") and show one disclosure per frame at the same level, rows one indent step in, read-only, without a Log action.
 
 #### Scenario: Hidden with one frame [unit]
 - **WHEN** the chain has only the component's own frame
@@ -1257,7 +1261,7 @@ A component name that selects the component from inside a sentence or list ("Dec
 - **THEN** `app` is a plain link and selecting it shows `app` in Components
 
 ### Requirement: Evaluate suggests this
-When Evaluate fails with "<name> is not defined" and the selected component has a property `<name>`, the error SHALL read "<name> is not defined. Did you mean this.<name>?". The expression history SHALL be cleared when the inspected origin changes.
+When Evaluate fails with "<name> is not defined" and the selected component has a property, a bindable or a getter `<name>`, the error SHALL read "<name> is not defined. Did you mean this.<name>?". The expression history SHALL be cleared when the inspected origin changes.
 
 #### Scenario: Missing this [unit]
 - **WHEN** Evaluate runs `value * 2` on a component with a property `value`
@@ -1270,6 +1274,10 @@ When Evaluate fails with "<name> is not defined" and the selected component has 
 #### Scenario: Other app [unit]
 - **WHEN** the inspected origin changes
 - **THEN** the expression history is empty
+
+#### Scenario: Getter [unit]
+- **WHEN** Evaluate runs `doubled + 1` on a component with a getter `doubled`
+- **THEN** the error reads "doubled is not defined. Did you mean this.doubled?"
 
 ### Requirement: Evaluate completes members after this
 Typing `this.` at the end of the Evaluate input, optionally followed by a dotted path such as `this.user.address.`, SHALL list the members of the value at that path, starting from the selected component: own fields, getters and the methods of its prototype chain up to `Object.prototype`, sorted by name, without `constructor` and array indices, marked `property` or `method`, filtered by the typed prefix case-insensitively, at most 50.
@@ -1668,3 +1676,14 @@ A Definition row that would say "No", "none", 0 or "–" SHALL be left out. Name
 #### Scenario: Shape [unit]
 - **WHEN** the snapshot of a component on Aurelia 1 and on Aurelia 2 is read
 - **THEN** it has the keys `bindings` and `controllers` only, and a repeat item has `index` and `value`
+
+### Requirement: Track updates turned off in the section
+While the Updates section is open and Track updates is on, its heading SHALL have a button "Turn off" with the title "Turn off Track updates (Alt+U)", which sets Track updates off and never on. Otherwise the button SHALL NOT be there.
+
+#### Scenario: On and open [unit]
+- **WHEN** Track updates is on, the user opens Updates and presses "Turn off"
+- **THEN** Track updates is off, "Track updates off" is announced and the section offers "Turn on"
+
+#### Scenario: Closed [unit]
+- **WHEN** Track updates is on and the section is closed
+- **THEN** the heading has no "Turn off"
