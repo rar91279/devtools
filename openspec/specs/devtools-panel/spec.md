@@ -611,7 +611,7 @@ A detail pane SHALL have one toolbar row in the order: name and summary, in-pane
 - **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then Save, Load, Compare, with the filter in the search row above the list, and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then Save, Load, Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
@@ -677,7 +677,7 @@ A collapsible detail section with nothing to show SHALL render only its closed h
 
 #### Scenario: Service nobody injects [unit]
 - **WHEN** a registration no component injects is selected in Services
-- **THEN** the Used by header shows "none", has no body and its title says "No component injects it. Service-to-service injection is not tracked."
+- **THEN** the Used by header shows "none", has no body and its title says "No component injects it. Services that inject it are not listed."
 
 #### Scenario: Idle page [unit]
 - **WHEN** the Overview has no error and nothing records

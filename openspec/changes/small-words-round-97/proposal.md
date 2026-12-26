@@ -8,7 +8,7 @@ Small texts and widths that mislead or hide the answer in Services, Memory, Mess
 
 ## Capabilities
 ### Modified Capabilities
-- `services-tab`, `memory-tab`, `devtools-panel`, `messaging-tab`, `component-source-navigation`, `store-tab`, `reactivity-graph`.
+- `services-tab`, `memory-tab`, `devtools-panel`, `messaging-tab`, `component-source-navigation`, `store-tab`, `reactivity-graph`, `component-inspector`, `leak-check`.
 
 ## Impact
 Templates, styles and view-models of these tabs, `editor-opener.ts`. 0 hook bytes. The same on Aurelia 1 and 2; time travel where the store has it.

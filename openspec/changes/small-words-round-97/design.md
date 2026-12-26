@@ -21,5 +21,25 @@ Checked at HEAD:
 - Store: rows of this page that are not the current state get `Double-click or press Enter to jump to this state`, not when time travel is off. Check that Enter does it at HEAD; it is promised here.
 - Graph: when the details open, move the view, without a new zoom, so that the selected chain stays visible beside them; when it does not fit, the selected box counts.
 
+## Answers to "Verify first"
+Read in code and in the two screenshots, not driven in a browser.
+- Messaging: the preview kept 30 % of the row, so the name got 81 px at 1200 px and 6 px at 900 px. `--col-preview` is set only when the user resizes the column.
+- An editor counts as chosen once anything in Settings > Editor was saved, because the settings are one stored value. A project folder from the dev server saves nothing.
+- The graph moved only to bring the selected box into view, once the details had taken their room.
+- "More actions" stands after the last button in the Profiler too.
+- Enter already jumps to the state of the focused row.
+
+## Decisions made while building
+- Messaging: all rows and the header share one width, the longest listed name, else the columns would not line up. At 900 px the list is 315 px wide, and Time, Received by and a whole `counter:changed` leave no preview, so the spec names 1200 px; at 900 px the name is still cut, but gets about seven times its old room.
+- Editor: `EditorOpener.titleOf` builds the title and `nav-action` calls it for every Editor button without a text of its own. Buttons that showed only "Open X in editor" name the program too. "Open this error in your editor" now names the file.
+- Two sentences are joined with a full stop: `Open the component class in JetBrains IDEs (Alt+Shift+O). Change it in Settings > Editor.`
+- Store: without an app frame all frames fold behind the one button, also a single one or one without a file, because no other line says more.
+- Store: the label covers most of a row and has a tooltip of its own, the whole label, so that one ends with the hint too. A row whose state was not kept has no hint.
+- Memory: the first-run text is gone from the start of a recording, because its live totals are a result, and is back after Clear.
+- Graph: width and height count each for itself. With the details open, choosing another box moves its chain into view as well.
+
+## Results
+The page scripts did not change: hook.js 257,939, hook-plugins.js 18,705, hook-agents.js 29,980, prehook.js 3,714 bytes.
+
 ## Noise review
 No new visible element; one button leaves the Memory toolbar.

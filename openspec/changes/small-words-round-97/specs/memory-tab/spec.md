@@ -20,7 +20,7 @@ The Memory toolbar SHALL have, in this order, "Check for leaks", "Record creatio
 - **THEN** the buttons are Check for leaks, Record creations, Clear, Take snapshot and More actions, and Collect garbage is only in the menu
 
 ### Requirement: Memory states
-Before the first snapshot and without recorded creations the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
+Before the first snapshot and while no creations are recorded or shown the tab SHALL say "Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks." On Aurelia 1 the tab SHALL show the same rows and actions as on Aurelia 2, with no version line.
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the user takes a snapshot on the v1 fixture, presses Add User and takes another
