@@ -146,7 +146,8 @@ export class ValidationTab implements StatusSource {
     const read = ++this.reads;
     const snapshot = await this.debugHost.validationSnapshot();
     if (read !== this.reads || this.failed(snapshot)) return;
-    this.snapshot = snapshot;
+    // equal data keeps its rows, and with them the focus and a text selection
+    if (JSON.stringify(snapshot) !== JSON.stringify(this.snapshot)) this.snapshot = snapshot;
     this.revealNote = '';
     const wanted = this.wanted && snapshot.controllers.find((row) => row.componentId === this.wanted);
     this.wanted = null;

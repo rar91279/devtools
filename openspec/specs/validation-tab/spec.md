@@ -109,7 +109,7 @@ The controller detail head SHALL start with "Select in Components" (`aria-label`
 - **THEN** the Components tab is shown with the controller's component selected
 
 ### Requirement: Errors are current
-While the Validation tab is shown, changed errors SHALL appear without Refresh after the page validated or reset a field. It SHALL also read again within 300 ms after the component tree changes. A hidden tab SHALL read nothing.
+While the Validation tab is shown, changed errors SHALL appear without Refresh after the page validated or reset a field. It SHALL also read again within 300 ms after the component tree changes. A read that brings the same data SHALL keep the shown rows, and with them the keyboard focus and a text selection. A hidden tab SHALL read nothing.
 
 #### Scenario: Errors after a blur [e2e]
 - **WHEN** the tab is shown and the user leaves a required field empty on the page
@@ -122,6 +122,10 @@ While the Validation tab is shown, changed errors SHALL appear without Refresh a
 #### Scenario: Form opened later [unit]
 - **WHEN** the component tree changes twice within 300 ms
 - **THEN** the controllers are read once
+
+#### Scenario: Same data after a tree change [unit]
+- **WHEN** Reveal in the Errors table has the focus and the component tree changes, but the validation data does not
+- **THEN** the same button keeps the focus
 
 ### Requirement: Cheap signal for changed errors
 Once a second the shown tab SHALL ask the page whether the errors of the controllers it last read differ from the shown ones, and read again only when they do. The page SHALL answer with true or false only, without a walk through the app, and SHALL add nothing to the app's controllers.

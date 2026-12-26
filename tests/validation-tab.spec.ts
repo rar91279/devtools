@@ -281,6 +281,20 @@ describe('Validation tab follows the page', () => {
     await stop(true);
   });
 
+  it('keeps the focus in the Errors table when a tree change brings the same data', async () => {
+    jest.useFakeTimers();
+    const { host, appHost, treeChanged, stop } = await render(makeHost(withError()));
+    const reveal = appHost.querySelector('.validation-errors .nav-elements') as HTMLButtonElement;
+    reveal.focus();
+    host.state.snapshot = withError();
+    treeChanged();
+    jest.advanceTimersByTime(300);
+    await settle();
+    expect(host.validationSnapshot).toHaveBeenCalledTimes(2);
+    expect(reveal.isConnected && document.activeElement === reveal).toBe(true);
+    await stop(true);
+  });
+
   it('drops the note about a gone element with the next read', async () => {
     const host = makeHost();
     host.revealValidationElement.mockImplementation(async () => false as never);
