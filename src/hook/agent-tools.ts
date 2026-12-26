@@ -216,15 +216,12 @@ const CHANGES = ['force', 'restore', 'publish', 'dispatch', 'validate', 'locale'
 const CHANGE_PLUGIN: Record<string, string> = { validate: 'validation', locale: 'i18n' };
 
 function act(deps: AgentToolDeps, args: Args, off: () => false | { error: string }, secret: RegExp | null): unknown {
-  const { action, id, choice } = args;
-  const done = ({ force, area, id: about, ...rest }: any) =>
-    rest.error ? rest : mask({ ok: true, force, next: { tool: `aurelia_${area ? 'read' : 'component_tree'}`, args: area ? { area, id: about } : { rootId: id } } }, secret);
-  // what is forced can always go back
-  if (action === 'restore') return done(deps.hooks.restoreBranch(id));
+  const { action } = args;
   if (!CHANGES.includes(action)) return { error: `action must be ${CHANGES.join(', ')}` };
-  if (action === 'force') return off() || done(deps.hooks.forceBranch(id, choice, true));
+  // what is forced can always go back
+  const denied = () => action !== 'restore' && off();
   // the user can turn the setting off while the script loads
-  return off() || withPlugins(deps, CHANGE_PLUGIN[action], 'agentChange', (hook) => off() || done(hook.agentChange(args)));
+  return denied() || withPlugins(deps, CHANGE_PLUGIN[action], 'agentChange', (hook) => denied() || mask(hook.agentChange(args), secret));
 }
 
 // shortcut: an element from a same-origin iframe fails instanceof here; agents address frames separately

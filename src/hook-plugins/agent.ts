@@ -8,7 +8,8 @@ interface AgentNode { id: string; name: string; kind: string; item?: string; chi
 const MAX_NODES = 2000;
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
-const shows = (result: any, area: string, id?: string) => (result.error ? result : { area, id });
+const next = (tool: string, args: object, force?: object) => ({ ok: true, force, next: { tool: `aurelia_${tool}`, args } });
+const shows = (result: any, area: string, id?: string) => (result.error ? result : next('read', { area, id }));
 
 // a watched property has its name in the title, not as a key over its values
 function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack, site }: TimelineRow, secret: RegExp | null, rows: TimelineRow[]) {
@@ -82,8 +83,12 @@ export const agentTools = (hook: any) => ({
       return { ...update, value: shown(update.value), previous: shown(update.previous) };
     });
   },
-  /** What aurelia_act runs beside force and restore; answers the area that shows the effect */
-  agentChange({ action, id, app = 0, channel, store, name, payload, locale }: Record<string, any>) {
+  /** What aurelia_act runs; answers the call that shows the effect */
+  agentChange({ action, id, choice, app = 0, channel, store, name, payload, locale }: Record<string, any>) {
+    if (action === 'force' || action === 'restore') {
+      const result = action === 'force' ? hook.forceBranch(id, choice, true) : hook.restoreBranch(id);
+      return result.error ? result : next('component_tree', { rootId: id }, result.force);
+    }
     const json = JSON.stringify(payload);
     if (action === 'publish') {
       const channels = hook.getMessagingSnapshot().apps?.[app]?.channels;

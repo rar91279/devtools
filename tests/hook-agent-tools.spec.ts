@@ -1461,9 +1461,9 @@ describe('Hide values over every tool', () => {
     hooks.restoreBranch = () => ({ ok: true, force: { kind: 'switch', choices: [text('case')], forced: null } });
     hooks.forceBranch = () => ({ error: 'Unknown choice. See choices.', choices: [text('case')] });
     hooks.getMessagingSnapshot = () => ({ apps: [{ channels: [{ name: text('other'), framework: false }] }] });
-    answers.restore = run('aurelia_act', { action: 'restore', id: 'aui-1' });
-    answers.force = run('aurelia_act', { action: 'force', id: 'aui-1', choice: 'x' });
     Object.assign(hooks, agentTools(hooks));
+    answers.restore = await run('aurelia_act', { action: 'restore', id: 'aui-1' });
+    answers.force = await run('aurelia_act', { action: 'force', id: 'aui-1', choice: 'x' });
     answers.publish = await run('aurelia_act', { action: 'publish', channel: 'x', payload: 1 });
     answers.containers = run('aurelia_read', { area: 'services' });
     expect(Object.entries(answers).filter(([, answer]) => JSON.stringify(answer).includes('leak-')).map(([name]) => name)).toEqual([]);

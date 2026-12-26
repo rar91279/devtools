@@ -1,11 +1,9 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
 import { v1Aliases, v1ComponentType } from './v1';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, METADATA } from './natives';
 import { classNameOf } from './resources';
 
 type Controller = any;
-
-const METADATA: symbol = (Symbol as { metadata?: symbol }).metadata ?? Symbol.for('Symbol.metadata');
 
 function resourceName(dependency: any): string {
   if (isString(dependency?.$au?.name)) return dependency.$au.name;

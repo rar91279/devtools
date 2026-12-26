@@ -6,7 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
 import { errorOf } from './error-text';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, METADATA } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -20,7 +20,6 @@ export interface ResourcesDeps {
   getInstanceId: (controller: Controller) => string;
 }
 
-const METADATA: symbol = (Symbol as { metadata?: symbol }).metadata ?? Symbol.for('Symbol.metadata');
 const PREFIX = 'au:resource:';
 const KINDS: Record<string, ResourceKind> = {
   'custom-element': 'element',

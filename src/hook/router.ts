@@ -1,11 +1,11 @@
 import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot, RouteTestResult } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
-import { buildV1Snapshot, installV1RouterTap, isV1Router } from './router-v1';
+import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, METADATA } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -20,9 +20,7 @@ export interface SnapshotDeps {
   win?: any;
 }
 
-const META = (Symbol as any).metadata ?? Symbol.for('Symbol.metadata');
 const LAZY = '(lazy)';
-
 
 const attempt = <T>(read: () => T, fallback: T): T => {
   try {
@@ -52,11 +50,8 @@ function componentName(component: any): string | null {
   if (isString(component)) return component;
   if (isString(component?.name) && component.Type) return component.name;
   if (!isFunction(component)) return null;
-  return component[META]?.['au:resource:custom-element']?.name ?? component.$au?.name ?? null;
+  return component[METADATA]?.['au:resource:custom-element']?.name ?? component.$au?.name ?? null;
 }
-
-const stringRecord = (source: Record<string, unknown> | undefined): Record<string, string> =>
-  Object.fromEntries(Object.entries(source ?? {}).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
 
 // rc.2 keeps the route pattern in finalPath, so params are filled in by name
 const fillParams = (path: string, params: Record<string, string>): string =>
@@ -228,7 +223,7 @@ function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): Route
     const configured = configContext?.childRoutes ?? [];
     const controller = controllerOf(node);
     const componentId = controller ? deps.getInstanceId(controller) : undefined;
-    const params = stringRecord(node.params);
+    const params = strings(node.params);
     const scope = { raws: attempt(() => [...(configContext?.config?.routes ?? [])], []), lookup: attempt(() => controller?.lifecycleHooks, undefined) ?? parent.lookup };
     const base: BaseInfo = {
       id,
@@ -438,7 +433,7 @@ function testV2(node: any, path: string, query: Record<string, string>): RouteTe
   const { $$residue: _residue, ...params } = recognized.route.params ?? {};
   const redirectTo = endpoint.handler?.redirectTo;
   const rest = recognized.residue;
-  const level: RouteTestResult = { route, params: stringRecord(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
+  const level: RouteTestResult = { route, params: strings(params), query, ...(redirectTo != null ? { redirectTo: String(redirectTo) } : {}), ...(rest ? { rest: String(rest) } : {}) };
   // Only an open route node has a child config context; the rest of a closed route stays unchecked, as on Aurelia 1
   const open = rest ? (node.children ?? []).find((child: any) => withoutResidue(child.path).replace(/^\/+/, '') === route && child.context) : undefined;
   if (!open) return level;
@@ -456,7 +451,7 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
   const { childRoute: rest, ...params } = first.params ?? {};
   const redirect = first.handler.redirect;
   const route = String(first.handler.route ?? '').replace(/\/\*childRoute$/, '');
-  const result: RouteTestResult = { route, params: stringRecord(params), query, ...(redirect != null ? { redirectTo: String(redirect) } : {}) };
+  const result: RouteTestResult = { route, params: strings(params), query, ...(redirect != null ? { redirectTo: String(redirect) } : {}) };
   if (rest == null) return result;
   // Only the open route's child router exists; it is asked through its own recognizers
   const instruction = router.currentInstruction;

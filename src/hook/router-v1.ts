@@ -35,7 +35,7 @@ export const isV1Router = (value: any): boolean =>
 
 const trimSlash = (value: unknown): string => String(value ?? '').replace(/^\/+/, '');
 const queryOf = (instruction: any): string => (instruction?.queryString ? `?${instruction.queryString}` : '');
-const strings = (source: Record<string, unknown> | undefined): Record<string, string> =>
+export const strings = (source: Record<string, unknown> | undefined): Record<string, string> =>
   Object.fromEntries(Object.entries(source ?? {}).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
 
 function componentOf(cfg: any): string | null {

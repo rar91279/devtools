@@ -2490,7 +2490,7 @@ Measured in scratch builds with esbuild; the repo was not changed:
 | True handler in the Profiler | +135 | 0 |
 | Point 11, item text (Aurelia 2, with key and Hide values) | +642 | 0 |
 
-Item 0 is built with the first three steps: `hook.js` 257,924 (2,076 left), `hook-plugins.js` 17,807 (2,193 left). `act`, the recording with the property watch and `valueAt` stay in `hook.js` as the reserve for later rounds.
+Item 0 is built with the first three steps: `hook.js` 257,924 (2,076 left), `hook-plugins.js` 17,807 (2,193 left). `act`, the recording with the property watch and `valueAt` stay in `hook.js` as the reserve for later rounds. 97/12 used `act`: it runs in `hook-plugins.js` now, only the check of the setting stays, and that paid for Hide values deep in a repeated item.
 
 ### Checked against HEAD
 
@@ -2526,5 +2526,5 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 | A value that a template sets in a bundle with Aurelia inside names Aurelia's own function in the Console (97/10) | open | the page has no source map; the Timeline checks the original file and shows nothing |
 | `aurelia_profiler` answers the longest long frame of an activity, `longFrame: { ms, script }`, in the words of the panel (97/11) | open | hook-agents.js has 20 bytes left; `frameScriptText` in `src/shared/profile.ts` gives the words |
 | Item text on Aurelia 1 by key | not possible | its `repeat` has no key |
-| An item text that changes alone stays old in the tree until the next tree read (97/12) | open | following it needs an observer on the page's texts, and hook.js has 60 bytes left |
+| An item text that changes alone stays old in the tree until the next tree read (97/12) | open | following it needs an observer on the page's texts, and hook.js is nearly full |
 | Everything in section 6 of the review | ruled out | rejected there |

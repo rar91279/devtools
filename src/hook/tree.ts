@@ -318,9 +318,12 @@ const v1KindOf = (behavior: any): ComponentNode['kind'] => {
   return behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element';
 };
 
+/** Every rendered controller of the page, Aurelia 2 first */
+export const walkAll = (v2Roots: Controller[], v1Roots: Controller[]): WalkedController[] => [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots)];
+
 /** Rendered components with a property Aurelia polls, by the observers it already created, so no getter runs; $ and _ names are not marked in the inspector either */
 export const dirtyCheckedIds = (v2Roots: Controller[], v1Roots: Controller[], getId: (c: Controller) => string): string[] =>
-  [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots)]
+  walkAll(v2Roots, v1Roots)
     .filter(({ controller }) => Object.entries(observersOf(controller) ?? {}).some(([name, o]) => observeState(o) === 'dirty' && !/^[$_]/.test(name)))
     .map(({ controller }) => getId(controller));
 

@@ -52,7 +52,7 @@ describe('aurelia_act', () => {
     };
     await refused();
     api.allowAgentActions(true);
-    expect(act(ACTIONS[0])).toMatchObject({ ok: true });
+    expect(await act(ACTIONS[0])).toMatchObject({ ok: true });
     hooks.forceBranch.mockClear();
     api.allowAgentActions(false);
     await refused();
@@ -125,6 +125,8 @@ describe('aurelia_act on the installed hook', () => {
     document.body.innerHTML = '';
     post = spyOn(window, 'postMessage').mockImplementation(() => {});
     hooks = install({}).hooks;
+    // pageHook() is the hook on the window
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(hooks, agentTools(hooks));
     fixture = createFixture('<toggled-panel if.bind="open"></toggled-panel>', class { open = false; }, [Registration.instance(IPlatform, PLATFORM), CustomElement.define({ name: 'toggled-panel', template: '<p class="panel"></p>' }, class {})]);
     await fixture.startPromise;
     fixture.appHost.$aurelia = { root: { controller: fixture.appHost.$au['au:resource:custom-element'] }, container: fixture.container };
@@ -138,26 +140,27 @@ describe('aurelia_act on the installed hook', () => {
 
   afterAll(async () => {
     closeDevtools();
+    delete (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
     post.mockRestore();
     await fixture.stop(true);
   });
 
   it('forces the if to Show, and restore still works once the setting is off', async () => {
-    expect(act({ action: 'force', id: branch, choice: 'Open' })).toEqual({ error: 'Unknown choice. Use Show, Hide.', choices: ['Show', 'Hide'] });
+    expect(await act({ action: 'force', id: branch, choice: 'Open' })).toEqual({ error: 'Unknown choice. Use Show, Hide.', choices: ['Show', 'Hide'] });
     await settle();
     expect(shown()).toBe(false);
-    expect(act({ action: 'force', id: branch, choice: 'Show' })).toMatchObject({ ok: true, force: { forced: 0 } });
+    expect(await act({ action: 'force', id: branch, choice: 'Show' })).toMatchObject({ ok: true, force: { forced: 0 } });
     await settle();
     expect(shown()).toBe(true);
     hooks.allowAgentActions(false);
     expect(act({ action: 'force', id: branch, choice: 'Hide' })).toEqual(OFF);
-    expect(act({ action: 'restore', id: branch })).toMatchObject({ ok: true });
+    expect(await act({ action: 'restore', id: branch })).toMatchObject({ ok: true });
     await settle();
     expect(shown()).toBe(false);
   });
 
   it('is off and has every branch restored once DevTools closes', async () => {
-    act({ action: 'force', id: branch, choice: 'Show' });
+    await act({ action: 'force', id: branch, choice: 'Show' });
     await settle();
     closeDevtools();
     await settle();
