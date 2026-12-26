@@ -153,7 +153,7 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
       let group: any;
       window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
       const run = (name: string, args: object) => group.tools.find((tool: any) => tool.name === name).execute(args);
-      const { file, line } = await run('aurelia_read', { area: 'definition', id: run('aurelia_component_tree', { name: 'user-card' }).matches[0]?.id });
+      const { file, line } = await run('aurelia_read', { area: 'definition', id: (await run('aurelia_component_tree', { name: 'user-card' })).matches?.[0]?.id });
       return { file, line };
     });
     for (const reload of [false, true]) {

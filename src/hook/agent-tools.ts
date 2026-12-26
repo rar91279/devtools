@@ -75,9 +75,6 @@ const AREAS = `errors, warnings, router, store, messages, services, resources, a
 const CALLS: Record<string, string> = { errors: 'getErrors', router: 'getRouterSnapshot', route: 'testRoute', services: 'listContainers', resources: 'listResources', apps: 'getApps', activations: 'getPendingActivation', dependencies: 'getEnhancedDISnapshot', definition: 'getDefinition', updates: 'getRecentUpdates', reactivity: 'getDataFlow', template: 'getTemplateSnapshot', scope: 'getScopeChain' };
 const PLUGIN_AREAS = { forms: ['validation', 'validationSnapshot'], i18n: ['i18n', 'i18nSnapshot'] };
 
-interface AgentNode { id: string; name: string; kind: string; children: AgentNode[]; more?: number }
-
-const MAX_NODES = 2000;
 const MAX_TEXT = 20_000;
 const MAX_KEYS = 100;
 const MAX_FIELD = 500;
@@ -140,34 +137,6 @@ export function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | u
   }
 }
 const ownersOf = (deps: AgentToolDeps, id: unknown) => lineOf((deps.tree() as ComponentTreeSnapshot).apps ?? [], id)?.slice(0, -1).map((node) => ({ id: node.componentId, name: node.name }));
-
-function componentTree(deps: AgentToolDeps, { name, rootId, depth = Infinity }: { name?: unknown; rootId?: unknown; depth?: any } = {}) {
-  const tree = deps.tree();
-  if ('error' in tree) return tree;
-  const root = rootId && lineOf(tree.apps, rootId)?.at(-1);
-  if (rootId && !root) return noComponent(rootId);
-  const find = name ? String(name).toLowerCase() : '';
-  const matches: Omit<AgentNode, 'children'>[] = [];
-  let count = 0;
-  let truncated: true | undefined;
-  const trim = (nodes: ComponentNode[], level = 0): AgentNode[] => {
-    const out: AgentNode[] = [];
-    for (const node of nodes) {
-      if (count >= MAX_NODES) {
-        truncated = true;
-        break;
-      }
-      count++;
-      const item = { id: node.componentId, name: node.name, kind: node.kind };
-      if (find && node.name.toLowerCase().includes(find)) matches.push(item);
-      const more = level >= depth && node.children.length;
-      out.push(more ? { ...item, children: [], more } : { ...item, children: trim(node.children, level + 1) });
-    }
-    return out;
-  };
-  const components = trim(root ? [root] : tree.apps);
-  return { version: tree.version, ...(find ? { matches } : { components }), truncated };
-}
 
 function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) {
   const snapshot = deps.state(id);
@@ -379,7 +348,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
         'component_tree',
         'Components (id, name, kind, children; at most 2000). rootId and depth read a part (more: children left out); name lists the matches flat. The ids feed the other tools.',
         schema({ name: TEXT, rootId: TEXT, depth: { type: 'integer', minimum: 0 } }),
-        (args) => componentTree(deps, args),
+        (args) => withPlugins(deps, undefined, 'agentTree', (hook) => hook.agentTree(args, lineOf) ?? noComponent(args.rootId)),
       ),
       tool(
         'component_state',

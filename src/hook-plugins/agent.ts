@@ -1,6 +1,10 @@
+import type { lineOf } from '../hook/agent-tools';
 import { isArray } from '../hook/natives';
 import { HIDDEN, namesSecret, previewHolds } from '../shared/hide-secrets';
-import { TIMELINE_LAYERS, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
+import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
+
+interface AgentNode { id: string; name: string; kind: string; children: AgentNode[]; more?: number }
+const MAX_NODES = 2000;
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
 const shows = (result: any, area: string, id?: string) => (result.error ? result : { area, id });
@@ -17,8 +21,36 @@ function agentRow({ id, t, layer, title, componentId, componentName, duration, p
   return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined };
 }
 
-/** The answers and actions only agents ask for. build/hook.js checks the setting first and applies Hide values to every answer, so only what a key does not show is hidden here. hook: the hook on the page with this script's methods */
+/** The answers and actions only agents ask for. build/hook.js checks the setting first and applies Hide values to the values answered, so only what a key does not show is hidden here. hook: the hook on the page with this script's methods */
 export const agentTools = (hook: any) => ({
+  /** null when nothing has the rootId */
+  agentTree({ name, rootId, depth = Infinity }: { name?: unknown; rootId?: unknown; depth?: any }, line: typeof lineOf) {
+    const tree: ComponentTreeSnapshot | HookCallError = hook.getComponentTreeV2();
+    if ('error' in tree) return tree;
+    const root = rootId && line(tree.apps, rootId)?.at(-1);
+    if (rootId && !root) return null;
+    const find = name ? String(name).toLowerCase() : '';
+    const matches: Omit<AgentNode, 'children'>[] = [];
+    let count = 0;
+    let truncated: true | undefined;
+    const trim = (nodes: ComponentNode[], level = 0): AgentNode[] => {
+      const out: AgentNode[] = [];
+      for (const node of nodes) {
+        if (count >= MAX_NODES) {
+          truncated = true;
+          break;
+        }
+        count++;
+        const item = { id: node.componentId, name: node.name, kind: node.kind };
+        if (find && node.name.toLowerCase().includes(find)) matches.push(item);
+        const more = level >= depth && node.children.length;
+        out.push(more ? { ...item, children: [], more } : { ...item, children: trim(node.children, level + 1) });
+      }
+      return out;
+    };
+    const components = trim(root ? [root] : tree.apps);
+    return { version: tree.version, ...(find ? { matches } : { components }), truncated };
+  },
   /** gone: the watched property whose watch is over */
   agentRows(secret: RegExp | null, limit: unknown, layer?: string, gone?: string | false) {
     const snapshot: TimelineSnapshot | HookCallError = hook.getTimeline();

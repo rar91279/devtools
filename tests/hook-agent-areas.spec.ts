@@ -202,6 +202,57 @@ describe('scope area', () => {
   });
 });
 
+/** The devtools page's part: it evaluates a script when the hook asks for it */
+function answerScripts(w: any) {
+  const asked: unknown[] = [];
+  const post = spyOn(window, 'postMessage').mockImplementation(((batch: any) => {
+    for (const { kind, payload } of batch?.events ?? []) {
+      if (kind === 'agents-wanted') queueMicrotask(() => installAgents(w));
+      if (kind !== 'agents-ask') continue;
+      asked.push(payload);
+      queueMicrotask(() => {
+        installPlugins(w);
+        w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.provideAnswer(payload, null);
+      });
+    }
+  }) as any);
+  return { asked, post };
+}
+
+describe('answers of the plugins script', () => {
+  const v2 = { vmKind: 'customElement', definition: { name: 'my-app' }, viewModel: {}, isActive: true, bindings: [], children: [] };
+  const v1 = { behavior: { elementName: 'my-app', properties: [] }, viewModel: {}, view: { bindings: [], controllers: [], children: [] } };
+
+  for (const [version, root] of [[1, v1], [2, { controller: v2 }]] as const) {
+    it(`come with the first call that needs them on Aurelia ${version}`, async () => {
+      const w = window as any;
+      document.body.innerHTML = '<div id="app"></div>';
+      const host = document.querySelector('#app') as any;
+      host[version === 1 ? 'aurelia' : '$aurelia'] = { root, container: {} };
+      const { asked, post } = answerScripts(w);
+      try {
+        await importFresh('@/hook/index.ts');
+        let group: any;
+        window.dispatchEvent(Object.assign(new Event('devtoolstooldiscovery'), { respondWith: (g: unknown) => (group = g) }));
+        const run = (name: string, args: object = {}) => group.tools.find((tool: any) => tool.name === `aurelia_${name}`).execute(args);
+        expect(asked).toEqual([]);
+        const { components, ...rest } = await run('component_tree');
+        expect(rest).toEqual({ version, truncated: undefined });
+        expect(components).toEqual([{ id: expect.stringMatching(/^aui-/), name: 'my-app', kind: 'custom-element', children: [] }]);
+        expect(await run('component_tree', { rootId: 'aui-999' })).toEqual({ error: 'No component with id aui-999. Call aurelia_component_tree for ids.' });
+        expect(await run('timeline', { action: 'rows' })).toEqual({ recording: false, rows: [], note: 'The Timeline is not recording. Start it with aurelia_timeline or in the Aurelia panel.' });
+        expect(await run('read', { area: 'updates', id: components[0].id })).toEqual({ trackUpdates: false, updates: [] });
+        expect(asked).toEqual(['plugins']);
+      } finally {
+        post.mockRestore();
+        window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window }));
+        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        document.body.innerHTML = '';
+      }
+    });
+  }
+});
+
 describe('forms and i18n areas', () => {
   const form = (componentId: string, more: object = {}) => ({
     id: `${componentId}:validation`, componentId, component: 'forms-page', property: 'validation', trigger: 'blur', renderers: [], fieldCount: 1,
@@ -264,18 +315,7 @@ describe('forms and i18n areas', () => {
     const validation = { validate() {}, addObject() {}, results: [{ valid: false, propertyName: 'name', message: 'Name is required.', rule: { messageKey: 'required' } }], bindings: new Map(), objects: new Map(), subscribers: new Set() };
     const controller = { vmKind: 'customElement', definition: { name: 'forms-page' }, viewModel: { validation }, isActive: true, bindings: [], children: [] };
     w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_prehook__: 1, apps: [{ aurelia: { container: { resolvers }, root: { controller } }, host: null, startedAt: 1 }], buffer: [], dropped: 0, version: 2, emit() {}, redux: { connections: [], shim: null } };
-    const asked: unknown[] = [];
-    const post = spyOn(window, 'postMessage').mockImplementation(((batch: any) => {
-      for (const { kind, payload } of batch?.events ?? []) {
-        if (kind === 'agents-wanted') queueMicrotask(() => installAgents(w));
-        if (kind !== 'agents-ask') continue;
-        asked.push(payload);
-        queueMicrotask(() => {
-          installPlugins(w);
-          w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.provideAnswer(payload, null);
-        });
-      }
-    }) as any);
+    const { asked, post } = answerScripts(w);
     try {
       await importFresh('@/hook/index.ts');
       let group: any;

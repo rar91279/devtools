@@ -89,14 +89,14 @@ describe('agent tools', () => {
     expect(run('aurelia_component_for_element', { element: document.createElement('div') })).toEqual({ error: 'No Aurelia component owns this element.' });
   });
 
-  it('finds components by name, case-insensitive, as a flat list', () => {
+  it('finds components by name, case-insensitive, as a flat list', async () => {
     const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'counter', [node('aui-3', 'counter-badge')])])], generatedAt: 0 }) as any;
     const { run } = discover({ tree });
-    expect(run('aurelia_component_tree', { name: 'COUNTER' })).toEqual({
+    expect(await run('aurelia_component_tree', { name: 'COUNTER' })).toEqual({
       version: 2,
       matches: [{ id: 'aui-2', name: 'counter', kind: 'custom-element' }, { id: 'aui-3', name: 'counter-badge', kind: 'custom-element' }],
     });
-    expect(run('aurelia_component_tree', { name: '' }).components).toHaveLength(1);
+    expect((await run('aurelia_component_tree', { name: '' })).components).toHaveLength(1);
   });
 
   it('adds the host element to the component state', () => {
@@ -106,22 +106,22 @@ describe('agent tools', () => {
     expect(result.host === element).toBe(true);
   });
 
-  it('returns the tree trimmed to ids, names, kinds and children for both versions', () => {
+  it('returns the tree trimmed to ids, names, kinds and children for both versions', async () => {
     for (const version of [1, 2] as const) {
       const { run } = discover({ tree: () => ({ version, apps: [node('aui-1', 'app', [node('aui-2', 'child')])], generatedAt: 1 }) as any });
-      expect(run('aurelia_component_tree')).toEqual({
+      expect(await run('aurelia_component_tree')).toEqual({
         version,
         components: [{ id: 'aui-1', name: 'app', kind: 'custom-element', children: [{ id: 'aui-2', name: 'child', kind: 'custom-element', children: [] }] }],
       });
     }
   });
 
-  it('stops at 2000 nodes and says so', () => {
+  it('stops at 2000 nodes and says so', async () => {
     const apps = Array.from({ length: 2100 }, (_, i) => node(`aui-${i}`, 'x'));
-    const result = discover({ tree: () => ({ version: 2, apps, generatedAt: 0 }) as any }).run('aurelia_component_tree');
+    const result = await discover({ tree: () => ({ version: 2, apps, generatedAt: 0 }) as any }).run('aurelia_component_tree');
     expect(result.components.length).toBe(2000);
     expect(result.truncated).toBe(true);
-    const exact = discover({ tree: () => ({ version: 2, apps: apps.slice(0, 2000), generatedAt: 0 }) as any }).run('aurelia_component_tree');
+    const exact = await discover({ tree: () => ({ version: 2, apps: apps.slice(0, 2000), generatedAt: 0 }) as any }).run('aurelia_component_tree');
     expect(exact.truncated).toBeUndefined();
   });
 
@@ -141,7 +141,7 @@ describe('agent tools', () => {
     installPlugins(window);
 
     hooks.allowAgentActions(true);
-    expect(run('aurelia_component_tree').components[0].id).toBe(appId);
+    expect((await run('aurelia_component_tree')).components[0].id).toBe(appId);
     expect(run('aurelia_component_for_element', { element: fixture.appHost.querySelector('span') })).toEqual({ id: appId, name: hooks.getComponentTreeV2().apps[0].name });
     const state = run('aurelia_component_state', { id: appId });
     expect(state.properties.find((p: any) => p.name === 'password').value).toBe('[hidden]');
@@ -176,9 +176,9 @@ describe('agent tools', () => {
     await fixture.stop(true);
   });
 
-  it('returns a tree read error as an error object', () => {
-    expect(discover({ tree: () => ({ error: 'boom' }) }).run('aurelia_component_tree')).toEqual({ error: 'boom' });
-    expect(discover({ tree: () => { throw new Error('bad'); } }).run('aurelia_component_tree')).toEqual({ error: 'bad' });
+  it('returns a tree read error as an error object', async () => {
+    expect(await discover({ tree: () => ({ error: 'boom' }) }).run('aurelia_component_tree')).toEqual({ error: 'boom' });
+    expect(await discover({ tree: () => { throw new Error('bad'); } }).run('aurelia_component_tree')).toEqual({ error: 'bad' });
   });
 
   it('returns bindables and properties with secret keys hidden', () => {
@@ -413,20 +413,20 @@ describe('aurelia_component_tree part', () => {
   const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [node('aui-2', 'list', [row('aui-3'), node('aui-4', 'row')])]), node('aui-5', 'other')], generatedAt: 0 }) as any;
   const run = (args: Record<string, unknown>) => discover({ tree }).run('aurelia_component_tree', args);
 
-  it('starts at rootId, stops at depth and says how many children it left out', () => {
+  it('starts at rootId, stops at depth and says how many children it left out', async () => {
     const kind = 'custom-element';
-    expect(run({ rootId: 'aui-2', depth: 1 })).toEqual({ version: 2, components: [{ id: 'aui-2', name: 'list', kind, children: [{ id: 'aui-3', name: 'row', kind, children: [], more: 3 }, { id: 'aui-4', name: 'row', kind, children: [] }] }] });
-    expect(run({ depth: 0 }).components).toEqual([{ id: 'aui-1', name: 'app', kind, children: [], more: 1 }, { id: 'aui-5', name: 'other', kind, children: [] }]);
-    expect(run({ rootId: 'aui-3' }).components[0].children).toHaveLength(3);
+    expect(await run({ rootId: 'aui-2', depth: 1 })).toEqual({ version: 2, components: [{ id: 'aui-2', name: 'list', kind, children: [{ id: 'aui-3', name: 'row', kind, children: [], more: 3 }, { id: 'aui-4', name: 'row', kind, children: [] }] }] });
+    expect((await run({ depth: 0 })).components).toEqual([{ id: 'aui-1', name: 'app', kind, children: [], more: 1 }, { id: 'aui-5', name: 'other', kind, children: [] }]);
+    expect((await run({ rootId: 'aui-3' })).components[0].children).toHaveLength(3);
   });
 
-  it('finds by name below rootId', () => {
-    expect(run({ rootId: 'aui-2', name: 'row', depth: 1 }).matches.map((m: any) => m.id)).toEqual(['aui-3', 'aui-4']);
-    expect(run({ rootId: 'aui-5', name: 'row' }).matches).toEqual([]);
+  it('finds by name below rootId', async () => {
+    expect((await run({ rootId: 'aui-2', name: 'row', depth: 1 })).matches.map((m: any) => m.id)).toEqual(['aui-3', 'aui-4']);
+    expect((await run({ rootId: 'aui-5', name: 'row' })).matches).toEqual([]);
   });
 
-  it('names an unknown rootId', () => {
-    expect(run({ rootId: 'aui-99' })).toEqual({ error: 'No component with id aui-99. Call aurelia_component_tree for ids.' });
+  it('names an unknown rootId', async () => {
+    expect(await run({ rootId: 'aui-99' })).toEqual({ error: 'No component with id aui-99. Call aurelia_component_tree for ids.' });
   });
 });
 
@@ -1207,11 +1207,11 @@ describe('aurelia_issues', () => {
     expect(run(next.tool, next.args)).toMatchObject([{ message: 'boom' }]);
   });
 
-  it('follows activations from the first call of any tool on, not from discovery', () => {
+  it('follows activations from the first call of any tool on, not from discovery', async () => {
     const followActivations = mock(() => {});
     const { run } = discover({ followActivations });
     expect(followActivations).not.toHaveBeenCalled();
-    run('aurelia_component_tree');
+    await run('aurelia_component_tree');
     expect(followActivations).toHaveBeenCalled();
   });
 
@@ -1235,10 +1235,10 @@ describe('judgement on demand', () => {
     jest.useRealTimers();
   });
 
-  it('asks for nothing on discovery and for a simple read', () => {
+  it('asks for nothing on discovery and for a simple read', async () => {
     const { wantAgents, run, group } = setUp();
     expect(group.tools.length).toBe(10);
-    expect(run('aurelia_component_tree').components).toEqual([]);
+    expect((await run('aurelia_component_tree')).components).toEqual([]);
     expect(wantAgents).not.toHaveBeenCalled();
   });
 
