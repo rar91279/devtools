@@ -161,6 +161,48 @@
         </div>
       </section>
 
+      <section if.bind="filtered.computed.shown" class="section">
+        <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
+          <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
+          <span class="section-title">Computed</span>
+          <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched">${computedWatched} watched</span>
+          <span class="section-count">${filtered.computed.count}</span>
+        </button>
+        <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
+        <div if.bind="expandedSections.computed" class="section-body">
+          <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
+          <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
+            <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" aurelia-version.bind="aureliaVersion"></property-list>
+            <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" aria-description.bind="observeTitle(computed.name, computed.observe, aureliaVersion)" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
+            <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
+            <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
+            <template if.bind="computed.watchable && !readonly">
+              <button type="button" class="row-action watch-action" aria-label="Log changes of ${computed.name} to console" title="Log changes of ${computed.name} to the console" aria-pressed="${computed.watch.log ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'log')">
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 6s1.8-3.5 5-3.5S11 6 11 6s-1.8 3.5-5 3.5S1 6 1 6z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="row-action watch-action" aria-label="Pause when ${computed.name} changes" title="Pause when ${computed.name} changes" aria-pressed="${computed.watch.break ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'break')">
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+            </template>
+            <button if.bind="canLog"
+                    type="button"
+                    tabindex="-1"
+                    class="row-action log-action"
+                    title="Log ${computed.name} to the console"
+                    aria-label="Log ${computed.name} to console"
+                    click.trigger="logComputed(computed)">
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <span class="open-actions">
+              <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" description.bind="computedSourcesDescription(computed, readonly, aureliaVersion)" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
+              <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" tip="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
+            </span>
+          </div>
+        </div>
+      </section>
+
       <section if.bind="showDISection" class="section extra">
         <button type="button" class="section-header" data-section="dependencies" aria-expanded="${expandedSections.dependencies}" click.trigger="toggleSection('dependencies')">
           <span class="disclosure ${expandedSections.dependencies ? 'open' : ''}"></span>
@@ -275,11 +317,14 @@
       </section>
 
       <section class="section extra">
-        <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
-          <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
-          <span class="section-title">Updates</span>
-          <span if.bind="updatesCount" class="section-count">${updatesCount}</span>
-        </button>
+        <div class="section-header-row">
+          <button type="button" class="section-header" data-section="updates" aria-expanded="${expandedSections.updates}" click.trigger="toggleSection('updates')">
+            <span class="disclosure ${expandedSections.updates ? 'open' : ''}"></span>
+            <span class="section-title">Updates</span>
+            <span if.bind="updatesCount" class="section-count">${updatesCount}</span>
+          </button>
+          <button if.bind="updateHighlight && expandedSections.updates" type="button" class="text-btn" data-icon="power" aria-label="Turn off Track updates" title="Turn off Track updates (Alt+U)" click.trigger="turnOffTracking()">Turn off</button>
+        </div>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
           <p if.bind="!updateHighlight" class="empty small updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
           <template else>
@@ -304,7 +349,16 @@
         <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
         <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
           <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-          <div if.bind="reactivityEmpty" class="empty small">This component has no bound or observed properties.</div>
+          <template if.bind="reactivityEmpty">
+            <template if.bind="unobserved.length">
+              <ul class="unobserved" aria-label="Not observed">
+                <li repeat.for="name of shownUnobserved"><code class="flow-name">${name}</code>: ${unobservedText.each}</li>
+                <li if.bind="moreUnobserved">and ${moreUnobserved} more</li>
+              </ul>
+              <div class="empty small">${unobservedText.below}</div>
+            </template>
+            <div else class="empty small">This component has no bound or observed properties.</div>
+          </template>
           <ul if.bind="flow.rows.length" class="flow-list" aria-label="Data flow">
             <li repeat.for="row of flow.rows; key: key" class="flow-row" data-flow-property="${row.property}">
               <div class="flow-line">
@@ -360,7 +414,7 @@
       </section>
 
       <section class="section internals">
-        <button type="button" class="section-header" data-section="internals" title="Controller, lifecycle hooks, computed, scope chain, definition, template" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
+        <button type="button" class="section-header" data-section="internals" title="Controller, lifecycle hooks, scope chain, definition, template" aria-expanded="${internalsOpen}" click.trigger="toggleSection('internals')">
           <span class="disclosure ${internalsOpen ? 'open' : ''}"></span>
           <span class="section-title">Internals</span>
         </button>
@@ -405,48 +459,6 @@
               </div>
             </div>
             <au-slot name="startup"></au-slot>
-          </div>
-        </section>
-
-        <section if.bind="filtered.computed.shown" class="section">
-          <button type="button" class="section-header" data-section="computed" aria-expanded="${expandedSections.computed}" click.trigger="toggleSection('computed')">
-            <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
-            <span class="section-title">Computed</span>
-            <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched">${computedWatched} watched</span>
-            <span class="section-count">${filtered.computed.count}</span>
-          </button>
-          <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
-          <div if.bind="expandedSections.computed" class="section-body">
-            <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
-            <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
-              <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" aurelia-version.bind="aureliaVersion"></property-list>
-              <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" aria-description.bind="observeTitle(computed.name, computed.observe, aureliaVersion)" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
-              <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
-              <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
-              <template if.bind="computed.watchable && !readonly">
-                <button type="button" class="row-action watch-action" aria-label="Log changes of ${computed.name} to console" title="Log changes of ${computed.name} to the console" aria-pressed="${computed.watch.log ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'log')">
-                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 6s1.8-3.5 5-3.5S11 6 11 6s-1.8 3.5-5 3.5S1 6 1 6z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>
-                </button>
-                <button type="button" class="row-action watch-action" aria-label="Pause when ${computed.name} changes" title="Pause when ${computed.name} changes" aria-pressed="${computed.watch.break ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'break')">
-                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                </button>
-              </template>
-              <button if.bind="canLog"
-                      type="button"
-                      tabindex="-1"
-                      class="row-action log-action"
-                      title="Log ${computed.name} to the console"
-                      aria-label="Log ${computed.name} to console"
-                      click.trigger="logComputed(computed)">
-                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-                  <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
-              <span class="open-actions">
-                <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" description.bind="computedSourcesDescription(computed, readonly, aureliaVersion)" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
-                <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" tip="${memberEditorReason || 'Open ' + computed.name + ' in your editor'}" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
-              </span>
-            </div>
           </div>
         </section>
 

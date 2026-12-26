@@ -225,6 +225,7 @@ describe('SourcesApp', () => {
     const html = readFileSync(resolvePath(import.meta.dir, '../src/sources/sources-app.html'), 'utf8');
     expect(html).toContain('update-highlight.bind="updateHighlight"');
     expect(html).toContain('turn-on-updates.bind="() => turnOnUpdateHighlight()"');
+    expect(html).toContain('turn-off-updates.bind="() => turnOffUpdateHighlight()"');
     (debugHost as any).enableUpdateHighlight = mock().mockResolvedValue({ enabled: true, status: 'ok' });
     app.turnOnUpdateHighlight();
     await flush();

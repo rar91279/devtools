@@ -68,13 +68,20 @@ async function pageConnection(port: string, url: string): Promise<Cdp> {
   return page;
 }
 
-async function expectTurnOn(surface: Cdp, scope: string) {
+async function expectTurnOnAndOff(surface: Cdp, scope: string) {
   await expect.poll(() => surface.eval<boolean>(expandUpdates(scope)), { timeout: 10000 }).toBe(true);
   await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn on');
   expect(await surface.eval<number>(misalignment(scope))).toBeLessThanOrEqual(2);
   await surface.eval(turnOn(scope));
   await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toMatch(RESULT);
   expect(await surface.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('true');
+
+  const turnOff = `document.querySelector('${scope} button[aria-label="Turn off Track updates"]')`;
+  expect(await surface.eval<string[]>(`[${turnOff}.textContent.trim(), ${turnOff}.title]`)).toEqual(['Turn off', 'Turn off Track updates (Alt+U)']);
+  await surface.eval(`(${turnOff}.click(), true)`);
+  await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn on');
+  expect(await surface.eval<boolean>(`!!${turnOff}`)).toBe(false);
+  expect(await surface.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');
 }
 
 test.describe('Track updates split in real DevTools', () => {
@@ -97,12 +104,11 @@ test.describe('Track updates split in real DevTools', () => {
   }
 
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
-    test(`Turn on shows its result in the panel, the Elements pane and the Sources pane at a pause, on one line, on ${name}`, async () => {
+    test(`Turn on shows its result and Turn off ends it in the panel, the Elements pane and the Sources pane at a pause, on one line, on ${name}`, async () => {
       await open(url);
       const panel = await openPanel(port);
       await selectInPanel(panel, 'user-card');
-      await expectTurnOn(panel, '#panel-components inspector-view');
-      await panel.eval(`(${PANEL_VM}.applySetting('updateHighlight', false), true)`);
+      await expectTurnOnAndOff(panel, '#panel-components inspector-view');
       panel.close();
 
       const devtools = await inspectInElements(port, 'user-card');
@@ -110,8 +116,7 @@ test.describe('Track updates split in real DevTools', () => {
       const sidebar = await connectSidebar(port);
       await expect.poll(() => sidebar.eval<string>(`document.querySelector('sidebar-app inspector-view .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
       await expect.poll(() => sidebar.eval<boolean>(`!document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.updateHighlight`)).toBe(true);
-      await expectTurnOn(sidebar, 'sidebar-app inspector-view');
-      await sidebar.eval(`(document.querySelector('sidebar-app').$au['au:resource:custom-element'].viewModel.applySetting('updateHighlight', false), true)`);
+      await expectTurnOnAndOff(sidebar, 'sidebar-app inspector-view');
       sidebar.close();
 
       // A pause outside any component, so the pane shows the last selection (user-card), not the paused this
@@ -122,7 +127,7 @@ test.describe('Track updates split in real DevTools', () => {
       const pane = await showSourcesPane(port);
       await expect.poll(() => pane.eval<string>(`document.querySelector('sources-app inspector-view .component-name')?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('user-card');
       await expect.poll(() => pane.eval<boolean>(`!document.querySelector('sources-app').$au['au:resource:custom-element'].viewModel.updateHighlight`)).toBe(true);
-      await expectTurnOn(pane, 'sources-app inspector-view');
+      await expectTurnOnAndOff(pane, 'sources-app inspector-view');
       await page.send('Debugger.resume');
       page.close();
       pane.close();

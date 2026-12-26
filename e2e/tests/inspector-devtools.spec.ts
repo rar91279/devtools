@@ -339,7 +339,7 @@ test.describe('Components inspector in real DevTools', () => {
 
     await select(panel, 'counter');
     expect(await panel.eval<string>(`${internals}.getAttribute('aria-expanded')`)).toBe('true');
-    await expect.poll(() => panel.eval<string[]>(titles)).toContain('Dependency injection');
+    await expect.poll(async () => (await panel.eval<string[]>(titles)).slice(0, 4)).toEqual(['Bindables', 'Properties', 'Computed', 'Dependency injection']);
     panel.close();
   });
 

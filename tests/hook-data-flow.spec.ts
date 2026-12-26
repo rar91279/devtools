@@ -178,6 +178,13 @@ describe('buildDataFlow listeners and downstream', () => {
     expect(rows.find((r) => r.property === 'note')!.reacts).toEqual([{ kind: 'watch', label: '@watch logValue()', member: 'logValue' }]);
   });
 
+  it('gives a field only the view writes a row of its own, so Reactivity never lists it as state without a row', () => {
+    const picker = ce('picker', { box: null, open: false });
+    const element = document.createElement('input');
+    picker.bindings.push({ ast: scope('box'), targetProperty: '$ref', target: element }, { ast: scope('open'), targetProperty: 'checked', target: element, mode: 4 });
+    expect(build(picker).chains.map((row) => row.property)).toEqual(['box', 'open']);
+  });
+
   it('marks a chain nothing subscribes to as not observed without touching $observers', () => {
     const counter = counterFixture();
     const vm = counter.viewModel;

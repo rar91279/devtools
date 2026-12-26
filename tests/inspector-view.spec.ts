@@ -488,6 +488,11 @@ describe('InspectorView', () => {
       debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'step is not defined' });
       await view.evaluateExpression();
       expect(view.expressionError).toBe('step is not defined. Did you mean this.step?');
+      view.computedProperties = [{ name: 'doubled', hasGetter: true, hasSetter: false }];
+      debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'doubled is not defined' });
+      view.expressionInput = 'doubled + 1';
+      await view.evaluateExpression();
+      expect(view.expressionError).toBe('doubled is not defined. Did you mean this.doubled?');
       debugHost.evaluateExpression.mockResolvedValueOnce({ success: false, error: 'nope is not defined' });
       view.expressionInput = 'nope + 1';
       await view.evaluateExpression();
@@ -959,9 +964,12 @@ describe('InspectorView (rendered)', () => {
         turnOn = mock(() => {
           this.updateHighlight = true;
         });
+        turnOff = mock(() => {
+          this.updateHighlight = false;
+        });
       };
       const fixture = createFixture(
-        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn" show-timeline-row.bind="showRow"></inspector-view>',
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn" turn-off-updates.bind="turnOff" show-timeline-row.bind="showRow"></inspector-view>',
         App,
         [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
       );
@@ -1020,6 +1028,23 @@ describe('InspectorView (rendered)', () => {
       expect(app.turnOn).toHaveBeenCalledTimes(1);
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       expect(appHost.querySelectorAll('.recent-update').length).toBe(2);
+      await stop(true);
+    });
+
+    it('offers Turn off in the heading only while the section is open and tracking is on', async () => {
+      const { app, header, body, appHost, stop } = await renderUpdates(stubDebugHost());
+      document.body.appendChild(appHost);
+      const turnOff = () => appHost.querySelector<HTMLButtonElement>('button[aria-label="Turn off Track updates"]');
+      expect(turnOff() === null).toBe(true);
+      header()!.click();
+      await settle();
+      expect([turnOff()!.textContent!.trim(), turnOff()!.title]).toEqual(['Turn off', 'Turn off Track updates (Alt+U)']);
+      turnOff()!.click();
+      await settle();
+      expect(app.turnOff).toHaveBeenCalledTimes(1);
+      expect(turnOff() === null).toBe(true);
+      expect(body()).toBe('Track updates is off. Turn on');
+      expect(document.activeElement?.getAttribute('data-section')).toBe('updates');
       await stop(true);
     });
 
@@ -1267,7 +1292,7 @@ describe('InspectorView (rendered)', () => {
       overrideContext: [{ name: '$index', value: 0, type: 'number' }],
       controller: { name: 'controller', key: 'controller', aliases: [], bindables: [], properties: [{ name: 'isActive', value: true, type: 'boolean' }] },
     }) as IControllerInfo;
-    const loaded = () => stubDebugHost({
+    const loaded = (overrides: Record<string, unknown> = {}) => stubDebugHost({
       getErrors: mock().mockResolvedValue([{ id: 1, t: 0, message: 'boom', source: 'lifecycle', componentId: 'aui-1', componentName: 'counter' }]),
       getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: true, isAsync: false }] }),
       getComputedProperties: mock().mockResolvedValue([{ name: 'total', hasGetter: true, hasSetter: false }]),
@@ -1276,16 +1301,17 @@ describe('InspectorView (rendered)', () => {
       getSlotInfo: mock().mockResolvedValue({ slots: [{ name: '', hasContent: true }] }),
       getDefinition: mock().mockResolvedValue({ name: 'counter', aliases: null, containerless: false, shadow: 'none', hasSlots: null, capture: null, dependencies: null, watches: null }),
       getTemplateSnapshot: mock().mockResolvedValue({ bindings: [{ id: 'b1', type: 'property', target: 'text', expression: 'value', mode: 'toView', value: 1, valueType: 'number', isBound: true }], controllers: [] }),
+      ...overrides,
     });
 
-    async function renderFull(sections: Record<string, boolean> | null) {
+    async function renderFull(sections: Record<string, boolean> | null, overrides: Record<string, unknown> = {}) {
       localStorage.clear();
       if (sections) localStorage.setItem('au-devtools.sections', JSON.stringify(sections));
       const App = class { component = full(); attributes = [{ ...ci('tooltip'), bindables: [{ name: 'text', value: 'hi', type: 'string' }] }]; };
       const fixture = createFixture(
         '<inspector-view component.bind="component" attributes.bind="attributes" node-type="custom-element" aurelia-version.bind="2" update-highlight.bind="true"></inspector-view>',
         App,
-        [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, loaded())]
+        [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, loaded(overrides))]
       );
       await fixture.startPromise;
       await settle();
@@ -1295,11 +1321,17 @@ describe('InspectorView (rendered)', () => {
 
     it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
       const { appHost, internals, stop } = await renderFull(null);
-      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Reactivity', 'Internals', 'Evaluate']);
+      expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Computed', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Reactivity', 'Internals', 'Evaluate']);
       expect(appHost.querySelector('[data-section="dependencies"]')!.getAttribute('aria-expanded')).toBe('true');
       expect(internals().getAttribute('aria-expanded')).toBe('false');
       expect(internals().querySelector('.section-subtitle')).toBeNull();
-      expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, computed, scope chain, definition, template');
+      expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, scope chain, definition, template');
+      await stop(true);
+    });
+
+    it('shows no Computed header for a component without getters', async () => {
+      const { appHost, stop } = await renderFull(null, { getComputedProperties: mock().mockResolvedValue([]) });
+      expect(headers(appHost).slice(1, 4)).toEqual(['Bindables', 'Properties', 'Dependency injection']);
       await stop(true);
     });
 
@@ -1338,7 +1370,7 @@ describe('InspectorView (rendered)', () => {
       internals().click();
       await settle();
       expect(internals().getAttribute('aria-expanded')).toBe('true');
-      expect(headers(appHost).slice(11)).toEqual(['Controller', 'Lifecycle hooks', 'Computed', 'Definition', 'Template', 'Evaluate']);
+      expect(headers(appHost).slice(12)).toEqual(['Controller', 'Lifecycle hooks', 'Definition', 'Template', 'Evaluate']);
       expect(JSON.parse(localStorage.getItem('au-devtools.sections')!).internals).toBe(true);
       await stop(true);
     });

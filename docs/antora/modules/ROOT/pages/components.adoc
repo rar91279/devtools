@@ -195,15 +195,15 @@ In the panel it selects the nearest ancestor still in the tree; in the Elements 
 When that ancestor is gone too: "Its parent is no longer on the page either. Select a component on the page."
 On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can.
 
-The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, Reactivity, plugin sections, *Internals* and Evaluate.
+The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Computed, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, Reactivity, plugin sections, *Internals* and Evaluate.
 Dependency injection starts expanded and is not shown for a component that injects nothing.
-Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Computed, Scope chain, Definition and Template (its header's tooltip names them).
-Reactivity and Internals start collapsed.
+Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Scope chain, Definition and Template (its header's tooltip names them).
+Computed, Reactivity and Internals start collapsed.
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
 *Filter properties*, the row above the sections, narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
 Section headers then show `n of m` and sections without a match are hidden.
-Internals opens while you filter, so matching Controller and Computed rows show.
+Internals opens while you filter, so matching Controller rows show.
 Updates, Route, Slots, Lifecycle hooks, Reactivity, Dependency injection, Definition and Template are hidden until the filter is empty; Evaluate stays.
 The matched text is marked.
 An expanded row also stays when one of its loaded children matches, and then shows only those children; values never expanded are matched by their shown one-line text only, and nothing is loaded for the filter.
@@ -226,6 +226,17 @@ A name with a dotted underline is one the view does not follow, or follows by po
 
 |Properties
 |Other view-model properties. The template's bindings are not listed here (on Aurelia 1 and 2); they are under *Internals* › Controller and *Internals* › Template. An `@observable` field is listed here too, as a normal editable row, on Aurelia 1 and 2: an edit goes through its setter, so its `Changed` handler (for example `stepChanged`) runs. For a built-in template controller (`if`, `repeat`, `promise`, …) the section starts closed each time you select one; opening it there does not change how it starts for other components.
+
+|Computed
+a|Getters and setters, marked `get` and `set` right after the name or value.
+Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties.
+A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
+An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
+A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
+Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
+A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-does-not-update>>.
+
+image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
 
 |Dependency injection
 |The services the component injects, under *Injected services*, and the container hierarchy.
@@ -261,6 +272,7 @@ A slot with content has a *Reveal in Elements* icon that selects the first proje
 
 |Updates
 |Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
+While it is on and the section is open, *Turn off* in the header turns it off again.
 Why the component re-rendered: its last 20 updates, newest first, as `HH:MM:SS.mmm target ← expression`, for example `text ← value` for `$\{value}` in text, `input.value ← user.name` for an element property and `user-card.user ← selected` for a child's bindable.
 After the expression comes what the binding wrote: `3 → 4` with the value it wrote before, or `4` alone for its first write since tracking started.
 Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
@@ -287,17 +299,6 @@ In the Aurelia panel, *Measure startup* at the end of the section times how the 
 
 image::lifecycle-hooks.png["Lifecycle hooks section of user-detail: canLoad and loading marked (router), loading async, and under loading the row \"also runs AuditHooks.loading()\", each row with Open in Sources and Open in editor at the right end"]
 
-|Internals › Computed
-a|Getters and setters, marked `get` and `set` right after the name or value.
-Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties.
-A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
-An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
-A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
-Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
-A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-does-not-update>>.
-
-image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
-
 |Reactivity
 |Where each property's value comes from, what reacts to it and where it goes, see <<reactivity>>. Loaded only while the section or its <<reactivity-graph,graph>> is open.
 
@@ -315,7 +316,7 @@ An event binding that calls a method of the component (`click.trigger="save()"`,
 Whether the component is containerless or uses shadow DOM is under Definition. A template without bindings and template controllers has no Template section.
 
 |Evaluate
-|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse until you inspect a page of another origin. Selecting another component clears the result and the expression. When a name the component has as a property is used without `this.`, the error says so, for example "value is not defined. Did you mean this.value?". Typing `this.`, or a path such as `this.user.`, lists the members at that level (fields and methods), and so does Ctrl+Space, which puts `this.` before a bare word; Up and Down pick one, Tab or Enter inserts it, Escape closes the list. Reading the path runs its getters, as Run would. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
+|Run a JavaScript expression with the component as `this`, for example `this.items.length`. kbd:[Enter] or *Run* evaluates; earlier expressions are listed below for reuse until you inspect a page of another origin. Selecting another component clears the result and the expression. When the name of a property, bindable or getter of the component is used without `this.`, the error says so, for example "value is not defined. Did you mean this.value?". Typing `this.`, or a path such as `this.user.`, lists the members at that level (fields and methods), and so does Ctrl+Space, which puts `this.` before a bare word; Up and Down pick one, Tab or Enter inserts it, Escape closes the list. Reading the path runs its getters, as Run would. A large result shows its first 30 keys or 50 items, up to 5 levels deep, and says how many more there are. After a result, *Log to console* logs the value to the Console (see xref:console.adoc#_evaluate_in_the_console[Evaluate in the Console]).
 |===
 
 If one section cannot be read, only that section shows "Could not read <section>." with a *Retry* button.
@@ -449,7 +450,10 @@ With more than 8 rows, rows start closed and show only name, kind and mode; the 
 A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
-A component with nothing bound or observed says "This component has no bound or observed properties."
+A component without rows lists the state that Aurelia does not observe, with the fix: "method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it."
+It shows at most five names and then, for example, "and 3 more"; below stands once "Reads inside a method called from the template are not tracked."
+Injected services, functions, DOM nodes and class instances are left out.
+With no such state it says "This component has no bound or observed properties."
 
 [#reactivity-graph]
 === Graph
@@ -625,6 +629,7 @@ The preview never runs getters and is cut off with `…` after about 80 characte
 
 On hover, and always on the focused row, each row shows two buttons: *Copy* and *More actions* (`⋯`).
 The menu holds *Edit value*, *Add item*, *Add property*, *Add entry*, *Delete*, *Log to console*, *Reveal in Elements*, *Log changes to console* and *Pause when it changes*, each only where it applies.
+A check mark stands before the last two while they are on.
 Copy copies the value.
 On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`), with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] written as `"[hidden]"`; a row whose own name matches copies `"[hidden]"`.
 If the value cannot be turned into JSON, the preview text is copied instead and the button says so.

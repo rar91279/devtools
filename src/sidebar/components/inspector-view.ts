@@ -14,7 +14,7 @@ import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, 
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
-import { modeTitle, observeTitle } from '../../shared/observe-text';
+import { isCodeField, modeTitle, observeTitle, unobservedText } from '../../shared/observe-text';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -341,6 +341,7 @@ export const REACTIVITY_DEBOUNCE_MS = 150;
 export const PLUGIN_REFRESH_MS = 500;
 export const NAV_INFO_MS = 6000;
 const FLOW_COLLAPSE_ABOVE = 8;
+const MAX_UNOBSERVED = 5;
 const REPEAT_FLAGS = ['$first', '$last', '$middle', '$even', '$odd'];
 const contextRank = (name: string) => (name === '$index' ? 1 : name === '$length' ? 2 : name.startsWith('$') ? 3 : 0);
 
@@ -381,6 +382,7 @@ export class InspectorView {
   @bindable updateHighlight = false;
   /** Turns Track updates on, like Alt+U */
   @bindable turnOnUpdates: (() => void) | null = null;
+  @bindable turnOffUpdates: (() => void) | null = null;
   @bindable starred = false;
   /** Stars or unstars the component's name; no Star button without it */
   @bindable toggleStar: (() => void) | null = null;
@@ -901,7 +903,7 @@ export class InspectorView {
     this.announcer.announce('Errors cleared');
   }
 
-  // Updates: offering Turn on while tracking is off; pulled only while expanded, refreshed when the selected component's update count changes
+  // Updates: offering Turn on while tracking is off and Turn off while it is on; pulled only while expanded, refreshed when the selected component's update count changes
 
   get recentUpdateRows(): Array<RecentUpdate & { time: string; values: string }> {
     return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t), values: valuesText(update) }));
@@ -923,6 +925,12 @@ export class InspectorView {
     if (!this.updateHighlight) return 'off';
     if (!this.expandedSections.updates) return '';
     return this.recentUpdates.length ? String(this.recentUpdates.length) : 'none';
+  }
+
+  /** The pressed button goes away, so the section header takes the focus */
+  turnOffTracking(): void {
+    this.host.querySelector<HTMLElement>('[data-section="updates"]')?.focus();
+    this.turnOffUpdates?.();
   }
 
   showUpdateCause(update: RecentUpdate): void {
@@ -1021,11 +1029,29 @@ export class InspectorView {
   }
 
   get reactivityCount(): number | null {
-    return this.dataFlow?.chains.length ?? null;
+    return this.unobserved.length ? null : this.dataFlow?.chains.length ?? null;
   }
 
   get reactivityEmpty(): boolean {
     return this.dataFlow?.chains.length === 0;
+  }
+
+  /** State Aurelia does not observe, while the section has no row. A field that a binding writes always has a row */
+  get unobserved(): string[] {
+    if (!this.reactivityEmpty || this.isBuiltInController) return [];
+    return (this.component?.properties ?? []).filter((property) => property.observe === 'none' && !isCodeField(property, this.injectedFields)).map(({ name }) => name);
+  }
+
+  get shownUnobserved(): string[] {
+    return this.unobserved.slice(0, MAX_UNOBSERVED);
+  }
+
+  get moreUnobserved(): number {
+    return this.unobserved.length - this.shownUnobserved.length;
+  }
+
+  get unobservedText(): ReturnType<typeof unobservedText> {
+    return unobservedText(this.aureliaVersion);
   }
 
   get canShowGraph(): boolean {
@@ -1641,7 +1667,7 @@ export class InspectorView {
   private withThisHint(error: string): string {
     const name = /^(\w+) is not defined$/.exec(error)?.[1];
     const component = this.component;
-    const known = name && [...(component?.bindables ?? []), ...(component?.properties ?? [])].some((p) => p.name === name);
+    const known = name && [...(component?.bindables ?? []), ...(component?.properties ?? []), ...this.computedProperties].some((p) => p.name === name);
     return known ? `${error}. Did you mean this.${name}?` : error;
   }
 

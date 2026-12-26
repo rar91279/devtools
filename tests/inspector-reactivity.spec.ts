@@ -280,6 +280,63 @@ describe('Reactivity section (rendered)', () => {
     await stale.stop(true);
   });
 
+  describe('unobserved state without rows', () => {
+    const field = (name: string, extra: object = {}) => ({ name, value: 'standard', type: 'string', observe: 'none', ...extra }) as IControllerInfo['properties'][number];
+    const renderFields = (properties: IControllerInfo['properties'], options: { version?: number; name?: string } = {}) =>
+      render({
+        expanded: true,
+        version: options.version,
+        component: { name: options.name ?? 'delivery-picker', properties },
+        host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }),
+      });
+    const lines = (root: Element) => [...section(root).querySelectorAll('.unobserved li')].map((el) => text(el));
+    const METHODS = 'Reads inside a method called from the template are not tracked.';
+    const EMPTY = 'This component has no bound or observed properties.';
+
+    it('names a field only a method reads, with the fix, and shows no count', async () => {
+      const { appHost, stop } = await renderFields([field('method')]);
+      expect(lines(appHost)).toEqual(['method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it.']);
+      expect([...section(appHost).querySelectorAll('.empty.small')].map((el) => text(el))).toEqual([METHODS]);
+      expect(header(appHost).querySelector('.section-count') === null).toBe(true);
+      await stop(true);
+    });
+
+    it('names the fix of Aurelia 1', async () => {
+      const { appHost, stop } = await renderFields([field('method')], { version: 1 });
+      expect(lines(appHost)).toEqual(['method: not observed. Changing it does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver).']);
+      await stop(true);
+    });
+
+    it('lists five names, then how many more', async () => {
+      const { appHost, stop } = await renderFields(Array.from({ length: 8 }, (_, i) => field(`f${i}`)));
+      expect(lines(appHost).map((line) => line.split(':')[0])).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'and 3 more']);
+      await stop(true);
+    });
+
+    it('leaves out services, functions, nodes, class instances and observed fields', async () => {
+      const { appHost, app, stop } = await renderFields([
+        field('config', { type: 'object', value: '{…}' }),
+        field('save', { type: 'function' }),
+        field('el', { type: 'node' }),
+        field('cache', { type: 'object', value: 'LruCache {…}' }),
+        field('step', { observe: 'unread' }),
+        field('count', { observe: undefined }),
+      ]);
+      app.inspector.injectedServices = [{ field: 'config' }] as any;
+      await settle();
+      expect(lines(appHost)).toEqual([]);
+      expect(text(section(appHost).querySelector('.empty.small'))).toBe(EMPTY);
+      expect(text(header(appHost).querySelector('.section-count'))).toBe('0');
+      await stop(true);
+    });
+
+    it('gives no advice for the fields of a built-in template controller', async () => {
+      const { appHost, stop } = await renderFields([field('elseFactory')], { name: 'else' });
+      expect(lines(appHost)).toEqual([]);
+      await stop(true);
+    });
+  });
+
   it('marks a row whose property is not observed or polled, with the reason as title and description', async () => {
     const flow = counterFlow();
     flow.chains[2].observe = 'none';

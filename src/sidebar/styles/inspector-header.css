@@ -109,16 +109,30 @@ inspector-view {
   background: var(--bg-hover);
 }
 
-.more-item[aria-keyshortcuts] {
+.more-item[aria-keyshortcuts],
+.more-item[role="menuitemcheckbox"] {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-5);
 }
 
 /* Screen readers get the shortcut from aria-keyshortcuts, so the visible copy has empty alt text */
 .more-item[aria-keyshortcuts]::after {
   content: attr(aria-keyshortcuts) / "";
+  margin-left: auto;
+  padding-left: var(--space-5);
   color: var(--text-muted);
+}
+
+/* The check mark has a column of its own, which every item of a property's menu keeps, so all words start on one line */
+.more-item[role="menuitemcheckbox"]::before,
+.row-menu:has([role="menuitemcheckbox"]) .more-item::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1.5em;
+}
+
+.more-item[role="menuitemcheckbox"][aria-checked="true"]::before {
+  content: "✓" / "";
 }
 
 .more-menu .more-item.narrow-only {

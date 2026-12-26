@@ -222,6 +222,26 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await expect(menuItem(panel, 'Log to console')).toHaveCount(1);
   });
 
+  test('a check mark stands before the switch that is on, and the words stay where they are', async ({ context, extensionId }) => {
+    const { panel, ids } = await openPanel(context, extensionId);
+    await panel.locator(`#tree-${ids.counter[0]}`).click();
+    const mark = (name: string) => menuItem(panel, name).evaluate((item) => getComputedStyle(item, '::before').content.includes('✓'));
+    const wordsLeft = (name: string) => menuItem(panel, name).evaluate((item) => {
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      return Math.round(range.getBoundingClientRect().left);
+    });
+    await moreActions(panel, 'value').click();
+    expect([await mark('Log changes to console'), await mark('Pause when it changes')]).toEqual([false, false]);
+    const left = await wordsLeft('Log changes to console');
+    expect([await wordsLeft('Edit value'), await wordsLeft('Pause when it changes')]).toEqual([left, left]);
+    await menuItem(panel, 'Log changes to console').click();
+    await expect(badge(panel, 'value')).toHaveText('logs changes');
+    await moreActions(panel, 'value').click();
+    expect([await mark('Log changes to console'), await mark('Pause when it changes')]).toEqual([true, false]);
+    expect(await wordsLeft('Log changes to console')).toBe(left);
+  });
+
   test('watch state survives reselection, the header reads "1 watched" and the count disappears when off', async ({ context, extensionId }) => {
     const { panel, ids } = await openPanel(context, extensionId);
     await panel.locator(`#tree-${ids.counter[0]}`).click();

@@ -83,6 +83,26 @@ test.describe('Not observed marks in real DevTools', () => {
     });
   }
 
+  for (const [version, url, fix] of [
+    ['2', 'http://localhost:4192/?fault=1', 'Bind it directly, make it @observable, or @watch it.'],
+    ['1', 'http://localhost:4175/?fault=1', 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).'],
+  ]) {
+    test(`Reactivity says why delivery-picker does not follow method on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('.delivery')).toHaveText('Delivery: Standard, 3 days');
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'delivery-picker');
+      await expect.poll(() => panel.eval<string>(expandSection('reactivity'))).toBe('true');
+      const body = `document.querySelector('${INSPECTOR} .reactivity-body')`;
+      await expect.poll(() => panel.eval<string[]>(`[...${body}.querySelectorAll('.unobserved li')].map((li) => li.textContent.trim())`), { timeout: 10000 })
+        .toEqual([`method: not observed. Changing it does not update the view. ${fix}`]);
+      expect(await panel.eval<string>(`${body}.querySelector('.empty').textContent.trim()`)).toBe('Reads inside a method called from the template are not tracked.');
+      expect(await panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} [data-section="reactivity"] .section-count')`)).toBe(false);
+      panel.close();
+    });
+  }
+
   test('has:dirty says so when no component has a dirty-checked property', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4174/');

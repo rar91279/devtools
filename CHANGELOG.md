@@ -34,6 +34,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: an `if`, and on Aurelia 2 a `switch`, shows its condition muted behind its name in the tree, whole in the tooltip.
 - **Router** says why a navigation was cancelled, in History and under Navigate: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches" or "redirected by a guard"; any other reason reads "cancelled". Aurelia 2; the router of Aurelia 1 gives no reason.
+- The **inspector** answers where you look. Reactivity without rows lists the state that Aurelia does not observe, with the fix; before, only a tooltip said it. *Computed* stands directly below Properties instead of under Internals, and Evaluate suggests `this.` for getters too. *Turn off* in the Updates heading ends Track updates, and a check mark shows which of *Log changes to console* and *Pause when it changes* is on. Aurelia 1 and 2.
 - **Timeline**: a DOM event row is named after its handler, "click → addFromCode()", else after its element, "click button.save"; one whose handler threw reads "click → fail(): handler threw". The filter finds handlers, and the *Handler* line in the details is gone. Aurelia 1 and 2.
 - The counts on the chips of **Problems** and the **Timeline** stand in parentheses, as behind section titles: "Errors (2)".
 - In the **Reactivity graph** a reason takes a second line instead of being cut, and no arrow runs over the word of another arrow. Aurelia 1 and 2.

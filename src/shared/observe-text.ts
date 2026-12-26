@@ -25,13 +25,15 @@ export function isCodeField({ name, type, value, observe }: Property, injected: 
 
 const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
 
+const METHOD_READS = 'Reads inside a method called from the template are not tracked.';
+const fixOf = (version: number | null) => (version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.');
+
+/** What follows the name of a property that the view does not follow, and the sentence that stands once below all of them */
+export const unobservedText = (version: number | null) => ({ each: `not observed. Changing it does not update the view. ${fixOf(version)}`, below: METHOD_READS });
+
 /** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */
 export function observeTitle(name: string, observe: Property['observe'], version: number | null, fromView = false): string | null {
-  if (observe === 'none' && fromView) return FROM_VIEW_TITLE;
-  if (observe === 'none') {
-    const fix = version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.';
-    return `Not observed: changing ${name} does not update the view. ${fix} Reads inside a method called from the template are not tracked.`;
-  }
+  if (observe === 'none') return fromView ? FROM_VIEW_TITLE : `Not observed: changing ${name} does not update the view. ${fixOf(version)} ${METHOD_READS}`;
   if (observe === 'unread') return `Not read by this component's view: changing ${name} runs its change callback, if it has one, but updates nothing here.`;
   if (observe !== 'dirty') return null;
   return version === 1

@@ -1452,6 +1452,15 @@ describe('PanelApp update highlighting setting', () => {
     expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates on');
   });
 
+  it('Turn off pressed twice leaves Track updates off', async () => {
+    app.updateHighlight = true;
+    app.turnOffUpdateHighlight();
+    app.turnOffUpdateHighlight();
+    await flushAsync();
+    expect(app.updateHighlight).toBe(false);
+    expect(app.announcer.announce).toHaveBeenLastCalledWith('Track updates off');
+  });
+
   it('Turn on keeps Track updates on when another surface already turned it on', async () => {
     app.updateHighlight = true;
     app.turnOnUpdateHighlight();

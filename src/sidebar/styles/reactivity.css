@@ -5,13 +5,23 @@
   overflow: hidden;
 }
 
-.reactivity-body.busy .flow-list {
+.reactivity-body.busy :is(.flow-list, .unobserved) {
   opacity: 0.6;
 }
 
 .flow-list {
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.unobserved {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
   list-style: none;
 }
 
