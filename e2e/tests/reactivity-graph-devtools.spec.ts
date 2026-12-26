@@ -139,7 +139,7 @@ for (const fixture of FIXTURES) {
       panel.close();
     });
 
-    test('opens at 100 % without details; Enter opens and closes them and the graph stays in place', async () => {
+    test('opens at 100 % without details; Enter opens and closes them and the graph moves only out of their way', async () => {
       const { panel } = await openCounter();
       await showGraphOf(panel, 'value');
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
@@ -149,11 +149,35 @@ for (const fixture of FIXTURES) {
       const before = await left();
       await press(panel, 'Enter');
       await expect.poll(() => panel.eval<string>(DETAILS)).toBe('value');
-      expect(await left()).toBe(before);
+      // Only as far as the details cover the chain, so never to the right; the move glides
+      await panel.eval('new Promise((done) => setTimeout(() => done(true), 300))');
+      const beside = await left();
+      expect(beside).toBeLessThanOrEqual(before);
       await press(panel, 'Enter');
       await expect.poll(() => panel.eval<boolean>(`!document.querySelector('.graph-details')`)).toBe(true);
-      expect(await left()).toBe(before);
+      expect(await left()).toBe(beside);
       expect(await panel.eval<string>(FOCUSED)).toBe('value');
+      panel.close();
+    });
+
+    test('the details do not cover the chain of the clicked box when it fits beside them', async () => {
+      const { panel } = await openCounter();
+      await activate(panel, `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`);
+      await expect.poll(() => panel.eval<boolean>(`!!${BOX('value')}`)).toBe(true);
+      const zoom = await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`);
+      // The chain ends at the right edge of the canvas, where the details open
+      await panel.eval(`(() => { const canvas = document.querySelector('.graph-canvas'); ${BOX('value')}.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const right = Math.max(...[...document.querySelectorAll('.graph-box.on')].map((b) => b.getBoundingClientRect().right)); canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: right - canvas.getBoundingClientRect().right + 24, bubbles: true, cancelable: true })); return true; })()`);
+      await panel.eval(`(${BOX('value')}.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })), true)`);
+      await expect.poll(() => panel.eval<string>(DETAILS)).toBe('value');
+      await expect.poll(() => panel.eval<boolean>(`(() => {
+        const view = document.querySelector('.graph-canvas').getBoundingClientRect();
+        const boxes = [...document.querySelectorAll('.graph-box.on')].map((b) => b.getBoundingClientRect());
+        const [left, right] = [Math.min(...boxes.map((b) => b.left)), Math.max(...boxes.map((b) => b.right))];
+        const value = ${BOX('value')}.getBoundingClientRect();
+        const inside = (from, to) => from >= view.left && to <= view.right;
+        return right - left > view.width - 48 ? inside(value.left, value.right) : inside(left, right);
+      })()`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`)).toBe(zoom);
       panel.close();
     });
 

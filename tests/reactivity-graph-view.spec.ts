@@ -543,6 +543,52 @@ describe('reactivity-graph', () => {
     }
   });
 
+  it('keeps the chain of the clicked box beside the details when it fits, else the box', async () => {
+    const original = globalThis.ResizeObserver;
+    let resized = () => {};
+    globalThis.ResizeObserver = class { constructor(run: () => void) { resized = run; } observe() {} disconnect() {} } as never;
+    const resize = (width: number) => {
+      Element.prototype.getBoundingClientRect = () => ({ ...CANVAS, width }) as DOMRect;
+      resized();
+    };
+    const number = (text: string | null) => Number(text!.match(/[\d.]+/)![0]);
+    /** Left and right edge of these boxes on the canvas */
+    const span = (boxes: Element[]) => {
+      const [x, , zoom] = view.camera();
+      const left = boxes.map((box) => number(box.getAttribute('transform')));
+      return [x + Math.min(...left) * zoom, x + Math.max(...boxes.map((box, i) => left[i] + number(box.querySelector('.graph-shape')!.getAttribute('width')))) * zoom];
+    };
+    const chainBoxes = () => view.boxes().filter((box) => box.classList.contains('on'));
+    try {
+      view = await render(v2.counter);
+      const zoom = view.camera()[2];
+      await view.press('ArrowLeft', { shiftKey: true });
+      await view.click(view.box('value'));
+      const [left, right] = span(chainBoxes());
+      const room = Math.ceil(right - left) + 48;
+      expect(right).toBeGreaterThan(room - 24);
+      resize(room);
+      expect(span(chainBoxes())[1]).toBeLessThanOrEqual(room - 24 + 0.01);
+      expect(span(chainBoxes())[0]).toBeGreaterThanOrEqual(24 - 0.01);
+      expect(view.camera()[2]).toBe(zoom);
+      await view.press('ArrowRight', { shiftKey: true });
+      const moved = view.camera();
+      await view.click(view.box('doubled'));
+      expect(view.camera()).not.toEqual(moved);
+      expect(span(chainBoxes())[0]).toBeGreaterThanOrEqual(24 - 0.01);
+      resize(260);
+      const [boxLeft, boxRight] = span([view.box('doubled')]);
+      expect([boxLeft >= 24 - 0.01, boxRight <= 260 - 24 + 0.01]).toEqual([true, true]);
+      const there = view.camera();
+      await view.press('Enter', {}, view.box('doubled'));
+      expect(view.isOpen()).toBe(false);
+      resize(room);
+      expect(view.camera()).toEqual(there);
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
+  });
+
   it('fits again when the size changes after Fit', async () => {
     const original = globalThis.ResizeObserver;
     let resized = () => {};

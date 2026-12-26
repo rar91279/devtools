@@ -127,7 +127,7 @@ export class GraphCanvas {
       this.readSize();
       if (!this.moved) return this.fits ? this.fit() : this.startView();
       this.applyCamera();
-      if (this.chosen) this.reveal(this.chosen);
+      if (this.chosen) this.revealChain(this.chosen);
       this.chosen = null;
     });
     this.resizing.observe(canvas);
@@ -337,12 +337,31 @@ export class GraphCanvas {
     this.setCamera(this.camera.x + dx, this.camera.y + dy, this.camera.zoom, glide);
   }
 
+  /** Moves as little as needed to show the box's whole chain; a direction it does not fit in counts for the box alone */
+  revealChain(id: string): void {
+    const box = this.layout?.nodes.find((node) => node.id === id);
+    const parts = this.partsOf(id);
+    if (!box || !parts) return;
+    const chain = this.layout!.nodes.filter((node) => parts.has(node.id));
+    const { zoom } = this.camera;
+    const left = Math.min(...chain.map((node) => node.x));
+    const top = Math.min(...chain.map((node) => node.y));
+    const width = Math.max(...chain.map((node) => node.x + node.width)) - left;
+    const height = Math.max(...chain.map((node) => node.y + node.height)) - top;
+    const wide = width * zoom > this.size.width - 2 * MARGIN;
+    const high = height * zoom > this.size.height - 2 * MARGIN;
+    this.show(wide ? box.x : left, high ? box.y : top, wide ? box.width : width, high ? box.height : height);
+  }
+
   private reveal(id: string): void {
     const box = this.layout?.nodes.find((node) => node.id === id);
-    if (!box) return;
+    if (box) this.show(box.x, box.y, box.width, box.height);
+  }
+
+  private show(left: number, top: number, width: number, height: number): void {
     const { x, y, zoom } = this.camera;
     const shift = (low: number, length: number, room: number) => (low < MARGIN ? MARGIN - low : Math.min(0, room - MARGIN - low - length));
-    this.setCamera(x + shift(x + box.x * zoom, box.width * zoom, this.size.width), y + shift(y + box.y * zoom, box.height * zoom, this.size.height), zoom, true);
+    this.setCamera(x + shift(x + left * zoom, width * zoom, this.size.width), y + shift(y + top * zoom, height * zoom, this.size.height), zoom, true);
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
@@ -365,9 +384,9 @@ export class GraphCanvas {
   /** The details take room from the canvas, which must not move the graph */
   private choose(id: string | null, byKey = false): void {
     this.moved = true;
-    this.chosen = id;
     this.select(id);
     this.onSelect(id, byKey);
+    this.chosen = this.selected;
   }
 
   private readonly onWheel = (event: WheelEvent): void => {

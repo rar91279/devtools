@@ -170,6 +170,8 @@ export class ReactivityGraph {
   private choose(id: string | null, byKey: boolean): void {
     const isOpen = byKey && id === this.details?.node.id;
     if (isOpen) this.canvas!.select(null);
+    // Details that are open already take no more room, so no new size moves the chain
+    else if (id && this.details) this.canvas!.revealChain(id);
     this.describe(isOpen ? null : id);
   }
 
@@ -243,6 +245,7 @@ export class ReactivityGraph {
     if (this.canvas.has(id)) {
       this.canvas.moveTo(id);
       this.canvas.select(id);
+      this.canvas.revealChain(id);
     }
     this.describe(id);
   }
