@@ -155,7 +155,7 @@ describe('Validation tab', () => {
     const detail = appHost.querySelector('.validation-detail')!;
     expect(detail.querySelector('h3')).toBeNull();
     const fieldHeads = [...detail.querySelectorAll('.validation-fields thead th')];
-    expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Reveal']);
+    expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
     const headers = [...detail.querySelectorAll('.section-header')];
     expect(headers.map((h) => [h.querySelector('.section-title')!.textContent, h.querySelector('.section-count')?.textContent ?? '', h.getAttribute('aria-expanded')])).toEqual([
       ['Errors', '2', 'true'], ['Fields', '1', 'true'], ['Rules', '1', 'false'],
@@ -196,7 +196,9 @@ describe('Validation tab', () => {
     expect(notice.querySelector('.notice-title')!.textContent!.trim()).toBe('1 field has & validate but no controller');
     expect(notice.textContent).toContain('input.signup-email in sign-up');
     expect(notice.textContent).toContain('newInstanceForScope(IValidationController)');
-    button(notice, 'Show')!.click();
+    const reveal = button(notice, 'Elements')!;
+    expect(reveal.title).toBe('Reveal the first of these fields in Elements');
+    reveal.click();
     await settle();
     expect(host.revealValidationElement).toHaveBeenCalledWith(1);
     await stop(true);

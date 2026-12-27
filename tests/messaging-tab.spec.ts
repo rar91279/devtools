@@ -449,6 +449,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(row('refresh'));
     await click(options()[0]);
     expect(button('Select in Components').getAttribute('aria-label')).toStartWith('Select in Components: ');
+    expect(button('Select in Components').title).toMatch(/^Select [\w-]+ in Components \(Alt\+C\)$/);
     await stop(true);
   });
 
@@ -1127,9 +1128,12 @@ describe('MessagingTab messages', () => {
     expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app', 'app.ts:41 subscribeOnce']);
     expect(detail.querySelector<HTMLButtonElement>('.messaging-delivered-row button.nav-sources')!.title).toBe('Open onUserSaved in Sources (app.ts:39)');
     expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor']);
-    const action = (text: string) => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')].find((b) => b.textContent!.trim() === text)!;
-    await click(action('Log payload'));
+    const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')];
+    const action = (text: string) => actions().find((b) => (b.textContent!.trim() || b.title) === text)!;
+    expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to the console (Alt+L)'], ['', 'More actions']]);
+    await click(action('Log to console'));
     expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
+    await click(action('More actions'));
     await click(action('Copy as JSON'));
     expect(host.getMessageJson.mock.calls[0]).toEqual([1]);
     expect(writeText.mock.calls[0]).toEqual(['{\n  "id": 1\n}']);
@@ -1700,6 +1704,8 @@ describe('MessagingTab exclude rules', () => {
   it('Exclude this message: adds a message rule for the selected name and shows its chip', async () => {
     const { root, shell, click, messages, button, stop } = await renderRules();
     await click(messages()[0]);
+    expect(button('Exclude this message')).toBeUndefined();
+    await click(root.querySelector('.messaging-message-actions button[title="More actions"]')!);
     expect(button('Exclude this message').title).toBe('Stop recording tick messages');
     await click(button('Exclude this message'));
     expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'message', name: 'tick' }]]);

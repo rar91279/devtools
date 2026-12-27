@@ -19,7 +19,7 @@
     <section repeat.for="card of cards; key: key" class="overview-section overview-app" aria-label="${card.label}">
       <div class="overview-header">
         <h2 class="overview-title">
-          <button if.bind="card.rootId" type="button" class="text-btn overview-name" data-icon="select" title="Select this app's root component in Components" click.trigger="showRoot(card)">${card.name}</button>
+          <button if.bind="card.rootId" type="button" class="text-btn overview-name" data-icon="select" title="Select ${card.name} in Components" click.trigger="showRoot(card)">${card.name}</button>
           <span else>${card.name}</span>
         </h2>
         <span if.bind="card.hostTag" class="overview-muted">${card.hostTag}</span>

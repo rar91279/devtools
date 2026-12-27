@@ -7,6 +7,7 @@ import { TypingPause } from '../../sidebar/typing-pause';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
+import { selectTitle } from '../select-title';
 import { formatNumber, formatWholeMs, plural } from '../../shared/notation';
 import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
@@ -382,7 +383,7 @@ export class RouterTab {
   }
 
   get selectInComponentsTitle(): string {
-    return this.canSelectInComponents ? 'Select in Components (Alt+C)' : 'Route is not active';
+    return this.canSelectInComponents ? selectTitle(this.selected?.component, 'Alt+C') : 'Route is not active';
   }
 
   get selectedNavigation(): HistoryItem | null {

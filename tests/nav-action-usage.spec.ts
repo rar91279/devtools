@@ -83,6 +83,42 @@ describe('Sources and Editor order', () => {
   });
 });
 
+/** The rows whose icons the shared styles show on hover or focus */
+const ROWS = readFileSync(join(SRC, 'sidebar', 'styles', 'base.css'), 'utf8').match(/:is\(([^)]*)\):is\(:hover, :focus-within\) \.nav-action\.compact/)?.[1].split(/,\s*/) ?? [];
+
+/** An action on a row must be an icon, and an icon must stand on a row that shows it */
+function rowOffenders(file: string): string[] {
+  const html = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const stack: { name: string; tag: string }[] = [];
+  const found: string[] = [];
+  for (const [, close, name, tag] of html.matchAll(TAG)) {
+    if (close) stack.pop();
+    else if (name === 'nav-action') {
+      const onRow = stack.some((el) => ROWS.includes(el.name) || attr(el.tag, 'au-slot') === 'actions' || attr(el.tag, 'class').split(' ').some((word) => ROWS.includes(`.${word}`)));
+      if (onRow !== (attr(tag, 'compact.bind') === 'true')) found.push(`${relative(SRC, file)}: ${attr(tag, 'kind')} ${attr(tag, 'subject.bind') || attr(tag, 'subject')} (${onRow ? 'words on a row' : 'icon outside a row'})`);
+    }
+    if (!close && !VOID.has(name) && !tag.endsWith('/')) stack.push({ name, tag });
+  }
+  return found;
+}
+
+describe('Row actions show on hover or focus', () => {
+  it('makes the actions of every row icons that keep their place and their Tab stop while hidden', () => {
+    expect(ROWS).toContain('tr');
+    expect(readFileSync(join(SRC, 'sidebar', 'styles', 'base.css'), 'utf8')).toMatch(/\n\.nav-action\.compact \{ opacity: 0; \}/);
+    expect(templates(SRC).filter((file) => relative(SRC, file) !== OWN).flatMap(rowOffenders)).toEqual([]);
+  });
+});
+
+describe('Select in Components', () => {
+  it('has one title form in every tab', () => {
+    const files = templates(SRC).filter((file) => /Select in Components(<\/span>\s*)?<\/button>/.test(readFileSync(file, 'utf8')));
+    expect(files.length).toBeGreaterThanOrEqual(7);
+    const literal = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/<button\b([^>]*)>Select in Components<\/button>/g)].map(([, tag]) => attr(tag, 'title')).filter(Boolean));
+    for (const title of literal) expect(title).toMatch(/^Select \$\{[^}]+\} in Components$/);
+  });
+});
+
 const EXCEPTIONS = ['section-header', 'definition-row', 'scope-toggle', 'flow-head', 'binding-head', 'controller-head', 'leak-kept-toggle', 'disclosure', 'more-item', 'tab', 'tab-more-btn', 'layer-chip', 'filter-regex', 'search-clear', 'store-pin-unpin', 'exclude-chip-remove', 'link-btn', 'property-name', 'crumb', 'history-item', 'router-path', 'computed-read', 'stack-fold-btn', 'app-switcher-btn', 'segment-btn', 'graph-zoom', 'overview-tile', 'ranked-sort'];
 const ICON_ONLY = ['icon-btn', 'tool-btn', 'row-action'];
 const BASE = join(SRC, 'sidebar', 'styles', 'base.css');

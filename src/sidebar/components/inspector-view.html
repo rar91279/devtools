@@ -127,8 +127,8 @@
               <span class="error-time">${item.time}</span>
               <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>
               <span if.bind="item.siteName" class="open-actions">
-                <nav-action kind="sources" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
-                <nav-action kind="editor" subject.bind="item.siteName" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
+                <nav-action kind="sources" compact.bind="true" subject.bind="item.siteName" action.bind="() => openErrorSite(item.entry)"></nav-action>
+                <nav-action kind="editor" compact.bind="true" subject.bind="item.siteName" action.bind="() => openErrorSiteInEditor(item.entry)"></nav-action>
               </span>
             </div>
             <p repeat.for="text of item.entry.causes" class="error-cause" title.bind="text">Cause: ${text}</p>
@@ -486,8 +486,8 @@
             <div if.bind="templateFile" class="definition-row template-file-row">
               <span class="property-name">Template</span><span class="property-colon">:</span> <span class="definition-value">${templateName}</span>
               <span class="open-actions">
-                <nav-action if.bind="templateFile.url" kind="sources" subject="template ${templateName}" action.bind="() => openTemplateInSources()"></nav-action>
-                <nav-action kind="editor" subject="template ${templateName}" action.bind="() => openTemplateInEditor()"></nav-action>
+                <nav-action if.bind="templateFile.url" kind="sources" compact.bind="true" subject="template ${templateName}" action.bind="() => openTemplateInSources()"></nav-action>
+                <nav-action kind="editor" compact.bind="true" subject="template ${templateName}" action.bind="() => openTemplateInEditor()"></nav-action>
               </span>
             </div>
             <template if.bind="watchRows.length">

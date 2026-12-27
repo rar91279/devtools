@@ -426,21 +426,12 @@ code,
   margin-inline-start: auto;
 }
 
-.property-row .nav-action,
-.route-hook .nav-action,
-.hook-row .nav-action,
-.stack-trace li .nav-action {
-  opacity: 0;
-}
+/* A compact action stands on a row: it keeps its place and its Tab stop while hidden */
+.open-actions:has(> .compact) { flex: none; }
 
-.property-row:hover .nav-action,
-.property-row:focus-within .nav-action,
-.route-hook:hover .nav-action,
-.route-hook:focus-within .nav-action,
-.hook-row:hover .nav-action,
-.hook-row:focus-within .nav-action,
-.stack-trace li:hover .nav-action,
-.stack-trace li:focus-within .nav-action {
+.nav-action.compact { opacity: 0; }
+
+:is(li, tr, dd, .property-row, .hook-row, .hook-class-row, .watch-row, .slot-row, .error-entry, .template-file-row, .row-line):is(:hover, :focus-within) .nav-action.compact {
   opacity: 1;
 }
 

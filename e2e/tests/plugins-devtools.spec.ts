@@ -239,7 +239,7 @@ test.describe('Plugins tab in real DevTools', () => {
     const errors = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-errors tbody tr')].map((tr) => tr.children[0].textContent.trim() + ' | ' + tr.children[2].textContent.trim())`);
     const noErrors = () => panel.eval<string | undefined>(`document.querySelector('#panel-validation .validation-no-errors')?.textContent.trim()`);
     await expect.poll(noErrors).toBe('No errors.');
-    expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Reveal']);
+    expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
     await app.locator('.forms-name').focus();
     await app.locator('.forms-name').blur();
     await expect.poll(errors).toEqual(['name | required']);

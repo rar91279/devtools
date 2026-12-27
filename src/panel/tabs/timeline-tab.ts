@@ -26,6 +26,7 @@ import { triggerWords } from '../../shared/trigger-words';
 import { FRAMEWORK_URL } from '../../shared/stack';
 import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
+import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
 
 export const QUIET_MS = 2000;
@@ -681,7 +682,7 @@ export class TimelineTab {
   }
 
   get selectComponentTitle(): string {
-    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : 'Select in Components (Alt+Enter)';
+    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : selectTitle(this.selected?.row.componentName, 'Alt+Enter');
   }
 
   get hasOpenActions(): boolean {

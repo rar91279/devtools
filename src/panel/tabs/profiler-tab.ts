@@ -10,6 +10,7 @@ import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedPr
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
+import { selectTitle } from '../select-title';
 import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
@@ -577,7 +578,7 @@ export class ProfilerTab {
   }
 
   get showInComponentsTitle(): string {
-    return this.liveUnavailable ?? 'Select this component in the Components tab';
+    return this.liveUnavailable ?? selectTitle(this.detail?.name);
   }
 
   get openInSourcesTitle(): string {

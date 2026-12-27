@@ -183,12 +183,17 @@ describe('leak check', () => {
     expect(t.texts('.leak-kept-body li')).toEqual(['cached-panel', 'user-detail']);
     expect(t.text('.leak-footer')).toBe(FOOTER);
 
-    await t.press('Sources');
+    expect(t.el.querySelectorAll('.leak-row .nav-action:not(.compact)')).toHaveLength(0);
+    const open = async (label: string) => {
+      t.el.querySelector<HTMLButtonElement>(`.leak-row [aria-label="${label}"]`)!.click();
+      await settle();
+    };
+    await open('Open leaky-panel in Sources');
     expect(t.host.openLeakSource.mock.calls[0]).toEqual(['leaky-panel']);
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
     t.container.get(IEditorOpener).setOrigin('http://localhost:4173');
     t.container.get(IEditorOpener).claimOldRoot();
-    await t.press('Editor');
+    await open('Open leaky-panel in editor');
     expect(t.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'leak', name: 'leaky-panel' });
     await t.press('Log to console');
     expect(t.host.logLeak.mock.calls[0]).toEqual(['leaky-panel']);

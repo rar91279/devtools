@@ -842,6 +842,7 @@ describe('profiler-tab detail', () => {
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in editor"]')!.click();
     await settle();
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'lifecycle', id: 'aui-2', hook: 'loading', componentName: 'user-detail' });
+    expect(button(f.appHost, 'Select in Components').title).toBe('Select user-detail in Components');
     button(f.appHost, 'Select in Components').click();
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-2');
     await f.stop(true);

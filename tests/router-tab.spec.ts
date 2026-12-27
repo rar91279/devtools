@@ -940,6 +940,13 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
+  it('leads the route actions with Select in Components, which names the component', async () => {
+    const { root, stop } = await render();
+    const button = root.querySelector('.router-detail-toolbar button')!;
+    expect([button.textContent!.trim(), button.getAttribute('title')]).toEqual(['Select in Components', 'Select user-detail in Components (Alt+C)']);
+    await stop(true);
+  });
+
   it('marks Select in Components aria-disabled with a reason for an inactive route', async () => {
     const { root, stop } = await render();
     const items = [...root.querySelectorAll('[role="treeitem"]')] as HTMLElement[];
@@ -1439,13 +1446,6 @@ describe('RouterTab Config and Hooks', () => {
       await stop(true);
     });
 
-    it('Actions shown on hover: Router hook rows, Inspector lifecycle hook rows and stack frames show their glyphs only on hover or focus, keeping them in the tab order', () => {
-      const css = readFileSync('src/sidebar/styles/base.css', 'utf8');
-      expect(css).toMatch(/\.route-hook \.nav-action,\s*\.hook-row \.nav-action,\s*\.stack-trace li \.nav-action \{\s*opacity: 0;\s*\}/);
-      expect(css).toMatch(/\.route-hook:hover \.nav-action,\s*\.route-hook:focus-within \.nav-action,\s*\.hook-row:hover \.nav-action,\s*\.hook-row:focus-within \.nav-action,\s*\.stack-trace li:hover \.nav-action,\s*\.stack-trace li:focus-within \.nav-action \{\s*opacity: 1;\s*\}/);
-      expect(readFileSync('src/panel/tabs/router-tab.css', 'utf8')).not.toContain('.route-hook .nav-action');
-    });
-
     it('sizes the History Time column in the row font, so the header and the rows start at the same width on every font', () => {
       const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8');
       expect(css).toMatch(/#panel-history \.timeline-time \{[^}]*flex-basis: var\(--col-time, 12ch\);[^}]*font-family: var\(--font-code\);[^}]*font-size: var\(--size-code\);/);
@@ -1498,7 +1498,7 @@ describe('RouterTab Config and Hooks', () => {
     const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.nav-action')].map((b) => b.textContent!.trim());
     expect(toolbar).toEqual(['Sources', 'Editor']);
     const fallback = root.querySelector('button[aria-label="Open fallback in Sources"]') as HTMLButtonElement;
-    expect([fallback.className, fallback.textContent!.trim()]).toEqual(['icon-btn nav-action nav-sources', 'Sources']);
+    expect([fallback.className, fallback.textContent!.trim()]).toEqual(['icon-btn nav-action nav-sources compact', '']);
     fallback.click();
     await settle();
     expect(host.openRouteSource.mock.calls).toEqual([['//users/:id', 'fallback']]);

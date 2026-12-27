@@ -9,6 +9,7 @@ import { formatNumber, plural } from '../../shared/notation';
 import { frameKey } from '../../shared/frame-key';
 import type { SourceSite } from '../../shared/types';
 import { componentGone } from '../component-gone';
+import { selectTitle } from '../select-title';
 import { facts, type Fact } from '../facts';
 import { focusSelected, listboxMove } from '../listbox';
 import type { ProblemLog } from '../problem-log';
@@ -147,7 +148,7 @@ export class ProblemsTab {
   }
 
   get selectTitle(): string {
-    return this.gone ? `${this.selected?.componentName} is detached` : 'Select in Components (Alt+Enter)';
+    return this.gone ? `${this.selected?.componentName} is detached` : selectTitle(this.selected?.componentName, 'Alt+Enter');
   }
 
   /** The Timeline row the newest of the selected problem was recorded as */

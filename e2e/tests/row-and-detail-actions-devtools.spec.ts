@@ -1,0 +1,65 @@
+import { test, expect, type BrowserContext } from '@playwright/test';
+import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
+
+// Icons on a row show on hover and on focus without moving its text; the message detail keeps one button and a menu
+
+const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const MESSAGE = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
+const ROW = `document.querySelector('#panel-messaging .messaging-delivered-row')`;
+const SOURCES = `${ROW}.querySelector('.nav-sources')`;
+const ACTIONS = `[...document.querySelectorAll('#panel-messaging .messaging-message-actions button')].map((b) => b.textContent.trim() || b.title)`;
+
+test.describe('Row and detail actions in real DevTools', () => {
+  let context: BrowserContext;
+  let port: string;
+
+  test.beforeEach(async () => {
+    ({ context, port } = await launchWithDevTools());
+  });
+
+  test.afterEach(async () => {
+    await context.close();
+  });
+
+  for (const { version, url } of [
+    { version: 2, url: 'http://localhost:4192/' },
+    { version: 1, url: 'http://localhost:4175/' },
+  ]) {
+    test(`a Received by row shows its icons on hover and focus on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['getMessageLog']);
+      await app.locator('a.nav-about').click();
+      await expect(app.locator('p.about-page')).toBeVisible();
+      await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording as boolean), { timeout: 10000 }).toBe(true);
+      await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+      await expect.poll(() => panel.eval<boolean>(`!!${MESSAGE}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${MESSAGE}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('.nav-sources')`), { timeout: 10000 }).toBe(true);
+
+      expect(await panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions']);
+      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-actions button[title="More actions"]').click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions', 'Copy as JSON', 'Exclude this message']);
+      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-actions button[title="More actions"]').click(), true)`);
+
+      const opacity = () => panel.eval<string>(`getComputedStyle(${SOURCES}).opacity`);
+      const places = () => panel.eval<number[]>(`[...${ROW}.children].map((el) => Math.round(el.getBoundingClientRect().left))`);
+      const point = (element: string) => panel.eval<{ x: number; y: number }>(`(() => { const r = ${element}.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; })()`);
+      const move = async (element: string) => panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...(await point(element)) });
+      await move('document.querySelector("#tab-messaging")');
+      await expect.poll(opacity).toBe('0');
+      const before = await places();
+      await move(ROW);
+      await expect.poll(opacity).toBe('1');
+      expect(await places()).toEqual(before);
+      await move('document.querySelector("#tab-messaging")');
+      await expect.poll(opacity).toBe('0');
+      await panel.eval(`(${SOURCES}.focus(), true)`);
+      await expect.poll(opacity).toBe('1');
+      expect(await panel.eval<number>(`Math.round(${ROW}.getBoundingClientRect().right - ${ROW}.querySelector('.nav-editor').getBoundingClientRect().right)`)).toBeLessThanOrEqual(12);
+      panel.close();
+    });
+  }
+});

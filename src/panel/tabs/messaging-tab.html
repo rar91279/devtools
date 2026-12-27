@@ -152,18 +152,11 @@
                       data-icon="console"
                       aria-keyshortcuts="Alt+L"
                       title="Log the payload to the console (Alt+L)"
-                      click.trigger="logPayload()">Log payload</button>
-              <button type="button"
-                      class="text-btn"
-                      data-icon="copy"
-                      title="Copy the payload as JSON"
-                      click.trigger="copyPayload()">Copy as JSON</button>
-              <button if.bind="canExcludeMessage"
-                      type="button"
-                      class="text-btn"
-                      data-icon="clear-filter"
-                      title="Stop recording ${selectedMessage.name} messages"
-                      click.trigger="excludeMessage()">Exclude this message</button>
+                      click.trigger="logPayload()">Log to console</button>
+              <more-menu>
+                <button type="button" role="menuitem" class="more-item" title="Copy the payload as JSON" click.trigger="copyPayload()">Copy as JSON</button>
+                <button if.bind="canExcludeMessage" type="button" role="menuitem" class="more-item" title="Stop recording ${selectedMessage.name} messages" click.trigger="excludeMessage()">Exclude this message</button>
+              </more-menu>
               </span>
             </div>
             <section class="section" role="region" aria-label="Payload">

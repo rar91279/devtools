@@ -179,11 +179,6 @@ placeholder-tab {
   line-height: 20px;
 }
 
-/* Save and Load of the Timeline, when its toolbar has no room for them */
-.toolbar-more {
-  display: none;
-}
-
 .toolbar-check {
   display: inline-flex;
   align-items: center;

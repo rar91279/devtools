@@ -196,7 +196,7 @@ describe('ProblemsTab', () => {
     expect(selectButton(button)).toEqual(['true', 'counter is detached']);
     problems.add([error(2)]);
     await settle();
-    expect(selectButton(button)).toEqual(['false', 'Select in Components (Alt+Enter)']);
+    expect(selectButton(button)).toEqual(['false', 'Select counter in Components (Alt+Enter)']);
     button('Select in Components')!.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     problems.add([error(3, { componentId: 'aui-8' })]);

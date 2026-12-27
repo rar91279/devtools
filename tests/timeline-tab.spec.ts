@@ -132,16 +132,16 @@ afterEach(() => {
 });
 
 describe('timeline-tab controls', () => {
-  it('orders the rows as primary actions, Clear, Load, then layer chips, then the search row', async () => {
+  it('orders the rows as primary actions, Clear, More actions, then layer chips, then the search row', async () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers, search-row')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'Load', 'More actions',
+      'Start recording', 'Reload and record', 'Clear timeline', 'More actions',
       'DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings',
       'Filter events', 'Use regular expression',
     ]);
     const toolbar = appHost.querySelector('.timeline-toolbar')!;
     expect(toolbar.classList.contains('toolbar-wrap')).toBe(true);
-    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear', 'Load']);
+    expect([...toolbar.querySelectorAll('.btn-text')].map((b) => b.textContent!.trim())).toEqual(['Record', 'Reload and record', 'Clear']);
     expect(toolbar.querySelectorAll('.icon-only')).toHaveLength(0);
     await stop(true);
   });
@@ -910,7 +910,8 @@ describe('timeline-tab detail', () => {
     expect(detail.textContent).toContain('button.increment');
     expect(detail.textContent).toContain('clientX');
     const select = q(detail, '.timeline-actions .timeline-component-link')!;
-    expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select in Components (Alt+Enter)', 'false']);
+    expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select counter in Components (Alt+Enter)', 'false']);
+    expect(q(detail, '.timeline-actions button')!.className).toContain('timeline-component-link');
     shell.push(row(), row());
     tab.filterText = 'nothing';
     await settle();
@@ -962,7 +963,7 @@ describe('timeline-tab detail', () => {
     await stop(true);
   });
 
-  it('shows "Show subscribers" only on message rows and opens Messaging for the channel', async () => {
+  it('Message row: shows "Show in Messaging" only on message rows and opens Messaging for the channel', async () => {
     const showMessagingChannel = mock((_name: string) => undefined);
     const { appHost, shell, stop } = await render({ shell: makeShell({ showMessagingChannel }) });
     shell.push(row({ layer: 'event-bus', title: 'counter:changed', componentId: undefined, componentName: undefined, detail: { channel: 'counter:changed', subscribers: 1 } }), row());
@@ -973,9 +974,9 @@ describe('timeline-tab detail', () => {
     options(appHost)[1].click();
     await settle();
     const link = q(appHost, '.timeline-show-listeners')!;
-    expect(link.textContent!.trim()).toBe('Show subscribers');
+    expect(link.title).toBe('Show the subscribers of counter:changed in Messaging');
     const first = q(appHost, '.timeline-actions')!.firstElementChild!;
-    expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show subscribers']);
+    expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show in Messaging']);
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
     await stop(true);
@@ -1480,14 +1481,14 @@ describe('timeline-tab errors layer', () => {
     await stop(true);
   });
 
-  it('puts the docs link first and names the code in it', async () => {
+  it('puts the docs link after Select in Components and names the code in it', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(errorRow({ detail: { error: 'x', source: 'error', code: 'AUR0507', docs: 'https://docs.aurelia.io/aur0507' }, stack: undefined }));
     await settle();
     options(appHost)[0].click();
     await settle();
-    const first = q(appHost, '.timeline-actions')!.querySelector('a, button')!;
-    expect([first.className.includes('timeline-docs'), first.textContent!.trim()]).toEqual([true, 'AUR0507 docs']);
+    const actions = [...q(appHost, '.timeline-actions')!.querySelectorAll('a, button')].map((el) => el.textContent!.trim());
+    expect(actions.slice(0, 2)).toEqual(['Select in Components', 'AUR0507 docs']);
     await stop(true);
   });
 
@@ -2491,17 +2492,17 @@ describe('timeline-tab save and load', () => {
   const toolbarButton = (root: Element, text: string) => [...root.querySelectorAll('.timeline-toolbar button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement | undefined;
   const loadedHost = () => Object.assign(makeHost(), { getPageUrl: mock(async () => PAGE_URL) });
 
-  it('Timeline without rows: hides Save while there are no rows and keeps Load', async () => {
+  it('says before saving what a file holds', async () => {
     const { appHost, shell, stop } = await render();
-    expect([toolbarButton(appHost, 'Save'), !!toolbarButton(appHost, 'Load')]).toEqual([undefined, true]);
     shell.push(row());
     await settle();
-    expect(toolbarButton(appHost, 'Save')!.disabled).toBe(false);
+    q(appHost, '.timeline-toolbar more-menu button')!.click();
+    await settle();
     expect(toolbarButton(appHost, 'Save')!.title).toBe("Save the Timeline as a JSON file. It contains this page's component names, event targets and values, with hidden keys masked.");
     await stop(true);
   });
 
-  it('keeps Save and Load in More actions for a toolbar without room, and no menu over a loaded file', async () => {
+  it('Timeline without rows: More actions has Load and no Save, then both, and a loaded file has Load as a button', async () => {
     const { appHost, shell, tab, stop } = await render();
     const more = () => q(appHost, '.timeline-toolbar more-menu button[aria-haspopup="menu"]');
     const items = () => [...appHost.querySelectorAll<HTMLElement>('.timeline-toolbar [role="menuitem"]')];
@@ -2524,10 +2525,8 @@ describe('timeline-tab save and load', () => {
     await stop(true);
   });
 
-  it('shows either the buttons or the menu, and Duration only where Name keeps 12 characters', () => {
+  it('shows Duration only where Name keeps 12 characters', () => {
     const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
-    const narrow = css.match(/@container timeline-toolbar \(max-width: 399\.98px\) \{([\s\S]*?)\n\}/)![1];
-    expect(narrow).toMatch(/:has\(> more-menu\) > \.toolbar-file \{ display: none; \}[\s\S]*> \.toolbar-more \{ display: inline-flex; \}/);
     const hidden = [...css.matchAll(/@container timeline-list ([^{]+) \{\s*\.timeline-duration \{ display: none; \}/g)].map(([, query]) => query);
     expect(hidden).toEqual(['(max-width: 339.98px)']);
     expect(css).toMatch(/@container timeline-list \(min-width: 425px\) and \(max-width: 539\.98px\) \{\s*\.timeline-list:not\(\.col-hidden-component\) \.timeline-duration \{ display: none; \}/);

@@ -107,7 +107,6 @@
           <div class="pane-toolbar toolbar-wrap router-detail-toolbar">
             <span class="router-path">${selectedLabel}</span>
             <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
-            <button if.bind="isStale" type="button" class="text-btn" data-icon="select" click.trigger="selectCurrentRoute()">Select current route</button>
             <button if.bind="selected"
                     type="button"
                     class="text-btn select-in-components"
@@ -119,6 +118,7 @@
                     click.trigger="selectInComponents()">
               <span class="btn-text">Select in Components</span>
             </button>
+            <button if.bind="isStale" type="button" class="text-btn" data-icon="select" click.trigger="selectCurrentRoute()">Select current route</button>
             <button if.bind="selected" type="button" class="text-btn use-in-navigate" data-icon="go-to" title="Put this route in Navigate, then press Enter" click.trigger="prefill()">Use in Navigate</button>
             <span if.bind="selected" class="open-actions">
               <nav-action kind="sources" subject.bind="sourceName" tip.bind="openSourceTitle" shortcut="Alt+O" disabled.bind="openSourceDisabled" action.bind="() => openSource()"></nav-action>
@@ -151,8 +151,8 @@
                   <template repeat.for="fact of configFacts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
                   <template if.bind="fallbackIsFunction"><dt>fallback</dt><dd>${fallbackText}
                     <span class="open-actions">
-                      <nav-action kind="sources" subject="fallback" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action>
-                      <nav-action kind="editor" subject="fallback" tip.bind="fallbackEditorTitle" action.bind="() => openInEditor('fallback')"></nav-action>
+                      <nav-action kind="sources" subject="fallback" compact.bind="true" tip="Open the fallback function in Sources" action.bind="() => openSource('fallback')"></nav-action>
+                      <nav-action kind="editor" subject="fallback" compact.bind="true" tip.bind="fallbackEditorTitle" action.bind="() => openInEditor('fallback')"></nav-action>
                     </span></dd></template>
                 </dl>
               </div>

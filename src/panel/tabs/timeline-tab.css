@@ -26,11 +26,6 @@ timeline-tab {
   gap: var(--space-2);
 }
 
-@container timeline-toolbar (max-width: 399.98px) {
-  .timeline-toolbar:has(> more-menu) > .toolbar-file { display: none; }
-  .timeline-toolbar > .toolbar-more { display: inline-flex; }
-}
-
 @container timeline-toolbar (max-width: 319.98px) {
   .btn-tail { display: none; }
 }
@@ -258,6 +253,8 @@ timeline-tab {
 }
 
 .stack-trace li {
+  display: flex;
+  align-items: center;
   white-space: nowrap;
 }
 
@@ -273,7 +270,7 @@ timeline-tab {
 
 .stack-trace .nav-action {
   height: 16px;
-  margin-left: var(--space-2);
+  margin-inline-start: auto;
 }
 
 .stack-fold-btn {

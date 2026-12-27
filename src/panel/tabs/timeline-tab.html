@@ -33,17 +33,14 @@
                   click.trigger="clear()">
             <span class="btn-text">Clear</span>
           </button>
-          </template>
-          <button if.bind="!loaded && items.length" type="button" class="text-btn toolbar-file" data-icon="export" title.bind="saveTitle" click.trigger="save()">
-            <span class="btn-text">Save</span>
-          </button>
-          <button type="button" class="text-btn toolbar-file" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
-            <span class="btn-text">Load</span>
-          </button>
-          <more-menu if.bind="!loaded" class="toolbar-more">
+          <more-menu>
             <button if.bind="items.length" type="button" role="menuitem" class="more-item" title.bind="saveTitle" click.trigger="save()">Save</button>
             <button type="button" role="menuitem" class="more-item" title="Load a Timeline saved with Save" click.trigger="openLoad()">Load</button>
           </more-menu>
+          </template>
+          <button else type="button" class="text-btn" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
+            <span class="btn-text">Load</span>
+          </button>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">
           <button repeat.for="chip of chips"
@@ -141,11 +138,11 @@
             <p class="timeline-detail-meta">${selected.time} · ${selected.tag}</p>
           </header>
           <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">
+            <button if.bind="hasComponent" type="button" class="text-btn timeline-component-link" data-icon="select" aria-disabled.bind="componentDetached" title.bind="selectComponentTitle" click.trigger="goToComponent()">Select in Components</button>
             <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
-            <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" aria-label="Show subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show subscribers</button>
+            <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" title="Show the subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show in Messaging</button>
             <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
             <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
-            <button if.bind="hasComponent" type="button" class="text-btn timeline-component-link" data-icon="select" aria-disabled.bind="componentDetached" title.bind="selectComponentTitle" click.trigger="goToComponent()">Select in Components</button>
             <span if.bind="hasOpenActions" class="open-actions">
               <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" action.bind="() => revealTarget()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" action.bind="() => openSite()"></nav-action>

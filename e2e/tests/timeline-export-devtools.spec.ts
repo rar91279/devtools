@@ -9,6 +9,8 @@ const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const TIMELINE = `${VM}.timelineTab`;
 const TOOLBAR_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-toolbar button')].find((b) => b.textContent.trim() === ${js(text)})`;
+const MORE = `document.querySelector('#panel-timeline .timeline-toolbar button[aria-label="More actions"]')`;
+const FILES = `[...document.querySelectorAll('#panel-timeline .timeline-toolbar [role=menuitem]')].map((item) => item.textContent.trim())`;
 
 const CATCH_DOWNLOAD = `(() => {
   window.__saved = null;
@@ -53,7 +55,11 @@ test.describe('Timeline save and load in real DevTools', () => {
       const panel = await openPanelReady(port, app, ['configureTimeline']);
 
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-      await expect.poll(() => panel.eval<boolean>(`!${TOOLBAR_BUTTON('Save')}`)).toBe(true);
+      await expect.poll(() => panel.eval<boolean>(`!!${MORE}`)).toBe(true);
+      await panel.eval(`(${MORE}.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Load']);
+      await panel.eval(`(${MORE}.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual([]);
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => isRecording(app)).toBe(true);
       await app.locator('counter .increment').first().click();
@@ -67,6 +73,8 @@ test.describe('Timeline save and load in real DevTools', () => {
       // Rows recorded just before Stop still reach the panel in the next batch, so let the list settle before saving and clearing
       const liveIds = await stable(() => panel.eval<string[]>(`${TIMELINE}.items.map((item) => item.row.id)`), { settle: 1000, timeout: 10000 });
       await panel.eval(CATCH_DOWNLOAD);
+      await panel.eval(`(${MORE}.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Save', 'Load']);
       await panel.eval(`(${TOOLBAR_BUTTON('Save')}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>('!!window.__saved'), { timeout: 10000 }).toBe(true);
       const saved = await panel.eval<{ name: string; text: string }>('window.__saved');
@@ -82,7 +90,7 @@ test.describe('Timeline save and load in real DevTools', () => {
         new RegExp(`^Loaded from ${saved.name.replaceAll('.', '\\.')}, saved .+ from ${url.replaceAll('.', '\\.')}`)
       );
       expect(await panel.eval<string[]>(`${TIMELINE}.shownItems.map((item) => item.row.id)`)).toEqual(liveIds);
-      expect(await panel.eval<boolean>(`!${TOOLBAR_BUTTON('Save')} && !${TOOLBAR_BUTTON('Clear')} && !document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
+      expect(await panel.eval<boolean>(`!${MORE} && !!${TOOLBAR_BUTTON('Load')} && !${TOOLBAR_BUTTON('Clear')} && !document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
 
       const publish = file.rows.find((row: { layer: string; cause?: unknown }) => row.layer === 'event-bus' && row.cause);
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.shownItems.find((item) => item.row.id === ${js(publish.id)})), true)`);

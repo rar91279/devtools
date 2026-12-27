@@ -69,9 +69,9 @@
             <p class="timeline-detail-meta">${meta}</p>
           </header>
           <div if.bind="hasActions" class="pane-toolbar toolbar-wrap">
+            <button if.bind="selected.componentId" type="button" class="text-btn" data-icon="select" aria-disabled.bind="gone" title.bind="selectTitle" click.trigger="showComponent()">Select in Components</button>
             <a if.bind="selected.docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="selected.docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
             <button if.bind="timelineRow" type="button" class="text-btn" data-icon="go-to" title="Show this row in the Timeline" click.trigger="showInTimeline()">Show in Timeline</button>
-            <button if.bind="selected.componentId" type="button" class="text-btn" data-icon="select" aria-disabled.bind="gone" title.bind="selectTitle" click.trigger="showComponent()">Select in Components</button>
             <span if.bind="selected.site" class="open-actions">
               <nav-action kind="sources" subject.bind="selected.siteName" action.bind="() => openSite()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.siteName" action.bind="() => openSiteInEditor()"></nav-action>

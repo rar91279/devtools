@@ -3763,7 +3763,7 @@ describe('InspectorView open template (rendered)', () => {
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'template', file: TEMPLATE.file });
     const row = appHost.querySelector('.template-file-row')!;
-    expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('Template: user-card.html Sources Editor');
+    expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('Template: user-card.html');
     const labels = [...row.querySelectorAll('.open-actions button')].map((button) => button.getAttribute('aria-label'));
     expect(labels).toEqual(['Open template user-card.html in Sources', 'Open template user-card.html in editor']);
     await stop(true);

@@ -2,15 +2,15 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
-// The Timeline's Save and Load stand in the toolbar or in More actions, the Profiler's Save, Load and Compare… always in More actions, and no control of the head lies over another
+// The Timeline's Save and Load and the Profiler's Save, Load and Compare… stand in More actions at every width, and no control of the head lies over another
 
 const FIXTURES = [
   { version: 2, url: '/' },
   { version: 1, url: 'http://localhost:4175/' },
 ];
 const TABS = [
-  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'], menuAt: [280, 360] },
-  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'], menuAt: [280, 360, 700, 1280] },
+  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'] },
+  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'] },
 ];
 
 const shownButtons = (toolbar: Locator) =>
@@ -28,8 +28,8 @@ const overlaps = (panel: Page, tab: string) =>
   });
 
 for (const fixture of FIXTURES) {
-  for (const { tab, record, reload, clear, files, menuAt } of TABS) {
-    test(`${tab} toolbar on Aurelia ${fixture.version}: files stand in the toolbar or in More actions, once in the tab order`, async ({ context, extensionId }) => {
+  for (const { tab, record, reload, clear, files } of TABS) {
+    test(`${tab} toolbar on Aurelia ${fixture.version}: files stand in More actions, once in the tab order`, async ({ context, extensionId }) => {
       const { app, panel } = await openBridgedPanel(context, extensionId, { ...fixture, tab });
       const root = panel.locator(`#panel-${tab}`);
       const toolbar = root.locator(`.${tab}-toolbar`);
@@ -44,14 +44,12 @@ for (const fixture of FIXTURES) {
 
       for (const width of [280, 360, 700, 1280]) {
         await panel.setViewportSize({ width, height: 420 });
-        const inMenu = menuAt.includes(width);
-        await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeVisible({ visible: inMenu });
+        await expect(toolbar.getByRole('button', { name: 'More actions' })).toBeVisible();
         const shown = await shownButtons(toolbar);
         expect(shown.slice(0, 3)).toEqual([record, reload, clear]);
-        expect(shown.filter((name) => files.includes(name))).toEqual(inMenu ? [] : files);
+        expect(shown.filter((name) => files.includes(name))).toEqual([]);
         expect(await overlaps(panel, tab)).toEqual([]);
         expect(await toolbar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-        if (!inMenu) continue;
 
         await toolbar.getByRole('button', { name: clear, exact: true }).focus();
         await panel.keyboard.press('Tab');

@@ -694,7 +694,7 @@ describe('reactivity-graph', () => {
     view = await render(v2.counter);
     await view.click(view.box('app · counter'));
     expect(view.button('Show row') === undefined).toBe(true);
-    await view.click(view.button('Select app')!);
+    await view.click(view.button('Select in Components')!);
     expect(view.calls).toEqual(['close', 'component aui-1']);
   });
 

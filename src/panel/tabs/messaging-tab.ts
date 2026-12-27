@@ -9,6 +9,7 @@ import { parseBoolean, readHidePattern, readPref, writePref } from '../../sideba
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { TableColumns } from '../table-columns';
+import { selectTitle } from '../select-title';
 import { causeParent, originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
@@ -1025,7 +1026,7 @@ export class MessagingTab {
 
   get selectTitle(): string {
     if (this.rowReason) return this.rowReason;
-    return this.canSelectComponent ? "Select the subscriber's component in Components (Alt+C)" : 'This subscriber has no component';
+    return this.canSelectComponent ? selectTitle(this.selectedRow?.listener.ownerName, 'Alt+C') : 'This subscriber has no component';
   }
 
   get selectLabel(): string {

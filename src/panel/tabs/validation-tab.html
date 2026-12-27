@@ -9,7 +9,7 @@
         <li repeat.for="orphan of snapshot.orphans"><code>${orphan.element}</code> in ${orphan.component}</li>
       </ul>
       <p>The field's binding finds a controller only in its own component's container: create it with <code>${v2Way}</code>.</p>
-      <p><button type="button" class="text-btn" data-icon="select" title="Show the first of these fields in Elements" click.trigger="showOrphan()">Show</button></p>
+      <p><nav-action kind="elements" subject="the first of these fields" action.bind="() => showOrphan()"></nav-action></p>
     </div>
 
     <p if.bind="showEmpty" class="empty validation-empty">No validation controller on this page. Controllers appear when a component creates one with <code>${emptyWay}</code>.</p>
@@ -58,7 +58,7 @@
               <p if.bind="!selected.errors.length" class="empty small validation-no-errors">No errors.</p>
               <table else class="plugin-table validation-errors">
                 <caption class="sr-only">Errors</caption>
-                <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Reveal</span></th></tr></thead>
+                <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>
                 <tbody>
                   <tr repeat.for="error of errorRows">
                     <td>${error.property}</td>
@@ -81,7 +81,7 @@
               <table else class="plugin-table validation-fields">
                 <caption class="sr-only">Fields</caption>
                 <thead>
-                  <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col"><span class="sr-only">Reveal</span></th></tr>
+                  <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col"><span class="sr-only">Elements</span></th></tr>
                 </thead>
                 <tbody>
                   <tr repeat.for="field of selected.fields; key: n">
