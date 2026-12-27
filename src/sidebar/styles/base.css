@@ -37,8 +37,12 @@ button:disabled {
   opacity: 0.45;
 }
 
-input {
+input,
+select {
   font: inherit;
+}
+
+input {
   color: inherit;
 }
 

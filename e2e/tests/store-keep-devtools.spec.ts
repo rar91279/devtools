@@ -53,7 +53,7 @@ test.describe('Keep the Store log on reload in real DevTools', () => {
     await panel.eval(`(${STORE}.querySelectorAll('[role=option]')[2].click(), true)`);
     await expect.poll(() => panel.eval<string>(`${STORE}.querySelector('.detail-name').textContent.trim()`)).toBe('State after #2 toggleFilter, before the reload');
     expect(await panel.eval<string>(`${STORE}.querySelectorAll('[role=option]')[2].title`)).toBe('From before the reload');
-    await expect.poll(() => panel.eval<string[]>(`[...${STORE}.querySelectorAll('.store-change-path')].map((el) => el.textContent.trim())`)).toEqual(['filter']);
+    await expect.poll(() => panel.eval<string[]>(`[...${STORE}.querySelectorAll('.store-change-path')].map((el) => el.textContent.trim())`)).toEqual(['filter:']);
     expect(await panel.eval(`(() => { const b = ${STORE}.querySelector('.store-jump'); return [b.disabled, b.title]; })()`)).toEqual([true, 'From before the reload']);
     panel.close();
   });

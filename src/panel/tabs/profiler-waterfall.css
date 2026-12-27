@@ -164,6 +164,16 @@ profiler-waterfall {
   background: var(--wf-color);
 }
 
+.wf-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-inline: 1px solid var(--accent);
+  pointer-events: none;
+}
+
 .wf-key {
   display: inline-flex;
   align-items: center;
@@ -185,8 +195,8 @@ profiler-waterfall {
 
 @media (forced-colors: active) {
   .wf-own, .wf-swatch { background: CanvasText; }
-  .wf-read, .wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
-  .wf-wait, .wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
+  .wf-read, .wf-swatch.wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
+  .wf-wait, .wf-swatch.wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
   .wf-row.selected { outline: none; }
   .wf-row.selected .wf-name { outline: 1px solid Highlight; }
   .wf-band { background: transparent; border-color: Highlight; }
@@ -195,16 +205,6 @@ profiler-waterfall {
 .wf-ruler .wf-track {
   cursor: col-resize;
   user-select: none;
-}
-
-.wf-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  border-inline: 1px solid var(--accent);
-  pointer-events: none;
 }
 
 .wf-ruler .wf-name { overflow: visible; background: var(--bg-toolbar); --col-gap: 0%; }

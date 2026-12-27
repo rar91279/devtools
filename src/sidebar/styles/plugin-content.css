@@ -30,7 +30,6 @@
 }
 
 .plugin-action select {
-  font: inherit;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--divider);

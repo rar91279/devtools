@@ -212,7 +212,7 @@
             <ul class="store-change-list">
               <li repeat.for="change of changeRows; key: key" class="store-change">
                 <span class="store-change-sign store-change-${change.kind}" role="img" aria-label.bind="change.kind">${change.sign}</span>
-                <span class="store-change-path">${change.path}</span>
+                <span class="store-change-path">${change.path}<span class="property-colon">:</span></span>
                 <span class="store-change-value" title.bind="change.text">${change.text}</span>
               </li>
             </ul>

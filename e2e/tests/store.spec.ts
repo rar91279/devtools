@@ -240,11 +240,11 @@ test.describe('Store acceptance on the production fixture', () => {
     const changes = storeTab(panel).getByRole('region', { name: 'Changes' });
     await expect(log(panel).locator('.store-changes')).toHaveText(['1', '1', '']);
     await options(panel).nth(1).click();
-    await expect(changes.locator('.store-change')).toHaveText([/~\s+count\s+0 → 1/]);
+    await expect(changes.locator('.store-change')).toHaveText([/~\s+count:\s+0 → 1/]);
     await expect(changes.getByRole('img', { name: 'changed' })).toHaveCount(1);
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-store')))).toEqual([]);
     await options(panel).nth(0).click();
-    await expect(changes.locator('.store-change')).toHaveText([/\+\s+items\[0\]\s+"item"/]);
+    await expect(changes.locator('.store-change')).toHaveText([/\+\s+items\[0\]:\s+"item"/]);
     await options(panel).nth(2).click();
     await expect(changes).toHaveCount(0);
     await app.close();

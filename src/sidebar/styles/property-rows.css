@@ -57,6 +57,11 @@ button.property-name {
   border-radius: var(--radius);
 }
 
+/* Forced colours draw a transparent border; the one under the mouse still marks an editable value */
+@media (forced-colors: active) {
+  .property-value { border-color: Canvas; }
+}
+
 .property-value.editable {
   cursor: text;
 }

@@ -144,9 +144,18 @@ settings-page {
 
 .setting-hint {
   margin: calc(-1 * var(--space-1)) 0 0;
-  padding-left: calc(var(--space-5) + var(--space-3));
   font-size: var(--size-code);
   color: var(--text-muted);
+}
+
+.setting-field ~ .setting-hint {
+  padding-left: 0;
+}
+
+/* A checkbox's hint stands behind the box, also when a field is above it */
+.setting:not(.setting-field) + .setting-hint:not(.setting-sub),
+.setting-hint {
+  padding-left: calc(var(--space-5) + var(--space-3));
 }
 
 .setting-hint.notice-error {
@@ -183,6 +192,11 @@ settings-page {
   border: 0;
 }
 
+.setting-hide-list {
+  display: grid;
+  gap: inherit;
+}
+
 .setting-group legend {
   padding: 0;
   margin-bottom: var(--space-1);
@@ -198,7 +212,6 @@ settings-page {
 .setting-field select {
   min-width: 0;
   max-width: 100%;
-  font: inherit;
 }
 
 .setting-ide {
@@ -210,10 +223,6 @@ settings-page {
 
 .setting-ide .setting-field {
   flex: 1 1 12em;
-}
-
-.setting-field ~ .setting-hint {
-  padding-left: 0;
 }
 
 .setting-field input[aria-invalid="true"] {

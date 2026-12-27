@@ -49,7 +49,6 @@
   border-radius: var(--radius);
   background: var(--bg);
   color: inherit;
-  font: inherit;
 }
 
 .graph-spacer {

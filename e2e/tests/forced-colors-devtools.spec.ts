@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PANEL_VM, launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 import { waitForRow } from '../helpers/row-wait';
 
-// Windows high contrast in real DevTools: icons, the row triangles, the active tab, pressed chips and the selected row keep a system colour of their own.
+// Windows high contrast in real DevTools: icons, the row triangles, the active tab, pressed chips and the selected row keep a system colour of their own; values have no frame, an open editor field has one.
 
 interface Colours {
   system: Record<'Canvas' | 'ButtonText' | 'GrayText' | 'Highlight', string>;
@@ -55,6 +55,13 @@ for (const fixture of [{ name: 'Aurelia 2', url: 'http://localhost:4174/' }, { n
       for (const chip of colours.chips) expect(chip.outline).toBe(chip.pressed ? colours.system.Highlight : '');
       expect(colours.row).toBe(colours.system.Highlight);
       expect(colours.triangle).toEqual({ point: colours.system.ButtonText, edges: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'] });
+
+      await panel.eval(`(${PANEL_VM}.activeTab = 'components', true)`);
+      const border = (selector: string) => panel.eval<string[]>(`[...new Set([...document.querySelectorAll('#panel-components inspector-view ${selector}')].map((el) => getComputedStyle(el).borderTopColor))]`);
+      await expect.poll(() => border('.property-value')).toEqual([colours.system.Canvas]);
+      await panel.eval(`(document.querySelector('#panel-components inspector-view .property-value.editable').click(), true)`);
+      await expect.poll(() => border('.property-editor')).toHaveLength(1);
+      expect(await border('.property-editor')).not.toEqual([colours.system.Canvas]);
       panel.close();
     } finally {
       await context.close();

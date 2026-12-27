@@ -1482,6 +1482,15 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
+  it('writes a change as path, colon and value', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { n: 1, items: [] }), rec(1, 'add', { n: 2, items: ['item'] }, { prev: 0 })], currentIndex: 1 }));
+    const { root, stop } = await render(host);
+    const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+    expect([...root.querySelectorAll('.store-change')].map(text)).toEqual(['~ n: 1 → 2', '+ items[0]: "item"']);
+    await stop(true);
+  });
+
   it('shows the budget text for a dropped state and the too-large note', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'big', { a: 2 }, { prev: 1, tooLarge: true })], currentIndex: 2 }));

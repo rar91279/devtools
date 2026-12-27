@@ -169,6 +169,11 @@ placeholder-tab {
   row-gap: var(--space-1);
 }
 
+/* The line under the active tab lies on the bar's divider, also where the bar has a padding for a second line */
+.toolbar-wrap > tab-bar {
+  margin-block: calc(-1 * var(--space-1));
+}
+
 .toolbar-check {
   display: inline-flex;
   align-items: center;

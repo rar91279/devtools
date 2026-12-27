@@ -59,15 +59,6 @@ memory-tab {
   color: var(--text);
 }
 
-.memory-creations {
-  margin-top: var(--space-4);
-  border-top: 1px solid var(--divider-soft);
-}
-
-.memory-creations > .section-body {
-  padding: 0 0 var(--space-2);
-}
-
 .memory-creations p:not(.empty) {
   margin: 0;
   padding: var(--space-2) var(--space-3);

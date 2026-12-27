@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { frontend, launchWithDevTools, showPanel, SOURCES_SELECTION, type Cdp } from '../helpers/devtools-cdp';
+import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // Record creations samples where Aurelia creates components, views, bindings and subscriptions (round 51 item 8)
 
@@ -69,6 +70,8 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       expect(bindings).toBeGreaterThan(0);
       expect(await panel.eval<number>(`${CELLS}.length`)).toBeGreaterThan(0);
       expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[disabled]')].map((b) => b.textContent.trim())`)).toEqual([]);
+      expect(await panel.eval<number>(`Math.round(${SECTION}.getBoundingClientRect().top - document.querySelector('${TAB} .memory-toolbar').getBoundingClientRect().bottom)`)).toBe(0);
+      expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents(TAB)))).toEqual([]);
       await panel.eval(`(document.querySelector('${TAB} .memory-clear').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${SECTION}`)).toBe(false);
       panel.close();
