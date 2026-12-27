@@ -143,15 +143,15 @@ With no difference the Changes section SHALL say "No state change"; when the pre
 - **THEN** the Changes section says "No state change"
 
 ### Requirement: Jump to state
-"Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered as a button in the state pane header when the selected row is not current, and by Enter or double-click on a row. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
+"Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered only as a button in the state pane header when the selected row is not current. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
 
 #### Scenario: Jump from the button
 - **WHEN** row 1 is selected while row 2 is current and the user activates "Jump to state"
 - **THEN** the host receives `storeJumpTo('default', 1)`, row 1 becomes current and the live region announces "Page state set to #1 <label>"
 
 #### Scenario: Jump with the keyboard
-- **WHEN** row 1 has focus and the user presses Enter
-- **THEN** the host receives `storeJumpTo('default', 1)`
+- **WHEN** row 1 has focus and the user presses Enter, or double-clicks it
+- **THEN** row 1 is selected, the host receives no `storeJumpTo` and the page keeps its state
 
 #### Scenario: Button hidden on the current row
 - **WHEN** the selected row is current
@@ -264,7 +264,7 @@ A `{ error }` result SHALL show an inline notice with `role="alert"`, the messag
 - **THEN** the snapshot is requested again
 
 ### Requirement: Keyboard
-The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL jump. Shortcuts SHALL apply only while focus is inside the Store tab.
+The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL select the focused row. No key of the log SHALL change the page. Shortcuts SHALL apply only while focus is inside the Store tab.
 
 #### Scenario: Arrow navigation
 - **WHEN** the newest row (index 2) is focused and the user presses Down then End
@@ -289,7 +289,7 @@ Actions on an earlier branch SHALL be labelled "Earlier branch: you jumped back 
 - **THEN** the older later actions carry that label
 
 ### Requirement: Show an action in the Timeline
-The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <action> in Timeline") that opens the Timeline tab at the moment of that action (`showMoment(t)`). For the `@init` row the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
+The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <action> in Timeline") that opens the Timeline tab at the moment of that action (`showMoment(t)`). Its title SHALL be "Show the event nearest to this action". For the `@init` row, and when the Timeline has no row within a second of the action, the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
 
 #### Scenario: Action shown in the Timeline [e2e]
 - **WHEN** the Timeline is recording, the user clicks the fixture's increment button, then selects the new action in the Store and activates "Show in Timeline"
@@ -297,6 +297,10 @@ The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <
 
 #### Scenario: Initial state [unit]
 - **WHEN** the `@init` row is selected
+- **THEN** there is no "Show in Timeline" button
+
+#### Scenario: Nothing recorded [unit]
+- **WHEN** the Timeline has no rows
 - **THEN** there is no "Show in Timeline" button
 
 ### Requirement: Refresh store state
@@ -494,7 +498,7 @@ When the Store action log has more than 300 rows, it SHALL render only the rows 
 
 #### Scenario: End and Home reach unrendered rows [unit]
 - **WHEN** End is pressed with 5000 records, then Enter, then Home
-- **THEN** the oldest row is rendered, has `aria-selected="true"` and has focus, Enter jumps to its state, and Home brings back the newest row with focus
+- **THEN** the oldest row is rendered, has `aria-selected="true"` and has focus, Enter keeps it selected and the page as it is, and Home brings back the newest row with focus
 
 #### Scenario: Full log in DevTools [e2e]
 - **WHEN** 5000 Store actions are recorded with the Timeline buffer at 5000, End, Home and the filter are used, and Show in Timeline is used on a row a thousand rows down
@@ -699,19 +703,12 @@ The selected action's origin section ("Dispatched from", or the "Origin not reco
 - **THEN** the origin section precedes the "Filter state" field in document order
 
 ### Requirement: Dispatched by framework code
-When the stack of an action has no app frame, all its frames SHALL fold behind one button that reads "a template binding or other framework code" with the title "Record the Timeline to see the event that caused it."; expanding it SHALL list the frames. Other tabs keep "N framework frames".
+When the stack of an action has no app frame, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. When no cause is known and the Timeline does not record, the text SHALL be followed by "Record the Timeline and repeat to see the event.", in which "Record the Timeline" is a link that starts the recording and leaves the tab shown. Other tabs keep "N framework frames".
 
 #### Scenario: Dispatch from a template [unit]
 - **WHEN** a stack has two framework frames and no app frame
-- **THEN** the button has that text and title, and expanding it lists the two frames
+- **THEN** the button has that text, the sentence with the link stands behind it, and expanding the button lists the two frames
 
-### Requirement: Jump hint on the row
-A row whose state the page can jump to SHALL have the title "Double-click or press Enter to jump to this state". The title of its label SHALL end with the same words. The current row, rows whose state was not kept, rows from before a reload and rows without time travel SHALL NOT have it.
-
-#### Scenario: Earlier action [unit]
-- **WHEN** the page is at row 3 of 3 with time travel on
-- **THEN** rows 1 and 2 have the title and row 3 has not
-
-#### Scenario: Enter [unit]
-- **WHEN** row 1 has focus and the user presses Enter
-- **THEN** the page holds the state of row 1
+#### Scenario: Cause known [unit]
+- **WHEN** the action has a cause
+- **THEN** the sentence is not shown

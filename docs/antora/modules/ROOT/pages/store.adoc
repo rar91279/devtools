@@ -40,8 +40,8 @@ image::store-pinned.png["Store tab with count pinned: the toolbar shows Pinned c
 * *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
 Each row's Changes column shows how many state paths its action changed ("3"; hover it for "3 state paths changed").
 The list stops after 200 paths ("and 34 more").
-* *Jump to state* (button, kbd:[Enter] or double-click on a row) sets the page to that row's state.
-The tooltip of a row says so where it works.
+* *Jump to state* (button above the state) sets the page to the selected row's state.
+It is the only way to jump: selecting rows with a click, kbd:[Enter] or the arrow keys never changes the page.
 To go back to the initial state, select the `@init` row and use Jump to state.
 Rows after the current one stay, so you can jump forward again.
 * *Edit a value*: on the current row, text, number, `true`/`false` and `null` values in the state can be edited like in the inspector (click the value, or kbd:[Enter]).
@@ -51,11 +51,13 @@ Objects and arrays cannot be edited here, and items or properties cannot be adde
 Past rows are read-only: hovering a string, number, boolean or null value shows it in full with "Jump to this row to edit its state." below.
 Editing needs time travel, and a state over 1 MB is not editable.
 * *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
-The Timeline must have been recording: with no row within one second it says "The Timeline has no events from this moment. Record in the Timeline, then dispatch again."
-`@init` has no moment, so it has no such button.
+The button shows only while the Timeline has a row within one second of the action, so the Timeline must have been recording.
+`@init` has no moment, so it never has the button.
 * *Dispatched from* (above Filter state) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link and an *Editor* button.
-Without an app frame it reads "a template binding or other framework code", with the frames behind it: the action came from a template (`click.dispatch`), for example. Record the xref:timeline.adoc[Timeline] to see the event that caused it.
+Without an app frame it reads "a template binding or other framework code", with the frames behind it: the action came from a template (`click.dispatch`), for example.
+While no cause is known, "Record the Timeline and repeat to see the event." stands below it: *Record the Timeline* starts the recording of the xref:timeline.adoc[Timeline] and you stay in the Store, so do the same in the page again and *Caused by* names the event.
+When the app's bundle has Aurelia inside, its frames cannot be told apart from yours and are listed like them.
 An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, which turns it on ("Origin not recorded · Dispatch again to record it").
 * *Caused by* (after Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.

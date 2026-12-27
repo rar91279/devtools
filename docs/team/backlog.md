@@ -2612,7 +2612,8 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | `aurelia_profiler` answers the longest long frame of an activity, and with it the handler's method and what Ranked leaves out | open | hook-agents.js has 59 bytes left; the panel has both since 98/9 |
 | A slow handler of a parent component has no buttons in the Profiler, and opens the child's method when both have one of that name | open | 98/9: a recorded handler has no owner, which needs hook bytes |
 | A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
-| "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 checks it and claims nothing without a sure sign |
+| "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 found no sure sign in a bundle; there the frames are listed and nothing is claimed |
+| Profiler, Updates and the Performance track write a dispatched action as `click → {'type':'increment'}`; the Timeline reads "click → dispatch increment" | open | 98/11 names only the rows of the Timeline; the texts come from the hook, and the Profiler compares them |
 | Dialogs in a `settings.host` that is neither the body nor inside the app come with the next tree read, not at once | open | 98/1: the body is observed for its direct children only |
 | Dialogs of a child dialog service (`DialogService.child`) are in neither the tree nor Plugins | open | 98/1: nothing in the app's container leads to that service |
 | Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |

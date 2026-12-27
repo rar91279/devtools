@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Names of DOM event rows
-A DOM event row SHALL read "<event> → <handler>" with a named handler, else "<event> <target>", else the event type, in the list, the accessible name and the detail header. The stored title SHALL stay the event type, which exclude rules, saved files and copied rows use. The details SHALL have no Handler line when the name holds the handler.
+A DOM event row SHALL read "<event> → <handler>" with a named handler, else "<event> <target>", else the event type, in the list, the accessible name and the detail header. A handler that dispatches an action object with a text `type` SHALL read "dispatch <type>", with the full text as title. The stored title SHALL stay the event type, which exclude rules, saved files and copied rows use. The details SHALL have no Handler line.
 
 #### Scenario: Named handler [unit]
 - **WHEN** a row has the title `click` and the handler `addFromCode()`
