@@ -116,6 +116,20 @@ describe('condition of if and switch', () => {
   });
 });
 
+describe('dialog rows', () => {
+  it('have the word "dialog" beside the name and in the accessible name, their children do not', async () => {
+    const items = toTreeItems([node('d', 'fixture-dialog', [node('c', 'user-card')], { dialog: true })]);
+    expect(items[0].badges).toEqual([{ text: 'dialog', word: 'dialog' }]);
+    expect(items[0].children[0].badges).toEqual([]);
+    const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
+    const { appHost, stop, startPromise } = createFixture('<tree-view nodes.bind="items"></tree-view>', class { items = items; }, [TreeViewElement, Registration.instance(IPlatform, PLATFORM)]);
+    await startPromise;
+    const row = appHost.querySelector('[role=treeitem]')!;
+    expect([row.getAttribute('aria-label'), row.querySelector('.node-kind')!.textContent]).toEqual(['fixture-dialog, dialog', 'dialog']);
+    await stop(true);
+  });
+});
+
 describe('cached rows', () => {
   it('Muted row: a cached node is a muted row with the cached badge last, so its name ends ", cached", and no hover overlay', () => {
     const [item] = toTreeItems([node('p', 'toggled-panel', [], { inactive: true, containerless: true })]);

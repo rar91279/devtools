@@ -87,6 +87,7 @@ export type ComponentsShell = DevtoolsShell & {
 };
 
 const BADGE_WORDS: Record<string, TreeBadge> = {
+  dialog: { text: 'dialog', word: 'dialog' },
   containerless: { text: 'no host element', word: 'no host element', alias: 'containerless', title: 'Renders without a host element' },
   shadow: { text: 'shadow DOM', word: 'shadow DOM', title: 'Rendered inside a shadow root' },
   attr: { text: 'attribute', word: 'attribute', title: 'Custom attribute' },
@@ -145,6 +146,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.tag) badges.push({ text: `as ${node.name}`, word: `registered as ${node.name}`, className: 'registered-name', title: `Registered as ${node.name}, written as ${node.tag}` });
   if (starred?.has(starKeyOf(node))) badges.push(STAR_BADGE);
   if (node.kind === 'custom-attribute') badges.push(node.hostTag ? { ...BADGE_WORDS.attr, className: 'attribute-word' } : BADGE_WORDS.attr);
+  if (node.dialog) badges.push(BADGE_WORDS.dialog);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
   if (node.name === 'repeat') badges.push({ text: `${node.children.length} items`, word: `${node.children.length} items` });

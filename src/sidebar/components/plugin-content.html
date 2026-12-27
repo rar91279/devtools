@@ -13,7 +13,7 @@
         <tr><th repeat.for="column of section.columns" scope="col">${column}</th></tr>
       </thead>
       <tbody>
-        <tr repeat.for="row of section.cells"><td repeat.for="cell of row">${cell}</td></tr>
+        <tr repeat.for="row of section.rows"><td repeat.for="cell of row"><button if.bind="cell.componentId" type="button" class="link-btn" title="Select ${cell.text} in Components" click.trigger="selectComponent(cell.componentId)">${cell.text}</button><template else>${cell.text}</template></td></tr>
       </tbody>
     </table>
   </template>

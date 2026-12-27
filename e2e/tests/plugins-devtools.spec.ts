@@ -99,6 +99,49 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
+  test('the component of an open dialog is reached by its name in Dialogs, Ctrl+K and the picker, and leaves the tree with the dialog', async () => {
+    const app = await turnOn(context);
+    await app.locator('.nav-forms').click();
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    const row = (name: string) => `[...document.querySelectorAll('#panel-components [role=treeitem]')].find((r) => r.querySelector('.node-name')?.textContent.trim() === ${js(name)})`;
+    const selected = (name: string) => panel.eval<string>(`${row(name)}?.getAttribute('aria-selected') ?? ''`);
+    await expect.poll(() => panel.eval<boolean>(`!!${row('forms-page')}`), { timeout: 15000 }).toBe(true);
+    await app.locator('.open-dialog').click();
+    await expect.poll(() => panel.eval<string>(`${row('fixture-dialog')}?.getAttribute('aria-label') ?? ''`)).toBe('fixture-dialog, dialog');
+
+    await showTab(panel, 'Plugins');
+    await choose(panel, 'Dialogs');
+    const link = `[...document.querySelectorAll('#panel-plugins table.plugin-table td button')].find((b) => b.title === 'Select fixture-dialog in Components')`;
+    await expect.poll(() => panel.eval<string>(`${link}?.textContent.trim() ?? ''`)).toBe('fixture-dialog');
+    await panel.eval(`(${link}.click(), true)`);
+    await expect.poll(() => selected('fixture-dialog')).toBe('true');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('fixture-dialog');
+
+    await panel.eval(`(${row('forms-page')}.click(), true)`);
+    await expect.poll(() => selected('forms-page')).toBe('true');
+    await panel.eval(`(document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true })), true)`);
+    const field = `document.querySelector('command-palette [role=combobox]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${field}`)).toBe(true);
+    await panel.eval(`(() => { ${field}.value = 'fixture-dialog'; ${field}.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('command-palette [role=option][aria-selected=true] .palette-label')?.textContent.trim() ?? ''`)).toBe('fixture-dialog');
+    await panel.eval(`(${field}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })), true)`);
+    await expect.poll(() => selected('fixture-dialog')).toBe('true');
+
+    await panel.eval(`(${row('forms-page')}.click(), true)`);
+    await expect.poll(() => selected('forms-page')).toBe('true');
+    await panel.eval(`(document.querySelector('button[aria-keyshortcuts="Alt+P"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('button[aria-keyshortcuts="Alt+P"]').getAttribute('aria-pressed')`)).toBe('true');
+    const text = (await app.locator('.fixture-dialog').boundingBox())!;
+    await app.mouse.move(text.x + 5, text.y + 5);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'fixture-dialog');
+    await app.mouse.click(text.x + 5, text.y + 5);
+    await expect.poll(() => selected('fixture-dialog')).toBe('true');
+
+    await app.locator('.close-dialog').click();
+    await expect.poll(() => panel.eval<boolean>(`!!${row('fixture-dialog')}`)).toBe(false);
+    panel.close();
+  });
+
   test('shows the Validation section for the forms page, follows typing and hides the tab after turning plugins off', async () => {
     const app = await turnOn(context);
     await app.locator('.plugins-forms').click();

@@ -1174,6 +1174,36 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('v1 fixture plugins: the component of an open dialog is reached by its name in Dialogs and by the picker', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}plugin-demo?plugin`);
+    await expect(app.locator('.greeting')).toHaveText('Hello');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('plugin-demo')}`), { timeout: 15000 }).toBe(true);
+    await app.getByRole('button', { name: 'Open dialog' }).click();
+    // aurelia-dialog lists the dialog only after its open transition ends, and the tree follows without a refresh
+    await expect.poll(() => panel.eval<string>(`${ROW('fixture-dialog')}?.getAttribute('aria-label') ?? ''`)).toBe('fixture-dialog, dialog');
+
+    await showTab(panel, 'Plugins');
+    await choosePlugin(panel, 'Dialogs');
+    const link = `[...document.querySelectorAll('#panel-plugins table.plugin-table td button')].find((b) => b.title === 'Select fixture-dialog in Components')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${link}`)).toBe(true);
+    await panel.eval(`(${link}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${ROW('fixture-dialog')}.getAttribute('aria-selected')`)).toBe('true');
+
+    await panel.eval(`(document.querySelector('button[aria-keyshortcuts="Alt+P"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('button[aria-keyshortcuts="Alt+P"]').getAttribute('aria-pressed')`)).toBe('true');
+    const text = (await app.locator('.fixture-dialog-text').boundingBox())!;
+    await app.mouse.move(text.x + 5, text.y + 5);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'ux-dialog-body');
+    await app.mouse.click(text.x + 5, text.y + 5);
+    await expect.poll(() => panel.eval<string>(`${ROW('ux-dialog-body')}?.getAttribute('aria-selected') ?? ''`)).toBe('true');
+
+    await app.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(() => panel.eval<boolean>(`!!${ROW('fixture-dialog')}`)).toBe(false);
+    panel.close();
+  });
+
   test('v1 fixture plugins: Close dialog and Record in the i18n tab, restored on Stop and when DevTools closes', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}plugin-demo?plugin`);

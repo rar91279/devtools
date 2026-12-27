@@ -24,7 +24,7 @@
           <span class="plugins-title">${selectedPanel.label}</span>
           <span if.bind="selectedVersion" class="plugins-version" title.bind="selectedVersion.title">${selectedVersion.text}</span>
         </div>
-        <plugin-content if.bind="selectedPanel" result.bind="selectedPanel" run-action.bind="runAction" edit-value.bind="editValue" refresh.bind="refresh"></plugin-content>
+        <plugin-content if.bind="selectedPanel" result.bind="selectedPanel" row-components.bind="dialogIds" select-component.bind="selectComponent" run-action.bind="runAction" edit-value.bind="editValue" refresh.bind="refresh"></plugin-content>
       </div>
     </split-pane>
   </div>

@@ -8,7 +8,7 @@ interface SectionView {
   editable: boolean;
   setValue: (label: string, value: unknown) => Promise<SetPropertyResult>;
   columns: string[];
-  cells: string[][];
+  rows: Array<Array<{ text: string; componentId: string | null }>>;
 }
 
 const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
@@ -20,6 +20,9 @@ export class PluginContent {
   @bindable refresh: (() => void) | null = null;
   @bindable editValue: ((editId: string, value: unknown) => Promise<PluginActionResult>) | null = null;
   @bindable editable = true;
+  /** Component id per table row; its first cell is then a link that selects it */
+  @bindable rowComponents: Array<string | null> = [];
+  @bindable selectComponent: ((componentId: string) => void) | null = null;
 
   choices: Record<string, string> = {};
   actionError: string | null = null;
@@ -55,7 +58,7 @@ export class PluginContent {
       editable: canEdit && !!section.rows?.some((row) => row.edit),
       setValue: (label: string, value: unknown) => this.setValue(section, label, value),
       columns: section.table?.columns ?? [],
-      cells: (section.table?.rows ?? []).map((row) => row.map((cell) => (typeof cell === 'string' ? cell : formatValue(cell)))),
+      rows: (section.table?.rows ?? []).map((row, index) => row.map((cell, column) => ({ text: typeof cell === 'string' ? cell : formatValue(cell), componentId: column ? null : (this.rowComponents[index] ?? null) }))),
     }));
   }
 

@@ -30,6 +30,8 @@ const panel = (id: string, label: string, order = 0): PluginResult => ({
 function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), panel('cart', 'Cart')], versions: Record<string, { version: string; url: string }> = {}) {
   return {
     getPluginPanels: mock(async (id?: string) => panels.filter((p) => !id || p.id === id)),
+    getComponentTreeV2: mock(async () => ({ version: 2, generatedAt: 0, apps: [] as any[] })),
+    frameURL: null as string | null,
     getPackageVersions: mock(async () => versions),
     runPluginAction: mock(async () => ({ ok: true })),
     editPluginValue: mock(async () => ({ ok: true })),
@@ -38,9 +40,12 @@ function makeHost(panels: PluginResult[] = [panel('au:dialog', 'Dialogs', 100), 
 
 async function render(host = makeHost(), active = true) {
   let pluginsListener: () => void = () => {};
+  let treeListener: () => void = () => {};
   const shell = {
     activeTab: active ? 'plugins' : 'components', pluginsTab: null as PluginsTab | null, status: { version: 2 },
     onPluginsChanged: (fn: () => void) => ((pluginsListener = fn), () => {}),
+    onTreeChanged: (fn: () => void) => ((treeListener = fn), () => {}),
+    selectComponent: mock((_id: string) => {}),
   };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
@@ -49,7 +54,7 @@ async function render(host = makeHost(), active = true) {
   );
   await fixture.startPromise;
   await settle();
-  return Object.assign(fixture, { host, shell, fire: () => pluginsListener() });
+  return Object.assign(fixture, { host, shell, fire: () => pluginsListener(), treeChanged: () => treeListener() });
 }
 
 async function settle() {
@@ -109,6 +114,54 @@ describe('PluginsTab', () => {
     expect(host.runPluginAction).toHaveBeenCalledWith('au:dialog', 'go', undefined);
     expect(host.getPluginPanels).toHaveBeenCalledTimes(2);
     await stop(true);
+  });
+
+  describe('names of open dialogs', () => {
+    const dialogs = (...names: string[]): PluginResult => ({ id: 'au:dialog', label: 'Dialogs', order: 100, builtIn: true, content: { sections: [{ title: 'Open dialogs', table: { columns: ['Component', 'State'], rows: names.map((name) => [name, 'modal']) } }] } });
+    const node = (componentId: string, name: string, dialog?: true, children: any[] = []) => ({ componentId, name, dialog, children });
+    const links = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('.plugin-table td button')];
+
+    it('are links that select the tree rows, the n-th name the n-th dialog row', async () => {
+      const host = makeHost([dialogs('edit-user', 'edit-user')]);
+      host.getComponentTreeV2.mockResolvedValue({ version: 2, generatedAt: 0, apps: [node('aui-1', 'app', undefined, [node('aui-2', 'edit-user'), node('aui-3', 'edit-user', true), node('aui-4', 'edit-user', true)])] });
+      const { appHost, shell, stop } = await render(host);
+      expect(links(appHost).map((el) => [text(el), el.title])).toEqual([['edit-user', 'Select edit-user in Components'], ['edit-user', 'Select edit-user in Components']]);
+      links(appHost)[1].click();
+      expect(shell.selectComponent.mock.calls).toEqual([['aui-4']]);
+      await stop(true);
+    });
+
+    it('name the frame the panel inspects', async () => {
+      const host = makeHost([dialogs('edit-user')]);
+      host.frameURL = 'http://localhost/frame.html';
+      host.getComponentTreeV2.mockResolvedValue({ version: 2, generatedAt: 0, apps: [node('aui-3', 'edit-user', true)] });
+      const { appHost, shell, stop } = await render(host);
+      links(appHost)[0].click();
+      expect(shell.selectComponent.mock.calls).toEqual([['aui-3@http://localhost/frame.html']]);
+      await stop(true);
+    });
+
+    it('are text while the tree does not hold the dialog, and links after a tree change', async () => {
+      const host = makeHost([dialogs('views/only.html', 'edit-user')]);
+      const { appHost, treeChanged, stop } = await render(host);
+      expect(links(appHost)).toHaveLength(0);
+      expect([...appHost.querySelectorAll('.plugin-table td')].map(text)).toEqual(['views/only.html', 'modal', 'edit-user', 'modal']);
+      host.getComponentTreeV2.mockResolvedValue({ version: 1, generatedAt: 0, apps: [node('aui-3', 'edit-user', true)] });
+      treeChanged();
+      await settle();
+      expect(links(appHost).map(text)).toEqual(['edit-user']);
+      await stop(true);
+    });
+
+    it('read no tree while no dialog is open or another panel is shown', async () => {
+      const host = makeHost();
+      const { appHost, treeChanged, stop } = await render(host);
+      options(appHost)[1].click();
+      treeChanged();
+      await settle();
+      expect(host.getComponentTreeV2).not.toHaveBeenCalled();
+      await stop(true);
+    });
   });
 
   it('edits a value of the selected plugin', async () => {
