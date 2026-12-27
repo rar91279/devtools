@@ -968,6 +968,42 @@ describe('profiler-tab ranked own time in the Selected row', () => {
   });
 });
 
+describe('profiler-tab ranked counts each component once', () => {
+  const total = (option: HTMLElement) => option.querySelector<HTMLElement>('.ranked-total')!;
+  const shownRanked = async (...spans: WaterfallSpan[]) => {
+    const f = await shown(snapshot([activity(0, 0, 200, 'click → toggleSale()', spans)]));
+    await click(button(f.appHost, 'Ranked'));
+    return f;
+  };
+  const joined = (start: number, end: number, count: number) => span(1, 'update', start, end, null, { componentId: 'aui-1', name: 'app', count, label: 'updates' });
+  const tag = span(2, 'activate', 4, 153, null, { componentId: 'aui-2', name: 'price-tag' });
+
+  it('ranks the slow child first and says on Total when updates were joined', async () => {
+    const f = await shownRanked(joined(0, 157, 3), tag);
+    expect(ranked(f.appHost).map((o) => [o.querySelector('.ranked-name')!.textContent, total(o).textContent!.trim(), total(o).title])).toEqual([
+      ['price-tag', '149 ms', ''],
+      ['app', '8.0 ms', 'Approximate: several updates were joined.'],
+    ]);
+    await click(ranked(f.appHost)[0]);
+    expect(share(f.appHost)).toBe('95 % of all component time in this activity');
+    await f.stop(true);
+  });
+
+  it('has no title on Total for a single update', async () => {
+    const f = await shownRanked(joined(0, 157, 1), tag);
+    expect(ranked(f.appHost).map((o) => total(o).title)).toEqual(['', '']);
+    await f.stop(true);
+  });
+
+  it('shows no share for a component that waited longer than it worked', async () => {
+    const f = await shownRanked(span(1, 'activate', 0, 113, null, { componentId: 'aui-1', name: 'slow-panel', waiting: 101 }));
+    await click(ranked(f.appHost)[0]);
+    expect(numbers(f.appHost)).toEqual(['Own time 12 ms', 'Waiting 101 ms']);
+    expect(share(f.appHost)).toBeUndefined();
+    await f.stop(true);
+  });
+});
+
 describe('profiler-tab ranked by component', () => {
   const by = (spanId: number) => ({ label: 'GET /x', request: request({ by: { spanId, how: 'in' } }) });
   const CARDS = snapshot([
@@ -2037,7 +2073,7 @@ describe('profiler-tab long frames', () => {
   });
 
   it('has no such line when a component took longer', async () => {
-    const f = await shown(slowClick({ spans: [span(50, 'update', 405, 730, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' })] }));
+    const f = await shown(slowClick({ end: 730, spans: [span(50, 'update', 405, 730, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' })] }));
     await click(button(f.appHost, 'Ranked'));
     expect(ranked(f.appHost).length).toBe(1);
     expect(f.appHost.querySelector('.profiler-unranked')).toBeNull();

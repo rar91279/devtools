@@ -1,6 +1,6 @@
 import type { Judgement } from '../hook/agent-tools';
 import type { Activity, ProfileSnapshotV3, SlowInteraction } from '../shared/types';
-import { activityText, duration, limitText, rankComponents, waitedFor } from '../shared/profile';
+import { activityText, duration, limitText, rankInstances, waitedFor } from '../shared/profile';
 import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/profile-compare';
 import { filled } from './answer';
 import { notStarted, startupOf } from '../shared/startup';
@@ -66,7 +66,7 @@ function report(activity: Activity) {
     spans: spans.length,
     slowest: slowest && { kind: slowest.kind, label: slowest.label, name: slowest.name, componentId: slowest.componentId, ms: duration(slowest) },
     cause: cause?.label,
-    components: filled(rankComponents([spans], false).slice(0, MAX_COMPONENTS).map(({ componentId, name, total, own, waiting }) => ({ componentId, name, ms: round(total), own: round(own), waiting: round(waiting) }))),
+    components: filled(rankInstances(activity).slice(0, MAX_COMPONENTS).map(({ componentId, name, total, own, waiting }) => ({ componentId, name, ms: round(total), own: round(own), waiting: round(waiting) }))),
     bindings: filled(bindingsOf(activity)),
     waitedFor: filled(waitsOf(activity)),
   };

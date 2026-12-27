@@ -90,7 +90,9 @@ export default defineConfig(({ mode }) => {
           formats: ['iife'],
           name: pageScript.name,
           fileName: () => `${mode}.js`
-        }
+        },
+        // no Symbol.toStringTag on the export object: nobody reads it
+        rollupOptions: { output: { generatedCode: { symbols: false } } }
       }
     };
   }

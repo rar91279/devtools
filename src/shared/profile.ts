@@ -54,6 +54,8 @@ export interface RankedComponent {
   update: number;
   /** Own plus update time, child components not included */
   total: number;
+  /** Joined updates lost the time of rows that ran in them, and where those ran is not known exactly */
+  approximate?: true;
   /** Binding updates, and the update time of one of them on average */
   updates: number;
   average: number;
@@ -70,6 +72,14 @@ export interface RankedComponent {
 export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
 export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' || span.kind === 'router-hook';
 export const duration = (span: { start: number; end: number }): number => span.end - span.start;
+/** Where a row's work ended and its waiting began */
+const workEnd = (span: WaterfallSpan): number => span.end - (span.waiting ?? 0);
+
+function addTo<K, V>(lists: Map<K, V[]>, key: K, value: V): void {
+  const list = lists.get(key);
+  if (list) list.push(value);
+  else lists.set(key, [value]);
+}
 
 const V1_WORDS: Partial<Record<WaterfallKind, string>> = { activate: 'attach', deactivate: 'detach' };
 /** The kind as shown: Aurelia 1 attaches and detaches, so its activations read that way; saved data keeps the kind */
@@ -194,12 +204,7 @@ export function rowName(span: WaterfallSpan, v1 = false): string {
 
 export function childrenOf(spans: WaterfallSpan[]): Map<number, WaterfallSpan[]> {
   const index = new Map<number, WaterfallSpan[]>();
-  for (const span of spans) {
-    if (span.parent === null) continue;
-    const list = index.get(span.parent);
-    if (list) list.push(span);
-    else index.set(span.parent, [span]);
-  }
+  for (const span of spans) if (span.parent !== null) addTo(index, span.parent, span);
   return index;
 }
 
@@ -220,7 +225,7 @@ export function unionLength(intervals: Array<[number, number]>): number {
 
 /** The working part of a span (before it started waiting) minus the union of the children that count as other work, and minus the own updates of the span and of the children it keeps: they count in Updates. */
 function workTime(span: WaterfallSpan, kids: WaterfallSpan[], counts: (kid: WaterfallSpan) => boolean): number {
-  const end = span.end - (span.waiting ?? 0);
+  const end = workEnd(span);
   let updates = span.ownUpdates ?? 0;
   const other: Array<[number, number]> = [];
   for (const kid of kids) {
@@ -248,12 +253,7 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
   };
   const kids = new Map<number | null, WaterfallSpan[]>();
   const ordered = spans.filter(shown).sort((a, b) => a.start - b.start || a.id - b.id);
-  for (const span of ordered) {
-    const parent = shownParent(span);
-    const list = kids.get(parent);
-    if (list) list.push(span);
-    else kids.set(parent, [span]);
-  }
+  for (const span of ordered) addTo(kids, shownParent(span), span);
   const rows: WaterfallRow[] = [];
   const stack: Array<[WaterfallSpan, number, number | null]> = (kids.get(null) ?? []).map((span) => [span, 1, null] as [WaterfallSpan, number, number | null]).reverse();
   while (stack.length) {
@@ -282,68 +282,143 @@ export function spansMatching(spans: WaterfallSpan[], test: (text: string) => bo
   return lastMatch.result;
 }
 
-const compareNames = (a: RankedComponent, b: RankedComponent) => a.name.localeCompare(b.name);
+const compareNames = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+
+interface WorkRow {
+  span: WaterfallSpan;
+  /** Where its work ended: before it waited, and not after the activity */
+  end: number;
+  time: number;
+  /** For an update, the row it began in */
+  base?: WorkRow;
+}
+
+/** What one instance did in one activity */
+export interface ComponentTime {
+  key: string;
+  componentId?: string;
+  name: string;
+  own: number;
+  update: number;
+  total: number;
+  waiting: number;
+  rows: WorkRow[];
+}
+
+const isUpdate = ({ span }: WorkRow): boolean => span.kind === 'update';
+const timeOf = ({ time }: WorkRow): number => time;
+
+/** Gives each moment of the activity to the row that began last, so none counts twice */
+function shareTime(rows: WorkRow[], from: number, to: number): void {
+  const open: WorkRow[] = [];
+  let now = from;
+  const advance = (until: number) => {
+    while (open.length && now < until) {
+      const top = open.at(-1)!;
+      const next = Math.max(now, Math.min(top.end, until));
+      top.time += next - now;
+      now = next;
+      if (top.end <= until) open.pop();
+    }
+    now = Math.max(now, until);
+  };
+  for (const row of rows.sort((a, b) => a.span.start - b.span.start || b.end - a.end || a.span.id - b.span.id)) {
+    const { start } = row.span;
+    advance(Math.min(start, to));
+    if (isUpdate(row)) row.base = open.filter((other) => other.end > start && !isUpdate(other)).pop();
+    open.push(row);
+  }
+  advance(to);
+}
+
+/** A joined update row stands where its first update began, although others ran elsewhere: how much of it lies on the component's own rows without having run in them, by their `ownUpdates` */
+function misplaced(updates: WorkRow[], others: WorkRow[]): number {
+  const covered = sum(updates, ({ span: { start }, end, base }) =>
+    unionLength(others.filter((row) => row === base || row.span.start >= start).map((row) => [Math.max(row.span.start, start), Math.min(row.end, end)])));
+  return covered - sum(others, ({ span }) => span.ownUpdates ?? 0);
+}
+
+const sum = <T>(items: T[], of: (item: T) => number): number => items.reduce((all, item) => all + of(item), 0);
+const waitsOf = (rows: WorkRow[]) => rows.map(({ span }): [number, number] => [workEnd(span), span.end]);
+
+/** Which component a row counts for; '' for a navigation or request. Names count per activity, `known` holds those of the others. */
+function keysOf(spans: WaterfallSpan[], known?: Map<string, string>): (span: WaterfallSpan) => string {
+  const local = idsByName(spans);
+  return ({ kind, componentId, name }) => (kind === 'navigation' || kind === 'request' ? '' : (componentId ?? (name ? (local.get(name) ?? known?.get(name) ?? `name:${name}`) : '')));
+}
+
+const byTotal = (a: Pick<ComponentTime, 'total' | 'name'>, b: Pick<ComponentTime, 'total' | 'name'>) => b.total - a.total || compareNames(a, b);
+
+type Worked = Pick<Activity, 'start' | 'end' | 'spans'>;
+
+/** The time of each instance in one activity, largest total first. Each moment counts for one component, so the totals never add up to more than the activity. */
+export function rankInstances({ spans, start, end }: Worked, keyOf = keysOf(spans)): ComponentTime[] {
+  const groups = new Map<string, WorkRow[]>();
+  const children = childrenOf(spans);
+  for (const span of spans) {
+    const key = keyOf(span);
+    if (key) addTo(groups, key, { span, end: Math.min(workEnd(span), end), time: 0 });
+  }
+  const all = [...groups.values()].flat();
+  shareTime(all, start, end);
+  let free = end - start - sum(all, timeOf);
+  return [...groups]
+    .map(([key, rows]) => {
+      const updates = rows.filter(isUpdate);
+      const others = rows.filter((row) => !isUpdate(row));
+      const worked = sum(others, ({ span, time }) => Math.min(time, workTime({ ...span, ownUpdates: 0 }, children.get(span.id) ?? [], notRequest)));
+      const moved = Math.max(-worked, Math.min(free, misplaced(updates, others)));
+      free -= moved;
+      const own = worked + moved;
+      const update = sum(updates, timeOf);
+      return { key, componentId: key.startsWith('name:') ? undefined : key, name: rows[0].span.name ?? key, own, update, total: own + update, waiting: unionLength(waitsOf(rows)), rows };
+    })
+    .sort(byTotal);
+}
 
 /** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
-export function rankComponents(activities: WaterfallSpan[][], byName: boolean): RankedComponent[] {
-  const items = new Map<string, RankedComponent>();
-  const waits = new Map<string, Array<[number, number]>>();
-  const instances = new Map<string, Set<string>>();
-  const known = idsByName(activities.flat());
-  for (const spans of activities) {
-    const children = childrenOf(spans);
-    // span ids and names count per activity: another activity may use the same ones for something else
-    const byId = new Map(spans.map((span) => [span.id, span]));
-    const local = idsByName(spans);
-    const keyOf = (span: WaterfallSpan): string | null => {
-      if (span.kind === 'navigation' || span.kind === 'request') return null;
-      return span.componentId ?? (span.name ? (local.get(span.name) ?? known.get(span.name) ?? `name:${span.name}`) : null);
-    };
-    const entry = (instance: string, span: WaterfallSpan): [string, RankedComponent] => {
-      const name = span.name ?? instance;
+export function rankComponents(activities: Worked[], byName: boolean): RankedComponent[] {
+  const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string> }>();
+  const known = idsByName(activities.flatMap(({ spans }) => spans));
+  for (const activity of activities) {
+    const { spans } = activity;
+    const keyOf = keysOf(spans, known);
+    const itemOf = new Map<string, RankedComponent>();
+    for (const { key: instance, componentId, name, own, update, rows } of rankInstances(activity, keyOf)) {
       const key = byName ? `name:${name}` : instance;
       let item = items.get(key);
-      if (!item) items.set(key, (item = { key, name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: span.start, waiting: 0, requests: 0, waitsFor: 0, count: 0, ...(key.startsWith('name:') ? {} : { componentId: key }) }));
-      const seen = instances.get(key) ?? new Set<string>();
-      instances.set(key, seen.add(instance));
-      item.count = seen.size;
-      item.start = Math.min(item.start, span.start);
-      return [key, item];
-    };
-    for (const span of spans) {
-      if (span.kind === 'request') {
-        const owner = span.request?.by ? byId.get(span.request.by.spanId) : undefined;
-        const key = owner && keyOf(owner);
-        if (!key) continue;
-        const item = entry(key, owner)[1];
-        item.requests++;
-        if (span.request!.by!.how === 'in' && waitOverlap(owner, span) > 0) item.waitsFor++;
-        continue;
-      }
-      const instance = keyOf(span);
-      if (!instance) continue;
-      const [key, item] = entry(instance, span);
-      if (span.kind === 'update') {
-        item.update += duration(span);
+      if (!item) items.set(key, (item = { key, ...(byName || !componentId ? {} : { componentId }), name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: Infinity, waiting: 0, requests: 0, waitsFor: 0, count: 0, waits: [], instances: new Set() }));
+      itemOf.set(instance, item);
+      item.count = item.instances.add(instance).size;
+      item.own += own;
+      item.update += update;
+      for (const wait of waitsOf(rows)) item.waits.push(wait);
+      for (const { span, time } of rows) {
+        item.start = Math.min(item.start, span.start);
+        if (span.kind !== 'update') continue;
         item.updates += span.count ?? 0;
-      } else item.own += aureliaTime(span, children);
-      if (!span.waiting) continue;
-      const list = waits.get(key);
-      if (list) list.push([span.end - span.waiting, span.end]);
-      else waits.set(key, [[span.end - span.waiting, span.end]]);
+        if ((span.count ?? 0) > 1 && duration(span) - time > CLOCK_MS / 2) item.approximate = true;
+      }
+    }
+    // span ids count per activity: another activity may use the same ones for something else
+    const byId = new Map(spans.map((span) => [span.id, span]));
+    for (const span of spans) {
+      const by = span.request?.by;
+      const owner = by && byId.get(by.spanId);
+      const item = owner && itemOf.get(keyOf(owner));
+      if (!item) continue;
+      item.requests++;
+      if (by.how === 'in' && waitOverlap(owner, span) > 0) item.waitsFor++;
     }
   }
-  for (const [key, intervals] of waits) items.get(key)!.waiting = unionLength(intervals);
-  for (const item of items.values()) {
-    item.total = item.own + item.update;
-    item.average = item.updates ? item.update / item.updates : 0;
-  }
-  return [...items.values()].sort((a, b) => b.total - a.total || compareNames(a, b));
+  return [...items.values()]
+    .map(({ waits, instances: _instances, ...item }) => ({ ...item, total: item.own + item.update, average: item.updates ? item.update / item.updates : 0, waiting: unionLength(waits) }))
+    .sort(byTotal);
 }
 
 /** The part of a time range that no component's hook, render or update covers */
 function withoutComponents(start: number, end: number, activities: Activity[]): number {
-  const work = activities.flatMap((activity) => activity.spans.filter((span) => span.kind !== 'navigation' && span.kind !== 'request').map((span): [number, number] => [Math.max(span.start, start), Math.min(span.end - (span.waiting ?? 0), end)]));
+  const work = activities.flatMap((activity) => activity.spans.filter((span) => span.kind !== 'navigation' && span.kind !== 'request').map((span): [number, number] => [Math.max(span.start, start), Math.min(workEnd(span), end)]));
   return end - start - unionLength(work);
 }
 
@@ -375,7 +450,7 @@ export function sortRanked(items: RankedComponent[], column: RankedColumn, desce
 }
 
 /** How long the request was open during the span's waiting tail. */
-const waitOverlap = (span: WaterfallSpan, request: WaterfallSpan): number => (span.waiting ? Math.max(0, Math.min(span.end, request.end) - Math.max(span.end - span.waiting, request.start)) : 0);
+const waitOverlap = (span: WaterfallSpan, request: WaterfallSpan): number => (span.waiting ? Math.max(0, Math.min(span.end, request.end) - Math.max(workEnd(span), request.start)) : 0);
 
 /** Requests started in the span that were still open while it waited, longest overlap first; probably started ones are left out. */
 export function waitedFor(span: WaterfallSpan, spans: WaterfallSpan[]): Array<{ request: WaterfallSpan; overlap: number }> {

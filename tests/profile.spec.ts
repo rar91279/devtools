@@ -2,8 +2,10 @@ import { describe, it, expect } from 'bun:test';
 import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, onlyInteractionOf, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
-const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
-const groupRanked = (spans: WaterfallSpan[]) => rankComponents([spans], true);
+const over = (spans: WaterfallSpan[]) => ({ start: Math.min(...spans.map((span) => span.start)), end: Math.max(...spans.map((span) => span.end)), spans });
+const rankLists = (lists: WaterfallSpan[][], byName: boolean) => rankComponents(lists.map(over), byName);
+const rankActivity = (spans: WaterfallSpan[]) => rankLists([spans], false);
+const groupRanked = (spans: WaterfallSpan[]) => rankLists([spans], true);
 
 let ids = 0;
 const s = (kind: WaterfallKind, start: number, end: number, parent: number | null = null, extra: Partial<WaterfallSpan> = {}): WaterfallSpan => ({
@@ -290,8 +292,9 @@ describe('rankActivity', () => {
     const update = s('update', 9, 11, null, { componentId: 'aui-2', name: 'user-card', count: 2 });
     const ranked = rankActivity([app, card, cardHook, compile, req, update]);
     expect(ranked.map((r) => [r.name, r.own, r.update, r.waiting, r.requests])).toEqual([
+      // the update of user-card began in the last 1 ms of app
       ['user-card', 0 + 4 + 1, 2, 4, 1],
-      ['app', 10 - 5 - 1, 0, 0, 0],
+      ['app', 9 - 5 - 1, 0, 0, 0],
     ]);
     expect(ranked[0].componentId).toBe('aui-2');
   });
@@ -303,11 +306,67 @@ describe('rankActivity', () => {
     expect([row.own, row.update, row.own + row.update]).toEqual([7, 5, 12]);
   });
 
-  it('ranks a profile saved without own updates as before', () => {
+  it('counts a profile saved without own updates by the place of its rows', () => {
     const act = s('activate', 0, 12, null, { componentId: 'aui-2', name: 'profile-card' });
     const update = s('update', 2, 7, null, { componentId: 'aui-2', name: 'profile-card', count: 3 });
     const [row] = rankActivity([act, update]);
-    expect([row.own, row.update]).toEqual([12, 5]);
+    expect([row.own, row.update]).toEqual([7, 5]);
+  });
+
+  describe('gives each moment to one component', () => {
+    const app = (start: number, end: number, count = 1) => s('update', start, end, null, { componentId: 'aui-1', name: 'app', count });
+    const totals = (spans: WaterfallSpan[], start = 0, end = over(spans).end) => rankComponents([{ start, end, spans }], false).map((r) => [r.name, r.total]);
+    const sum = (spans: WaterfallSpan[], start: number, end: number) => rankComponents([{ start, end, spans }], false).reduce((all, r) => all + r.total, 0);
+
+    it('puts slow children before the parent whose update they ran in', () => {
+      const tags = Array.from({ length: 30 }, (_, i) => s('activate', 4 + i * 5, 4 + i * 5 + 149 / 30, null, { componentId: `aui-t${i}`, name: 'price-tag' }));
+      const ranked = groupRanked([app(0, 157), ...tags]);
+      expect(ranked.map((r) => [r.name, Math.round(r.total), r.approximate])).toEqual([['price-tag', 149, undefined], ['app', 8, undefined]]);
+    });
+
+    it('leaves nested children out once', () => {
+      const child = s('activate', 10, 110, null, { componentId: 'aui-2', name: 'child' });
+      const grandchild = s('activate', 20, 80, child.id, { componentId: 'aui-3', name: 'grandchild' });
+      expect(totals([app(0, 120), child, grandchild])).toEqual([['grandchild', 60], ['child', 40], ['app', 20]]);
+    });
+
+    it('leaves the update of a child that ran in the update of its parent out of the parent', () => {
+      expect(totals([app(0, 10), s('update', 0, 4, null, { componentId: 'aui-2', name: 'child', count: 1 })])).toEqual([['app', 6], ['child', 4]]);
+    });
+
+    it('marks joined updates around child rows as approximate and never goes below zero', () => {
+      const child = s('activate', 1, 60, null, { componentId: 'aui-2', name: 'child' });
+      const items = rankActivity([app(0, 50, 3), child]);
+      expect(items.map((r) => [r.name, r.total, r.approximate])).toEqual([['child', 59, undefined], ['app', 1, true]]);
+      expect(rankActivity([app(0, 50, 3)])[0].approximate).toBeUndefined();
+    });
+
+    it('does not take a child out of its parent twice when it ran in an update inside the parent', () => {
+      const act = s('activate', 0, 12, null, { componentId: 'aui-1', name: 'app', ownUpdates: 5 });
+      const child = s('activate', 3, 6, act.id, { componentId: 'aui-2', name: 'child' });
+      const [row] = rankActivity([act, app(2, 7), child]);
+      expect([row.own, row.update]).toEqual([7, 2]);
+    });
+
+    it('counts joined updates that ran after the activation they began in', () => {
+      const act = s('activate', 0, 12, null, { componentId: 'aui-1', name: 'app', ownUpdates: 5 });
+      expect(rankComponents([{ start: 0, end: 70, spans: [act, app(2, 37, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[7, 35]]);
+    });
+
+    it('counts joined updates that began before the activation they ran in', () => {
+      const act = s('activate', 10, 30, null, { componentId: 'aui-1', name: 'app', ownUpdates: 13 });
+      expect(rankComponents([{ start: 0, end: 30, spans: [act, app(0, 15, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[12, 10]]);
+    });
+
+    it('never adds up to more than the activity', () => {
+      // Aurelia 1 binds all siblings, then attaches them, so their rows overlap
+      const siblings = Array.from({ length: 10 }, (_, i) => s('activate', 1 + i, 20 + i, null, { componentId: `aui-v${i}`, name: 'row' }));
+      expect(sum(siblings, 0, 30)).toBe(28);
+      const act = s('activate', 0, 12, null, { componentId: 'aui-1', name: 'app', ownUpdates: 5 });
+      const child = s('activate', 40, 70, null, { componentId: 'aui-2', name: 'child' });
+      expect(sum([act, app(2, 37, 8), child], 0, 70)).toBe(70);
+      expect(sum([app(0, 90, 40)], 0, 70)).toBe(70);
+    });
   });
 });
 
@@ -347,20 +406,20 @@ describe('rankComponents over several activities', () => {
 
   it('adds up the activities and counts each instance once', () => {
     const lists = [[counter(10, 3)], [counter(50, 4)], [counter(80, 1, 'aui-5')]];
-    expect(rankComponents(lists, true).map((r) => [r.name, r.count, r.total, r.updates, r.average, r.start])).toEqual([['counter', 2, 8, 6, 8 / 6, 10]]);
-    expect(rankComponents(lists, false).map((r) => [r.componentId, r.count, r.total])).toEqual([['aui-4', 1, 7], ['aui-5', 1, 1]]);
+    expect(rankLists(lists, true).map((r) => [r.name, r.count, r.total, r.updates, r.average, r.start])).toEqual([['counter', 2, 8, 6, 8 / 6, 10]]);
+    expect(rankLists(lists, false).map((r) => [r.componentId, r.count, r.total])).toEqual([['aui-4', 1, 7], ['aui-5', 1, 1]]);
   });
 
   it('keeps activities apart whose span ids are the same', () => {
     const first = { ...s('activate', 0, 10, null, { componentId: 'aui-1', name: 'app' }), id: 1 };
     const kid = { ...s('activate', 2, 6, 1, { componentId: 'aui-2', name: 'card' }), id: 2 };
     const other = { ...s('activate', 20, 25, null, { componentId: 'aui-1', name: 'app' }), id: 1 };
-    expect(rankComponents([[first, kid], [other]], true).map((r) => [r.name, r.own])).toEqual([['app', 11], ['card', 4]]);
+    expect(rankLists([[first, kid], [other]], true).map((r) => [r.name, r.own])).toEqual([['app', 11], ['card', 4]]);
   });
 
   it('gives a row without an id to the instance another activity knows', () => {
     const compile = s('compile', 0, 1, null, { name: 'counter' });
-    expect(rankComponents([[compile], [counter(10, 3)]], true).map((r) => [r.count, r.total])).toEqual([[1, 4]]);
+    expect(rankLists([[compile], [counter(10, 3)]], true).map((r) => [r.count, r.total])).toEqual([[1, 4]]);
   });
 
   it('has no average without updates', () => {
@@ -369,7 +428,7 @@ describe('rankComponents over several activities', () => {
 
   it('sorts by any column, ties by name', () => {
     const lists = [[counter(0, 3), s('activate', 5, 8, null, { componentId: 'aui-1', name: 'app' })]];
-    const items = rankComponents(lists, true);
+    const items = rankLists(lists, true);
     const names = (column: Parameters<typeof sortRanked>[1], descending: boolean) => sortRanked(items, column, descending).map((r) => r.name);
     expect([names('total', true), names('updates', true), names('updates', false), names('name', false), names('name', true), names('start', false)]).toEqual([
       ['app', 'counter'], ['counter', 'app'], ['app', 'counter'], ['app', 'counter'], ['counter', 'app'], ['counter', 'app'],
@@ -381,10 +440,10 @@ describe('rankComponents over several activities', () => {
       const root = s('activate', a * 100, a * 100 + 50, null, { componentId: `aui-${a}`, name: 'page' });
       return [root, ...Array.from({ length: 39 }, (_, i) => s(i % 2 ? 'update' : 'hook', a * 100 + i, a * 100 + i + 1, root.id, { componentId: `aui-${a}-${i}`, name: `row-${i}`, label: 'bound', count: 1, waiting: 0.5 }))];
     });
-    rankComponents(lists, true);
+    rankLists(lists, true);
     const times = [0, 1, 2].map(() => {
       const from = performance.now();
-      rankComponents(lists, false);
+      rankLists(lists, false);
       return performance.now() - from;
     });
     console.info(`rank 20,000 spans: ${Math.min(...times).toFixed(1)} ms`);

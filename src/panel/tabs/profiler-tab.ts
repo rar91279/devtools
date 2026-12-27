@@ -23,6 +23,7 @@ export const RELOAD_WAIT_MS = 5000;
 export const RANKED_CAP = 500;
 
 export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see where the time went.';
+export const JOINED_UPDATES = 'Approximate: several updates were joined.';
 export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
@@ -69,6 +70,7 @@ export interface RankedItem extends RankedComponent {
   updatesText: string;
   averageText: string;
   totalText: string;
+  totalTitle: string;
   /** The total as a part of the largest row's, for the bar */
   bar: string;
   ownText: string;
@@ -459,19 +461,22 @@ export class ProfilerTab {
     return this.showingAll ? 'recording' : 'activity';
   }
 
+  private get rankedActivities(): Activity[] {
+    const { currentActivity, showingAll } = this;
+    return showingAll ? (this.profile?.activities ?? []) : currentActivity ? [currentActivity] : [];
+  }
+
   @computed({ deps: ['profile', 'selectedActivity', 'grouped'], flush: 'sync' })
   get ranking(): { items: RankedComponent[]; time: number; largest: number } {
-    const items = rankComponents(this.showingAll ? (this.profile?.activities ?? []).map((a) => a.spans) : [this.currentSpans], this.grouped);
+    const items = rankComponents(this.rankedActivities, this.grouped);
     return { items, time: items.reduce((sum, item) => sum + item.total, 0), largest: items[0]?.total ?? 0 };
   }
 
   /** A handler or long frame of the ranked activities that took longer than the first component */
   @computed({ deps: ['ranking'], flush: 'sync' })
   get unranked(): { name: string; ms: string; activity: number; frame: number } | null {
-    const { currentActivity, showingAll } = this;
-    const activities = showingAll ? (this.profile?.activities ?? []) : currentActivity ? [currentActivity] : [];
-    const longest = longestUnranked(activities, this.interactions, this.ranking.largest);
-    return longest && { ...longest, ms: formatWholeMs(longest.ms), activity: showingAll ? longest.activity : this.selectedActivity };
+    const longest = longestUnranked(this.rankedActivities, this.interactions, this.ranking.largest);
+    return longest && { ...longest, ms: formatWholeMs(longest.ms), activity: this.showingAll ? longest.activity : this.selectedActivity };
   }
 
   /** The chosen order while its column shows, else by Total, so the rows never follow a number that is not there */
@@ -520,6 +525,7 @@ export class ProfilerTab {
       updatesText: orDash(item.updates, formatNumber),
       averageText: orDash(item.average, formatMs),
       totalText: orDash(item.total, formatMs),
+      totalTitle: item.approximate ? JOINED_UPDATES : '',
       bar: largest ? share(item.total, largest) : '0%',
       ownText: orDash(item.own, formatMs),
       waitingText: orDash(item.waiting, formatMs),
@@ -1131,7 +1137,7 @@ export class ProfilerTab {
     ];
     const { time } = this.ranking;
     const cut = this.profile?.truncated ? '. The recording was cut at its limit.' : '';
-    return { numbers, share: time ? `${percent(item.total, time)} of all component time in this ${this.scope}${cut}` : undefined };
+    return { numbers, share: time && item.waiting <= item.total ? `${percent(item.total, time)} of all component time in this ${this.scope}${cut}` : undefined };
   }
 
   private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {

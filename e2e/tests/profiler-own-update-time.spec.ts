@@ -28,7 +28,7 @@ test.describe('Profiler own update time (hook)', () => {
       const isCard = (s: { kind: string; name?: string }) => s.kind === 'activate' && s.name === 'profile-card';
       const activity = snap.activities.find((a) => a.spans.some(isCard))!;
       const act = activity.spans.find(isCard)!;
-      const row = rankComponents([activity.spans], false).find((r) => r.componentId === act.componentId)!;
+      const row = rankComponents([activity], false).find((r) => r.componentId === act.componentId)!;
       console.log(`${fixture.name}: activation ${duration(act).toFixed(2)} ms, ownUpdates ${act.ownUpdates?.toFixed(2)} ms, own ${row.own.toFixed(2)} ms, updates ${row.update.toFixed(2)} ms`);
       // Ranked also counts the template rows before the activation; updates the runtime ran after it are not inside it
       const own = activity.spans.filter((s) => s.componentId === act.componentId || s.name === 'profile-card');
@@ -37,6 +37,24 @@ test.describe('Profiler own update time (hook)', () => {
       expect(act.ownUpdates).toBeGreaterThan(0);
       expect(row.update).toBeGreaterThanOrEqual(inside);
       expect(Math.abs(row.own + inside - templates - duration(act))).toBeLessThan(1);
+    });
+
+    test(`ranks the child that worked in an update of app before app on ${fixture.name}`, async ({ context }) => {
+      const app = await context.newPage();
+      await app.goto(`${fixture.url}?profile`);
+      await waitForAureliaDetection(app, fixture.version);
+      await injectHook(app);
+      await hook(app, 'startProfiling');
+      await app.locator('.profile-card-btn').click();
+      await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
+      const snap = await hook<ProfileSnapshotV3>(app, 'stopProfiling');
+      const activity = snap.activities.find((a) => a.spans.some((s) => s.kind === 'activate' && s.name === 'profile-card'))!;
+      const update = activity.spans.find((s) => s.kind === 'update' && s.name === 'app')!;
+      const ranked = rankComponents([activity], true);
+      console.log(`${fixture.name}: activity ${duration(activity).toFixed(2)} ms, ${ranked.map((r) => `${r.name} ${r.total.toFixed(2)}`).join(', ')}`);
+      expect(ranked[0].name).toBe('profile-card');
+      expect(ranked.find((r) => r.name === 'app')!.total).toBeLessThan(duration(update));
+      expect(ranked.reduce((sum, r) => sum + r.total, 0)).toBeLessThanOrEqual(duration(activity) + 0.01);
     });
 
     // MEASURE=1: 500 counter clicks while the Profiler records, median of 7

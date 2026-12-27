@@ -1,3 +1,4 @@
+import { duration } from './profile';
 import type { Activity, WaterfallSpan } from './types';
 
 export const MAX_COMPARISON_ROWS = 200;
@@ -27,7 +28,7 @@ function sums(activity: Activity | null): Map<string, Sum> {
     const key = `${span.name ?? ''}|${span.kind}|${span.label}`;
     const step = span.name && span.label.startsWith(`${span.name} `) ? span.label.slice(span.name.length + 1) : span.label;
     const entry = totals.get(key) ?? { component: span.name ?? '', step, total: 0, span };
-    entry.total += span.end - span.start;
+    entry.total += duration(span);
     totals.set(key, entry);
   }
   return totals;
@@ -47,11 +48,12 @@ export function compareActivities(before: Activity | null, after: Activity): { r
   const all: ProfileComparisonRow[] = [...new Set([...was.keys(), ...now.keys()])].map((key) => {
     const b = was.get(key);
     const a = now.get(key);
+    const { component, step } = (a ?? b)!;
     const before = b?.total ?? null;
     const after = a?.total ?? null;
-    return { key, component: (a ?? b)!.component, step: (a ?? b)!.step, before, after, change: (after ?? 0) - (before ?? 0) };
+    return { key, component, step, before, after, change: (after ?? 0) - (before ?? 0) };
   });
   const rows = all.filter((row) => Math.round(row.change * 10) !== 0);
-  rows.sort((x, y) => Math.abs(y.change) - Math.abs(x.change) || (x.key < y.key ? -1 : x.key > y.key ? 1 : 0));
+  rows.sort((x, y) => Math.abs(y.change) - Math.abs(x.change) || (x.key < y.key ? -1 : 1));
   return { rows: rows.slice(0, MAX_COMPARISON_ROWS), more: Math.max(0, rows.length - MAX_COMPARISON_ROWS), unchanged: all.length - rows.length };
 }

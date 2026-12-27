@@ -1,5 +1,5 @@
 import type { ProfileSnapshotV3, WaterfallSpan } from './types';
-import { childrenOf, duration, isActivation, isHookRow, ownTime, unionLength, waitedFor } from './profile';
+import { childrenOf, isActivation, isHookRow, ownTime, unionLength, waitedFor } from './profile';
 
 export interface StartupStep {
   key: string;
@@ -26,7 +26,10 @@ export const notStarted = (name: string): string => `${name} did not start while
 
 const STEPS = new Set(['constructor', 'hydrating', 'hydrated', 'created', 'binding', 'bound', 'attaching', 'attached', 'canLoad', 'loading', 'loaded', 'bind', 'canActivate', 'activate']);
 
-const stepName = (span: WaterfallSpan): string => (span.kind === 'compile' || span.kind === 'render' ? span.kind : span.label);
+type Range = Pick<Startup, 'start' | 'end'>;
+const rangeOf = (rows: Range[]): Range => ({ start: Math.min(...rows.map((row) => row.start)), end: Math.max(...rows.map((row) => row.end)) });
+const isTemplate = ({ kind }: WaterfallSpan): boolean => kind === 'compile' || kind === 'render';
+const stepName = (span: WaterfallSpan): string => (isTemplate(span) ? span.kind : span.label);
 
 /** The first activation of a component in a profile with the steps before and in it, in the order they ran; null when the profile does not hold one */
 export function startupOf(profile: ProfileSnapshotV3, componentId: string, v1: boolean): Startup | null {
@@ -58,8 +61,7 @@ export function startupOf(profile: ProfileSnapshotV3, componentId: string, v1: b
       ...(span.error ? { error: span.error } : {}),
     }));
   return {
-    start: Math.min(activation.start, ...steps.map((step) => step.start)),
-    end: Math.max(activation.end, ...steps.map((step) => step.end)),
+    ...rangeOf([activation, ...steps]),
     steps,
     children: childActivations(activation, kids),
   };
@@ -68,7 +70,7 @@ export function startupOf(profile: ProfileSnapshotV3, componentId: string, v1: b
 /** A compile span has only a name: it is this component's when no other instance rendered since */
 function compileOf(spans: WaterfallSpan[], name: string | undefined, render: WaterfallSpan | undefined): WaterfallSpan | undefined {
   if (!name || !render) return undefined;
-  const before = spans.filter((span) => span.name === name && span.id < render.id && (span.kind === 'compile' || span.kind === 'render')).sort((a, b) => b.id - a.id)[0];
+  const before = spans.filter((span) => span.name === name && span.id < render.id && isTemplate(span)).sort((a, b) => b.id - a.id)[0];
   return before?.kind === 'compile' ? before : undefined;
 }
 
@@ -84,8 +86,7 @@ function childActivations(activation: WaterfallSpan, kids: Map<number, Waterfall
   if (!found.length) return null;
   return {
     count: found.length,
-    start: Math.min(...found.map((span) => span.start)),
-    end: Math.max(...found.map((span) => span.end)),
-    time: found.length === 1 ? duration(found[0]) : unionLength(found.map((span) => [span.start, span.end])),
+    ...rangeOf(found),
+    time: unionLength(found.map((span) => [span.start, span.end])),
   };
 }
