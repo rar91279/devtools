@@ -17,12 +17,16 @@ interface DebugValueDeps {
 }
 
 const ROOTS_KEPT = 16;
+// Children stay for this many reads of their component without being read again: another surface may still show them
+const READS_KEPT = 60;
 
 const SIZE_KEYS: Record<string, string[]> = { ArrayBuffer: ['byteLength'], SharedArrayBuffer: ['byteLength'], DataView: ['byteLength', 'byteOffset'] };
 
 interface RootEntries {
   top: Set<number>;
-  expanded: Set<number>;
+  /** Each child id with the number of the read that last touched it */
+  expanded: Map<number, number>;
+  reads: number;
 }
 
 /** inspectedWindow.eval answers by value: a bigint or symbol fails the whole answer and a non-finite number arrives as null */
@@ -55,11 +59,11 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   function dropRoot(root: string) {
     const entries = roots.get(root);
     roots.delete(root);
-    if (entries) [...entries.top, ...entries.expanded].forEach((id) => forget(id, root));
+    if (entries) [...entries.top, ...entries.expanded.keys()].forEach((id) => forget(id, root));
   }
 
   function touch(root: string) {
-    const entries = roots.get(root) ?? { top: new Set<number>(), expanded: new Set<number>() };
+    const entries = roots.get(root) ?? { top: new Set<number>(), expanded: new Map<number, number>(), reads: 0 };
     roots.delete(root);
     roots.set(root, entries);
     while (roots.size > ROOTS_KEPT) dropRoot(roots.keys().next().value!);
@@ -79,6 +83,12 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       if (current.seen) {
         for (const id of entries.top) if (!current.seen.has(id)) forget(id, root);
         entries.top = current.seen;
+        entries.reads++;
+        for (const [id, at] of entries.expanded) {
+          if (at + READS_KEPT > entries.reads) continue;
+          entries.expanded.delete(id);
+          if (!current.seen.has(id)) forget(id, root);
+        }
       }
     }
   }
@@ -152,10 +162,10 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   }
   const MAP_ENTRY_METADATA_KEY = Symbol("au-devtools-map-entry");
 
-  // has() throws on anything but a real Map or Set, also one from another realm
+  // has() throws on anything but a real Map or Set, also one from another realm; a throw is slow, so plain objects never get there
   const collectionLike = (Type: MapConstructor | SetConstructor) => (o) => {
-    if (!isObject(o)) return false;
     try {
+      if (!isObject(o) || !("forEach" in o)) return false;
       Type.prototype.has.call(o, undefined);
       return typeof o.size === "number" && isFunction(o.forEach);
     } catch {
@@ -191,11 +201,11 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       ));
     }
     if (groupOf === "array") {
-      const items: Record<number, unknown> = {};
+      const items = [];
       for (let index = start; index < end; index++) {
-        if (index in source) items[index] = source[index];
+        if (index in source && !isFunction(source[index])) items.push(setValueOnDebugInfo({ name: String(index) }, source[index], source));
       }
-      return convertObjectToDebugInfo(items).properties;
+      return items;
     }
     const properties = [];
     let index = 0;
@@ -209,14 +219,8 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   }
 
   function mapEntryToDebugInfo(mapValue, entryKey, entryValue, index: number) {
-    const entryObject = { key: entryKey, value: entryValue };
-    try {
-      Object.defineProperty(entryObject, MAP_ENTRY_METADATA_KEY, {
-        value: { key: entryKey },
-        enumerable: false,
-        configurable: false,
-      });
-    } catch {}
+    // The same object at every read, so the rows of its key and value keep their ids
+    const entryObject = Object.assign(debugValueLookup[idFor(mapValue, `[${index}]`, true)]?.expandableValue ?? { [MAP_ENTRY_METADATA_KEY]: true }, { key: entryKey, value: entryValue });
     const preview = `${formatPreview(entryKey)} => ${formatPreview(entryValue)}`;
     return setValueOnDebugInfo(
       { name: `[${index}]` },
@@ -399,7 +403,11 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
         },
         debugInfo
       );
-      if (reading) (reading.seen ?? roots.get(reading.root)!.expanded).add(debugInfo.debugId);
+      if (reading?.seen) reading.seen.add(debugInfo.debugId);
+      else if (reading) {
+        const { expanded, reads } = roots.get(reading.root)!;
+        expanded.set(debugInfo.debugId, reads);
+      }
 
       return debugInfo;
     } catch (e) {
