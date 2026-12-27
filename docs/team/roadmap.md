@@ -396,7 +396,24 @@ The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a
 
 ## Next: round 99 (scope)
 
-Scope from the user on 2026-12-27. Not started, not planned in detail. The assessment with acceptance criteria is `docs/team/round-99-assessment.md`; where it differs from the decisions below, the decisions count.
+Scope from the user on 2026-12-27. Not started, not planned in detail; it starts only when the user says so.
+
+Built in groups. A checkpoint after each group: unit tests, lint, build, byte bars, `openspec validate`, and a review of the group's commits; the next group starts only when it is green. No browser tests before the end. One QA at the end.
+
+"Audit" is `docs/team/ui-consistency-audit-2026-12-27b.md`; what its section 5 leaves out stays out.
+
+| Group | Content | Source |
+|---|---|---|
+| A Five faults | Waterfall name unreadable after scrolling; two rows selected after a reload; Enter and Esc in Components, focus in Timeline and Services, arrows in Computed; keys in the Sources pane; keys that also scroll or toggle the drawer | Audit 1 to 5 |
+| B Same control and keys | Memory's filters, Ctrl+E for Pause, double-click in Problems, Ctrl+F in the Elements pane, tooltips of Clear and Record, disabled buttons, Scope chain, shortcut table | Audit 8 |
+| C Same names and words | App names, Load and Close, dot for a property of a component, wrong or misleading texts | Audit 6 and 7 |
+| D Looks | Alignment and air, with the small differences left from round 98 | Audit 9, backlog "Found by the QA of round 98" |
+| E Find in the reactivity graph | see below | user |
+| F Watch values of services and unobserved fields | see below; the only group that needs hook bytes | user |
+
+The effect of the keys in the last point of group A was only read in the code: try it in a real Chrome in the QA. The findings of the third framework users review are not in this scope yet; the user decides after reading them.
+
+For groups E and F the assessment with acceptance criteria is `docs/team/round-99-assessment.md`; where it differs from the decisions below, the decisions count.
 
 - **Find in the reactivity graph.** Finds and steps, hides nothing; big dialog only. Needs a fixture with 40 properties on a page of its own.
 - **Log changes to console and Pause when it changes for the values of services.** Same row, menu, words and shortcuts as for components.
@@ -404,5 +421,4 @@ Scope from the user on 2026-12-27. Not started, not planned in detail. The asses
   - Reactivity, the dotted name and the "not observed" mark keep saying "not observed" for such a field, also after the watch ends.
   - Where no observer is possible (frozen object, a getter that is not observed) the entries stay away and the tooltip says why.
   - Open: whether agents may do the same. Default: only with "Let AI agents change the app" on.
-- **Left from round 98:** the small differences in the last rows of "Found by the QA of round 98" in the backlog.
 - **Room:** `hook.js` 258,936 of 260,000, `hook-plugins.js` 19,918 of 20,000, `hook-agents.js` 29,941 of 30,000. The watch was measured at 505 bytes, the observer on click is estimated at 150 to 250.
