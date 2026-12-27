@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, expectConsoleOpensWriter, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, expectConsoleOpensWriter, WRITERS, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path on the production fixture build: the page console and the debugger pause are read
 // from the inspected page target over CDP, the row menu and keys are driven in the real Aurelia panel.
@@ -126,6 +126,16 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await app.locator('counter').first().locator('.increment').click();
     await expect.poll(() => lines.length).toBe(1);
     await expectConsoleOpensWriter(port);
+  });
+
+  test('a value that came through a binding says so and names the line of the parent', async () => {
+    const { app, lines, pressed, choose } = await openCounter(context, port);
+    await choose('Log changes to console');
+    await expect.poll(() => pressed('Log changes to console')).toBe('true');
+    await app.locator('.increment-btn').click();
+    await expect.poll(() => lines.length).toBe(1);
+    expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, 'through a binding', PLACE]);
+    await expectConsoleOpensWriter(port, WRITERS.app);
   });
 
   test('the row menu works by keyboard alone: Tab, Enter, ArrowDown, Enter runs Log to console', async () => {

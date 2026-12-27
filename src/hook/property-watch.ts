@@ -10,8 +10,8 @@ export interface PropertyWatchOptions {
   isSelfWrite: () => boolean;
   pageLog: PageLog;
   pause?: () => void;
-  /** The app frame that writes the property now, when it can be known */
-  writer?: (controller: any, prop: string) => StackFrame | undefined;
+  /** The app frame that writes the property now, when it can be known; bound: through a binding */
+  writer?: (controller: any, prop: string) => (StackFrame & { bound?: true }) | undefined;
   onChange?: (controller: any, prop: string, oldValue: unknown, newValue: unknown, site?: SourceSite | null) => void;
   /** A parent on a nested path was replaced, so its watch stopped */
   onStop?: (instanceId: string, path: string[], segment: string) => void;
@@ -87,7 +87,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
         const place = writer?.(controller, label);
         onChange?.(controller, label, oldValue, newValue, place?.site);
         const pauses = entry.break && !isSelfWrite();
-        pageLog(`${componentName(controller)}.${label}:`, oldValue, '→', newValue, ...(place ? [placeOf(place)] : []), ...(pauses ? [BREAK_HINT] : []));
+        pageLog(`${componentName(controller)}.${label}:`, oldValue, '→', newValue, ...(place?.bound ? ['through a binding'] : []), ...(place ? [placeOf(place)] : []), ...(pauses ? [BREAK_HINT] : []));
         if (pauses) pause();
       }),
     ];

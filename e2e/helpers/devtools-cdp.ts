@@ -324,16 +324,21 @@ export const consoleWatchLine = (click = false): string => `(() => {
   return { text: text(line).replace(/\\s+/g, ' ').trim(), links: links.map((e) => text(e).trim()) };
 })()`;
 
+export const WRITERS = {
+  counter: { line: /counter\.value: 0 → 1 at \S*increment \(counter\.ts:\d+:\d+\)?$/, source: /\/src\/components\/counter\.ts +this\.value\+\+;/ },
+  app: { line: /counter\.value: 0 → 1 through a binding at \S*increment \(app\.ts:\d+:\d+\)?$/, source: /\/src\/app\.ts +this\.counter\+\+;/ },
+};
+
 /** The Console names the line that wrote the counter's value as the source has it, and its link opens that line */
-export async function expectConsoleOpensWriter(port: string): Promise<void> {
+export async function expectConsoleOpensWriter(port: string, { line, source } = WRITERS.counter): Promise<void> {
   const devtools = await frontend(port);
   for (const type of ['rawKeyDown', 'keyUp']) await devtools.send('Input.dispatchKeyEvent', { type, code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
   type Line = { text: string; links: string[] } | null;
   // Chrome leaves out the last bracket of an inline source map frame
-  await expect.poll(async () => (await devtools.eval<Line>(consoleWatchLine()))?.text, { timeout: 10000 }).toMatch(/counter\.value: 0 → 1 at \S*increment \(counter\.ts:\d+:\d+\)?$/);
+  await expect.poll(async () => (await devtools.eval<Line>(consoleWatchLine()))?.text, { timeout: 10000 }).toMatch(line);
   expect((await devtools.eval<Line>(consoleWatchLine()))!.links).toHaveLength(1);
   await devtools.eval(consoleWatchLine(true));
-  await expectAppSource(devtools, /\/src\/components\/counter\.ts +this\.value\+\+;/);
+  await expectAppSource(devtools, source);
   devtools.close();
 }
 

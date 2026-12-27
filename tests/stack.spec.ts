@@ -78,23 +78,55 @@ describe('writerFrame', () => {
     expect(writer('value', `at App.set [as value] (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:1:1)`, 'at astAssign (http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs:2:2)')).toBeUndefined();
   });
 
-  it.each([
+  describe.each([
     ['separate files', 'http://x/node_modules/@aurelia/runtime/dist/esm/index.mjs', 'http://x/src/app.ts'],
     ['one bundle', url, url],
-  ])('names nobody for a value set by a binding, whatever the name of the source property: %s', (_, aurelia, app) => {
-    const bound = (source: string) => [
-      `at SubscriberRecord.notify (${aurelia}:2639:21)`,
-      `at SetterObserver.setValue (${aurelia}:4040:23)`,
-      `at PropertyBinding.updateTarget (${aurelia}:1:1)`,
-      `at PropertyBinding.handleChange (${aurelia}:1:2)`,
-      `at SubscriberRecord.notify (${aurelia}:2639:21)`,
-      `at SetterObserver.setValue (${aurelia}:4040:23)`,
-      `at App.set [as ${source}] (${aurelia}:4085:26)`,
-      `at App.increment (${app}:9:5)`,
-    ].join('\n');
-    expect(writerFrame(bound('value'), 'value')).toBeUndefined();
-    expect(writerFrame(bound('other'), 'value')).toBeUndefined();
-    expect(writerFrame(bound('value').split('\n').slice(4).join('\n'), 'value')?.fn).toBe('App.increment');
+  ])('a value set by a binding: %s', (_, aurelia, app) => {
+    // the frames of Aurelia 2.0.0-rc.2, whose private method names are minified
+    const frames = (...names: string[]) => names.map((name) => `at ${name} (${aurelia}:1:1)`);
+    const observer = frames('SubscriberRecord.notify', 'SetterObserver.setValue');
+    const link = [...observer, ...frames('PropertyBinding.updateTarget', 'PropertyBinding.$', 'PropertyBinding.handleChange')];
+    const source = (name: string) => [...observer, ...frames(`App.set [as ${name}]`)];
+    const APP = `at App.increment (${app}:9:5)`;
+    const found = (...stack: string[]) => {
+      const frame = writerFrame(stack.join('\n'), 'value');
+      return frame && [frame.raw, frame.bound];
+    };
+
+    it.each(['value', 'counter'])('names the code that set the source %s', (name) => {
+      expect(found(...link, ...source(name), APP)).toEqual([APP, true]);
+    });
+
+    it('follows bindings over several components, an interpolation and the frames of a development build', () => {
+      expect(found(...link, ...link, ...source('counter'), APP)).toEqual([APP, true]);
+      const interpolation = frames('InterpolationBinding.updateTarget', 'InterpolationBinding.q', 'InterpolationPartBinding.updateTarget', 'InterpolationPartBinding.handleChange');
+      expect(found(...observer, ...interpolation, ...source('counter'), APP)).toEqual([APP, true]);
+      expect(found(...observer, ...frames('PropertyBinding.updateTarget', 'PropertyBinding.handleChange'), ...source('counter'), APP)).toEqual([APP, true]);
+    });
+
+    it('claims no binding for code that set the property itself', () => {
+      expect(found(...source('value'), APP)).toEqual([APP, undefined]);
+    });
+
+    it('names nobody without a frame of the app', () => {
+      expect(found(...link, ...source('counter'))).toBeUndefined();
+      expect(found(...link, ...source('counter'), 'at Object.assign (<anonymous>)')).toBeUndefined();
+    });
+
+    it('names nobody when the source tells its bindings from a queue or a batch', () => {
+      expect(found(...link, ...frames('SubscriberRecord.notify', 'ComputedObserver.U'))).toBeUndefined();
+      expect(found(...link, ...frames('SubscriberRecord.notify', 'batch'), APP)).toBeUndefined();
+    });
+
+    it('names nobody when a callback stands between the binding and a setter further out', () => {
+      const pushed = frames('SubscriberRecord.notify', 'CollectionLengthObserver.handleCollectionChange', 'Array.push');
+      expect(found(...link, ...pushed, `at App.listChanged (${app}:4:4)`, ...frames('SetterObserver.setValue', 'App.set [as list]'), APP)).toBeUndefined();
+    });
+  });
+
+  it('names nobody when a template set the source and Aurelia shares the file with the app', () => {
+    const link = [`at C.updateTarget (${url}:4:1)`, `at C.$ (${url}:4:2)`, `at C.handleChange (${url}:4:3)`, ...notify];
+    expect(writer('value', ...link, `at Ue.set [as counter] (${url}:4:1)`, `at ut (${url}:4:9)`, `at C.updateSource (${url}:4:7)`)).toBeUndefined();
   });
 
   it('names nobody when no setter ran, as for a getter, or without a stack', () => {

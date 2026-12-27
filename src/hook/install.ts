@@ -312,7 +312,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const propertyPaths = createPropertyPaths({ getController: getControllerByInstanceId, setPropertyById: watcher.setPropertyById, resolveEntry });
   const pageLog = createPageLog();
   // Aurelia 1 reports a change later, when the writer is off the stack
-  const writer = (controller: any, prop: string, stack = callerStack(10)) => (controller.definition ? writerFrame(stack, prop.split('.').at(-1)!) : undefined);
+  const writer = (controller: any, prop: string) => (controller.definition ? writerFrame(callerStack(), prop.split('.').at(-1)!) : undefined);
   const propertyWatch = createPropertyWatch({
     getController: getControllerByInstanceId,
     isSelfWrite: watcher.isSelfWrite,
@@ -1116,7 +1116,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return propertyWatch.follow(id, path.split('.'), (controller, prop, oldValue, newValue, observer) => {
         const gone = writerGone(controller, prop, newValue, observer, dataFlowDeps);
         const stack = callerStack(10);
-        timeline.recordChange(controller, prop, oldValue, newValue, gone ? null : writer(controller, prop, stack)?.site, { stack: gone ? '' : stack || undefined });
+        timeline.recordChange(controller, prop, oldValue, newValue, gone ? null : writer(controller, prop)?.site, { stack: gone ? '' : stack || undefined });
       });
     },
   });

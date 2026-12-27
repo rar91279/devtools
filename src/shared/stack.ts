@@ -30,10 +30,18 @@ export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist
 export const appFrame = (stack: string | undefined, ownUrl?: string): StackFrame | undefined =>
   parseStack(stack).find(({ site }) => site && site.url !== ownUrl && !FRAMEWORK_URL.test(site.url));
 
-/** The app frame that set `key`, looked for behind Aurelia's setter, which V8 names `set [as key]`: a bundle holds the observers in the app's own file. Only `notify` and `setValue` may stand before that setter: further down it belongs to the source of a binding, which can have the same name. */
-export function writerFrame(stack: string | undefined, key: string): StackFrame | undefined {
-  const [before, after] = (stack ?? '').split(`[as ${key}]`);
-  return before.split('\n').length > 3 ? undefined : appFrame(after);
+// The calls from the subscriber down to the setter of the source, over one binding or several in a row. Nothing of the app fits between them. A minified Aurelia keeps the public names.
+const THROUGH_BINDING = /^(?:notify\nsetValue\nupdateTarget\n(?:.+\n){0,2}handleChange\n)+notify\nsetValue\nset$/;
+
+/** The app frame that set `key`, looked for behind Aurelia's setter, which V8 names `set [as key]`: a bundle holds the observers in the app's own file. `bound`: it set the source of a binding, which then wrote `key`. */
+export function writerFrame(stack: string | undefined, key: string): (StackFrame & { bound?: true }) | undefined {
+  const [, before, name, after] = /^([^[]*) \[as (.+?)\] (.*)$/s.exec(stack ?? '') ?? [];
+  if (!before) return;
+  const frame = appFrame(after);
+  if (name === key && before.split('\n').length < 4) return frame;
+  if (!frame || !THROUGH_BINDING.test(before.replace(/^at (?:\S*\.)?(\S+).*$/gm, '$1'))) return;
+  // in a bundle a plain function can be Aurelia's own, which assigns for a template
+  return after.startsWith(`(${frame.site!.url}:`) && /^at [^.\s]+ \(/.test(frame.raw) ? undefined : { ...frame, bound: true };
 }
 
 const AREAS: Array<[RegExp, string]> = [

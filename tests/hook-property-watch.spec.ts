@@ -42,6 +42,7 @@ describe('hook property watch', () => {
   let pause: ReturnType<typeof mock>;
   let selfWrite: boolean;
   let writer: string;
+  let bound: true | undefined;
   let onChange: ReturnType<typeof mock>;
   let pw: ReturnType<typeof createPropertyWatch>;
   let value: ReturnType<typeof observer>;
@@ -53,6 +54,7 @@ describe('hook property watch', () => {
     pause = mock();
     selfWrite = false;
     writer = '';
+    bound = undefined;
     onChange = mock();
     value = observer();
     vm = { value: 0, note: '', $observers: { value } };
@@ -65,7 +67,10 @@ describe('hook property watch', () => {
       isSelfWrite: () => selfWrite,
       pageLog,
       pause,
-      writer: () => parseStack(writer)[0],
+      writer: () => {
+        const frame = parseStack(writer)[0];
+        return frame && { ...frame, bound };
+      },
       onChange,
     });
   });
@@ -170,6 +175,14 @@ describe('hook property watch', () => {
       value.change(1, 0);
       expect(pageLog.mock.calls[0].slice(4).map((arg: any) => arg.stack ?? arg)).toEqual([`\n    ${FRAME}`, HINT]);
       expect(onChange.mock.calls[0].slice(1)).toEqual(['value', 0, 1, { url: 'http://localhost:4173/src/app.ts', line: 101, column: 7 }]);
+    });
+
+    it('says that the value came through a binding, before the place and the hint', () => {
+      writer = FRAME;
+      bound = true;
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: true });
+      value.change(4, 3);
+      expect(pageLog.mock.calls[0].map((arg: any) => arg.stack ?? arg)).toEqual(['counter.value:', 3, '→', 4, 'through a binding', `\n    ${FRAME}`, HINT]);
     });
 
     it('adds nothing when nobody is known', () => {
