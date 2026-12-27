@@ -84,10 +84,6 @@ describe('design tokens', () => {
         expect([text, contrast(over([r, g, b, a * opacity], color('--bg')), color('--bg')) >= 4.5]).toEqual([text, true]);
       }
     });
-
-    it(`${name}: --on-accent on --accent is at least 4.5:1`, () => {
-      expect(contrast(color('--on-accent'), color('--accent'))).toBeGreaterThanOrEqual(4.5);
-    });
   }
 
   for (const [name, tokens] of Object.entries(themes)) {

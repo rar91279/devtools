@@ -15,10 +15,7 @@ profiler-tab {
 
 .profiler-toolbar {
   container: profiler-toolbar / inline-size;
-  display: flex;
   flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 

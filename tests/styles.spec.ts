@@ -63,3 +63,29 @@ describe('Text links', () => {
     expect(rules('sidebar/styles/settings-page.css').filter((rule) => rule.selectors.includes('.settings-about a'))).toEqual([]);
   });
 });
+
+describe('Styles of a tab', () => {
+  const files = readdirSync(resolve(src, 'panel'), { recursive: true }).map(String);
+  const read = (extension: string) => files.filter((file) => file.endsWith(extension)).map((file) => [file, readFileSync(resolve(src, 'panel', file), 'utf8')] as const);
+  const classLists = read('.html').flatMap(([, html]) => [...html.matchAll(/\sclass="([^"]*)"/g)].map((m) => m[1].split(/\s+/)));
+  const rules = (css: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selectors: m[1].split(',').map((selector) => selector.trim()),
+      props: [...m[2].matchAll(/([\w-]+)\s*:/g)].map((p) => p[1]),
+    }));
+
+  for (const [shared, file] of [['pane-toolbar', 'panel/panel-app.css'], ['text-btn', 'sidebar/styles/base.css']]) {
+    it(`set nothing that .${shared}, which comes later in the built file, always beats`, () => {
+      const winning = rules(readFileSync(resolve(src, file), 'utf8')).filter((rule) => rule.selectors.includes(`.${shared}`)).flatMap((rule) => rule.props);
+      const beaten = (prop: string) => winning.some((winner) => prop === winner || prop.startsWith(`${winner}-`) || (winner === 'gap' && prop.endsWith('-gap')));
+      const always = (selector: string) => {
+        const lists = classLists.filter((list) => list.includes(selector.slice(1)));
+        return selector !== `.${shared}` && lists.length > 0 && lists.every((list) => list.includes(shared));
+      };
+      expect(winning).toContain('gap');
+      const dead = read('.css').filter(([name]) => name !== 'panel-app.css').flatMap(([, css]) =>
+        rules(css).flatMap((rule) => rule.selectors.filter(always).flatMap((selector) => rule.props.filter(beaten).map((prop) => `${selector} ${prop}`))));
+      expect(dead).toEqual([]);
+    });
+  }
+});
