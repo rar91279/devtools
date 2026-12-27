@@ -121,6 +121,8 @@ After the apps, *This page* lists only what is going on:
 
 * "Timeline is recording", with a link to the xref:timeline.adoc[Timeline]
 * "Profiler is recording", with a link to the xref:profiler.adoc[Profiler]
+* "Memory is recording" while creations are recorded, with a link to xref:memory.adoc[Memory]
+* "i18n is recording" while missing keys are recorded, with a link to xref:i18n.adoc[i18n]
 * the apps in iframes, with the frame names
 * "1 problem not tied to an app", with a link to xref:problems.adoc[Problems], when the page has several apps or none
 

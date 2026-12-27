@@ -362,7 +362,7 @@ In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aure
 - **THEN** Load's error text is shown under the button as an alert and the notice stays
 
 ### Requirement: Profiler for a file only
-With a valid file and no app detected, the panel SHALL show only the Profiler tab with the file's loaded line and a toolbar of Load, Compare… and "Close profile" (title "Close the profile and go back"); Record, Reload and profile, Save and Clear SHALL NOT be rendered.
+With a valid file and no app detected, the panel SHALL show only the Profiler tab with the file's loaded line and a toolbar of Load, Compare… and "Close profile" (title "Close the profile and go back"); Record, Reload and record, Save and Clear SHALL NOT be rendered.
 
 #### Scenario: File shown [unit]
 - **WHEN** the user opens a valid profile from the notice
@@ -456,12 +456,12 @@ The Aurelia panel SHALL hold at most one mounted instance of each tab at any tim
 - **THEN** the panel has exactly one element with id `panel-profiler`, and one with each other tab id
 
 #### Scenario: Call resolves after detaching [unit]
-- **GIVEN** the Profiler tab pressed "Reload and profile" and the reload call has not resolved
+- **GIVEN** the Profiler tab pressed "Reload and record" and the reload call has not resolved
 - **WHEN** the tab is detached and the reload call then resolves
 - **THEN** the detached instance starts no status poll and does not mark the panel as recording
 
 #### Scenario: Reload and profile after the click loops [e2e]
-- **WHEN** the measurement repeat runs the recording-cost click loops and then "Reload and profile" on either fixture
+- **WHEN** the measurement repeat runs the recording-cost click loops and then "Reload and record" on either fixture
 - **THEN** after every step exactly one `#panel-profiler` exists, and its record button reads "Stop" while the page records
 
 ### Requirement: Command palette
@@ -696,7 +696,7 @@ Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More 
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
-- **THEN** Profiler Record, Reload and profile and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`
+- **THEN** Profiler Record, Reload and record and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`
 
 ### Requirement: Wording rules
 Panel text SHALL capitalise DevTools panel names ("Open in Sources"), write counts as words ("15 updates", not "×15"), call Aurelia's own things "Aurelia" (not "fw"), write "attribute" out (not "attr" or "el"), show a missing value as a blank cell in text tables and "–" in number tables, and start palette toggles with a verb ("Turn on Track updates"). Quotes of the old strings in other requirements SHALL be read with these rules.
@@ -1043,3 +1043,22 @@ When no entry matches, the dialog SHALL say `No commands match "<text>".` with a
 #### Scenario: Clear search [unit]
 - **WHEN** the user types "zzz" and presses Clear search
 - **THEN** the field is empty and focused and all entries are listed
+
+### Requirement: Every recording is visible from outside its tab
+While Timeline, Profiler, Memory (creations) or i18n (missing keys) records, its tab SHALL have the recording dot and the Overview SHALL have a line for it that leads to the tab. Both SHALL go when the recording ends, also when an agent, a reload or another surface ended it while the tab was hidden; a profile that stopped at its limit is seen at the latest when another tab is opened. The dot's title SHALL read "<tab> is recording" and its accessible name "recording". No tab SHALL poll the page more often for this.
+
+#### Scenario: Creations [unit]
+- **WHEN** Record creations runs and the user opens the Overview
+- **THEN** Memory has the dot and the Overview has a line for it
+
+#### Scenario: Stopped by an agent [unit]
+- **WHEN** an agent stops its profile while Components is shown
+- **THEN** the Profiler's dot goes without a visit to the tab
+
+#### Scenario: Reload while hidden [unit]
+- **WHEN** missing keys are recorded, Components is shown and the page reloads
+- **THEN** the i18n tab has no dot
+
+#### Scenario: Each of the four [e2e]
+- **WHEN** each recording is started and the Overview is opened, on either fixture
+- **THEN** its tab has the dot and the Overview has its line, whose link leads to the tab, until it is stopped

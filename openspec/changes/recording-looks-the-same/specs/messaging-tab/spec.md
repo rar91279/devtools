@@ -20,4 +20,4 @@ The message detail SHALL show a section "Published from" after "Payload", listin
 
 #### Scenario: Not recorded [unit]
 - **WHEN** a message without a stack is selected while the setting is off
-- **THEN** the section shows only the button "Record origins"
+- **THEN** the section shows only the button "Record where they come from"

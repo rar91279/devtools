@@ -206,7 +206,7 @@ When the record-on-start flag holds `profile: true` at install, the hook SHALL s
 - **THEN** `getProfilingStatus()` reports `recording: true` and the first activity holds the root `activate` span
 
 #### Scenario: Reload and profile [e2e]
-- **WHEN** the user presses "Reload and profile" on the v2 fixture in real DevTools and then Stop
+- **WHEN** the user presses "Reload and record" on the v2 fixture in real DevTools and then Stop
 - **THEN** the first activity is "app activate" and contains the `app` activate row and the "Navigation to /" row
 
 ### Requirement: Aurelia 1 profile from startup
@@ -218,7 +218,7 @@ When the record-on-start flag holds `profile: true` at install, the hook SHALL c
 - **THEN** the first activity holds an `app` activate span and a "app template compiled" compile span, and `host.aurelia` is the `Aurelia` instance
 
 #### Scenario: Reload and profile on Aurelia 1 [e2e]
-- **WHEN** the user presses "Reload and profile" on the Aurelia 1 fixture in real DevTools and then Stop
+- **WHEN** the user presses "Reload and record" on the Aurelia 1 fixture in real DevTools and then Stop
 - **THEN** the first activity contains the `app` activate row and the "app template compiled" row; on the routed fixture it is named after the start page ("home-page activate"), because the router composes the start page before the root binds
 
 ### Requirement: Aurelia 1 start-up trap is narrow

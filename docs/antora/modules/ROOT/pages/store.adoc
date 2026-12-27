@@ -59,7 +59,7 @@ Without an app frame it reads "a template binding or other framework code", with
 While no cause is known, "Record the Timeline and repeat to see the event." stands below it: *Record the Timeline* starts the recording of the xref:timeline.adoc[Timeline] and you stay in the Store, so do the same in the page again and *Caused by* names the event.
 When the app's bundle has Aurelia inside, its frames cannot be told apart from yours and are listed like them.
 An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
-While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, which turns it on ("Origin not recorded · Dispatch again to record it").
+While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record where they come from*, which turns it on ("Origin not recorded · Dispatch again to record it").
 * *Caused by* (at the end of Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
 The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
 Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.
@@ -67,7 +67,7 @@ Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no caus
 It is disabled while the log holds only the initial state.
 * *Preserve log* (after Clear, off by default) keeps the log when the page reloads or navigates: the earlier rows stay below a row "Page reloaded at 14:03:21" and the new page's actions follow above it.
 Earlier rows are read only ("From before the reload"): they show their action, changes, pinned value and any state the tab already had, but Jump to state is disabled, and a state the tab never had reads "State not kept (page reloaded)".
-Kept rows count toward the xref:settings.adoc[Timeline buffer size], oldest first, and *Clear* empties them too.
+Kept rows count toward the xref:settings.adoc[Timeline limit], oldest first, and *Clear* empties them too.
 The checkbox is remembered; the kept rows are only in DevTools' memory and are lost when DevTools closes.
 +
 .Preserve log: the actions from before the reload below the divider
@@ -108,7 +108,7 @@ To record them, reload the page or use *Reload and record* in the xref:timeline.
 Such rows go with the oldest actions when the log is cut.
 * Time travel needs the extension's early page hook.
 On a page where it did not run (for example a tab opened before the extension was installed), the tab says "The extension was not active when this page loaded, so new actions are not shown and time travel is off." with *Reload page*.
-* The log keeps as many actions as the Timeline buffer size.
+* The log keeps as many actions as the Timeline limit allows.
 * The tab holds the state of the newest 50 actions; an older action reads its state from the page when you select it.
 * Each store keeps at most 8 MB of states.
 Past that, the oldest states (never the initial one) are dropped; their rows stay, the state pane says "State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first." and Jump to state is disabled.

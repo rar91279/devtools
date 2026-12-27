@@ -25,9 +25,9 @@ The State column of the "Open dialogs" table reads only "locked" (Aurelia 1 dial
 The panel appears once the app has created its `DialogService`, usually when the first component injects it.
 See xref:plugins.adoc[Plugins].
 Profiler::
-The templates of global resources compile while the app is configured, before anything can be recorded, so a "template compiled" row appears only for the root, the start page (with *Reload and profile*) or a view used for the first time during the recording (a lazy route).
+The templates of global resources compile while the app is configured, before anything can be recorded, so a "template compiled" row appears only for the root, the start page (with *Reload and record*) or a view used for the first time during the recording (a lazy route).
 A router hook that runs before its component is created (the first `canActivate` and `activate` of a routed view model) is named after the component's element, else its class (`UserDetail` gives `user-detail`).
-With *Reload and profile* the router composes the start page before the root binds, so the first activity is named after the start page ("home-page attach"); the `app` attach row is inside it.
+With *Reload and record* the router composes the start page before the root binds, so the first activity is named after the start page ("home-page attach"); the `app` attach row is inside it.
 Component rows and activities say "attach" and "detach" (`user-detail attach`), the Aurelia 1 words; Aurelia 2 profiles say "activate" and "deactivate".
 A saved profile keeps the data as it is and shows the words of the version it was saved from.
 Performance panel track::

@@ -40,6 +40,7 @@ Widths and hidden columns are kept after you close DevTools.
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E]) starts recording the keys the app asks for that are missing ("missing": no locale in the chain has them) or answered by another locale ("fell back to en").
 Each key, namespace and locale is listed once in a table (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at least 1,000 more" past that).
 The table updates every second while recording.
+The i18n tab has a red dot meanwhile, and xref:overview.adoc#this-page[Overview] says "i18n is recording".
 Its columns resize and hide like the Keys table's.
 * Text already on the page was translated before you pressed Record: *Re-translate page* sets the current locale again, so every translation on the page runs once more and is seen.
 * *Stop* ends the recording and keeps the table; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties it.

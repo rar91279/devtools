@@ -59,7 +59,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 
 |Keep the last [500] Timeline events
 |500
-|Rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Each kept event uses memory in the page and in DevTools (the field's tooltip). Panel only.
+|The Timeline limit: rows kept by the Timeline (and actions kept by the Store log). 50 to 5000, in steps of 50. Each kept event uses memory in the page and in DevTools (the field's tooltip). Panel only.
 
 |Record where actions and messages come from
 |On
@@ -253,7 +253,7 @@ Notes:
 * Only actions and messages recorded while the setting is on have a stack.
 Others say "Origin not recorded", for example an action that is not an object.
 * It makes each `dispatch` and `publish` slightly slower, about 0.01 to 0.04 ms.
-Turn it off in the panel's Settings > Recording; *Record origins* in Dispatched from or Published from turns it on again.
+Turn it off in the panel's Settings > Recording; *Record where they come from* in Dispatched from or Published from turns it on again.
 * While the Store or Messaging is paused, no stack is taken.
 * The stack is taken synchronously, in the call to `dispatch` or `publish`.
 A dispatch from a promise callback or a timer shows the frames up to that callback, not the code that scheduled it (no async stacks).

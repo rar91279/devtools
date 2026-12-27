@@ -14,7 +14,7 @@ Closing DevTools stops recording.
 An AI agent can start and stop a recording with the `aurelia_timeline` xref:agent-tools.adoc[agent tool]; the tab shows that recording once its rows come in or when you open the tab, and shows the agent's stop within about two seconds.
 * *Reload and record* (kbd:[Ctrl+Shift+E] or kbd:[Cmd+Shift+E]) clears the list and reloads the page with recording already on, for the layers that are on.
 The app's first navigation and its startup messages are recorded, and the Store log starts when the app starts.
-To time the app start, use *Reload and profile* in the xref:profiler.adoc[Profiler].
+To time the app start, use *Reload and record* in the xref:profiler.adoc[Profiler].
 * *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the list.
 Recording state does not change.
 * *Layers* choose what is captured and shown.
@@ -114,7 +114,7 @@ It opens the Profiler with that activity and the row that was running at that mo
 Rows outside every shown activity have no such button.
 * Component activation times are in the Profiler, not in the Timeline.
 A layer setting saved by an older version that still has Lifecycle loads without it, and Warnings is on after the update.
-* Rows are kept in a ring buffer of 500 rows by default (50 to 5000, set in xref:settings.adoc[Settings]).
+* The Timeline keeps the last 500 rows by default (the limit is 50 to 5000, set in xref:settings.adoc[Settings]).
 Only after older rows were dropped, the end of the list says "Showing the last 500 events. Older ones were dropped." with a *Change limit* button that opens that setting.
 A fast burst (thousands of clicks in a loop) can outrun the live updates; the Timeline then reads the missed rows from the page, so it ends with every row the page kept.
 * When you scroll down, the rows you see stay put and a "Show 3 new" button at the top of the list jumps back to the newest row on top (Home does the same). A repeated warning that moves to the top from above your view does not move the rows you see. Rows that arrive while another tab is shown are kept; coming back shows the newest row on top, or, when you had scrolled down, keeps your place and offers "Show N new".
