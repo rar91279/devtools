@@ -28,7 +28,7 @@ After a reload the tab follows the new page.
 Plugins with an inspector part get a section after the built-in ones, in the panel and in the Elements pane.
 It starts collapsed and remembers whether it is open.
 An open section follows the component: when its properties change (for example while you type into a validated field), the section reloads, at most twice a second.
-A failed action shows "Action failed: <message>" until another plugin section is shown.
+A failed action shows "Could not run the action: <message>" until another plugin section is shown.
 
 == Built-in views
 

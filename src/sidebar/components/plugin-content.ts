@@ -87,7 +87,7 @@ export class PluginContent {
     this.actionError = null;
     try {
       const outcome = await this.runAction(action.id, action.choices ? this.choices[action.id] : action.value);
-      if ('error' in outcome) this.actionError = `Action failed: ${outcome.error}`;
+      if ('error' in outcome) this.actionError = couldNot('run the action', outcome.error);
     } finally {
       this.busy = false;
       this.refresh?.();

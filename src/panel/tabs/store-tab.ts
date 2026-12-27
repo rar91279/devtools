@@ -1055,7 +1055,7 @@ export class StoreTab {
     const name = this.isV1Store ? this.dispatchActionName : undefined;
     const result = await this.debugHost.storeDispatch(this.storeName, this.dispatchText, name);
     if (isHookCallError(result)) {
-      this.dispatchError = `Dispatch failed: ${result.error}`;
+      this.dispatchError = couldNot('dispatch the action', result.error);
       return;
     }
     this.closeDispatch();
@@ -1134,7 +1134,7 @@ export class StoreTab {
     }
     const result = await this.debugHost.storeImport(this.storeName, this.importText);
     if (isHookCallError(result)) {
-      this.importError = `Import failed: ${result.error}`;
+      this.importError = couldNot('import the state', result.error);
       return;
     }
     this.closeImport();

@@ -111,7 +111,7 @@ describe('plugin-content', () => {
     appHost.querySelector<HTMLButtonElement>('.plugin-actions button')!.click();
     await tasksSettled();
     await tasksSettled();
-    expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Action failed: nope');
+    expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Could not run the action: nope');
     expect(refresh).toHaveBeenCalledTimes(1);
     await stop(true);
   });
@@ -124,7 +124,7 @@ describe('plugin-content', () => {
     await tasksSettled();
     (component as any).result = withAction('a');
     await tasksSettled();
-    expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Action failed: Boom');
+    expect(text(appHost.querySelector('.plugin-action-error')!)).toBe('Could not run the action: Boom');
     (component as any).result = withAction('b');
     await tasksSettled();
     expect(appHost.querySelector('.plugin-action-error') === null).toBe(true);

@@ -180,7 +180,7 @@ A "Dispatch…" text button in the action log toolbar (`aria-label` "Dispatch an
 - **THEN** the page shows one more todo and the log shows an `addTodo` row
 
 ### Requirement: Dispatch editor actions
-In the Dispatch editor, "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Dispatch failed: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>". Tab shortcuts (Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
+In the Dispatch editor, "Dispatch" or Ctrl/Cmd+Enter SHALL call `storeDispatch(store, json, action?)`; "Cancel" or Escape SHALL close the editor. Invalid JSON SHALL show "Invalid JSON: <parser message>" under the field and send nothing; a `{ error }` result SHALL show "Could not dispatch the action: <message>". On success the editor SHALL close and the live region SHALL announce "Dispatched <label>". Tab shortcuts (Ctrl/Cmd+L) SHALL NOT fire while typing in the editor.
 
 #### Scenario: Invalid JSON
 - **WHEN** the field holds `{ type`
@@ -198,7 +198,7 @@ The state pane SHALL offer "Export" (title "Download the shown state as JSON"), 
 - **THEN** the state pane toolbar reads Jump to state, Show in Timeline, More actions, and the menu holds Export, Import… and Copy as test
 
 ### Requirement: Import state
-Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Import failed: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again.
+Import SHALL open an inline editor "State (JSON)" prefilled with the shown state, with "Apply" (or Ctrl/Cmd+Enter) and "Cancel" (or Escape). Apply SHALL call `storeImport(store, json)`; invalid JSON SHALL show "Invalid JSON: <parser message>" and send nothing, a `{ error }` SHALL show "Could not import the state: <message>". On success the editor SHALL close, the live region SHALL announce "Store state replaced" and the snapshot SHALL be read again.
 
 #### Scenario: Import on the fixture
 - **WHEN** the user imports `{ "count": 5, "items": [] }`

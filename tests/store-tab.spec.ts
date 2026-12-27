@@ -924,7 +924,7 @@ describe('StoreTab view model', () => {
       tab.openDispatch();
       tab.dispatchText = '{ "type": "x" }';
       await tab.dispatch();
-      expect(tab.dispatchError).toBe('Dispatch failed: boom');
+      expect(tab.dispatchError).toBe('Could not dispatch the action: boom');
     });
 
     it('picks a registered aurelia-store action and sends its arguments', async () => {
@@ -1056,7 +1056,7 @@ describe('StoreTab view model', () => {
       host.storeImport.mockResolvedValue({ error: 'x' });
       tab.importText = '{}';
       await tab.applyImport();
-      expect(tab.importError).toBe('Import failed: x');
+      expect(tab.importError).toBe('Could not import the state: x');
     });
 
     it('disables Import with the time travel reason', async () => {

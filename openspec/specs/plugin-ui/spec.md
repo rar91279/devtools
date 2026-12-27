@@ -74,11 +74,11 @@ The Plugins tab SHALL pull panels only while it is shown: when it becomes active
 - **THEN** `getPluginPanels` is not requested, and once at the moment the panel is shown again
 
 ### Requirement: Actions run in the page
-Activating a plugin action SHALL call `runPluginAction` with the plugin id, action id, the selected choice and, for inspector sections, the component id, then re-pull the content. A failed action SHALL show "Action failed: <message>" under the actions.
+Activating a plugin action SHALL call `runPluginAction` with the plugin id, action id, the selected choice and, for inspector sections, the component id, then re-pull the content. A failed action SHALL show "Could not run the action: <message>" under the actions.
 
 #### Scenario: Action error [unit]
 - **WHEN** `runPluginAction` returns `{ error: 'nope' }`
-- **THEN** "Action failed: nope" is shown and the content is still re-pulled
+- **THEN** "Could not run the action: nope" is shown and the content is still re-pulled
 
 ### Requirement: Plugins tab only with plugin panels
 The Plugins tab SHALL exist only while the page has at least one plugin panel; i18n and Validation, which have tabs of their own, SHALL NOT count. The plugin register example and the "Plugin API documentation" link SHALL live in the Plugin API section of the Plugins page of the docs, not in the panel. After a new document loads (a reload or a full page load), the panel SHALL read the plugin list again once the app is detected, so the tab follows the new page.
