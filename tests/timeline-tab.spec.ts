@@ -1072,6 +1072,30 @@ describe('timeline-tab keyboard', () => {
     await stop(true);
   });
 
+  it('leaves the keys of the Columns button and its menu to them', async () => {
+    const { appHost, tab, stop } = await withRows(3);
+    key(options(appHost)[0], 'ArrowDown');
+    await settle();
+    const selected = tab.selectedId;
+    const button = q(appHost, '.timeline-header .column-menu-btn')!;
+    button.focus();
+    key(button, 'ArrowDown');
+    await settle();
+    const labels = [...appHost.querySelectorAll('.timeline-header [role^="menuitem"]')].map((item) => item.textContent!.trim());
+    const focused = () => document.activeElement!.textContent!.trim();
+    expect(labels.length).toBeGreaterThan(2);
+    expect(focused()).toBe(labels[0]);
+    const steps: [string, string][] = [['ArrowDown', labels[1]], ['End', labels.at(-1)!], ['PageUp', labels.at(-1)!], ['PageDown', labels.at(-1)!], ['Home', labels[0]]];
+    for (const [press, label] of steps) {
+      key(document.activeElement!, press);
+      await settle();
+      expect(focused()).toBe(label);
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(tab.selectedId).toBe(selected);
+    }
+    await stop(true);
+  });
+
   it('Enter goes to the detail and Escape comes back', async () => {
     const { appHost, stop } = await withRows(1);
     options(appHost)[0].click();

@@ -1332,7 +1332,7 @@ export class TimelineTab {
     if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
     else if (isClearShortcut(event)) void this.clear();
     else if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.row.id));
-    else if (this.list?.contains(event.target as Node)) return this.onListKey(event, mod);
+    else if (this.list?.contains(event.target as Node) && !this.header?.contains(event.target as Node)) return this.onListKey(event, mod);
     else return true;
     event.preventDefault();
     return false;
