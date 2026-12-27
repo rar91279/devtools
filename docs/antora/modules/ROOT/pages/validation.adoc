@@ -23,6 +23,8 @@ The first controller is selected.
 * *Validate* and *Reset* call the controller's `validate()` and `reset()`, then read the page again.
 * Errors, Fields, Objects and Rules are collapsible sections with their count in the header.
 Errors comes first and is open; Rules starts closed.
+Until the controller has a result it reads "Not validated yet." and has no count, also after *Reset*; "No errors." means that rules ran and all passed.
+A controller without rules, or with only conditional ones, reads "No errors reported.", because a run of it can leave no result.
 * *Default trigger*: on Aurelia 2 the trigger the fields' `& validate` bindings fall back to (`focusout` unless the app configures another); on Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
 *Renderers*: the controller's subscribers that are not fields on Aurelia 2 (such as `validation-container`), its `renderers` on Aurelia 1. An Aurelia 1 controller without a renderer reads "none: errors are not shown on the page" in the warning colour; on Aurelia 2 "none" is a plain fact.
 * *Fields*: Property, Element (such as `input.forms-name`), Trigger and Rules, with *Elements* at the right end while you hover the row or it holds focus: it selects the field in the Elements panel.

@@ -18,4 +18,20 @@
 - The status bar counts what the list shows.
 
 ## Results
-Filled in by the developer: the answers to "Verify first", the bytes of the four page scripts, and what was left out.
+**Verify first** (all read in code or run in unit tests, no browser)
+- **A run without rules:** `results` stays empty on both versions, and also when every rule has a condition that says no. The panel has the rules, so it needs no flag for this: with a rule that always applies it says "Not validated yet.", else "No errors reported.". Rules given at the field or with `addObject` count too.
+- **A form used before DevTools opened:** `results` is read from the page and holds the valid results too, so the answer is true for it. After a reset the list is empty and the text is "Not validated yet." again.
+- **Keys of aurelia-i18n:** its `RelativeTime` adds them for the active locale and its base locale. The bundle is not exported, but `RelativeTime.setup` hands it out. The page calls it with a stand-in for the service, so nothing is written. Tried with aurelia-i18n 4.0.4 and i18next 21: 25 keys, also after a switch from en to de.
+- **Limit:** aurelia-i18n writes over a text the app gave for the same key at the start, and a text of the app with the same words cannot be told apart. Both count as the library's.
+- **Register again:** the event leaves the page after 100 ms, and the Plugins tab and an open inspector section read at once. No code was needed; a test runs the real registry, stream and tab, and checks the sentence of the guide.
+
+**Built**
+- **Poll:** the tab's cheap question also notices the first valid result, else "Not validated yet." would stay after a valid blur.
+- **Inspector:** the words are the summary of the section, not the value of a row, because a text value shows in quotes. It cannot tell a controller without rules, so it says "Not validated yet." there; in the backlog.
+- **Resources:** the page groups by name, not the panel. The page sends at most 200 rows, so with more components the panel would have counted wrong.
+- **i18n:** the page leaves the keys out, because it counts and filters. The choice is remembered, like the chip Framework of Resources. An agent's answer keeps all keys.
+- **Agents:** `aurelia_read` with the area `forms` has `validated` through the same answer.
+
+**Bytes:** hook.js 258,752 to 258,939, hook-plugins.js 19,806 to 19,917 (83 left), hook-agents.js 29,941 and prehook.js 3,714 unchanged. The detection of the library's keys was paid for by merging repeated code in hook-plugins.js.
+
+Left out: nothing of the item.

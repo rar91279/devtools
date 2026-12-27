@@ -2614,6 +2614,8 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
 | "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 found no sure sign in a bundle; there the frames are listed and nothing is claimed |
 | Profiler, Updates and the Performance track write a dispatched action as `click → {'type':'increment'}`; the Timeline reads "click → dispatch increment" | open | 98/11 names only the rows of the Timeline; the texts come from the hook, and the Profiler compares them |
+| The Validation section of the inspector says "Not validated yet." also after a run of a controller without rules; the tab says "No errors reported." | open | 98/12: reading the rules in hook.js costs about 200 bytes, and the words are never a false all-clear |
+| A text of the app that is word for word the one of aurelia-i18n, or that aurelia-i18n overwrote, counts as a key of the library | open | 98/12: the page keeps no sign of who wrote it |
 | Dialogs in a `settings.host` that is neither the body nor inside the app come with the next tree read, not at once | open | 98/1: the body is observed for its direct children only |
 | Dialogs of a child dialog service (`DialogService.child`) are in neither the tree nor Plugins | open | 98/1: nothing in the app's container leads to that service |
 | Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |

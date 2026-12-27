@@ -385,7 +385,7 @@ The registration detail header SHALL show the lifetime, for a singleton its stat
 - **THEN** the header text starts with "singleton · created", ends with "in Root container" and has no border
 
 ### Requirement: Used by
-The registration detail SHALL show a "Used by components" section after "Registered in", read once when the registration is selected, listing the consumers the hook answers in groups as "Used by groups" says. Its count slot SHALL show the consumer count (instances), or "none" as in "Empty sections close with none". A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
+The registration detail SHALL show a "Used by components" section after "Registered in", read once when the registration is selected, listing the consumers as "Used by groups" says. Its count slot SHALL show the consumer count (instances). Without a consumer one muted line SHALL replace the section: "No component injects it. Services are not checked." A read error SHALL show as an error notice with Retry, aligned under the section header like every section body. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Used by in Chrome [e2e]
 - **WHEN** `IEventAggregator` in the v2 root container is selected, and the same on the v1 fixture
@@ -393,7 +393,7 @@ The registration detail SHALL show a "Used by components" section after "Registe
 
 #### Scenario: No consumers [unit]
 - **WHEN** the consumers answer is empty
-- **THEN** the Used by header shows "none", has no body and its title says "No component injects it. Services that inject it are not listed."
+- **THEN** there is no Used by header and the line "No component injects it. Services are not checked." is shown
 
 #### Scenario: Read once [unit]
 - **WHEN** a registration is selected and the Services list refreshes twice

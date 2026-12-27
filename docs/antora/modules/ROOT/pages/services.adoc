@@ -69,7 +69,8 @@ For a registration of a plain value, such as `IAppConfig`, both buttons are disa
 Instances with the same name and the same way of injecting share one row, such as "counter · field ea · 12 instances"; the name then selects the first of them.
 At most 200 rows are listed, then "and N more".
 Each name selects the component in Components.
-The section is read once when you select the service. Its header shows how many component instances use it, or "none" (closed) when none does.
+The section is read once when you select the service. Its header shows how many component instances use it.
+When none does, one line stands in its place: "No component injects it. Services are not checked."
 Services that inject the service are not listed or counted; the tooltip of the header says so.
 A service injected through `resolve()` counts only once it is created and held in a field; nothing is created to answer.
 
