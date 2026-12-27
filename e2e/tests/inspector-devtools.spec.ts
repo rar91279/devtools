@@ -455,7 +455,7 @@ test.describe('Components inspector in real DevTools', () => {
     const rows = (name: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].filter((r) => r.querySelector('.property-name').textContent === ${js(name)})`;
     const cardRows = `[...document.querySelectorAll('#panel-components [role=treeitem]')].filter((r) => r.querySelector('.node-name').textContent.trim() === 'user-card').length`;
     const expand = async (panel: Cdp, name: string) => {
-      await expect.poll(() => panel.eval<number>(`${rows(name)}.length`)).toBeGreaterThan(0);
+      await expect.poll(() => panel.eval<boolean>(`!!${rows(name)}[0]?.querySelector('.disclosure')`)).toBe(true);
       await panel.eval(`(${rows(name)}[0].querySelector('.disclosure').click(), true)`);
     };
 

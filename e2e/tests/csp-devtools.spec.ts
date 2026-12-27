@@ -42,6 +42,7 @@ test.describe('Strict CSP page in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('app');
     await panel.eval(`(() => { const h = ${EVALUATE}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
     await panel.eval(`(() => { const input = document.querySelector('#panel-components .expression-input'); input.value = 'this.users.length'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`document.querySelector('#panel-components .run-btn').disabled`)).toBe(false);
     await panel.eval(`(document.querySelector('#panel-components .run-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .evaluate .result-value')?.textContent.trim()`)).toBe('2');
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .evaluate [role=alert]')`)).toBe(false);
