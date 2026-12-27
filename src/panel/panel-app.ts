@@ -481,7 +481,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override async refreshDetectionState(): Promise<void> {
     await super.refreshDetectionState();
     if (!this.optionalTabsStale || this.status.state !== 'detected') return;
-    void this.profilerTab?.readRecordingEnd();
     await this.refreshOptionalTabs();
   }
 
@@ -491,6 +490,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (this.problems.found === null) void this.readProblems(appsRead);
     const [plugins, apps] = await Promise.all([this.debugHost.getPlugins(), appsRead]);
     if (!isHookCallError(plugins)) {
+      if (this.optionalTabsStale) void this.profilerTab?.readRecordingEnd();
       this.optionalTabsStale = false;
       this.applyPlugins(plugins);
     }

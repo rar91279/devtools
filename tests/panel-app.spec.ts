@@ -1213,8 +1213,13 @@ describe('PanelApp timeline hooks', () => {
     await app.refreshDetectionState();
     await app.refreshDetectionState();
     expect(readRecordingEnd).toHaveBeenCalledTimes(2);
-    app.activeTab = 'overview';
+    // the plugins of a slow page come before its detection
+    app.optionalTabsStale = true;
+    await app.refreshOptionalTabs();
+    await app.refreshDetectionState();
     expect(readRecordingEnd).toHaveBeenCalledTimes(3);
+    app.activeTab = 'overview';
+    expect(readRecordingEnd).toHaveBeenCalledTimes(4);
   });
 
   it('opens the settings on a field and forwards limit changes to the timeline tab', () => {
