@@ -27,6 +27,7 @@ import {
   SetPropertyResult,
   isHookCallError,
 } from '../../shared/types';
+import { couldNotOpen } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const TREE_COALESCE_MS = 250;
@@ -551,8 +552,7 @@ export class ServicesTab {
     if (!containerId || !name) return;
     const result = await this.debugHost.openServiceSource(containerId, name);
     if (result === true) return;
-    if (!isHookCallError(result)) this.announcer.announce(`Could not open the ${name} class in Sources. Reload the page with DevTools open and try again.`);
-    else this.announcer.announce(result.error === 'no-class' ? noServiceClass(name) : `Could not open ${name} in Sources: ${result.error}`);
+    this.announcer.announce(isHookCallError(result) && result.error === 'no-class' ? noServiceClass(name) : couldNotOpen(`the ${name} class`, result));
   }
 
   async openInEditor(): Promise<void> {

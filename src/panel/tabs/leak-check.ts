@@ -5,6 +5,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatNumber } from '../../shared/notation';
 import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../../shared/leak-text';
 import { LeakReport, isHookCallError } from '../../shared/types';
+import { couldNot, couldNotOpen } from '../../shared/sentences';
 
 export const NO_GC_TEXT = "The extension cannot run garbage collection here. Press Collect garbage (trash can icon) in Chrome's Memory panel, then press Check.";
 export const CHECKING_TEXT = 'Collecting garbage and counting…';
@@ -139,7 +140,7 @@ export class LeakCheck {
 
   async openInSources(name: string): Promise<void> {
     const result = await this.debugHost.openLeakSource(name);
-    if (result !== true) this.announcer.announce(`Could not open ${name} in Sources${isHookCallError(result) ? `: ${result.error}` : ''}`);
+    if (result !== true) this.announcer.announce(couldNotOpen(name, result));
   }
 
   async openInEditor(name: string): Promise<void> {
@@ -148,7 +149,7 @@ export class LeakCheck {
 
   async log(name: string): Promise<void> {
     const result = await this.debugHost.logLeak(name);
-    this.announcer.announce(isHookCallError(result) ? `Could not log ${name}: ${result.error}` : `Logged ${name} to the Console`);
+    this.announcer.announce(isHookCallError(result) ? couldNot(`log ${name}`, result.error) : `Logged ${name} to the Console`);
   }
 
   private async advance(call: () => Promise<unknown>, step: 2 | 3): Promise<void> {
@@ -161,7 +162,7 @@ export class LeakCheck {
   }
 
   private fail(message: string): void {
-    this.error = `Could not check: ${message}`;
+    this.error = couldNot('check', message);
     this.step = 'done';
     this.announcer.announce(this.error);
   }

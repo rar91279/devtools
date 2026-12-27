@@ -842,7 +842,7 @@ describe('Reactivity section (rendered)', () => {
     host.openMemberSource.mockResolvedValue({ error: 'gone' });
     watch.click();
     await settle();
-    expect(announcer.message).toBe('Could not open logValue in Sources: gone');
+    expect(announcer.message).toBe('Could not open logValue in Sources: It is no longer on the page.');
     await stop(true);
   });
 });
@@ -910,7 +910,7 @@ describe('What the graph takes from the inspector', () => {
     expect(await app.inspector.openMember('doubled', 'sources')).toBeNull();
     expect(host.openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
     host.openMemberSource.mockResolvedValue({ error: 'gone' });
-    expect(await app.inspector.openMember('doubled', 'sources')).toBe('Could not open doubled in Sources: gone');
+    expect(await app.inspector.openMember('doubled', 'sources')).toBe('Could not open doubled in Sources: It is no longer on the page.');
     expect(await app.inspector.openMember('doubled', 'editor')).toStartWith('Could not open doubled in your editor: Open in editor needs your project folder.');
     await stop(true);
   });

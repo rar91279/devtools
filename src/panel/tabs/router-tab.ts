@@ -27,6 +27,7 @@ import {
   RouteTestResult,
   isHookCallError,
 } from '../../shared/types';
+import { couldNot, couldNotOpen } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const REFRESH_COALESCE_MS = 100;
@@ -824,7 +825,7 @@ export class RouterTab {
     const result = await (target === undefined ? this.debugHost.openRouteSource(node.id) : this.debugHost.openRouteSource(node.id, target));
     this.openPending = false;
     if (result === true) return;
-    this.openError = `Could not open ${name} in Sources: ${isHookCallError(result) ? result.error : 'not found'}`;
+    this.openError = couldNotOpen(name, result);
   }
 
   toggleSection(name: string): void {
@@ -1010,7 +1011,7 @@ export class RouterTab {
     if (!path) return;
     const result = await this.debugHost.testRoute(path);
     if (isHookCallError(result)) {
-      this.result = { kind: 'error', text: `Could not check ${path}: ${result.error}` };
+      this.result = { kind: 'error', text: couldNot(`check ${path}`, result.error) };
       return;
     }
     let node: RouteNodeInfo | undefined;

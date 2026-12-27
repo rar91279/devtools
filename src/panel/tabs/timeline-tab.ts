@@ -28,7 +28,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
-import { COMPONENT_GONE } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot } from '../../shared/sentences';
 
 export const QUIET_MS = 2000;
 const ROW_PX = 20;
@@ -631,7 +631,7 @@ export class TimelineTab {
     const result = await this.debugHost.setPropertyById(row.componentId, target.prop, target.value);
     this.revealNote = null;
     if (!isHookCallError(result)) return this.announcer.announce(`Restored ${target.prop}`);
-    this.revealNote = { rowId: row.id, text: `Could not restore ${target.prop}: ${result.error}` };
+    this.revealNote = { rowId: row.id, text: couldNot(`restore ${target.prop}`, result.error) };
     this.announcer.announce(this.revealNote.text);
   }
 
@@ -666,7 +666,7 @@ export class TimelineTab {
       this.announcer.announce(`Revealed ${this.targetName} in Elements`);
       return;
     }
-    const text = isHookCallError(result) && result.error !== 'gone' ? `Could not reveal the element in Elements: ${result.error}` : 'This element is no longer on the page.';
+    const text = isHookCallError(result) && result.error !== 'gone' ? couldNot('reveal the element in Elements', result.error) : 'This element is no longer on the page.';
     this.revealNote = { rowId: row.id, text };
     this.announcer.announce(text);
   }
@@ -805,7 +805,7 @@ export class TimelineTab {
 
   private async syncAndCatchUp(): Promise<void> {
     const synced = await this.debugHost.configureTimeline({ layers: this.activeLayers, bufferSize: this.bufferSize });
-    if (isHookCallError(synced)) this.fail(`Could not read the timeline: ${synced.error}`, () => void this.syncAndCatchUp());
+    if (isHookCallError(synced)) this.fail(couldNot('read the timeline', synced.error), () => void this.syncAndCatchUp());
     await this.catchUp();
     this.syncPluginRows();
   }
@@ -864,7 +864,7 @@ export class TimelineTab {
     const snapshot = await this.debugHost.getTimeline(since);
     this.loading = false;
     if (isHookCallError(snapshot)) {
-      this.fail(`Could not read the timeline: ${snapshot.error}`, () => void this.catchUp());
+      this.fail(couldNot('read the timeline', snapshot.error), () => void this.catchUp());
       return;
     }
     const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
@@ -963,7 +963,7 @@ export class TimelineTab {
   async setRecording(on: boolean): Promise<void> {
     this.recordCalls++;
     const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
-    if (!this.ok(result, `Could not ${on ? 'start' : 'stop'} recording`, () => void this.setRecording(on))) return;
+    if (!this.ok(result, couldNot(`${on ? 'start' : 'stop'} recording`), () => void this.setRecording(on))) return;
     this.recording = result.recording;
     this.agentRecording = false;
     this.shell?.setRecording('timeline', result.recording);
@@ -980,7 +980,7 @@ export class TimelineTab {
     if (this.loaded) return;
     this.recordCalls++;
     const reloaded = await this.debugHost.reloadAndRecord({ layers: this.activeLayers, bufferSize: this.bufferSize });
-    if (!reloaded) return this.fail('Could not reload the page', () => void this.reloadAndRecord());
+    if (!reloaded) return this.fail(couldNot('reload the page'), () => void this.reloadAndRecord());
     this.error = null;
     this.retryAction = null;
     this.resetList();
@@ -993,7 +993,7 @@ export class TimelineTab {
   async clear(): Promise<void> {
     if (this.loaded) return;
     const result = await this.debugHost.clearTimeline();
-    if (!this.ok(result, 'Could not clear the timeline', () => void this.clear())) return;
+    if (!this.ok(result, couldNot('clear the timeline'), () => void this.clear())) return;
     this.resetList();
     this.shell?.onTimelineCleared?.();
     this.announcer.announce('Timeline cleared');
@@ -1069,7 +1069,7 @@ export class TimelineTab {
   private async sendLayers(): Promise<void> {
     writePref(PREF_TIMELINE_LAYERS_OFF, JSON.stringify(ALL_LAYERS.filter((layer) => !this.layerOn[layer])));
     const result = await this.debugHost.configureTimeline({ layers: this.activeLayers });
-    if (this.ok(result, 'Could not change the layers', () => void this.sendLayers())) this.syncPluginRows();
+    if (this.ok(result, couldNot('change the layers'), () => void this.sendLayers())) this.syncPluginRows();
   }
 
   toggleLayer(layer: TimelineLayer): void {
@@ -1086,7 +1086,7 @@ export class TimelineTab {
     this.bufferSize = size;
     this.evict();
     this.reportWarnings();
-    void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, 'Could not change the buffer size', () => this.onBufferSizeChanged(size)));
+    void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, couldNot('change the buffer size'), () => this.onBufferSizeChanged(size)));
   }
 
   openBufferSettings(): void {

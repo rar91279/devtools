@@ -6,6 +6,7 @@ import { formatMs } from '../shared/notation';
 import { duration } from '../shared/profile';
 import { savedProfile } from './profile-file';
 import { notStarted, startupOf } from '../shared/startup';
+import { couldNot } from '../shared/sentences';
 
 /** Above the 500 ms after which the page reports an activation as pending, so two answers in a row mean it is attached */
 export const MEASURE_POLL_MS = 600;
@@ -101,7 +102,7 @@ export class StartupMeasure {
     const reloaded = await this.host.debugHost.reloadAndRecord({ profile: true });
     if (run !== this.run) return;
     if (reloaded) this.schedule();
-    else this.fail('Could not reload the page.');
+    else this.fail(couldNot('reload the page.'));
   }
 
   /** The user ends the measurement: what was recorded of the component shows */
@@ -170,7 +171,7 @@ export class StartupMeasure {
       if (!this.active(run)) return;
       if (!isHookCallError(status) && status.recording) run.recorded = true;
       else if (run.recorded && !isHookCallError(status)) return this.finish(status.truncated ? ['The recording stopped at its limit.'] : []);
-      else if (!run.recorded && run.busy >= RECORD_WAIT_MS) return this.fail('Could not record the start of this page.');
+      else if (!run.recorded && run.busy >= RECORD_WAIT_MS) return this.fail(couldNot('record the start of this page.'));
       if (run.recorded) await this.look(run);
       if (!this.active(run)) return;
     }

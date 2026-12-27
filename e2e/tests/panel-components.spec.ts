@@ -358,7 +358,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     });
     await page.getByRole('button', { name: 'Refresh components' }).click();
     const alert = page.locator('components-tab [role=alert]');
-    await expect(alert).toContainText("Couldn't read the component tree.");
+    await expect(alert).toContainText('Could not read the component tree.');
     await expect(alert).toContainText('TypeError: x is undefined');
     await expect(alert).not.toContainText('at walk');
     await expect(row(page, 'aui-2')).toBeVisible();
@@ -415,7 +415,7 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await page.keyboard.press('Control+a');
     await page.keyboard.type('42');
     await page.keyboard.press('Enter');
-    await expect(page.locator('inspector-view [role=alert]')).toHaveText("Couldn't set value: read-only");
+    await expect(page.locator('inspector-view [role=alert]')).toHaveText('Could not set value: read-only');
     await expect(value.locator('.property-value')).toHaveText('3');
     await page.close();
   });

@@ -121,7 +121,7 @@ describe('PropertyList view model', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(property.value).toBe(true);
-    expect(property.editError).toBe("Couldn't set value: read-only");
+    expect(property.editError).toBe('Could not set value: read-only');
   });
 
   it('displays functions without string quotes', () => {
@@ -192,7 +192,7 @@ describe('PropertyList view model', () => {
     expect(result.applied).toBe(false);
     expect(property.value).toBe(5);
     expect(property.isEditing).toBe(true);
-    expect(property.editError).toBe("Couldn't set value: Enter a number");
+    expect(property.editError).toBe('Could not set value: Enter a number');
     expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
@@ -248,9 +248,9 @@ describe('PropertyList view model', () => {
     list.owner = { instanceId: 'aui-4' } as any;
     const property = prop({ name: 'big', type: 'bigint', value: '10n', isEditing: true });
     list.commitEdit(property, '');
-    expect(property.editError).toBe("Couldn't set value: Enter a whole number");
+    expect(property.editError).toBe('Could not set value: Enter a whole number');
     list.commitEdit(property, '1.5');
-    expect(property.editError).toBe("Couldn't set value: Enter a whole number");
+    expect(property.editError).toBe('Could not set value: Enter a whole number');
     expect((debugHost as any).setPropertyById).not.toHaveBeenCalled();
   });
 
@@ -346,7 +346,7 @@ describe('PropertyList view model', () => {
     const now = list.properties[0];
     expect(debugHost.getExpandedValue).toHaveBeenCalledTimes(1);
     expect([now.isExpanded, now.expandedValue]).toEqual([undefined, undefined]);
-    expect((list as any).announcer.message).toBe("Couldn't open user: it changed while loading. Click again.");
+    expect((list as any).announcer.message).toBe('Could not open user: it changed while loading. Click again.');
   });
 
   it('toggleExpand says the value changed when no row is at its path any more', async () => {
@@ -360,7 +360,7 @@ describe('PropertyList view model', () => {
     for (let i = 0; i < 4; i++) await Promise.resolve();
     expect(debugHost.getExpandedValue).toHaveBeenCalledTimes(1);
     expect(old.isExpanded).toBeFalsy();
-    expect((list as any).announcer.message).toBe("Couldn't open user: it changed while loading. Click again.");
+    expect((list as any).announcer.message).toBe('Could not open user: it changed while loading. Click again.');
   });
 
   it('toggleExpand rereads a reopened value and keeps its child rows; without an answer it shows what was read before', async () => {
@@ -899,7 +899,7 @@ describe('PropertyList live state', () => {
 
     expect(host.setPropertyById).not.toHaveBeenCalled();
     expect((appHost.querySelector('.property-editor') as HTMLInputElement).value).toBe('abc');
-    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter a number");
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Could not set value: Enter a number');
     await stop(true);
   });
 
@@ -912,7 +912,7 @@ describe('PropertyList live state', () => {
     editor.value = 'yes';
     await key(editor, 'Enter');
 
-    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter true or false");
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Could not set value: Enter true or false');
     await stop(true);
   });
 
@@ -1021,7 +1021,7 @@ describe('PropertyList live state', () => {
     await tasksSettled();
 
     expect(appHost.querySelector('.property-value')!.textContent!.trim()).toBe('3');
-    expect(appHost.querySelector('[role="alert"]')!.textContent).toContain("Couldn't set value: read-only");
+    expect(appHost.querySelector('[role="alert"]')!.textContent).toContain('Could not set value: read-only');
     await stop(true);
   });
 
@@ -1615,7 +1615,7 @@ describe('PropertyList log to console', () => {
       revealValue.mockResolvedValue({ error: 'boom' });
       await chooseFromMenu(appHost, 'Reveal in Elements', 0);
       await settle();
-      expect(announcer.message).toBe("Couldn't reveal panelEl: boom");
+      expect(announcer.message).toBe('Could not reveal panelEl: boom');
       await stop(true);
     });
 
@@ -2388,7 +2388,7 @@ describe('PropertyList deep editing', () => {
     await tasksSettled();
     expect(host.addPropertyEntry.mock.calls).toEqual([['aui-1', ['users', 0], 'role', 'admin']]);
     const alert = appHost.querySelector('[role="alert"]')!;
-    expect(alert.textContent!.trim()).toBe("Couldn't set value: A property named role already exists");
+    expect(alert.textContent!.trim()).toBe('Could not set value: A property named role already exists');
     expect(rowName(alert.previousElementSibling)).toBe('0');
     await stop(true);
   });
@@ -2460,7 +2460,7 @@ describe('PropertyList deep editing', () => {
     await key(field(appHost, 'New entry key')!, 'Enter');
     await tasksSettled();
     expect(host.addPropertyEntry).not.toHaveBeenCalled();
-    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: Enter an entry key");
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Could not set value: Enter an entry key');
     await chooseFromMenu(appHost, 'Add entry', 0);
     await type(field(appHost, 'New entry key')!, 'owner');
     await type(field(appHost, 'New entry value')!, '3');
@@ -2520,7 +2520,7 @@ describe('PropertyList deep editing', () => {
     await chooseFromMenu(appHost, 'Delete', 3);
     await tasksSettled();
     expect(valueText(appHost, 0)).toBe(before);
-    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe("Couldn't set value: This value cannot be changed here");
+    expect(appHost.querySelector('[role="alert"]')!.textContent!.trim()).toBe('Could not set value: This value cannot be changed here');
     expect(host.getExpandedValue).not.toHaveBeenCalled();
     await stop(true);
   });

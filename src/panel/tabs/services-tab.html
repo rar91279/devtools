@@ -110,7 +110,7 @@
               <span if.bind="usedBy.length" class="section-count">${formatNumber(usedBy.length)}</span>
             </button>
             <div if.bind="expandedSections.usedBy" class="section-body">
-              <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by components" retry.bind="() => loadUsedBy()"></state-notice>
+              <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="the components that use it" retry.bind="() => loadUsedBy()"></state-notice>
               <ul if.bind="usedBy.length" class="services-used-by">
                 <li repeat.for="use of usedByRows">
                   <button type="button" class="link-btn" title.bind="use.title" click.trigger="selectComponent(use.componentId)">${use.name}</button>

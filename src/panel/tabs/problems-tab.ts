@@ -14,7 +14,7 @@ import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import type { Problem, Severity } from '../../shared/problems';
-import { COMPONENT_GONE } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot } from '../../shared/sentences';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -196,7 +196,7 @@ export class ProblemsTab {
 
   async clear(): Promise<void> {
     const failed = await this.shell?.problems.clear();
-    this.error = failed ? `Could not clear the problems: ${failed}` : null;
+    this.error = failed ? couldNot('clear the problems', failed) : null;
     if (failed) return;
     this.shell?.onProblemsCleared();
     this.announcer.announce('Problems cleared');

@@ -2436,7 +2436,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'o', altKey: true, bubbles: true, cancelable: true }));
     await settle();
     expect(openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
-    expect(texts('.graph-open-error')).toEqual(['Could not open doubled in Sources: gone']);
+    expect(texts('.graph-open-error')).toEqual(['Could not open doubled in Sources: It is no longer on the page.']);
     vm.applyPropertyPush({ componentId: 'aui-4', propertyName: 'value', newValue: 42, newType: 'number' });
     await settle();
     expect(texts('.graph-details code')).toEqual([]);

@@ -1,5 +1,7 @@
 /** One sentence for one state, on every surface and in what the hook answers. The panel and the panes take them from here. */
 
+import { isHookCallError } from './types';
+
 export const COMPONENT_GONE = 'This component is no longer on the page.';
 export const NO_ANSWER = 'The page did not answer. Reload the page.';
 
@@ -12,9 +14,17 @@ const CODES: Record<string, string> = {
   'service-not-found': 'This service is no longer registered.',
   'not-instantiated': 'This service has no instance.',
   'unknown-resource': 'This resource is no longer registered.',
+  'no-class': 'It has no class in the page.',
   'not-found': 'It is no longer on the page.',
   'no-router': 'This page has no router.',
   'time-travel-unavailable': 'This store does not keep past states.',
 };
 
 export const errorSentence = (error: string): string => CODES[error] ?? error;
+
+/** An action that failed, with the reason when there is one */
+export const couldNot = (action: string, error?: string): string => `Could not ${action}${error ? `: ${errorSentence(error)}` : ''}`;
+
+/** `result` is what the page answered: an error with its reason, or a plain false */
+export const couldNotOpen = (what: string, result?: unknown): string =>
+  isHookCallError(result) ? couldNot(`open ${what} in Sources`, result.error) : couldNot(`open ${what} in Sources. Reload the page with DevTools open and try again.`);

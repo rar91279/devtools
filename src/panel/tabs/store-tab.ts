@@ -30,6 +30,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
+import { couldNot } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 // Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
@@ -854,7 +855,7 @@ export class StoreTab {
     }
     const result = await this.debugHost.storePin(name, path);
     if (isHookCallError(result)) {
-      this.announcer.announce(`Could not ${path ? 'pin' : 'unpin'}: ${result.error}`);
+      this.announcer.announce(couldNot(path ? 'pin' : 'unpin', result.error));
       return;
     }
     this.announcer.announce(path ? `Pinned ${statePath(path)} in the log` : 'Unpinned');
@@ -991,7 +992,7 @@ export class StoreTab {
     const label = actionLabel(this.records.find((record) => record.index === index)?.action);
     await this.run(
       () => this.debugHost.storeJumpTo(this.storeName!, index),
-      `Could not jump to #${index}`,
+      couldNot(`jump to #${index}`),
       `Page state set to #${index} ${label}`,
       () => this.jump(index)
     );
@@ -1077,7 +1078,7 @@ export class StoreTab {
     if (!hasState(before) || !hasState(record)) return this.announcer.announce(BOTH_STATES_NOT_KEPT);
     const text = storeActionTest(record, before.state, record.state, this.isV1Store, readHidePattern());
     const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
-    this.announcer.announce(copied ? 'Copied as test' : 'Could not copy');
+    this.announcer.announce(copied ? 'Copied as test' : couldNot('copy'));
   }
 
   private previousOf(record: StoreActionRecord | undefined): StoreActionRecord | undefined {

@@ -1973,7 +1973,7 @@ describe('profiler-tab long frames', () => {
     expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'member', id: 'aui-1', member: 'slowClick', componentName: 'app' });
     host.openMemberSource.mockResolvedValue({ error: 'gone' });
     await click(sources);
-    expect(f.announcer.message).toBe('Could not open slowClick() of app in Sources: gone');
+    expect(f.announcer.message).toBe('Could not open slowClick() of app in Sources: It is no longer on the page.');
     await f.stop(true);
   });
 

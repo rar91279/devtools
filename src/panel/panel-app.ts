@@ -35,6 +35,7 @@ import { I18nTab } from './tabs/i18n-tab';
 import { ValidationTab } from './tabs/validation-tab';
 import { ProblemsTab } from './tabs/problems-tab';
 import { ProblemLog } from './problem-log';
+import { couldNot } from '../shared/sentences';
 
 export interface PanelTab {
   id: string;
@@ -637,7 +638,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly showContainer = async (componentId: string, componentName?: string): Promise<void> => {
     const lookup = await this.debugHost.findContainerId(componentId);
     if (isHookCallError(lookup)) {
-      this.announcer.announce(`Could not find the container of ${componentName ?? componentId}`);
+      this.announcer.announce(couldNot(`find the container of ${componentName ?? componentId}`));
       return;
     }
     this.showContainerLookup(lookup, componentName);
@@ -654,7 +655,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly showRegistration = async (componentId: string, componentName: string, key: string, fromRoot = false): Promise<void> => {
     const lookup = await this.debugHost.findContainerId(componentId);
     if (isHookCallError(lookup)) {
-      this.announcer.announce(`Could not find the container of ${componentName}`);
+      this.announcer.announce(couldNot(`find the container of ${componentName}`));
       return;
     }
     this.showRegistrationLookup(fromRoot ? { ...lookup, fromRoot } : lookup, key, componentName);

@@ -47,6 +47,7 @@ import { InspectorView, SelectedNodeType, componentKeyOf } from './components/in
 import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangedPayload, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, WATCH_RESTORED_EVENT, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
 import { applyPushedValue, heldRows, keepProperties } from './components/property-list';
 import type { PackageVersions } from '../shared/package-versions';
+import { couldNot } from '../shared/sentences';
 
 export interface PickedElementInfo extends AureliaInfo {
   __selectedElement?: string | null;
@@ -389,7 +390,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   // The pref is kept on failure; the status only drives the error and Retry
   private async applyUpdateHighlight(): Promise<void> {
     const result = await this.debugHost.enableUpdateHighlight(this.updateHighlight, this.updateOutline);
-    this.updateHighlightError = isHookCallError(result) ? `Could not attach to bindings: ${result.error}` : null;
+    this.updateHighlightError = isHookCallError(result) ? couldNot('attach to bindings', result.error) : null;
   }
 
   // Selection

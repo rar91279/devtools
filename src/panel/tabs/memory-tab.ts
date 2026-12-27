@@ -7,6 +7,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { creationSites } from './creation-flame';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 import { TableColumns } from '../table-columns';
+import { couldNot } from '../../shared/sentences';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
@@ -212,7 +213,7 @@ export class MemoryTab {
     this.creationsMessage = '';
     const result = await this.debugHost.startCreations();
     if (isHookCallError(result)) {
-      this.creationsMessage = `Could not record: ${result.error}`;
+      this.creationsMessage = couldNot('record', result.error);
       return;
     }
     this.startCreationsState(result);
@@ -240,7 +241,7 @@ export class MemoryTab {
     if (isHookCallError(result)) {
       this.finishingCreations = false;
       this.creations = null;
-      this.creationsMessage = `Could not read the recording: ${result.error}`;
+      this.creationsMessage = couldNot('read the recording', result.error);
       return;
     }
     this.creations = result;
@@ -339,7 +340,7 @@ export class MemoryTab {
     if (isHookCallError(result)) {
       this.snapshots = this.snapshots.filter((snapshot) => snapshot.n !== n);
       this.nextN = n;
-      this.error = `Could not count: ${result.error}`;
+      this.error = couldNot('count', result.error);
       return;
     }
     this.replace(n, result);
@@ -349,7 +350,7 @@ export class MemoryTab {
 
   async collectGarbage(): Promise<void> {
     if (await this.debugHost.collectGarbage()) this.announcer.announce('Garbage collected');
-    else this.announcer.announce('Could not collect garbage');
+    else this.announcer.announce(couldNot('collect garbage'));
   }
 
   clear(): void {

@@ -243,7 +243,7 @@ describe('date editor', () => {
     await startPromise;
     const input = await open(appHost);
     await paste(input, '2026-12-07 11:00');
-    expect(alert(appHost)).toBe(`Couldn't set value: ${ZONE_ERROR}`);
+    expect(alert(appHost)).toBe(`Could not set value: ${ZONE_ERROR}`);
     expect(input.value).toStartWith('2026-12-07T11:00');
     await stop(true);
   });
@@ -261,7 +261,7 @@ describe('date editor', () => {
     await change(valid, '');
     await key(valid, 'Enter');
     expect(host.setDatePath).not.toHaveBeenCalled();
-    expect(alert(appHost)).toBe("Couldn't set value: Enter a date and time");
+    expect(alert(appHost)).toBe('Could not set value: Enter a date and time');
     await stop(true);
   });
 

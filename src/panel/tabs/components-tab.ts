@@ -22,7 +22,7 @@ import { matchesText } from '../status';
 import { startupOf, type Startup } from '../../shared/startup';
 import { StartupMeasure } from '../startup-measure';
 import type { GraphSource, OpenPlace } from '../reactivity-graph/reactivity-graph';
-import { COMPONENT_GONE, NO_ANSWER } from '../../shared/sentences';
+import { COMPONENT_GONE, NO_ANSWER, couldNot } from '../../shared/sentences';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const LOOKING_DELAY_MS = 300;
@@ -1316,12 +1316,14 @@ export class ComponentsTab {
   get noMatchText(): string {
     if (this.query.files && this.fileNames === null) return 'file: needs source maps; none were found on this page.';
     if (this.query.include.includes('has:dirty')) {
-      if (this.dirtyIds === null) return 'Could not read which components have a dirty-checked property.';
+      if (this.dirtyIds === null) return couldNot('read which components have a dirty-checked property.');
       if (this.dirtyIds?.size === 0) return 'No component has a dirty-checked property.';
     }
     const warnings = this.query.include.includes('has:warnings') ? ' Warnings are counted only while the Timeline records them.' : '';
     return `No components match "${this.filter}". Try ${SEARCH_WORDS}.${warnings}`;
   }
+
+  readonly treeErrorTitle = couldNot('read the component tree.');
 
   readonly goneText = COMPONENT_GONE;
 

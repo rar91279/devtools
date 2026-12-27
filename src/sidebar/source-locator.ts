@@ -1,7 +1,8 @@
 import { INDEX_MAP_ERROR, SourceMap, readDataUrl, sourceMappingUrl, type RawSourceMap } from '../shared/source-map';
 import { nameMatches, sourcePath, type SourcePath } from '../shared/editor-link';
+import { couldNot } from '../shared/sentences';
 
-export const NOT_FOUND = "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.";
+export const NOT_FOUND = couldNot("find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.");
 
 export interface ScriptSource {
   url: string;
@@ -37,7 +38,7 @@ export type LocatedFile = { file: SourcePath; url?: string; line: number; column
 export type Located = LocatedFile | { error: string };
 
 export const NO_SOURCE_MAP = 'No source map for';
-export const MAP_NOT_LOADED = 'Could not load the source map for';
+export const MAP_NOT_LOADED = couldNot('load the source map for');
 
 // DevTools resolves sources like the URL parser (dot segments dropped); Windows paths parse as a one-letter scheme
 function originalUrl(source: string, sourceRoot: string, base: string): string | null {

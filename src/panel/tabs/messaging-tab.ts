@@ -37,7 +37,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const NAVIGATION_COALESCE_MS = 250;
@@ -740,7 +740,7 @@ export class MessagingTab {
     const m = this.selectedMessage;
     if (!m || this.isEarlier(m)) return;
     const result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
-    if (isHookCallError(result)) this.announcer.announce(`Could not log the payload: ${result.error}`);
+    if (isHookCallError(result)) this.announcer.announce(couldNot('log the payload', result.error));
     else if (!result.found) this.announcer.announce(EARLIER_MESSAGE);
     else this.announcer.announce(`Logged the ${m.name} payload to the console`);
   }
@@ -750,7 +750,7 @@ export class MessagingTab {
     if (!m || this.isEarlier(m)) return;
     const json = await this.debugHost.getMessageJson(m.seq);
     if (isHookCallError(json)) {
-      this.announcer.announce(`Could not copy the payload: ${json.error}`);
+      this.announcer.announce(couldNot('copy the payload', json.error));
       return;
     }
     await navigator.clipboard?.writeText(hideInJson(json, readHidePattern()));
@@ -1163,7 +1163,7 @@ export class MessagingTab {
     if (result === true) return;
     if (isHookCallError(result) && result.error === 'DevTools not available') this.announcer.announce('Open in Sources needs DevTools');
     else {
-      this.announcer.announce(`Could not open ${row.label} in Sources`);
+      this.announcer.announce(couldNotOpen(row.label, result));
       void this.loadListeners();
     }
   }
@@ -1192,7 +1192,7 @@ export class MessagingTab {
     if (!key || !row || !this.canLog) return;
     const target: ConsoleLogTarget = { kind: 'listener', appIndex: key.appIndex, group: key.group, name: key.name, index: row.index, containerId: key.containerId };
     const result = await this.debugHost.logToConsole(target, [], `${key.name} ${row.label}`);
-    if (isHookCallError(result)) this.announcer.announce(`Could not log ${row.label}: ${result.error}`);
+    if (isHookCallError(result)) this.announcer.announce(couldNot(`log ${row.label}`, result.error));
     else if (!result.found) {
       this.announcer.announce(`${row.label} is no longer subscribed`);
       void this.loadListeners();
@@ -1203,7 +1203,7 @@ export class MessagingTab {
     const key = this.selectedKey;
     if (!key || key.group !== 'signal') return;
     const result = await this.debugHost.dispatchSignal(key.appIndex, key.name);
-    this.announcer.announce(isHookCallError(result) ? `Could not dispatch ${key.name}: ${result.error}` : `Dispatched ${key.name}`);
+    this.announcer.announce(isHookCallError(result) ? couldNot(`dispatch ${key.name}`, result.error) : `Dispatched ${key.name}`);
   }
 
   get canPublish(): boolean {

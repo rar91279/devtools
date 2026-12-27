@@ -15,7 +15,7 @@ import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aurel
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
-import { COMPONENT_GONE } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -170,9 +170,6 @@ const methodOf = (handler: string | null | undefined, owner: SlowInteraction | n
   return { componentId, componentName, member: called.member, text: `${called.call} of ${componentName}` };
 };
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
-
-const notOpened = (target: string, result: false | HookCallError): string =>
-  isHookCallError(result) ? `Could not open ${target} in Sources: ${result.error}` : `Could not open ${target} in Sources. Reload the page with DevTools open and try again.`;
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
   for (const node of nodes) {
@@ -728,7 +725,7 @@ export class ProfilerTab {
       this.starting = false;
     }
     if (this.detached) return;
-    if (!reloaded) return this.fail('Could not reload the page', () => this.reloadAndProfile());
+    if (!reloaded) return this.fail(couldNot('reload the page'), () => this.reloadAndProfile());
     this.recordingPage = Promise.resolve(page);
     this.error = null;
     this.closeAllLoaded();
@@ -917,7 +914,7 @@ export class ProfilerTab {
     const method = this.method;
     if (!method || this.loaded) return;
     const result = await this.debugHost.openMemberSource(method.componentId, method.member);
-    if (result !== true) this.announcer.announce(notOpened(method.text, result));
+    if (result !== true) this.announcer.announce(couldNotOpen(method.text, result));
   }
 
   async openMethodInEditor(): Promise<void> {
@@ -983,7 +980,7 @@ export class ProfilerTab {
     const target = this.codeTarget;
     const result = await (detail.hook ? this.debugHost.openLifecycleHook(detail.componentId, detail.hook) : this.debugHost.openInSources(detail.componentId));
     if (result === true) return;
-    this.announcer.announce(notOpened(target, result));
+    this.announcer.announce(couldNotOpen(target, result));
   }
 
   async openInEditor(): Promise<void> {
@@ -1005,7 +1002,7 @@ export class ProfilerTab {
       () => true,
       () => false
     );
-    this.announcer.announce(copied ? 'URL copied' : 'Could not copy the URL');
+    this.announcer.announce(copied ? 'URL copied' : couldNot('copy the URL'));
   }
 
   // Keyboard

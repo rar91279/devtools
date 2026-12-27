@@ -270,7 +270,7 @@ describe('ResourcesTab', () => {
     await start();
     tab.select('value-converter:money@root:0');
     await tab.openSource();
-    expect(announcer.message).toBe('Could not open money in Sources: no-class');
+    expect(announcer.message).toBe('Could not open the money class in Sources: It has no class in the page.');
   });
 
   it('Show in Services selects the resource registration in the root container or the owning component', async () => {

@@ -1901,7 +1901,7 @@ describe('StoreTab state editing', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     await settle();
     await settle();
-    expect(root.querySelector('.property-error')!.textContent!.trim()).toBe("Couldn't set value: The value at count is no longer there");
+    expect(root.querySelector('.property-error')!.textContent!.trim()).toBe('Could not set value: The value at count is no longer there');
     expect(host.getStoreSnapshot).toHaveBeenCalledTimes(1);
     await stop(true);
   });

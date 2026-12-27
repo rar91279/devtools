@@ -91,7 +91,7 @@ import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 import type { PackageVersions } from '../shared/package-versions';
 import { createVersionProof } from '../shared/version-proof';
-import { NO_ANSWER } from '../shared/sentences';
+import { NO_ANSWER, couldNot, couldNotOpen } from '../shared/sentences';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -1253,7 +1253,7 @@ export class SidebarDebugHost {
       return { ok: true, message: `Opened ${pathLabel(located.file)}:${located.line} in Sources` };
     }
     if (!(await openResource(site.url, site.line - 1, site.column - 1))) {
-      return { ok: false, message: `Could not open ${siteLabel(site)} in Sources. Reload the page with DevTools open and try again.` };
+      return { ok: false, message: couldNotOpen(siteLabel(site)) };
     }
     const error = 'error' in located ? located.error : '';
     const reason = error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map'
@@ -1530,7 +1530,7 @@ export class SidebarDebugHost {
     if ((await this.evalCode<boolean>(PLUGIN_SCRIPT_PRESENT, frame)) !== true) {
       this.pluginSource ??= fetch(chrome.runtime.getURL('build/hook-plugins.js')).then((response) => response.text());
       const source = await this.pluginSource.catch(() => (this.pluginSource = null));
-      if (source === null) return { error: 'Could not load the page script for this tab' };
+      if (source === null) return { error: couldNot('load the page script for this tab') };
       await this.evalCode(source, frame);
     }
     return this.evalHookAt<T>(frame, method, ...args).then(orUnavailable);

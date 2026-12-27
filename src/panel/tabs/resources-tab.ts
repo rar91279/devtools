@@ -12,6 +12,7 @@ import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, withHidden } from '../status';
+import { couldNot, couldNotOpen } from '../../shared/sentences';
 
 export const TREE_COALESCE_MS = 250;
 export const LOADING_DELAY_MS = 300;
@@ -204,7 +205,7 @@ export class ResourcesTab {
     if (this.selectedKey !== key) return;
     const failed = isHookCallError(result);
     this.usage = failed ? null : result;
-    this.usageError = failed ? `Could not read where ${this.selected?.name ?? key} is used: ${result.error}` : null;
+    this.usageError = failed ? couldNot(`read where ${this.selected?.name ?? key} is used`, result.error) : null;
   }
 
   get usageItems(): Array<{ componentId: string; name: string; countText: string }> {
@@ -386,7 +387,7 @@ export class ResourcesTab {
     if (!r) return;
     const result = await this.debugHost.openResourceSource(r.key);
     if (result === true) return;
-    this.announcer.announce(isHookCallError(result) ? `Could not open ${r.name} in Sources: ${result.error}` : `Could not open the ${r.name} class in Sources. Reload the page with DevTools open and try again.`);
+    this.announcer.announce(couldNotOpen(`the ${r.name} class`, result));
   }
 
   showInServices(): void {

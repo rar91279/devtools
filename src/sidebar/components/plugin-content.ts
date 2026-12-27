@@ -1,6 +1,7 @@
 import { bindable } from 'aurelia';
 import type { PluginAction, PluginActionResult, PluginResult, PluginSection, Property, SetPropertyResult } from '../../shared/types';
 import { formatValue } from '../format';
+import { couldNot } from '../../shared/sentences';
 
 interface SectionView {
   title: string;
@@ -73,7 +74,7 @@ export class PluginContent {
     this.editError = null;
     try {
       const outcome = await this.editValue(editId, value);
-      if ('error' in outcome) this.editError = `Could not set ${label}: ${outcome.error}`;
+      if ('error' in outcome) this.editError = couldNot(`set ${label}`, outcome.error);
     } finally {
       this.refresh?.();
     }

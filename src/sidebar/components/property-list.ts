@@ -8,6 +8,7 @@ import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, 
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 import { isCodeField, modeTitle, observeTitle } from '../../shared/observe-text';
+import { couldNot } from '../../shared/sentences';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -439,7 +440,7 @@ ${this.readOnlyTitle}` : value;
     this.cancelAdd();
     const name = draft.name.trim();
     if (draft.kind === 'entry' && !name) {
-      draft.parent.editError = "Couldn't set value: Enter an entry key";
+      draft.parent.editError = couldNot('set value', 'Enter an entry key');
       return Promise.resolve();
     }
     const key = draft.kind === 'property' ? name : draft.kind === 'entry' ? parseNewValue(name) : null;
@@ -456,7 +457,7 @@ ${this.readOnlyTitle}` : value;
     parent.editError = null;
     this.noteWrite();
     const result = await request;
-    if (isHookCallError(result)) parent.editError = `Couldn't set value: ${result.error}`;
+    if (isHookCallError(result)) parent.editError = couldNot('set value', result.error);
     else await this.refresh(parent);
   }
 
@@ -501,7 +502,7 @@ ${this.readOnlyTitle}` : value;
     const name = row.property.name;
     const result = await this.debugHost.revealValue(row.property.debugId!);
     if (result === true) this.announcer.announce(`Revealed ${name} in Elements`);
-    else if (isHookCallError(result)) this.announcer.announce(`Couldn't reveal ${name}: ${result.error}`);
+    else if (isHookCallError(result)) this.announcer.announce(couldNot(`reveal ${name}`, result.error));
     else this.announcer.announce(`${name} is no longer on the page`);
   }
 
@@ -569,7 +570,7 @@ ${this.readOnlyTitle}` : value;
     event.preventDefault();
     const parsed = parseDateInput(event.clipboardData?.getData('text') ?? '', draft.ms, true);
     if (parsed.time === undefined) {
-      property.editError = `Couldn't set value: ${parsed.error}`;
+      property.editError = couldNot('set value', parsed.error);
       return;
     }
     const input = event.target as HTMLInputElement;
@@ -615,7 +616,7 @@ ${this.readOnlyTitle}` : value;
 
     const converted = convertEditedValue(property.type, rawValue);
     if (converted.error) {
-      property.editError = `Couldn't set value: ${converted.error}`;
+      property.editError = couldNot('set value', converted.error);
       return converted;
     }
     property.isEditing = false;
@@ -645,7 +646,7 @@ ${this.readOnlyTitle}` : value;
       return { applied: false };
     }
     if (time === undefined) {
-      property.editError = `Couldn't set value: ${error}`;
+      property.editError = couldNot('set value', error);
       return { applied: false, error };
     }
     property.isEditing = false;
@@ -669,7 +670,7 @@ ${this.readOnlyTitle}` : value;
         if (isHookCallError(result)) {
           property.value = previous.value;
           property.type = previous.type;
-          property.editError = `Couldn't set value: ${result.error}`;
+          property.editError = couldNot('set value', result.error);
         }
       });
     }
@@ -720,7 +721,7 @@ ${this.readOnlyTitle}` : value;
     property.watchPending = false;
     if (isHookCallError(result)) {
       property.watch = previous.log || previous.break ? previous : null;
-      property.watchError = `Could not watch ${property.name}: ${result.error}`;
+      property.watchError = couldNot(`watch ${property.name}`, result.error);
       this.retryPairs.set(property, pair);
       return;
     }
@@ -756,7 +757,7 @@ ${this.readOnlyTitle}` : value;
         return;
       }
       if (!expanded || (target !== property && (!target.canExpand || target.debugId === undefined))) {
-        this.announcer.announce(`Couldn't open ${property.name}: it changed while loading. Click again.`);
+        this.announcer.announce(couldNot(`open ${property.name}`, 'it changed while loading. Click again.'));
         return;
       }
       expanded.properties = keepProperties(target.expandedValue?.properties, expanded.properties);
@@ -776,7 +777,7 @@ ${this.readOnlyTitle}` : value;
     if (target?.kind === 'message' && isHookCallError(result) && result.error === 'not-found') result = await this.debugHost.logCopy(value, label);
     if (isHookCallError(result)) {
       if (result.error === 'detached') this.host.dispatchEvent(new CustomEvent(CONSOLE_DETACHED_EVENT, { bubbles: true }));
-      else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);
+      else this.announcer.announce(couldNot(`log ${name}`, result.error));
       return;
     }
     if (!result.found) {

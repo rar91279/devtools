@@ -39,7 +39,7 @@
         </template>
       </search-row>
       <div if.bind="error" class="notice notice-error" role="alert">
-        <p class="notice-title">Couldn't read the component tree.</p>
+        <p class="notice-title">${treeErrorTitle}</p>
         <p>${error}</p>
         <p><button type="button" class="text-btn" data-icon="refresh" click.trigger="loadComponentTree()">Retry</button></p>
       </div>

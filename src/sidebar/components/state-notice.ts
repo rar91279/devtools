@@ -1,5 +1,5 @@
 import { bindable } from 'aurelia';
-import { errorSentence } from '../../shared/sentences';
+import { errorSentence, couldNot } from '../../shared/sentences';
 
 export type NoticeState =
   | 'detecting'
@@ -81,7 +81,7 @@ export class StateNotice {
   }
 
   get heading(): string | null {
-    if (this.state === 'error') return `Could not read ${this.retryLabel.toLowerCase()}.`;
+    if (this.state === 'error') return couldNot(`read ${this.retryLabel.toLowerCase()}.`);
     return this.state ? (COPY[this.state]?.heading ?? null) : null;
   }
 

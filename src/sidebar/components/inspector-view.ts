@@ -48,7 +48,7 @@ import {
   type PendingActivation,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
 
 type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
 const countWatched = (rows: WatchedRow[] | undefined): number =>
@@ -88,14 +88,14 @@ export type LoadedSection = 'lifecycle' | 'computed' | 'reactivity' | 'scope' | 
 type NavAction = 'reveal' | 'open' | 'scroll' | 'editor';
 // A hook error names the failed action; a plain false gets the likely reason and one next step
 const NAV_FAILED: Record<NavAction, string> = {
-  reveal: 'Could not reveal the component in Elements',
-  open: 'Could not open the component class in Sources',
-  scroll: 'Could not scroll the component into view',
-  editor: 'Could not open the component class in your editor',
+  reveal: couldNot('reveal the component in Elements'),
+  open: couldNot('open the component class in Sources'),
+  scroll: couldNot('scroll the component into view'),
+  editor: couldNot('open the component class in your editor'),
 };
 const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
   reveal: COMPONENT_GONE,
-  open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
+  open: couldNotOpen('the component class'),
   scroll: 'This component has nothing rendered to scroll to.',
 };
 const NO_PARENT_NOTICE = 'Its parent is no longer on the page either. Select a component on the page.';
@@ -755,7 +755,7 @@ export class InspectorView {
     computed.reading = false;
     if (instanceId !== this.component?.instanceId) return;
     if (!result || isHookCallError(result)) {
-      this.memberErrors = { computed: `Could not read ${computed.name}${isHookCallError(result) ? `: ${result.error}` : ''}` };
+      this.memberErrors = { computed: couldNot(`read ${computed.name}`, isHookCallError(result) ? result.error : undefined) };
       return;
     }
     this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
@@ -1280,10 +1280,10 @@ export class InspectorView {
     if (!id) return COMPONENT_GONE;
     if (place === 'editor') {
       const opened = await this.editor.open({ kind: 'member', id, member, componentName: this.component?.name });
-      return opened.ok ? null : `Could not open ${member} in your editor: ${opened.message}`;
+      return opened.ok ? null : couldNot(`open ${member} in your editor`, opened.message);
     }
     const result = await this.debugHost.openMemberSource(id, member);
-    return result === true ? null : `Could not open ${member} in Sources${isHookCallError(result) ? `: ${result.error}` : '.'}`;
+    return result === true ? null : couldNotOpen(member, result);
   }
 
   private applyDI(di: EnhancedDISnapshot | DISnapshot | null): void {
@@ -1477,7 +1477,7 @@ export class InspectorView {
     const name = slot.name || 'default';
     const result = await this.debugHost.revealSlot(id, index);
     if (result === true) this.announcer.announce(`Revealed the ${name} slot content in Elements`);
-    else if (isHookCallError(result)) this.announcer.announce(result.error === 'empty' ? 'This slot has no content on the page anymore.' : `Could not reveal the slot content in Elements: ${result.error}`);
+    else if (isHookCallError(result)) this.announcer.announce(result.error === 'empty' ? 'This slot has no content on the page anymore.' : couldNot('reveal the slot content in Elements', result.error));
     else this.announcer.announce(COMPONENT_GONE);
   }
 
@@ -1865,7 +1865,7 @@ export class InspectorView {
     const result = await this.debugHost.logToConsole(target, path, formatPath(this.component?.name ?? '', path));
     if (isHookCallError(result)) {
       if (result.error === 'detached') this.onConsoleDetached();
-      else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);
+      else this.announcer.announce(couldNot(`log ${name}`, result.error));
       return;
     }
     if (!result.found) {
@@ -1990,7 +1990,7 @@ export class InspectorView {
     this.memberErrors = {};
     const result = watchIndex === null ? await this.debugHost.openMemberSource(id, name) : await this.debugHost.openWatchSource(id, watchIndex);
     if (result === true || id !== this.componentKey) return;
-    this.memberErrors = { [section]: isHookCallError(result) ? `Could not open ${name} in Sources: ${result.error}` : `Could not open ${name} in Sources. Reload the page with DevTools open and try again.` };
+    this.memberErrors = { [section]: couldNotOpen(name, result) };
   }
 
   async openMemberInEditor(section: MemberSection, name: string, watchIndex: number | null = null): Promise<void> {
@@ -1999,7 +1999,7 @@ export class InspectorView {
     this.memberErrors = {};
     const componentName = this.component?.name;
     const opened = await this.editor.open(watchIndex === null ? { kind: 'member', id, member: name, componentName } : { kind: 'watch', id, index: watchIndex, componentName });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.memberErrors = { [section]: `Could not open ${name} in your editor: ${opened.message}` };
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.memberErrors = { [section]: couldNot(`open ${name} in your editor`, opened.message) };
   }
 
   async openHookInSources(hook: string, hookClass?: HookClassRow): Promise<void> {
@@ -2009,7 +2009,7 @@ export class InspectorView {
     const result = hookClass ? await this.debugHost.openLifecycleHook(id, hook, hookClass.index) : await this.debugHost.openLifecycleHook(id, hook);
     if (result === true || id !== this.componentKey) return;
     const what = hookClass?.method ?? hook;
-    this.hookError = isHookCallError(result) ? `Could not open ${what} in Sources: ${result.error}` : `Could not open ${what} in Sources. Reload the page with DevTools open and try again.`;
+    this.hookError = couldNotOpen(what, result);
   }
 
   async openHookInEditor(hook: string, hookClass?: HookClassRow): Promise<void> {
@@ -2017,7 +2017,7 @@ export class InspectorView {
     if (!id) return;
     this.hookError = null;
     const opened = await this.editor.open(hookClass ? { kind: 'lifecycle', id, hook, classIndex: hookClass.index } : { kind: 'lifecycle', id, hook, componentName: this.component?.name });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = `Could not open ${hookClass?.method ?? hook} in your editor: ${opened.message}`;
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = couldNot(`open ${hookClass?.method ?? hook} in your editor`, opened.message);
   }
 
   openInEditor(): Promise<void> {
@@ -2061,7 +2061,7 @@ export class InspectorView {
     if (!id || !url) return;
     this.setNavNotice(null);
     const result = await this.debugHost.openTemplateInSources(url);
-    if (result !== true && id === this.componentKey) this.setNavNotice(`Could not open the template in Sources: ${isHookCallError(result) ? result.error : 'Reload the page with DevTools open and try again.'}`);
+    if (result !== true && id === this.componentKey) this.setNavNotice(couldNotOpen('the template', result));
   }
 
   async openTemplateInEditor(): Promise<void> {
@@ -2071,7 +2071,7 @@ export class InspectorView {
     if (!id || !file) return;
     this.setNavNotice(null);
     const opened = await this.editor.open({ kind: 'template', file });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(`Could not open the template in your editor: ${opened.message}`);
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(couldNot('open the template in your editor', opened.message));
     else if (opened.ok && id === this.componentKey) this.showHandOver(opened.message);
   }
 
