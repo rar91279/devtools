@@ -6,6 +6,7 @@ import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { installAgentTools, type AgentToolDeps } from '@/hook/agent-tools';
 import { install } from '@/hook/install';
 import { agentTools } from '@/hook-plugins/agent';
+import { KIT_HELPERS } from './plugin-kit';
 
 const OFF = { error: 'Not allowed. The user can turn on “Let AI agents change the app” in the Aurelia DevTools settings.' };
 
@@ -25,7 +26,7 @@ function actor(overrides: Record<string, any> = {}, deps: Partial<AgentToolDeps>
     i18nSetLocale: mock(() => true),
     ...overrides,
   };
-  Object.assign(hooks, agentTools(hooks));
+  Object.assign(hooks, agentTools(hooks, KIT_HELPERS));
   const target = new EventTarget();
   const api = installAgentTools(target, { hooks, pageHook: () => hooks, followActivations: () => {}, ...deps } as unknown as AgentToolDeps);
   let group: any;
@@ -96,7 +97,7 @@ describe('aurelia_act', () => {
     expect(await none.act(ACTIONS[4])).toEqual({ error: 'This app does not use the Aurelia i18n plugin.' });
     const late: ReturnType<typeof actor> = actor({}, {
       ask: async () => {
-        Object.assign(late.hooks, agentTools(late.hooks));
+        Object.assign(late.hooks, agentTools(late.hooks, KIT_HELPERS));
         late.api.allowAgentActions(false);
         return null;
       },
@@ -126,7 +127,7 @@ describe('aurelia_act on the installed hook', () => {
     post = spyOn(window, 'postMessage').mockImplementation(() => {});
     hooks = install({}).hooks;
     // pageHook() is the hook on the window
-    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(hooks, agentTools(hooks));
+    (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = Object.assign(hooks, agentTools(hooks, KIT_HELPERS));
     fixture = createFixture('<toggled-panel if.bind="open"></toggled-panel>', class { open = false; }, [Registration.instance(IPlatform, PLATFORM), CustomElement.define({ name: 'toggled-panel', template: '<p class="panel"></p>' }, class {})]);
     await fixture.startPromise;
     fixture.appHost.$aurelia = { root: { controller: fixture.appHost.$au['au:resource:custom-element'] }, container: fixture.container };

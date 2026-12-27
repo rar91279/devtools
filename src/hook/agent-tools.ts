@@ -1,5 +1,5 @@
 import { AGENT_ACTIONS_LABEL } from '../shared/agent-actions';
-import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern } from '../shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, secretPattern, type namesSecret } from '../shared/hide-secrets';
 import { toJson } from '../shared/value-preview';
 import { listen } from './listen';
 import { TIMELINE_LAYERS } from '../shared/types';
@@ -45,7 +45,7 @@ export interface AgentToolDeps {
   watch: (id?: string, path?: string) => HookCallError | undefined;
   watching: () => boolean;
   /** parts hook.js holds anyway, so build/hook-agents.js needs no second copy */
-  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf; storeRoot: (name: string, index?: number) => any };
+  parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf; namesSecret: typeof namesSecret; storeRoot: (name: string, index?: number) => any };
 }
 
 /** hide: applies Hide values, for a value that is cut to a text */
@@ -124,10 +124,10 @@ function mask(value: unknown, secret: RegExp | null, max = Infinity) {
 const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'object' && toJson(value, secret).includes(`"${HIDDEN}"`);
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
 
-interface Own { on?: boolean; /** both recordings came with a reload, so they end together */ page?: boolean; previous?: string; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
+/** What an agent records. A stop from the panel ends it too, so it stays in build/hook.js */
+export interface Own { on?: boolean; /** both recordings came with a reload, so they end together */ page?: boolean; previous?: string; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
 const BAD_ACTION = { error: 'action must be start, stop or status' };
-const BAD_TIMELINE_ACTION = { error: 'action must be start, stop, status or rows' };
 const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
 /** the nodes from the root down to id */
 export function lineOf(nodes: ComponentNode[], id: unknown): ComponentNode[] | undefined {
@@ -229,34 +229,6 @@ function owner(deps: AgentToolDeps, element: unknown) {
   if (!(element instanceof Element)) return { error: 'element is in an iframe or not an element; use an element of the top page' };
   const found = deps.nearest(element);
   return found ? { id: found.id, name: deps.name(found.controller) } : { error: 'No Aurelia component owns this element.' };
-}
-
-function watchProperty(deps: AgentToolDeps, watch: string, secret: RegExp | null) {
-  const [, id, path] = /^(aui-\d+)\.(.+)/.exec(watch) ?? [];
-  if (!path) return { error: 'watch takes a component id and a property, like aui-3.value or aui-3.order.status.' };
-  const found = valueAt(deps, id, path, secret);
-  if ('error' in found) return found;
-  if (JSON.stringify(found.value)?.includes(`"${HIDDEN}"`)) return { error: `${path} is hidden by Hide values.` };
-  return deps.watch(id, path);
-}
-
-// the hooks' configureTimeline is the wrapper from installAgentTools, which begins and ends the claim
-function record(deps: AgentToolDeps, action: string, own: Own, watch: string | undefined, secret: RegExp | null) {
-  const { configureTimeline, getTimeline } = deps.hooks;
-  const config = getTimeline(Infinity).config;
-  if (action === 'start') {
-    if (config.recording && watch) return { ...config, note: 'Already recording, so watch did not start. Stop the recording first.' };
-    const error = watch && watchProperty(deps, watch, secret);
-    if (error) return error;
-    if (config.recording) return { ...config, note: deps.follow(true) ? 'Already recording' : 'Already recording; messages are recorded now too' };
-    own.watch = watch;
-    const started = configureTimeline({ recording: true, agent: true });
-    if (started.error) own.end();
-    return { ...started, watch };
-  }
-  if (action != 'stop') return action == 'status' ? { ...config, watch: own.watch } : BAD_TIMELINE_ACTION;
-  if (own.tl) return configureTimeline({ recording: false });
-  return deps.follow(false) ? { ...config, note: 'Only the messages stopped: an agent did not start the Timeline.' } : NOT_OWN;
 }
 
 /** Answers Chrome DevTools for agents' tool discovery with Aurelia tools; nothing runs until an agent asks, and nothing changes or reloads the app until the user allows it. */
@@ -389,7 +361,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
           limit: { type: 'integer', minimum: 1, maximum: 500, default: 100 },
           layer: { enum: TIMELINE_LAYERS, description: 'rows of this layer only' },
         }, ['action']),
-        ({ action, watch, limit, layer }) => (action === 'rows' ? answered('agentRows', limit, layer, !deps.watching() && own.watch) : record(deps, String(action), own, watch, secret)),
+        ({ action, watch, limit, layer }) => (action === 'rows' ? answered('agentRows', limit, layer, !deps.watching() && own.watch) : withPlugins(deps, undefined, 'agentRecord', (hook) => hook.agentRecord(action, watch, deps, own, (id: string, path: string) => valueAt(deps, id, path, secret)) ?? NOT_OWN)),
       ),
       tool(
         'memory',

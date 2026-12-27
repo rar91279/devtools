@@ -14,8 +14,10 @@ import { diffStates } from '@/shared/state-diff';
 import { problemRows } from '@/shared/problems';
 import { rankComponents } from '@/shared/profile';
 import { MAX_KEPT } from '@/shared/profile-compare';
+import { namesSecret } from '@/shared/hide-secrets';
 import { startupOf } from '@/shared/startup';
 import { TIMELINE_LAYERS } from '@/shared/types';
+import { KIT_HELPERS } from './plugin-kit';
 
 const node = (componentId: string, name: string, children: any[] = []) => ({ componentId, name, kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children });
 
@@ -29,8 +31,8 @@ function discover(deps: Partial<AgentToolDeps>, judgement = true) {
   const target = new EventTarget();
   // the page's hook after build/hook-plugins.js extended it
   const page: any = Object.assign(Object.create(deps.hooks ?? {}), { getItemTexts: () => (deps.hooks as any)?.getItemTexts?.() ?? {}, getTimeline: () => (deps.timeline ?? (() => ({ error: 'none' })))(), getComponentTreeV2: () => (deps.tree ?? (() => ({ version: 2, apps: [] })))() });
-  Object.assign(page, agentTools(page));
-  const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
+  Object.assign(page, agentTools(page, KIT_HELPERS));
+  const api = installAgentTools(target, { pageHook: () => page, tree: () => ({ version: 2, apps: [], generatedAt: 0 }), state: () => null, timeline: () => ({ error: 'none' }), set: () => ({ ok: true }), vm: () => undefined, tracking: () => false, followActivations: () => {}, track: () => {}, watch: () => undefined, watching: () => false, recorded: () => {}, follow, parts: { appFrame, diffStates, lineOf, namesSecret }, hooks: { getHostElement: () => null }, ...deps } as AgentToolDeps);
   api.allowAgentActions(true);
   if (judgement) installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   const respondWith = mock((_group: any) => {});
@@ -983,73 +985,73 @@ describe('aurelia_timeline', () => {
     return { config, hooks, configure, track, watch, live, run: (action: string, args: object = {}) => run('aurelia_timeline', { action, ...args }) };
   }
 
-  it('starts with the layers the hook holds, then stops and leaves the Timeline idle', () => {
+  it('starts with the layers the hook holds, then stops and leaves the Timeline idle', async () => {
     const { config, configure, run } = timeline();
-    expect(run('status')).toEqual({ recording: false, layers: ['events'], bufferSize: 500 });
-    expect(run('start').recording).toBe(true);
+    expect(await run('status')).toEqual({ recording: false, layers: ['events'], bufferSize: 500 });
+    expect((await run('start')).recording).toBe(true);
     expect(configure).toHaveBeenCalledWith({ recording: true, agent: true });
-    expect(run('stop').recording).toBe(false);
+    expect((await run('stop')).recording).toBe(false);
     expect(config.recording).toBe(false);
-    expect(run('stop').error).toContain('Aurelia panel');
+    expect((await run('stop')).error).toContain('Aurelia panel');
   });
 
-  it('answers an error for an unknown action and leaves the Timeline as it was', () => {
+  it('answers an error for an unknown action and leaves the Timeline as it was', async () => {
     const { config, configure, run } = timeline();
-    expect(run('end')).toEqual({ error: 'action must be start, stop, status or rows' });
+    expect(await run('end')).toEqual({ error: 'action must be start, stop, status or rows' });
     expect(configure).not.toHaveBeenCalled();
     expect(config.recording).toBe(false);
   });
 
-  it('leaves a panel recording alone', () => {
+  it('leaves a panel recording alone', async () => {
     const { config, configure, run } = timeline();
     config.recording = true;
-    expect(run('start')).toEqual({ recording: true, layers: ['events'], bufferSize: 500, note: 'Already recording; messages are recorded now too' });
-    expect(run('start').note).toBe('Already recording');
-    expect(run('stop').note).toBe('Only the messages stopped: an agent did not start the Timeline.');
-    expect(run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
+    expect(await run('start')).toEqual({ recording: true, layers: ['events'], bufferSize: 500, note: 'Already recording; messages are recorded now too' });
+    expect((await run('start')).note).toBe('Already recording');
+    expect((await run('stop')).note).toBe('Only the messages stopped: an agent did not start the Timeline.');
+    expect(await run('stop')).toEqual({ error: 'An agent did not start this recording. Stop it in the Aurelia panel.' });
     expect(configure).not.toHaveBeenCalled();
     expect(config.recording).toBe(true);
   });
 
-  it('ends the claim when the panel stops the recording', () => {
+  it('ends the claim when the panel stops the recording', async () => {
     const { config, hooks, run } = timeline();
-    run('start');
+    await run('start');
     hooks.configureTimeline({ recording: false });
     hooks.configureTimeline({ recording: true });
-    expect(run('stop').error).toContain('Aurelia panel');
+    expect((await run('stop')).error).toContain('Aurelia panel');
     expect(config.recording).toBe(true);
   });
 
-  it('keeps the claim when the panel takes the recording of an agent over a reload, and not for one of the user', () => {
+  it('keeps the claim when the panel takes the recording of an agent over a reload, and not for one of the user', async () => {
     const { config, hooks, track, run } = timeline();
     hooks.configureTimeline({ recording: true, agent: true, layers: ['events'] });
-    expect(run('status').agent).toBe(true);
+    expect((await run('status')).agent).toBe(true);
     expect(track.mock.calls).toEqual([[true]]);
-    expect(run('stop').recording).toBe(false);
+    expect((await run('stop')).recording).toBe(false);
     expect(track.mock.calls.at(-1)).toEqual([false]);
 
     hooks.configureTimeline({ recording: true, layers: ['events'] });
-    expect(run('stop').error).toContain('Aurelia panel');
+    expect((await run('stop')).error).toContain('Aurelia panel');
     expect(config.recording).toBe(true);
   });
 
-  it('ends the claim when the panel records for the user over it', () => {
+  it('ends the claim when the panel records for the user over it', async () => {
     const { config, hooks, track, run } = timeline();
-    run('start');
+    await run('start');
     hooks.configureTimeline({ recording: true });
     expect(track.mock.calls.at(-1)).toEqual([false]);
-    expect(run('stop').error).toContain('Aurelia panel');
+    expect((await run('stop')).error).toContain('Aurelia panel');
     expect(config.recording).toBe(true);
   });
 
-  it('follows updates while its recording runs, whoever ends it', () => {
+  it('follows updates while its recording runs, whoever ends it', async () => {
     const { hooks, track, watch, run } = timeline();
-    run('start');
+    await run('start');
     expect(track.mock.calls).toEqual([[true]]);
-    run('stop');
+    await run('stop');
     expect(track.mock.calls).toEqual([[true], [false]]);
     expect(watch.mock.calls).toEqual([[]]);
-    run('start');
+    await run('start');
     hooks.configureTimeline({ recording: false });
     expect(track.mock.calls.at(-1)).toEqual([false]);
     hooks.configureTimeline({ recording: false });
@@ -1058,29 +1060,53 @@ describe('aurelia_timeline', () => {
 
   it('watches one property and says when the watch is over', async () => {
     const { live, watch, run } = timeline();
-    expect(run('start', { watch: 'aui-3.order.status' }).watch).toBe('aui-3.order.status');
+    expect((await run('start', { watch: 'aui-3.order.status' })).watch).toBe('aui-3.order.status');
     expect(watch).toHaveBeenCalledWith('aui-3', 'order.status');
-    expect(run('status').watch).toBe('aui-3.order.status');
+    expect((await run('status')).watch).toBe('aui-3.order.status');
     expect((await run('rows')).note).not.toContain('watched');
     live.watching = false;
     expect((await run('rows')).note).toContain('aui-3.order.status is no longer watched');
-    run('stop');
-    expect(run('status').watch).toBeUndefined();
+    await run('stop');
+    expect((await run('status')).watch).toBeUndefined();
   });
 
-  it('starts nothing when the property cannot be watched', () => {
+  it('loads the script with the first start and hides with the keys that are set by then', async () => {
+    const config = { recording: false };
+    const hooks: Record<string, any> = { getHostElement: () => null, configureTimeline: (cfg: any = {}) => ({ ...Object.assign(config, cfg) }), getTimeline: () => ({ config: { ...config } }) };
+    const page: Record<string, any> = Object.create(hooks);
+    const ask = mock(async () => {
+      api.setHideKeys('email');
+      Object.assign(page, agentTools(page, KIT_HELPERS));
+      return null;
+    });
+    const watch = mock(() => undefined);
+    const { run, api } = discover({ hooks, pageHook: () => page, ask, watch, vm: () => ({ email: 'a@b', value: 1 }) });
+    expect(await run('aurelia_timeline', { action: 'start', watch: 'aui-3.email' })).toEqual({ error: 'email is hidden by Hide values.' });
+    expect(watch).not.toHaveBeenCalled();
+    expect((await run('aurelia_timeline', { action: 'start', watch: 'aui-3.value' })).recording).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('records nothing and says so when the script does not come', async () => {
+    const configureTimeline = mock(() => ({ recording: true }));
+    const { run } = discover({ hooks: { configureTimeline, getTimeline: () => ({ config: { recording: false } }) }, pageHook: () => ({}), ask: async () => undefined });
+    for (const action of ['start', 'stop', 'status']) expect((await run('aurelia_timeline', { action })).error).toStartWith('The extension did not answer.');
+    expect(configureTimeline).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing when the property cannot be watched', async () => {
     const { config, track, watch, run } = timeline();
-    expect(run('start', { watch: 'value' }).error).toContain('like aui-3.value');
-    expect(run('start', { watch: 'aui-3.password' })).toEqual({ error: 'password is hidden by Hide values.' });
-    expect(run('start', { watch: 'aui-3.user' })).toEqual({ error: 'user is hidden by Hide values.' });
-    expect(run('start', { watch: 'aui-3.nothing' })).toEqual({ error: 'Nothing at nothing on aui-3.' });
+    expect((await run('start', { watch: 'value' })).error).toContain('like aui-3.value');
+    expect(await run('start', { watch: 'aui-3.password' })).toEqual({ error: 'password is hidden by Hide values.' });
+    expect(await run('start', { watch: 'aui-3.user' })).toEqual({ error: 'user is hidden by Hide values.' });
+    expect(await run('start', { watch: 'aui-3.nothing' })).toEqual({ error: 'Nothing at nothing on aui-3.' });
     expect(watch).not.toHaveBeenCalled();
     watch.mockReturnValueOnce({ error: 'not observed' });
-    expect(run('start', { watch: 'aui-3.value' })).toEqual({ error: 'not observed' });
+    expect(await run('start', { watch: 'aui-3.value' })).toEqual({ error: 'not observed' });
     expect(track).not.toHaveBeenCalled();
     expect(config.recording).toBe(false);
     config.recording = true;
-    expect(run('start', { watch: 'aui-3.value' }).note).toBe('Already recording, so watch did not start. Stop the recording first.');
+    expect((await run('start', { watch: 'aui-3.value' })).note).toBe('Already recording, so watch did not start. Stop the recording first.');
   });
 
   it("says why a navigation was cancelled in the panel's words, not in the router's", async () => {
@@ -1103,7 +1129,7 @@ describe('aurelia_timeline', () => {
 
   it('names the layers the panel leaves out, only the asked one with a layer', async () => {
     const { run } = timeline();
-    run('start');
+    await run('start');
     expect((await run('rows')).note).toBe('Not recorded, because these layers are off in the panel: event-bus, navigation, errors, warnings, plugins.');
     expect((await run('rows', { layer: 'errors' })).note).toBe('Not recorded, because these layers are off in the panel: errors.');
     expect((await run('rows', { layer: 'events' })).note).toBeUndefined();
@@ -1461,7 +1487,7 @@ describe('Hide values over every tool', () => {
     hooks.restoreBranch = () => ({ ok: true, force: { kind: 'switch', choices: [text('case')], forced: null } });
     hooks.forceBranch = () => ({ error: 'Unknown choice. See choices.', choices: [text('case')] });
     hooks.getMessagingSnapshot = () => ({ apps: [{ channels: [{ name: text('other'), framework: false }] }] });
-    Object.assign(hooks, agentTools(hooks));
+    Object.assign(hooks, agentTools(hooks, KIT_HELPERS));
     answers.restore = await run('aurelia_act', { action: 'restore', id: 'aui-1' });
     answers.force = await run('aurelia_act', { action: 'force', id: 'aui-1', choice: 'x' });
     answers.publish = await run('aurelia_act', { action: 'publish', channel: 'x', payload: 1 });

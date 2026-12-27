@@ -22,7 +22,7 @@ import { trapFirstController, trapV1Aurelia } from './startup';
 import { createStream } from './stream';
 import { createWatcher } from './watch';
 import { createPropertyPaths } from './property-path';
-import { createOverlay } from './overlay';
+import { createOverlay, elementLabel } from './overlay';
 import { definitionInfo } from './definition';
 import { lifecycleHookSource } from './lifecycle';
 import * as router from './router';
@@ -59,6 +59,7 @@ import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools, lineOf } from './agent-tools';
 import { errorOf, errorText } from './error-text';
 import { appFrame, writerFrame } from '../shared/stack';
+import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
 import { getProto, hostedV2, isArray, isAttributeKey, isFunction, ownDesc, viewModelOf } from './natives';
@@ -637,7 +638,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       delete asked[what];
     },
     // read-only page access for the on-demand build/hook-plugins.js, so it shares the tree's component ids
-    pluginKit: (): PluginKit => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, componentName, createPatches, eventAggregatorOf, i18nService, isValidationController, registeredInstance, v1Instance, v1Records, v1Roots, viewsOf, walkRendered, walkV1Controllers }),
+    pluginKit: (): PluginKit => ({ appRecords, getInstanceId, listen, record: timeline.recordPlugin, callerStack, componentName, createPatches, elementLabel, eventAggregatorOf, i18nService, isValidationController, namesSecret, previewHolds, registeredInstance, v1Instance, v1Records, v1Roots, viewsOf, walkRendered, walkV1Controllers }),
     getPluginPanels: plugins.panels,
     getPluginSections: plugins.sections,
     runPluginAction: plugins.runAction,
@@ -1102,7 +1103,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       setTimeout(done, ASK_MS);
       postNow('agents-ask', what);
     }),
-    parts: { appFrame, diffStates, lineOf, storeRoot: stores.storeRoot },
+    parts: { appFrame, diffStates, lineOf, namesSecret, storeRoot: stores.storeRoot },
     follow: (on) => {
       if (on) stores.attachAll(true);
       return messageLog.follow(on);

@@ -33,4 +33,24 @@ What the round needs, from prototypes: open dialogs 550, Hide values gap 124, wr
 - A page can hold the hook of an older build: `installPlugins` must keep refusing a kit without the new helpers.
 
 ## Results
-Filled in by the developer: the answers to "Verify first", the bytes of the four page scripts, and what was left out.
+Real build, bytes after each step:
+
+| Step | hook.js | hook-plugins.js | hook-agents.js |
+|---|---|---|---|
+| Before (ba359d62) | 259,976 | 19,027 | 29,980 |
+| One style sheet for the labels | 259,415 | 19,027 | 29,980 |
+| Repeated code merged | 257,275 | 19,027 | 29,980 |
+| Kit and `parts` hand over the helpers, `record` moved | 256,519 | 19,760 | 29,902 |
+| Left | 3,481 | 240 | 98 |
+
+`prehook.js` stays at 3,714 (382 left). The goal of 1,400 bytes in hook.js and 150 in hook-plugins.js is met; hook-agents.js has 98 instead of 100.
+
+Verify first:
+- Style sheet: the shared rules stand behind the own rules of each label, so forced colours win over the picker's grey tag and the updates' strong outline. `tests/hook-label-styles.spec.ts` was green on the old rules first and compares computed styles, with and without forced colours.
+- Claim: the moved `agentRecord` gets the object `own` of hook.js itself, and starts and stops through the hook's `configureTimeline`, so a stop or a start from the panel ends the claim as before (unit tests).
+
+The merges gave more than the estimate of 250 to 350: 2,140 bytes. The list of names an expression reads now follows the table of expression parts that hook.js held already, and one loop does the search for the repeat context of a node, which stood there four times. Neither was in the plan.
+
+Left out: `HIDDEN` does not go through `parts`, because the text itself is shorter than the way to it. `valueAt` stays as the reserve, and `getUpdateFlashes` stays.
+
+`aurelia_timeline` start, stop and status are answers that wait for the script now. When it does not come within 5 s, they say that the extension did not answer and nothing records.

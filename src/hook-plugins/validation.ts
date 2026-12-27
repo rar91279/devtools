@@ -1,5 +1,4 @@
 import type { HookCallError, ValidationControllerRow, ValidationErrorRow, ValidationOrphanRow, ValidationRuleRow, ValidationSnapshot } from '../shared/types';
-import { elementLabel } from './i18n';
 import { isString } from '../hook/natives';
 import type { PluginKit } from './kit';
 
@@ -49,9 +48,9 @@ const errorsOf = (controller: any): ValidationErrorRow[] =>
 
 interface Found { id: string; componentId: string; component: string; property: string; viewModel: any; controller: any; version: 1 | 2 }
 
-type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
+type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLabel' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
 
-export function validationTools({ appRecords, componentName, getInstanceId, isValidationController, v1Roots, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
+export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, v1Roots, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
   let revealed: WeakRef<Element>[] = [];
   // what the tab last read, so a poll compares the errors without a walk through the app
   let known: WeakRef<object>[] = [];

@@ -66,10 +66,13 @@ describe('built-in plugin Timeline rows', () => {
 
   it('leaves the hook of an older build, which hands over less, as it is', () => {
     const pluginTimeline = mock((_on: boolean) => true);
-    const hook = { __au_plugins__: 'older', pluginTimeline, pluginRowsOn: () => true, pluginKit: () => ({ appRecords: () => [], record: () => {}, listen: () => {} }) };
-    installPlugins({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook });
-    expect(pluginTimeline).not.toHaveBeenCalled();
-    expect(hook.pluginTimeline === pluginTimeline).toBe(true);
+    // round 97 handed over the view helper, but not the ones for hidden names
+    for (const helpers of [{}, { ...KIT_HELPERS, namesSecret: undefined }]) {
+      const hook = { __au_plugins__: 'older', pluginTimeline, pluginRowsOn: () => true, pluginKit: () => ({ ...helpers, appRecords: () => [], record: () => {}, listen: () => {} }) };
+      installPlugins({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: hook });
+      expect(pluginTimeline).not.toHaveBeenCalled();
+      expect(hook.pluginTimeline === pluginTimeline).toBe(true);
+    }
   });
 
   it('turns off when DevTools closes and when a newer build installs', () => {

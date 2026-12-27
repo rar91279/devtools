@@ -46,7 +46,7 @@ export const PICKER_CSS = `.box{inset:-${BOX_PADDING}px;border:1px solid ${ACCEN
 ${LABEL_CSS}`;
 
 const isElement = (node: unknown): node is Element => !!node && (node as Node).nodeType === 1;
-const elementLabel = (el: Element) => {
+export const elementLabel = (el: Element): string => {
   const tag = el.tagName.toLowerCase();
   return el.id ? `${tag}#${el.id}` : el.classList[0] ? `${tag}.${el.classList[0]}` : tag;
 };

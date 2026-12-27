@@ -1,7 +1,7 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
-import { answer, filled } from './answer';
+import { answer, filled, first } from './answer';
 import { firstSentence, FlowChains, NOT_BOUND, type FlowRow, type FlowStep, type FlowStepList } from '../shared/flow-chains';
-import { HIDDEN, namesSecret } from '../shared/hide-secrets';
+import { HIDDEN } from '../shared/hide-secrets';
 import { isCodeField, observeTitle } from '../shared/observe-text';
 import type { DataFlowSnapshot, EnhancedDISnapshot, IControllerInfo } from '../shared/types';
 
@@ -31,7 +31,7 @@ function waysOf(list: FlowStepList | null, before = ''): Way[] {
   return list.more ? [...ways, { text: before + list.more }] : ways;
 }
 
-const capped = (ways: Way[]) => (ways.length > MAX_WAYS ? [...ways.slice(0, MAX_WAYS), { text: `and ${ways.length - MAX_WAYS} more` }] : ways);
+const capped = (ways: Way[]) => first(ways, MAX_WAYS, (text) => ({ text }));
 
 /** The reason in the panel's first sentence, the fix in the rest of it */
 const split = (title: string | null, reason = firstSentence(title)) => ({ reason: reason || undefined, fix: title?.slice(reason?.length).trim() || undefined });
@@ -49,7 +49,7 @@ function propertyOf(flow: FlowChains, row: FlowRow) {
   };
 }
 
-function hideKeys({ chains }: DataFlowSnapshot, secret: RegExp) {
+function hideKeys({ chains }: DataFlowSnapshot, secret: RegExp, { namesSecret }: AgentToolDeps['parts']) {
   for (const { from } of chains) for (const hop of from) if (namesSecret(hop.binding, secret)) hop.note = hop.note?.replace(/, key .*/s, `, key ${HIDDEN}`);
 }
 
@@ -67,7 +67,7 @@ function othersOf(deps: AgentToolDeps, id: string, flow: FlowChains, version: nu
 
 /** The rows of the Reactivity section with their steps as text, those with a reason first, so a cut answer keeps them */
 export const reactivity: Judgement['reactivity'] = (deps, id, snapshot, secret) => {
-  if (secret) hideKeys(snapshot, secret);
+  if (secret) hideKeys(snapshot, secret, deps.parts);
   const flow = new FlowChains(snapshot, 'it');
   const all = flow.rows.map((row) => propertyOf(flow, row)).sort((a, b) => Number(!!b.reason) - Number(!!a.reason));
   let left = MAX_TEXT;

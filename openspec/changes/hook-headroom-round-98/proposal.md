@@ -9,7 +9,7 @@
 
 ## Capabilities
 ### Modified Capabilities
-- `release-packaging`.
+- `release-packaging`, `plugin-api`.
 
 ## Impact
 `src/hook/agent-tools.ts`, `src/hook/install.ts` (`pluginKit`, `parts`), `src/hook/overlay.ts`, `src/hook/updates.ts`, `src/hook/di-snapshot.ts`, `src/hook/store.ts`, `src/hook/router.ts`, `src/hook-plugins/*`, `src/hook-agents/*`.

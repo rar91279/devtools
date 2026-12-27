@@ -35,13 +35,14 @@ const ADVICE: Record<string, string> = {
 
 function nextOf({ kind, text, componentId, waitingFor }: Issue, severity?: Problem['severity']): Issue['next'] {
   const read = (area: string, id?: string) => ({ tool: 'aurelia_read', args: { area, ...(id && { id }) } });
+  const start = (tool: string) => ({ tool: `aurelia_${tool}`, args: { action: 'start' } });
   if (severity === 'error') return read('errors', componentId);
   if (kind === STUCK) return read('definition', waitingFor?.componentId ?? componentId);
   if (kind === UNKNOWN) return read('resources');
   if (kind === WARNING) return read('warnings');
-  if (kind === LEAK) return { tool: 'aurelia_memory', args: { action: 'start' } };
+  if (kind === LEAK) return start('memory');
   if (kind === UNHEARD) return read('messages', text);
-  return kind === SLOW ? { tool: 'aurelia_profiler', args: { action: 'start' } } : undefined;
+  return kind === SLOW ? start('profiler') : undefined;
 }
 
 function waitingFor(deps: AgentToolDeps, id: string | undefined) {

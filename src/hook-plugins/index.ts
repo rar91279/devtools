@@ -12,13 +12,13 @@ export function installPlugins(win: any): void {
   if (!isFunction(hook?.pluginKit) || hook.__au_plugins__ === __HOOK_BUILD__) return;
   const kit: PluginKit = hook.pluginKit();
   // the hook of an older build hands over less; the panel asks for a reload of that page
-  if (!kit.viewsOf) return;
+  if (!kit.namesSecret) return;
   // a newer build keeps the rows of a recording the older one served
   const rows = hook.pluginRowsOn?.();
   hook.pluginTimeline?.(false);
   const validation = validationTools(kit);
   const timeline = timelineTools({ ...kit, controllers: validation.validationControllers });
-  Object.assign(hook, i18nTools(kit), validation, timeline, agentTools(hook), { __au_plugins__: __HOOK_BUILD__ });
+  Object.assign(hook, i18nTools(kit), validation, timeline, agentTools(hook, kit), { __au_plugins__: __HOOK_BUILD__ });
   // methods already there may be recording, so an older build's stay
   if (!hook.startCreations) Object.assign(hook, creationTools(kit));
   if (rows) timeline.pluginTimeline(true);

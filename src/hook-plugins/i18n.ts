@@ -14,10 +14,6 @@ const cut = (value: unknown): string => {
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 };
 const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
-export const elementLabel = (el: Element): string => {
-  const tag = el.tagName.toLowerCase();
-  return el.id ? `${tag}#${el.id}` : el.classList[0] ? `${tag}.${el.classList[0]}` : tag;
-};
 
 /** Every key in store.data, nested objects flattened with the key separator; values stay raw until listed */
 function catalog(data: Record<string, any>, separator: string): Map<string, { key: string; ns: string; values: Record<string, unknown> }> {
@@ -109,7 +105,7 @@ export function recordI18n(service: any, clear = false): void {
 
 export const missingAnswer = (): I18nMissingAnswer => ({ recording: !!wrapped, rows: [...rows.values()].map((row) => ({ ...row })), more: more.size, moreCapped: more.size >= MAX_MORE });
 
-export function i18nTools({ appRecords, i18nService, viewsOf, walkRendered }: Pick<PluginKit, 'appRecords' | 'i18nService' | 'viewsOf' | 'walkRendered'>) {
+export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walkRendered }: Pick<PluginKit, 'appRecords' | 'elementLabel' | 'i18nService' | 'viewsOf' | 'walkRendered'>) {
   const find = () => i18nService(appRecords());
   let used: WeakRef<Element>[] = [];
 

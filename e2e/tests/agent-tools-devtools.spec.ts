@@ -382,6 +382,21 @@ test.describe('Agent tools in real DevTools', () => {
       expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
     });
 
+    test(`agent records the Timeline with its first call, without the Aurelia panel, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      expect(await runTool(app, 'aurelia_timeline', { action: 'start' })).toMatchObject({ recording: true, agent: true });
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).recording).toBe(false);
+
+      await app.reload();
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      expect((await runTool(app, 'aurelia_timeline', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+      expect((await runTool(app, 'aurelia_timeline', { action: 'status' })).recording).toBe(false);
+    });
+
     test(`agent finds who wrote a value, with Track updates off, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const console: string[] = [];

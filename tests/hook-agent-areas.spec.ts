@@ -5,13 +5,14 @@ import { installAgents } from '@/hook-agents/index';
 import { installPlugins } from '@/hook-plugins/index';
 import { appFrame } from '@/shared/stack';
 import { diffStates } from '@/shared/state-diff';
+import { namesSecret } from '@/shared/hide-secrets';
 import { importFresh } from './helpers';
 
 const STACK = 'at Ea.publish (http://x/node_modules/@aurelia/kernel.js:1:1)\nat Counter.increment (http://x/src/counter.ts:23:13)';
 
 function reader(hooks: Record<string, any>, deps: Partial<AgentToolDeps> = {}, hide?: string) {
   const target = new EventTarget();
-  const api = installAgentTools(target, { hooks, pageHook: () => hooks, followActivations: () => {}, parts: { appFrame, diffStates, lineOf }, ...deps } as unknown as AgentToolDeps);
+  const api = installAgentTools(target, { hooks, pageHook: () => hooks, followActivations: () => {}, parts: { appFrame, diffStates, lineOf, namesSecret }, ...deps } as unknown as AgentToolDeps);
   installAgents({ __AURELIA_DEVTOOLS_GLOBAL_HOOK__: api });
   if (hide) api.setHideKeys(hide);
   let group: any;
@@ -79,7 +80,7 @@ describe('store area', () => {
   ];
   const setup = (more: object = {}, roots = states) => {
     const getStoreSnapshot = mock((name?: string) => (name === 'nope' ? { error: 'No store named "nope"' } : { status: 'ok', store: 'main', stores: [{ name: 'main', source: 'state' }], state: roots[1], actions, currentIndex: 1, timeTravel: false, ...more }));
-    return { getStoreSnapshot, read: reader({ getStoreSnapshot }, { parts: { appFrame, diffStates, lineOf, storeRoot: (_name: string, index?: number) => (roots[index!] ? { root: roots[index!] } : { error: 'not-found' }) } }) };
+    return { getStoreSnapshot, read: reader({ getStoreSnapshot }, { parts: { appFrame, diffStates, lineOf, namesSecret, storeRoot: (_name: string, index?: number) => (roots[index!] ? { root: roots[index!] } : { error: 'not-found' }) } }) };
   };
 
   it('gives the state once and the actions without theirs', async () => {
