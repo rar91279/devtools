@@ -9,5 +9,5 @@
 - [x] 1.8 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Enter and double-click leave the page's state alone on both fixtures
-- [ ] 2.2 The link starts the recording; the repeated action then has its cause
+- [x] 2.1 Enter and double-click leave the page's state alone on both fixtures
+- [x] 2.2 The link starts the recording; the repeated action then has its cause

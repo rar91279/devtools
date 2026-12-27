@@ -9,5 +9,5 @@
 - [x] 1.8 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 A component that goes away while it is selected in each tab; a page whose hook is gone
-- [ ] 2.2 Copy with a refused clipboard
+- [x] 2.1 A component that goes away while it is selected in each tab; a page whose hook is gone
+- [x] 2.2 Copy with a refused clipboard

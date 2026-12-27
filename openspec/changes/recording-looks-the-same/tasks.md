@@ -8,4 +8,4 @@
 - [x] 1.7 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Start each of the four recordings, change the tab, look at the tab bar and the Overview, on both fixtures
+- [x] 2.1 Start each of the four recordings, change the tab, look at the tab bar and the Overview, on both fixtures

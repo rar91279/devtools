@@ -8,5 +8,5 @@
 - [x] 1.7 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Right-click on a value row, in an editor field and on selected text, in the panel and the Elements pane, in a visible Chrome if possible
-- [ ] 2.2 Copy and `…` in all four tabs on both fixtures
+- [x] 2.1 Right-click on a value row, in an editor field and on selected text, in the panel and the Elements pane, in a visible Chrome if possible
+- [x] 2.2 Copy and `…` in all four tabs on both fixtures

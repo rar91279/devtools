@@ -9,5 +9,5 @@
 - [x] 1.8 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 The head of every tab measured: 26 px, name at 8 px, on both fixtures, both themes, 280 px and wide
-- [ ] 2.2 `row-and-detail-actions-devtools`: the menu of a Timeline event with a long title opens inside the pane
+- [x] 2.1 The head of every tab measured: 26 px, name at 8 px, on both fixtures, both themes, 280 px and wide
+- [x] 2.2 `row-and-detail-actions-devtools`: the menu of a Timeline event with a long title opens inside the pane

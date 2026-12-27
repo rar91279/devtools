@@ -7,4 +7,4 @@
 - [x] 1.6 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Pictures of all tabs before and after, both themes, 480 px and wide: no difference
+- [x] 2.1 Pictures of all tabs before and after, both themes, 480 px and wide: no difference

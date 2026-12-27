@@ -10,6 +10,6 @@
 - [x] 1.9 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 A fresh form, after a blur, after Reset, on both fixtures
-- [ ] 2.2 i18n on Aurelia 1 with and without the chip
-- [ ] 2.3 A plugin that registers again with an open panel
+- [x] 2.1 A fresh form, after a blur, after Reset, on both fixtures
+- [x] 2.2 i18n on Aurelia 1 with and without the chip
+- [x] 2.3 A plugin that registers again with an open panel

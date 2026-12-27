@@ -9,5 +9,5 @@
 - [x] 1.8 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Every tab by keyboard only on both fixtures: into the list, down, Enter, Esc, PgDn
-- [ ] 2.2 Values with → and ← in the panel and the panes
+- [x] 2.1 Every tab by keyboard only on both fixtures: into the list, down, Enter, Esc, PgDn
+- [x] 2.2 Values with → and ← in the panel and the panes

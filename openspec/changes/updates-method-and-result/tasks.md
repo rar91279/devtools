@@ -8,5 +8,5 @@
 - [x] 1.7 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Main Counter + on both fixtures: one head line, the rows with the new values
-- [ ] 2.2 `HOOK_MEASURE` for updates against 066b070d
+- [x] 2.1 Main Counter + on both fixtures: one head line, the rows with the new values
+- [x] 2.2 `HOOK_MEASURE` for updates against 066b070d

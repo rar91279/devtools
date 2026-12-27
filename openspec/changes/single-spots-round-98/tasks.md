@@ -6,5 +6,5 @@
 - [x] 1.5 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 Forced colours in Components; Settings, i18n, Memory and Store in both themes
-- [ ] 2.2 The whole round: the full suite once, the docs screenshots, a manual checklist
+- [x] 2.1 Forced colours in Components; Settings, i18n, Memory and Store in both themes
+- [x] 2.2 The whole round: the full suite once, the docs screenshots, a manual checklist

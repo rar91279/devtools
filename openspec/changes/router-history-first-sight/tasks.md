@@ -9,5 +9,5 @@
 - [x] 1.8 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 `/users/fail`, a guard redirect and the home route on both fixtures at 480 px and wide
-- [ ] 2.2 Opening History after several navigations
+- [x] 2.1 `/users/fail`, a guard redirect and the home route on both fixtures at 480 px and wide
+- [x] 2.2 Opening History after several navigations

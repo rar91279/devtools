@@ -8,5 +8,5 @@
 - [x] 1.7 Touched unit tests, `bun run lint` and `bun run build`; bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js into the Results
 
 ## 2. QA
-- [ ] 2.1 `note` of `counter` and `method` of `delivery-picker` on both fixtures, by mouse and by keyboard
-- [ ] 2.2 A fresh profile: Computed open, Dependency injection closed; a stored choice survives
+- [x] 2.1 `note` of `counter` and `method` of `delivery-picker` on both fixtures, by mouse and by keyboard
+- [x] 2.2 A fresh profile: Computed open, Dependency injection closed; a stored choice survives
