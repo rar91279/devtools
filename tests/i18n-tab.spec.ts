@@ -132,7 +132,7 @@ describe('i18n tab Missing view', () => {
 
   it('says "at least" once the overflow count is capped', async () => {
     const { appHost, stop } = await render(makeHost(answer(true, [row('a')], 1000, true)));
-    expect(appHost.querySelector('.i18n-more')!.textContent).toBe('and at least 1000 more');
+    expect(appHost.querySelector('.i18n-more')!.textContent).toBe('and at least 1,000 more');
     await stop(true);
   });
 
@@ -371,7 +371,7 @@ describe('i18n tab Keys and Config views', () => {
 
   it('says how many more keys there are past the cap', async () => {
     const { tab, stop } = await render(makeHost(answer(false), snapshotOf('en', KEYS, { total: 5004, matched: 5004 })), 'i18n', 'keys');
-    expect(tab().statusItems).toContain('and 5000 more');
+    expect(tab().statusItems).toContain('and 5,000 more');
     await stop(true);
   });
 

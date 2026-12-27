@@ -35,7 +35,7 @@ for (const { name, url } of [
       ]);
       const text = await panel.eval<string>(`${ROWS}[0].querySelector('.timeline-duration').textContent`);
       expect(parseFloat(text)).toBeGreaterThanOrEqual(290);
-      expect(text).toMatch(/^\d+\.\d ms$/);
+      expect(text).toMatch(/^[\d,]+ ms$/);
       panel.close();
     } finally {
       await context.close();

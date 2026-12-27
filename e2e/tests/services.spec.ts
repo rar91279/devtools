@@ -449,7 +449,7 @@ test.describe('Services names in more than one container', () => {
     await panel.close();
   });
 
-  test('the inspector answers ScopedCounter of service-scope from Root', async ({ context, extensionId }) => {
+  test('the inspector answers ScopedCounter of service-scope from Root container', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     const names = await fixtureNames(app);
     await bridgeComponentSelection(panel);
@@ -457,9 +457,9 @@ test.describe('Services names in more than one container', () => {
     await components.locator('[role="treeitem"][aria-label^="service-scope"]').click();
     await openDependencies(components);
     const dep = components.locator('.dep-row').filter({ has: panel.locator(`button[aria-label="Show ${names.ScopedCounter} in Services"]`) });
-    await expect(dep.locator('.dep-facts')).toHaveText(/singleton · Root$/);
+    await expect(dep.locator('.dep-facts')).toHaveText(/singleton · Root container$/);
     await expect(dep.locator('.dep-shadow')).toHaveText('in 2 containers');
-    await expect(dep).toHaveAttribute('title', 'from Root · singleton; also registered in service-scope (not used)');
+    await expect(dep).toHaveAttribute('title', 'from Root container · singleton; also registered in service-scope (not used)');
     await expect(dep.locator('.dep-from, .dep-preview')).toHaveCount(0);
     await app.close();
     await panel.close();

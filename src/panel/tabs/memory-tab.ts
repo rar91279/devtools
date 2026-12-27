@@ -1,5 +1,6 @@
 import { resolve } from 'aurelia';
 import { COUNT_ROWS } from '../../shared/leak-text';
+import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { isClearShortcut } from '../../shared/shortcuts';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -33,8 +34,6 @@ export interface MemoryRow {
   change: string;
 }
 
-const number = (n: number): string => n.toLocaleString('en-US');
-
 const MEASURE_NAMES: Record<CountKey, [string, string]> = {
   components: ['component', 'components'],
   views: ['view', 'views'],
@@ -47,7 +46,7 @@ const MEASURE_NAMES: Record<CountKey, [string, string]> = {
 const MAX_NAMES = 5;
 
 const measure = (key: CountKey, n: number): string => MEASURE_NAMES[key][Math.abs(n) === 1 ? 0 : 1];
-const signed = (n: number): string => (n > 0 ? `+${number(n)}` : `−${number(-n)}`);
+const signed = (n: number): string => (n > 0 ? `+${formatNumber(n)}` : `−${formatNumber(-n)}`);
 
 /** A summary piece; a piece with a name is a component name that searches Components */
 export type SummaryPart = { text: string; name?: string };
@@ -74,8 +73,8 @@ export function summaryParts(snapshots: Snapshot[]): SummaryPart[] {
     const most = Object.entries(after.componentNames ?? {})
       .sort((a, b) => b[1] - a[1])
       .slice(0, MAX_NAMES)
-      .map(([name, n]) => (n === 1 ? [link(name)] : [link(name), { text: ` (${number(n)} instances)` }]));
-    const onPage = `On the page: ${number(after.components)} ${measure('components', after.components)}, ${number(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.`;
+      .map(([name, n]) => (n === 1 ? [link(name)] : [link(name), { text: ` (${formatNumber(n)} instances)` }]));
+    const onPage = `On the page: ${formatNumber(after.components)} ${measure('components', after.components)}, ${formatNumber(after.bindings ?? 0)} ${measure('bindings', after.bindings ?? 0)}.`;
     return [{ text: onPage }, ...(most.length ? [{ text: ' Most used: ' }, ...joined(most), { text: '.' }] : [])];
   }
   const before = previous.counts;
@@ -92,33 +91,30 @@ export const summaryText = (snapshots: Snapshot[]): string => summaryParts(snaps
 
 export const LEAK_DISABLED_TITLE = 'Stop recording creations first';
 
-export function changeText(before: number | null | undefined, after: number | null | undefined, format = number): string {
+export function changeText(before: number | null | undefined, after: number | null | undefined, format = formatNumber): string {
   if (before == null || after == null) return '–';
   const diff = after - before;
   if (diff === 0) return '–';
   return diff > 0 ? `+${format(diff)}` : `−${format(-diff)}`;
 }
 
-const mb = (bytes: number): string => (bytes / 1_000_000).toFixed(1);
 const measuredBytes = (memory: PageMemory | undefined): number | null => (memory?.state === 'measured' ? memory.bytes : null);
-
-const counted = (n: number, one: string, many: string): string => `${number(n)} ${n === 1 ? one : many}`;
 
 export function creationTotalsText({ totals, sampled }: CreationRecording): string {
   const total = totals.component + totals.view + totals.binding + totals.subscription;
   const parts = [
-    counted(totals.component, 'component', 'components'),
-    counted(totals.view, 'view', 'views'),
-    counted(totals.binding, 'binding', 'bindings'),
-    counted(totals.subscription, 'subscription', 'subscriptions'),
+    plural(totals.component, 'component'),
+    plural(totals.view, 'view'),
+    plural(totals.binding, 'binding'),
+    plural(totals.subscription, 'subscription'),
   ];
-  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)} created${sampled < total ? `, ${number(sampled)} with stacks` : ''}.`;
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)} created${sampled < total ? `, ${formatNumber(sampled)} with stacks` : ''}.`;
 }
 
 function pageMemoryText(memory: PageMemory): string {
   switch (memory.state) {
     case 'measured':
-      return `${mb(memory.bytes)} MB (measured by Chrome)`;
+      return `${formatSize(memory.bytes)} (measured by Chrome)`;
     case 'measuring':
       return MEASURING;
     case 'failed':
@@ -336,7 +332,7 @@ export class MemoryTab {
       label,
       cells: this.snapshots.map((snapshot, i) => {
         const value = snapshot.counts?.[key];
-        return { text: !snapshot.counts ? 'Counting…' : value == null ? '–' : number(value), older: i < count - 2 };
+        return { text: !snapshot.counts ? 'Counting…' : value == null ? '–' : formatNumber(value), older: i < count - 2 };
       }),
       change: changeText(before?.[key], after?.[key]),
     }));
@@ -345,7 +341,7 @@ export class MemoryTab {
     rows.push({
       label: 'Page memory',
       cells: this.snapshots.map((snapshot, i) => ({ text: snapshot.counts ? pageMemoryText(snapshot.counts.pageMemory) : 'Counting…', older: i < count - 2, ...(isolated(snapshot.counts?.pageMemory) ? {} : { title: NOT_ISOLATED }) })),
-      change: changeText(measuredBytes(before?.pageMemory), measuredBytes(after?.pageMemory), (bytes) => `${mb(bytes)} MB`),
+      change: changeText(measuredBytes(before?.pageMemory), measuredBytes(after?.pageMemory), formatSize),
     });
     return rows;
   }

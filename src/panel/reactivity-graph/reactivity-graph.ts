@@ -1,4 +1,5 @@
 import { bindable, watch } from 'aurelia';
+import { formatNumber, percent, plural } from '../../shared/notation';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import type { ComputedPropertyInfo, IControllerInfo } from '../../shared/types';
 import { shortReason, type FlowRow } from '../../shared/flow-chains';
@@ -116,7 +117,7 @@ export class ReactivityGraph {
     this.canvas = new GraphCanvas(
       this.svg!,
       (id, byKey) => this.choose(id, byKey),
-      (zoom) => (this.zoomText = `${Math.round(zoom * 100)} %`),
+      (zoom) => (this.zoomText = percent(zoom, 1)),
     );
     this.canvas.focus();
     this.refresh();
@@ -221,7 +222,7 @@ export class ReactivityGraph {
     const centre = scope ? ownId(scope) : null;
     this.message = '';
     if (!model.nodes.length) this.message = 'This component has no bound or observed properties.';
-    else if (!centre && this.isTooLarge) this.message = `This component has ${model.nodes.length} boxes. Pick a property to see its chain.`;
+    else if (!centre && this.isTooLarge) this.message = `This component has ${formatNumber(model.nodes.length)} boxes. Pick a property to see its chain.`;
     const shown = this.message ? NOTHING : centre ? cutChain(chainOf(model, centre, joined), centre, MAX_BOXES) : model;
     this.canvas?.draw({ model, joined, centre, shown }, keep);
   }
@@ -340,7 +341,7 @@ export class ReactivityGraph {
       to: list(this.joined.to.get(id!)!, (other) => [`${id}>${other}`, `${other}>${id}`]),
       leadsTo: LEADS_TO.map(({ kinds, one, many }) => {
         const count = down.filter((kind) => kinds.includes(kind)).length;
-        return count && `${count} ${count === 1 ? one : many}`;
+        return count && plural(count, one, many);
       }).filter(Boolean).join(', '),
     };
   }

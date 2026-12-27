@@ -69,7 +69,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${VALUE_ROW}`)).toBe(true);
     await logValue();
     await expect.poll(() => logs.length).toBe(1);
-    expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c counter.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
 
     await app.locator('counter').first().locator('button.increment').click();
@@ -80,7 +80,7 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(document.getElementById('tree-${counterId}').focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(3);
-    expect(logs[2].text()).toMatch(/\[Aurelia DevTools\]%c <counter>( |$)/);
+    expect(logs[2].text()).toMatch(/\[Aurelia DevTools\]%c counter( |$)/);
     expect(await logs[2].args().at(-1)!.evaluate((vm: any) => typeof vm.increment)).toBe('function');
     const devtools = await frontend(port);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
@@ -208,12 +208,12 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(${row(C, 'value')}.focus(), true)`);
     await realKey(panel, 'KeyL', 'l');
     await expect.poll(() => logs.length).toBe(2);
-    expect(logs[1].text()).toContain('[Aurelia DevTools]%c <counter>.value');
+    expect(logs[1].text()).toContain('[Aurelia DevTools]%c counter.value');
 
     await app.evaluate(() => delete (window as any).$au0.label);
     await logRow(C, 'label');
     await expect.poll(() => logs.length).toBe(3);
-    expect(logs[2].text()).toContain('[Aurelia DevTools]%c <counter>.label');
+    expect(logs[2].text()).toContain('[Aurelia DevTools]%c counter.label');
     expect(await lastArg().jsonValue()).toBeUndefined();
     await expect.poll(live).toBe('label no longer exists');
 
@@ -221,7 +221,7 @@ test.describe('Console references in real DevTools', () => {
     await waitRow(C, 'users');
     await logRow(C, 'users');
     await expect.poll(() => logs.length).toBe(4);
-    expect(logs[3].text()).toContain('[Aurelia DevTools]%c <app>.users');
+    expect(logs[3].text()).toContain('[Aurelia DevTools]%c app.users');
     expect(await lastArg().evaluate((users) => users === (window as any).$au0.users)).toBe(true);
     await panel.eval(`(${row(C, 'users')}.querySelector('.disclosure').click(), true)`);
     await waitRow(C, '0');
@@ -229,7 +229,7 @@ test.describe('Console references in real DevTools', () => {
     await waitRow(C, 'name');
     await logRow(C, 'name');
     await expect.poll(() => logs.length).toBe(5);
-    expect(logs[4].text()).toContain('[Aurelia DevTools]%c <app>.users[0].name');
+    expect(logs[4].text()).toContain('[Aurelia DevTools]%c app.users[0].name');
     expect(await lastArg().jsonValue()).toBe('John Doe');
 
     const showTab = (tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);

@@ -52,7 +52,7 @@ test.describe('Saved profile without an app in real DevTools', () => {
     await panel.eval(`(document.querySelector('#profiler-activity-all').click(), true)`);
     const ranked = `[...document.querySelectorAll('[aria-label="Ranked components"] [role="option"]')].map((o) => o.getAttribute('aria-label'))`;
     await expect.poll(async () => (await panel.eval<string[]>(ranked)).length).toBeGreaterThan(0);
-    for (const name of await panel.eval<string[]>(ranked)) expect(name).toMatch(/^[\w-]+, \d+ instances?, total <?[\d.]+ ms/);
+    for (const name of await panel.eval<string[]>(ranked)) expect(name).toMatch(/^[\w-]+, \d+ instances?, total <?[\d.,]+ ms/);
 
     await panel.eval(clickButton('Close profile'));
     await expect.poll(() => panel.eval<string | null>(NOTICE_TITLE)).toBe('No Aurelia app on this page yet');

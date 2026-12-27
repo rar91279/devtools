@@ -1,3 +1,4 @@
+import { formatSize } from '../shared/notation';
 import type { Property, StoreActionRecord } from '../shared/types';
 import { stringifyHidden } from '../shared/hide-secrets';
 import { formatValue } from './format';
@@ -121,12 +122,6 @@ export function findInState(state: unknown, text: string, expanded: ReadonlySet<
   };
   result.rows = valueRows(state, '', false);
   return result;
-}
-
-export function formatSize(length: number): string {
-  if (length < 1024) return `${length} B`;
-  if (length < 1024 * 1024) return `${Math.floor(length / 1024)} KB`;
-  return `${(length / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 const jsonLength = (value: unknown): number => JSON.stringify(value)?.length ?? 0;

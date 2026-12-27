@@ -64,8 +64,8 @@ const PUSH_LIMIT = 65536;
 const SNAPSHOT_TAIL = 50;
 const DEFAULT_BUFFER = 500;
 // String lengths, not encoded bytes: a guard against freezing the page, not an exact memory limit
-const STATE_BUDGET = 8 * 1024 * 1024;
-const DIFF_LIMIT = 1024 * 1024;
+const STATE_BUDGET = 8_000_000;
+const DIFF_LIMIT = 1_000_000;
 const PIN_PREVIEW_MAX = 80;
 const MISSING = '–';
 

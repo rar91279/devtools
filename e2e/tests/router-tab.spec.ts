@@ -32,7 +32,7 @@ test.describe('Router tab', () => {
 
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
     await expect(historyRows(panel).filter({ hasText: 'about' })).toHaveCount(1);
-    await expect(historyRows(panel).filter({ hasText: 'about' })).toContainText(/\d+ ms · by link or code/);
+    await expect(historyRows(panel).filter({ hasText: 'about' })).toContainText(/[\d,]+ ms · by link or code/);
     await expect(routerTab(panel).locator('.router-history-columns')).not.toContainText(/Kind|Id/);
     await expect(routerTab(panel).locator('.router-header')).toHaveCount(0);
     await historyRows(panel).filter({ hasText: 'Page loaded' }).click();

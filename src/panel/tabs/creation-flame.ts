@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia';
+import { formatNumber, percent } from '../../shared/notation';
 import { FRAMEWORK_URL, frameworkArea, parseStack, siteKey } from '../../shared/stack';
 import type { CreationKind, CreationStack, SourceSite } from '../../shared/types';
 
@@ -48,7 +49,6 @@ export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; one: string;
 
 const emptyKinds = (): Record<CreationKind, number> => ({ component: 0, view: 0, binding: 0, subscription: 0 });
 const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, creator: '', count: 0, byKind: emptyKinds(), children: [] });
-const number = (n: number): string => n.toLocaleString('en-US');
 const sumOf = (byKind: Record<CreationKind, number>, kind: KindFilter): number => (kind === 'all' ? KINDS.reduce((sum, k) => sum + byKind[k], 0) : byKind[kind]);
 const fileOf = (site: SourceSite | null): string => (site ? `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}` : '');
 
@@ -124,7 +124,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
   let n = 0;
   const push = (parentId: string | null, depth: number, left: number, node: FlameNode, merged: boolean): FlameCell => {
     const width = (node.count / total) * 100;
-    const share = `${Math.round(width * 10) / 10}%`;
+    const share = percent(node.count, total);
     const file = fileOf(node.site);
     const kind = dominant(node.byKind);
     const creator = node.creator === `created by ${node.name}() (${file})` ? '' : node.creator;
@@ -143,7 +143,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
       merged,
       site: node.site,
       creator,
-      title: `${node.name}${file ? ` · ${file}` : ''} · ${node.count.toLocaleString('en-US')} created (${share})${creator ? ` · ${creator}` : ''}`,
+      title: `${node.name}${file ? ` · ${file}` : ''} · ${formatNumber(node.count)} created (${share})${creator ? ` · ${creator}` : ''}`,
       style: `left: ${left}%; width: ${width}%; top: calc(${depth} * var(--row))`,
       className: `flame-cell flame-${kind}${node.framework ? ' flame-framework' : ''}${merged ? ' flame-more' : ''}`,
     };
@@ -185,6 +185,7 @@ export class CreationFlame {
   selectedId: string | null = null;
   root?: HTMLElement;
 
+  readonly formatNumber = formatNumber;
   readonly kinds = KIND_OPTIONS;
 
   binding(): void {
@@ -212,7 +213,7 @@ export class CreationFlame {
       const disabled = kind !== 'all' && missing.includes(kind);
       const created = totals ? sumOf(totals, kind) : 0;
       const kept = sumOf(sampled, kind);
-      const text = !totals ? label : kept < created ? `${label} ${number(kept)} of ${number(created)}` : `${label} ${number(created)}`;
+      const text = !totals ? label : kept < created ? `${label} ${formatNumber(kept)} of ${formatNumber(created)}` : `${label} ${formatNumber(created)}`;
       return { kind, label: text, pressed: kind === this.kind, empty: !!totals && !created, disabled, title: disabled ? 'Not found in this app' : null };
     });
   }
@@ -239,7 +240,7 @@ export class CreationFlame {
     const { one, plural } = KIND_OPTIONS.find((option) => option.kind === this.kind) ?? KIND_OPTIONS[0];
     const created = this.totals ? sumOf(this.totals, this.kind) : 0;
     if (!created) return `No ${plural} created while recording.`;
-    return `${number(created)} ${created === 1 ? one : plural} created, no stacks kept: recording hit its limit.`;
+    return `${formatNumber(created)} ${created === 1 ? one : plural} created, no stacks kept: recording hit its limit.`;
   }
 
   select(id: string): void {

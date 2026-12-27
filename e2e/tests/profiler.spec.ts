@@ -47,9 +47,9 @@ test.describe('Profiler tab', () => {
     await option.click();
     const rows = tab.getByRole('tree', { name: 'Slow interactions' }).getByRole('treeitem');
     await expect(rows).toHaveCount(1);
-    await expect(rows.first()).toHaveAttribute('aria-label', /^click on button "Slow click", \d+ ms$/);
+    await expect(rows.first()).toHaveAttribute('aria-label', /^click on button "Slow click", [\d,]+ ms$/);
     await expect(tab.locator('.profiler-detail-heading')).toHaveText('click on button "Slow click" in app');
-    await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^\d+ ms: input delay \d+ ms, processing \d+ ms, presentation \d+ ms$/);
+    await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^[\d,]+ ms: input delay [\d,]+ ms, processing [\d,]+ ms, presentation [\d,]+ ms$/);
     await tab.getByRole('button', { name: 'Show activity' }).click();
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → slowClick\(\)/);
     await app.close();
@@ -74,11 +74,11 @@ test.describe('Profiler tab', () => {
     const activity = tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]');
     await expect(activity).toHaveAttribute('aria-label', /^click → increment\(\), /);
     await panel.locator('#tab-timeline').click();
-    await expect(timeline.getByRole('option', { name: /, DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ })).toHaveCount(1);
+    await expect(timeline.getByRole('option', { name: /, DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ })).toHaveCount(1);
     await panel.locator('#tab-profiler').click();
     await tab.getByRole('button', { name: 'Show click → increment() in Timeline' }).click();
     await expect(panel.locator('#tab-timeline')).toHaveAttribute('aria-selected', 'true');
-    await expect(timeline.getByRole('listbox', { name: 'Timeline events' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /, DOM events, click → increment\(\), counter, <?[\d.]+ ms$/);
+    await expect(timeline.getByRole('listbox', { name: 'Timeline events' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /, DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/);
 
     await timeline.getByRole('button', { name: 'Show click in Profiler' }).click();
     await expect(panel.locator('#tab-profiler')).toHaveAttribute('aria-selected', 'true');
@@ -106,8 +106,8 @@ test.describe('Profiler tab', () => {
 
     const activities = tab.getByRole('listbox', { name: 'Activities' }).getByRole('option');
     await expect(activities.first()).toBeVisible();
-    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → increment\(\), <?[\d.]+ ms$/);
-    const counterRow = waterfall(panel).getByRole('treeitem', { name: /^counter: 3 updates, <?[\d.]+ ms$/ });
+    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → increment\(\), <?[\d.,]+ ms$/);
+    const counterRow = waterfall(panel).getByRole('treeitem', { name: /^counter: 3 updates, <?[\d.,]+ ms$/ });
     await expect(counterRow).toBeVisible();
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
@@ -116,7 +116,7 @@ test.describe('Profiler tab', () => {
     await tab.getByRole('button', { name: 'Waterfall' }).click();
     await counterRow.click();
     await expect(tab.locator('.profiler-detail-heading')).toHaveText('counter');
-    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^3 binding updates · <?[\d.]+ ms$/);
+    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^3 binding updates · <?[\d.,]+ ms$/);
     await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
@@ -135,7 +135,7 @@ test.describe('Profiler tab', () => {
     await activityRecorded(app);
     await record.click();
 
-    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Navigation to \/users\/1, <?[\d.]+ ms$/);
+    await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^Navigation to \/users\/1, <?[\d.,]+ ms$/);
     const loading = waterfall(panel).getByRole('treeitem', { name: /^user-detail loading\(\), / });
     const request = waterfall(panel).getByRole('treeitem', { name: /^GET \/users\/1\.json, / });
     const level = Number(await loading.getAttribute('aria-level'));
@@ -148,13 +148,13 @@ test.describe('Profiler tab', () => {
     const heading = tab.locator('.profiler-detail-heading');
     const meta = tab.locator('.profiler-detail-meta');
     await expect(heading).toHaveText('GET /users/1.json');
-    await expect(meta).toHaveText(/^200 · <?[\d.]+ ms · started in user-detail loading\(\) · read <?[\d.]+ ms$/);
+    await expect(meta).toHaveText(/^200 · <?[\d.,]+ ms · started in user-detail loading\(\) · read <?[\d.,]+ ms$/);
     await expect(lines.nth(0)).toHaveText('http://localhost:4192/users/1.json');
     await expect(tab.getByRole('button', { name: 'Copy URL' })).toBeVisible();
 
     await loading.click();
     await expect(heading).toHaveText('user-detail');
-    await expect(meta).toHaveText(/^loading\(\) · <?[\d.]+ ms( · own <?[\d.]+ ms)?( · updates inside <?[\d.]+ ms)?( · waiting <?[\d.]+ ms)?$/);
+    await expect(meta).toHaveText(/^loading\(\) · <?[\d.,]+ ms( · own <?[\d.,]+ ms)?( · updates inside <?[\d.,]+ ms)?( · waiting <?[\d.,]+ ms)?$/);
     await expect(lines.first()).toHaveText(/^waits for GET \/users\/1\.json /);
     await expect(tab.getByRole('button', { name: 'Open user-detail.loading() in Sources' })).toBeVisible();
 
@@ -306,11 +306,11 @@ test.describe('Profiler tab', () => {
     await expect.poll(() => app.evaluate(() => (document.querySelector('toggled-panel') as any)?.$au?.['au:resource:custom-element']?.state)).toBe(2);
     await record.click();
 
-    const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, <?[\d.]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
+    const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, <?[\d.,]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
     await expect(row.locator('.wf-wait')).toHaveCount(1);
     await row.click();
     await expect(tab.locator('.profiler-detail-heading')).toHaveText('toggled-panel');
-    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^activate · <?[\d.]+ ms( · own <?[\d.]+ ms)?( · Aurelia <?[\d.]+ ms)?( · updates inside <?[\d.]+ ms)? · waiting <?[\d.]+ ms( · parent \S+)?$/);
+    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^activate · <?[\d.,]+ ms( · own <?[\d.,]+ ms)?( · Aurelia <?[\d.,]+ ms)?( · updates inside <?[\d.,]+ ms)? · waiting <?[\d.,]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
     await expect(tab.getByRole('button', { name: 'By component' })).toHaveAttribute('aria-pressed', 'true');
@@ -343,7 +343,7 @@ test.describe('Profiler tab', () => {
     await expect(region.locator('.profiler-numbers > div').filter({ hasText: 'Own time' }).locator('dd')).toHaveText(own);
     await expect(region.locator('.profiler-share')).toHaveText(/^(<1|\d+) % of all component time in this activity$/);
     await expect(region).not.toContainText('Selected row');
-    await expect(region.locator('.profiler-detail-text').first()).toHaveText(/^about-page · activate · <?[\d.]+ ms · own <?[\d.]+ ms/);
+    await expect(region.locator('.profiler-detail-text').first()).toHaveText(/^about-page · activate · <?[\d.,]+ ms · own <?[\d.,]+ ms/);
     await app.close();
     await panel.close();
   });

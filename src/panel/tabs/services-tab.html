@@ -109,7 +109,7 @@
             <button type="button" class="section-header" data-section="usedBy" aria-expanded="${usedByOpen}" title.bind="usedByTitle" click.trigger="toggleSection('usedBy')">
               <span class="disclosure ${usedByOpen ? 'open' : ''}"></span>
               <span class="section-title">Used by components</span>
-              <span if.bind="usedBy.length" class="section-count">${usedBy.length}</span>
+              <span if.bind="usedBy.length" class="section-count">${formatNumber(usedBy.length)}</span>
               <span if.bind="usedByEmpty" class="section-count">none</span>
             </button>
             <div if.bind="usedByOpen" class="section-body">
@@ -117,9 +117,9 @@
               <ul if.bind="usedBy.length" class="services-used-by">
                 <li repeat.for="use of usedByRows">
                   <button type="button" class="link-btn" title.bind="use.title" click.trigger="selectComponent(use.componentId)">${use.name}</button>
-                  <span class="services-used-how">· ${use.text}<template if.bind="use.count > 1"> · ${use.count} instances</template></span>
+                  <span class="services-used-how">· ${use.text}<template if.bind="use.count > 1"> · ${formatNumber(use.count)} instances</template></span>
                 </li>
-                <li if.bind="usedByMore" class="services-used-how">and ${usedByMore} more</li>
+                <li if.bind="usedByMore" class="services-used-how">and ${formatNumber(usedByMore)} more</li>
               </ul>
             </div>
           </section>
@@ -127,7 +127,7 @@
             <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
               <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>
               <span class="section-title">State</span>
-              <span class="section-count">${stateCount}</span>
+              <span class="section-count">${formatNumber(stateCount)}</span>
             </button>
             <div if.bind="expandedSections.state" class="section-body">
               <state-notice if.bind="errors.state" state="error" message.bind="errors.state" retry-label="service state" retry.bind="() => loadState()"></state-notice>

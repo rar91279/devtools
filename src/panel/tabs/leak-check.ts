@@ -2,6 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
+import { formatNumber } from '../../shared/notation';
 import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../../shared/leak-text';
 import { LeakReport, isHookCallError } from '../../shared/types';
 
@@ -12,7 +13,7 @@ export const LOG_TITLE = 'Logs a weak reference, so the component can still be f
 
 type Step = 1 | 2 | 3 | 'checking' | 'done';
 
-const instances = (row: { name: string; count: number }): string => (row.count === 1 ? row.name : `${row.name} (${row.count} instances)`);
+const instances = (row: { name: string; count: number }): string => (row.count === 1 ? row.name : `${row.name} (${formatNumber(row.count)} instances)`);
 
 export class LeakCheck {
   @bindable canCollectGarbage = false;
@@ -69,7 +70,7 @@ export class LeakCheck {
   get resultHeading(): string {
     const n = this.leakedCount;
     if (!n) return noLeaksText(this.growth);
-    return n === 1 ? '1 removed component is still in memory' : `${n} removed components are still in memory`;
+    return n === 1 ? '1 removed component is still in memory' : `${formatNumber(n)} removed components are still in memory`;
   }
 
   get rows(): Array<{ name: string; line: string; reasons: string[] }> {
@@ -94,7 +95,7 @@ export class LeakCheck {
   }
 
   get keptLabel(): string {
-    return `Kept for reuse by Aurelia (${this.keptCount})`;
+    return `Kept for reuse by Aurelia (${formatNumber(this.keptCount)})`;
   }
 
   async start(): Promise<void> {

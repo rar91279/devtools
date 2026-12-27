@@ -10,7 +10,7 @@
                     class="layer-chip problems-chip-${chip.view}"
                     aria-pressed="${chip.view === view}"
                     title.bind="chip.title"
-                    click.trigger="pickedView = chip.view">${chip.label}<template if.bind="chip.count"> <span class="chip-count">${chip.count}</span></template></button>
+                    click.trigger="pickedView = chip.view">${chip.label}<template if.bind="chip.count"> <span class="chip-count">${formatNumber(chip.count)}</span></template></button>
           </template>
         </div>
         <search-row class="list-search"

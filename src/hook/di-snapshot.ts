@@ -68,7 +68,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     instancePreview: null
   });
 
-  const ownedBy = (container, owner, name) => ({ ownerName: container.parent ? name : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !container.parent });
+  const ownedBy = (container, owner, name) => ({ ownerName: container.parent ? name : 'Root container', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !container.parent });
 
   function extractDependencies(controller) {
     if (!controller) return null;
@@ -133,7 +133,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
           depth: typeof current.depth === 'number' ? current.depth : depthCounter,
           isRoot: current.parent === null,
           registrationCount: getRegistrationCount(current),
-          ownerName: current.parent ? owners.get(current)?.definition?.name : 'Root',
+          ownerName: current.parent ? owners.get(current)?.definition?.name : 'Root container',
           ...(depthCounter > 0 && owners.has(current) ? { ownerId: getInstanceId(owners.get(current)) } : {})
         });
         current = current.parent;
@@ -323,7 +323,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       return ownedBy(c, owner, owner && componentName(owner));
     };
     const infos = chain.map(({ container: c, owner }, index) => v1ContainerInfo(c, {
-      ownerName: owner ? componentName(owner) : 'Root',
+      ownerName: owner ? componentName(owner) : 'Root container',
       ...(index > 0 && owner ? { ownerId: getInstanceId(owner) } : {})
     }));
     return {

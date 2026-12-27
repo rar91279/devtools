@@ -1,3 +1,4 @@
+import { formatNumber } from '../../shared/notation';
 import type { BindingModeName, DataFlowHop } from '../../shared/types';
 import { firstSentence, foldRepeats, hopText, oneTime, partTitle, writesProperty, type FlowRow, type SourceHop } from '../../shared/flow-chains';
 
@@ -76,7 +77,7 @@ const sourceId = (hop: SourceHop) =>
 
 const emptyNode = { property: '', member: '', target: '', componentId: null, component: '', value: '', binding: '', inside: '', note: '', reason: '', advice: '', detail: '' };
 const memberOf = (property: string, kind: GraphNodeKind) => (kind === 'getter' ? property : '');
-const andMore = (count: number) => `and ${count} more`;
+const andMore = (count: number) => `and ${formatNumber(count)} more`;
 
 /** One box per source, property, getter, callback and page part. `valueOf` gives the text the rows show, already hidden where they hide it */
 export function buildGraph(rows: readonly FlowRow[], valueOf: (property: string) => string): GraphModel {

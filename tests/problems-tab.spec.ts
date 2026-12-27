@@ -96,7 +96,7 @@ describe('ProblemsTab', () => {
     const { options, text, problems, stop } = await render({ errors: [error(1), error(2)] });
     problems.add([error(3)]);
     await settle();
-    expect(options().map(text)).toEqual([`boom (3) counter counter.ts:42 ${formatTimestamp(T0 + 3)}`]);
+    expect(options().map(text)).toEqual([`boom (3 times) counter counter.ts:42 ${formatTimestamp(T0 + 3)}`]);
     await stop(true);
   });
 
@@ -178,7 +178,7 @@ describe('ProblemsTab', () => {
     await settle();
     const select = button('Select in Components')!;
     expect(select.getAttribute('aria-disabled')).toBe('true');
-    expect(select.title).toBe('<counter> is detached');
+    expect(select.title).toBe('counter is detached');
     select.click();
     expect(shell.selectComponent).not.toHaveBeenCalled();
     await stop(true);
@@ -193,7 +193,7 @@ describe('ProblemsTab', () => {
     const { options, button, problems, shell, stop } = await render({ errors: [error(1, { componentId: 'aui-7' })] });
     options()[0].click();
     await settle();
-    expect(selectButton(button)).toEqual(['true', '<counter> is detached']);
+    expect(selectButton(button)).toEqual(['true', 'counter is detached']);
     problems.add([error(2)]);
     await settle();
     expect(selectButton(button)).toEqual(['false', 'Select in Components (Alt+Enter)']);
@@ -201,7 +201,7 @@ describe('ProblemsTab', () => {
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     problems.add([error(3, { componentId: 'aui-8' })]);
     await settle();
-    expect(selectButton(button)).toEqual(['true', '<counter> is detached']);
+    expect(selectButton(button)).toEqual(['true', 'counter is detached']);
     await stop(true);
   });
 

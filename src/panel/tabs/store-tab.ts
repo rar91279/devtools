@@ -5,9 +5,10 @@ import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { causeParent, originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
+import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
-import { FIND_LIMIT, actionLabel, expandedPaths, findInState, formatSize, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
+import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
 import { matchesText, type StatusItem } from '../status';
 import { downloadJson } from '../download';
 import { TableColumns } from '../table-columns';
@@ -93,8 +94,7 @@ export interface ChangeRow {
 }
 
 /** Below this a state saves, exports and travels at once, so its size says nothing */
-const LARGE_STATE = 100 * 1024;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const LARGE_STATE = 100_000;
 
 function changeRow(change: StateChange, i: number): ChangeRow {
   const text =
@@ -397,9 +397,9 @@ export class StoreTab {
         position: 0,
         label: actionLabel(record.action),
         time: this.timeOf(record),
-        changes: record.changes ? String(record.changes) : '',
-        changesWord: record.changes ? plural(record.changes, 'change', 'changes') : '',
-        changesTitle: record.changes ? `${plural(record.changes, 'state path', 'state paths')} changed` : '',
+        changes: record.changes ? formatNumber(record.changes) : '',
+        changesWord: record.changes ? plural(record.changes, 'change') : '',
+        changesTitle: record.changes ? `${plural(record.changes, 'state path')} changed` : '',
         pinned: record.pinned === null ? 'not kept' : record.pinned ?? '',
       });
     }
@@ -421,9 +421,9 @@ export class StoreTab {
 
   /** This page's action count, the actions kept from before a reload, and the selected state's size once it is large enough to slow things down */
   get statusItems(): StatusItem[] {
-    const items: StatusItem[] = [plural(Math.max(0, this.records.length - 1), 'action', 'actions')];
+    const items: StatusItem[] = [plural(Math.max(0, this.records.length - 1), 'action')];
     const before = this.earlier.reduce((n, page) => n + Math.max(0, page.records.length - 1), 0);
-    if (before) items.push(`${before} before reload`);
+    if (before) items.push(`${formatNumber(before)} before reload`);
     const size = this.stateSize;
     if (size && size.bytes >= LARGE_STATE) items.push({ text: `State ${formatSize(size.bytes)}`, title: size.largest && `Largest: ${size.largest}` });
     return items;
@@ -684,7 +684,7 @@ export class StoreTab {
     }
     // Closing DevTools turns the page's log off; reopening resumes it unless the user paused
     if (result.status === 'ok') void this.debugHost.configureStoreLog({ recording: !this.paused });
-    if (announce && this.active && result.status === 'ok') this.announcer.announce(`${this.records.length - 1} actions`);
+    if (announce && this.active && result.status === 'ok') this.announcer.announce(plural(this.records.length - 1, 'action'));
   }
 
   async selectStore(name: string): Promise<void> {
@@ -956,7 +956,7 @@ export class StoreTab {
     if (!hasState(record)) return;
     const { changes, total } = diffStates(from.state, record.state);
     this.changeRows = changes.map(changeRow);
-    this.changesNote = total === 0 ? 'No state change' : total > changes.length ? `and ${total - changes.length} more` : '';
+    this.changesNote = total === 0 ? 'No state change' : total > changes.length ? `and ${formatNumber(total - changes.length)} more` : '';
   }
 
   private fetchState(record: StoreActionRecord): Promise<void> {

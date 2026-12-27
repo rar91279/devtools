@@ -77,8 +77,8 @@ describe('profile file', () => {
     expect(parseProfileFile(file({ version: 2 }))).toEqual({ error: NEWER_FILE });
     expect(parseProfileFile(file({ profile: { ...PROFILE, version: 2 } }))).toEqual({ error: NOT_A_PROFILE });
     expect(parseProfileFile(file({ profile: { ...PROFILE, activities: 'x' } }))).toEqual({ error: NOT_A_PROFILE });
-    expect(parseProfileFile(file({}), 21 * 1024 * 1024)).toEqual({ error: TOO_LARGE });
-    expect(MAX_PROFILE_BYTES).toBe(20 * 1024 * 1024);
+    expect(parseProfileFile(file({}), 20_000_001)).toEqual({ error: TOO_LARGE });
+    expect(MAX_PROFILE_BYTES).toBe(20_000_000);
   });
 
   describe('checks every activity and span', () => {

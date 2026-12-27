@@ -10,6 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
 import { keepProperties } from '../../sidebar/components/property-list';
+import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, withHidden } from '../status';
 import { Fact, facts } from '../facts';
 import {
@@ -50,7 +51,7 @@ const groupConsumers = (consumers: RegistrationConsumer[]): UsedByGroup[] => {
     if (group) group.count++;
     else groups.set(key, { componentId: c.componentId, name: c.name, text, title: '', count: 1 });
   }
-  return [...groups.values()].map((g) => ({ ...g, title: `Select ${g.name} in Components${g.count > 1 ? ` (the first of ${g.count})` : ''}` }));
+  return [...groups.values()].map((g) => ({ ...g, title: `Select ${g.name} in Components${g.count > 1 ? ` (the first of ${formatNumber(g.count)})` : ''}` }));
 };
 
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
@@ -61,7 +62,7 @@ const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title:
 };
 // A resource row is listed only while it is pinned as the target of Show in Services from Resources
 const listed = (rows: ServiceRegistration[], pinned: string | null): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource' || r.name === pinned);
-const servicesWord = (n: number) => (n === 1 ? '1 service' : `${n} services`);
+const servicesWord = (n: number) => plural(n, 'service');
 
 const STATE_NOTES: Partial<Record<ServiceRegistration['lifetime'], string>> = {
   transient: 'A new instance is created on every resolve.',
@@ -120,7 +121,7 @@ const stateWord = (r: ServiceRegistration): string | null => (r.lifetime === 'si
 
 export function lifetimeLabel(r: ServiceRegistration): string {
   if (r.lifetime === 'alias' && r.aliasOf) return `alias → ${r.aliasOf}`;
-  if (r.lifetime === 'array' && r.count !== undefined) return `array (${r.count})`;
+  if (r.lifetime === 'array' && r.count !== undefined) return `array (${formatNumber(r.count)})`;
   return r.lifetime;
 }
 
@@ -147,6 +148,7 @@ export interface RegisteredIn {
 }
 
 export class ServicesTab {
+  readonly formatNumber = formatNumber;
   shell: ServicesShell | null = null;
   containers: ServiceContainerInfo[] = [];
   registrations: ServiceRegistration[] = [];
@@ -380,7 +382,7 @@ export class ServicesTab {
         const state = stateWord(registration);
         const lifetime = lifetimeLabel(registration);
         const spreadIn = this.holdersOf(registration, holders);
-        const spread = spreadIn ? `in ${spreadIn.length} containers` : '';
+        const spread = spreadIn ? `in ${formatNumber(spreadIn.length)} containers` : '';
         const also = spreadIn ? `also registered in ${spreadIn.filter((c) => c.containerId !== this.selectedContainerId).map((c) => c.label).join(', ')}` : '';
         const title = registration.minified ? `${name} (minified: the bundler shortened this class name)` : name;
         return {
@@ -454,7 +456,7 @@ export class ServicesTab {
     const rows = this.registeredIn;
     if (!rows) return null;
     const created = rows.filter((r) => r.registration.instantiated === true);
-    if (created.length >= 2) return `${created.length} instances exist, one per container.`;
+    if (created.length >= 2) return `${formatNumber(created.length)} instances exist, one per container.`;
     const waiting = rows.filter((r) => r.registration.lifetime === 'singleton' && r.registration.instantiated === false);
     if (created.length !== 1 || waiting.length !== rows.length - 1) return null;
     return `One instance, in ${created[0].label}. ${waiting.map((r) => r.label).join(', ')} registered it too, but nothing resolved it there yet; the first resolve there creates a second instance.`;

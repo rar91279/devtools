@@ -86,7 +86,7 @@
                   <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
                   <span class="resources-used-count">· ${use.countText}</span>
                 </li>
-                <li if.bind="usage.more" class="resources-used-more">and ${usage.more} more</li>
+                <li if.bind="usage.more" class="resources-used-more">and ${formatNumber(usage.more)} more</li>
               </ul>
             </div>
           </section>
@@ -102,7 +102,7 @@
                   <button if.bind="call.componentId" type="button" class="link-btn resources-used-link" title="Select ${call.componentName} in Components" click.trigger="showComponent(call.componentId)">${call.componentName}</button>
                   <span class="resources-used-count">${call.text}</span>
                 </li>
-                <li if.bind="calls.more" class="resources-used-more">and ${calls.more} more</li>
+                <li if.bind="calls.more" class="resources-used-more">and ${formatNumber(calls.more)} more</li>
               </ul>
             </div>
           </section>

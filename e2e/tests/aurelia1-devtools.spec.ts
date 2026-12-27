@@ -265,7 +265,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const showEa = `document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]')`;
     await expect.poll(() => panel.eval<string>(`${showEa}?.textContent.trim()`)).toBe('EventAggregator');
     expect(await panel.eval<number>(`document.querySelectorAll('${I} .dep-show').length`)).toBe(0);
-    expect(await sectionText(panel, I, 'Dependency injection')).toContain('Root');
+    expect(await sectionText(panel, I, 'Dependency injection')).toContain('Root container');
     await panel.eval(`(${showEa}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('tab-services').getAttribute('aria-selected')`)).toBe('true');
     await expect.poll(() => panel.eval<string>(selectedContainer), { timeout: 10000 }).toMatch(/^Root container,/);
@@ -282,7 +282,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('autoinject: profile-card lists EventAggregator from Root and Lazy.of(ApiClient), Show in Services selects the root registration', async () => {
+  test('autoinject: profile-card lists EventAggregator from Root container and Lazy.of(ApiClient), Show in Services selects the root registration', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}?profile`);
     await app.locator('.profile-card-btn').click();
@@ -295,7 +295,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await waitForRow(panel, 'profile-card');
     await selectRow(panel, 'profile-card');
     await expand(panel, I, 'Dependency injection');
-    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class · singleton · Root \| from Root · singleton/),expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
+    await expect.poll(() => panel.eval<string[]>(mains)).toEqual([expect.stringMatching(/^ea EventAggregator class · singleton · Root container \| from Root container · singleton/),expect.stringMatching(/^Lazy\.of\(ApiClient\)/)]);
     await panel.eval(`(document.querySelector('${I} button[aria-label="Show EventAggregator in Services"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=tree] [role=treeitem][aria-selected=true]')?.getAttribute('aria-label')`), { timeout: 10000 }).toMatch(/^Root container,/);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')?.getAttribute('aria-label')`)).toMatch(/^EventAggregator,/);
@@ -313,8 +313,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string[]>(DEP_LINES(I))).toEqual([
       'new instance · service-scope | from service-scope · singleton; a new instance for this component',
       "this component's container | this component's container",
-      'singleton · service-scope in 2 containers | from service-scope · singleton; also registered in Root (not used)',
-      'singleton · Root | from Root · singleton; from the parent container',
+      'singleton · service-scope in 2 containers | from service-scope · singleton; also registered in Root container (not used)',
+      'singleton · Root container | from Root container · singleton; from the parent container',
     ]);
     panel.close();
   });
@@ -329,7 +329,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'service-scope');
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => panel.eval<boolean>(`!!${parentRow}`), { timeout: 10000 }).toBe(true);
-    expect(await panel.eval<string>(`${parentRow}.title`)).toBe('from Root · singleton; from the parent container');
+    expect(await panel.eval<string>(`${parentRow}.title`)).toBe('from Root container · singleton; from the parent container');
     expect(await panel.eval<string>(`${parentRow}.querySelector('.dep-link, .dep-key, .dep-name').textContent.trim()`)).toBe('EventAggregator');
     expect(await panel.eval<boolean>(`!!${parentRow}.querySelector('button[aria-label="Select service-scope in Components"]')`)).toBe(false);
     panel.close();
@@ -362,7 +362,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => propertyValue(panel, PANEL_INSPECTOR, 'value'), { timeout: 1500 }).toBe('1');
     await panel.eval(chooseRowAction(propertyRow(PANEL_INSPECTOR, 'value'), 'Log to console'));
     await expect.poll(() => logs.length).toBe(1);
-    expect(logs[0].text()).toContain('[Aurelia DevTools]%c <counter>.value');
+    expect(logs[0].text()).toContain('[Aurelia DevTools]%c counter.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(1);
     panel.close();
   });
@@ -630,9 +630,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'History');
     const ended = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim()).filter((t) => / by /.test(t))`;
     await expect.poll(() => panel.eval<string[]>(ended), { timeout: 10000 }).toEqual([
-      expect.stringMatching(/about \d+ ms · by back or forward$/),
-      expect.stringMatching(/users\/1 \d+ ms · by link or code$/),
-      expect.stringMatching(/about \d+ ms · by link or code$/),
+      expect.stringMatching(/about [\d,]+ ms · by back or forward$/),
+      expect.stringMatching(/users\/1 [\d,]+ ms · by link or code$/),
+      expect.stringMatching(/about [\d,]+ ms · by link or code$/),
     ]);
     panel.close();
   });
@@ -651,12 +651,12 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
     await showTab(panel, 'History');
     const history = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/about \d+ ms/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/about [\d,]+ ms/));
     await panel.eval(`(() => { const input = document.querySelector('#panel-router input[aria-label^="Navigate"]') ?? document.querySelector('#panel-router .navigate-input'); input.value = '/old-users'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/users\/1$/);
     await showTab(panel, 'History');
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 \d+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 [\d,]+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
 
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/locked'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
@@ -916,11 +916,11 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${record}.click(), true)`);
 
     const selectedActivity = `document.querySelector('#panel-profiler [role="listbox"][aria-label="Activities"] [aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
-    await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, <?[\d.]+ ms(, longest frame \d+ ms)?$/);
+    await expect.poll(() => panel.eval<string>(selectedActivity), { timeout: 10000 }).toMatch(/^Navigation to \/users\/1, <?[\d.,]+ ms(, longest frame [\d,]+ ms)?$/);
     const rows = await panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`);
     for (const name of ['user-detail attach', 'user-detail activate()', 'user-detail rendered', 'GET /api/users/1']) expect(rows.some((label) => label.startsWith(`${name}, `))).toBe(true);
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).toContain('Templates');
-    expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · <?[\d.]+ ms$/);
+    expect(await profilerRowDetail(panel, 'user-detail rendered')).toMatch(/^user-detail rendered · <?[\d.,]+ ms$/);
     expect(await profilerRowDetail(panel, 'user-detail activate()', 'activate()')).toMatch(/^user-detail · activate\(\) · /);
 
     const row = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-detail attach, '))`;
@@ -937,7 +937,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
       await app.locator('counter button.increment').first().scrollIntoViewIfNeeded();
       await app.locator('counter button.increment').first().click();
     });
-    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), <?[\d.]+ ms(, longest frame \d+ ms)?$/);
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^click → increment\(\), <?[\d.,]+ ms(, longest frame [\d,]+ ms)?$/);
     expect((await panel.eval<string[]>(PROFILER_ROWS)).some((label) => /^counter: \d+ updates?, /.test(label))).toBe(true);
     // A click that only updates counter has one row type, so the legend shows no chips
     expect(await panel.eval<string[]>(PROFILER_LEGEND)).not.toContain('Updates');
@@ -954,8 +954,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
       });
       await expect(app.locator('p.report-page')).toBeVisible();
     });
-    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, <?[\d.]+ ms(, longest frame \d+ ms)?$/);
-    expect(await profilerRowDetail(panel, 'report-page template compiled')).toMatch(/^report-page template compiled · <?[\d.]+ ms · first use only$/);
+    await expect.poll(() => panel.eval<string>(PROFILER_SELECTED), { timeout: 10000 }).toMatch(/^Navigation to \/reports, <?[\d.,]+ ms(, longest frame [\d,]+ ms)?$/);
+    expect(await profilerRowDetail(panel, 'report-page template compiled')).toMatch(/^report-page template compiled · <?[\d.,]+ ms · first use only$/);
     panel.close();
   });
 
@@ -1295,7 +1295,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${signal}.querySelector('.node-name').click(), true)`);
     const rows = `[...document.querySelectorAll('#panel-messaging .messaging-listeners [role="option"]')]`;
     await expect.poll(() => panel.eval<number>(`${rows}.length`)).toBe(2);
-    expect((await panel.eval<string[]>(`${rows}.map((r) => r.textContent)`)).every((text) => text.includes('<home-page>'))).toBe(true);
+    expect((await panel.eval<string[]>(`${rows}.map((r) => r.textContent)`)).every((text) => text.includes('home-page'))).toBe(true);
 
     await panel.eval(`(${rows}[0].click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging button[aria-keyshortcuts="Alt+C"]')?.getAttribute('aria-disabled')`)).toBe('false');

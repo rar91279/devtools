@@ -1,5 +1,6 @@
 import { bindable } from 'aurelia';
-import { duration, formatMs } from '../shared/profile';
+import { formatMs } from '../shared/notation';
+import { duration } from '../shared/profile';
 import type { Startup, StartupStep } from '../shared/startup';
 
 interface StartupBar {
@@ -24,7 +25,6 @@ export interface StartupRow {
 }
 
 const MAX_WAITS = 3;
-const ms = (n: number): string => `${formatMs(n)} ms`;
 const pct = (n: number, of: number): string => `${of ? ((n / of) * 100).toFixed(3) : 0}%`;
 const NOTES: Record<string, string> = {
   constructor: 'Includes the services it created.',
@@ -56,14 +56,14 @@ export class StartupLine {
     const rows = startup.steps.map((step) => this.stepRow(step, startup));
     const { children } = startup;
     if (children) {
-      const time = ms(children.time);
+      const time = formatMs(children.time);
       rows.push({ key: 'children', name: `Children (${children.count})`, isAsync: false, time, parts: '', title: `Children (${children.count}): ${time}`, waits: [], failed: false, bar: this.bar(children.start, children.end, startup, 1, 0) });
     }
     return rows;
   }
 
   get total(): string {
-    return this.startup ? ms(duration(this.startup)) : '';
+    return this.startup ? formatMs(duration(this.startup)) : '';
   }
 
   start(): void {
@@ -78,19 +78,19 @@ export class StartupLine {
     const time = duration(step);
     const inner = Math.max(0, time - step.own - step.waiting);
     const parts = [
-      ...(step.waiting || inner >= 0.05 ? [`own ${ms(step.own)}`] : []),
-      ...(step.waiting ? [`waiting ${ms(step.waiting)}`] : []),
+      ...(step.waiting || inner >= 0.05 ? [`own ${formatMs(step.own)}`] : []),
+      ...(step.waiting ? [`waiting ${formatMs(step.waiting)}`] : []),
       ...(step.error ? [`failed: ${step.error}`] : []),
     ].join(', ');
-    const waits = step.waits.slice(0, MAX_WAITS).map((wait) => `waited for ${wait.label} (${ms(wait.time)})`);
+    const waits = step.waits.slice(0, MAX_WAITS).map((wait) => `waited for ${wait.label} (${formatMs(wait.time)})`);
     if (step.waits.length > MAX_WAITS) waits.push(`and ${step.waits.length - MAX_WAITS} more`);
     return {
       key: step.key,
       name: step.name,
       isAsync: step.isAsync,
-      time: ms(time),
+      time: formatMs(time),
       parts,
-      title: [`${step.name}: ${ms(time)}${parts ? `, ${parts}` : ''}`, ...waits, ...(Object.hasOwn(NOTES, step.key) ? [NOTES[step.key]] : [])].join('\n'),
+      title: [`${step.name}: ${formatMs(time)}${parts ? `, ${parts}` : ''}`, ...waits, ...(Object.hasOwn(NOTES, step.key) ? [NOTES[step.key]] : [])].join('\n'),
       waits,
       failed: !!step.error,
       bar: this.bar(step.start, step.end, startup, time ? step.own / time : 1, time ? step.waiting / time : 0),

@@ -8,6 +8,7 @@ import { focusLeavesMenu, isLogShortcut, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
+import { formatNumber } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties, siteLabel } from '../format';
@@ -320,7 +321,7 @@ function matching<T extends Named>(rows: T[] | undefined, query: string, matches
 function section<T extends Named>(rows: T[] | undefined, query: string, matches?: Matcher): FilteredSection<T> {
   const all = rows ?? [];
   const kept = query ? matching(all, query, matches) : all;
-  return { rows: kept, count: query ? `${kept.length} of ${all.length}` : String(all.length), shown: kept.length > 0 };
+  return { rows: kept, count: query ? `${formatNumber(kept.length)} of ${formatNumber(all.length)}` : formatNumber(all.length), shown: kept.length > 0 };
 }
 
 export function componentKeyOf(info: IControllerInfo | null): string | null {
@@ -357,6 +358,7 @@ const REPEAT_FLAGS = ['$first', '$last', '$middle', '$even', '$odd'];
 const contextRank = (name: string) => (name === '$index' ? 1 : name === '$length' ? 2 : name.startsWith('$') ? 3 : 0);
 
 export class InspectorView {
+  readonly formatNumber = formatNumber;
   @bindable component: IControllerInfo | null = null;
   @bindable attributes: IControllerInfo[] = [];
   @bindable nodeType: SelectedNodeType = 'custom-element';
@@ -1212,7 +1214,7 @@ export class InspectorView {
       context: section(this.component?.overrideContext?.filter((row) => !REPEAT_FLAGS.includes(row.name)), query),
       controller: section(this.component?.controller?.properties, query),
       computed: { ...computed, shown: query ? computed.shown : this.showComputed },
-      attributes: { rows: attributes, count: query ? `${attributeKept} of ${attributeTotal}` : String(this.attributes.length), shown: attributes.length > 0 },
+      attributes: { rows: attributes, count: query ? `${formatNumber(attributeKept)} of ${formatNumber(attributeTotal)}` : formatNumber(this.attributes.length), shown: attributes.length > 0 },
     };
     const matches = attributeKept + [sections.bindables, sections.properties, sections.context, sections.controller, sections.computed].reduce((total, s) => total + s.rows.length, 0);
     return { ...sections, query, matches, none: !!query && !Object.values(sections).some((s) => s.shown) };
@@ -1306,9 +1308,9 @@ export class InspectorView {
 
   showDependency(dep: EnhancedDependencyInfo): void {
     const id = this.componentKey;
-    // From the container that answers ("from Root"), not the nearest one that registers the key
+    // From the container that answers ("from Root container"), not the nearest one that registers the key
     const owner = dep.answeredBy;
-    // The Aurelia 1 Root carries no owner id, so the Services tab starts from the app root instead of the nearer registration
+    // The Aurelia 1 root container carries no owner id, so the Services tab starts from the app root instead of the nearer registration
     if (id && this.canShowRegistration) this.showRegistration!(owner?.ownerId ?? id, this.component?.name ?? id, dep.registrationName ?? dep.name, !!owner?.isRoot && !owner.ownerId);
   }
 
@@ -1738,7 +1740,7 @@ export class InspectorView {
   private async log(path: ConsolePathSegment[], name: string): Promise<void> {
     const target = this.componentLogTarget;
     if (!target) return;
-    const result = await this.debugHost.logToConsole(target, path, formatPath(`<${this.component?.name ?? ''}>`, path));
+    const result = await this.debugHost.logToConsole(target, path, formatPath(this.component?.name ?? '', path));
     if (isHookCallError(result)) {
       if (result.error === 'detached') this.onConsoleDetached();
       else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);

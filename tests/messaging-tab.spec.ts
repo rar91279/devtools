@@ -1625,7 +1625,7 @@ describe('MessagingTab columns', () => {
     const { row, click, root, stop } = await render(host);
     await click(row('user:saved'));
     expect(root.querySelector('.messaging-listener-columns .messaging-owner [aria-hidden="true"]')!.textContent).toBe('Owner');
-    expect([...root.querySelectorAll('.messaging-listeners .messaging-owner')].map((c) => c.textContent)).toEqual(['<user-list>', 'wizard.ts:12']);
+    expect([...root.querySelectorAll('.messaging-listeners .messaging-owner')].map((c) => c.textContent)).toEqual(['user-list', 'wizard.ts:12']);
     await stop(true);
   });
 });

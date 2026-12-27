@@ -1,7 +1,8 @@
 import { bindable } from 'aurelia';
+import { formatMs } from '../../shared/notation';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { FrameSpan, ROW_TYPES, RowType, WaterfallRow, duration, formatMs, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
+import { FrameSpan, ROW_TYPES, RowType, WaterfallRow, duration, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
 export const ROW_STEP = 500;
@@ -132,8 +133,8 @@ export class ProfilerWaterfall {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
-        msText: `${formatMs(ms)} ms`,
-        label: `${name}, ${formatMs(ms)} ms${waiting ? `, waiting ${formatMs(waiting)} ms` : ''}${span.request?.read ? `, read ${formatMs(read)} ms` : ''}`,
+        msText: formatMs(ms),
+        label: `${name}, ${formatMs(ms)}${waiting ? `, waiting ${formatMs(waiting)}` : ''}${span.request?.read ? `, read ${formatMs(read)}` : ''}`,
         type: isFrame ? 'frame' : rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,
         expanded: row.children ? !this.collapsed[span.id] : null,
@@ -152,7 +153,7 @@ export class ProfilerWaterfall {
 
   get ticks(): Array<{ left: string; text: string }> {
     const range = this.range;
-    return rulerTicks(range, this.zoom).map((t) => ({ left: pct(range ? (t / range) * 100 : 0), text: t === 0 ? '0 ms' : `${formatMs(t)} ms` }));
+    return rulerTicks(range, this.zoom).map((t) => ({ left: pct(range ? (t / range) * 100 : 0), text: t === 0 ? '0 ms' : formatMs(t) }));
   }
 
   get tabStop(): number | null {

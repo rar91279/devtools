@@ -32,7 +32,7 @@
           <div if.bind="tiles[$index].length" class="overview-tiles">
             <button repeat.for="tile of tiles[$index]; key: id" type="button" class="overview-tile" aria-label.bind="tile.name" title.bind="tile.title" click.trigger="showTab(tile.id)">
               <span class="overview-tile-label">${tile.label}</span>
-              <span class="overview-tile-count overview-tile-${tile.tone}">${tile.count}</span>
+              <span class="overview-tile-count overview-tile-${tile.tone}">${formatNumber(tile.count)}</span>
               <span class="overview-tile-detail">${tile.detail}</span>
             </button>
           </div>

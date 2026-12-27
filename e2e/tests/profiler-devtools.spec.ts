@@ -65,9 +65,9 @@ test.describe('Profiler tab in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${option}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${option}.click(), true)`);
     const row = `document.querySelector('#panel-profiler [role=tree][aria-label="Slow interactions"] [role=treeitem]')`;
-    await expect.poll(() => panel.eval<string | null>(`${row}?.getAttribute('aria-label') ?? null`)).toMatch(/^click on button "Slow script click", \d+ ms$/);
+    await expect.poll(() => panel.eval<string | null>(`${row}?.getAttribute('aria-label') ?? null`)).toMatch(/^click on button "Slow script click", [\d,]+ ms$/);
     await panel.eval(`(${row}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ \(\d+ ms\)\n/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/\nLongest script: .+ \([\d,]+ ms\)\n/);
     const open = `document.querySelector('#panel-profiler .profiler-detail .open-actions button')`;
     await expect.poll(() => panel.eval<string | null>(`${open}?.title ?? null`)).toMatch(/^Open .+ in Sources \([^/()]+\.(ts|js)\)$/);
     expect(await panel.eval<string>(`${open}.nextElementSibling?.getAttribute('aria-label')`)).toMatch(/^Open .+ in editor$/);
@@ -95,7 +95,7 @@ test.describe('Profiler tab in real DevTools', () => {
         await expect.poll(() => clickTimed(app)).toBe(true);
       });
       await expect.poll(() => labels(panel)).toMatch(/^click → slowClick\(\), .*\n(.*\n)*Slow interactions \(1\)$/m);
-      const selected = /^Long frame · click → slowClick\(\), \d+ ms$/;
+      const selected = /^Long frame · click → slowClick\(\), [\d,]+ ms$/;
       const longestRow = `(() => {
         const rows = [...document.querySelectorAll('${ROWS}')];
         const box = (e) => e.getBoundingClientRect();
@@ -105,14 +105,14 @@ test.describe('Profiler tab in real DevTools', () => {
       })()`;
       type LongestRow = { selected: string; first: string; widest: boolean; inView: boolean };
       await expect.poll(() => panel.eval<LongestRow>(longestRow)).toEqual({ selected: expect.stringMatching(selected), first: expect.stringMatching(selected), widest: true, inView: true });
-      expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+      expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \([\d,]+ ms\)$/m);
       const devtools = await frontend(port);
       await devtools.send('Emulation.setDeviceMetricsOverride', { width: 480, height: 900, deviceScaleFactor: 1, mobile: false });
       await expect.poll(() => panel.eval<number>('innerWidth')).toBeLessThanOrEqual(480);
       await expect.poll(() => panel.eval<LongestRow>(longestRow)).toEqual({ selected: expect.stringMatching(selected), first: expect.stringMatching(selected), widest: true, inView: true });
       devtools.close();
       await select(panel, 'Slow interactions');
-      await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+      await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \([\d,]+ ms\)$/m);
       panel.close();
     });
 
@@ -136,13 +136,13 @@ test.describe('Profiler tab in real DevTools', () => {
         });
         await expect.poll(() => labels(panel)).toMatch(/^click → increment\(\) and more, /m);
         await select(panel, 'click → increment() and more');
-        await expect.poll(() => panel.eval<string>(rowLabels)).toMatch(/^Long frame · click → slowClick\(\), \d+ ms$/m);
+        await expect.poll(() => panel.eval<string>(rowLabels)).toMatch(/^Long frame · click → slowClick\(\), [\d,]+ ms$/m);
         expect(await panel.eval<string>(rowLabels)).not.toMatch(/Long frame · click → increment/);
         await panel.eval(`(document.querySelector('${ROWS}').click(), true)`);
-        await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+        await expect.poll(() => panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \([\d,]+ ms\)$/m);
         await select(panel, 'Slow interactions');
         await expect.poll(() => panel.eval<string>(detail)).toContain('click on button "Slow click"');
-        expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \(\d+ ms\)$/m);
+        expect(await panel.eval<string>(detail)).toMatch(/^Longest script: click → slowClick\(\) \([\d,]+ ms\)$/m);
         expect(await panel.eval<string>(detail)).not.toMatch(/increment/);
         panel.close();
       });
@@ -252,9 +252,9 @@ test.describe('Profiler tab in real DevTools', () => {
         await slow.click();
         await expect.poll(() => clickTimed(page)).toBe(true);
       });
-      await expect.poll(() => panel.eval<string>(`document.querySelector('${ROWS}[aria-selected=true]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(/^Long frame, \d+ ms$/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${ROWS}[aria-selected=true]')?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(/^Long frame, [\d,]+ ms$/);
       const frame = `document.querySelector('#panel-profiler .profiler-detail')`;
-      expect(await panel.eval<string>(`${frame}.innerText`)).toMatch(new RegExp(`^Longest script: ${fn} \\(\\d+ ms\\)$`, 'm'));
+      expect(await panel.eval<string>(`${frame}.innerText`)).toMatch(new RegExp(`^Longest script: ${fn} \\([\\d,]+ ms\\)$`, 'm'));
       expect(await panel.eval<string>(`[...${frame}.querySelectorAll('.open-actions button')].map((b) => b.getAttribute('aria-label')).join()`)).toMatch(new RegExp(`^Open ${fn} in Sources,Open ${fn} in editor$`));
       await panel.eval(`(${frame}.querySelector('.open-actions button').click(), true)`);
 

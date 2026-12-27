@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, formatMs, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
@@ -14,16 +14,6 @@ const s = (kind: WaterfallKind, start: number, end: number, parent: number | nul
   start,
   end,
   ...extra,
-});
-
-describe('formatMs', () => {
-  it('keeps one decimal under 10 ms and none above', () => {
-    expect([formatMs(4.06), formatMs(9.94), formatMs(212.4), formatMs(10), formatMs(2.04), formatMs(12.4)]).toEqual(['4.1', '9.9', '212', '10', '2.0', '12']);
-  });
-
-  it('reads a time that rounds to 0.0, an exact 0 included, as "<0.1"', () => {
-    expect([formatMs(0), formatMs(0.03), formatMs(0.05)]).toEqual(['<0.1', '<0.1', '0.1']);
-  });
 });
 
 describe('names of slow events', () => {

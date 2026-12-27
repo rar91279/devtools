@@ -1,6 +1,7 @@
 import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
-import { count, matchesText, type StatusItem, type StatusSource } from '../status';
+import { formatNumber, plural } from '../../shared/notation';
+import { matchesText, type StatusItem, type StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { TableColumns } from '../table-columns';
 import type { PendingText } from '../../sidebar/components/search-row';
@@ -44,6 +45,7 @@ const VIEWS: TabDefinition[] = [
 
 /** The i18n tab: Keys, Missing and Config; its page code is the on-demand build/hook-plugins.js */
 export class I18nTab implements StatusSource {
+  readonly formatNumber = formatNumber;
   locale = '';
   locales: string[] = [];
   missing: I18nMissingAnswer | null = null;
@@ -154,7 +156,7 @@ export class I18nTab implements StatusSource {
   get moreText(): string {
     const more = this.missing?.more ?? 0;
     if (!more) return '';
-    return this.missing?.moreCapped ? `and at least ${more} more` : `and ${more} more`;
+    return this.missing?.moreCapped ? `and at least ${formatNumber(more)} more` : `and ${formatNumber(more)} more`;
   }
 
   readonly statusRefresh = { things: 'i18n data', run: this.refresh };
@@ -163,15 +165,15 @@ export class I18nTab implements StatusSource {
     if (this.view === 'missing') {
       if (!this.missing) return [];
       const recorded = this.missing.rows.length + this.missing.more;
-      return [`${count(recorded, 'key')} recorded`, this.recording ? 'recording' : 'not recording'];
+      return [`${plural(recorded, 'key')} recorded`, this.recording ? 'recording' : 'not recording'];
     }
     const snapshot = this.snapshot;
     if (!snapshot) return [];
-    const items: StatusItem[] = [count(snapshot.total, 'key'), count(snapshot.loaded.length, 'locale')];
-    if (snapshot.untranslated) items.push(`${snapshot.untranslated} untranslated in ${snapshot.locale}`);
-    if (snapshot.missing) items.push(`${snapshot.missing} missing everywhere`);
-    if (this.view === 'keys' && this.filtered && !this.filter.trim()) items.push(`${snapshot.matched} shown`);
-    if (this.view === 'keys' && snapshot.matched > snapshot.keys.length) items.push(`and ${snapshot.matched - snapshot.keys.length} more`);
+    const items: StatusItem[] = [plural(snapshot.total, 'key'), plural(snapshot.loaded.length, 'locale')];
+    if (snapshot.untranslated) items.push(`${formatNumber(snapshot.untranslated)} untranslated in ${snapshot.locale}`);
+    if (snapshot.missing) items.push(`${formatNumber(snapshot.missing)} missing everywhere`);
+    if (this.view === 'keys' && this.filtered && !this.filter.trim()) items.push(`${formatNumber(snapshot.matched)} shown`);
+    if (this.view === 'keys' && snapshot.matched > snapshot.keys.length) items.push(`and ${formatNumber(snapshot.matched - snapshot.keys.length)} more`);
     return items;
   }
 

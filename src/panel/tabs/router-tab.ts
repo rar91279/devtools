@@ -7,7 +7,8 @@ import { TypingPause } from '../../sidebar/typing-pause';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { TableColumns } from '../table-columns';
-import { count, matchesText, type StatusRefresh } from '../status';
+import { formatNumber, formatWholeMs, plural } from '../../shared/notation';
+import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
 import { cancelText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
@@ -604,11 +605,11 @@ export class RouterTab {
   get matchText(): string {
     if (!this.filter || this.historyShown) return '';
     const total = this.searchMatches.length;
-    return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);
+    return this.matchPosition ? `${formatNumber(this.matchPosition)} of ${formatNumber(total)}` : matchesText(total);
   }
 
   get statusItems(): string[] {
-    return [this.historyShown ? count(this.history.length, 'navigation') : count(routeCount(this.snapshot?.tree), 'route')];
+    return [this.historyShown ? plural(this.history.length, 'navigation') : plural(routeCount(this.snapshot?.tree), 'route')];
   }
 
   get noMatches(): boolean {
@@ -782,7 +783,7 @@ export class RouterTab {
     this.matchId = id;
     this.select(id);
     if (!this.treeView?.isShown(id)) this.treeView?.reveal(id);
-    this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${this.labelOf(id)}`);
+    this.announcer.announce(`Match ${formatNumber(ids.indexOf(id) + 1)} of ${formatNumber(ids.length)}: ${this.labelOf(id)}`);
     queueTask(() => this.treeView?.scrollToRow(id));
   }
 
@@ -850,7 +851,7 @@ export class RouterTab {
     const extra =
       kind === 'error' ? `failed: ${error ?? ''}`
       : kind === 'cancel' ? cancelText(reason, false)
-      : [started ? `${event.t - started.t} ms` : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
+      : [started ? formatWholeMs(event.t - started.t) : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
     const start = started && this.history.find((item) => item.id === id && item.kind === 'start');
     const fields = { id, kind, channel, instructions, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
     // the row stays the same object, so it keeps the focus

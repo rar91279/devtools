@@ -1,4 +1,5 @@
 import { formatTimestamp, siteLabel } from '../sidebar/format';
+import { times, withoutWarningPrefix } from './notation';
 import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from './types';
 
 export type Severity = 'error' | 'warning';
@@ -13,7 +14,7 @@ export interface Problem {
   t: number | null;
   time: string;
   count: number;
-  /** "3", or "3+" when the page has dropped older errors; empty for a single one */
+  /** "3 times", or "3+ times" when the page has dropped older errors; empty for a single one */
   countText: string;
   componentId: string | null;
   componentName: string;
@@ -58,7 +59,7 @@ const ofError = (entry: ErrorEntry): Found => ({ ...entry, severity: 'error', ki
 const ofWarning = ({ title, id, stack, count, t, componentId, componentName, site, detail }: TimelineRow): Found => ({
   severity: 'warning',
   kind: 'Aurelia warning',
-  message: typeof detail?.message === 'string' ? detail.message : title,
+  message: typeof detail?.message === 'string' ? withoutWarningPrefix(detail.message) : title,
   t,
   count,
   componentId,
@@ -90,10 +91,10 @@ function toProblem(key: string, found: Found, dropped: boolean): Problem {
   const time = t === null ? '' : formatTimestamp(t);
   const siteName = site ? siteLabel(site) : '';
   const siteFile = siteName.replace(/:\d+$/, '');
-  const countText = count > 1 ? `${count}${dropped && severity === 'error' ? '+' : ''}` : '';
+  const countText = count > 1 ? times(count, dropped && severity === 'error' ? '+' : '') : '';
   return {
     key, severity, kind, message, t, time, count, countText, componentId, componentName, site, siteName, siteFile, siteLine: siteName.slice(siteFile.length), advice, stack, causes, route, docsUrl, code, rowId,
-    label: [kind, message, countText && `${countText} times`, componentName, siteName, time].filter(Boolean).join(', '),
+    label: [kind, message, countText, componentName, siteName, time].filter(Boolean).join(', '),
     search: [message, kind, componentName, siteName].filter(Boolean).join('\n'),
   };
 }

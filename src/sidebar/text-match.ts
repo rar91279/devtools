@@ -1,3 +1,5 @@
+import { plural } from '../shared/notation';
+
 export interface TextMatch {
   at: number;
   length: number;
@@ -12,7 +14,7 @@ export interface TextMatcher {
 const everything: TextMatcher = { invalid: false, find: () => null, test: () => true };
 
 /** The count in a search row */
-export const matchesText = (n: number): string => (n ? `${n} ${n === 1 ? 'match' : 'matches'}` : 'No matches');
+export const matchesText = (n: number): string => (n ? plural(n, 'match', 'matches') : 'No matches');
 
 export const INVALID_REGEX = 'Invalid regular expression';
 

@@ -35,7 +35,7 @@
                   aria-pressed="${pendingOnly}"
                   aria-label="Show only components that are still activating"
                   title="Show only components that are still activating"
-                  click.trigger="togglePendingOnly()"><span class="switch-word">Still activating</span> (${activatingCount})</button>
+                  click.trigger="togglePendingOnly()"><span class="switch-word">Still activating</span> (${formatNumber(activatingCount)})</button>
         </template>
       </search-row>
       <div if.bind="error" class="notice notice-error" role="alert">

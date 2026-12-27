@@ -16,7 +16,7 @@ describe('problemRows', () => {
   it('Three times: the same error is one row with its number, the newest time and the newest component', () => {
     const rows = problemRows({ ...none, errors: [error(1), error(2), error(3, { componentId: 'aui-9' })] });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ countText: '3', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts:42', siteFile: 'app.ts', siteLine: ':42' });
+    expect(rows[0]).toMatchObject({ countText: '3 times', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts:42', siteFile: 'app.ts', siteLine: ':42' });
     expect(rows[0].label).toBe(`Error in a lifecycle hook, boom, 3 times, counter, app.ts:42, ${formatTimestamp(T0 + 3)}`);
   });
 
@@ -25,9 +25,9 @@ describe('problemRows', () => {
     expect(problemRows({ ...none, errors: others.map((extra, i) => error(i + 1, extra)) })).toHaveLength(6);
   });
 
-  it('Log full: the number of a merged error reads "3+", a warning keeps its exact number', () => {
+  it('Log full: the number of a merged error reads "3+ times", a warning keeps its exact number', () => {
     const rows = problemRows({ ...none, dropped: true, errors: [error(8), error(9), error(10)], warnings: [warning(1, { count: 4 })] });
-    expect(rows.map(({ countText }) => countText)).toEqual(['3+', '4']);
+    expect(rows.map(({ countText }) => countText)).toEqual(['3+ times', '4 times']);
   });
 
   it('puts the newest first, also within one millisecond, and what has no time last', () => {
@@ -39,10 +39,10 @@ describe('problemRows', () => {
       warnings: [warning(5)],
     });
     expect(rows.map(({ severity, message, countText }) => [severity, message, countText])).toEqual([
-      ['warning', '[DEV:aurelia] AUR0815\nmore', ''],
+      ['warning', 'AUR0815\nmore', ''],
       ['error', 'second', ''],
       ['error', 'first', ''],
-      ['warning', '<user-crad> is not registered', '2'],
+      ['warning', '<user-crad> is not registered', '2 times'],
       ['warning', '@aurelia/router is 2.0.0, but Aurelia is 2.0.1', ''],
     ]);
     expect(rows[3]).toMatchObject({ componentId: 'aui-1', componentName: 'app', time: '' });
@@ -72,7 +72,7 @@ describe('ProblemLog', () => {
     expect(log.found).toBeNull();
     await log.read();
     log.add([error(2)]);
-    expect(log.rows[0].countText).toBe('2');
+    expect(log.rows[0].countText).toBe('2 times');
     expect(host.getErrors).toHaveBeenCalledTimes(1);
   });
 
@@ -108,9 +108,9 @@ describe('ProblemLog', () => {
     log.add([error(3)]);
     expect(log.rows[0].countText).toBe('');
     await flush();
-    expect(log.rows[0].countText).toBe('3');
+    expect(log.rows[0].countText).toBe('3 times');
     log.add([error(3)]);
-    expect(log.rows[0].countText).toBe('3');
+    expect(log.rows[0].countText).toBe('3 times');
   });
 
   it('follows the page when errors were cleared elsewhere, and keeps a push that overtook the read', async () => {
@@ -136,13 +136,13 @@ describe('ProblemLog', () => {
     const log = new ProblemLog(host);
     host.getErrors.mockResolvedValue(Array.from({ length: MAX_ERRORS }, (_, i) => error(i + 1)));
     await log.read();
-    expect(log.rows[0].countText).toBe('200');
+    expect(log.rows[0].countText).toBe('200 times');
     log.add([error(MAX_ERRORS + 1)]);
-    expect(log.rows[0].countText).toBe('200+');
+    expect(log.rows[0].countText).toBe('200+ times');
     log.reset();
     host.getErrors.mockResolvedValue(Array.from({ length: MAX_ERRORS }, (_, i) => error(i + 5)));
     await log.read();
-    expect(log.rows[0].countText).toBe('200+');
+    expect(log.rows[0].countText).toBe('200+ times');
   });
 
   it('Clear empties the list and the page, stays found, and what is still true comes back with the next read', async () => {

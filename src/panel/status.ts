@@ -1,3 +1,5 @@
+import { formatNumber } from '../shared/notation';
+
 /** One item of the panel status bar; a plain string is its own title */
 export type StatusItem = string | { text: string; title: string };
 
@@ -13,9 +15,7 @@ export interface StatusSource {
   readonly statusRefresh?: StatusRefresh | null;
 }
 
-export const count = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
-
 /** The title of a chip that hides rows while it is off */
-export const withHidden = (title: string, hidden: number): string => (hidden ? `${title} (${hidden} hidden)` : title);
+export const withHidden = (title: string, hidden: number): string => (hidden ? `${title} (${formatNumber(hidden)} hidden)` : title);
 
 export { matchesText } from '../sidebar/text-match';

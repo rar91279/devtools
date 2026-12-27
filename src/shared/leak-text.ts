@@ -1,3 +1,4 @@
+import { formatNumber } from './notation';
 import type { LeakReason, LeakedComponent, MemoryCounts } from './types';
 
 /** What to do before each step; the panel's button and an agent's next call follow it */
@@ -40,7 +41,7 @@ export function reasonText(reason: LeakReason): string {
     case 'selected':
       return 'Selected in the Elements panel ($0). Select another element to free it.';
     case 'bindings':
-      return `${reason.count} bindings are still bound`;
+      return `${formatNumber(reason.count)} bindings are still bound`;
     case 'path':
       return `Still referenced from ${reason.path}`;
   }
@@ -54,6 +55,6 @@ export function growthLines(before: MemoryCounts | null, after: MemoryCounts | n
   const explained = new Set(leaked.flatMap((row) => row.reasons.map((reason) => EXPLAINED_BY[reason.kind])));
   if (leaked.length) explained.add('components');
   return COUNT_ROWS.filter(({ key }) => !explained.has(key) && before[key] != null && after[key] != null && after[key]! > before[key]!).map(
-    ({ key, label }) => `${label}: ${before[key]!.toLocaleString('en-US')} → ${after[key]!.toLocaleString('en-US')} on the second round trip.`,
+    ({ key, label }) => `${label}: ${formatNumber(before[key]!)} → ${formatNumber(after[key]!)} on the second round trip.`,
   );
 }

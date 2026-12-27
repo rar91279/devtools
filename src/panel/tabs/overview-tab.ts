@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
+import { formatNumber, plural } from '../../shared/notation';
 import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
 import { AURELIA_1_DOCS_URL, AURELIA_1_REPO_URL, AURELIA_COMMUNITY_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL, AURELIA_REPO_URL } from '../../shared/docs-url';
@@ -96,7 +97,6 @@ export function firstRunHint(mac = /Mac|iPhone|iPad/.test(navigator.platform)): 
   return `${shortcutKeys('Start or stop the picker')} picks a component. ${palette} finds any tab or component.`;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 interface Tally {
   elements: number;
@@ -118,7 +118,7 @@ function tally(node: ComponentNode | undefined, version: 1 | 2, seen: (id: strin
 }
 
 const tile = (id: string, label: string, count: number, detail: string | null, title: string, tone: Tile['tone'] = 'plain'): Tile =>
-  ({ id, label, count, detail: detail ?? '', title, tone, name: [label, count, detail].filter(Boolean).join(', ') });
+  ({ id, label, count, detail: detail ?? '', title, tone, name: [label, count && formatNumber(count), detail].filter(Boolean).join(', ') });
 
 function problemsTile(problems: Problem[]): Tile {
   const errors = problems.filter(({ severity }) => severity === 'error').length;
@@ -183,6 +183,7 @@ const otherFrameApps = (frames: InspectedFrame[], selected: string | null): numb
 
 /** Aurelia, one section per app on the page and the page status; read while the tab is shown and when the tree changes */
 export class OverviewTab {
+  readonly formatNumber = formatNumber;
   cards: AppCard[] = [];
   error: string | null = null;
   loaded = false;
@@ -356,7 +357,7 @@ export class OverviewTab {
     return this.cards.map(({ activating }) => {
       if (!activating) return '';
       const longest = activating.since === null ? '' : `, longest ${(Math.max(0, this.now - activating.since) / 1000).toFixed(1)} s`;
-      return `${activating.count} still activating${longest}`;
+      return `${formatNumber(activating.count)} still activating${longest}`;
     });
   }
 

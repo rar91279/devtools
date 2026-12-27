@@ -1254,12 +1254,12 @@ describe('PropertyList log to console', () => {
     await startPromise;
 
     await logVia(appHost, 0);
-    expect((host as any).logToConsole.mock.calls[0]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['count'], '<counter>.count']);
+    expect((host as any).logToConsole.mock.calls[0]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['count'], 'counter.count']);
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(announcer.message).toBe('Logged count to console');
 
     await logVia(appHost, 2);
-    expect((host as any).logToConsole.mock.calls[1]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['user', 'theme'], '<counter>.user.theme']);
+    expect((host as any).logToConsole.mock.calls[1]).toEqual([{ kind: 'component', componentId: 'aui-4' }, ['user', 'theme'], 'counter.user.theme']);
     await stop(true);
   });
 
@@ -1370,7 +1370,7 @@ describe('PropertyList log to console', () => {
       const event = altL();
       await settle();
       expect(event.defaultPrevented).toBe(true);
-      expect((host as any).logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['count'], '<counter>.count']]);
+      expect((host as any).logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['count'], 'counter.count']]);
       await stop(true);
     });
 
@@ -1430,7 +1430,7 @@ describe('PropertyList log to console', () => {
       rowsOf(first.appHost)[0].focus();
       altL();
       await settle();
-      expect((host as any).logToConsole.mock.calls.map((c: any[]) => c[2])).toEqual(['<counter>.mine']);
+      expect((host as any).logToConsole.mock.calls.map((c: any[]) => c[2])).toEqual(['counter.mine']);
       await first.stop(true);
       await second.stop(true);
     });

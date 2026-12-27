@@ -760,7 +760,7 @@ describe('profiler-tab detail', () => {
     const req = (id: number, end: number, how: 'in' | 'probably' = 'in') => span(id, 'request', 10, end, 1, { label: `GET /r${id}`, request: request({ url: `http://localhost/r${id}`, by: { spanId: 1, how } }) });
     const f = await shown(snapshot([activity(0, 0, 2000, 'Navigation to /x', [hook, req(2, 2000), req(3, 1500), req(4, 1000), req(5, 500), req(6, 2000, 'probably'), req(7, 90)])]));
     await click(row(f.appHost, 'user-detail loading()'));
-    expect(detail(f.appHost).slice(1)).toEqual(['waits for GET /r2 (1900 ms)', 'waits for GET /r3 (1400 ms)', 'waits for GET /r4 (900 ms)', 'and 1 more']);
+    expect(detail(f.appHost).slice(1)).toEqual(['waits for GET /r2 (1,900 ms)', 'waits for GET /r3 (1,400 ms)', 'waits for GET /r4 (900 ms)', 'and 1 more']);
     await f.stop(true);
   });
 
@@ -1220,7 +1220,7 @@ describe('profiler-tab all activities and sorting', () => {
     expect([ranked(f.appHost).length, f.appHost.querySelector('.profiler-ranked-more')!.textContent]).toEqual([RANKED_CAP, 'and 1,500 more; filter to see them']);
     f.tab.filterText = 'row';
     await settle();
-    expect(f.tab.matchText).toBe('2000 matches');
+    expect(f.tab.matchText).toBe('2,000 matches');
     await f.stop(true);
   });
 });
@@ -2080,7 +2080,7 @@ describe('profiler-tab compare', () => {
       ['Change', 'col'],
     ]);
     expect(cells(f.appHost)).toEqual([
-      ['user-detail', 'loading', '10.0 ms', '22.3 ms', '+12.3 ms'],
+      ['user-detail', 'loading', '10 ms', '22 ms', '+12 ms'],
       ['user-card', 'activate', '4.0 ms', '–', '−4.0 ms'],
     ]);
     expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down']);
@@ -2111,7 +2111,7 @@ describe('profiler-tab compare', () => {
     await f.tab.compareFile(file(snapshot([activity(0, 0, 100, 'click → open(1)', [span(1, 'router-hook', 10, 20, null, { ...UD, label: 'loading' }), same(2), same(3)])])));
     await settle();
     expect(cells(f.appHost)).toEqual([
-      ['user-detail', 'loading', '10.0 ms', '22.3 ms', '+12.3 ms'],
+      ['user-detail', 'loading', '10 ms', '22 ms', '+12 ms'],
       ['2 unchanged'],
     ]);
     expect(f.appHost.querySelector('tbody tr:last-child')!.className).toContain('profiler-compare-unchanged');
@@ -2136,7 +2136,7 @@ describe('profiler-tab compare', () => {
     select(f.appHost).selectedIndex = 2;
     select(f.appHost).dispatchEvent(new Event('change'));
     await settle();
-    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
+    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22 ms', '+22 ms']);
     await click(activities(f.appHost)[0]);
     expect(selectedText(f.appHost)).toBe('Page load');
     await f.stop(true);
@@ -2147,7 +2147,7 @@ describe('profiler-tab compare', () => {
     await f.tab.compareFile(file(snapshot([activity(0, 0, 5, 'click → other()', [])])));
     await settle();
     expect(selectedText(f.appHost)).toBe('No matching activity');
-    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22.3 ms', '+22.3 ms']);
+    expect(cells(f.appHost)[0]).toEqual(['user-detail', 'loading', '–', '22 ms', '+22 ms']);
     await f.stop(true);
   });
 

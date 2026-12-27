@@ -123,6 +123,8 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('region', { name: 'Details' }).locator('.timeline-component-link')).toHaveText('Select in Components');
     await expect(tab.getByRole('button', { name: /^Open \S+:\d+ in Sources$/ })).toBeVisible();
     await expect(tab.locator('ol.stack-trace')).toContainText('warnTwice');
+    await panel.locator('#tab-problems').click();
+    await expect(panel.locator('#panel-problems .problem-main')).toHaveText(['Fixture warning: check (2 times)']);
     await app.close();
     await panel.close();
   });
@@ -167,7 +169,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
     await clickIncrement(app);
 
-    const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ }).first();
+    const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ }).first();
     await expect(option).toBeVisible();
     await option.click();
     const detail = tab.getByRole('region', { name: 'Details' });
@@ -219,7 +221,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeDisabled();
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app);
-    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ })).toHaveCount(1);
     await expect(tab.getByRole('option', { name: /Messages, counter:changed/ })).toHaveCount(1);
 
     const filter = tab.getByRole('searchbox', { name: 'Filter events' });
@@ -235,7 +237,7 @@ test.describe('Timeline tab', () => {
     await busChip.click();
     await expect(busChip).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('option', { name: /Messages,/ })).toHaveCount(0);
-    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ })).toHaveCount(1);
+    await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ })).toHaveCount(1);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().layers)).not.toContain('event-bus');
 
     await tab.getByRole('button', { name: 'Clear timeline' }).click();
@@ -384,7 +386,7 @@ test.describe('Timeline tab', () => {
       await tab.getByRole('button', { name: 'Start recording' }).click();
       await expect(toolbar.getByText('Stop', { exact: true })).toBeVisible();
       await clickIncrement(app);
-      const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.]+ ms$/ }).first();
+      const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ }).first();
       await expect(option).toBeVisible();
       await option.click();
 

@@ -159,7 +159,7 @@ describe('enhanced DI unavailable reason', () => {
     const child = mountV2('child-el', fakeContainer([], appContainer));
     child.parent = app;
     const { ancestors } = (hooks.getEnhancedDISnapshot(child.host.localName) as any).containerHierarchy;
-    expect(ancestors.map((a: any) => a.ownerName)).toEqual(['my-app', 'Root']);
+    expect(ancestors.map((a: any) => a.ownerName)).toEqual(['my-app', 'Root container']);
   });
 
   it('gives a cached component no owners it cannot see: Aurelia clears the parent of a deactivated controller', () => {
@@ -172,7 +172,7 @@ describe('enhanced DI unavailable reason', () => {
     cached.parent = null;
     const { current, ancestors } = (hooks.getEnhancedDISnapshot(cached.host.localName) as any).containerHierarchy;
     expect(current.ownerName).toBe('cached-el');
-    expect(ancestors.map((a: any) => [a.ownerName ?? null, a.ownerId ?? null])).toEqual([[null, null], [null, null], ['Root', null]]);
+    expect(ancestors.map((a: any) => [a.ownerName ?? null, a.ownerId ?? null])).toEqual([[null, null], [null, null], ['Root container', null]]);
   });
 
   it('reports build when no registration map exists', () => {
@@ -326,7 +326,7 @@ describe('enhanced DI unavailable reason', () => {
       const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
       expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime]).toEqual(['service-scope', false, 'singleton']);
       expect((hooks.getComponentHost(dep.answeredBy.ownerId) as Element | null)?.localName).toBe('service-scope');
-      expect(dep.shadowed.map((s: any) => [s.ownerName, s.isRoot])).toEqual([['Root', true]]);
+      expect(dep.shadowed.map((s: any) => [s.ownerName, s.isRoot])).toEqual([['Root container', true]]);
       expect(dep.resolverText).toBeUndefined();
       expect(root.get).not.toHaveBeenCalled();
       expect(scope.container.get).not.toHaveBeenCalled();
@@ -355,7 +355,7 @@ describe('enhanced DI unavailable reason', () => {
       }
       mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(1, ScopedCounter)]], app.container), app.container.element);
       const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
-      expect([dep.answeredBy.ownerName, dep.answeredBy.lifetime, dep.shadowed.map((s: any) => s.ownerName)]).toEqual(['service-scope', 'singleton', ['Root']]);
+      expect([dep.answeredBy.ownerName, dep.answeredBy.lifetime, dep.shadowed.map((s: any) => s.ownerName)]).toEqual(['service-scope', 'singleton', ['Root container']]);
     });
 
     it('answers Parent.of(key) from the parent container even when the own container registers the key', () => {
@@ -372,7 +372,7 @@ describe('enhanced DI unavailable reason', () => {
       mountV1('service-scope', ServiceScope, v1Container([[ScopedCounter, v1(0, new ScopedCounter())]], app.container), app.container.element);
       const [dep] = (hooks.getEnhancedDISnapshot('service-scope') as any).dependencies;
       expect([dep.name, dep.resolverText, dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.containerDepth, dep.shadowed]).toEqual([
-        'Parent.of(ScopedCounter)', 'from the parent container', 'Root', true, 2, []
+        'Parent.of(ScopedCounter)', 'from the parent container', 'Root container', true, 2, []
       ]);
     });
 
@@ -402,7 +402,7 @@ describe('enhanced DI unavailable reason', () => {
       expect(ancestors.map((a: any) => [a.ownerName, (hooks.getComponentHost(a.ownerId) as Element | null)?.localName ?? null, a.isRoot])).toEqual([
         ['service-scope', 'service-scope', false],
         ['my-app', 'my-app', false],
-        ['Root', null, true],
+        ['Root container', null, true],
       ]);
     });
   });
@@ -540,7 +540,7 @@ describe('which container answers each Aurelia 2 dependency', () => {
     mount('my-el', [Store], own, app);
     const [dep] = deps('my-el');
     expect([dep.answeredBy.ownerName, ownerTag(dep.answeredBy.ownerId), dep.answeredBy.isRoot, dep.answeredBy.lifetime]).toEqual(['my-el', 'my-el', false, 'transient']);
-    expect(dep.shadowed.map((s: any) => [s.ownerName, ownerTag(s.ownerId), s.isRoot])).toEqual([['Root', 'my-app', true]]);
+    expect(dep.shadowed.map((s: any) => [s.ownerName, ownerTag(s.ownerId), s.isRoot])).toEqual([['Root container', 'my-app', true]]);
   });
 
   it('own singleton never created: the root that holds the instance answers', () => {
@@ -551,7 +551,7 @@ describe('which container answers each Aurelia 2 dependency', () => {
     const own = root.createChild().register(Registration.singleton(Store, Store));
     mount('my-el', [Store], own, app);
     const [dep] = deps('my-el');
-    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.containerDepth]).toEqual(['Root', true, 'singleton', 0]);
+    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.containerDepth]).toEqual(['Root container', true, 'singleton', 0]);
     expect(dep.shadowed.map((s: any) => [s.ownerName, s.isRoot])).toEqual([['my-el', false]]);
   });
 
@@ -565,7 +565,7 @@ describe('which container answers each Aurelia 2 dependency', () => {
     mount('my-el', [Store], own, app);
     const [dep] = deps('my-el');
     expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot]).toEqual(['my-el', false]);
-    expect(dep.shadowed.map((s: any) => s.ownerName)).toEqual(['Root']);
+    expect(dep.shadowed.map((s: any) => s.ownerName)).toEqual(['Root container']);
   });
 
   it('own singleton never created and no created farther one keeps the nearest answer', () => {
@@ -582,7 +582,7 @@ describe('which container answers each Aurelia 2 dependency', () => {
     const app = mount('my-app', [], root);
     mount('my-el', [Store], root.createChild(), app);
     const [dep] = deps('my-el');
-    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.shadowed]).toEqual(['Root', true, 'singleton', []]);
+    expect([dep.answeredBy.ownerName, dep.answeredBy.isRoot, dep.answeredBy.lifetime, dep.shadowed]).toEqual(['Root container', true, 'singleton', []]);
   });
 
   it('not registered: a class gets the first-use text, an interface the short one, a resolver key what it does, IContainer the own container', () => {
@@ -671,8 +671,8 @@ describe('injected services the hook finds', () => {
     const vm = { store, fresh, config, scoped, bound: store, $controller: {}, count: 1 };
     mount('my-el', class {}, own, vm, { bindables: { bound: {} } });
     expect(held('my-el')).toEqual([
-      ['store', 'Store', 'Root', 'singleton'],
-      ['config', 'IAppConfig, ISettings', 'Root', 'instance'],
+      ['store', 'Store', 'Root container', 'singleton'],
+      ['config', 'IAppConfig, ISettings', 'Root container', 'instance'],
       ['scoped', 'Scoped', 'my-el', 'instance'],
     ]);
     expect(created).toEqual([]);
@@ -686,7 +686,7 @@ describe('injected services the hook finds', () => {
     const b = { b: 2 };
     const root = DI.createContainer().register(Registration.instance(IPlugin, a), Registration.instance(IPlugin, b));
     mount('my-el', class {}, root, { plugins: [a, b], mixed: [a, {}] });
-    expect(held('my-el')).toEqual([['plugins', 'IPlugin', 'Root', 'array']]);
+    expect(held('my-el')).toEqual([['plugins', 'IPlugin', 'Root container', 'array']]);
   });
 
   it('lists no empty array field when an instance provider has no instance yet', () => {
@@ -706,11 +706,11 @@ describe('injected services the hook finds', () => {
     const controller: any = { behavior: { elementName: 'counter-el', target: class {}, properties: [{ name: 'bound' }] }, viewModel: { ea, bound: ea }, container: own };
     (el as any).au = { controller };
     document.body.appendChild(el);
-    expect(held('counter-el')).toEqual([['ea', 'EventAggregator', 'Root', 'singleton']]);
+    expect(held('counter-el')).toEqual([['ea', 'EventAggregator', 'Root container', 'singleton']]);
     expect(root.get).not.toHaveBeenCalled();
   });
 
-  it('Aurelia 1: the root container is named Root even when an app root component uses it as its own', () => {
+  it('Aurelia 1: the root container is named Root container even when an app root component uses it as its own', () => {
     class SecondService {}
     const service = new SecondService();
     const root = { _resolvers: new Map<unknown, unknown>([[SecondService, { strategy: 0, state: service, get() {} }]]), parent: null };
@@ -718,7 +718,7 @@ describe('injected services the hook finds', () => {
     const controller: any = { behavior: { elementName: 'second-app', target: class { static inject = [SecondService]; } }, viewModel: { service }, container: root };
     (el as any).au = { controller };
     document.body.appendChild(el);
-    expect(held('second-app')).toEqual([['service', 'SecondService', 'Root', 'singleton']]);
-    expect(snap('second-app').dependencies[0].answeredBy.ownerName).toBe('Root');
+    expect(held('second-app')).toEqual([['service', 'SecondService', 'Root container', 'singleton']]);
+    expect(snap('second-app').dependencies[0].answeredBy.ownerName).toBe('Root container');
   });
 });

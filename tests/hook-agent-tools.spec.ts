@@ -632,11 +632,11 @@ describe('aurelia_read', () => {
   });
 
   it('lists the dependencies of one component with the container that answered', () => {
-    const getEnhancedDISnapshot = mock(() => ({ version: 2, dependencies: [{ name: 'AuthService', answeredBy: { ownerName: 'Root', isRoot: true }, instancePreview: { token: 'x', user: 'a' } }], availableServices: [{ name: 'Router' }] }));
+    const getEnhancedDISnapshot = mock(() => ({ version: 2, dependencies: [{ name: 'AuthService', answeredBy: { ownerName: 'Root container', isRoot: true }, instancePreview: { token: 'x', user: 'a' } }], availableServices: [{ name: 'Router' }] }));
     const result = read({ getEnhancedDISnapshot }, { area: 'dependencies', id: 'aui-3' });
     expect(getEnhancedDISnapshot).toHaveBeenCalledWith('aui-3');
     expect(result.dependencies[0].name).toBe('AuthService');
-    expect(result.dependencies[0].answeredBy).toEqual({ ownerName: 'Root', isRoot: true });
+    expect(result.dependencies[0].answeredBy).toEqual({ ownerName: 'Root container', isRoot: true });
     expect(result.dependencies[0].instancePreview).toEqual({ token: '[hidden]', user: 'a' });
     expect(result.availableServices).toBeUndefined();
   });

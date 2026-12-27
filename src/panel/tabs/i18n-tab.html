@@ -82,7 +82,7 @@
               <button type="button" class="section-header" aria-expanded="${usesOpen}" click.trigger="usesOpen = !usesOpen">
                 <span class="disclosure ${usesOpen ? 'open' : ''}"></span>
                 <span class="section-title">Used on page</span>
-                <span if.bind="uses" class="section-count">${uses.length}</span>
+                <span if.bind="uses" class="section-count">${formatNumber(uses.length)}</span>
               </button>
               <div if.bind="usesOpen" class="section-body">
                 <p if.bind="uses && !uses.length" class="empty small">No element on the page uses this key with a key the panel can read.</p>
@@ -143,7 +143,7 @@
                 <td class="i18n-ns-cell">${row.ns}</td>
                 <td class="i18n-locale-cell">${row.locale}</td>
                 <td class="i18n-kind-cell ${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
-                <td class="i18n-count-cell">${row.count}</td>
+                <td class="i18n-count-cell">${formatNumber(row.count)}</td>
               </tr>
             </tbody>
           </table>

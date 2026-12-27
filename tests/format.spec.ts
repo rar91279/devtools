@@ -237,8 +237,8 @@ describe('format helpers', () => {
 
 describe('formatPath', () => {
   it('joins keys with dots and indices with brackets after a prefix', () => {
-    expect(formatPath('<counter>', ['items', 0, 'name'])).toBe('<counter>.items[0].name');
-    expect(formatPath('<counter>', [])).toBe('<counter>');
+    expect(formatPath('counter', ['items', 0, 'name'])).toBe('counter.items[0].name');
+    expect(formatPath('counter', [])).toBe('counter');
   });
 
   it('shows a Map entry or Set item segment by its position', () => {

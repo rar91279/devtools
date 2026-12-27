@@ -732,7 +732,7 @@ ${this.readOnlyTitle}` : value;
     const instanceId = this.owner?.instanceId;
     const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
     if (!target) return;
-    const prefix = this.logLabel || `<${this.owner?.name ?? ''}>`;
+    const prefix = this.logLabel || (this.owner?.name ?? '');
     const result = await this.debugHost.logToConsole(target, row.path, formatPath(prefix, row.path));
     const name = row.property.name;
     if (isHookCallError(result)) {

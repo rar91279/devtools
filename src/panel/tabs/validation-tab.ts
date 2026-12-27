@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
-import { count, type StatusSource } from '../status';
+import { formatNumber, plural } from '../../shared/notation';
+import type { StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
 
@@ -133,13 +134,13 @@ export class ValidationTab implements StatusSource {
 
   get orphanTitle(): string {
     const n = this.snapshot?.orphans.length ?? 0;
-    return `${count(n, 'field')} ${n === 1 ? 'has' : 'have'} & validate but no controller`;
+    return `${plural(n, 'field')} ${n === 1 ? 'has' : 'have'} & validate but no controller`;
   }
 
   readonly statusRefresh = { things: 'validation data', run: this.refresh };
 
   get statusItems(): string[] {
-    return this.snapshot?.more ? [`and ${this.snapshot.more} more`] : [];
+    return this.snapshot?.more ? [`and ${formatNumber(this.snapshot.more)} more`] : [];
   }
 
   async load(): Promise<void> {

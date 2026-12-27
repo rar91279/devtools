@@ -726,7 +726,7 @@ describe('StoreTab view model', () => {
 
   describe('state size', () => {
     it('gives the status bar the action count, the match count while filtering and the state size from 100 KB', async () => {
-      const big = { list: 'x'.repeat(100 * 1024) };
+      const big = { list: 'x'.repeat(100_000) };
       host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'addItem', big, { prev: 0 }), rec(2, 'removeItem', { a: 1 }, { prev: 1 })], currentIndex: 2 }));
       await start();
       tab.select(0);

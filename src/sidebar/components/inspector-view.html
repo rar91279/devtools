@@ -211,7 +211,7 @@
               <div class="group-title">Container hierarchy</div>
               <div class="container-tree">
                 <template repeat.for="ancestor of containerAncestorsReversed">
-                  <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" title="Select ${ancestor.ownerName || 'Root'}${selectSuffix}" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root'}</button>
+                  <button if.bind="ancestor.ownerId" type="button" class="link-btn container-owner" aria-label="Select ${ancestor.ownerName || 'Root container'}${selectSuffix}" title="Select ${ancestor.ownerName || 'Root container'}${selectSuffix}" click.trigger="selectOwner(ancestor)">${ancestor.ownerName || 'Root container'}</button>
                   <template else>
                     <span if.bind="ancestor.ownerName" class="container-owner">${ancestor.ownerName}</span>
                     <span else class="container-id">#${ancestor.id}</span>
@@ -281,14 +281,14 @@
         <button type="button" class="section-header" data-section="slots" aria-expanded="${expandedSections.slots}" click.trigger="toggleSection('slots')">
           <span class="disclosure ${expandedSections.slots ? 'open' : ''}"></span>
           <span class="section-title">Slots</span>
-          <span class="section-count" title="${activeSlotCount} of ${slotInfo.slots.length} slots have projected content">${activeSlotCount} of ${slotInfo.slots.length} filled</span>
+          <span class="section-count" title="${activeSlotCount} of ${slotInfo.slots.length} slots are filled">${activeSlotCount} of ${slotInfo.slots.length} filled</span>
         </button>
         <state-notice if.bind="sectionErrors.slots" state="error" retry-label="Slots" message.bind="sectionErrors.slots" retry.bind="() => retry('slots')"></state-notice>
         <div if.bind="expandedSections.slots" class="section-body">
           <div repeat.for="slot of slotInfo.slots" class="slot-row ${slot.hasContent ? 'filled' : 'empty-slot'}">
             <span class="slot-mark" aria-hidden="true"></span>
             <span class="slot-name">${slot.name || 'default'}</span>
-            <span class="slot-state">${slot.hasContent ? 'projected' : 'empty'}</span>
+            <span class="slot-state">${slot.hasContent ? 'filled' : 'empty'}</span>
             <nav-action if.bind="slot.hasContent" kind="elements" compact.bind="true" subject="${slot.name || 'default'} slot content" tip="Reveal in Elements" action.bind="() => revealSlot(slot, $index)"></nav-action>
           </div>
         </div>
@@ -512,13 +512,13 @@
           <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
             <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>
             <span class="section-title">Template</span>
-            <span class="section-count">${templateBindingsCount + templateControllersCount}</span>
+            <span class="section-count">${formatNumber(templateBindingsCount + templateControllersCount)}</span>
           </button>
           <state-notice if.bind="sectionErrors.template" state="error" retry-label="Template" message.bind="sectionErrors.template" retry.bind="() => retry('template')"></state-notice>
           <div if.bind="expandedSections.template" class="section-body">
             <p if.bind="memberErrors.template" class="hook-error" role="alert">${memberErrors.template}</p>
             <div if.bind="templateBindingsCount > 0" class="group">
-              <div class="group-title">Bindings <span class="section-count">${templateBindingsCount}</span></div>
+              <div class="group-title">Bindings <span class="section-count">${formatNumber(templateBindingsCount)}</span></div>
               <div repeat.for="binding of templateBindings"
                    class="binding-row ${binding.type} ${expandedBindingIds[binding.id] ? 'open' : ''} ${ownBindingIds[binding.id] ? 'on-selection' : ''}"
                    data-binding-id="${binding.id}">
@@ -548,7 +548,7 @@
             </div>
 
             <div if.bind="templateControllersCount > 0" class="group">
-              <div class="group-title">Template controllers <span class="section-count">${templateControllersCount}</span></div>
+              <div class="group-title">Template controllers <span class="section-count">${formatNumber(templateControllersCount)}</span></div>
               <div repeat.for="ctrl of templateControllers"
                    class="controller-row ${ctrl.type} ${ctrl.isActive ? 'active' : 'inactive'} ${expandedControllerIds[ctrl.id] ? 'open' : ''}">
                 <button type="button"
@@ -572,7 +572,7 @@
                     <span class="detail-label">Variable</span><span class="detail-value type-string">${ctrl.localVariable}</span>
                   </div>
                   <div if.bind="ctrl.type === 'repeat'" class="detail-row">
-                    <span class="detail-label">Items</span><span class="detail-value type-number">${ctrl.itemCount}</span>
+                    <span class="detail-label">Items</span><span class="detail-value type-number">${formatNumber(ctrl.itemCount)}</span>
                   </div>
                   <div if.bind="hasRepeatItems(ctrl)" class="repeat-items">
                     <div repeat.for="item of ctrl.items" class="repeat-item">

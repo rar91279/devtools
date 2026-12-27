@@ -1,3 +1,4 @@
+import { plural, times } from './notation';
 import type { Activity, HandledEvent, InteractionScript, LongFrame, ProfileSnapshotV3, SlowInteraction, WaterfallKind, WaterfallSpan } from './types';
 
 export type RowType = 'navigation' | 'component' | 'hook' | 'router' | 'request' | 'template' | 'update';
@@ -63,10 +64,6 @@ export interface RankedComponent {
   /** Instances summed into this row: 1 unless grouped by name */
   count: number;
 }
-
-/** One decimal under 10 ms, whole milliseconds above; "0.0" would read as "took nothing", so tiny times read "<0.1". */
-export const formatMs = (ms: number): string => (ms >= 10 ? String(Math.round(ms)) : tinyOr(ms, ms.toFixed(1)));
-export const tinyOr = (ms: number, text: string): string => (ms < 0.05 ? '<0.1' : text);
 
 export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
 export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' || span.kind === 'router-hook';
@@ -151,7 +148,7 @@ export function activityOf(activities: Activity[], { start, duration }: SlowInte
 export function updatedIn(activity: Pick<Activity, 'spans'> | undefined, interaction: SlowInteraction): string[] {
   const counts = new Map<string, number>();
   for (const { kind, name, end } of activity?.spans ?? []) if ((kind === 'update' || kind === 'activate') && name && end >= interaction.start) counts.set(name, (counts.get(name) ?? 0) + 1);
-  return [...counts].map(([name, n]) => (n > 1 ? `${name} (${n} times)` : name));
+  return [...counts].map(([name, n]) => (n > 1 ? `${name} (${times(n)})` : name));
 }
 
 export function rowName(span: WaterfallSpan, v1 = false): string {
@@ -169,7 +166,7 @@ export function rowName(span: WaterfallSpan, v1 = false): string {
     case 'render':
       return span.name ? `${span.name} rendered` : 'rendered';
     case 'update':
-      return `${span.name}: ${span.count ?? 0} ${span.count === 1 ? 'update' : 'updates'}`;
+      return `${span.name}: ${plural(span.count ?? 0, 'update')}`;
     default:
       return span.label;
   }

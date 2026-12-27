@@ -14,6 +14,7 @@ import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
+import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, type StatusRefresh } from '../status';
 import {
   type ExcludeRule,
@@ -102,7 +103,6 @@ export interface ListenerRow {
   listener: MessagingListener;
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 /** What listens to a signal, in Aurelia's words; the label of a flush says it already */
 const SIGNAL_KINDS: Record<NonNullable<MessagingListener['kind']>, string> = { text: 'binding', interp: 'binding', vc: 'value converter', flush: '' };
 const STATUS_GROUPS: [MessagingGroup, string][] = [['channel', 'channel'], ['type', 'message type'], ['signal', 'signal']];
@@ -481,7 +481,7 @@ export class MessagingTab {
           label,
           title: [label, m.group === 'type' && typeTitle(m.name)].filter(Boolean).join('\n'),
           preview: m.group === 'type' && m.preview.startsWith(`${m.name} `) ? m.preview.slice(m.name.length + 1) : m.preview,
-          countText: String(count),
+          countText: formatNumber(count),
           countTitle: count ? plural(count, 'subscriber') : NO_SUBSCRIBERS,
           none: !count,
           ariaLabel: `${time}, ${label}, ${m.preview}, ${count ? plural(count, 'subscriber') : 'no subscribers'}`,
@@ -812,8 +812,8 @@ export class MessagingTab {
       const id = nameId(appIndex, group, item.name, containerId);
       const unheard = group !== 'signal' && item.count === 0 && !!item.published;
       const disposed = group !== 'signal' && item.count === 0 && !unheard;
-      const badges: TreeBadge[] = [{ text: String(item.count), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
-      if (growth[id]) badges.push({ text: `+${growth[id]}`, word: `${growth[id]} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
+      const badges: TreeBadge[] = [{ text: formatNumber(item.count), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
+      if (growth[id]) badges.push({ text: `+${formatNumber(growth[id])}`, word: `${formatNumber(growth[id])} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
       if (item.published) {
         const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';
         badges.push({ text: `· ${item.published} published`, word: `${item.published} published`, count: true, className: 'messaging-published', title: `${item.published} published since the panel opened or the log was cleared${last}` });
@@ -952,7 +952,7 @@ export class MessagingTab {
     const signal = this.isSignal;
     return (this.listeners?.rows ?? []).map((listener, index) => {
       const site = listener.site && listener.site !== listener.label ? listener.site : '';
-      const owner = listener.ownerName ? `<${listener.ownerName}>` : site;
+      const owner = listener.ownerName ? listener.ownerName : site;
       const kind = listener.kind ? SIGNAL_KINDS[listener.kind] : listener.once ? 'once' : '';
       const primary = signal ? !!listener.ownerId : true;
       return {

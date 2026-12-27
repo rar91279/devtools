@@ -17,6 +17,7 @@ import type { Expandable } from '../../sidebar/components/search-row';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
+import { formatNumber, plural } from '../../shared/notation';
 import { matchesText } from '../status';
 import { startupOf, type Startup } from '../../shared/startup';
 import { StartupMeasure } from '../startup-measure';
@@ -94,9 +95,9 @@ const BADGE_WORDS: Record<string, TreeBadge> = {
 };
 
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
-  const times = `${count} time${count === 1 ? '' : 's'}`;
+  const times = plural(count, 'time');
   return {
-    text: count > COUNT_MAX ? `${COUNT_MAX}+ updates` : `${count} update${count === 1 ? '' : 's'}`,
+    text: count > COUNT_MAX ? `${formatNumber(COUNT_MAX)}+ updates` : plural(count, 'update'),
     word: `updated ${times}`,
     count: true,
     className: recent ? 'count recent' : 'count',
@@ -117,13 +118,13 @@ function pendingBadge(since: number | null, now: number): TreeBadge {
 }
 
 function errorBadge(count: number): TreeBadge {
-  const word = count === 1 ? '1 error' : `${count} errors`;
+  const word = plural(count, 'error');
   return { text: word, word, count: true, className: 'count errors', title: `${word}. Select to see ${count === 1 ? 'it' : 'them'}` };
 }
 
 function warningBadge(count: number): TreeBadge {
-  const word = count === 1 ? '1 warning' : `${count} warnings`;
-  return { text: word, word, count: true, className: 'count warnings', title: `${count} Aurelia warning${count === 1 ? '' : 's'} recorded by the Timeline` };
+  const word = plural(count, 'warning');
+  return { text: word, word, count: true, className: 'count warnings', title: `${plural(count, 'Aurelia warning')} recorded by the Timeline` };
 }
 
 const STAR_BADGE: TreeBadge = { text: '★', word: 'starred', className: 'starred', title: 'Starred' };
@@ -149,7 +150,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.dialog) badges.push(BADGE_WORDS.dialog);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
-  if (node.name === 'repeat') badges.push({ text: `${node.children.length} items`, word: `${node.children.length} items` });
+  if (node.name === 'repeat') badges.push({ text: `${formatNumber(node.children.length)} items`, word: `${formatNumber(node.children.length)} items` });
   const since = pending?.starts[node.componentId];
   if (since !== undefined) badges.push(pendingBadge(since, pending!.now));
   if (node.forced) badges.push(FORCED_BADGE);
@@ -360,9 +361,8 @@ interface ShownStartup {
   saved: SavedProfile;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 export class ComponentsTab {
+  readonly formatNumber = formatNumber;
   shell: ComponentsShell | null = null;
 
   snapshot: ComponentTreeSnapshot | null = null;
@@ -1292,7 +1292,7 @@ export class ComponentsTab {
   get matchText(): string {
     if (!this.filter) return '';
     const total = this.searchMatches.length;
-    return this.matchPosition ? `${this.matchPosition} of ${total}` : matchesText(total);
+    return this.matchPosition ? `${formatNumber(this.matchPosition)} of ${formatNumber(total)}` : matchesText(total);
   }
 
   get statusItems(): string[] {
@@ -1491,7 +1491,7 @@ export class ComponentsTab {
     this.pickTreeRow(id);
     if (!this.treeView?.isShown(id)) this.treeView?.reveal(id);
     const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
-    this.announcer.announce(`Match ${ids.indexOf(id) + 1} of ${ids.length}: ${label}`);
+    this.announcer.announce(`Match ${formatNumber(ids.indexOf(id) + 1)} of ${formatNumber(ids.length)}: ${label}`);
     queueTask(() => this.treeView?.scrollToRow(id));
   }
 

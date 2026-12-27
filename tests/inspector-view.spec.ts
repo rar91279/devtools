@@ -261,35 +261,35 @@ describe('InspectorView', () => {
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }));
       expect(state()).toEqual([true, false]);
 
-      await loadDI(v2Snapshot({ held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' }] }));
+      await loadDI(v2Snapshot({ held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root container', isRoot: true, lifetime: 'singleton' }] }));
       expect(state()).toEqual([true, false]);
     });
 
     it('merges declared and held services by key into one Injected services list', async () => {
       await loadDI(v2Snapshot({
-        dependencies: [{ name: 'Store', registrationName: 'Store', answeredBy: { ownerName: 'Root', isRoot: true, lifetime: 'singleton' } }, { name: 'RequestId' }],
+        dependencies: [{ name: 'Store', registrationName: 'Store', answeredBy: { ownerName: 'Root container', isRoot: true, lifetime: 'singleton' } }, { name: 'RequestId' }],
         held: [
-          { field: 'store', keys: ['Store'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' },
-          { field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' },
+          { field: 'store', keys: ['Store'], ownerName: 'Root container', isRoot: true, lifetime: 'singleton' },
+          { field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root container', isRoot: true, lifetime: 'singleton' },
           { field: 'config', keys: ['IAppConfig', 'ISettings'], ownerName: 'my-app', ownerId: 'aui-2', isRoot: false, lifetime: 'instance' },
         ],
       }));
       expect(view.injectedServices.map((d: any) => [d.field ?? null, d.name, d.registrationName ?? null, d.answeredBy?.ownerName ?? null, d.answeredBy?.lifetime ?? null])).toEqual([
-        ['store', 'Store', 'Store', 'Root', 'singleton'],
+        ['store', 'Store', 'Store', 'Root container', 'singleton'],
         [null, 'RequestId', null, null, null],
-        ['ea', 'IEventAggregator', 'IEventAggregator', 'Root', 'singleton'],
+        ['ea', 'IEventAggregator', 'IEventAggregator', 'Root container', 'singleton'],
         ['config', 'IAppConfig', 'IAppConfig', 'my-app', 'instance'],
       ]);
     });
 
     it('shows one name per held service and the other keys as a.k.a. in the title', async () => {
-      const held = (field: string, keys: string[]) => ({ field, keys, ownerName: 'Root', isRoot: true, lifetime: 'singleton' });
+      const held = (field: string, keys: string[]) => ({ field, keys, ownerName: 'Root container', isRoot: true, lifetime: 'singleton' });
       await loadDI(v2Snapshot({ held: [held('http', ['HttpClient', 'IHttpClient']), held('settings', ['IAppConfig', 'ISettings']), held('client', ['ApiClient', 'IApiClient']), held('ea', ['IEventAggregator'])] }));
       expect(view.injectedServices.map((d: any) => [d.name, d.registrationName, d.key, d.title])).toEqual([
-        ['IHttpClient', 'IHttpClient', 'IHttpClient', 'from Root · singleton; a.k.a. HttpClient'],
-        ['ISettings', 'ISettings', 'ISettings', 'from Root · singleton; a.k.a. IAppConfig'],
-        ['IApiClient', 'IApiClient', 'IApiClient', 'from Root · singleton; a.k.a. ApiClient'],
-        ['IEventAggregator', 'IEventAggregator', 'IEventAggregator', 'from Root · singleton'],
+        ['IHttpClient', 'IHttpClient', 'IHttpClient', 'from Root container · singleton; a.k.a. HttpClient'],
+        ['ISettings', 'ISettings', 'ISettings', 'from Root container · singleton; a.k.a. IAppConfig'],
+        ['IApiClient', 'IApiClient', 'IApiClient', 'from Root container · singleton; a.k.a. ApiClient'],
+        ['IEventAggregator', 'IEventAggregator', 'IEventAggregator', 'from Root container · singleton'],
       ]);
     });
 
@@ -297,7 +297,7 @@ describe('InspectorView', () => {
       await loadDI(v2Snapshot({
         version: 1,
         dependencies: [
-          { name: 'ScopedCounter', key: 'ScopedCounter', type: 'service', answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, shadowed: [{ ownerName: 'Root', isRoot: true }], instancePreview: { count: 1 } },
+          { name: 'ScopedCounter', key: 'ScopedCounter', type: 'service', answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, shadowed: [{ ownerName: 'Root container', isRoot: true }], instancePreview: { count: 1 } },
           { name: 'NewInstance.of(ScopedCounter)', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, resolverText: 'a new instance for this component' },
           { name: 'Lonely', key: 'Lonely', type: 'service', resolverText: 'not registered: Aurelia registers a class in the root container on first use' },
           { name: 'Wrapped', key: 'Wrapped', type: 'unknown', resolverText: 'a resolver (lazy, all, optional, factory or a new instance), not a registration' },
@@ -312,7 +312,7 @@ describe('InspectorView', () => {
         ['class · ', 'a parent container', 0],
       ]);
       expect(view.injectedServices.map((d: any) => d.title)).toEqual([
-        'from service-scope · singleton; also registered in Root (not used)',
+        'from service-scope · singleton; also registered in Root container (not used)',
         'from service-scope · singleton; a new instance for this component',
         'not registered: Aurelia registers a class in the root container on first use',
         'a resolver (lazy, all, optional, factory or a new instance), not a registration',
@@ -1368,7 +1368,7 @@ describe('InspectorView (rendered)', () => {
     it('Slots: the header reads "1 of 1 filled" with the slots in the title', async () => {
       const { appHost, stop } = await renderFull(null);
       const count = appHost.querySelector('[data-section="slots"] .section-count')!;
-      expect([count.textContent!.trim(), count.getAttribute('title')]).toEqual(['1 of 1 filled', '1 of 1 slots have projected content']);
+      expect([count.textContent!.trim(), count.getAttribute('title')]).toEqual(['1 of 1 filled', '1 of 1 slots are filled']);
       await stop(true);
     });
 
@@ -2317,7 +2317,7 @@ describe('InspectorView services links (rendered)', () => {
   });
 
   it('shows a service found in a field under Injected services with its field, Services link and owner', async () => {
-    const snapshot = { ...di, dependencies: [], held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root', isRoot: true, lifetime: 'singleton' }] };
+    const snapshot = { ...di, dependencies: [], held: [{ field: 'ea', keys: ['IEventAggregator'], ownerName: 'Root container', isRoot: true, lifetime: 'singleton' }] };
     const showRegistration = mock();
     const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
     const section = appHost.querySelector('[data-section="dependencies"]')!.closest('section')!;
@@ -2326,7 +2326,7 @@ describe('InspectorView services links (rendered)', () => {
     const row = section.querySelector('.dep-row')!;
     expect(row.querySelector('.dep-field')!.textContent!.trim()).toBe('ea');
     expect(row.querySelector('.dep-kind')!.textContent!.trim()).toBe('interface');
-    expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('ea IEventAggregator interface · singleton · Root');
+    expect(row.textContent!.replace(/\s+/g, ' ').trim()).toBe('ea IEventAggregator interface · singleton · Root container');
     expect(section.querySelectorAll('.dep-from, .dep-preview')).toHaveLength(0);
     row.querySelector<HTMLButtonElement>('button[aria-label="Show IEventAggregator in Services"]')!.click();
     expect(showRegistration.mock.calls).toEqual([['aui-1', 'app', 'IEventAggregator', true]]);
@@ -2334,7 +2334,7 @@ describe('InspectorView services links (rendered)', () => {
   });
 
   it('looks the registration up from the container the row says it comes from', async () => {
-    const snapshot = { ...di, dependencies: [{ name: 'ScopedCounter', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null, answeredBy: { ownerName: 'Root', ownerId: 'aui-0', isRoot: true, lifetime: 'singleton' } }] };
+    const snapshot = { ...di, dependencies: [{ name: 'ScopedCounter', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null, answeredBy: { ownerName: 'Root container', ownerId: 'aui-0', isRoot: true, lifetime: 'singleton' } }] };
     const showRegistration = mock();
     const { appHost, stop } = await render(mock(), showRegistration, 2, snapshot);
     appHost.querySelector<HTMLButtonElement>('button[aria-label="Show ScopedCounter in Services"]')!.click();
@@ -2369,7 +2369,7 @@ describe('InspectorView services links (rendered)', () => {
         { name: 'NewInstance.of(ScopedCounter)', registrationName: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
         { name: 'Lazy.of(Cache)', key: 'Cache', type: 'service', containerDepth: 0, containerInfo: null, instanceName: null },
       ],
-      containerHierarchy: { current: { id: 1, depth: 1, isRoot: false, registrationCount: 3, ownerName: 'service-scope' }, ancestors: [{ id: 0, depth: 0, isRoot: true, registrationCount: 40, ownerName: 'Root' }] },
+      containerHierarchy: { current: { id: 1, depth: 1, isRoot: false, registrationCount: 3, ownerName: 'service-scope' }, ancestors: [{ id: 0, depth: 0, isRoot: true, registrationCount: 40, ownerName: 'Root container' }] },
       availableServices: [],
     };
     const show = mock();
@@ -2500,7 +2500,7 @@ describe('InspectorView console references (rendered)', () => {
     expect(item.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
     item.click();
     await settle();
-    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], 'counter']]);
     expect(announcer.message).toBe('Logged counter to console');
     await stop(true);
   });
@@ -2516,8 +2516,8 @@ describe('InspectorView console references (rendered)', () => {
       await logRowViaMenu(appHost, name);
       return host.logToConsole.mock.calls.at(-1);
     };
-    expect(await click('$index')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], '<counter>.$index']);
-    expect(await click('text')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], '<tooltip>.text']);
+    expect(await click('$index')).toEqual([{ kind: 'context', componentId: 'aui-4' }, ['$index'], 'counter.$index']);
+    expect(await click('text')).toEqual([{ kind: 'component', componentId: 'aui-9' }, ['text'], 'tooltip.text']);
     await stop(true);
   });
 
@@ -2525,7 +2525,7 @@ describe('InspectorView console references (rendered)', () => {
     const host = logHost();
     const { appHost, stop } = await render(host);
     await logRowViaMenu(appHost, 'total');
-    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['total'], '<counter>.total']]);
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['total'], 'counter.total']]);
     await stop(true);
   });
 
@@ -2536,7 +2536,7 @@ describe('InspectorView console references (rendered)', () => {
       (document.activeElement as HTMLElement | null)?.blur();
       expect(altKey('KeyL').defaultPrevented).toBe(true);
       await settle();
-      expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], '<counter>']]);
+      expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, [], 'counter']]);
       await stop(true);
     });
 
@@ -3089,14 +3089,14 @@ describe('InspectorView links to other tabs (rendered)', () => {
   };
   const di = {
     version: 2,
-    dependencies: [{ name: 'Store', key: 'Store', type: 'service', containerDepth: 0, containerInfo: null, answeredBy: { ownerName: 'Root', ownerId: 'aui-1', isRoot: true, lifetime: 'singleton' } }],
+    dependencies: [{ name: 'Store', key: 'Store', type: 'service', containerDepth: 0, containerInfo: null, answeredBy: { ownerName: 'Root container', ownerId: 'aui-1', isRoot: true, lifetime: 'singleton' } }],
     availableServices: [],
     containerHierarchy: {
       current: { id: 3, depth: 3, isRoot: false, registrationCount: 2, ownerName: 'user-card' },
       ancestors: [
         { id: 2, depth: 2, isRoot: false, registrationCount: 1, ownerName: 'user-list', ownerId: 'aui-2' },
         { id: 1, depth: 1, isRoot: false, registrationCount: 1, ownerName: 'detached-thing' },
-        { id: 0, depth: 0, isRoot: true, registrationCount: 9, ownerName: 'Root', ownerId: 'aui-1' },
+        { id: 0, depth: 0, isRoot: true, registrationCount: 9, ownerName: 'Root container', ownerId: 'aui-1' },
       ],
     },
   };
@@ -3203,10 +3203,10 @@ describe('InspectorView links to other tabs (rendered)', () => {
   it('links known container owners and keeps unknown owners and the current container as text', async () => {
     const selectComponent = mock((_id: string) => true);
     const { appHost, button, stop } = await render({ selectComponent });
-    expect([button('Select user-list in Components')!.title, button('Select Root in Components')!.textContent!.trim()]).toEqual(['Select user-list in Components', 'Root']);
+    expect([button('Select user-list in Components')!.title, button('Select Root container in Components')!.textContent!.trim()]).toEqual(['Select user-list in Components', 'Root container']);
     expect(button('Select detached-thing in Components')).toBeNull();
     expect(button('Select user-card in Components')).toBeNull();
-    expect([...appHost.querySelectorAll('.container-tree .container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root', 'detached-thing', 'user-list', 'user-card']);
+    expect([...appHost.querySelectorAll('.container-tree .container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root container', 'detached-thing', 'user-list', 'user-card']);
     button('Select user-list in Components')!.click();
     expect(selectComponent.mock.calls).toEqual([['aui-2']]);
     await stop(true);
@@ -3217,8 +3217,8 @@ describe('InspectorView links to other tabs (rendered)', () => {
     const trees = appHost.querySelectorAll('.container-tree');
     expect(trees).toHaveLength(1);
     expect(trees[0].querySelectorAll('div')).toHaveLength(0);
-    expect([...trees[0].querySelectorAll('button.container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root', 'user-list']);
-    expect(trees[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('Root detached-thing user-list user-card');
+    expect([...trees[0].querySelectorAll('button.container-owner')].map((el) => el.textContent!.trim())).toEqual(['Root container', 'user-list']);
+    expect(trees[0].textContent!.replace(/\s+/g, ' ').trim()).toBe('Root container detached-thing user-list user-card');
     await stop(true);
   });
 
@@ -3260,7 +3260,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
     const answered = {
       ...di,
       dependencies: [
-        { name: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, shadowed: [{ ownerName: 'Root', ownerId: 'aui-1', isRoot: true }] },
+        { name: 'ScopedCounter', key: 'ScopedCounter', type: 'service', containerDepth: 0, containerInfo: null, answeredBy: { ownerName: 'service-scope', ownerId: 'aui-5', isRoot: false, lifetime: 'singleton' }, shadowed: [{ ownerName: 'Root container', ownerId: 'aui-1', isRoot: true }] },
         { name: 'Lonely', key: 'Lonely', type: 'service', containerDepth: -1, containerInfo: null, resolverText: 'not registered: Aurelia registers a class in the root container on first use' },
         { name: 'Cache', key: 'Cache', type: 'service', containerDepth: 2, containerInfo: null, answeredBy: { isRoot: false, lifetime: 'unknown' }, shadowed: [] },
       ],
@@ -3274,7 +3274,7 @@ describe('InspectorView links to other tabs (rendered)', () => {
       const selectComponent = mock((_id: string) => true);
       const { appHost, button, stop } = await render({ selectComponent, overrides: { getEnhancedDISnapshot: mock().mockResolvedValue(answered) } });
       expect(lines(appHost)).toEqual([
-        ['ScopedCounter class · singleton · service-scope in 2 containers', 'from service-scope · singleton; also registered in Root (not used)'],
+        ['ScopedCounter class · singleton · service-scope in 2 containers', 'from service-scope · singleton; also registered in Root container (not used)'],
         ['Lonely class · not registered', 'not registered: Aurelia registers a class in the root container on first use'],
         ['Cache class · a parent container', 'from a parent container'],
       ]);

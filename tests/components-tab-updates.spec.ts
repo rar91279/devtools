@@ -35,10 +35,10 @@ describe('toTreeItems with update counts', () => {
     expect(find(items, 'a1')!.badges).toEqual([]);
   });
 
-  it('caps the text above 9999 and keeps the exact number in the title', () => {
+  it('caps the text above 9,999 and keeps the exact number in the title', () => {
     const badge = find(toTreeItems(tree().apps, { counts: { a2: 12345 }, recent: {} }), 'a2')!.badges!.at(-1)!;
-    expect(badge.text).toBe('9999+ updates');
-    expect(badge.title).toBe('Updated 12345 times.');
+    expect(badge.text).toBe('9,999+ updates');
+    expect(badge.title).toBe('Updated 12,345 times.');
     expect(badge.className).toBe('count');
   });
 

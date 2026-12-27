@@ -1,4 +1,5 @@
 import { bindable, observable, queueTask } from 'aurelia';
+import { formatNumber } from '../shared/notation';
 
 export interface PaletteEntry {
   group: string;
@@ -57,7 +58,7 @@ export class CommandPalette {
 
   get moreText(): string | null {
     const more = this.matches.length - MAX_ROWS;
-    return more > 0 ? `${more} more, type to narrow` : null;
+    return more > 0 ? `${formatNumber(more)} more, type to narrow` : null;
   }
 
   get activeId(): string | null {

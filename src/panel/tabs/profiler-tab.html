@@ -214,7 +214,7 @@
                    tabindex="${item.key === rankedTabStop ? 0 : -1}"
                    click.trigger="selectRanked(item.key)">
                 <span class="ranked-name">${item.name}</span>
-                <span if.bind="grouped" class="ranked-num ranked-count">${item.count}</span>
+                <span if.bind="grouped" class="ranked-num ranked-count">${formatNumber(item.count)}</span>
                 <span class="ranked-num ranked-start">${item.startText}</span>
                 <span class="ranked-num ranked-updates">${item.updatesText}</span>
                 <span class="ranked-num ranked-average">${item.averageText}</span>

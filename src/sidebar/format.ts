@@ -165,7 +165,7 @@ export function flattenProperties(properties: Property[] | undefined, depth = 0,
   return rows;
 }
 
-/** `<counter>` + ['items', 0, 'name'] -> `<counter>.items[0].name`; a prefix ending in a space takes the first key bare. */
+/** `counter` + ['items', 0, 'name'] -> `counter.items[0].name`; a prefix ending in a space takes the first key bare. */
 export function formatPath(prefix: string, path: ConsolePathSegment[]): string {
   return path.reduce<string>((label, key, i) => {
     if (typeof key === 'object') return `${label}[${key.entry}]`;

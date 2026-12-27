@@ -4,12 +4,13 @@ import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
+import { formatMs, formatNumber, formatWholeMs, percent, plural } from '../../shared/notation';
 import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
-import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, formatMs, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, ownTime, rankComponents, rowName, sortRanked, spansMatching, tinyOr, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
+import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -141,17 +142,12 @@ type View = 'waterfall' | 'ranked';
 const ALL_ACTIVITIES = -1;
 const TOTAL_FIRST: { column: RankedColumn; descending: boolean } = { column: 'total', descending: true };
 
-const plural = (n: number, word: string, many = `${word}s`): string => `${n} ${n === 1 ? word : many}`;
-const ms = (n: number): string => `${formatMs(n)} ms`;
-const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${ms(b.time)}`;
-const wholeMs = (n: number): string => `${Math.round(n)} ms`;
+const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${formatMs(b.time)}`;
 const orDash = (n: number, text: (n: number) => string): string => (n ? text(n) : '–');
-const percent = (n: number, of: number): string => (n && n / of < 0.01 ? '<1' : String(Math.round((n / of) * 100)));
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;
-const oneDecimal = (n: number): string => `${tinyOr(n, n.toFixed(1))} ms`;
-const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${oneDecimal(Math.abs(n))}`);
-const side = (n: number | null): string => (n === null ? '–' : oneDecimal(n));
+const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${formatMs(Math.abs(n))}`);
+const side = (n: number | null): string => (n === null ? '–' : formatMs(n));
 const isRealChange = (change: number, before: number | null): boolean => Math.abs(change) >= 1 && (before === null || Math.abs(change) >= 0.1 * before);
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
@@ -163,6 +159,7 @@ function collectNames(nodes: ComponentNode[], into: Record<string, string>): voi
 }
 
 export class ProfilerTab {
+  readonly formatNumber = formatNumber;
   shell: ProfilerShell | null = null;
 
   recording = false;
@@ -283,23 +280,23 @@ export class ProfilerTab {
     const items: ActivityItem[] = profile.activities.length > 1 ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
     for (const [index, activity] of profile.activities.entries()) {
       const longest = longestFrame(activity);
-      const frame = longest > duration(activity) ? `${wholeMs(longest)} frame` : undefined;
+      const frame = longest > duration(activity) ? `${formatWholeMs(longest)} frame` : undefined;
       const text = activityText(activity, v1, this.interactions);
       items.push({
         index,
         domId: `profiler-activity-${index}`,
         text,
-        ms: ms(duration(activity)),
+        ms: formatMs(duration(activity)),
         frame,
-        label: `${text}, ${ms(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${wholeMs(longest)}` : ''}`,
+        label: `${text}, ${formatMs(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${formatWholeMs(longest)}` : ''}`,
       });
     }
     if (profile.otherRequests.length) {
-      const text = `Other requests (${profile.otherRequests.length})`;
+      const text = `Other requests (${formatNumber(profile.otherRequests.length)})`;
       items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', label: text });
     }
     if (this.interactions.length) {
-      const text = `Slow interactions (${this.interactions.length})`;
+      const text = `Slow interactions (${formatNumber(this.interactions.length)})`;
       items.push({ index: profile.activities.length + 1, domId: 'profiler-activity-interactions', text, ms: '', label: text });
     }
     return items;
@@ -347,7 +344,7 @@ export class ProfilerTab {
     const before = this.comparison?.profile;
     if (!after || !before) return { items: [], moreText: null, unchangedText: null };
     const { rows, more, unchanged } = compareActivities(before.activities[this.comparedIndex] ?? null, after);
-    return { items: rows.map((row) => this.comparisonItem(row)), moreText: more ? `and ${more} more` : null, unchangedText: unchanged ? `${unchanged} unchanged` : null };
+    return { items: rows.map((row) => this.comparisonItem(row)), moreText: more ? `and ${formatNumber(more)} more` : null, unchangedText: unchanged ? `${formatNumber(unchanged)} unchanged` : null };
   }
 
   get canShowActivity(): boolean {
@@ -360,8 +357,8 @@ export class ProfilerTab {
       index,
       domId: `profiler-interaction-${index}`,
       name: `${i.type} on ${i.target}`,
-      msText: wholeMs(i.duration),
-      label: `${i.type} on ${i.target}, ${wholeMs(i.duration)}`,
+      msText: formatWholeMs(i.duration),
+      label: `${i.type} on ${i.target}, ${formatWholeMs(i.duration)}`,
       delay: share(i.inputDelay, longest),
       processing: share(i.processing, longest),
       presentation: share(i.presentation, longest),
@@ -483,21 +480,21 @@ export class ProfilerTab {
     return this.rankedMatches.slice(0, RANKED_CAP).map((item) => ({
       ...item,
       domId: `profiler-ranked-${item.key}`,
-      startText: item.start > from ? ms(item.start - from) : '0 ms',
-      updatesText: orDash(item.updates, String),
-      averageText: orDash(item.average, ms),
-      totalText: orDash(item.total, ms),
+      startText: item.start > from ? formatMs(item.start - from) : '0 ms',
+      updatesText: orDash(item.updates, formatNumber),
+      averageText: orDash(item.average, formatMs),
+      totalText: orDash(item.total, formatMs),
       bar: largest ? share(item.total, largest) : '0%',
-      ownText: orDash(item.own, ms),
-      waitingText: orDash(item.waiting, ms),
-      requestsText: orDash(item.requests, String),
-      ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.total, (n) => `total ${ms(n)}`), ...part(item.own, (n) => `own ${ms(n)}`), ...part(item.updates, (n) => plural(n, 'update')), ...part(item.waiting, (n) => `waiting ${ms(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
+      ownText: orDash(item.own, formatMs),
+      waitingText: orDash(item.waiting, formatMs),
+      requestsText: orDash(item.requests, formatNumber),
+      ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.total, (n) => `total ${formatMs(n)}`), ...part(item.own, (n) => `own ${formatMs(n)}`), ...part(item.updates, (n) => plural(n, 'update')), ...part(item.waiting, (n) => `waiting ${formatMs(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
     }));
   }
 
   get rankedMoreText(): string | null {
     const more = this.rankedMatches.length - RANKED_CAP;
-    return more > 0 ? `and ${more.toLocaleString('en-US')} more; filter to see them` : null;
+    return more > 0 ? `and ${formatNumber(more)} more; filter to see them` : null;
   }
 
   get matchText(): string {
@@ -995,8 +992,8 @@ export class ProfilerTab {
     const updated = updatedIn(activities[activity], interaction);
     const lines = [
       componentName ? `${type} on ${target} in ${componentName}` : `${type} on ${target}`,
-      `${wholeMs(interaction.duration)}: input delay ${wholeMs(interaction.inputDelay)}, processing ${wholeMs(interaction.processing)}, presentation ${wholeMs(interaction.presentation)}`,
-      ...(scriptName ? [`Longest script: ${scriptName} (${wholeMs(script.duration)})`] : []),
+      `${formatWholeMs(interaction.duration)}: input delay ${formatWholeMs(interaction.inputDelay)}, processing ${formatWholeMs(interaction.processing)}, presentation ${formatWholeMs(interaction.presentation)}`,
+      ...(scriptName ? [`Longest script: ${scriptName} (${formatWholeMs(script.duration)})`] : []),
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
     return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };
@@ -1005,27 +1002,27 @@ export class ProfilerTab {
   private frameDetail({ label, frame }: FrameSpan): Detail {
     const { blocking, script } = frame;
     return {
-      lines: [`${label} · ${wholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${wholeMs(script.duration)})` : 'no script attribution'],
+      lines: [`${label} · ${formatWholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${formatWholeMs(script.duration)})` : 'no script attribution'],
       script,
-      scriptFacts: [`blocking ${wholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
+      scriptFacts: [`blocking ${formatWholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
     };
   }
 
   private keyNumbers(item: RankedComponent): Pick<Detail, 'numbers' | 'share'> {
     const numbers = [
-      ...part(item.own, ms).map((value) => ({ label: 'Own time', value })),
-      ...part(item.updates, String).map((value) => ({ label: 'Updates', value })),
-      ...part(item.average, ms).map((value) => ({ label: 'Average update', value })),
-      ...part(item.waiting, ms).map((value) => ({ label: 'Waiting', value })),
-      ...part(item.requests, String).map((value) => ({ label: 'Requests', value })),
+      ...part(item.own, formatMs).map((value) => ({ label: 'Own time', value })),
+      ...part(item.updates, formatNumber).map((value) => ({ label: 'Updates', value })),
+      ...part(item.average, formatMs).map((value) => ({ label: 'Average update', value })),
+      ...part(item.waiting, formatMs).map((value) => ({ label: 'Waiting', value })),
+      ...part(item.requests, formatNumber).map((value) => ({ label: 'Requests', value })),
     ];
     const { time } = this.ranking;
     const cut = this.profile?.truncated ? '. The recording was cut at its limit.' : '';
-    return { numbers, share: time ? `${percent(item.total, time)} % of all component time in this ${this.scope}${cut}` : undefined };
+    return { numbers, share: time ? `${percent(item.total, time)} of all component time in this ${this.scope}${cut}` : undefined };
   }
 
   private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {
-    const time = ms(duration(span));
+    const time = formatMs(duration(span));
     const byId = new Map(spans.map((s) => [s.id, s]));
     const component = { componentId: span.componentId, name: span.name };
     switch (span.kind) {
@@ -1034,7 +1031,7 @@ export class ProfilerTab {
         const children = childrenOf(spans);
         let parent = byId.get(span.parent!);
         while (parent && !isActivation(parent)) parent = byId.get(parent.parent!);
-        const line = [span.name, kindWord(span.kind, this.v1), time, ...part(ownTime(span, children), (n) => `own ${ms(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
+        const line = [span.name, kindWord(span.kind, this.v1), time, ...part(ownTime(span, children), (n) => `own ${formatMs(n)}`), ...part(aureliaTime(span, children), (n) => `Aurelia ${formatMs(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${formatMs(n)}`), ...part(span.waiting, (n) => `waiting ${formatMs(n)}`), ...(parent ? [`parent ${parent.name}`] : [])];
         let longest: { hook: string; request: WaterfallSpan; overlap: number } | undefined;
         // router hooks sit under the navigation, not the activation, so match the component
         for (const hook of spans) {
@@ -1048,16 +1045,16 @@ export class ProfilerTab {
         const waits = waitedFor(span, spans);
         const waited = new Set(waits.map((w) => w.request));
         const started = spans.filter((s) => s.request?.by?.spanId === span.id && !waited.has(s)).length;
-        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${ms(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${ms(n)}`), ...part(span.waiting, (n) => `waiting ${ms(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
-        const waitLines = waits.slice(0, 3).map((w) => `waits for ${w.request.label} (${ms(w.overlap)})`);
-        return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${waits.length - 3} more`] : [])], ...component, hook: span.label, code: true };
+        const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${formatMs(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${formatMs(n)}`), ...part(span.waiting, (n) => `waiting ${formatMs(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
+        const waitLines = waits.slice(0, 3).map((w) => `waits for ${w.request.label} (${formatMs(w.overlap)})`);
+        return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${formatNumber(waits.length - 3)} more`] : [])], ...component, hook: span.label, code: true };
       }
       case 'request':
         return this.requestDetail(span, byId);
       case 'navigation':
         return { lines: [`${rowName(span)} · ${time} · ${!span.error ? 'ended' : span.error === 'cancelled' ? 'cancelled' : `failed: ${span.error}`}`] };
       case 'update':
-        return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`, ...(span.bindings ?? []).map(bindingLine), ...(span.moreBindings ? [`and ${span.moreBindings} more`] : [])], ...component };
+        return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`, ...(span.bindings ?? []).map(bindingLine), ...(span.moreBindings ? [`and ${formatNumber(span.moreBindings)} more`] : [])], ...component };
       case 'compile':
         return { lines: [`${span.label} · ${time} · first use only`] };
       default:
@@ -1070,12 +1067,12 @@ export class ProfilerTab {
     const owner = request.by ? byId.get(request.by.spanId) : undefined;
     const ownerText = owner && rowName(owner, this.v1);
     const by = !ownerText ? 'not started by a component hook' : request.by!.how === 'in' ? `started in ${ownerText}` : `probably started by ${ownerText} (it was waiting at the time)`;
-    const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), ms(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : []), ...(request.read ? [`read ${ms(request.read.end - request.read.start)}`] : [])];
+    const first = [span.label, ...(request.failed ? ['failed'] : request.status ? [String(request.status)] : []), formatMs(duration(span)), by, ...(request.endsAt === 'headers' ? ['time until the response headers arrived'] : []), ...(request.read ? [`read ${formatMs(request.read.end - request.read.start)}`] : [])];
     const lines = [first.join(' · '), request.url];
     const timing = request.timing;
     if (timing === 'hidden') lines.push(HIDDEN_TIMING);
     else if (timing) {
-      const line = [...part(timing.connect, (n) => `connect ${ms(n)}`), ...part(timing.waitingForServer, (n) => `waiting for server ${ms(n)}`), ...part(timing.download, (n) => `download ${ms(n)}`)];
+      const line = [...part(timing.connect, (n) => `connect ${formatMs(n)}`), ...part(timing.waitingForServer, (n) => `waiting for server ${formatMs(n)}`), ...part(timing.download, (n) => `download ${formatMs(n)}`)];
       if (line.length) lines.push(line.join(' · '));
     }
     return { lines, url: request.url };

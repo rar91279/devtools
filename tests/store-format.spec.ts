@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { actionLabel, expandedPaths, findInState, formatSize, stateSize, storeActionTest, toProperties } from '@/sidebar/store-format';
+import { actionLabel, expandedPaths, findInState, stateSize, storeActionTest, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
 import { statePath } from '@/shared/state-diff';
 import type { Property } from '@/shared/types';
@@ -190,10 +190,6 @@ describe('findInState', () => {
 });
 
 describe('state sizes', () => {
-  it('formats B, whole KB and MB with one decimal', () => {
-    expect([formatSize(1023), formatSize(1500), formatSize(2048), formatSize(1024 * 1024 * 1.25)]).toEqual(['1023 B', '1 KB', '2 KB', '1.3 MB']);
-  });
-
   it('names the three largest top-level keys of an object state', () => {
     const state = { ui: 'x'.repeat(298), entities: 'y'.repeat(1498), tiny: 1, users: 'z'.repeat(98) };
     expect(stateSize(state)).toEqual({ bytes: JSON.stringify(state).length, largest: 'entities 1 KB, ui 300 B, users 100 B' });

@@ -171,7 +171,7 @@ describe('creation-flame', () => {
     expect(t.kindButton('Views').getAttribute('aria-pressed')).toBe('true');
     expect(t.cells().map((c) => c.dataset.name)).toEqual(['main', 'show']);
     expect(t.cell('main').style.width).toBe('100%');
-    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 created (100%) · created by show() (panel.ts:7)');
+    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 created (100 %) · created by show() (panel.ts:7)');
   });
 
   it('greys a kind whose creation point was not found', async () => {

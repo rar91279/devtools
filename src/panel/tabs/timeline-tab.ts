@@ -20,7 +20,8 @@ import { downloadJson } from '../download';
 import { causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
-import { count, matchesText } from '../status';
+import { matchesText } from '../status';
+import { formatMs, formatNumber, plural, times, withoutWarningPrefix } from '../../shared/notation';
 import { triggerWords } from '../../shared/trigger-words';
 import { FRAMEWORK_URL } from '../../shared/stack';
 import { Fact, facts } from '../facts';
@@ -151,7 +152,7 @@ const RAISED_IN: Record<string, string> = { lifecycle: 'lifecycle hook', navigat
 
 /** A warning's message without the first line when that line is the title, or '' when nothing else is left */
 function warningRest(row: TimelineRow, message: string): string {
-  const [first, ...rest] = message.replace(/^\[DEV:aurelia\] /, '').split('\n');
+  const [first, ...rest] = withoutWarningPrefix(message).split('\n');
   return first === row.title ? rest.join('\n') : message;
 }
 
@@ -227,8 +228,8 @@ function toItem(row: TimelineRow): TimelineItem {
   const component = row.componentName ?? '';
   const isError = row.detail?.error != null;
   const isChange = row.detail?.change === 'watched';
-  const durationText = row.duration === undefined ? '' : `${row.duration.toFixed(1)} ms`;
-  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : row.layer === 'events' ? eventName(row) : (row.count ?? 0) > 1 ? `${row.title} (${row.count} times)` : isNavigationStart(row) ? `${row.title}…` : row.title;
+  const durationText = row.duration === undefined ? '' : formatMs(row.duration);
+  const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : row.layer === 'events' ? eventName(row) : (row.count ?? 0) > 1 ? `${row.title} (${times(row.count!)})` : isNavigationStart(row) ? `${row.title}…` : row.title;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -242,7 +243,7 @@ function toItem(row: TimelineRow): TimelineItem {
     durationText,
     isError,
     label: `${time}, ${info.label}, ${title}, ${component || '-'}${durationText ? `, ${durationText}` : ''}`,
-    search: [title, row.title, component, row.detail?.target, row.detail?.channel].filter(Boolean).join('\n').toLowerCase(),
+    search: [title, row.title, component, row.detail?.target, row.detail?.channel, (row.count ?? 0) > 1 && `${row.count} times`].filter(Boolean).join('\n').toLowerCase(),
   };
 }
 
@@ -304,6 +305,7 @@ export class TimelineTab {
   private pullAgain = false;
   private timeOrigin: number | undefined;
   private retryAction: (() => void) | null = null;
+  readonly formatNumber = formatNumber;
   readonly typing = new TypingPause((text) => (this.filter = text));
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
@@ -386,7 +388,7 @@ export class TimelineTab {
       label,
       count: counts[layer] ?? 0,
       pressed: this.layerOn[layer],
-      title: filtered ? `Show or hide ${hint}. ${counts[layer] ?? 0} shown with the current filter` : `Show or hide ${hint}`,
+      title: filtered ? `Show or hide ${hint}. ${formatNumber(counts[layer] ?? 0)} shown with the current filter` : `Show or hide ${hint}`,
     }));
   }
 
@@ -443,7 +445,7 @@ export class TimelineTab {
   get statusItems(): string[] {
     const kept = this.shownItems.length;
     const shown = this.visibleItems.length;
-    return [count(kept, 'event'), ...(shown !== kept ? [`${shown} shown`] : [])];
+    return [plural(kept, 'event'), ...(shown !== kept ? [`${formatNumber(shown)} shown`] : [])];
   }
 
   get virtual(): boolean {
@@ -505,11 +507,11 @@ export class TimelineTab {
   }
 
   get newText(): string {
-    return `Show ${this.newCount} new`;
+    return `Show ${formatNumber(this.newCount)} new`;
   }
 
   get newLabel(): string {
-    return `Show ${this.newCount} new events`;
+    return `Show ${formatNumber(this.newCount)} new events`;
   }
 
   get showDetail(): boolean {
@@ -567,10 +569,6 @@ export class TimelineTab {
 
   get hasPayload(): boolean {
     return this.payloadProperties.length > 0;
-  }
-
-  get componentTag(): string {
-    return `<${this.selected?.row.componentName ?? ''}>`;
   }
 
   /** A loaded file is not a recording, so it offers no rule */
@@ -679,7 +677,7 @@ export class TimelineTab {
   }
 
   get selectComponentTitle(): string {
-    return this.componentDetached ? `${this.componentTag} is detached` : 'Select in Components (Alt+Enter)';
+    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : 'Select in Components (Alt+Enter)';
   }
 
   get hasOpenActions(): boolean {

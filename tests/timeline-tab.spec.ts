@@ -937,7 +937,7 @@ describe('timeline-tab detail', () => {
     options(appHost)[0].click();
     await settle();
     const select = q(appHost, '.timeline-component-link')!;
-    expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', '<counter> is detached']);
+    expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', 'counter is detached']);
     await stop(true);
   });
 
@@ -1574,6 +1574,18 @@ describe('timeline-tab warnings layer', () => {
     shell.push(repeated, repeated);
     await settle();
     expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2 times)']);
+    await stop(true);
+  });
+
+  it('groups a large count, which the filter finds with and without the comma', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(warningRow({ count: 2025 }), row());
+    await settle();
+    for (const filter of ['2025', '2,025']) {
+      tab.filter = filter;
+      await settle();
+      expect(options(appHost).map((o) => o.querySelector('.timeline-title')!.textContent)).toEqual(['Fixture warning: check (2,025 times)']);
+    }
     await stop(true);
   });
 
@@ -2265,15 +2277,23 @@ describe('timeline-tab watched changes', () => {
 describe('timeline-tab durations', () => {
   const titles = (root: Element) => options(root).map((o) => o.querySelector('.timeline-title')!.textContent);
 
-  it('Muted duration: shows "12.4 ms" after the title and ends the label with it', async () => {
+  it('Muted duration: shows "12 ms" after the title and ends the label with it', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(row({ duration: 12.43 }), row({ title: 'input' }));
     await settle();
     const [input, click] = options(appHost);
-    expect(click.querySelector('.timeline-duration')!.textContent).toBe('12.4 ms');
-    expect(click.getAttribute('aria-label')!.endsWith(', 12.4 ms')).toBe(true);
+    expect(click.querySelector('.timeline-duration')!.textContent).toBe('12 ms');
+    expect(click.getAttribute('aria-label')!.endsWith(', 12 ms')).toBe(true);
     expect(input.querySelector('.timeline-duration')!.textContent).toBe('');
     expect(input.getAttribute('aria-label')!.endsWith('ms')).toBe(false);
+    await stop(true);
+  });
+
+  it('writes durations as the Profiler does', async () => {
+    const { appHost, shell, stop } = await render();
+    shell.push(row({ duration: 300.4 }), row({ duration: 0.04 }), row({ duration: 2.8 }));
+    await settle();
+    expect(options(appHost).map((o) => o.querySelector('.timeline-duration')!.textContent)).toEqual(['2.8 ms', '<0.1 ms', '300 ms']);
     await stop(true);
   });
 

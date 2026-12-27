@@ -2,7 +2,8 @@ import type { SidebarDebugHost } from '../sidebar/sidebar-debug-host';
 import type { Announcer } from '../sidebar/announcer';
 import { isHookCallError, type ComponentNode, type ComponentTreeSnapshot, type SavedProfile } from '../shared/types';
 import { matchPath, type PathStep } from '../shared/selection-path';
-import { duration, formatMs } from '../shared/profile';
+import { formatMs } from '../shared/notation';
+import { duration } from '../shared/profile';
 import { savedProfile } from './profile-file';
 import { notStarted, startupOf } from '../shared/startup';
 
@@ -230,6 +231,6 @@ export class StartupMeasure {
       if (run.guess) notes = [`Measured the first ${run.name} found; it may be another instance.`, ...notes];
       this.measured = { id: run.id!, name: run.name, notes, saved: savedProfile(profile, { url, aureliaVersion }) };
     } else this.error = [notStarted(run.name), ...notes].join(' ');
-    announcer.announce(startup ? [`Startup of ${run.name}: ${formatMs(duration(startup))} ms.`, ...notes].join(' ') : this.error!);
+    announcer.announce(startup ? [`Startup of ${run.name}: ${formatMs(duration(startup))}.`, ...notes].join(' ') : this.error!);
   }
 }

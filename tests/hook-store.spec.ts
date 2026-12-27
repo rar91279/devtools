@@ -966,8 +966,8 @@ describe('store state budget', () => {
     expect(store.getState()).toEqual({ count: 2, items: [] });
   });
 
-  it('keeps at most 8 MiB of state JSON, with row 0 and the newest record', () => {
-    const size = 1024 * 1024 + 1 - JSON.stringify({ text: '', n: 0 }).length;
+  it('keeps at most 8 MB of state JSON, with row 0 and the newest record', () => {
+    const size = 1_000_001 - JSON.stringify({ text: '', n: 0 }).length;
     const text = 'z'.repeat(size);
     const store = new Store({ text, n: 0 }, (state) => ({ ...state, n: (state.n + 1) % 10 }));
     const { snapshot, inspector } = setup({ stores: { default: store } });
@@ -980,14 +980,14 @@ describe('store state budget', () => {
     expect(actions[20].stateDropped).toBeUndefined();
     expect(actions[1].stateDropped).toBe(true);
     expect(actions[1]).not.toHaveProperty('state');
-    expect(kept.length * (1024 * 1024 + 1)).toBeLessThanOrEqual(8 * 1024 * 1024 + 1024 * 1024 + 1);
+    expect(kept.length * 1_000_001).toBeLessThanOrEqual(9_000_001);
     expect(inspector.getStoreState('default', 1)).toEqual({ error: 'not-kept' });
     expect(inspector.storeJumpTo('default', 1)).toEqual({ error: 'not-kept' });
     expect(inspector.storeRoot('default', 1)).toEqual({ error: 'not-found' });
   });
 
-  it('does not compare states over 1 MiB', () => {
-    const big = 'q'.repeat(2 * 1024 * 1024);
+  it('does not compare states over 1 MB', () => {
+    const big = 'q'.repeat(1_000_001);
     const store = new Store({ text: '' }, () => ({ text: big }));
     const { snapshot, emit } = setup({ stores: { default: store } });
     snapshot();

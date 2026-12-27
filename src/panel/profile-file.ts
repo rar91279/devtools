@@ -1,6 +1,6 @@
 import type { Activity, ProfileSnapshotV3, SavedProfile, WaterfallSpan } from '../shared/types';
 
-export const MAX_PROFILE_BYTES = 20 * 1024 * 1024;
+export const MAX_PROFILE_BYTES = 20_000_000;
 export const NOT_A_PROFILE = 'This file is not an Aurelia DevTools profile.';
 export const NEWER_FILE = 'This profile was saved by a newer version of the extension.';
 export const TOO_LARGE = 'This file is larger than 20 MB.';

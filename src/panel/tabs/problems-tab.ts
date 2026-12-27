@@ -5,6 +5,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, matchesText, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import { TypingPause } from '../../sidebar/typing-pause';
+import { formatNumber, plural } from '../../shared/notation';
 import { frameKey } from '../../shared/frame-key';
 import type { SourceSite } from '../../shared/types';
 import { componentGone } from '../component-gone';
@@ -12,7 +13,6 @@ import { facts, type Fact } from '../facts';
 import { focusSelected, listboxMove } from '../listbox';
 import type { ProblemLog } from '../problem-log';
 import type { Problem, Severity } from '../../shared/problems';
-import { count } from '../status';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -52,6 +52,7 @@ export class ProblemsTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
 
+  readonly formatNumber = formatNumber;
   readonly typing = new TypingPause((text) => (this.filter = text));
   readonly statusRefresh = { things: 'problems', run: () => this.shell?.readProblems() };
 
@@ -105,7 +106,7 @@ export class ProblemsTab {
   get statusItems(): string[] {
     const all = this.problems.length;
     const shown = this.visible.length;
-    return [count(all, 'problem'), ...(shown === all ? [] : [`${shown} shown`])];
+    return [plural(all, 'problem'), ...(shown === all ? [] : [`${formatNumber(shown)} shown`])];
   }
 
   /** Aurelia warnings are caught only by the Timeline, so without it their absence says nothing */
@@ -128,7 +129,7 @@ export class ProblemsTab {
 
   get meta(): string {
     const problem = this.selected;
-    return problem ? [problem.time, problem.kind, problem.countText && `${problem.countText} times`].filter(Boolean).join(' · ') : '';
+    return problem ? [problem.time, problem.kind, problem.countText].filter(Boolean).join(' · ') : '';
   }
 
   get detailFacts(): Fact[] {
@@ -146,7 +147,7 @@ export class ProblemsTab {
   }
 
   get selectTitle(): string {
-    return this.gone ? `<${this.selected?.componentName}> is detached` : 'Select in Components (Alt+Enter)';
+    return this.gone ? `${this.selected?.componentName} is detached` : 'Select in Components (Alt+Enter)';
   }
 
   /** The Timeline row the newest of the selected problem was recorded as */

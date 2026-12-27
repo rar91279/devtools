@@ -9,7 +9,8 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import { ContainerLookup, ConverterCalls, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
-import { count, matchesText, withHidden } from '../status';
+import { formatNumber, plural } from '../../shared/notation';
+import { matchesText, withHidden } from '../status';
 
 export const TREE_COALESCE_MS = 250;
 export const LOADING_DELAY_MS = 300;
@@ -55,6 +56,7 @@ function badgesOf(row: ResourceRow): TreeBadge[] {
 }
 
 export class ResourcesTab {
+  readonly formatNumber = formatNumber;
   shell: ResourcesShell | null = null;
   rows: ResourceRow[] = [];
   version: 1 | 2 | null = null;
@@ -175,14 +177,14 @@ export class ResourcesTab {
   }
 
   get callsCount(): string {
-    return this.calls ? String(this.calls.calls.length + this.calls.more) : '';
+    return this.calls ? formatNumber(this.calls.calls.length + this.calls.more) : '';
   }
 
   get callItems(): Array<{ componentId?: string; componentName?: string; text: string }> {
     return (this.calls?.calls ?? []).map(({ componentId, componentName, expression, target, mode, count }) => ({
       componentId,
       componentName,
-      text: `${componentId ? '· ' : ''}${expression}${target ? ` → ${target}` : ''}${mode === 'fromView' ? ' · fromView' : ''} · ${count} ${count === 1 ? 'call' : 'calls'}`,
+      text: `${componentId ? '· ' : ''}${expression}${target ? ` → ${target}` : ''}${mode === 'fromView' ? ' · fromView' : ''} · ${plural(count, 'call')}`,
     }));
   }
 
@@ -206,7 +208,7 @@ export class ResourcesTab {
 
   get usageItems(): Array<{ componentId: string; name: string; countText: string }> {
     const rendered = !!this.selected && isRendered(this.selected.kind);
-    return (this.usage?.components ?? []).map(({ componentId, name, count }) => ({ componentId, name, countText: rendered ? `${count} rendered` : `used ${count} ${count === 1 ? 'time' : 'times'}` }));
+    return (this.usage?.components ?? []).map(({ componentId, name, count }) => ({ componentId, name, countText: rendered ? `${formatNumber(count)} rendered` : `used ${plural(count, 'time')}` }));
   }
 
   get usageEmpty(): boolean {
@@ -215,7 +217,7 @@ export class ResourcesTab {
 
   get usedInCount(): string {
     if (!this.usage) return '';
-    return this.usageEmpty ? 'none' : String(this.usage.components.length + this.usage.more);
+    return this.usageEmpty ? 'none' : formatNumber(this.usage.components.length + this.usage.more);
   }
 
   get usedInOpen(): boolean {
@@ -260,7 +262,7 @@ export class ResourcesTab {
   }
 
   get statusItems(): string[] {
-    return [count(this.listedRows.length, 'resource')];
+    return [plural(this.listedRows.length, 'resource')];
   }
 
   get frameworkTitle(): string {
@@ -271,7 +273,7 @@ export class ResourcesTab {
     const shown = this.matchedRows;
     return GROUPS.map(([kind, label]) => {
       const children = shown.filter((r) => r.kind === kind).map((r): TreeItem => ({ id: r.key, label: r.name, badges: badgesOf(r), children: [], title: r.className ? `${r.name} (${r.className})` : r.name }));
-      return { id: `group:${kind}`, label: `${label} (${children.length})`, heading: true, children };
+      return { id: `group:${kind}`, label: `${label} (${formatNumber(children.length)})`, heading: true, children };
     }).filter((group) => group.children.length);
   }
 
