@@ -31,8 +31,7 @@ const elements = () => [
 ];
 
 async function texts(template: string, state: object = {}, hide?: string) {
-  const App = class {};
-  Object.assign(App.prototype, state);
+  const App = class { constructor() { Object.assign(this, state); } };
   const fixture = createFixture(template, App, [...elements(), Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] } };
@@ -143,9 +142,25 @@ describe('item text and Hide values', () => {
     expect(await texts('<name-card repeat.for="u of list" name.bind="u.name"></name-card>', { list })).toEqual([['name-card', 'Ada'], ['name-card', 'Bob']]);
   });
 
-  it('shows nothing for an item that leads to more hidden values than can be compared', async () => {
+  it('shows nothing for an item, or an object around the repeat, that leads to more hidden values than can be compared', async () => {
     const all = Array.from({ length: 101 }, (_, i) => ({ token: `abc-${i}` }));
-    expect(await texts('<name-card repeat.for="u of users" name.bind="u.name"></name-card>', { users: [{ name: 'Ada', all: all.slice(1) }, { name: 'Bob', all }] })).toEqual([['name-card', 'Ada']]);
+    const show = (list: object[]) => texts('<name-card repeat.for="u of users" name.bind="u.name"></name-card>', { users: [{ name: 'Ada', all: list }] });
+    expect(await show(all.slice(1))).toEqual([['name-card', 'Ada']]);
+    expect(await show(all)).toEqual([]);
+    expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Ada'], all })).toEqual([]);
+  });
+
+  it('shows nothing when a parent passes a hidden value under another name', async () => {
+    const around = { password: 'hunter22', items: [1], groups: [{ items: [1], pin: 'x' }] };
+    expect(await texts('<name-card repeat.for="i of items" name.bind="password"></name-card>', around)).toEqual([]);
+    expect(await texts('<name-card repeat.for="i of items" name.bind="password"></name-card>', around, '^other$')).toEqual([['name-card', 'hunter22']]);
+    expect(await texts('<div repeat.for="g of groups"><name-card repeat.for="i of g.items" name.bind="$parent.$parent.password"></name-card></div>', around)).toEqual([]);
+    expect(await texts('<let password.bind="1234567"></let><name-card repeat.for="i of items" name.bind="password"></name-card>', { items: [1] })).toEqual([]);
+  });
+
+  it('keeps the text next to a service of the parent with a hidden name', async () => {
+    expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Ada'], api: new Service(), sessionService: new Service() })).toEqual([['name-card', 'Ada']]);
+    expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Ada'], session: { id: 1 } })).toEqual([]);
   });
 
   it('runs no getter of the app', async () => {
@@ -193,6 +208,16 @@ describe('item text on Aurelia 1', () => {
     const empty = host('<!--first--><!--anchor--><i>after</i>', 'div');
     const views = [parent, empty].map((p) => ({ controllers: [v1El({}, p.querySelector('i')!.previousSibling!, p.firstChild)], bindingContext: {} }));
     expect(read(app(v1Repeat(views)))).toEqual(['Ada']);
+  });
+
+  it('leaves out a hidden value of a scope around the repeat', () => {
+    class Page { password = 'hunter22'; }
+    const page = { bindingContext: new Page(), parentOverrideContext: undefined };
+    const view = (text: string) => {
+      const bindingContext = { user: {} };
+      return { controllers: [v1El({}, host(`<b>${text}</b>`))], bindingContext, overrideContext: { bindingContext, parentOverrideContext: page } };
+    };
+    expect(read(app(v1Repeat([view('hunter22'), view('Ada')])), /password/)).toEqual(['Ada']);
   });
 
   it('leaves out a text that a hidden bindable holds', () => {

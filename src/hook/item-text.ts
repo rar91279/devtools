@@ -1,6 +1,7 @@
 import { namesSecret } from '../shared/hide-secrets';
 import { unparseExpression } from './expression';
 import { getProto, isArray, isFunction, isObject, isString, ownDesc } from './natives';
+import { framesOf } from './scope-chain';
 import { walkAll, walkControllers, walkV1Controllers } from './tree';
 import { componentName } from './v1';
 
@@ -30,29 +31,37 @@ const isPlain = (value: object) => isArray(value) || !getProto(getProto(value) ?
 const DEPTH = 5;
 const MAX_HIDDEN = 100;
 
+// Where hidden values are looked for: data goes into class instances too; those of a component are often services, with hidden names of their own.
+// Around the repeat a service with a hidden name is passed over as well: an app's sessionService would leave every text out
+const COMPONENT = 0;
+const DATA = 1;
+const AROUND = 2;
+
 /** Whether a text holds a hidden value below the owners, or a part of one. '' stands for a value that is not read, which every text holds */
 function createHides(secret: RegExp) {
   // items often lead to the same objects, so each is read once per depth
   const read: Map<object, string[]>[] = [];
-  // data: goes into class instances too; those of a component are often services, with hidden names of their own
-  const secretsIn = (owner: any, data: boolean, depth = DEPTH): string[] => {
-    const known = (read[data ? depth : depth + DEPTH] ??= new Map());
+  const secretsIn = (owner: any, place: number, depth = DEPTH): string[] => {
+    const known = (read[place * DEPTH + depth] ??= new Map());
     if (known.has(owner)) return known.get(owner)!;
     let found = [...new Set<string>(Object.keys(owner).concat(Object.keys(observersIn(owner) ?? {})).flatMap((name) => {
       const value = peek(owner, name);
       if (!value || isFunction(value)) return [];
-      if (secret.test(name)) return isObject(value) ? '' : `${value}`.trim();
-      return isObject(value) && value !== owner && depth > 1 && (data || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, data, depth - 1) : [];
+      if (secret.test(name)) return !isObject(value) ? `${value}`.trim() : place === AROUND && value !== owner && !isPlain(value) ? [] : '';
+      return isObject(value) && value !== owner && depth > 1 && (place === DATA || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, place, depth - 1) : [];
     }))];
     // comparing every item with a long shared list would block the page
     if (found.length > MAX_HIDDEN) found = [''];
     known.set(owner, found);
     return found;
   };
-  return (text: string, context: object, component: any): boolean => {
+  return (text: string, view: any, component: any): boolean => {
     // a component often shows a part of a value; one of three characters or less is in too many values to tell
     const parts = [text, ...text.split(/\s+/)].filter((part) => part.length > 3);
-    return [...secretsIn(context, true), ...[...(component.behavior ? walkV1Controllers : walkControllers)([component])].flatMap(({ controller }) => secretsIn(controller.viewModel ?? {}, false))]
+    const scope = view.scope ?? view;
+    // a parent passes a value down under any name, so every scope the template around the repeat reads counts too
+    const around = framesOf(scope).flatMap((frame) => [frame.bindingContext, frame.overrideContext ?? frame]);
+    return [...secretsIn(scope.bindingContext, DATA), ...around.flatMap((owner) => (isObject(owner) ? secretsIn(owner, AROUND) : [])), ...[...(component.behavior ? walkV1Controllers : walkControllers)([component])].flatMap(({ controller }) => secretsIn(controller.viewModel ?? {}, COMPONENT))]
       .some((value) => text.includes(value) || parts.some((part) => value.includes(part)));
   };
 }
@@ -82,7 +91,7 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
         if (child.vmKind !== 'customElement' && !child.behavior?.elementName) continue;
         try {
           const text = ((isObject(known ?? repeat) ? '' : `${known}`) || shownText(child)).trim();
-          if (!text || hides?.(text, (view.scope ?? view).bindingContext, child)) continue;
+          if (!text || hides?.(text, view, child)) continue;
           const line = text.replace(/\s+/g, ' ');
           texts[getId(child)] = line.length > 20 ? `${line.slice(0, 19)}…` : line;
         } catch {
