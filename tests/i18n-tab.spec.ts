@@ -11,7 +11,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nSnapshot } from '@/shared/types';
-import { defineElement, typeAndPress } from './helpers';
+import { defineElement, typeAndPress, enterAndLeave } from './helpers';
 
 const TabElement = await defineElement('i18n-tab', I18nTab, 'src/panel/tabs/i18n-tab.html');
 const deps = [
@@ -288,16 +288,33 @@ describe('i18n tab Keys and Config views', () => {
     await stop(true);
   });
 
+  it('goes into the detail of the focused key with Enter and back with Esc', async () => {
+    const { appHost, tab, stop } = await render(makeHost(), 'i18n', 'keys');
+    expect(await enterAndLeave(appHost.querySelector<HTMLElement>('.i18n-keys-table [role="option"]')!, appHost.querySelector('.i18n-detail')!)).toEqual([true, true]);
+    expect(tab().selected!.key).toBe('forms.title');
+    await stop(true);
+  });
+
+  it('reads the uses of a key once a held arrow key rests', async () => {
+    const { appHost, tab, host, stop } = await render(makeHost(), 'i18n', 'keys');
+    const keys = () => keyCells(appHost).map(([key]) => key);
+    const down = () => appHost.querySelector('.i18n-keys-table [role="option"][tabindex="0"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', repeat: true, bubbles: true }));
+    down();
+    await settle();
+    down();
+    await settle();
+    expect([tab().selected!.key, host.i18nUses.mock.calls.length]).toEqual([keys()[2], 0]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(host.i18nUses.mock.calls.map(([key]: any[]) => key)).toEqual([keys()[2]]);
+    await stop(true);
+  });
+
   it('is a listbox: one Tab stop, Down and End move the selection', async () => {
     const { appHost, tab, stop } = await render(makeHost(), 'i18n', 'keys');
     const list = appHost.querySelector('.i18n-keys-table tbody')!;
     expect(list.getAttribute('role')).toBe('listbox');
     const options = () => [...list.querySelectorAll('[role="option"]')];
     expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
-    options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    await settle();
-    expect(tab().selected!.key).toBe('forms.title');
-    expect(options()[0].getAttribute('aria-selected')).toBe('true');
     options()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await settle();
     expect(tab().selected!.key).toBe('forms.name');
@@ -321,8 +338,11 @@ describe('i18n tab Keys and Config views', () => {
     host.state.snapshot = snapshotOf('en', []);
     type(tab(), 'nope');
     await settle();
-    expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No keys match "nope".');
+    expect(appHost.querySelector('.i18n-keys-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No keys match "nope". Clear filter');
     expect(tab().matchText).toBe('No matches');
+    appHost.querySelector<HTMLElement>('.i18n-keys-empty button')!.click();
+    await settle();
+    expect([tab().filterText, document.activeElement?.getAttribute('aria-label')]).toEqual(['', 'Filter keys']);
     await stop(true);
   });
 
@@ -395,7 +415,7 @@ describe('i18n tab Keys and Config views', () => {
 
   it('says when no translations are loaded', async () => {
     const { appHost, stop } = await render(makeHost(answer(false), snapshotOf('en', [], { total: 0 })), 'i18n', 'keys');
-    expect(appHost.querySelector('.i18n-keys-empty')!.textContent).toBe('No translations loaded yet.');
+    expect(appHost.querySelector('.i18n-keys-empty')!.textContent!.trim()).toBe('No translations loaded yet.');
     await stop(true);
   });
 

@@ -169,6 +169,17 @@ describe('tree-view', () => {
     await stop(true);
   });
 
+  it('moves by a page with PgDn and PgUp', async () => {
+    const { appHost, select, stop } = await render();
+    row(appHost, 'app').focus();
+    await press('PageDown');
+    expect(activeId()).toBe('tree-child');
+    await press('PageUp');
+    expect(activeId()).toBe('tree-app');
+    expect(select).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
   it('selects with Enter and Space only', async () => {
     const { appHost, select, stop } = await render();
     row(appHost, 'app').focus();

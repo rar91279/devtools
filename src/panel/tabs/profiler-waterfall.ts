@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia';
+import { movedTo } from '../../sidebar/list-keys';
 import { formatMs } from '../../shared/notation';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
@@ -39,6 +40,8 @@ export class ProfilerWaterfall {
   @bindable selectedId: number | null = null;
   @bindable filter: ((text: string) => boolean) | null = null;
   @bindable v1 = false;
+  /** Enter on a row, once it is selected */
+  @bindable enterDetail: (() => void) | null = null;
 
   hidden: Partial<Record<RowType, boolean>> = {};
   readonly columns = new TableColumns('profiler-waterfall', 'name', [{ id: 'name', label: 'Name' }]);
@@ -205,20 +208,13 @@ export class ProfilerWaterfall {
     const at = items.findIndex((item) => item.span.id === this.tabStop);
     const item = items[at];
     if (!item) return true;
+    const moved = movedTo(event, at, items.length, event.currentTarget as HTMLElement);
+    if (moved !== null) {
+      this.focusRow(items[moved].span.id);
+      return false;
+    }
     let next = at;
     switch (event.key) {
-      case 'ArrowDown':
-        next = Math.min(items.length - 1, at + 1);
-        break;
-      case 'ArrowUp':
-        next = Math.max(0, at - 1);
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = items.length - 1;
-        break;
       case 'ArrowRight':
         if (item.expanded === false) this.toggleRow(item.span.id);
         else if (item.expanded) next = at + 1;
@@ -227,9 +223,13 @@ export class ProfilerWaterfall {
         if (item.expanded) this.toggleRow(item.span.id);
         else if (item.parent !== null) next = Math.max(0, items.findIndex((i) => i.span.id === item.parent));
         break;
+      case '*':
+        this.collapsed = {};
+        break;
       case 'Enter':
       case ' ':
         this.select(item.span.id);
+        if (event.key === 'Enter') this.enterDetail?.();
         return false;
       default:
         return true;

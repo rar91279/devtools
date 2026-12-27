@@ -5,7 +5,7 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { focusLeavesMenu, isLogShortcut, keepProperties, menuKeydown } from './property-list';
+import { focusLeavesMenu, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
@@ -685,8 +685,17 @@ export class InspectorView {
   }
 
   toggleMoreActions(): void {
-    this.isMoreOpen = !this.isMoreOpen;
-    if (this.isMoreOpen) queueTask(() => [...this.host.querySelectorAll<HTMLElement>('.more-actions [role="menuitem"]')].find((item) => item.checkVisibility?.() !== false)?.focus());
+    if (this.isMoreOpen) this.isMoreOpen = false;
+    else this.showMoreActions();
+  }
+
+  onMoreButtonKeydown(event: KeyboardEvent): boolean {
+    return menuButtonKeydown(event, () => this.showMoreActions());
+  }
+
+  private showMoreActions(): void {
+    this.isMoreOpen = true;
+    queueTask(() => [...this.host.querySelectorAll<HTMLElement>('.more-actions [role="menuitem"]')].find((item) => item.checkVisibility?.() !== false)?.focus());
     void this.loadTemplateFile();
   }
 

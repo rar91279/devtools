@@ -94,7 +94,7 @@
           </div>
         </div>
 
-        <div au-slot="end" class="profiler-view">
+        <div au-slot="end" class="profiler-view" ref="viewPane" tabindex="-1" keydown.trigger="onViewKeydown($event)">
           <div if.bind="showingInteractions" class="si">
             <div class="wf-controls" aria-hidden="true">
               <span class="wf-key si-key"><span class="wf-swatch si-delay"></span>Input delay</span>
@@ -164,14 +164,14 @@
                               v1.bind="v1"
                               start.bind="axisStart"
                               end.bind="axisEnd"
-                              selected-id.two-way="selectedSpanId">
+                              selected-id.two-way="selectedSpanId"
+                              enter-detail.bind="enterDetail">
             <template au-slot>
               <search-row class="list-search"
                           if.bind="filterShown"
                           placeholder="Filter components"
                           hint.bind="filterTitle"
                           shortcuts="Control+F"
-                          field.from-view="filterInput"
                           value.two-way="filterText"
                           count.bind="matchText"
                           invalid.bind="matcher.invalid"
@@ -187,7 +187,6 @@
                       placeholder="Filter components"
                       hint.bind="filterTitle"
                       shortcuts="Control+F"
-                      field.from-view="filterInput"
                       value.two-way="filterText"
                       count.bind="matchText"
                       invalid.bind="matcher.invalid"
@@ -225,10 +224,13 @@
               </div>
             </div>
             <p if.bind="rankedMoreText" class="empty small profiler-ranked-more">${rankedMoreText}</p>
-            <p if.bind="rankedEmptyText" class="empty small profiler-ranked-empty">${rankedEmptyText}</p>
+            <div if.bind="rankedEmptyText" class="empty small profiler-ranked-empty">
+              ${rankedEmptyText}
+              <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
+            </div>
           </div>
 
-          <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row">
+          <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row" ref="detailPane" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
             <p if.bind="!detail" class="empty small">Select a row to see its details.</p>
             <template else>
               <detail-head heading.bind="detailHead.title" meta.bind="detailHead.meta">

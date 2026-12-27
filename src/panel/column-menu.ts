@@ -1,4 +1,5 @@
 import { bindable, queueTask } from 'aurelia';
+import { menuButtonKeydown } from '../sidebar/components/property-list';
 import type { ColumnSpec, TableColumns } from './table-columns';
 
 const MENU_WIDTH_PX = 180;
@@ -20,7 +21,15 @@ export class ColumnMenu {
   }
 
   toggle(): void {
-    if (this.isOpen) return this.close();
+    if (this.isOpen) this.close();
+    else this.openAtButton();
+  }
+
+  onButtonKeydown(event: KeyboardEvent): boolean {
+    return menuButtonKeydown(event, () => this.openAtButton());
+  }
+
+  private openAtButton(): void {
     const rect = this.button?.getBoundingClientRect();
     this.open((rect?.right ?? 0) - MENU_WIDTH_PX, rect?.bottom ?? 0);
   }

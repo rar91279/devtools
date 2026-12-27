@@ -1,5 +1,6 @@
 import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { nameMatcher, textMatcher, TextMatcher } from '../text-match';
+import { movedTo } from '../list-keys';
 import { VIRTUAL_MIN_ROWS, windowOf } from '../virtual-window';
 
 export interface TreeBadge {
@@ -528,12 +529,6 @@ export class TreeView {
 
     let target: string | null | undefined;
     switch (event.key) {
-      case 'ArrowDown':
-        target = visible[at + 1]?.id;
-        break;
-      case 'ArrowUp':
-        target = visible[at - 1]?.id;
-        break;
       case 'ArrowRight':
         if (row.hasChildren && !row.expanded) this.setCollapsed(row.id, false);
         else if (row.hasChildren) target = visible[at + 1]?.id;
@@ -541,12 +536,6 @@ export class TreeView {
       case 'ArrowLeft':
         if (row.hasChildren && row.expanded) this.setCollapsed(row.id, true);
         else target = row.parentId;
-        break;
-      case 'Home':
-        target = visible[0]?.id;
-        break;
-      case 'End':
-        target = visible[visible.length - 1]?.id;
         break;
       case '*':
         for (const sibling of this.index.get(row.id)?.siblings ?? []) {
@@ -563,8 +552,11 @@ export class TreeView {
       case ' ':
         this.activate(row.id);
         break;
-      default:
-        if (!this.typeAhead(event, visible, at)) return;
+      default: {
+        const next = movedTo(event, at, visible.length, this.body);
+        if (next !== null) target = visible[next].id;
+        else if (!this.typeAhead(event, visible, at)) return;
+      }
     }
     event.preventDefault();
     if (target) this.focusRow(target);

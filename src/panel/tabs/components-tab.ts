@@ -1476,6 +1476,11 @@ export class ComponentsTab {
     this.searchText = this.filter = text;
   }
 
+  clearFilter(): void {
+    this.clearSearch();
+    this.searchInput?.focus();
+  }
+
   clearSearch(): void {
     this.typing.cancel();
     this.searchText = '';

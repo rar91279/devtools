@@ -2,7 +2,7 @@ import { observable, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, type StatusItem, type StatusSource } from '../status';
-import { focusSelected, listboxMove } from '../listbox';
+import { detailKeydown, focusRow, listKeydown, LoadAtRest } from '../../sidebar/list-keys';
 import { TableColumns } from '../table-columns';
 import type { PendingText } from '../../sidebar/components/search-row';
 import { TypingPause } from '../../sidebar/typing-pause';
@@ -77,6 +77,9 @@ export class I18nTab implements StatusSource {
   private readonly isNarrow = () => (this.keysView?.clientWidth ?? 0) < NARROW_PX;
   keysColumns = keysColumnsFor([], false, this.isNarrow);
   keysList: HTMLElement | null = null;
+  filterInput: HTMLInputElement | null = null;
+  keyDetail: HTMLElement | null = null;
+  private readonly loads = new LoadAtRest();
 
   private readonly typing = new TypingPause((text) => (this.filter = text));
   private reading: Promise<unknown> | null = null;
@@ -225,6 +228,15 @@ export class I18nTab implements StatusSource {
     return this.filter.trim() ? `No keys match "${this.filter.trim()}".` : 'No keys match the filters.';
   }
 
+  get showClearFilter(): boolean {
+    return !!this.filter.trim() && !!this.snapshot?.total;
+  }
+
+  clearFilter(): void {
+    this.filterText = this.filter = '';
+    this.filterInput?.focus();
+  }
+
   /** The loaded locales whose column is not hidden; reads `keysColumns.hidden` itself so the header and cells follow it */
   get shownLocales(): string[] {
     const hidden = this.keysColumns.hidden;
@@ -318,19 +330,31 @@ export class I18nTab implements StatusSource {
   }
 
   onKeysKeydown(event: KeyboardEvent): boolean {
-    const id = listboxMove(event.key, this.rows.map((row) => row.id), this.selected?.id ?? null);
-    if (id === null) return true;
-    void this.select(this.rows.find((row) => row.id === id)!);
-    focusSelected(this.keysList);
-    return false;
+    const { rows } = this;
+    return listKeydown(event, {
+      count: rows.length,
+      at: rows.findIndex((row) => row.id === this.tabStopId),
+      select: (index, held) => {
+        this.select(rows[index], held);
+        focusRow(this.keysList, index);
+      },
+      detail: () => this.keyDetail,
+    });
   }
 
-  async select(row: I18nRow | null): Promise<void> {
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => focusRow(this.keysList));
+  }
+
+  select(row: I18nRow | null, held = false): void {
     this.selectedId = row?.id ?? null;
     this.uses = null;
     this.revealNote = '';
     const read = ++this.usesRead;
-    if (!row) return;
+    this.loads.run(() => row && read === this.usesRead && void this.loadUses(row, read), held);
+  }
+
+  private async loadUses(row: I18nRow, read: number): Promise<void> {
     const uses = await this.debugHost.i18nUses(row.key, row.ns);
     if (read !== this.usesRead) return;
     this.uses = isHookCallError(uses) ? [] : uses;

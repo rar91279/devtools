@@ -4,6 +4,7 @@ import { withinTimeout } from '../../sidebar/sidebar-debug-host';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { noServiceClass } from '../../sidebar/editor-open';
+import { detailKeydown, listKeydown, LoadAtRest } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
@@ -174,6 +175,7 @@ export class ServicesTab {
   filterInput: HTMLInputElement | null = null;
   list: HTMLElement | null = null;
   detail: HTMLElement | null = null;
+  private readonly loads = new LoadAtRest();
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -719,15 +721,18 @@ export class ServicesTab {
     void this.loadRegistrations();
   }
 
-  selectService(name: string): void {
+  selectService(name: string, held = false): void {
     this.selectedName = name;
     this.focusedName = name;
     this.stateProperties = null;
     this.errors.state = null;
     this.registeredIn = null;
-    void this.loadRegisteredIn();
-    void this.loadUsedBy();
-    if (this.showStateSection) void this.loadState();
+    this.usedBy = this.errors.usedBy = null;
+    this.loads.run(() => {
+      void this.loadRegisteredIn();
+      void this.loadUsedBy();
+      if (this.showStateSection) void this.loadState();
+    }, held);
   }
 
   get usedByEmpty(): boolean {
@@ -828,18 +833,20 @@ export class ServicesTab {
   onListKeydown(event: KeyboardEvent): boolean {
     const rows = this.visibleRegistrations;
     const at = rows.findIndex((r) => r.name === this.tabStopName);
-    const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
-    let target: string | null | undefined;
-    if (event.key in moves) target = rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))]?.name;
-    else if (event.key === 'Enter' && this.tabStopName) {
-      this.selectService(this.tabStopName);
-      queueTask(() => (this.detail?.querySelector<HTMLElement>('.section-header') ?? this.detail)?.focus());
-    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) target = this.typeAhead(event.key, rows, at);
-    else return true;
-    if (target) {
-      this.selectService(target);
-      this.focusOption(target);
-    }
+    const select = (name: string, held: boolean): void => {
+      this.selectService(name, held);
+      this.focusOption(name);
+    };
+    const used = !listKeydown(event, {
+      count: rows.length,
+      at,
+      select: (index, held) => select(rows[index].name, held),
+      detail: () => this.detail?.querySelector<HTMLElement>('.section-header') ?? this.detail,
+    });
+    if (used) return false;
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return true;
+    const target = this.typeAhead(event.key, rows, at);
+    if (target) select(target, false);
     event.preventDefault();
     return false;
   }
@@ -856,10 +863,7 @@ export class ServicesTab {
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || (event.target as Element | null)?.closest?.('.property-editor')) return true;
-    this.focusOption(this.selectedName);
-    event.preventDefault();
-    return false;
+    return detailKeydown(event, () => this.focusOption(this.selectedName));
   }
 
   private focusOption(name: string | null): void {

@@ -7,7 +7,8 @@
           title="Show or hide columns"
           aria-haspopup="menu"
           aria-expanded="${isOpen}"
-          click.trigger="toggle()"></button>
+          click.trigger="toggle()"
+          keydown.trigger="onButtonKeydown($event)"></button>
   <div if.bind="isOpen"
        ref="menu"
        popover="manual"

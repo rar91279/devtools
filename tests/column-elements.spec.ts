@@ -78,6 +78,16 @@ describe('column divider', () => {
   });
 });
 
+describe('column-menu', () => {
+  it('opens with ArrowDown on Columns, on its first entry', async () => {
+    const { appHost, stop } = await render();
+    key(appHost.querySelector('[aria-label="Columns"]')!, 'ArrowDown');
+    await tasksSettled();
+    expect(document.activeElement?.textContent).toBe('Type');
+    await stop(true);
+  });
+});
+
 describe('column-handle', () => {
   let rect: ReturnType<typeof spyOn>;
   beforeEach(() => {

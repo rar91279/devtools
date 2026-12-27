@@ -11,7 +11,7 @@ import type { SourceSite } from '../../shared/types';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { facts, type Fact } from '../facts';
-import { focusSelected, listboxMove } from '../listbox';
+import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import type { Problem, Severity } from '../../shared/problems';
 
@@ -47,6 +47,7 @@ export class ProblemsTab {
   gone = false;
   error: string | null = null;
   list: HTMLElement | null = null;
+  filterInput: HTMLInputElement | null = null;
   detail: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
@@ -212,6 +213,7 @@ export class ProblemsTab {
   showAll(): void {
     this.filterText = this.filter = '';
     this.pickedView = 'all';
+    this.filterInput?.focus();
   }
 
   focusList(first: boolean): void {
@@ -220,33 +222,24 @@ export class ProblemsTab {
   }
 
   private moveTo(key: string | null): void {
-    this.selectKey(key);
-    focusSelected(this.list);
-  }
-
-  private selectKey(key: string | null): void {
-    const problem = this.visible.find((candidate) => candidate.key === key);
-    if (problem && key !== this.selectedKey) this.select(problem);
+    const index = this.visible.findIndex((problem) => problem.key === key);
+    if (index < 0) return;
+    if (key !== this.selectedKey) this.select(this.visible[index]);
+    focusRow(this.list, index);
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Enter' && event.altKey) this.showComponent();
-    else if (event.key === 'Enter') {
-      this.selectKey(this.tabStopKey);
-      this.detail?.focus();
-    } else {
-      const key = listboxMove(event.key, this.visible.map((problem) => problem.key), this.tabStopKey);
-      if (key === null) return true;
-      this.moveTo(key);
-    }
-    event.preventDefault();
-    return false;
+    const { visible } = this;
+    return listKeydown(event, {
+      count: visible.length,
+      at: visible.findIndex((problem) => problem.key === this.tabStopKey),
+      select: (index) => this.moveTo(visible[index].key),
+      detail: () => this.detail,
+      open: () => this.showComponent(),
+    });
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || !this.selected) return true;
-    focusSelected(this.list);
-    event.preventDefault();
-    return false;
+    return detailKeydown(event, () => focusRow(this.list));
   }
 }

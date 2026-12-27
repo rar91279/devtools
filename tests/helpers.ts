@@ -138,3 +138,17 @@ export async function checkColumns(root: ParentNode, c: ColumnsCase, settle: () 
   expect(saved.h).toEqual([c.hideId]);
   expect(Object.values(saved.w)).toEqual([32]);
 }
+
+/** Presses Enter on a list row, then Esc: whether the focus was in the detail, then back on the row */
+export async function enterAndLeave(row: HTMLElement, detail: Element): Promise<boolean[]> {
+  const press = async (key: string) => {
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve));
+  };
+  if (!row.isConnected) document.body.append(row.getRootNode());
+  row.focus();
+  await press('Enter');
+  const entered = detail.contains(document.activeElement);
+  await press('Escape');
+  return [entered, document.activeElement === row];
+}

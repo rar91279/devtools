@@ -610,6 +610,18 @@ describe('timeline-tab list', () => {
     await again.stop(true);
   });
 
+  it('puts the cursor into the filter on Clear filter', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    document.body.appendChild(appHost);
+    shell.push(row());
+    tab.filterText = tab.filter = 'zzz';
+    await settle();
+    ([...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter') as HTMLElement).click();
+    await settle();
+    expect([tab.filterText, document.activeElement!.getAttribute('aria-label')]).toEqual(['', 'Filter events']);
+    await stop(true);
+  });
+
   it('Enter before the typing pause ends goes to the first matching event', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(row({ title: 'wizard:step' }), row({ title: 'user:login' }));

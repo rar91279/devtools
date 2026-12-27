@@ -1,5 +1,5 @@
 import { INode, queueTask, resolve } from 'aurelia';
-import { focusLeavesMenu, menuKeydown } from './property-list';
+import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from './property-list';
 
 /** The "…" More actions button with a menu of the `role="menuitem"` buttons projected into it */
 export class MoreMenu {
@@ -7,8 +7,17 @@ export class MoreMenu {
   open = false;
 
   toggle(): void {
-    this.open = !this.open;
-    if (this.open) queueTask(() => [...this.host.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.checkVisibility?.() !== false)?.focus());
+    if (this.open) this.open = false;
+    else this.show();
+  }
+
+  onButtonKeydown(event: KeyboardEvent): boolean {
+    return menuButtonKeydown(event, () => this.show());
+  }
+
+  private show(): void {
+    this.open = true;
+    queueTask(() => [...this.host.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.checkVisibility?.() !== false)?.focus());
   }
 
   onKeydown(event: KeyboardEvent): boolean {

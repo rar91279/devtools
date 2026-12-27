@@ -16,6 +16,7 @@ import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PREF_STORE_KEEP_ON_RELOAD, parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
+import { detailKeydown, listKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import {
   ConsoleLogTarget,
@@ -32,7 +33,6 @@ import {
 } from '../../shared/types';
 
 export const LOADING_DELAY_MS = 300;
-const PAGE_ROWS = 10;
 // Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
 const STATE_TAIL = 50;
 const TIME_TRAVEL_OFF = 'Time travel is off: this store does not keep past states.';
@@ -1175,24 +1175,19 @@ export class StoreTab {
 
   onLogKeydown(event: KeyboardEvent): boolean {
     const options = this.rows.filter((row) => row.isOption);
-    const at = options.findIndex((row) => row.index === this.selectedIndex && row.page === this.selectedPage);
-    const step = Math.floor((this.pane?.clientHeight ?? 0) / this.rowHeight) || PAGE_ROWS;
-    const moves: Record<string, number> = {
-      ArrowDown: at + 1,
-      ArrowUp: at - 1,
-      Home: 0,
-      End: options.length - 1,
-      PageDown: at + step,
-      PageUp: at - step,
-      Enter: at,
-    };
-    if (event.key in moves && options.length) {
-      const row = options[Math.max(0, Math.min(options.length - 1, moves[event.key]))];
-      this.select(row.index, row.page);
-      this.focusSelected();
-    } else return true;
-    event.preventDefault();
-    return false;
+    return listKeydown(event, {
+      count: options.length,
+      at: options.findIndex((row) => row.index === this.selectedIndex && row.page === this.selectedPage),
+      select: (index) => {
+        this.select(options[index].index, options[index].page);
+        this.focusSelected();
+      },
+      detail: () => this.statePane,
+    });
+  }
+
+  onStateKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => this.focusSelected());
   }
 
   onLogFocus(event: FocusEvent): void {

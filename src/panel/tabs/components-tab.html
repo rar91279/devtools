@@ -50,11 +50,11 @@
       </div>
       <div if.bind="unknownFilterText" class="empty" role="status">
         ${unknownFilterText}
-        <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearSearch()">Clear search</button>
+        <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear search</button>
       </div>
       <div if.bind="noMatches" class="empty">
         ${noMatchText}
-        <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearSearch()">Clear search</button>
+        <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear search</button>
       </div>
       <p if.bind="selectionHidden" class="tree-hidden-note" role="status">The selected component is hidden by a tree setting. <button type="button" class="text-btn" data-icon="select" aria-label="Show the selected component in the tree" click.trigger="showSelection()">Show it</button></p>
       <tree-view show.bind="hasComponentTree"

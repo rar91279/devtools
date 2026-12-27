@@ -2214,6 +2214,15 @@ describe('PanelApp app switcher', () => {
     await stop(true);
   });
 
+  it('opens the switcher with ArrowDown', async () => {
+    const { appHost, button, stop } = await mount(TWO_APPS);
+    button()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    await tasksSettled();
+    expect(appHost.querySelectorAll('.app-menu [role="menuitemradio"]')).toHaveLength(3);
+    await stop(true);
+  });
+
   it('Narrow switcher: one icon button with the accessible name; below 900 px only the icon shows', async () => {
     const { button, stop } = await mount(TWO_APPS);
     expect(button()!.getAttribute('aria-label')).toBe('App: All apps');

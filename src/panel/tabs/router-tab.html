@@ -69,11 +69,11 @@
                       before-find.bind="() => showRoutes()"
                       step.bind="(direction) => step(direction)"
                       step-disabled.bind="stepDisabled"></search-row>
-          <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" hidden.bind="historyShown">
+          <div id="panel-routes" role="tabpanel" aria-labelledby="tab-routes" class="router-panel ${busy ? 'router-dim' : ''}" keydown.trigger="onTreeKeydown($event)" hidden.bind="historyShown">
             <state-notice if.bind="error" state="error" message.bind="error" retry-label="routes" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">
               ${noMatchText}
-              <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearSearch()">Clear search</button>
+              <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear search</button>
             </div>
             <tree-view component.ref="treeView" nodes.bind="items" selected-id.bind="selectedId" filter.bind="filter" label="Routes" busy.bind="busy" on-select.bind="onSelect" on-open.bind="onOpen"></tree-view>
           </div>
@@ -103,7 +103,7 @@
           </div>
         </div>
 
-        <div au-slot="end" class="router-detail">
+        <div au-slot="end" class="router-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
           <detail-head if.bind="selected" heading.bind="selectedLabel" state.bind="staleText">
             <button
                     type="button"

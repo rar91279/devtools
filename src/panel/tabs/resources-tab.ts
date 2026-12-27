@@ -7,6 +7,7 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { ContainerLookup, ConverterCalls, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ResourceKind, ResourceRow, ResourceUsage, isHookCallError } from '../../shared/types';
+import { detailKeydown, treeKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
 import { formatNumber, plural } from '../../shared/notation';
@@ -373,15 +374,11 @@ export class ResourcesTab {
   }
 
   onTreeKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Enter' && !event.altKey && this.selectedKey && this.treeView?.tabbableId === this.selectedKey) this.detail?.focus();
-    return true;
+    return treeKeydown(event, this.selectedKey, this.detail);
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape') return true;
-    this.treeView?.focusRow(this.selectedKey);
-    event.preventDefault();
-    return false;
+    return detailKeydown(event, () => this.treeView?.focusRow(this.selectedKey));
   }
 
   async openSource(): Promise<void> {

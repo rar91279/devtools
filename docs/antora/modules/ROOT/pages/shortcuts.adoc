@@ -61,6 +61,14 @@
 |Any tree (Components, ...)
 |Open the focused row, same as a double click (Components: Reveal in Elements)
 
+|kbd:[Enter] / kbd:[Esc]
+|Any list with details
+|Go to the details / back to the row
+
+|kbd:[→] / kbd:[←]
+|Focused property row
+|Open or close the value; go to its first row / back to its parent
+
 |kbd:[W] / kbd:[B]
 |Focused property row
 |Log changes to console / Pause when it changes

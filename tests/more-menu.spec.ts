@@ -45,6 +45,16 @@ describe('more-menu', () => {
     await fixture.stop(true);
   });
 
+  it('opens with ArrowDown on the button, on the first item', async () => {
+    const { fixture, button, items, key } = await render();
+    button.focus();
+    key('ArrowDown');
+    await tasksSettled();
+    expect(items()).toHaveLength(2);
+    expect(document.activeElement?.textContent).toBe('First');
+    await fixture.stop(true);
+  });
+
   it('closes on Esc and gives focus back to the button', async () => {
     const { fixture, button, items, key } = await render();
     button.click();

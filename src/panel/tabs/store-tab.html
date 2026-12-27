@@ -141,7 +141,7 @@
         <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>
 
-      <div au-slot="end" class="store-pane ${dimClass}" data-find ref="statePane">
+      <div au-slot="end" class="store-pane ${dimClass}" data-find ref="statePane" tabindex="-1" keydown.trigger="onStateKeydown($event)">
         <detail-head heading.bind="paneTitle">
           <button if.bind="showJump"
                   type="button"

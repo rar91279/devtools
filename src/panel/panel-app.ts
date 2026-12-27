@@ -18,7 +18,7 @@ import type { PaletteEntry } from './command-palette';
 import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
-import { focusLeavesMenu, menuKeydown } from '../sidebar/components/property-list';
+import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from '../sidebar/components/property-list';
 import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
@@ -236,6 +236,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [card.stores] : [])].join(' · ') })),
     ];
     queueTask(() => document.querySelector<HTMLElement>('.app-menu [aria-checked="true"]')?.focus());
+  }
+
+  onAppButtonKeydown(event: KeyboardEvent): boolean {
+    return menuButtonKeydown(event, () => this.appMenu ?? this.toggleAppMenu());
   }
 
   onAppMenuKeydown(event: KeyboardEvent): boolean {

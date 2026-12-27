@@ -10,7 +10,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { ValidationControllerRow, ValidationSnapshot } from '@/shared/types';
-import { defineElement } from './helpers';
+import { defineElement, enterAndLeave } from './helpers';
 
 const TabElement = await defineElement('validation-tab', ValidationTab, 'src/panel/tabs/validation-tab.html');
 const deps = [
@@ -150,6 +150,12 @@ describe('Validation tab', () => {
     expect(tab().selectedId).toBe('aui-7:rules');
     expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['-1', '0']);
     expect(appHost.querySelector('.detail-name')!.textContent).toBe('sign-up › rules');
+    await stop(true);
+  });
+
+  it('goes into the detail with Enter and back with Esc', async () => {
+    const { appHost, stop } = await render();
+    expect(await enterAndLeave(appHost.querySelector<HTMLElement>('.validation-list [role="option"]')!, appHost.querySelector('.validation-detail')!)).toEqual([true, true]);
     await stop(true);
   });
 

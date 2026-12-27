@@ -3,7 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { formatNumber, plural } from '../../shared/notation';
 import { noErrorsText } from '../../shared/validation-text';
 import type { StatusSource } from '../status';
-import { focusSelected, listboxMove } from '../listbox';
+import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
 
 export interface ValidationShell {
@@ -29,6 +29,7 @@ export class ValidationTab implements StatusSource {
   selectedId: string | null = null;
   revealNote = '';
   list: HTMLElement | null = null;
+  detail: HTMLElement | null = null;
   readonly open: Record<Section, boolean> = { errors: true, fields: true, objects: true, rules: false };
 
   private shell: ValidationShell | null = null;
@@ -168,11 +169,20 @@ export class ValidationTab implements StatusSource {
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    const id = listboxMove(event.key, this.controllers.map((row) => row.id), this.selectedId);
-    if (id === null) return true;
-    this.select(this.controllers.find((row) => row.id === id)!);
-    focusSelected(this.list);
-    return false;
+    const { controllers } = this;
+    return listKeydown(event, {
+      count: controllers.length,
+      at: controllers.findIndex((row) => row.id === this.selectedId),
+      select: (index) => {
+        this.select(controllers[index]);
+        focusRow(this.list, index);
+      },
+      detail: () => this.detail,
+    });
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => focusRow(this.list));
   }
 
   toggle(section: Section): void {

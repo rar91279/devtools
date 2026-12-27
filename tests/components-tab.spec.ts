@@ -856,7 +856,10 @@ describe('ComponentsTab', () => {
     expect(tab.filter).toBe('zzz');
     expect(tab.noMatches).toBe(true);
     expect(tab.noMatchText).toBe('No components match "zzz". Try is:starred, is:activating, is:cached, has:errors, has:warnings, has:dirty, is:updated, sort:updates, file:<path> or -word.');
-    tab.clearSearch();
+    tab.searchInput = document.body.appendChild(document.createElement('input'));
+    tab.clearFilter();
+    expect(document.activeElement === tab.searchInput).toBe(true);
+    tab.searchInput.remove();
     expect(tab.filter).toBe('');
   });
 

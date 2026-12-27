@@ -1,6 +1,6 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
-import { focusSelected, listboxMove } from '../listbox';
+import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { isHookCallError, type ComponentNode, type PluginActionResult, type PluginResult } from '../../shared/types';
 import { frameKey } from '../../shared/frame-key';
 import { pluginPackageVersion, versionTitle, type PackageVersions } from '../../shared/package-versions';
@@ -28,6 +28,7 @@ export class PluginsTab {
   selectedId: string | null = null;
   error: string | null = null;
   list: HTMLElement | null = null;
+  detail: HTMLElement | null = null;
   packageVersions: PackageVersions = {};
   /** The tree's component of each row of Dialogs; both follow the order of the dialog service */
   dialogIds: Array<string | null> = [];
@@ -154,10 +155,19 @@ export class PluginsTab {
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    const id = listboxMove(event.key, this.panels.map((panel) => panel.id), this.selectedId);
-    if (id === null) return true;
-    this.select(id);
-    focusSelected(this.list);
-    return false;
+    const { panels } = this;
+    return listKeydown(event, {
+      count: panels.length,
+      at: panels.findIndex((panel) => panel.id === this.selectedId),
+      select: (index) => {
+        this.select(panels[index].id);
+        focusRow(this.list, index);
+      },
+      detail: () => this.detail,
+    });
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => focusRow(this.list));
   }
 }

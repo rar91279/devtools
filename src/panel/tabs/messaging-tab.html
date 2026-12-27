@@ -118,7 +118,7 @@
                     click.trigger="toggleFramework()">Framework</button>
           </search-row>
           <div if.bind="busy" class="messaging-progress" aria-hidden="true"></div>
-          <div class="messaging-tree">
+          <div class="messaging-tree" keydown.trigger="onTreeKeydown($event)">
             <div if.bind="loadingShown" class="empty" aria-live="polite">Loading subscribers…</div>
             <state-notice if.bind="showFirstError" state="error" message.bind="snapshotError" retry-label="channels and signals" retry.bind="() => refresh()"></state-notice>
             <div if.bind="noMatches" class="empty">
@@ -140,7 +140,7 @@
       </div>
 
       <div au-slot="end" class="messaging-detail">
-        <div class="messaging-message-detail" hidden.bind="!messagesShown">
+        <div class="messaging-message-detail" ref="messageDetail" tabindex="-1" keydown.trigger="onDetailKeydown($event)" hidden.bind="!messagesShown">
           <p if.bind="!selectedMessage" class="empty">Select a message to see its payload and who received it.</p>
           <template else>
             <detail-head heading.bind="messageTitle" state.bind="messageSummary">
@@ -202,7 +202,7 @@
           </template>
         </div>
 
-        <div class="messaging-subscriber-detail ${subscriberColumns.hiddenClass} ${kindsHidden ? 'col-hidden-kind' : ''}" style.bind="subscriberColumns.style" hidden.bind="!subscribersShown">
+        <div ref="subscriberDetail" tabindex="-1" keydown.trigger="onDetailKeydown($event)" class="messaging-subscriber-detail ${subscriberColumns.hiddenClass} ${kindsHidden ? 'col-hidden-kind' : ''}" style.bind="subscriberColumns.style" hidden.bind="!subscribersShown">
           <p if.bind="selectedGone" class="empty">${goneText}</p>
           <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
           <template if.bind="showDetail">

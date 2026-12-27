@@ -19,7 +19,7 @@
           </div>
         </div>
       </div>
-      <div au-slot="end" class="plugins-detail">
+      <div au-slot="end" class="plugins-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
         <detail-head if.bind="selectedPanel" heading.bind="selectedPanel.label" state.bind="selectedVersion.text" state-tip.bind="selectedVersion.title"></detail-head>
         <plugin-content if.bind="selectedPanel" result.bind="selectedPanel" row-components.bind="dialogIds" select-component.bind="selectComponent" run-action.bind="runAction" edit-value.bind="editValue" refresh.bind="refresh"></plugin-content>
       </div>

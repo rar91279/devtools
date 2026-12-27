@@ -18,7 +18,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress } from './helpers';
+import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress, enterAndLeave } from './helpers';
 import { IEditorOpener, type EditorOpener } from '@/sidebar/editor-opener';
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
@@ -894,6 +894,39 @@ describe('RouterTab rendered', () => {
     await settle();
     expect(focused()).toBe('/about');
     await stop(true);
+  });
+
+  it('selects in History with the arrows and goes into the detail with Enter and back with Esc, as in Routes', async () => {
+    const { root, shell, stop } = await render();
+    document.body.appendChild(root);
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    shell.push(nav('end', 1, 0), nav('end', 2, 1, { instructions: 'about' }));
+    await settle();
+    const rows = () => [...root.querySelectorAll<HTMLElement>('.router-history-row')];
+    rows()[0].focus();
+    key(rows()[0], 'ArrowDown');
+    await settle();
+    expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    expect(root.querySelector('.router-detail .detail-name')!.textContent).toContain('users');
+    expect(await enterAndLeave(rows()[1], root.querySelector('.router-detail')!)).toEqual([true, true]);
+    (root.querySelector('#tab-routes') as HTMLElement).click();
+    await settle();
+    expect(await enterAndLeave(root.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')!, root.querySelector('.router-detail')!)).toEqual([true, true]);
+    await stop(true);
+    root.remove();
+  });
+
+  it('puts the cursor into Find route on Clear search', async () => {
+    const { root, shell, stop } = await render();
+    document.body.appendChild(root);
+    (shell as any).routerTab.searchText = 'zzz';
+    (shell as any).routerTab.applyFilter('zzz');
+    await settle();
+    ([...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear search') as HTMLElement).click();
+    await settle();
+    expect(document.activeElement!.getAttribute('placeholder')).toBe('Find route');
+    await stop(true);
+    root.remove();
   });
 
   it('puts the line of a failed navigation first in the detail, whole', async () => {

@@ -261,6 +261,16 @@ describe('ProblemsTab', () => {
     await stop(true);
   });
 
+  it('puts the cursor into the filter on Clear filter', async () => {
+    const { root, button, stop } = await render({ errors: [error(1)] });
+    await typeAndPress(root, 'Filter problems', 'zzz', 'Enter');
+    button('Clear filter')!.focus();
+    button('Clear filter')!.click();
+    await settle();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Filter problems');
+    await stop(true);
+  });
+
   it('moves with the arrow keys, enters the detail with Enter and leaves it with Escape', async () => {
     const { options, root, key, shell, stop } = await render({ errors: [error(1), error(2, { message: 'bang' })] });
     const selected = () => options().map((option) => option.getAttribute('aria-selected'));

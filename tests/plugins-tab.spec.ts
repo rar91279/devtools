@@ -14,7 +14,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { PluginResult } from '@/shared/types';
-import { defineElement } from './helpers';
+import { defineElement, enterAndLeave } from './helpers';
 
 const TabElement = await defineElement('plugins-tab', PluginsTab, 'src/panel/tabs/plugins-tab.html');
 const deps = [
@@ -127,6 +127,12 @@ describe('PluginsTab', () => {
     await settle();
     expect(options(appHost)[1].getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(options(appHost)[1]);
+    await stop(true);
+  });
+
+  it('goes into the detail with Enter and back with Esc', async () => {
+    const { appHost, stop } = await render();
+    expect(await enterAndLeave(options(appHost)[0], appHost.querySelector('.plugins-detail')!)).toEqual([true, true]);
     await stop(true);
   });
 

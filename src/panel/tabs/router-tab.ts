@@ -3,6 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp } from '../../sidebar/format';
+import { detailKeydown, focusRow, listKeydown, LoadAtRest, treeKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { nextMatch } from '../../sidebar/components/tree-search';
@@ -226,6 +227,8 @@ export class RouterTab {
 
   input: HTMLInputElement | null = null;
   historyList: HTMLElement | null = null;
+  detail: HTMLElement | null = null;
+  private readonly loads = new LoadAtRest();
   root: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
@@ -760,11 +763,7 @@ export class RouterTab {
   private showHistoryItem(item: HistoryItem): void {
     void this.selectHistory(item);
     this.subTab = 'history';
-    setTimeout(() => this.focusHistoryRow());
-  }
-
-  private focusHistoryRow(): void {
-    this.historyList?.querySelectorAll<HTMLElement>('[role="option"]')[this.historyFocus]?.focus();
+    setTimeout(() => focusRow(this.historyList));
   }
 
   private async routeForPath(path: string): Promise<RouteNodeInfo | null> {
@@ -799,6 +798,11 @@ export class RouterTab {
   clearSearch(): void {
     this.searchText = '';
     this.applyFilter('');
+  }
+
+  clearFilter(): void {
+    this.clearSearch();
+    this.searchInput?.focus();
   }
 
   step(direction: 1 | -1): void {
@@ -955,9 +959,10 @@ export class RouterTab {
     this.starts.clear();
   }
 
-  selectHistory(item: HistoryItem): Promise<void> {
+  selectHistory(item: HistoryItem, held = false): Promise<void> | undefined {
     this.beforeHistory = null;
-    return this.explain(item);
+    this.historyKey = this.historyFocusKey = item.key;
+    return this.loads.run(() => (this.historyKey === item.key ? this.explain(item) : undefined), held);
   }
 
   /** Shows the route a navigation went to and, when it did not arrive, why */
@@ -973,16 +978,24 @@ export class RouterTab {
   }
 
   onHistoryKeydown(event: KeyboardEvent): boolean {
-    const last = this.history.length - 1;
-    const moves: Record<string, number> = { ArrowDown: this.historyFocus + 1, ArrowUp: this.historyFocus - 1, Home: 0, End: last };
-    if (event.key in moves && last >= 0) {
-      this.historyFocusKey = this.history[Math.max(0, Math.min(last, moves[event.key]))].key;
-      queueMicrotask(() => this.focusHistoryRow());
-    } else if (event.key === 'Enter' && this.history[this.historyFocus]) {
-      void this.selectHistory(this.history[this.historyFocus]);
-    } else return true;
-    event.preventDefault();
-    return false;
+    const { history } = this;
+    return listKeydown(event, {
+      count: history.length,
+      at: history.length ? this.historyFocus : -1,
+      select: (index, held) => {
+        void this.selectHistory(history[index], held);
+        focusRow(this.historyList, index);
+      },
+      detail: () => this.detail,
+    });
+  }
+
+  onTreeKeydown(event: KeyboardEvent): boolean {
+    return treeKeydown(event, this.selectedId, this.detail);
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => (this.historyShown ? focusRow(this.historyList) : this.treeView?.focusRow(this.selectedId)));
   }
 
   // Navigate input

@@ -34,7 +34,7 @@
           </tbody>
         </table>
       </div>
-      <div au-slot="end" class="validation-body validation-detail" role="region" aria-label="Controller detail">
+      <div au-slot="end" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)" class="validation-body validation-detail" role="region" aria-label="Controller detail">
         <p if.bind="!selected" class="empty">Select a controller to see its fields, rules and errors.</p>
         <template else>
           <detail-head heading="${selected.component} › ${selected.property}">

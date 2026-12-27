@@ -1,5 +1,6 @@
 import { hideInJson } from '../../shared/hide-secrets';
 import { isClearShortcut } from '../../shared/shortcuts';
+import { detailKeydown, focusRow, listKeydown, treeKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
@@ -196,6 +197,8 @@ export class MessagingTab {
   messageFilterInput: HTMLInputElement | null = null;
   readonly typing = new TypingPause((text) => (this.messageFilter = text));
   list: HTMLElement | null = null;
+  messageDetail: HTMLElement | null = null;
+  subscriberDetail: HTMLElement | null = null;
   messageList: HTMLElement | null = null;
   messageScroller: HTMLElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -703,12 +706,12 @@ export class MessagingTab {
 
   onMessageKeydown(event: KeyboardEvent): boolean {
     const rows = this.messageRows.filter((row) => !row.divider);
-    const at = Math.max(0, rows.findIndex((row) => row.key === this.selectedMessageKey));
-    const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 };
-    if (!(event.key in moves) || !rows.length) return true;
-    this.selectMessage(rows[Math.max(0, Math.min(rows.length - 1, moves[event.key]))].key);
-    event.preventDefault();
-    return false;
+    return listKeydown(event, {
+      count: rows.length,
+      at: rows.findIndex((row) => row.key === this.messageTabStop),
+      select: (index) => this.selectMessage(rows[index].key),
+      detail: () => this.messageDetail,
+    });
   }
 
   togglePause(): void {
@@ -1138,7 +1141,7 @@ export class MessagingTab {
   private focusFirstListener(): void {
     if (!this.listenerRows.length) return;
     this.rowIndex ??= 0;
-    queueTask(() => this.list?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
+    focusRow(this.list, this.rowIndex);
   }
 
   runPrimary(index: number): void {
@@ -1149,20 +1152,23 @@ export class MessagingTab {
   }
 
   onListKeydown(event: KeyboardEvent): boolean {
-    const last = this.listenerRows.length - 1;
-    const at = this.rowIndex ?? 0;
-    const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: last };
-    if (event.key in moves && last >= 0) {
-      this.rowIndex = Math.max(0, Math.min(last, moves[event.key]));
-      queueTask(() => this.list?.querySelector<HTMLElement>('[role="option"][tabindex="0"]')?.focus());
-    } else if (event.key === 'Enter' && event.altKey) {
-      this.runPrimary(at);
-      event.stopPropagation();
-    }
-    else if (event.key === 'Enter' || event.key === ' ') this.rowIndex = at;
-    else return true;
-    event.preventDefault();
-    return false;
+    return listKeydown(event, {
+      count: this.listenerRows.length,
+      at: this.tabStopIndex,
+      select: (index) => {
+        this.rowIndex = index;
+        focusRow(this.list, index);
+      },
+      open: (index) => this.runPrimary(index),
+    });
+  }
+
+  onTreeKeydown(event: KeyboardEvent): boolean {
+    return treeKeydown(event, this.selectedId, this.subscriberDetail);
+  }
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => (this.messagesShown ? this.focusMessage() : this.treeView?.focusRow(this.selectedId)));
   }
 
   // Actions
@@ -1310,6 +1316,7 @@ export class MessagingTab {
   clearFilter(): void {
     this.filterText = '';
     this.applyFilter();
+    this.filterInput?.focus();
   }
 
   /** Cross-tab entry point from the Timeline: filter to one channel, select and focus it. */

@@ -1,5 +1,6 @@
 import { isClearShortcut } from '../../shared/shortcuts';
 import { computed, resolve, watch } from 'aurelia';
+import { detailKeydown, focusLater, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -216,7 +217,6 @@ export class ProfilerTab {
   filterText = '';
   regex = readPref(regexPrefKey('profiler'), parseBoolean, false);
   instancesOf: string | null = null;
-  filterInput: HTMLInputElement | null = null;
   selectedInteraction = 0;
   presentNames: Record<string, string> = {};
   page: SavedProfile['page'] = { url: '', aureliaVersion: null };
@@ -227,6 +227,8 @@ export class ProfilerTab {
   comparedIndex = -1;
 
   root: HTMLElement | null = null;
+  viewPane: HTMLElement | null = null;
+  detailPane: HTMLElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -958,6 +960,12 @@ export class ProfilerTab {
     this.selectedRankedKey = null;
   }
 
+  clearFilter(): void {
+    this.filterText = '';
+    this.instancesOf = null;
+    this.root?.querySelector<HTMLInputElement>('search-row input')?.focus();
+  }
+
   onFilterInput(): void {
     this.instancesOf = null;
   }
@@ -1006,31 +1014,59 @@ export class ProfilerTab {
   // Keyboard
 
   onActivityKey(event: KeyboardEvent): boolean {
+    const list = event.currentTarget as HTMLElement;
     const items = this.activityItems;
-    const current = items.findIndex((item) => item.index === this.selectedActivity);
-    const next = this.step(event.key, current, items.length);
-    if (next === null) return true;
-    this.selectActivity(items[next].index);
-    this.focusById(items[next].domId);
-    return false;
+    return listKeydown(event, {
+      count: items.length,
+      at: items.findIndex((item) => item.index === this.selectedActivity),
+      select: (index) => {
+        this.selectActivity(items[index].index);
+        focusRow(list, index);
+      },
+      detail: () => this.viewRow ?? this.viewPane,
+    });
+  }
+
+  onViewKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => this.focusById(`profiler-activity-${this.selectedActivity}`));
+  }
+
+  readonly enterDetail = (): void => focusLater(() => this.detailPane);
+
+  onDetailKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => focusLater(() => this.viewRow));
+  }
+
+  /** The tab stop of the shown rows: Waterfall, Ranked or Slow interactions */
+  private get viewRow(): HTMLElement | null {
+    return this.viewPane?.querySelector<HTMLElement>(':is([role="treeitem"], [role="option"])[tabindex="0"]') ?? null;
   }
 
   onInteractionKey(event: KeyboardEvent): boolean {
-    const next = this.step(event.key, this.selectedInteraction, this.interactions.length);
-    if (next === null) return true;
-    this.selectInteraction(next);
-    this.focusById(`profiler-interaction-${next}`);
-    return false;
+    const list = event.currentTarget as HTMLElement;
+    return listKeydown(event, {
+      count: this.interactions.length,
+      at: this.selectedInteraction,
+      select: (index) => {
+        this.selectInteraction(index);
+        focusRow(list, index);
+      },
+      detail: () => this.detailPane,
+    });
   }
 
   onRankedKey(event: KeyboardEvent): boolean {
+    const list = event.currentTarget as HTMLElement;
     const items = this.rankedItems;
-    const current = items.findIndex((item) => item.key === this.rankedTabStop);
-    const next = this.step(event.key, current, items.length);
-    if (next === null) return true;
-    this.selectRanked(items[next].key);
-    this.focusById(items[next].domId);
-    return false;
+    return listKeydown(event, {
+      count: items.length,
+      at: items.findIndex((item) => item.key === this.rankedTabStop),
+      select: (index) => {
+        this.selectRanked(items[index].key);
+        focusRow(list, index);
+      },
+      detail: () => this.detailPane,
+    });
   }
 
   // Internals
@@ -1062,15 +1098,6 @@ export class ProfilerTab {
       change: changeText(change),
       changeClass: !isRealChange(change, row.before) ? '' : change > 0 ? 'diff-up' : 'diff-down',
     };
-  }
-
-  private step(key: string, current: number, count: number): number | null {
-    if (!count) return null;
-    if (key === 'ArrowUp') return Math.max(0, current - 1);
-    if (key === 'ArrowDown') return Math.min(count - 1, current + 1);
-    if (key === 'Home') return 0;
-    if (key === 'End') return count - 1;
-    return null;
   }
 
   private focusById(id: string): void {

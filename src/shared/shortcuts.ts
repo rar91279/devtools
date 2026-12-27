@@ -33,6 +33,8 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
   { keys: 'Alt+L', where: 'Inspector, Services, Store, and payload rows in Messaging and Timeline', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },
+  { keys: 'Enter / Esc', where: 'Any list with details', action: 'Go to the details / back to the row' },
+  { keys: '→ / ←', where: 'Focused property row', action: 'Open or close the value; go to its first row / back to its parent' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
   { keys: 'Ctrl+F / Cmd+F or /', where: 'Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline', action: 'Start or stop recording' },

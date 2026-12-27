@@ -1,4 +1,5 @@
 import { isClearShortcut } from '../../shared/shortcuts';
+import { detailKeydown, listKeydown, LoadAtRest } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { ProxyObservable } from '@aurelia/runtime';
@@ -30,7 +31,6 @@ import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
 
 export const QUIET_MS = 2000;
-const PAGE_ROWS = 10;
 const ROW_PX = 20;
 const MOMENT_MS = 1000;
 const FILTER_HINT = 'Filter by text; >20 keeps events that took 20 ms or more';
@@ -297,6 +297,7 @@ export class TimelineTab {
   list: HTMLElement | null = null;
   filterInput: HTMLInputElement | null = null;
   detail: HTMLElement | null = null;
+  private readonly loads = new LoadAtRest();
   header: HTMLElement | null = null;
   readonly columns = new TableColumns('timeline', 'title', [
     { id: 'time', label: 'Time' },
@@ -749,7 +750,7 @@ export class TimelineTab {
       this.layerOn[item.row.layer] = true;
       void this.sendLayers();
     }
-    if (!this.shows(item)) this.clearFilter();
+    if (!this.shows(item)) this.showAll();
     this.select(item);
     const id = item.row.id;
     this.focusId = id;
@@ -1254,18 +1255,21 @@ export class TimelineTab {
     this.scrollToTop();
   }
 
-  select(item: TimelineItem): void {
+  select(item: TimelineItem, held = false): void {
     this.selected = item;
     this.selectedDropped = false;
     this.revealNote = null;
     this.focusId = item.row.id;
-    void this.checkComponent(item);
-    void this.locateWriter(item);
+    this.componentDetached = false;
+    this.setFrom = '';
+    this.loads.run(() => {
+      void this.checkComponent(item);
+      void this.locateWriter(item);
+    }, held);
   }
 
   /** A bundle can hold Aurelia itself, so only the original file tells whether app code wrote the value */
   private async locateWriter(item: TimelineItem): Promise<void> {
-    this.setFrom = '';
     const { site, detail } = item.row;
     if (this.loaded || !site || detail?.change !== 'watched') return;
     const located = await this.debugHost.locateForEditor({ kind: 'site', site }).catch(() => null);
@@ -1275,7 +1279,6 @@ export class TimelineTab {
   }
 
   private async checkComponent(item: TimelineItem): Promise<void> {
-    this.componentDetached = false;
     const id = item.row.componentId;
     if (!id) return;
     const gone = await componentGone(this.debugHost, id);
@@ -1303,6 +1306,11 @@ export class TimelineTab {
   }
 
   clearFilter(): void {
+    this.showAll();
+    this.filterInput?.focus();
+  }
+
+  private showAll(): void {
     this.filterText = '';
     this.filter = '';
   }
@@ -1323,7 +1331,7 @@ export class TimelineTab {
     const keyName = event.key.toLowerCase();
     if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
     else if (isClearShortcut(event)) void this.clear();
-    else if (this.detail?.contains(event.target as Node)) return this.onDetailKey(event);
+    else if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.row.id));
     else if (this.list?.contains(event.target as Node)) return this.onListKey(event, mod);
     else return true;
     event.preventDefault();
@@ -1335,34 +1343,23 @@ export class TimelineTab {
     if (id) this.focusRow(id);
   }
 
-  private onDetailKey(event: KeyboardEvent): boolean {
-    if (event.key !== 'Escape' || !this.selected) return true;
-    this.focusRow(this.selected.row.id);
-    event.preventDefault();
-    return false;
-  }
-
   private onListKey(event: KeyboardEvent, mod: boolean): boolean {
     const visible = this.visibleItems;
     const index = visible.findIndex((item) => item.row.id === this.tabStopId);
-    const moves: Record<string, number> = {
-      ArrowDown: index + 1,
-      ArrowUp: index - 1,
-      Home: 0,
-      End: visible.length - 1,
-      PageDown: index + PAGE_ROWS,
-      PageUp: index - PAGE_ROWS,
-    };
     const current = visible[index];
-    if (event.key in moves && visible.length) {
-      const target = visible[Math.max(0, Math.min(visible.length - 1, moves[event.key]))];
-      this.select(target);
-      this.focusRow(target.row.id);
-    } else if (event.key === 'Enter' && event.altKey) this.goToComponent(current);
-    else if (event.key === 'Enter' && current) {
-      this.select(current);
-      queueMicrotask(() => this.detail?.querySelector<HTMLElement>('button, [tabindex]')?.focus());
-    } else if (mod && event.key.toLowerCase() === 'c' && current) {
+    const used = !listKeydown(event, {
+      list: this.list,
+      count: visible.length,
+      at: index,
+      select: (at, held) => {
+        this.select(visible[at], held);
+        this.focusRow(visible[at].row.id);
+      },
+      detail: () => this.detail?.querySelector<HTMLElement>('button, [tabindex]'),
+      open: () => this.goToComponent(current),
+    });
+    if (used) return false;
+    if (mod && event.key.toLowerCase() === 'c' && current) {
       void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
     } else if (!mod && !event.altKey && /^[1-6]$/.test(event.key) && Number(event.key) <= this.shownLayers.length) this.toggleLayer(this.shownLayers[Number(event.key) - 1]);
     else return true;

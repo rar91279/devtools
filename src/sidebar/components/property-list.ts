@@ -370,10 +370,7 @@ ${this.readOnlyTitle}` : value;
   }
 
   onMoreKeydown(event: KeyboardEvent, property: Property): boolean {
-    if (event.key !== 'ArrowDown') return true;
-    event.preventDefault();
-    this.openMenu(property);
-    return false;
+    return menuButtonKeydown(event, () => this.openMenu(property));
   }
 
   /** macOS selects the word under a right-click before it asks for the menu, so only a selection from before the press counts */
@@ -520,10 +517,24 @@ ${this.readOnlyTitle}` : value;
 
   onRowKeydown(event: KeyboardEvent, row: PropertyListRow): void {
     if (event.target !== event.currentTarget) return;
-    const current = event.currentTarget as HTMLElement;
+    const { rows } = this;
+    const at = rows.indexOf(row);
+    const { isExpanded } = row.property;
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const sibling = event.key === 'ArrowDown' ? current.nextElementSibling : current.previousElementSibling;
-      if (sibling instanceof HTMLElement && sibling.classList.contains('property-row')) sibling.focus();
+      this.focusRowNumber(event.key === 'ArrowDown' ? at + 1 : at - 1);
+    } else if (event.key === 'ArrowRight' && plain) {
+      if (!isExpanded) this.toggleExpand(row.property);
+      else if (rows[at + 1]?.depth > row.depth) this.focusRowNumber(at + 1);
+    } else if (event.key === 'ArrowLeft' && plain) {
+      if (isExpanded) this.toggleExpand(row.property);
+      else {
+        let parent = at;
+        while (rows[parent]?.depth >= row.depth) parent--;
+        this.focusRowNumber(parent);
+      }
+    } else if (event.key === 'Enter' && plain && !row.editable) {
+      this.toggleExpand(row.property);
     } else if (event.key === 'Enter' || event.key === 'F2') {
       this.editRow(row);
     } else if (((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') && row.hasMenu) {
@@ -534,6 +545,10 @@ ${this.readOnlyTitle}` : value;
       return;
     }
     event.preventDefault();
+  }
+
+  private focusRowNumber(index: number): void {
+    this.host.querySelectorAll<HTMLElement>('.property-row')[index]?.focus();
   }
 
   onEditorFocus(event: FocusEvent): void {
@@ -836,6 +851,14 @@ export function convertEditedValue(type: string, rawValue: string): CommitResult
     default:
       return { applied: true, value: rawValue, type: 'string' };
   }
+}
+
+/** ArrowDown on the button of a menu opens it */
+export function menuButtonKeydown(event: KeyboardEvent, open: () => unknown): boolean {
+  if (event.key !== 'ArrowDown') return true;
+  event.preventDefault();
+  open();
+  return false;
 }
 
 /** Keys of a menu that follows its opening button: arrows, Home and End move, Escape and Tab close and return to the button, Escape goes no further */

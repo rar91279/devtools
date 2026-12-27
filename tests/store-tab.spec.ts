@@ -16,7 +16,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { checkColumns, controlNames, defineElement, typeAndPress } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave } from './helpers';
 
 const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
   store: 'default',
@@ -1523,6 +1523,15 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
+  it('goes to the state of the focused action with Enter and back with Esc', async () => {
+    const { root, stop } = await render();
+    const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    row.click();
+    await settle();
+    expect(await enterAndLeave(row, root.querySelectorAll('.store-pane')[1])).toEqual([true, true]);
+    await stop(true);
+  });
+
   it('logs current and past state rows by store and record index, and a payload row as the copy it shows', async () => {
     const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })), logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
     const { root, stop } = await render(host);
@@ -1641,7 +1650,7 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('keeps focus on a clicked row through Enter', async () => {
+  it('keeps focus on a clicked row, and Enter goes to its state', async () => {
     const { root, stop } = await render();
     const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
     row.focus();
@@ -1653,8 +1662,7 @@ describe('StoreTab rendered', () => {
     row.dispatchEvent(key('Enter'));
     await settle();
     await settle();
-    expect(document.activeElement === row).toBe(true);
-    expect(row.isConnected).toBe(true);
+    expect(document.activeElement === root.querySelectorAll('.store-pane')[1]).toBe(true);
     await stop(true);
   });
 });
@@ -2030,7 +2038,7 @@ describe('StoreTab long action log', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe(last.getAttribute('aria-label'));
     listbox.dispatchEvent(key('Enter'));
     await settle();
-    expect([host.storeJumpTo.mock.calls.length, document.activeElement?.querySelector('.store-index')?.textContent]).toEqual([0, '0']);
+    expect([host.storeJumpTo.mock.calls.length, document.activeElement?.querySelector('.detail-name')?.textContent]).toEqual([0, 'State after #0 @init']);
     listbox.dispatchEvent(key('Home'));
     await settle();
     await settle();
@@ -2040,7 +2048,10 @@ describe('StoreTab long action log', () => {
   });
 
   it('pages by the rows the pane shows', async () => {
-    const { root, stop } = await longLog(5000, 300);
+    const { root, pane, stop } = await longLog(5000, 300);
+    pane.style.overflowY = 'auto';
+    Object.defineProperty(pane, 'scrollHeight', { value: 5000 * 20 });
+    Object.defineProperty(root.querySelector('[role="option"]')!, 'offsetHeight', { value: 20 });
     const listbox = root.querySelector('[role="listbox"]')!;
     listbox.dispatchEvent(key('PageDown'));
     await settle();

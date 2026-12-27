@@ -17,6 +17,7 @@
                     placeholder="Filter problems"
                     hint.bind="filterTitle"
                     controls="problems-list"
+                    field.from-view="filterInput"
                     value.two-way="filterText"
                     count.bind="matchText"
                     invalid.bind="matcher.invalid"

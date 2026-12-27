@@ -29,6 +29,7 @@
                       hint.bind="filterTitle"
                       count.bind="matchText"
                       invalid.bind="matcher.invalid"
+                      field.from-view="filterInput"
                       typing.bind="pending"
                       focus-list.bind="(first) => focusKeys(first)"
                       regex.bind="regex"
@@ -48,7 +49,10 @@
             </template>
           </search-row>
           <div class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
-            <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
+            <div if.bind="keysEmptyText" class="empty i18n-keys-empty">
+              ${keysEmptyText}
+              <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
+            </div>
             <table if.bind="showKeys" class="list-table code i18n-keys-table" role="presentation">
               <caption class="i18n-caption"><column-menu columns.bind="keysColumns" component.ref="keysMenu"></column-menu></caption>
               <thead contextmenu.trigger="keysMenu.openAt($event)">
@@ -75,7 +79,7 @@
             </table>
           </div>
         </div>
-        <div au-slot="end" class="i18n-body i18n-detail" role="region" aria-label="Key detail">
+        <div au-slot="end" ref="keyDetail" tabindex="-1" keydown.trigger="onDetailKeydown($event)" class="i18n-body i18n-detail" role="region" aria-label="Key detail">
           <p if.bind="!selected" class="empty">Select a key to see its values and where the page uses it.</p>
           <template else>
             <detail-head heading.bind="selected.key"></detail-head>

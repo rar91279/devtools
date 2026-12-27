@@ -17,7 +17,7 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { checkColumns, controlNames, defineElement, typeAndPress } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { IEditorOpener } from '@/sidebar/editor-opener';
@@ -1424,6 +1424,33 @@ describe('MessagingTab cached lists', () => {
     root.querySelector<HTMLButtonElement>('.messaging-log-scroller .empty button')!.click();
     await settle();
     expect([input.value, vm.messageFilter, vm.messageRows.length, document.activeElement === input]).toEqual(['', '', 1, true]);
+    await stop(true);
+  });
+
+  it('clears the subscriber filter from the no-match line and focuses the filter', async () => {
+    const { vm, root, stop } = await render();
+    document.body.appendChild(root);
+    vm.subTab = 'subscribers';
+    vm.filterText = 'zzz';
+    vm.applyFilter();
+    await settle();
+    root.querySelector<HTMLButtonElement>('#panel-subscribers .empty button')!.click();
+    await settle();
+    expect([vm.filterText, document.activeElement!.getAttribute('aria-label')]).toEqual(['', 'Filter channels and signals']);
+    await stop(true);
+  });
+
+  it('moves by a page and goes into the detail with Enter and back with Esc in both views', async () => {
+    const { vm, root, messages, row, stop } = await render(withLog(Array.from({ length: 30 }, (_, i) => entry(i + 1, `m${i}`))));
+    document.body.appendChild(root);
+    messages()[0].focus();
+    press(messages()[0], { key: 'PageDown' });
+    await settle();
+    expect(messages().findIndex((m) => m.getAttribute('aria-selected') === 'true')).toBe(10);
+    expect(await enterAndLeave(messages()[10], root.querySelector('.messaging-message-detail')!)).toEqual([true, true]);
+    vm.subTab = 'subscribers';
+    await settle();
+    expect(await enterAndLeave(row('refresh'), root.querySelector('.messaging-subscriber-detail')!)).toEqual([true, true]);
     await stop(true);
   });
 

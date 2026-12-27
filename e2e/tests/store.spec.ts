@@ -340,7 +340,7 @@ test.describe('Store acceptance on the production fixture', () => {
     await panel.close();
   });
 
-  test('Enter jumps, a new action branches, Shift+R does nothing', async ({ context, extensionId }) => {
+  test('Enter goes to the state, Jump to state jumps, a new action branches, Shift+R does nothing', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await dispatchTwo(app, panel);
@@ -350,6 +350,11 @@ test.describe('Store acceptance on the production fixture', () => {
     await expect(options(panel).nth(1)).toBeFocused();
     await expect(log(panel).locator('[role="option"][tabindex="0"]')).toHaveCount(1);
     await panel.keyboard.press('Enter');
+    await expect(storeTab(panel).locator('.store-pane[tabindex="-1"]')).toBeFocused();
+    await expect(app.locator('.store-items li')).not.toHaveCount(0);
+    await panel.keyboard.press('Escape');
+    await expect(options(panel).nth(1)).toBeFocused();
+    await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-count')).toHaveText('1');
     await expect(app.locator('.store-items li')).toHaveCount(0);
     await expect(options(panel).nth(1)).toHaveAttribute('aria-current', 'true');

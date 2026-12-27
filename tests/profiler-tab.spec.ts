@@ -11,7 +11,7 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { Activity, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '@/shared/types';
-import { controlNames, defineElement } from './helpers';
+import { controlNames, defineElement, enterAndLeave } from './helpers';
 import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
@@ -436,6 +436,33 @@ describe('profiler-tab waterfall', () => {
     expect(row(f.appHost, 'GET /users/1.json').classList.contains('wf-request')).toBe(true);
     expect(rows(f.appHost).slice(0, 3).map((r) => r.querySelector('.wf-name .wf-ms')!.textContent)).toEqual(['412 ms', '390 ms', '3.2 ms']);
     expect(row(f.appHost, 'user-detail loading()').querySelector('.wf-label')!.textContent).toBe('user-detail loading()');
+    await f.stop(true);
+  });
+
+  it('goes from an activity to its row and to the details with Enter and back with Esc', async () => {
+    const f = await shown();
+    document.body.appendChild(f.appHost);
+    const act = activities(f.appHost)[1];
+    expect(await enterAndLeave(act, f.appHost.querySelector('.profiler-view')!)).toEqual([true, true]);
+    expect(await enterAndLeave(rows(f.appHost)[1], f.appHost.querySelector('.profiler-detail')!)).toEqual([true, true]);
+    await click(button(f.appHost, 'Ranked'));
+    expect(await enterAndLeave(ranked(f.appHost)[0], f.appHost.querySelector('.profiler-detail')!)).toEqual([true, true]);
+    await f.stop(true);
+  });
+
+  it('opens every closed row with *', async () => {
+    const f = await shown();
+    const all = rows(f.appHost).length;
+    for (const at of [1, 0]) {
+      rows(f.appHost)[at].focus();
+      await settle();
+      key(rows(f.appHost)[at], 'ArrowLeft');
+      await settle();
+    }
+    expect(rows(f.appHost)).toHaveLength(1);
+    key(rows(f.appHost)[0], '*');
+    await settle();
+    expect(rows(f.appHost)).toHaveLength(all);
     await f.stop(true);
   });
 
@@ -1063,7 +1090,9 @@ describe('profiler-tab ranked by component', () => {
     expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-list']);
     await type(filter(f.appHost), 'zzz');
     expect(ranked(f.appHost)).toHaveLength(0);
-    expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.trim()).toBe('No component matches "zzz".');
+    expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No component matches "zzz". Clear filter');
+    await click(f.appHost.querySelector('.profiler-ranked-empty button')!);
+    expect([ranked(f.appHost).length > 0, document.activeElement?.getAttribute('aria-label')]).toEqual([true, 'Filter components']);
     await f.stop(true);
   });
 

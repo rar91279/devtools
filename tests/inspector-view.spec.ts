@@ -1287,6 +1287,17 @@ describe('InspectorView (rendered)', () => {
     await stop(true);
   });
 
+  it('opens More actions with ArrowDown on its first item', async () => {
+    const { appHost, stop } = await render(stubDebugHost(), { ...ci('my-comp'), instanceId: 'aui-1' });
+    const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;
+    more.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await tasksSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.textContent?.trim()).toBe(appHost.querySelector('[role="menu"] [role="menuitem"]')!.textContent!.trim());
+    await stop(true);
+  });
+
   it('moves focus into More actions, keeps Escape inside and closes when focus leaves', async () => {
     const { appHost, stop } = await render(stubDebugHost(), { ...ci('my-comp'), instanceId: 'aui-1' });
     const more = appHost.querySelector('button[aria-label="More actions"]') as HTMLButtonElement;

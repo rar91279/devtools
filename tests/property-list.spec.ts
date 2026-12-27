@@ -2254,6 +2254,46 @@ describe('PropertyList deep editing', () => {
   }
   const field = (root: Element, label: string) => root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
 
+  it('opens and closes a value with → and ←, and goes to its first child and back', async () => {
+    const order = () => prop({ name: 'order', type: 'object', value: '{…}', canExpand: true, canEdit: false, expandedValue: { properties: [prop({ name: 'total' })] } });
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [order(), prop({ name: 'last' })]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const names = () => rowsOf(appHost).map(rowName);
+    const at = () => rowName(document.activeElement);
+    rowsOf(appHost)[0].focus();
+    await key(document.activeElement!, 'ArrowLeft');
+    expect([names(), at()]).toEqual([['order', 'last'], 'order']);
+    await key(document.activeElement!, 'ArrowRight');
+    expect([names(), at()]).toEqual([['order', 'total', 'last'], 'order']);
+    await key(document.activeElement!, 'ArrowRight');
+    expect(at()).toBe('total');
+    await key(document.activeElement!, 'ArrowRight');
+    expect(at()).toBe('total');
+    await key(document.activeElement!, 'ArrowLeft');
+    expect(at()).toBe('order');
+    await key(document.activeElement!, 'ArrowLeft');
+    expect(names()).toEqual(['order', 'last']);
+    await stop(true);
+  });
+
+  it('opens and closes a value that cannot be edited with Enter, edits another, and leaves → to an open editor', async () => {
+    const order = prop({ name: 'order', type: 'object', value: '{…}', canExpand: true, canEdit: false, expandedValue: { properties: [prop({ name: 'total' })] } });
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [order]);
+    await startPromise;
+    await key(rowsOf(appHost)[0], 'F2');
+    expect(rowsOf(appHost)).toHaveLength(1);
+    await key(rowsOf(appHost)[0], 'Enter');
+    expect(rowsOf(appHost)).toHaveLength(2);
+    await key(rowsOf(appHost)[1], 'Enter');
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    appHost.querySelector('.property-editor')!.dispatchEvent(right);
+    expect(right.defaultPrevented).toBe(false);
+    await key(rowsOf(appHost)[0], 'Enter');
+    expect(rowsOf(appHost)).toHaveLength(1);
+    await stop(true);
+  });
+
   it('sends a nested Enter edit through setPropertyPath with the row path', async () => {
     const host: any = stubDebugHost();
     const { appHost, startPromise, stop } = render(host, [users()]);

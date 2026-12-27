@@ -136,6 +136,9 @@ test.describe('Messaging tab (panel bridge)', () => {
     }
     await expect(row(panel, 'refresh')).toBeFocused();
     await panel.keyboard.press('Enter');
+    await expect(panel.locator('.messaging-subscriber-detail')).toBeFocused();
+    await panel.keyboard.press('Escape');
+    await expect(row(panel, 'refresh')).toBeFocused();
     await panel.keyboard.press('Alt+Enter');
     await expect(listeners(panel).first()).toBeFocused();
     await panel.keyboard.press('Alt+c');
