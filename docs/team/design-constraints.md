@@ -177,8 +177,8 @@ Global:
 | Not detected / disabled / extension reloaded | existing `.notice` copy; panel tabs hidden |
 | Empty | one-line `.empty` text saying what to do ("Select a component in the tree or pick one on the page") |
 | Loading (tree, inspector section, router, store) | keep old content, dim to 60% + thin top progress bar in `--accent`; never blank the view; no spinners in rows |
-| Partial / unsupported | "Not available for Aurelia 1" (or for this feature) as `.empty.small` in the section, not hidden silently |
-| Stale | selected node gone after navigation: keep inspector, show header note "Component was detached" + "Select parent" |
+| Partial / unsupported | "Not available for Aurelia 1" (or for this feature) as `.empty` in the section, not hidden silently |
+| Stale | selected node gone after navigation: keep inspector, show header note "This component is no longer on the page." + "Select parent" |
 | Error | per-section inline `.notice-error` with message and "Retry"; never a global error for one failing section |
 | Large data | tree virtualised above ~500 rows; property values truncated with "show more"; timeline capped by buffer setting |
 
@@ -214,6 +214,8 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Track updates (setting), Updates (inspector section) | Flash components on update, update highlight, update counts, Recent updates |
 | Subscribers, Received by | listeners, Delivered to, channels and signals as a list name |
 | Messaging (tab), Messages / `MSG` (Timeline layer) | Event bus, `BUS`, event aggregator (except once in the tab title) |
+| The sentences of `src/shared/sentences.ts`: "This component is no longer on the page.", "The page did not answer. Reload the page.", "Could not <action>: <reason>", `No <things> match "x".` with a clear button | "detached", "hook", codes such as `not-found`, "Couldn't", a second wording |
+| to console (buttons and what they announce), Esc, app | to the Console, Escape, application |
 | Pause when it changes, Log changes to console | Break on change, Watch |
 | Still activating, activating 2.3 s | Activation pending, pending (except promise branches) |
 | no host element, shadow DOM, 2 items (tree badges); 32 components | containerless, shadow, `template`, `×2` (outside Internals); a bare count |

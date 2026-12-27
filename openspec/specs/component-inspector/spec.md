@@ -243,7 +243,7 @@ In the Dependency injection section's "Container hierarchy" (Aurelia 2), each an
 - **THEN** the Components tab's selected row is that owner and the inspector shows it
 
 ### Requirement: Owner links in the pane and without an owner
-In the Elements pane and the Sources pane an owner link, a declaring-component link, a child link, a Data flow hop and a slot frame link, labelled "Select <name>", SHALL bring up that component as requirement "Pane links select in Elements" says. Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page. Select it again.".
+In the Elements pane and the Sources pane an owner link, a declaring-component link, a child link, a Data flow hop and a slot frame link, labelled "Select <name>", SHALL bring up that component as requirement "Pane links select in Elements" says. Ancestors without `ownerId` and the current container SHALL stay plain text. A component that is gone SHALL announce "This component is no longer on the page.".
 
 #### Scenario: Owner link from the pane [unit]
 - **WHEN** the inspector renders in the Elements pane with Follow Elements selection on and the user activates an owner link whose host is an element
@@ -397,11 +397,11 @@ The inspector SHALL show a section "Updates" (collapsed by default) on Aurelia 1
 - **THEN** the expanded Updates section lists a row that starts with "value → text: "
 
 ### Requirement: Evaluate with one button
-Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log the result of the expression to the Console") that logs the value to the page console and announces "Logged to the Console". There SHALL be no hint paragraph.
+Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log the result of the expression to console") that logs the value to the page console and announces "Logged to console". There SHALL be no hint paragraph.
 
 #### Scenario: Log after a result [unit]
 - **WHEN** the user runs `this.value` and activates "Log to console"
-- **THEN** `logExpression` is called with that expression and "Logged to the Console" is announced
+- **THEN** `logExpression` is called with that expression and "Logged to console" is announced
 
 ### Requirement: Still activating line
 For a selected component whose activation is still running the inspector SHALL show "Still activating (<s> s)." or "Still activating." when the start is unknown, and, when a descendant is activating too, "Waiting for <child>." with <child> as a link (`aria-label` "Select <child> in Components") to the deepest one. When the selected component settles it SHALL announce "<name> finished activating after <s> s".
@@ -420,7 +420,7 @@ Evaluate SHALL keep working on a page whose Content Security Policy blocks `new 
 #### Scenario: Strict CSP in Chrome [e2e]
 - **GIVEN** the Aurelia 2 fixture is served with `Content-Security-Policy: script-src 'self'; object-src 'none'`, so page code gets an `EvalError` from `new Function`
 - **WHEN** the user selects `app`, runs `this.users.length` and presses Log to console
-- **THEN** the result is `2` with no alert, "Logged to the Console" is announced, the Components tree lists `user-card` and the Timeline records a click
+- **THEN** the result is `2` with no alert, "Logged to console" is announced, the Components tree lists `user-card` and the Timeline records a click
 
 ### Requirement: Nested rows start under their group header
 Every nesting level SHALL indent exactly one step (`--space-4`, 12 px). In every inspector section (each top-level section, each Internals group, and any section inside another), the first visible content of each child row SHALL start one indent step right of the left edge of its header's disclosure (12 px, ± 2 px), never flush with it.

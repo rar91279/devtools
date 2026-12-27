@@ -114,7 +114,7 @@ Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Cust
 - **THEN** they have no "Log to console" action
 
 ### Requirement: Log failure states
-Logging SHALL NOT throw in the page. A detached component SHALL show the existing "Component is no longer attached. Select it again." notice and log nothing. A path that no longer resolves SHALL log `undefined` with its label, and the live region SHALL say "<name> no longer exists".
+Logging SHALL NOT throw in the page. A detached component SHALL show the existing "This component is no longer on the page." notice and log nothing. A path that no longer resolves SHALL log `undefined` with its label, and the live region SHALL say "<name> no longer exists".
 
 #### Scenario: Detached component
 - **GIVEN** the selected component was removed from the page

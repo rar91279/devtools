@@ -76,7 +76,7 @@ The filter SHALL hide the rows whose shown name, title, component name, handler,
 
 #### Scenario: Nothing matches
 - **WHEN** the filter matches no row
-- **THEN** the list shows `No events match "<text>" in the selected layers.` with a "Clear filter" button
+- **THEN** the list shows `No events in the selected layers match "<text>".` with a "Clear filter" button
 
 #### Scenario: Handler [unit]
 - **WHEN** the filter is "addfrom" and one click row has the handler `addFromCode()`
@@ -92,7 +92,7 @@ Selecting a row SHALL show the detail region "Details" with one action row (Sele
 #### Scenario: Detached component
 - **GIVEN** the row's `componentId` no longer resolves in the tree
 - **WHEN** the row is selected
-- **THEN** "Select in Components" is disabled with the title "<counter> is detached"
+- **THEN** "Select in Components" is disabled with the title "This component is no longer on the page."
 
 ### Requirement: Component link and hover highlight
 The component link (and Alt+Enter on a row) SHALL call the shell's `selectComponent(componentId)`, which switches to the Components tab and selects and focuses the component's tree row. Each row that has a `componentId` SHALL use the shared `highlight-source` attribute, so hover, focus, leave, blur, the highlight setting and frame coalescing follow the one `HighlightService`. The tab SHALL NOT call `highlight` directly.
@@ -163,7 +163,7 @@ While focus is in the Timeline list or detail, these keys SHALL work:
 - **THEN** the third row is selected after the two Down presses, Home selects the first, and exactly one option has `tabindex="0"`
 
 ### Requirement: Copy a row
-Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as one tab-separated line.
+Ctrl/Cmd+C on a focused row SHALL copy its time, layer, title and component as one tab-separated line and announce "Copied the row".
 
 #### Scenario: Copy a row
 - **WHEN** Ctrl+C is pressed on the focused `click` row of `counter`

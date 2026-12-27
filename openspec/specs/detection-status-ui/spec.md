@@ -19,7 +19,7 @@ The sidebar SHALL show exactly one detection state, chosen in this order: extens
 
 #### Scenario: Variant B
 - **WHEN** the reply is `{ state: 'not-found', hasPreHook: false }`
-- **THEN** the sidebar shows "No Aurelia application detected" with text saying the extension was not active when the page loaded, and a `Reload page` button
+- **THEN** the sidebar shows "No Aurelia app detected" with text saying the extension was not active when the page loaded, and a `Reload page` button
 
 #### Scenario: Detected wins over not-found
 - **WHEN** the reply is `{ state: 'detected', version: 2, hasPreHook: false }`

@@ -32,7 +32,7 @@ A subscriber that subscribed while a custom element's lifecycle hook or recorded
 Owners are kept only for subscriptions made while DevTools was open.
 A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor, both as icons at the right end while you hover the row or it holds focus; without one the row shows where it subscribed (`file:line`) as muted text.
 Aurelia 1 and 2. A payload is a copy of at most 2,000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
-* *Log to console* (kbd:[Alt+L]) logs the payload to the console, and *Copy as JSON* in *More actions* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
+* *Log to console* (kbd:[Alt+L]) logs the payload to console, and *Copy as JSON* in *More actions* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 Each payload row has *Copy* and *More actions* with *Log to console*, which logs that value alone: the live value, or the copy you see once the app has dropped the payload.
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.

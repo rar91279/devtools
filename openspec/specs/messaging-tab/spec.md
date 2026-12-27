@@ -71,7 +71,7 @@ Pause SHALL stop recording in the page (and stay paused when a read finds record
 - **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
 
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to the console (Alt+L)") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to console (Alt+L)") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`, owner `app`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
@@ -210,7 +210,7 @@ Double click or Alt+Enter on a listener row SHALL run its primary action: Open i
 - **THEN** the live region says "Open in Sources needs DevTools"
 
 ### Requirement: Select in Components
-Select in Components SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "Component was detached" and stay.
+Select in Components SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "This component is no longer on the page." and stay.
 
 #### Scenario: Keyboard path to the owner (panel e2e)
 - **WHEN** the user focuses the selected tab, goes to Messaging with End (or ArrowLeft from Components), presses Ctrl+F, types `refresh`, presses Escape twice, ArrowDown to `refresh`, Enter, Escape, Alt+Enter and Alt+C

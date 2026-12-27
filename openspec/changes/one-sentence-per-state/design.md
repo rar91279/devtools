@@ -17,4 +17,21 @@ Counted at HEAD: 7 places say "DevTools hook not available", 11 say "Couldn't", 
 - Text in e2e specs: search all of `e2e/` for the old words, also in helpers and in the screenshot run.
 
 ## Results
-Filled in by the developer: the answers to "Verify first", the bytes of the four page scripts, and what was left out.
+**Verify first**
+- No code compares "DevTools hook not available". Compared are codes only: `gone`, `detached` and "DevTools not available". They stay codes; `errorSentence` in `src/shared/sentences.ts` turns them into words where they are shown.
+- The agent tools keep "No component with id …". Errors the hook itself returns reach agents with the new sentence.
+- A published panel shows the errors of the hook as text, so the new sentence works there too.
+
+**Bytes** (before → after): hook.js 258,939 → 258,768; hook-plugins.js 19,917 → 19,918; hook-agents.js 29,941; prehook.js 3,714.
+
+**Different from the plan**
+- The deltas are written again from the main specs, because earlier items of the round had changed some requirements. Five specs more are touched: `component-inspector`, `component-source-navigation`, `elements-sidebar`, `profiler-tab-ui` and `services-tab`.
+- The Timeline says `No events in the selected layers match "x".`, so the sentence ends like the others.
+- "Pause when it changes removed from X." replaces "Break removed from X.", as its counterpart.
+- Find component, Run a command and Filter state got a clear button, because the new requirement asks for one with every no-match line.
+- The leak check keeps "Component not found": it looks for a class name, not for a component that has gone.
+- "This element is no longer on the page." (Timeline, i18n, Validation) stays: it is about an element.
+- The Overview keeps its empty texts in the centred column. The reactivity graph keeps its 100 % button between Zoom out and Zoom in.
+- Most tests were written beside the code, not seen red first.
+
+**Not for agents**: the clear buttons, the announcements of Copy and the position of empty texts are of the panel only.

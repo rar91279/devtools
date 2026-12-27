@@ -7,7 +7,7 @@ The Aurelia tab or pane does not appear::
 Check that the extension is enabled in `chrome://extensions` and has no errors, then close and reopen DevTools.
 The panel may be behind the `>>` overflow in the DevTools tab strip.
 
-"No Aurelia application detected" with a Reload page button::
+"No Aurelia app detected" with a Reload page button::
 The page was loaded before the extension was active.
 Reload the page.
 
@@ -62,8 +62,8 @@ Make it render something, or select its parent and use *Scroll into view* there.
 
 "Could not reveal the component in Elements" or "Could not scroll the component into view"::
 The page did not carry out the request; the text after the colon says why.
-"DevTools hook not available" means the page is still loading or the extension is not attached to it.
-Wait until the page has loaded and try again, then reload the page if it still fails.
+"The page did not answer. Reload the page." means the page is still loading or the extension is not attached to it.
+When the page is still loading, wait until it has loaded and try again.
 
 "Several files are named <name>. Pick one:"::
 Open in editor found several files with the component's name and cannot tell which one is meant.

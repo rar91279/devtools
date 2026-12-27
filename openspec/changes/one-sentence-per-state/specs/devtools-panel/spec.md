@@ -1,15 +1,22 @@
 ## ADDED Requirements
 
 ### Requirement: Copy tells the result
-Every Copy, by button, menu or key, SHALL announce what was copied, and "Could not copy" with the reason when the clipboard refuses.
+Every Copy, by button, menu or key, SHALL announce what was copied. When the clipboard refuses, it SHALL say "Could not copy <what>: <reason>": as an alert at the value row or under the inspector's header, else in the live region.
 
 #### Scenario: Copy a Timeline row [unit]
 - **WHEN** a Timeline row is copied with Ctrl+C
-- **THEN** the live region says that the row was copied
+- **THEN** the live region says "Copied the row"
 
 #### Scenario: Refused [unit]
 - **WHEN** the clipboard refuses a component copied as JSON
-- **THEN** a message starts with "Could not copy"
+- **THEN** the notice under the header starts with "Could not copy the component"
+
+### Requirement: Command palette without a match
+When no entry matches, the dialog SHALL say `No commands match "<text>".` with a "Clear search" button that empties the field and focuses it.
+
+#### Scenario: Clear search [unit]
+- **WHEN** the user types "zzz" and presses Clear search
+- **THEN** the field is empty and focused and all entries are listed
 
 ## MODIFIED Requirements
 

@@ -97,7 +97,7 @@ A focused search field SHALL turn the hairline of its row into a 2 px line in `-
 - **THEN** the line under the field is `#a8c7fa` and the field has no box
 
 ### Requirement: Filter field text
-A search row's "Clear text" (×) button SHALL show only while the field has text. Placeholders SHALL name what they filter ("Filter events", "Filter services", "Filter messages", "Filter subscribers", "Filter properties", "Filter actions"), except "Find route" in the Router and "Find component" in the Components tab and the sidebar, where Enter steps through matches. Accessible names SHALL stay specific (for example "Filter events").
+A search row's "Clear text" (×) button SHALL show only while the field has text. Placeholders SHALL name what they filter ("Filter events", "Filter services", "Filter messages", "Filter channels and signals", "Filter properties", "Filter actions"), except "Find route" in the Router and "Find component" in the Components tab and the sidebar, where Enter steps through matches. Accessible names SHALL stay specific (for example "Filter events").
 
 #### Scenario: Clear control
 - **WHEN** the Timeline filter is empty and the user types `click`

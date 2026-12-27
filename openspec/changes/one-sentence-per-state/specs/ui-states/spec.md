@@ -1,11 +1,22 @@
 ## ADDED Requirements
 
 ### Requirement: One sentence for one state
-Each of these states SHALL have one sentence, held once in `src/shared` and used on every surface: the component is gone, "This component is no longer on the page."; the hook does not answer, "The page did not answer. Reload the page."; an action failed, "Could not <action>"; a filter hides everything, `No <things> match "<query>".` with a button that clears it. Empty texts SHALL stand at the same position in every pane. Internal names SHALL NOT be shown.
+Each of these states SHALL have one sentence, held once in `src/shared` and used on every surface: the component is gone, "This component is no longer on the page."; the hook does not answer, "The page did not answer. Reload the page."; an action failed, "Could not <action>", with the reason when there is one; a filter hides everything, `No <things> match "<query>".` with a button that clears it. Internal names and codes SHALL NOT be shown.
 
 #### Scenario: Sentences stand once [unit]
 - **WHEN** the sources of the panel and the panes are read
 - **THEN** no template or view model holds one of these sentences or an older wording itself
+
+#### Scenario: Code of the hook [unit]
+- **WHEN** opening a source answers `{ error: 'gone' }`
+- **THEN** the message ends with "It is no longer on the page."
+
+### Requirement: One position for empty texts
+Empty texts and notices SHALL stand at the same position in every pane, on the edge of the names in the lists. The Overview keeps them in its centred column.
+
+#### Scenario: One position [unit]
+- **WHEN** the padding of empty texts and notices is read from the stylesheets
+- **THEN** both have the same one, and only the Overview sets another inline padding
 
 ## MODIFIED Requirements
 

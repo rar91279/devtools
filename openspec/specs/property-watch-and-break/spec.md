@@ -59,7 +59,7 @@ The hook SHALL NOT create observers. It SHALL use `$observers` on Aurelia 2 and 
 
 #### Scenario: Detached or unknown instance
 - **WHEN** the instance id no longer resolves to an active controller
-- **THEN** the call returns `{ error: 'Component is detached' }`
+- **THEN** the call returns `{ error: 'This component is no longer on the page.' }`
 
 ### Requirement: Watch log output
 While `log` is on, each change notified by the observer SHALL produce exactly one `console.log` call in the page through the shared page-console helper (`console-references`), so its arguments are `'%c[Aurelia DevTools]%c <name>.<prop>:'`, the `[Aurelia DevTools]` prefix style, `''`, old value, `'→'`, new value and the known place of the write, where `<name>` is the definition name. Values SHALL NOT be stringified.
@@ -169,7 +169,7 @@ When a watched component detaches, the hook SHALL remove its watch subscriptions
 
 #### Scenario: Removed id clears state
 - **WHEN** `tree-changed` lists a watched component's id under `removed`
-- **THEN** a later `setPropertyWatch` for that id returns `{ error: 'Component is detached' }`
+- **THEN** a later `setPropertyWatch` for that id returns `{ error: 'This component is no longer on the page.' }`
 
 ### Requirement: Snapshot watch fields
 Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: string` and `watch: { log; break } | null` on each depth-0 entry of a custom element's `bindables` and `properties` and of each custom attribute's `bindables`, on each nested row of a component property whose holding object has a subscribable observer for its key, and on each Computed row. `watchable` is true only when that observer exists (`$observers` on Aurelia 2, `__observers__` on Aurelia 1).
@@ -236,7 +236,7 @@ Choosing "Log changes to console" or "Pause when it changes" (or pressing W or B
 
 #### Scenario: Other announcements
 - **WHEN** Break is turned on, Watch is turned off, and Break is turned off, each confirmed by the host
-- **THEN** the live region reads "Break on change set for counter.value.", "Stopped watching counter.value." and "Break on change removed from counter.value." in turn
+- **THEN** the live region reads "Pause when it changes set for counter.value.", "Stopped watching counter.value." and "Pause when it changes removed from counter.value." in turn
 
 ### Requirement: Watch errors and timeout
 When the hook returns `{ error }` or does not answer within 2 s, the state SHALL revert, and the row's `.property-error` line (`role="alert"`) SHALL show "Could not watch <prop>: <reason>" with a Retry button that repeats the same request. The line clears on the next successful change or on selection change.
@@ -257,11 +257,11 @@ A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause
 - **THEN** its menu has no watch items, and pressing W on the row calls no host method
 
 ### Requirement: Detached watch
-When the inspected component becomes stale (detached), the badges, the watch menu items and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: component was detached." once when N > 0.
+When the inspected component becomes stale (detached), the badges, the watch menu items and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: it is no longer on the page." once when N > 0.
 
 #### Scenario: Component detaches while watched
 - **WHEN** a component with two active watches is removed from the page
-- **THEN** the inspector shows the detached header, no row has a badge, and the live region reads "Stopped 2 watches on <name>: component was detached."
+- **THEN** the inspector shows the detached header, no row has a badge, and the live region reads "Stopped 2 watches on <name>: it is no longer on the page."
 
 ### Requirement: Row keyboard shortcuts
 On a focused eligible property row, `W` and `B` with no Ctrl, Alt, Meta or Shift SHALL toggle "Log changes to console" and "Pause when it changes", matched on `event.key` lower-cased. The keys SHALL do nothing while the row editor is open or on unavailable rows. The row carries `aria-keyshortcuts="W B"`, and the menu items show W and B as their shortcuts. Only the focused row's row buttons are tabbable.
@@ -385,7 +385,7 @@ A restored Pause watch SHALL show "pauses on change" on its row and count in the
 - **THEN** the page does not pause and the row shows no watch
 
 ### Requirement: Reload is no detach
-While the panel looks for the selected component on the reloaded page, the "Stopped N watches on <name>: component was detached." message SHALL NOT be announced. When a watch is set again on the selected component, the inspector SHALL read that component again.
+While the panel looks for the selected component on the reloaded page, the "Stopped N watches on <name>: it is no longer on the page." message SHALL NOT be announced. When a watch is set again on the selected component, the inspector SHALL read that component again.
 
 #### Scenario: Looking for the component [unit]
 - **WHEN** the selected component has two watches and the page reloads

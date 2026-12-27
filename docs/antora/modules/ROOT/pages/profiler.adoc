@@ -34,7 +34,7 @@ It is disabled while there is no profile and while recording.
 == Open a profile without an app
 
 A saved profile opens on any page, also one without Aurelia.
-On the panel's notices "No Aurelia app on this page yet" and "No Aurelia application detected", *Open a saved profile* opens a file with the same checks and messages as Load; a wrong file's message appears under the button.
+On the panel's notices "No Aurelia app on this page yet" and "No Aurelia app detected", *Open a saved profile* opens a file with the same checks and messages as Load; a wrong file's message appears under the button.
 The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar with the buttons Load, Compare… and *Close profile*.
 Record, Reload and profile, Save and Clear are not shown, because they need an app.
 *Close profile* goes back to the notice.
@@ -85,7 +85,7 @@ The rows under a hidden one move up.
 A long frame has no type and always shows.
 "Waiting" shows the hatch.
 
-*Zoom in*, *Zoom out* and *Fit*, or kbd:[+], kbd:[-] and kbd:[0] in the waterfall, zoom the time axis around the selected row (Zoom in and Zoom out are icons); only the waterfall scrolls sideways.
+*Zoom out*, *Zoom in* and *Fit*, or kbd:[-], kbd:[+] and kbd:[0] in the waterfall, zoom the time axis around the selected row (Zoom out and Zoom in are icons); only the waterfall scrolls sideways.
 Below 420 px, Zoom out and Fit show only while zoomed in.
 kbd:[Ctrl] and the mouse wheel (kbd:[Cmd] on macOS), or a trackpad pinch, zoom around the mouse pointer; the wheel alone scrolls.
 
@@ -185,7 +185,7 @@ At most 500 rows are drawn; the line below says how many more there are, and *Fi
 *Filter components*, the row above the Waterfall and Ranked rows, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), and stays when you select another activity.
 In the Waterfall it keeps the matching rows and the rows above them.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
-With no match the Ranked list says "No component matches "<text>"." and offers *Clear filter*.
+With no match the Ranked list says "No components match "<text>"." and offers *Clear filter*.
 Loaded profiles work the same; the Compare table is not filtered.
 
 The Ranked list and the Differences table have resizable columns and a *Columns* menu, and the waterfall a resizable name column; see xref:timeline.adoc#columns[Columns].

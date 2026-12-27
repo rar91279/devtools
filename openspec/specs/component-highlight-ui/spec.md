@@ -80,7 +80,7 @@ The shell's existing disabled `[pick]` button (panel "Panel actions" toolbar and
 - **THEN** `startPicker()` is requested and `[pick]` has `aria-pressed="true"`
 
 ### Requirement: Picker instruction strip
-While picking, a one-row strip with `role=status` SHALL show "Click a component on the page. Esc to cancel." and a Cancel button, and the live region SHALL announce "Picker on. Click a component, Escape to cancel". In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view without taking focus.
+While picking, a one-row strip with `role=status` SHALL show "Click a component on the page. Esc to cancel." and a Cancel button, and the live region SHALL announce "Picker on. Click a component, Esc to cancel". In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view without taking focus.
 
 #### Scenario: Strip semantics
 - **WHEN** the picker starts

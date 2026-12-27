@@ -97,11 +97,11 @@ On a `tree-changed` push the tab SHALL re-read the tree at most once per 100 ms,
 - **THEN** the tree is read 9 or 10 times during that second
 
 ### Requirement: Detached selection shows a stale header
-When the selected component is listed in a `tree-changed` `removed` list or is absent from a new snapshot, the inspector SHALL keep its last values read-only, call `unwatchComponent`, show "Component was detached" with a "Select parent" button, and announce "Selected component was detached." If the same id reappears, the header SHALL clear and watching SHALL resume.
+When the selected component is listed in a `tree-changed` `removed` list or is absent from a new snapshot, the inspector SHALL keep its last values read-only, call `unwatchComponent`, show "This component is no longer on the page." with a "Select parent" button, and announce "This component is no longer on the page." If the same id reappears, the header SHALL clear and watching SHALL resume.
 
 #### Scenario: Toggle off selected if child
 - **WHEN** the `if`-guarded CE is selected and a snapshot without it is applied
-- **THEN** the text "Component was detached" is visible and values are not editable
+- **THEN** the text "This component is no longer on the page." is visible and values are not editable
 
 #### Scenario: Select parent
 - **WHEN** the stale header is shown and the user activates "Select parent"
@@ -148,11 +148,11 @@ Pressing Ctrl+F (Cmd+F on macOS) anywhere in the Components tab outside the insp
 - **THEN** the search input is `document.activeElement` and the keydown event was default-prevented
 
 ### Requirement: Tree pane states
-The tree pane SHALL show "Looking for components…" when no tree arrived within 300 ms, "No components found in this app." with a Refresh button for an empty app, and on `{ error }` a `role=alert` notice "Couldn't read the component tree." with the error's first line and a Retry button, keeping the last good tree dimmed. During refresh it SHALL set `aria-busy="true"` on the tree without moving focus or selection.
+The tree pane SHALL show "Looking for components…" when no tree arrived within 300 ms, "No components found in this app." with a Refresh button for an empty app, and on `{ error }` a `role=alert` notice "Could not read the component tree." with the error's first line and a Retry button, keeping the last good tree dimmed. During refresh it SHALL set `aria-busy="true"` on the tree without moving focus or selection.
 
 #### Scenario: Error with retry
 - **WHEN** the host returns `{ error: 'TypeError: x' }` for the tree and the user activates Retry
-- **THEN** the alert shows "Couldn't read the component tree." and the tree is requested again
+- **THEN** the alert shows "Could not read the component tree." and the tree is requested again
 
 #### Scenario: Busy during refresh
 - **WHEN** a refresh is in flight
@@ -492,11 +492,11 @@ When the Components tab shows the "<name> is not on the reloaded page. …" note
 - **THEN** the announcer received that text once and the rendered note has no `role` attribute
 
 ### Requirement: No detached notice while a reload restore runs
-While the Components tab is still looking for the selected component after a page reload, it SHALL NOT show "Component was detached" and SHALL show the inspector note "Finding <name> on the reloaded page…" with the selected component's name. When the restore ends without the component or any ancestor, the tab SHALL drop the earlier tree choice and show the shell's selection, so no "Component was detached" notice names an id from the earlier page.
+While the Components tab is still looking for the selected component after a page reload, it SHALL NOT show "This component is no longer on the page." and SHALL show the inspector note "Finding <name> on the reloaded page…" with the selected component's name. When the restore ends without the component or any ancestor, the tab SHALL drop the earlier tree choice and show the shell's selection, so no "This component is no longer on the page." notice names an id from the earlier page.
 
 #### Scenario: Reload with a selection [unit]
 - **WHEN** `user-card` is selected, the page reloads and the first snapshot does not contain it yet
-- **THEN** the tab shows "Finding user-card on the reloaded page…" and no "Component was detached"
+- **THEN** the tab shows "Finding user-card on the reloaded page…" and no "This component is no longer on the page."
 
 #### Scenario: Restore finds the component [unit]
 - **WHEN** a later snapshot within the restore time contains `user-card`
@@ -504,7 +504,7 @@ While the Components tab is still looking for the selected component after a pag
 
 #### Scenario: Restore gives up [unit]
 - **WHEN** the restore time passes without `user-card` or an ancestor
-- **THEN** the finding note is gone, the earlier tree choice is dropped and "Selected component was detached." is not announced
+- **THEN** the finding note is gone, the earlier tree choice is dropped and "This component is no longer on the page." is not announced
 
 ### Requirement: Rows re-measured when their size changes
 A virtual list (the component tree and the Timeline) SHALL re-measure its row height when a rendered row changes size, such as after a font size or zoom change, and SHALL recompute its window and spacer with the new height.
@@ -783,7 +783,7 @@ When components are chosen in quick succession, the inspector SHALL show the las
 - **THEN** `onElementPicked` is called once, with `aui-2`
 
 ### Requirement: Known parents stay bounded
-The Components tab SHALL remember parents only for the components of the current tree and for the ancestor chain of the selected component, and SHALL forget all of them when the page navigates. "Component was detached" and "Select parent" SHALL work as before.
+The Components tab SHALL remember parents only for the components of the current tree and for the ancestor chain of the selected component, and SHALL forget all of them when the page navigates. "This component is no longer on the page." and "Select parent" SHALL work as before.
 
 #### Scenario: Old components are forgotten [unit]
 - **WHEN** 50 trees each with 100 new component ids are applied and none of them is selected

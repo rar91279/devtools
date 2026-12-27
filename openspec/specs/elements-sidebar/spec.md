@@ -122,11 +122,11 @@ When the page has iframes, the Elements pane's not-found notice SHALL say "App i
 - **THEN** the notice contains that sentence and no button or link names the Aurelia panel
 
 ### Requirement: Find component without a match
-While Find component has text and no component matches, its dropdown SHALL show `No component matches "<text>"` in a status region, which is not an option.
+While Find component has text and no component matches, its dropdown SHALL show `No components match "<text>".` in a status region, which is not an option, with a "Clear search" button that empties the field and focuses it.
 
 #### Scenario: No match [unit]
 - **WHEN** the user types "zzz" into Find component
-- **THEN** the dropdown shows `No component matches "zzz"` with `role="status"` and has no option
+- **THEN** the dropdown shows `No components match "zzz".` with `role="status"` and has no option
 
 ### Requirement: No panel bar in the Elements pane
 The Elements pane SHALL NOT render an "Open in Aurelia panel" or "Switch to the Aurelia tab" control or its note, and SHALL send no `au-devtools:open-panel` message.

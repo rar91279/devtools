@@ -54,6 +54,7 @@ Each tab's tooltip says what the tab shows; the tab list's own tooltip names the
 kbd:[Ctrl+K] (kbd:[Cmd+K] on macOS) opens *Run a command* at the top of the panel, also from a text field, but not while Settings is open.
 It lists "Go to" for every tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts, and Show reactivity graph while a component is selected) named by what they will do now and with their shortcut key at the right end (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[?]), and every component row the Components tree shows; a row inside an iframe names its frame, and a name the tree shows more than once says where each one is and which it is ("in repeat · 2 of 3"); a component in a `repeat` starts with its xref:components.adoc#item-text[item text] ("John Doe · in repeat · 1 of 2").
 Type words in any order to narrow the list: "card user" finds `user-card`.
+When nothing matches, it says `No commands match "zzz".` with a *Clear search* button.
 kbd:[ArrowUp] and kbd:[ArrowDown] move, kbd:[Enter] or a click runs the row, kbd:[Esc] closes and gives the focus back.
 A component row opens Components with that component selected, and a "Go to" row focuses the tab.
 The list shows 50 rows at a time and says how many more match; it is built when it opens and does not change while you type.

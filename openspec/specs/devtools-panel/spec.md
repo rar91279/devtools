@@ -142,7 +142,7 @@ Every jump to a component SHALL be labelled "Select in Components"; every jump t
 - **THEN** both buttons read "Select in Components"
 
 ### Requirement: Loading and filter words
-Loading texts SHALL use the `…` character ("Loading routes…", "Loading services…"). List filter placeholders SHALL name what they filter ("Filter events", "Filter messages", "Filter subscribers", "Filter services", "Filter properties", "Filter actions"); tree search keeps "Find component" and "Find route".
+Loading texts SHALL use the `…` character ("Loading routes…", "Loading services…"). List filter placeholders SHALL name what they filter ("Filter events", "Filter messages", "Filter channels and signals", "Filter services", "Filter properties", "Filter actions"); tree search keeps "Find component" and "Find route".
 
 #### Scenario: No three-dot loading text [unit]
 - **WHEN** the Router and Services tabs show their loading state
@@ -351,7 +351,7 @@ The Timeline tab's title SHALL be "Timeline: DOM events, messages, navigations, 
 - **THEN** the Timeline entry's title is "Timeline: DOM events, messages, navigations, errors and warnings over time"
 
 ### Requirement: Open a saved profile without an app
-In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aurelia application detected" SHALL offer a text button "Open a saved profile" (title "Open a profile saved with the Profiler's Save") that opens a file with the same checks and messages as the Profiler's Load. The Elements pane SHALL NOT show it.
+In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aurelia app detected" SHALL offer a text button "Open a saved profile" (title "Open a profile saved with the Profiler's Save") that opens a file with the same checks and messages as the Profiler's Load. The Elements pane SHALL NOT show it.
 
 #### Scenario: Button in the panel only [unit]
 - **WHEN** the panel and the Elements pane show the `not-found` notice
@@ -879,7 +879,7 @@ A palette component row whose name appears more than once SHALL show in its deta
 - **THEN** their palette rows show "in repeat · 1 of 2" and "in repeat · 2 of 2"
 
 ### Requirement: Hook calls wait for a pending install
-A panel, Elements pane or Sources pane call to the hook, made while hook.js is still installing in the page, SHALL wait for the install (at most 3 s) and then run, instead of answering "DevTools hook not available". On a page without the hook global, the call SHALL answer at once, as before.
+A panel, Elements pane or Sources pane call to the hook, made while hook.js is still installing in the page, SHALL wait for the install (at most 3 s) and then run, instead of answering "The page did not answer. Reload the page.". On a page without the hook global, the call SHALL answer at once, as before.
 
 #### Scenario: Record while installing [unit]
 - **GIVEN** the page has the prehook global but not yet `configureTimeline`
@@ -888,7 +888,7 @@ A panel, Elements pane or Sources pane call to the hook, made while hook.js is s
 
 #### Scenario: No global [unit]
 - **WHEN** the page has no hook global
-- **THEN** the call answers "DevTools hook not available" without waiting
+- **THEN** the call answers "The page did not answer. Reload the page." without waiting
 
 ### Requirement: Shortcuts act before the DevTools forwarder
 The Timeline, Profiler, Memory, Router and Messaging tabs, the inspector and the property list SHALL listen for their keyboard shortcuts on `window` in the capture phase and SHALL stop the propagation of a key they act on, so the DevTools keyboard forwarder on `document` never forwards it to DevTools. A key they do not act on SHALL pass on unchanged.
@@ -1025,3 +1025,21 @@ While the reactivity graph is open, only its buttons SHALL have keys. In the ins
 #### Scenario: Reactivity graph [unit]
 - **WHEN** the graph is open with the details of a getter and the user presses Alt+O
 - **THEN** the getter opens in Sources, not the component's class
+
+### Requirement: Copy tells the result
+Every Copy, by button, menu or key, SHALL announce what was copied. When the clipboard refuses, it SHALL say "Could not copy <what>: <reason>": as an alert at the value row or under the inspector's header, else in the live region.
+
+#### Scenario: Copy a Timeline row [unit]
+- **WHEN** a Timeline row is copied with Ctrl+C
+- **THEN** the live region says "Copied the row"
+
+#### Scenario: Refused [unit]
+- **WHEN** the clipboard refuses a component copied as JSON
+- **THEN** the notice under the header starts with "Could not copy the component"
+
+### Requirement: Command palette without a match
+When no entry matches, the dialog SHALL say `No commands match "<text>".` with a "Clear search" button that empties the field and focuses it.
+
+#### Scenario: Clear search [unit]
+- **WHEN** the user types "zzz" and presses Clear search
+- **THEN** the field is empty and focused and all entries are listed

@@ -81,7 +81,7 @@ While the user edits a property value, incoming pushes for that property SHALL N
 - **THEN** the editor text is unchanged until Escape, after which the row shows `9`
 
 ### Requirement: Edits are shown as pending until confirmed
-After an edit is committed, the row SHALL show the committed text as pending (dimmed) until a matching `property-changed` push or the `setPropertyById` result arrives, at most 500 ms, then show the confirmed value. On `{ error }` the row SHALL revert to the old value and show "Couldn't set value: <message>" with `role=alert`.
+After an edit is committed, the row SHALL show the committed text as pending (dimmed) until a matching `property-changed` push or the `setPropertyById` result arrives, at most 500 ms, then show the confirmed value. On `{ error }` the row SHALL revert to the old value and show "Could not set value: <message>" with `role=alert`.
 
 #### Scenario: Keyboard edit sends the call
 - **WHEN** a property row is focused, the user presses Enter (or F2), types `42` and presses Enter
@@ -89,7 +89,7 @@ After an edit is committed, the row SHALL show the committed text as pending (di
 
 #### Scenario: Edit error reverts
 - **WHEN** the host returns `{ error: 'read-only' }` for an edit
-- **THEN** the row shows the previous value and an element with `role=alert` contains "Couldn't set value: read-only"
+- **THEN** the row shows the previous value and an element with `role=alert` contains "Could not set value: read-only"
 
 ### Requirement: Single click edits a value
 A click on the value of an editable primitive row SHALL start editing, with the title "Click to edit" on the value. Double-click, Enter and F2 SHALL keep starting it. A click on the key, the row gap or an object or array value SHALL not start editing; a click on an expandable value SHALL expand or collapse it.
@@ -146,7 +146,7 @@ More actions SHALL offer "Add item" on an array row, "Add property" on a plain o
 
 #### Scenario: Add property exists [unit]
 - **WHEN** the hook answers `{ error: 'A property named role already exists' }`
-- **THEN** the parent row shows "Couldn't set value: A property named role already exists" in a `role=alert` element
+- **THEN** the parent row shows "Could not set value: A property named role already exists" in a `role=alert` element
 
 #### Scenario: Delete a user [e2e]
 - **WHEN** the user chooses "Delete" on `app` > `users` > `1`
@@ -183,11 +183,11 @@ Rows whose value is `null` or `undefined` SHALL be editable. Their input SHALL b
 - **THEN** the page shows Ann within 500 ms
 
 ### Requirement: Invalid typed input is reported
-Text that is not a number on a number row SHALL keep the row in edit and show "Couldn't set value: Enter a number" in the row's alert line; text other than `true` or `false` on a boolean row SHALL show "Couldn't set value: Enter true or false". `NaN`, `Infinity` and `-Infinity` SHALL be accepted as numbers.
+Text that is not a number on a number row SHALL keep the row in edit and show "Could not set value: Enter a number" in the row's alert line; text other than `true` or `false` on a boolean row SHALL show "Could not set value: Enter true or false". `NaN`, `Infinity` and `-Infinity` SHALL be accepted as numbers.
 
 #### Scenario: Bad number [unit]
 - **WHEN** a number row is edited to `abc`
-- **THEN** the writer is not called and a `role="alert"` element reads "Couldn't set value: Enter a number"
+- **THEN** the writer is not called and a `role="alert"` element reads "Could not set value: Enter a number"
 
 #### Scenario: NaN [unit]
 - **WHEN** a number row is edited to `NaN`
@@ -280,7 +280,7 @@ More actions SHALL offer "Add entry" on a Map row (fields "New entry key" and "N
 - **THEN** the page and the inspector show the entry, then no longer
 
 ### Requirement: Expand click after a refresh
-When the user opens a closed value and a refresh replaces the row, or the page's debug value behind it, while the value loads, the property list SHALL open the row now at the same path, asking once more with that row's debug id when it differs. If the answer is empty and no row with another debug id is at that path, or the second ask answers nothing too, the live region SHALL say "Couldn't open <name>: it changed while loading. Click again."
+When the user opens a closed value and a refresh replaces the row, or the page's debug value behind it, while the value loads, the property list SHALL open the row now at the same path, asking once more with that row's debug id when it differs. If the answer is empty and no row with another debug id is at that path, or the second ask answers nothing too, the live region SHALL say "Could not open <name>: it changed while loading. Click again."
 
 #### Scenario: Row replaced while loading [unit]
 - **WHEN** a new pick of the same component replaces the clicked row with a new row (new debug id) before the answer arrives
@@ -292,7 +292,7 @@ When the user opens a closed value and a refresh replaces the row, or the page's
 
 #### Scenario: Row gone [unit]
 - **WHEN** the old id answers nothing and no row is at that path any more
-- **THEN** the live region says "Couldn't open user: it changed while loading. Click again."
+- **THEN** the live region says "Could not open user: it changed while loading. Click again."
 
 #### Scenario: Under CPU throttling [e2e]
 - **WHEN** on the v2 fixture under 4x CPU throttling the user opens a closed value with one click, twenty times
@@ -393,15 +393,15 @@ Text equal to the opening text SHALL write nothing. A changed field SHALL write 
 - **THEN** the debug host receives `setDatePath(id, ['createdAt'], Date.UTC(2026, 11, 8, 10, 0, 0, 123))`
 
 ### Requirement: Date editor input errors
-Pasted text that is not an ISO time with a zone SHALL show "Couldn't set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z" and change nothing. An Invalid Date or a year outside 1 to 9999 SHALL open an empty field, and saving it empty SHALL write nothing; emptying the field of a valid date SHALL show "Couldn't set value: Enter a date and time" and write nothing.
+Pasted text that is not an ISO time with a zone SHALL show "Could not set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z" and change nothing. An Invalid Date or a year outside 1 to 9999 SHALL open an empty field, and saving it empty SHALL write nothing; emptying the field of a valid date SHALL show "Could not set value: Enter a date and time" and write nothing.
 
 #### Scenario: Pasted text without a zone [unit]
 - **WHEN** the user pastes `2026-12-07 11:00` into the field
-- **THEN** the row's alert reads "Couldn't set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z" and the field is unchanged
+- **THEN** the row's alert reads "Could not set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z" and the field is unchanged
 
 #### Scenario: Empty field [unit]
 - **WHEN** an Invalid Date row is saved with an empty field, and a valid date row is saved after the field was emptied
-- **THEN** nothing is written in both cases, and the second row's alert reads "Couldn't set value: Enter a date and time"
+- **THEN** nothing is written in both cases, and the second row's alert reads "Could not set value: Enter a date and time"
 
 ### Requirement: Date writes build a new Date in the page
 `setDatePath(componentId, path, time)` SHALL build a new `Date` for `time` with the `Date` constructor of the old value's realm, keep the old value's prototype when it is a subclass, and write it through `setPropertyById` (one path step) or `setPropertyPath` (more steps), with their results and refusals. The old `Date` object SHALL NOT be changed.

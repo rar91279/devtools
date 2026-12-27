@@ -18,7 +18,7 @@ Hovering a result highlights it.
 It searches once you stop typing for a moment; the count ("3 matches") and *Clear text* then stand at the right end of the field, and kbd:[Esc] empties it and closes the list.
 It matches the registered name and the written tag, ignoring case and hyphens, so `UserCard` finds `<user-card>`.
 It searches the same tree as the panel (Aurelia 1 and 2), so containerless components and components inside shadow roots are found too; their results carry the `no host element` and `shadow DOM` badges.
-With no match the list says `No component matches "zzz"`.
+With no match the list says `No components match "zzz".` and has a *Clear search* button.
 * the detected version and the Settings gear
 
 While *Follow Elements selection* is off in Settings, a line under the toolbar says "Not following the Elements selection." with *Follow again*, which turns it back on.
@@ -28,7 +28,7 @@ Values, including values inside objects and arrays, are edited, added and delete
 Its links to another component (a container owner, Declared in, Waiting for, a Data flow hop, a Scope chain frame) read "Select <name>".
 While *Follow Elements selection* is on, such a link selects the component's host element in the Elements panel and the pane follows it, so the pane and Elements show the same component (on Aurelia 1 the app root's host is the element the app started on, such as `<body>`).
 A containerless component has no host element, so the link shows it in the pane; with Follow Elements selection off every link shows the component in the pane and the Elements selection stays.
-A component that is gone is announced as "This component is no longer on the page. Select it again."
+A component that is gone is announced as "This component is no longer on the page."
 When the selected element is inside an iframe, the pane inspects the app of that iframe, same-origin or cross-origin.
 
 The pane always says what it shows for the selected element:

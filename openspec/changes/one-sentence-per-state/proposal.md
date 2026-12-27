@@ -8,7 +8,7 @@ The component that is gone has six wordings, internal text is on the screen, and
 
 ## Capabilities
 ### Modified Capabilities
-- `component-highlight-ui`, `component-live-state`, `component-tree-ui`, `console-references`, `detection-status-ui`, `devtools-panel`, `messaging-tab`, `performance-track`, `property-watch-and-break`, `reactivity-graph`, `store-tab`, `timeline-tab-ui`, `ui-states`, `ui-theme`.
+- `component-highlight-ui`, `component-inspector`, `component-live-state`, `component-source-navigation`, `component-tree-ui`, `console-references`, `detection-status-ui`, `devtools-panel`, `elements-sidebar`, `messaging-tab`, `performance-track`, `profiler-tab-ui`, `property-watch-and-break`, `reactivity-graph`, `services-tab`, `store-tab`, `timeline-tab-ui`, `ui-states`, `ui-theme`.
 
 ## Impact
 `src/shared/` (one module of sentences), nearly every template, `src/hook/` (the constant of item 0), many unit tests, e2e words and guide pages.

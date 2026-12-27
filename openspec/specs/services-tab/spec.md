@@ -451,3 +451,10 @@ Each Services read SHALL carry a number. An answer from a read that is no longer
 - **GIVEN** a `listContainers` read times out and the next poll's read answers with the current containers
 - **WHEN** the first read answers afterwards with older containers
 - **THEN** the list and the selected container stay as the newer read left them
+
+### Requirement: Used by components that cannot be read
+When the consumers of a service cannot be read, the section "Used by components" SHALL say "Could not read the components that use it." with the reason and Retry.
+
+#### Scenario: Read fails [unit]
+- **WHEN** the page answers the read with an error
+- **THEN** the notice title is "Could not read the components that use it."

@@ -58,11 +58,11 @@ The waterfall SHALL have one tab stop. Up and Down SHALL move between visible ro
 - **THEN** every row is shown
 
 ### Requirement: Legend and zoom above the waterfall
-Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom in" and "Zoom out", as icons, and "Fit", with its word and disabled at full view. Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
+Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom out" and "Zoom in", as icons, and "Fit", in this order, with its word and disabled at full view. Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.
 
 #### Scenario: Order [unit]
 - **WHEN** a profile with component and request rows is shown in the Waterfall view
-- **THEN** in DOM order the "Row types" toolbar and "Zoom in" come before the tree "Waterfall"
+- **THEN** in DOM order the "Row types" toolbar, "Zoom out", "Zoom in" and "Fit" come before the tree "Waterfall"
 
 #### Scenario: Hide requests [unit]
 - **WHEN** the user presses "Requests"
@@ -131,7 +131,7 @@ Selecting a request row SHALL show "<METHOD> <path> · <status or failed> · <ms
 - **THEN** the first line ends with "· probably started by user-detail loading() (it was waiting at the time)"
 
 ### Requirement: Request timing line and Copy URL
-Under the full URL the request detail SHALL show "connect <ms> ms · waiting for server <ms> ms · download <ms> ms", or "The server hides timing details (no Timing-Allow-Origin header)." for hidden timing. A "Copy URL" button SHALL copy the full URL and announce "URL copied".
+Under the full URL the request detail SHALL show "connect <ms> ms · waiting for server <ms> ms · download <ms> ms", or "The server hides timing details (no Timing-Allow-Origin header)." for hidden timing. A "Copy URL" button SHALL copy the full URL and announce "Copied the URL".
 
 #### Scenario: Hidden timing [unit]
 - **WHEN** a request row with `timing: 'hidden'` is selected
@@ -185,7 +185,7 @@ After "Show instances", Ranked SHALL list only rows whose component name equals 
 - **THEN** `user-card` and `user-card-list` instances are listed
 
 ### Requirement: Filter components
-While a profile is shown, a search row "Filter components" above the rows SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No component matches "<text>"."
+While a profile is shown, a search row "Filter components" above the rows SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No components match "<text>"."
 
 #### Scenario: Filter [unit]
 - **WHEN** the activity has `app`, `user-list` and `user-card`, Ranked is shown and the user types `USER`
@@ -197,7 +197,7 @@ While a profile is shown, a search row "Filter components" above the rows SHALL 
 
 #### Scenario: No match [unit]
 - **WHEN** the user types `zzz`
-- **THEN** the view says "No component matches "zzz"."
+- **THEN** the view says "No components match "zzz"."
 
 ### Requirement: Profiler narrow layout
 Below 480px tab width the Activities list SHALL stack above the waterfall (sized as "Profiler narrow list size"), the name column SHALL cut with an ellipsis and keep the full name as its title, the legend SHALL wrap, and the lines of the "Selected row" region SHALL wrap instead of being cut. The tab SHALL have no horizontal scroll.

@@ -31,7 +31,7 @@ Choosing "Log changes to console" or "Pause when it changes" (or pressing W or B
 
 #### Scenario: Other announcements
 - **WHEN** Break is turned on, Watch is turned off, and Break is turned off, each confirmed by the host
-- **THEN** the live region reads "Pause when it changes set for counter.value.", "Stopped watching counter.value." and "Break on change removed from counter.value." in turn
+- **THEN** the live region reads "Pause when it changes set for counter.value.", "Stopped watching counter.value." and "Pause when it changes removed from counter.value." in turn
 
 ### Requirement: Detached watch
 When the inspected component becomes stale (detached), the badges, the watch menu items and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: it is no longer on the page." once when N > 0.

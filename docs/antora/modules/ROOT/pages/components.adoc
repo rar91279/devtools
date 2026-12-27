@@ -82,10 +82,10 @@ With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's k
 It also shows none when a component around the `repeat` holds more hidden values than can be compared (100), or a plain object under a hidden name.
 
 Selection is kept by component id, so it survives tree updates.
-When the selected component is removed from the page, the inspector keeps its last values read-only and shows *Component was detached* with a *Select parent* button.
+When the selected component is removed from the page, the inspector keeps its last values read-only and shows *This component is no longer on the page.* with a *Select parent* button.
 
 After a page reload (F5 or a full navigation) the Components tab selects the same component again, found by its path of names, for example the second `user-card` under `app`.
-While it looks, a line above the inspector reads "Finding user-card on the reloaded page…" instead of *Component was detached*.
+While it looks, a line above the inspector reads "Finding user-card on the reloaded page…" instead of *This component is no longer on the page.*
 Screen readers hear "Selected user-card again after the page reloaded."
 When the component is not on the reloaded page within 5 seconds, its closest ancestor is selected and a line above the inspector says so, for example "counter is not on the reloaded page. Selected its parent app." or "user-detail is not on the reloaded page. Selected its closest ancestor app.".
 Selecting a row yourself before then keeps your choice; a row you click while the tree still shows the previous page is found the same way on the new page.
@@ -186,7 +186,7 @@ No other path is guessed, so an inline template, a page without source maps or t
 *Open template in Sources* is shown only when DevTools has the template's HTML at that address.
 The Aurelia build plugins often serve the template as a compiled JavaScript module (`export const template = "…"`, in a Vite build named `user-card.$au.ts`); then only *Open template in editor* is shown, and it opens `user-card.html`.
 * *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
-* *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
+* *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]). If the clipboard refuses, a message under the header says why.
 * *Show in Services* (kbd:[Alt+S], panel only, custom elements, Aurelia 1 and 2) opens the xref:services.adoc[Services tab] on the component's nearest DI container.
 
 image::more-actions.png["More actions of user-card open: Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services"]
@@ -548,7 +548,7 @@ The graph opens at 100 %, or a little smaller when all of it fits then; *Fit* sh
 The graph follows the page: values change in place, and the box you are on, the zoom and the position stay.
 It follows the selection too, for example when you click another element in Elements.
 While the page reloads the graph is dimmed until the component is found again.
-When the component is removed, the last graph stays and says "Component was detached".
+When the component is removed, the last graph stays and says "This component is no longer on the page."
 
 A component with more than 300 boxes is not drawn whole: "This component has 420 boxes. Pick a property to see its chain."
 A chain longer than that ends in "and n more".
@@ -580,14 +580,14 @@ kbd:[Enter] commits, kbd:[Esc] cancels; leaving the editor with its text unchang
 After kbd:[Enter] or kbd:[Esc] the row keeps focus, also when the edit makes the component tree refresh, and the panel does not announce "Tree updated" for a refresh within 1 s of its own write.
 The text is converted to the property's current type: a number field accepts a number, `NaN`, `Infinity` or `-Infinity`, a BigInt field a whole number, and a boolean only `true` or `false`.
 The editor of a boolean also has a checkbox: clicking it, or kbd:[Tab] and kbd:[Space], writes the other value at once and closes the editor.
-Other text keeps the editor open with "Couldn't set value: Enter a number", "Couldn't set value: Enter a whole number" or "Couldn't set value: Enter true or false".
+Other text keeps the editor open with "Could not set value: Enter a number", "Could not set value: Enter a whole number" or "Could not set value: Enter true or false".
 A `null` or `undefined` field, such as `selectedUser = null`, can be set too: its text is read as a number, `true`, `false`, `null` or JSON (an object, an array or a quoted string), anything else as text, so its type can change. Type undefined or null to set that value; type "undefined" in quotes for the text.
 Its editor opens empty and shows what it accepts; leaving it empty keeps the value.
 Bindables of custom attributes, in *Custom attributes*, are edited the same way.
 The edit goes through Aurelia's observers, so bindings update.
 After a successful edit the inspector reads the component's values at once, so a side effect shows without selecting it again (for example a `stepChanged()` handler that counts in `stepChanges`).
 Until the page confirms the new value, it shows dimmed.
-If the write fails, the old value comes back with "Couldn't set value: <message>".
+If the write fails, the old value comes back with "Could not set value: <message>".
 Updates from the page do not overwrite the text while you edit, and a row with an open menu or selected text waits too.
 
 === Dates
@@ -599,8 +599,8 @@ The page gets a new `Date` for that instant, so bindings update; it keeps the ol
 
 image::date-editing.png[plain-note's createdAt being edited: a date and time field showing 07.12.2026 11:00:00 with (UTC+1) next to it]
 
-To set an exact time, paste an ISO time with a zone into the field, such as `2026-12-07T10:00:00.250Z` or `2026-12-07T11:00:00+01:00`; text without a zone shows "Couldn't set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z".
-An `Invalid Date` or a year outside 1 to 9999 opens an empty field; an emptied field shows "Couldn't set value: Enter a date and time".
+To set an exact time, paste an ISO time with a zone into the field, such as `2026-12-07T10:00:00.250Z` or `2026-12-07T11:00:00+01:00`; text without a zone shows "Could not set value: Enter a date with a time zone, for example 2026-12-07T10:00:00Z".
+An `Invalid Date` or a year outside 1 to 9999 opens an empty field; an emptied field shows "Could not set value: Enter a date and time".
 Dates are edited in a component's Bindables, Properties and Custom attributes, in the panel and the Elements pane, on Aurelia 1 and 2.
 Store state, Services state, plugin values and the Sources pane show them read only, and text that looks like a date stays text.
 
@@ -617,10 +617,10 @@ A Map row has *Add entry* ("New entry key" and "New entry value", the key read l
 The `value` under an open Map entry is edited like any value.
 These writes call the Map's `set` and `delete` and the Set's `add` and `delete`, so the app's own observers fire.
 Map keys and Set items are not edited in place: delete and add them instead.
-If the entry was removed from the page in the meantime, the row says "Couldn't set value: The value at roleCounts[2] is no longer there".
+If the entry was removed from the page in the meantime, the row says "Could not set value: The value at roleCounts[2] is no longer there".
 Getters and frozen objects stay read-only ("This value cannot be changed here").
 Store state is edited in the xref:store.adoc[Store] tab, one value at a time.
-If the value has gone in the meantime, the row says "Couldn't set value: The value at users[5].name is no longer there".
+If the value has gone in the meantime, the row says "Could not set value: The value at users[5].name is no longer there".
 On Aurelia 2, a binding to a deleted key shows `undefined` only when it is read again.
 Nested values in the Services tab's State stay read-only; its top-level values can be edited.
 
@@ -660,6 +660,7 @@ A check mark stands before the last two while they are on.
 Copy copies the value.
 On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`), with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] written as `"[hidden]"`; a row whose own name matches copies `"[hidden]"`.
 If the value cannot be turned into JSON, the preview text is copied instead and the button says so.
+If the clipboard refuses, the row says "Could not copy <name>" with the reason.
 kbd:[↑] and kbd:[↓] move between rows.
 
 A value that is a DOM element (a `ref`, an injected element, an element kept for a widget) shows its type, for example `HTMLDivElement`.
@@ -734,7 +735,7 @@ If the page refuses or does not answer within 2 seconds, it switches back and th
 NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable.
 The extension never creates observers.
 
-Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: component was detached.") and come back after a page reload.
+Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: it is no longer on the page.") and come back after a page reload.
 Both work on Aurelia 1 and 2.
 
 After a reload on the same origin DevTools turns each watch on again as soon as the component with the same path of names is there and a binding reads the property.

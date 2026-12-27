@@ -66,7 +66,7 @@ A result of `false` or a `HookCallError` (per `isHookCallError`) from Reveal, Op
 - **THEN** "Why?" links to the not-found notice's Troubleshooting target in a new tab
 
 ### Requirement: Navigation error texts
-The texts for `false` SHALL be: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page. Select it again."; Scroll "This component has nothing rendered to scroll to.".
+The texts for `false` SHALL be: Open "Could not open the component class in Sources. Reload the page with DevTools open and try again."; Reveal "This component is no longer on the page."; Scroll "This component has nothing rendered to scroll to.".
 
 #### Scenario: False result shows an error
 - **WHEN** the mocked eval returns `false` for Open in Sources
