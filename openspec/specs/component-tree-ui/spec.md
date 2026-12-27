@@ -29,7 +29,7 @@ The tree SHALL keep exactly one `treeitem` with `tabindex="0"` (all others `-1`)
 - **THEN** focus moves to its next sibling, else previous sibling, else parent, and never to `document.body`
 
 ### Requirement: Tree keyboard navigation
-With focus on a row, Down/Up SHALL move to the next/previous visible row, Right SHALL expand a collapsed row or move to the first child of an expanded one, Left SHALL collapse an expanded row or move to the parent, Home/End SHALL move to the first/last visible row, `*` SHALL expand all siblings, and Enter/Space SHALL select. Arrow keys SHALL move focus only, not selection.
+With focus on a row, Down/Up SHALL move to the next/previous visible row, Right SHALL expand a collapsed row or move to the first child of an expanded one, Left SHALL collapse an expanded row or move to the parent, Home/End SHALL move to the first/last visible row, PageUp/PageDown SHALL move by one visible page, `*` SHALL expand all siblings, and Enter/Space SHALL select. Arrow keys SHALL move focus only, not selection.
 
 #### Scenario: Arrow and Home/End keys
 - **WHEN** the first row is focused and the user presses Down, Right, Left, End, Home
@@ -38,6 +38,10 @@ With focus on a row, Down/Up SHALL move to the next/previous visible row, Right 
 #### Scenario: Focus is not selection
 - **WHEN** the user presses Down twice and then Enter
 - **THEN** no `select` occurs for the intermediate row, and after Enter the focused row has `aria-selected="true"` and the inspector loads it
+
+#### Scenario: Page keys [unit]
+- **WHEN** the first of 100 rows is focused, ten rows fit and the user presses PageDown, then PageUp
+- **THEN** the focus is on the eleventh row, then on the first
 
 ### Requirement: Type-ahead
 Printable characters typed on a focused row SHALL move focus to the next visible row whose name starts with the typed buffer, searching from the row after focus and wrapping. The buffer SHALL reset after 500 ms. Keys with Ctrl, Alt or Meta SHALL be ignored.

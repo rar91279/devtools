@@ -155,7 +155,7 @@ A filter box SHALL narrow the tree to names containing the text, case-insensitiv
 - **THEN** the text "No channels or signals match "zzz"." is shown
 
 ### Requirement: Single click selects, subscribers load on demand
-A single click or Enter on a name SHALL select it and load only that name's subscribers into the detail; it SHALL NOT dispatch, open or navigate. The detail header SHALL show the name and a summary such as "signal · 3 subscribers".
+A single click or Enter on a name SHALL select it and load only that name's subscribers into the detail; it SHALL NOT dispatch, open or navigate. Enter SHALL then move the focus to the detail, and Esc there back to the name. The detail header SHALL show the name and a summary such as "signal · 3 subscribers".
 
 #### Scenario: Select a channel (unit)
 - **WHEN** the user clicks `user:saved`
@@ -213,7 +213,7 @@ Double click or Alt+Enter on a listener row SHALL run its primary action: Open i
 Select in Components SHALL switch to the Components tab, select the owner and focus its tree row; for a detached owner it SHALL announce "Component was detached" and stay.
 
 #### Scenario: Keyboard path to the owner (panel e2e)
-- **WHEN** the user focuses the selected tab, goes to Messaging with End (or ArrowLeft from Components), presses Ctrl+F, types `refresh`, presses Escape twice, ArrowDown to `refresh`, Enter, Alt+Enter and Alt+C
+- **WHEN** the user focuses the selected tab, goes to Messaging with End (or ArrowLeft from Components), presses Ctrl+F, types `refresh`, presses Escape twice, ArrowDown to `refresh`, Enter, Escape, Alt+Enter and Alt+C
 - **THEN** the Components tab is active and the owning component's row is focused
 
 ### Requirement: Dispatch a signal from the UI

@@ -210,7 +210,7 @@ The shared Refresh button's tooltip SHALL read "Read <things> again from the pag
 - **THEN** its title is "Read routes again from the page"
 
 ### Requirement: No-match line on every filtered list
-When a non-empty text filter hides every row, the Store action log, Resources, Messaging messages and Services SHALL show `No <things> match "<query>".` with a "Clear filter" button that empties the filter and moves focus to it. Aurelia 1 and Aurelia 2.
+When a non-empty text filter hides every row, every list SHALL show `No <things> match "<query>".` with a "Clear filter" button that empties the filter and moves focus to it. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Resources [unit]
 - **WHEN** the Resources filter is `zzz` and no resource matches

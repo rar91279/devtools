@@ -78,7 +78,7 @@ It says "redirected by a guard" when the target has no single path, for example 
 It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know.
 The clear button empties the list.
 
-History opens with the newest navigation selected.
+History opens with the newest navigation selected; kbd:[↑] and kbd:[↓] select another one, kbd:[Enter] goes to its details and kbd:[Esc] comes back.
 When that one is only the target of a guard's redirect just before it, the redirected navigation is selected, so its reason is in sight.
 A later navigation does not move the selection, and as long as you choose no row, *Routes* keeps its own selection.
 Selecting a row that failed, was cancelled or was redirected says so in full above the route: "/users/fail failed: User fail could not be loaded".

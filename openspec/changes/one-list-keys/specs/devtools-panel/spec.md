@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Arrows select in every list
-In every list ArrowUp, ArrowDown, Home, End, PageUp and PageDown SHALL select the row they reach, through one shared handler. No key of a list SHALL change the page.
+In every list ArrowUp, ArrowDown, Home, End, PageUp and PageDown SHALL select the row they reach, through one shared handler; in a tree they SHALL move the focus only and Enter SHALL select. While a key is held down, what a selection loads SHALL be read once, for the row it stops on. No key of a list SHALL change the page.
 
 #### Scenario: Arrows select [unit]
 - **WHEN** a row of Router History has focus and the user presses ArrowDown

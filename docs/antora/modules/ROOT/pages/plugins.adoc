@@ -11,6 +11,7 @@ image::plugins.png["Plugins tab with the plugin panel list (Cart and Dialogs) an
 == Plugins tab
 
 * The "Plugin panels" list shows the panels; the built-in Dialogs says `built-in`.
+* With the keyboard kbd:[↑] and kbd:[↓] select a panel, kbd:[Enter] goes to its content and kbd:[Esc] comes back.
 * The selected panel shows its rows, tables and actions. On hover or focus a row has *Copy*.
 *Refresh plugin data* (in the status bar, "Read plugin data again from the page") asks the plugin again.
 * A plugin that fails shows "Cart failed: <message>" with *Retry*.

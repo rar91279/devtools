@@ -130,11 +130,15 @@ The i18n tab's page code SHALL live in the on-demand `build/hook-plugins.js`, no
 - **THEN** the host loads the script and turns its Timeline rows on; when recording stops it turns them off without loading the script again
 
 ### Requirement: i18n list keyboard
-The Keys list SHALL be a keyboard listbox like the Plugins list: one Tab stop, Up and Down, Home and End move the selection, and it fills the pane width.
+The Keys list SHALL be a keyboard listbox like the Plugins list: one Tab stop, Up and Down, Home and End, PageUp and PageDown move the selection, Enter goes to the detail and Esc comes back, and it fills the pane width.
 
 #### Scenario: i18n list keyboard [unit]
 - **WHEN** the Keys list has focus on its first row and the user presses Down, then End
 - **THEN** the second row is selected, then the last row, and only the selected row has `tabindex="0"`
+
+#### Scenario: Uses at rest [unit]
+- **WHEN** ArrowDown is held down over three keys
+- **THEN** each key is selected at once, and the uses are read only for the last one
 
 ### Requirement: Announced i18n match count
 While the key filter has text its search row SHALL show the shared match count ("1 match", "No matches"), which the panel announces like the other tabs' counts. While only Namespace or Untranslated only narrows the list, the status bar SHALL add "N shown".

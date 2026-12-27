@@ -47,11 +47,15 @@ The Waterfall view SHALL show the selected activity as a `role=tree` "Waterfall"
 - **THEN** its item is named "user-detail loading(), 212 ms, waiting 208 ms" and its bar has a hatched part
 
 ### Requirement: Waterfall keyboard
-The waterfall SHALL have one tab stop. Up and Down SHALL move between visible rows, Right SHALL expand a collapsed row or move to its first child, Left SHALL collapse an expanded row or move to its parent, Home and End SHALL go to the first and last row, and Enter or a click SHALL select a row.
+The waterfall SHALL have one tab stop. Up and Down SHALL move between visible rows, Right SHALL expand a collapsed row or move to its first child, Left SHALL collapse an expanded row or move to its parent, Home and End SHALL go to the first and last row, PageUp and PageDown by one visible page, `*` SHALL expand every row, and Enter or a click SHALL select a row. Enter SHALL then move the focus to the details, and Esc there back to the row.
 
 #### Scenario: Expand [unit]
 - **WHEN** focus is on a collapsed activation row and the user presses Right
 - **THEN** the row has `aria-expanded="true"` and its children are shown
+
+#### Scenario: Expand all [unit]
+- **WHEN** two rows are collapsed and the user presses `*`
+- **THEN** every row is shown
 
 ### Requirement: Legend and zoom above the waterfall
 Above the waterfall one bar SHALL hold the `toolbar` "Row types" (`layer-chip` buttons with `aria-pressed` and the type word, on by default, no check glyph, only for types the profile has, not rendered below 2 types; plus the non-interactive keys) and the buttons "Zoom in" and "Zoom out", as icons, and "Fit", with its word and disabled at full view. Turning a type off SHALL hide those rows and show their children under the nearest shown ancestor.

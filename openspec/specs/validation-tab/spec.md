@@ -95,7 +95,7 @@ In the panel's Components inspector, the "Validation" section of a component tha
 - **THEN** the Validation tab shows that component's controller selected
 
 ### Requirement: Validation list keyboard
-The controllers list SHALL be a keyboard listbox like the Plugins list: one Tab stop, Up and Down, Home and End move the selection, and it fills the pane width.
+The controllers list SHALL be a keyboard listbox like the Plugins list: one Tab stop, Up and Down, Home and End, PageUp and PageDown move the selection, Enter goes to the detail and Esc comes back, and it fills the pane width.
 
 #### Scenario: Validation list keyboard [unit]
 - **WHEN** the list holds two controllers, the first has focus and the user presses Down

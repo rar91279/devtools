@@ -264,7 +264,7 @@ A `{ error }` result SHALL show an inline notice with `role="alert"`, the messag
 - **THEN** the snapshot is requested again
 
 ### Requirement: Keyboard
-The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL select the focused row. No key of the log SHALL change the page. Shortcuts SHALL apply only while focus is inside the Store tab.
+The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL move the focus to the state of the selected row. No key of the log SHALL change the page. Shortcuts SHALL apply only while focus is inside the Store tab.
 
 #### Scenario: Arrow navigation
 - **WHEN** the newest row (index 2) is focused and the user presses Down then End
@@ -498,7 +498,7 @@ When the Store action log has more than 300 rows, it SHALL render only the rows 
 
 #### Scenario: End and Home reach unrendered rows [unit]
 - **WHEN** End is pressed with 5000 records, then Enter, then Home
-- **THEN** the oldest row is rendered, has `aria-selected="true"` and has focus, Enter keeps it selected and the page as it is, and Home brings back the newest row with focus
+- **THEN** the oldest row is rendered, has `aria-selected="true"` and has focus, Enter keeps it selected, goes to its state and leaves the page as it is, and Home brings back the newest row with focus
 
 #### Scenario: Full log in DevTools [e2e]
 - **WHEN** 5000 Store actions are recorded with the Timeline buffer at 5000, End, Home and the filter are used, and Show in Timeline is used on a row a thousand rows down

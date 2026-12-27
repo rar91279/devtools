@@ -13,7 +13,7 @@ image::validation.png["Validation tab: the controller list with forms-page › v
 
 * The list on the left has one row per validation controller held by a component view-model, as "<component> › <property>" (for example `forms-page › validation`), with its Fields and Errors counts.
 The first controller is selected.
-* The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
+* The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move the selection, kbd:[Enter] goes to the details and kbd:[Esc] comes back.
 * A read lists at most 200 controllers and 500 fields; past 200 controllers the status bar says "and N more".
 * With no controller the tab reads "No validation controller on this page." and names how a component creates one: `newInstanceForScope(IValidationController)` on Aurelia 2, `NewInstance.of(ValidationController)` on Aurelia 1.
 

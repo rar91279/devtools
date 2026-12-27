@@ -54,7 +54,7 @@ When that frame lasted longer than the activity itself, the time has the warning
 After Stop the activity that took longest is selected, its longest frame included.
 An activity that started while the Timeline recorded shows "Caused by click button.save" above the waterfall; the label shows that row in the Timeline, see xref:timeline.adoc#caused-by[Caused by] (plain text in a loaded profile).
 Requests that no hook started are listed last as "Other requests (3)", and slow clicks, key presses and taps as "Slow interactions (2)".
-kbd:[↑], kbd:[↓], kbd:[Home] and kbd:[End] move.
+kbd:[↑], kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move, kbd:[Enter] goes to its rows and from there to the details, and kbd:[Esc] goes back one step.
 Drag the divider between the Activities and the waterfall to resize the list; the width is remembered.
 The bars keep their place when you resize the panel.
 
@@ -74,7 +74,7 @@ A <<long-frames,long frame>> is a row above them.
 Each row's name ends with its duration in muted text, such as "12 ms" or "2.8 ms": whole milliseconds from 10 ms on, one decimal below.
 
 A bar is solid while the row worked and hatched while it waited for a promise.
-kbd:[↑] and kbd:[↓] move, kbd:[→] opens a row or goes to its first child, kbd:[←] closes it or goes to its parent, kbd:[Enter] or a click selects.
+kbd:[↑] and kbd:[↓] move, kbd:[→] opens a row or goes to its first child, kbd:[←] closes it or goes to its parent, kbd:[*] opens every row, kbd:[Enter] or a click selects.
 At most 1,000 rows are drawn; *Show 500 more* draws more.
 
 The bar above the waterfall turns each row type on or off: Navigation, Components, Hooks, Router hooks, Requests, Templates and Updates.
@@ -185,7 +185,7 @@ At most 500 rows are drawn; the line below says how many more there are, and *Fi
 *Filter components*, the row above the Waterfall and Ranked rows, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), and stays when you select another activity.
 In the Waterfall it keeps the matching rows and the rows above them.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
-With no match the Ranked list says "No component matches "<text>"."
+With no match the Ranked list says "No component matches "<text>"." and offers *Clear filter*.
 Loaded profiles work the same; the Compare table is not filtered.
 
 The Ranked list and the Differences table have resizable columns and a *Columns* menu, and the waterfall a resizable name column; see xref:timeline.adoc#columns[Columns].

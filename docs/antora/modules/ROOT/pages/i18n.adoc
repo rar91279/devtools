@@ -24,7 +24,7 @@ A key whose text is yours in any loaded locale is always listed.
 * *Filter keys*, the first row of the list (`.*` for a regular expression; the match is marked), the *Untranslated only* chip at its right end (keys the active locale lacks) and, in the toolbar, *Namespace* (shown with more than one namespace) narrow the list.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses the filter, kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 The page does the filtering, so it also finds keys past the first 5,000.
-* The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home] and kbd:[End] move the selection.
+* The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move the selection, kbd:[Enter] goes to the details and kbd:[Esc] comes back.
 * At most 5,000 keys are listed; the footer then adds "and N more".
 The footer reads "4 keys · 2 locales · 1 untranslated in de · 1 missing everywhere" (the untranslated item only when there are some), and, while only Namespace or Untranslated only narrows the list, "1 shown". The match count of *Filter keys*, such as "1 match", stands in its row, and screen readers announce it.
 * Select a key to see it as the detail's header, its value per locale, a line only when another locale or the key itself answers for the active one ("de falls back to en" or "de shows the key") and the collapsible *Used on page* section with its count: each element that uses the key, such as `input.forms-name [title]`, with an *Elements* icon at the right end that shows on hover or focus and selects it in the Elements panel.
