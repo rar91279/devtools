@@ -1,5 +1,5 @@
 <template>
-  <div class="search" focusin.trigger="onFocusin($event)" focusout.trigger="closeSearch()">
+  <div class="search" focusin.trigger="onFocusin($event)" focusout.trigger="onFocusout($event)">
     <search-row component.ref="searchRow"
                 placeholder="Find component"
                 controls="component-search-listbox"

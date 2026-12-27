@@ -56,6 +56,10 @@ export class ComponentSearch {
     if (event.target instanceof HTMLInputElement) this.openSearch();
   }
 
+  onFocusout(event: FocusEvent): void {
+    if (!(event.currentTarget as Element).contains(event.relatedTarget as Node | null)) this.closeSearch();
+  }
+
   openSearch(): void {
     this.typing.cancel();
     if (this.searchQuery.trim()) void this.runSearch();

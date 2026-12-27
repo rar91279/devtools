@@ -326,10 +326,26 @@ describe('ComponentSearch option badges (rendered)', () => {
     expect(status().closest('[role="listbox"]')).toBeNull();
     expect(appHost.querySelectorAll('[role="option"]')).toHaveLength(0);
     expect(input.getAttribute('aria-expanded')).toBe('false');
-    status().querySelector('button')!.click();
+    document.body.appendChild(appHost);
+    const clear = () => status().querySelector('button');
+    input.focus();
+    await sleep(0);
+    clear()!.focus();
+    await tasksSettled();
+    expect(clear() === null).toBe(false);
+    clear()!.click();
     expect([input.value, document.activeElement === input]).toEqual(['', true]);
     await tasksSettled();
     expect(status().textContent!.trim()).toBe('');
+
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(SEARCH_PAUSE_MS);
+    clear()!.focus();
+    await tasksSettled();
+    clear()!.blur();
+    await tasksSettled();
+    expect(clear() === null).toBe(true);
     await stop(true);
   });
 });
