@@ -1,0 +1,24 @@
+## Context
+
+`test()` (`router-tab.ts:1009`) runs the dry check. The route tree carries the hooks of each route with their owner. History has the words of `cancel-text.ts` since round 98.
+
+Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
+
+## Verify first
+
+1. Whether all hooks that can redirect are in the list: `canLoad` of the component, of a hook class registered for it, router-wide guards, and `authorize` steps on Aurelia 1. If one kind is not in the list, the name is not sure: keep "by a guard" where that kind can exist.
+2. What the check costs in the page, and that it never navigates.
+3. Whether History text and the new line come from one function.
+
+## Decisions
+
+- One sentence, made in `cancel-text.ts`, for the line and for History.
+- For "returned false" nothing is named, because the page you left may have refused.
+- The check waits until typing rests, as the searches do; an answer to an older text is dropped. The empty field shows nothing.
+- Selecting the matching row while typing would move the tree: the row is only selected on ArrowDown or not at all; default: not at all.
+- The line shows on Routes only, it is not shown again after a normal navigation.
+- Agents keep area `route`.
+
+## Risks
+
+- Two lines under one field (last navigation, check): while the field has text only the check shows.
