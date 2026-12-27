@@ -3,87 +3,20 @@ import { isArray, isFunction, isObject, isString } from './natives';
 
 export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
 
-export function extractReferencedNames(ast) {
-  const names = [];
-  if (!ast) return names;
+// Kinds and fields only forEachResourceUse follows
+const UNNAMED = /^(Literal|Chain|PrefixNot|ArrowFunction|New)/;
 
+export function extractReferencedNames(ast) {
+  const names = new Set<string>();
   const visit = (node) => {
     if (!node) return;
     const kind = astKind(node);
-
-    switch (kind) {
-      case 'AccessScope':
-        if (node.name && !node.ancestor) {
-          names.push(node.name);
-        }
-        break;
-      case 'AccessMember':
-        if (node.object) {
-          const objKind = astKind(node.object);
-          if (objKind === 'AccessScope' && node.object.name && !node.object.ancestor) {
-            names.push(node.object.name);
-          }
-          visit(node.object);
-        }
-        break;
-      case 'AccessKeyed':
-        if (node.object) visit(node.object);
-        if (node.key) visit(node.key);
-        break;
-      case 'CallScope':
-        if (node.name && !node.ancestor) {
-          names.push(node.name);
-        }
-        if (node.args) node.args.forEach(visit);
-        break;
-      case 'CallMember':
-        if (node.object) visit(node.object);
-        if (node.args) node.args.forEach(visit);
-        break;
-      case 'CallFunction':
-        if (node.func) visit(node.func);
-        if (node.args) node.args.forEach(visit);
-        break;
-      case 'Binary':
-        if (node.left) visit(node.left);
-        if (node.right) visit(node.right);
-        break;
-      case 'Unary':
-        if (node.expression) visit(node.expression);
-        break;
-      case 'Conditional':
-        if (node.condition) visit(node.condition);
-        if (node.yes) visit(node.yes);
-        if (node.no) visit(node.no);
-        break;
-      case 'Assign':
-        if (node.target) visit(node.target);
-        if (node.value) visit(node.value);
-        break;
-      case 'ValueConverter':
-      case 'BindingBehavior':
-        if (node.expression) visit(node.expression);
-        if (node.args) node.args.forEach(visit);
-        break;
-      case 'Template':
-      case 'TaggedTemplate':
-      case 'Interpolation':
-        if (node.expressions) node.expressions.forEach(visit);
-        break;
-      case 'ArrayLiteral':
-        if (node.elements) node.elements.forEach(visit);
-        break;
-      case 'ObjectLiteral':
-        if (node.values) node.values.forEach(visit);
-        break;
-      case 'ForOfStatement':
-        if (node.iterable) visit(node.iterable);
-        break;
-    }
+    if (/^(Access|Call)Scope$/.test(kind) && node.name && !node.ancestor) names.add(node.name);
+    if (UNNAMED.test(kind)) return;
+    for (const field of AST_CHILDREN[kind] ?? []) if (field !== 'func' || kind === 'CallFunction') [node[field]].flat().forEach(visit);
   };
-
   visit(ast);
-  return [...new Set(names)];
+  return [...names];
 }
 
 export function isBindingLike(value) {
@@ -133,6 +66,7 @@ export function unparseExpression(expr: any): string {
       for (let i = 0; i < exprs.length; i++) text += '${' + visit(exprs[i]) + '}' + (parts[i + 1] || '');
       return text;
     };
+    const list = (nodes) => (nodes || []).map(visit).join(', ');
     const visit = (node) => {
       if (!node) return '';
       const kind = astKind(node);
@@ -149,11 +83,11 @@ export function unparseExpression(expr: any): string {
         case 'AccessKeyed':
           return `${visit(node.object)}${node.optional ? '?.' : ''}[${visit(node.key)}]`;
         case 'CallScope':
-          return `${visit({ $kind: 'AccessScope', name: node.name, ancestor: node.ancestor || 0 })}${node.optional ? '?.' : ''}(${(node.args || []).map(visit).join(', ')})`;
+          return `${visit({ $kind: 'AccessScope', name: node.name, ancestor: node.ancestor || 0 })}${node.optional ? '?.' : ''}(${list(node.args)})`;
         case 'CallMember':
-          return `${visit(node.object)}${node.optionalMember ? '?.' : '.'}${node.name}${node.optionalCall ? '?.' : ''}(${(node.args || []).map(visit).join(', ')})`;
+          return `${visit(node.object)}${node.optionalMember ? '?.' : '.'}${node.name}${node.optionalCall ? '?.' : ''}(${list(node.args)})`;
         case 'CallFunction':
-          return `${visit(node.func)}${node.optional ? '?.' : ''}(${(node.args || []).map(visit).join(', ')})`;
+          return `${visit(node.func)}${node.optional ? '?.' : ''}(${list(node.args)})`;
         case 'PrimitiveLiteral':
         case 'LiteralPrimitive':
         case 'LiteralString':
@@ -161,7 +95,7 @@ export function unparseExpression(expr: any): string {
           return String(node.value);
         case 'ArrayLiteral':
         case 'LiteralArray':
-          return `[${(node.elements || []).map(visit).join(', ')}]`;
+          return `[${list(node.elements)}]`;
         case 'ObjectLiteral':
         case 'LiteralObject':
           return `{${(node.keys || []).map((k, i) => `'${k}':${visit(node.values[i])}`).join(',')}}`;
@@ -174,13 +108,11 @@ export function unparseExpression(expr: any): string {
         case 'Assign':
           return `(${visit(node.target)}=${visit(node.value)})`;
         case 'ValueConverter':
-          return `${visit(node.expression)}|${node.name}${(node.args || []).map((a) => ':' + visit(a)).join('')}`;
         case 'BindingBehavior':
-          return `${visit(node.expression)}&${node.name}${(node.args || []).map((a) => ':' + visit(a)).join('')}`;
+          return `${visit(node.expression)}${kind === 'ValueConverter' ? '|' : '&'}${node.name}${(node.args || []).map((a) => ':' + visit(a)).join('')}`;
         case 'Template':
-          return '`' + withExpressions(node.cooked || [], node.expressions || []) + '`';
         case 'TaggedTemplate':
-          return visit(node.func) + '`' + withExpressions(node.cooked || [], node.expressions || []) + '`';
+          return (kind === 'Template' ? '' : visit(node.func)) + '`' + withExpressions(node.cooked || [], node.expressions || []) + '`';
         case 'Interpolation':
           return withExpressions(node.parts || [], node.expressions || []);
         case 'ForOfStatement':
@@ -188,7 +120,7 @@ export function unparseExpression(expr: any): string {
         case 'BindingIdentifier':
           return node.name;
         case 'ArrayBindingPattern':
-          return `[${(node.elements || []).map(visit).join(', ')}]`;
+          return `[${list(node.elements)}]`;
         case 'ObjectBindingPattern':
           return `{${(node.keys || []).map((k, i) => `${k}:${visit(node.values[i])}`).join(',')}}`;
         case 'ArrayDestructuring':

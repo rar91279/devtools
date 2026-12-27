@@ -56,6 +56,20 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     return 'unknown';
   }
 
+  const emptyRow = (name, key): any => ({
+    name,
+    key: String(key),
+    type: inferDependencyType(key),
+    containerDepth: -1,
+    containerInfo: null,
+    resolvedValue: null,
+    resolvedType: null,
+    instanceName: null,
+    instancePreview: null
+  });
+
+  const ownedBy = (container, owner, name) => ({ ownerName: container.parent ? name : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !container.parent });
+
   function extractDependencies(controller) {
     if (!controller) return null;
 
@@ -238,18 +252,8 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const resolverKey = v1ResolverKey(key);
     const lookup = resolverKey ? resolverKey.inner : key;
     const keyName = extractKeyName(lookup) || 'unknown';
-    const dep: any = {
-      name: resolverKey && resolverKey.kind.length > 1 ? `${resolverKey.kind}.of(${keyName})` : keyName,
-      registrationName: keyName,
-      key: String(lookup),
-      type: inferDependencyType(lookup),
-      containerDepth: -1,
-      containerInfo: null,
-      resolvedValue: null,
-      resolvedType: null,
-      instanceName: null,
-      instancePreview: null
-    };
+    const dep = emptyRow(resolverKey && resolverKey.kind.length > 1 ? `${resolverKey.kind}.of(${keyName})` : keyName, lookup);
+    dep.registrationName = keyName;
     if (resolverKey) dep.resolverText = V1_RESOLVER_TEXT[resolverKey.kind] ?? 'a resolver';
     // aurelia-dependency-injection answers its Container class with the asking container itself, without a registration
     if (isFunction(lookup) && container instanceof lookup) {
@@ -316,7 +320,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const chain = v1ContainerChain(controller);
     const ownerOf = (c) => {
       const owner = chain.find((entry) => entry.container === c)?.owner;
-      return { ownerName: c.parent ? owner && componentName(owner) : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+      return ownedBy(c, owner, owner && componentName(owner));
     };
     const infos = chain.map(({ container: c, owner }, index) => v1ContainerInfo(c, {
       ownerName: owner ? componentName(owner) : 'Root',
@@ -335,7 +339,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     const owners = containerOwners(controller);
     return (c) => {
       const owner = owners.get(c);
-      return { ownerName: c.parent ? owner?.definition?.name : 'Root', ...(owner ? { ownerId: getInstanceId(owner) } : {}), isRoot: !c.parent };
+      return ownedBy(c, owner, owner?.definition?.name);
     };
   }
 
@@ -350,17 +354,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
       const readable = !!resolverMap(container);
 
       injectKeys.forEach(function(key) {
-        const dep: any = {
-          name: extractKeyName(key) || 'unknown',
-          key: String(key),
-          type: inferDependencyType(key),
-          containerDepth: -1,
-          containerInfo: null,
-          resolvedValue: null,
-          resolvedType: null,
-          instanceName: null,
-          instancePreview: null
-        };
+        const dep = emptyRow(extractKeyName(key) || 'unknown', key);
         // Aurelia 2 resolver keys (lazy, all, newInstanceOf, ...) keep their key in a closure, so neither the kind nor the inner key can be read
         if (key?.$isResolver === true) dep.resolverText = V2_RESOLVER;
         // Every container registers IContainer as itself

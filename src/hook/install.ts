@@ -61,7 +61,7 @@ import { errorOf, errorText } from './error-text';
 import { appFrame, writerFrame } from '../shared/stack';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
-import { getProto, hostedV2, isArray, isFunction, ownDesc } from './natives';
+import { getProto, hostedV2, isArray, isAttributeKey, isFunction, ownDesc, viewModelOf } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -814,12 +814,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
           // Try Aurelia v2 first
           const auV2 = element["$au"];
           if (auV2) {
-            customElement = auV2["au:resource:custom-element"];
+            customElement = hostedV2(element);
 
             // Look for custom attributes with various patterns
             const customAttributeKeys = Object.getOwnPropertyNames(auV2).filter(
               (key) => {
-                if (key.includes("custom-attribute") || (key.startsWith("au:resource:") && key !== "au:resource:custom-element")) {
+                if (isAttributeKey(key)) {
                   return true;
                 }
                 // Check for specific attribute patterns like 'aut-sort'
@@ -917,8 +917,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     // The typed path is read like Run would read it; members at its end are listed, never read
     getMemberNames(componentKey: string, path: string[] = []) {
-      const controller = findControllerByKey(componentKey);
-      let value = controller && (controller.viewModel || controller.instance || controller.bindingContext);
+      let value = viewModelOf(findControllerByKey(componentKey));
       try {
         for (const step of path) value = value?.[step];
       } catch {
@@ -937,14 +936,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     evaluateInComponentContext(componentKey, expression) {
       try {
-        // Find the component by instance id or definition key
-        let viewModel = null;
-
-        const controller = findControllerByKey(componentKey);
-        if (controller) {
-          viewModel = controller.viewModel || controller.instance || controller.bindingContext || null;
-        }
-
+        const viewModel = viewModelOf(findControllerByKey(componentKey));
         if (!viewModel) {
           return { success: false, error: 'Component not found: ' + componentKey };
         }

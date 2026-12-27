@@ -1,5 +1,4 @@
-import { ownDesc } from './natives';
-const CE = 'au:resource:custom-element';
+import { CE, ownDesc } from './natives';
 const KEYS = ['$au', '$aurelia'];
 
 // Aurelia 2 sets node.$au when it creates a controller and host.$aurelia in start(), both before the first activate

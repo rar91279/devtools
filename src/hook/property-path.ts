@@ -1,6 +1,6 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
-import { errorOf } from './error-text';
+import { DETACHED, errorOf } from './error-text';
 import { getProto, isArray, isObject, ownDesc } from './natives';
 
 export interface PropertyPathDeps {
@@ -51,7 +51,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
   function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult, leaf = false): SetPropertyResult {
     try {
       const viewModel = getController(componentId)?.viewModel;
-      if (!viewModel) return { error: 'Component is detached' };
+      if (!viewModel) return DETACHED;
       let target: unknown = viewModel;
       for (const key of path.slice(0, depth)) {
         if (!isObject(target)) return missing(path);

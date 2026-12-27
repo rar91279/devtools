@@ -46,6 +46,24 @@ describe('hook expression', () => {
     expect(extractReferencedNames(ast)).toEqual(['a', 'c', 'd']);
   });
 
+  it('names what an expression reads in the order of its parts, and nothing of the kinds it does not follow', () => {
+    const names = (ast: object) => extractReferencedNames(ast).join();
+    const [a, b, c] = [scope('a'), scope('b'), scope('c')];
+    expect(names({ $kind: 'AccessKeyed', object: a, key: b })).toBe('a,b');
+    expect(names({ $kind: 'AccessMember', object: { $kind: 'CallScope', name: 'f', ancestor: 0, args: [a, null] }, name: 'x' })).toBe('f,a');
+    expect(names({ $kind: 'CallScope', name: 'f', ancestor: 1, args: [a] })).toBe('a');
+    expect(names({ $kind: 'CallMember', object: a, name: 'x', args: [b, c] })).toBe('a,b,c');
+    expect(names({ $kind: 'CallFunction', func: a, args: [b] })).toBe('a,b');
+    expect(names({ $kind: 'Conditional', condition: a, yes: b, no: c })).toBe('a,b,c');
+    expect(names({ $kind: 'Assign', target: a, value: { $kind: 'Unary', operation: '!', expression: b } })).toBe('a,b');
+    expect(names({ $kind: 'ValueConverter', name: 'v', expression: { $kind: 'BindingBehavior', name: 'w', expression: a, args: [b] }, args: [c] })).toBe('a,b,c');
+    for (const $kind of ['Template', 'TaggedTemplate', 'Interpolation']) expect(names({ $kind, func: a, expressions: [b, c] })).toBe('b,c');
+    expect(names({ $kind: 'ArrayLiteral', elements: [a, { $kind: 'ObjectLiteral', keys: ['k'], values: [b] }] })).toBe('a,b');
+    expect(names({ $kind: 'ForOfStatement', declaration: a, iterable: b })).toBe('b');
+    expect(names({ $kind: 'Binary', operation: '+', left: scope('up', 1) })).toBe('');
+    for (const [$kind, field] of [['LiteralArray', 'elements'], ['LiteralObject', 'values'], ['LiteralTemplate', 'expressions'], ['Chain', 'expressions'], ['PrefixNot', 'expression'], ['ArrowFunction', 'body'], ['New', 'func']]) expect(names({ $kind, [field]: a })).toBe('');
+  });
+
   it('evaluates the member owner of a binding against the override context first, as Aurelia does', () => {
     const owner = { b: 2 };
     const binding = {

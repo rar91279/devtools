@@ -2,7 +2,7 @@ import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, v1Views, viewsOf } from './tree';
 import { componentName, v1ComponentType } from './v1';
-import { isFunction } from './natives';
+import { hostedV2, isFunction } from './natives';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
 type Controller = any;
@@ -334,7 +334,7 @@ export function createOverlay({ getController, getStoredController = getControll
       if (node instanceof ShadowRoot) node = node.host;
       const refs = node.$au;
       if (refs) {
-        const found = refs['au:resource:custom-element'] ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
+        const found = hostedV2(node) ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
         if (found) {
           const inner = innermostTemplateController(found, start);
           return { controller: inner, id: getInstanceId(inner) };

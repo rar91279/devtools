@@ -5,7 +5,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './rout
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
-import { isArray, isFunction, isString, METADATA } from './natives';
+import { CE, isArray, isFunction, isString, METADATA } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -50,7 +50,7 @@ function componentName(component: any): string | null {
   if (isString(component)) return component;
   if (isString(component?.name) && component.Type) return component.name;
   if (!isFunction(component)) return null;
-  return component[METADATA]?.['au:resource:custom-element']?.name ?? component.$au?.name ?? null;
+  return component[METADATA]?.[CE]?.name ?? component.$au?.name ?? null;
 }
 
 // rc.2 keeps the route pattern in finalPath, so params are filled in by name
@@ -72,6 +72,8 @@ function isActiveEntry(entry: any, children: any[]): boolean {
 }
 
 const HOOK_NAMES: RouteHookName[] = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
+const NO_PATH = { error: 'Path must be a non-empty string' };
+const isPath = (path: unknown): path is string => isString(path) && !!path.trim();
 const NOT_LOADED = 'Component is not loaded yet';
 
 interface HookSlot { info: RouteHookInfo; holder: any }
@@ -408,7 +410,7 @@ export function installRouterTaps(records: AppRecord[], emit: (kind: 'navigation
 
 // Synchronous because inspectedWindow.eval cannot await: true means started, the outcome arrives as navigation events
 export function load(router: Router, path: unknown): boolean | HookCallError {
-  if (!isString(path) || !path.trim()) return { error: 'Path must be a non-empty string' };
+  if (!isPath(path)) return NO_PATH;
   if (!router) return { error: 'no-router' };
   try {
     // aurelia-router (Aurelia 1) navigates with navigate()
@@ -461,7 +463,7 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
 }
 
 export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {
-  if (!isString(path) || !path.trim()) return { error: 'Path must be a non-empty string' };
+  if (!isPath(path)) return NO_PATH;
   try {
     const found = findRouter(records);
     if ('status' in found) return { error: 'No router found' };

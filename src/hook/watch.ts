@@ -1,7 +1,7 @@
 import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '../shared/types';
 import { listen, observersOf } from './v1';
 import { rowType } from './sanitize';
-import { errorOf } from './error-text';
+import { DETACHED, errorOf } from './error-text';
 import { isFunction } from './natives';
 
 export interface WatcherOptions {
@@ -73,7 +73,7 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
   function setPropertyById(componentId: string, name: string, value: unknown): SetPropertyResult {
     try {
       const controller = getController(componentId);
-      if (!controller?.viewModel) return { error: 'Component is detached' };
+      if (!controller?.viewModel) return DETACHED;
       const observer = controller.viewModel.$observers?.[name];
       selfWrite = true;
       // setValue returns void, so the field assignment must be an explicit else branch

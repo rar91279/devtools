@@ -1,7 +1,7 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
 import { observableNames, v1HostTag, v2HostTag } from './v1';
-import { hostedV2 } from './natives';
+import { CE, hostedV2, isAttributeKey } from './natives';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -77,7 +77,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     for (const element of allElements) {
       const auV2 = element['$au'];
       if (auV2) {
-        const ce = auV2['au:resource:custom-element'];
+        const ce = hostedV2(element);
         if (ce) {
           const key = ce.definition?.key || ce.definition?.name;
           const name = ce.definition?.name;
@@ -86,9 +86,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
           }
         }
 
-        const attrKeys = Object.getOwnPropertyNames(auV2).filter(k =>
-          k.includes('custom-attribute') || (k.startsWith('au:resource:') && k !== 'au:resource:custom-element')
-        );
+        const attrKeys = Object.getOwnPropertyNames(auV2).filter(isAttributeKey);
         for (const attrKey of attrKeys) {
           const attr = auV2[attrKey];
           if (attr && attr.definition) {
@@ -157,33 +155,19 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       if (viewItem) return toDebug(viewItem);
 
       // The nearest repeat or with frame, as Repeat context reads it
-      const tryControllerContext = (ctrl) => (ctrl ? scopeChain.itemContextOf(ctrl) : null);
+      // the controller of the element first, then the custom attributes and template controllers on it
+      const contextOn = (host) => {
+        for (const [refs, first] of [[host.au, 'controller'], [host.$au, CE]]) {
+          for (const key of refs ? [first, ...Object.keys(refs)] : []) {
+            const ctx = refs[key] && scopeChain.itemContextOf(refs[key]);
+            if (ctx) return ctx;
+          }
+        }
+      };
 
       // 1) Direct node controllers (AU1 & AU2)
-      if (node.au) {
-        // AU1: element.au entries
-        const au = node.au;
-        // controller
-        const ctx = tryControllerContext(au.controller);
-        if (ctx) return toDebug(ctx);
-        // any other controllers on the element (custom attributes, repeat/if/with)
-        for (const key of Object.keys(au)) {
-          const maybe = tryControllerContext(au[key]);
-          if (maybe) return toDebug(maybe);
-        }
-      }
-      if (node['$au']) {
-        // AU2: $au resource bag
-        const au2 = node['$au'];
-        const ce = au2['au:resource:custom-element'];
-        const ctx = tryControllerContext(ce);
-        if (ctx) return toDebug(ctx);
-        // other resources (custom attributes/template controllers)
-        for (const key of Object.keys(au2)) {
-          const maybe = tryControllerContext(au2[key]);
-          if (maybe) return toDebug(maybe);
-        }
-      }
+      const own = contextOn(node);
+      if (own) return toDebug(own);
 
       // 2) Owning view (AU1) discovered via DOM anchors
       const view = findOwningViewOfNode(node);
@@ -194,29 +178,8 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       // 3) Walk up DOM to find any parent with controllers/scopes
       let el = node.nodeType === 1 ? node : node.parentElement;
       while (el && el !== document.body) {
-        if (el.au) {
-          const au = (el as any).au;
-          if (au.controller) {
-            const ctx = tryControllerContext(au.controller);
-            if (ctx) return toDebug(ctx);
-          }
-          for (const key of Object.keys(au)) {
-            const maybe = tryControllerContext(au[key]);
-            if (maybe) return toDebug(maybe);
-          }
-        }
-
-        if (el['$au']) {
-          const au2 = el['$au'];
-          const ce = au2['au:resource:custom-element'];
-          const ctx = tryControllerContext(ce);
-          if (ctx) return toDebug(ctx);
-          for (const key of Object.keys(au2)) {
-            const maybe = tryControllerContext(au2[key]);
-            if (maybe) return toDebug(maybe);
-          }
-        }
-
+        const ctx = contextOn(el);
+        if (ctx) return toDebug(ctx);
         el = el.parentElement;
       }
     } catch {}

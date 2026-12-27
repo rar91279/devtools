@@ -2,7 +2,7 @@ import type { StackFrame } from '../shared/stack';
 import type { HookCallError, Property, PropertyWatchState, SetPropertyWatchResult, SourceSite } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
-import { errorOf } from './error-text';
+import { DETACHED, errorOf } from './error-text';
 import { isArray, isFunction, isString } from './natives';
 
 export interface PropertyWatchOptions {
@@ -121,7 +121,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     try {
       const path = isString(prop) ? [prop] : prop;
       const controller = getController(instanceId);
-      if (!controller?.viewModel) return { error: 'Component is detached' };
+      if (!controller?.viewModel) return DETACHED;
       const next = { log: !!state?.log, break: !!state?.break };
       const key = path.join(SEP);
       if (!next.log && !next.break) {

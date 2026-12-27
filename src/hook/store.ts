@@ -69,6 +69,7 @@ const DIFF_LIMIT = 1024 * 1024;
 const PIN_PREVIEW_MAX = 80;
 const MISSING = '–';
 
+const jumpTo = (state: string) => ({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state });
 const unknownStore = (name: string): HookCallError => ({ error: `No store named "${name}"` });
 const isStore = (value: any): boolean =>
   isFunction(value?.registerMiddleware) && isFunction(value.getState) && isFunction(value.dispatch);
@@ -364,7 +365,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
       return command(name, (entry, listener) => {
         const record = entry.records.find((r) => r.index === Number(index));
         if (!record || record.stateDropped) return { error: 'not-kept' };
-        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: record.json });
+        listener(jumpTo(record.json));
         entry.current = record.index;
         return { ok: true };
       });
@@ -404,7 +405,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         return { error: `Invalid JSON: ${errorText(error)}` };
       }
       return command(name, (entry, listener) => {
-        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });
+        listener(jumpTo(JSON.stringify(state)));
         push(entry, { type: '@import' }, state);
         return { ok: true };
       });
@@ -419,7 +420,7 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         if (!path.length || !isObject(target) || !Object.hasOwn(target, leaf)) return { error: `The value at ${text} is no longer there` };
         if (isObject(target[leaf])) return { error: 'This value cannot be changed here' };
         target[leaf] = value;
-        listener({ type: 'DISPATCH', payload: { type: 'JUMP_TO_STATE' }, state: JSON.stringify(state) });
+        listener(jumpTo(JSON.stringify(state)));
         push(entry, { type: '@edit', path: text, value }, state);
         return { ok: true };
       });
