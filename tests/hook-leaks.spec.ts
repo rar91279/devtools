@@ -357,7 +357,7 @@ describe('hook leak check', () => {
     expect(p.leaks.status()).toEqual({ step: 'off' });
   });
 
-  it('keeps no strong reference to a tracked controller', async () => {
+  it('keeps no strong reference to tracked controllers', async () => {
     const realRefs: Array<WeakRef<object>> = [];
     const p = page();
     p.deps.weakRef = (value) => {
@@ -368,16 +368,20 @@ describe('hook leak check', () => {
     const checker = createLeakCheck(p.deps);
     checker.start();
     checker.next();
-    (() => p.hide(p.show(class {}, 'gone-panel'), { dispose: true }))();
-    for (let i = 0; i < 20 && realRefs.some((ref) => ref.deref()); i++) {
+    for (let i = 0; i < 10; i++) p.hide(p.show(class {}, 'gone-panel'), { dispose: true });
+    const alive = () => realRefs.filter((ref) => ref.deref()).length;
+    // JSC scans the stack conservatively: a stale pointer can keep one controller with its view-model, a real reference keeps all ten
+    for (let i = 0; i < 20 && alive() > 2; i++) {
       Bun.gc(true);
       await new Promise((r) => setTimeout(r, 0));
     }
-    const freed = realRefs.length > 0 && realRefs.every((ref) => ref.deref() === undefined);
+    const tracked = realRefs.length;
+    const kept = alive();
     // finish before asserting, so a failure does not leave the wrappers on for the next test
     const { leaked } = report(checker.finish(true));
-    expect(freed).toBe(true);
-    expect(leaked).toEqual([]);
+    expect(tracked).toBe(20);
+    expect(kept).toBeLessThanOrEqual(2);
+    expect(leaked.reduce((sum, { count }) => sum + count, 0)).toBeLessThanOrEqual(1);
   });
 
   it('reports a removed component whose controller was freed while its view-model is still alive', () => {
