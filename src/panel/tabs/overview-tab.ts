@@ -8,6 +8,7 @@ import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type Pa
 import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
 import type { ProblemLog } from '../problem-log';
 import type { Problem } from '../../shared/problems';
+import { isRouterAttribute } from './components-tab';
 
 export const TREE_COALESCE_MS = 250;
 export const ACTIVATING_TICK_MS = 1000;
@@ -104,15 +105,15 @@ interface Tally {
   since: number | null;
 }
 
-function tally(node: ComponentNode | undefined, seen: (id: string) => void, sum: Tally = { elements: 0, attributes: 0, activating: 0, since: null }): Tally {
+function tally(node: ComponentNode | undefined, version: 1 | 2, seen: (id: string) => void, sum: Tally = { elements: 0, attributes: 0, activating: 0, since: null }): Tally {
   if (!node) return sum;
   seen(node.componentId);
   if (node.kind === 'custom-element') {
     sum.elements++;
     if (node.pending || node.pendingSince !== undefined) sum.activating++;
     if (node.pendingSince !== undefined) sum.since = Math.min(sum.since ?? node.pendingSince, node.pendingSince);
-  } else if (node.kind === 'custom-attribute') sum.attributes++;
-  for (const child of node.children) tally(child, seen, sum);
+  } else if (node.kind === 'custom-attribute' && !isRouterAttribute(node, version)) sum.attributes++;
+  for (const child of node.children) tally(child, version, seen, sum);
   return sum;
 }
 
@@ -138,7 +139,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
   const routerAt = apps.findIndex((app) => app.router);
   return apps.map((app, i) => {
     const root = roots.find((node) => node.componentId === app.rootId);
-    const sum = tally(root, (id) => owners.set(id, i));
+    const sum = tally(root, app.version, (id) => owners.set(id, i));
     const stores = app.stores ?? [];
     const name = root?.name ?? (app.host ? `<${app.host}>` : 'App');
     const attributes = sum.attributes ? plural(sum.attributes, 'attribute') : '';

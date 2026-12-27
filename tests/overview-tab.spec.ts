@@ -91,6 +91,9 @@ describe('appCards', () => {
 
   it('counts the way the Components toolbar does', () => {
     expect(appCards(APPS, ROOTS).map((card) => card.counts)).toEqual(['3 components · 1 attribute', '1 component']);
+    // the router's link attributes, which the tree does not list either
+    const linked = [{ ...ROOTS[0], children: [...ROOTS[0].children, node('aui-20', APPS[0].version === 1 ? 'route-href' : 'load', 'custom-attribute')] }, ROOTS[1]];
+    expect(appCards(APPS, linked)[0].counts).toBe('3 components · 1 attribute');
   });
 
   it('names each section by its root and leaves out tiles that would show 0', () => {

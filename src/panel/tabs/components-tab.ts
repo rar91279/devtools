@@ -290,9 +290,11 @@ export function hiddenRowIds(nodes: ComponentNode[], hide: TreeHide, out = new S
 /** The router's own link attributes; an app's attribute of the same name cannot be told apart */
 const ROUTER_ATTRIBUTES = { 1: ['route-href'], 2: ['href', 'load'] };
 
+export const isRouterAttribute = (node: ComponentNode, version: 1 | 2): boolean => node.kind === 'custom-attribute' && ROUTER_ATTRIBUTES[version].includes(node.name);
+
 function addRouterRows(nodes: ComponentNode[], version: 1 | 2, out: Set<string>): void {
   for (const node of nodes) {
-    if (node.kind === 'custom-attribute' && ROUTER_ATTRIBUTES[version].includes(node.name)) out.add(node.componentId);
+    if (isRouterAttribute(node, version)) out.add(node.componentId);
     addRouterRows(node.children, version, out);
   }
 }
@@ -1156,7 +1158,7 @@ export class ComponentsTab {
   }
 
   private get hiddenIds(): Set<string> {
-    return hiddenRowIds(this.snapshot?.apps ?? [], this.shell?.treeHide ?? SHOW_ALL_ROWS);
+    return hiddenRowIds(ProxyObservable.unwrap(this.snapshot?.apps ?? []), this.shell?.treeHide ?? SHOW_ALL_ROWS);
   }
 
   /** Its own getter, so that selecting any other row does not rebuild the tree */
@@ -1167,8 +1169,8 @@ export class ComponentsTab {
 
   /** Rows the tree leaves out without a search: those a Hide setting hides, and the router's link attributes except the selected one */
   private get leftOutIds(): Set<string> {
-    const hidden = this.hiddenIds;
-    const routerRows = new Set(this.routerRows);
+    const hidden = ProxyObservable.unwrap(this.hiddenIds);
+    const routerRows = new Set(ProxyObservable.unwrap(this.routerRows));
     if (this.selectedRouterRow) routerRows.delete(this.selectedRouterRow);
     return routerRows.size ? new Set([...hidden, ...routerRows]) : hidden;
   }
@@ -1206,7 +1208,7 @@ export class ComponentsTab {
 
   // items and counts are replaced whole, never mutated: walking them raw skips the observation proxy (13 ms on 2,000 rows)
   get shownItems(): TreeItem[] {
-    const items = withoutRows(this.scopedItems, this.searching || this.pendingOnly ? this.hiddenIds : this.leftOutIds);
+    const items = withoutRows(ProxyObservable.unwrap(this.scopedItems), ProxyObservable.unwrap(this.searching || this.pendingOnly ? this.hiddenIds : this.leftOutIds));
     const shown = this.pendingOnly ? onlyPending(items, this.pendingStarts) : items;
     return this.sortByUpdates ? mostUpdated(shown, this.tracking ? ProxyObservable.unwrap(this.updateCounts) : {}) : shown;
   }
