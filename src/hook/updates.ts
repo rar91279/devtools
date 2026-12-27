@@ -9,7 +9,7 @@ import { HIDDEN } from '../shared/hide-secrets';
 import { componentName } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
-import { isObject, isString } from './natives';
+import { isObject, isString, ownDesc } from './natives';
 
 type Controller = any;
 
@@ -53,13 +53,25 @@ const EXPRESSION_MAX = 120;
 const HELD_STRING_MAX = 200;
 const VALUE_MAX = 60;
 const TRACK_WRITES = 10;
-// no value: a write without an argument (Aurelia 2 attribute interpolation, let), or no earlier write of the binding
+// no value: a write without an argument (let, or an attribute interpolation whose result cannot be read), or no earlier write of the binding
 const NONE = Symbol();
 // primitives as they are, objects and functions weakly, so a write copies nothing
 type Held = unknown;
 
 const hold = (value: unknown): Held =>
   isString(value) ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
+
+/** What an attribute interpolation left on its target, without running a getter of the app */
+const resultOf = ({ target, targetProperty }: any): unknown => {
+  const own = ownDesc(target, targetProperty);
+  if (own) {
+    // Aurelia's accessor on an observed property; a ComputedObserver ($get) would run the app's getter
+    const observer = (own.get as any)?.getObserver?.();
+    return own.get ? (observer && !observer.$get ? observer.getValue() : NONE) : own.value;
+  }
+  // a web component's properties are the app's
+  return target.nodeType === 1 ? target.getAttribute(targetProperty) ?? (target.localName.includes('-') ? NONE : target[targetProperty]) : NONE;
+};
 
 const preview = (held: Held): string => {
   const value = held && typeof held === 'object' ? (held as { ref: WeakRef<object> }).ref.deref() : held;
@@ -78,6 +90,15 @@ export const UPDATES_CSS = `.box{border:2px solid ${ACCENT};animation:au-fade ${
 @media (prefers-reduced-motion:reduce){.box{animation:none}}
 ${LABEL_CSS}`;
 
+interface Entry {
+  id: string;
+  t: number;
+  ref: { deref(): any };
+  cause?: UpdateCause;
+  value: Held;
+  previous: Held;
+}
+
 interface Box extends Omit<UpdateFlash, 'className'> {
   el: HTMLElement;
   expires: number;
@@ -94,7 +115,7 @@ const feedsTemplateController = (binding: any): boolean => {
 };
 
 // The one gate every patched updateTarget checks; null while no highlighter is enabled
-let record: ((binding: object, value: unknown) => string | undefined) | null = null;
+let record: ((binding: object, value: unknown, entry?: Entry) => Entry | undefined) | null = null;
 // Second gate: set only while the profiler records
 let profiling: Pick<Profiler, 'begin' | 'update'> | null = null;
 // write time per component in the frame, summed while both run
@@ -102,23 +123,25 @@ const spent = new Map<string, number>();
 
 const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
   function (this: object) {
-    let id: string | undefined;
+    let entry: Entry | undefined;
     if (record) {
       try {
-        id = record(this, arguments.length ? arguments[0] : NONE);
+        entry = record(this, arguments.length ? arguments[0] : NONE);
       } catch {
         // a devtools failure must never break the page's DOM write
       }
     }
-    if (!profiling) return orig.apply(this, arguments as any);
+    const reads = entry && !arguments.length && (this as any).partBindings;
     const p = profiling;
-    const start = p.begin();
+    if (!p && !reads) return orig.apply(this, arguments as any);
+    const start = p?.begin();
     try {
       return orig.apply(this, arguments as any);
     } finally {
       try {
-        const ms = p.update(this, start);
-        if (id) spent.set(id, (spent.get(id) ?? 0) + ms);
+        const ms = p?.update(this, start!);
+        if (ms && entry) spent.set(entry.id, (spent.get(entry.id) ?? 0) + ms);
+        if (reads) record?.(this, resultOf(this), entry);
       } catch {}
     }
   };
@@ -132,7 +155,9 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   // updates per component since the last drawn frame
   const fresh = new Map<string, number>();
   const boxes = new Map<string, Box>();
-  const recent = new Map<string, Array<{ t: number; ref: { deref(): any }; cause?: UpdateCause; value: Held; previous: Held }>>();
+  const recent = new Map<string, Entry[]>();
+  let lastCause: UpdateCause | undefined;
+  let causedAt = 0;
   let lastValues = new WeakMap<object, Held>();
   const refOf = (binding: object) => new WeakRef(binding);
   const liveOf = (id: string) => (recent.get(id) ?? []).flatMap(({ t, ref, cause, value, previous }) => {
@@ -179,27 +204,33 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     return holder;
   }
 
-  function onUpdate(binding: object, written: unknown): string | undefined {
+  /** With an entry: its write is done and "written" is what it left */
+  function onUpdate(binding: object, written: unknown, entry?: Entry): Entry | undefined {
+    if (entry) return keepValue(binding, written, entry);
     const component = componentToCount(binding);
     if (!component) return;
     const id = getInstanceId(component);
     counts.set(id, (counts.get(id) ?? 0) + 1);
     const ring = recent.get(id) ?? recent.set(id, []).get(id)!;
     const cause = deps.cause?.();
-    let previous: Held = NONE;
-    let value: Held = NONE;
-    if (written !== NONE) {
-      previous = lastValues.get(binding);
-      if (previous === undefined && !lastValues.has(binding)) previous = NONE;
-      value = hold(written);
-      lastValues.set(binding, value);
-    }
-    ring.push({ t: stamp(), ref: refOf(binding), cause, value, previous });
+    // one time per cause, so the inspector shows its updates as one group
+    if (!cause || cause !== lastCause) causedAt = stamp();
+    lastCause = cause;
+    const added = keepValue(binding, written, { id, t: causedAt, ref: refOf(binding), cause, value: NONE, previous: NONE });
+    ring.push(added);
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
     fresh.set(id, (fresh.get(id) ?? 0) + 1);
     if (!frame) frame = deps.raf(draw);
-    return id;
+    return added;
+  }
+
+  function keepValue(binding: object, written: unknown, entry: Entry): Entry {
+    if (written !== NONE) {
+      if (lastValues.has(binding)) entry.previous = lastValues.get(binding);
+      lastValues.set(binding, (entry.value = hold(written)));
+    }
+    return entry;
   }
 
   // ownerOf finds an unindexed binding's owner by itself, so added controllers skip the index
@@ -318,7 +349,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       // numbered, so a binding that wrote twice keeps both rows; valuesOf gives value first, previous second
       writes.forEach(({ binding, value, previous }, i) => {
         const { expression, target } = describe(binding);
-        properties[`${i + 1}. ${expression} → ${target}`] = secret && `${expression} ${target}`.match(/[\w$-]+/g)?.some((word) => secret.test(word)) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
+        properties[`${i + 1}. ${expression} → ${target}`] = secret && (expression.endsWith('…') || `${expression} ${target}`.match(/[\w$-]+/g)?.some((word) => secret.test(word))) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
       });
       const label = `${name} ×${n}`;
       track.span('Updates', label, t, t, { color: 'tertiary', tooltip: label, properties });

@@ -602,6 +602,95 @@ describe('recent updates', () => {
     expect('value' in none || 'previous' in none).toBe(false);
   });
 
+  describe('a write without an argument', () => {
+    const interpolation = (s: ReturnType<typeof setup>, target: object, name: string, write: (count: number) => void) => {
+      const b: any = new s.B(s.counter);
+      let count = 0;
+      Object.assign(b, { target, targetProperty: name, partBindings: [{}], ast: { text: 'Doubled: ${doubled}' }, writes: { push: () => write((count += 2)) } });
+      s.hl.enable(true);
+      return { write: () => b.updateTarget(), newest: () => (s.hl.recent(s.getInstanceId(s.counter)) as any[])[0] };
+    };
+
+    it('keeps what the attribute interpolation left on the element, with the one before', () => {
+      const s = setup();
+      const span = document.createElement('span');
+      const b = interpolation(s, span, 'title', (n) => (span.title = `Doubled: ${n}`));
+      b.write();
+      expect(b.newest()).toEqual({ t: 1000, target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 2"' });
+      b.write();
+      expect(b.newest()).toMatchObject({ value: '"Doubled: 4"', previous: '"Doubled: 2"' });
+      expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 2 });
+    });
+
+    it('reads a property that has no attribute, and a class through its attribute', () => {
+      const s = setup();
+      const input = document.createElement('input');
+      const b = interpolation(s, input, 'value', (n) => (input.value = `v${n}`));
+      b.write();
+      expect(b.newest().value).toBe('"v2"');
+      const div = document.createElement('div');
+      const c = interpolation(s, div, 'class', (n) => (div.className = `row r${n}`));
+      c.write();
+      expect(c.newest().value).toBe('"row r2"');
+    });
+
+    it('reads the value of a bindable that Aurelia observes, and runs no getter of the app', () => {
+      const s = setup();
+      const $controller = { definition: { name: 'user-card' } };
+      let stored: unknown;
+      const observed = Object.defineProperty({ $controller }, 'label', { get: Object.assign(() => stored, { getObserver: () => ({ getValue: () => stored }) }), configurable: true });
+      const b = interpolation(s, observed, 'label', (n) => (stored = `Hi ${n}`));
+      b.write();
+      expect(b.newest()).toMatchObject({ target: 'user-card.label', value: '"Hi 2"' });
+
+      const reads: string[] = [];
+      const getter = (name: string) => () => reads.push(name);
+      const computed = Object.defineProperty({ $controller }, 'label', { get: Object.assign(getter('computed'), { getObserver: () => ({ $get: getter('$get'), getValue: getter('getValue') }) }) });
+      const own = Object.defineProperty({ $controller }, 'label', { get: getter('own') });
+      const inherited = Object.assign(Object.create(Object.defineProperty({}, 'label', { get: getter('inherited') })), { $controller });
+      const webComponent = Object.assign(document.createElement('x-card'));
+      Object.setPrototypeOf(webComponent, Object.create(Object.getPrototypeOf(webComponent), { label: { get: getter('web component') } }));
+      for (const target of [computed, own, inherited, webComponent]) {
+        const other = interpolation(s, target, 'label', () => {});
+        other.write();
+        expect('value' in other.newest()).toBe(false);
+      }
+      expect(reads).toEqual([]);
+    });
+
+    it('keeps the page\'s write when the read fails, and keeps each result when one write makes another', () => {
+      const s = setup();
+      const span = document.createElement('span');
+      const broken = interpolation(s, span, 'title', () => (span.getAttribute = () => { throw new Error('odd element'); }));
+      expect(() => broken.write()).not.toThrow();
+      expect('value' in broken.newest()).toBe(false);
+
+      const inner = document.createElement('i');
+      const outer = document.createElement('b');
+      const child = interpolation(s, inner, 'title', () => (inner.title = 'inner'));
+      const parent = interpolation(s, outer, 'title', () => (child.write(), (outer.title = 'outer')));
+      parent.write();
+      const [first, second] = s.hl.recent(s.getInstanceId(s.counter)) as any[];
+      expect([first.target, first.value, second.target, second.value]).toEqual(['i.title', '"inner"', 'b.title', '"outer"']);
+    });
+  });
+
+  it('gives the updates of one cause the time of its first write', () => {
+    let held: UpdateCause | undefined = { label: 'click button.save' };
+    const s = setup({ cause: () => held });
+    s.hl.enable(true);
+    const b = textBinding(s, 'value');
+    const write = () => (b.updateTarget(1), s.c.advance(1));
+    write();
+    write();
+    held = { label: 'click button.save' };
+    write();
+    held = undefined;
+    write();
+    write();
+    expect((s.hl.recent(s.getInstanceId(s.counter)) as any[]).map((u) => u.t)).toEqual([1004, 1003, 1002, 1000, 1000]);
+  });
+
   it('previews a collected object as (gone)', () => {
     const realWeakRef = (globalThis as any).WeakRef;
     const dead = new Set<object>();
@@ -749,6 +838,10 @@ describe('updates on the Performance track', () => {
     const [entry] = entries(track);
     expect(entry.properties['1. user.password → ?']).toBe('[hidden]');
     expect(JSON.stringify(entry)).not.toContain('abc');
+    (s.counterBinding as any).ast = { text: `${'x'.repeat(130)}.password` };
+    s.counterBinding.updateTarget('abc');
+    s.c.frame();
+    expect(JSON.stringify(entries(track).at(-1))).not.toContain('abc');
   });
 });
 

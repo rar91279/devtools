@@ -2,14 +2,16 @@ import { describe, it, expect, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
 
-async function setup() {
+const UserCard = CustomElement.define({ name: 'user-card', template: '', bindables: ['label'] }, class {});
+
+async function setup(more = '') {
   document.body.innerHTML = '';
   const log = spyOn(console, 'log').mockImplementation(() => {});
   const hooks: any = install({}).hooks;
-  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>', class { count = 0; save() { this.count++; } }, [Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>' + more, class { count = 0; save() { this.count++; } }, [UserCard, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
   const appId = hooks.getComponentTreeV2().apps[0].componentId;
@@ -38,12 +40,12 @@ describe('hook getRecentUpdates', () => {
     // one hook: the first one to wrap a binding class keeps it
     const { hooks, button, save, stop } = await setup();
     hooks.enableUpdateHighlight(true, false);
-    expect(await save()).toMatchObject({ target: 'text', expression: 'count', cause: { label: 'click button.save' } });
+    expect(await save()).toMatchObject({ target: 'text', expression: 'count', cause: { label: 'click button.save', event: 'click → save()' } });
     expect(hooks.getTimeline().rows).toEqual([]);
 
     hooks.configureTimeline({ recording: true });
     const recorded = await save();
-    expect(recorded.cause).toEqual({ rowId: hooks.getTimeline().rows.at(-1).id, label: 'click button.save' });
+    expect(recorded.cause).toEqual({ rowId: hooks.getTimeline().rows.at(-1).id, label: 'click button.save', event: 'click → save()' });
     hooks.configureTimeline({ recording: false });
 
     // naming a cause reads the element's id
@@ -55,6 +57,22 @@ describe('hook getRecentUpdates', () => {
     reads = 0;
     await save();
     expect(reads).toBe(0);
+    await stop();
+  });
+});
+
+describe('the result of an attribute with text around its value', () => {
+  it('is what the real binding of Aurelia 2 left on the element', async () => {
+    const { hooks, appId, save, stop } = await setup('<b title="Doubled: ${count}"></b><input value="No. ${count}"><i class="row r${count}"></i><user-card label="Hi ${count}"></user-card>');
+    hooks.enableUpdateHighlight(true, false);
+    await save();
+    await save();
+    const { updates } = hooks.getRecentUpdates(appId);
+    const newest = (target: string) => updates.find((update: { target: string }) => update.target === target);
+    expect(newest('b.title')).toMatchObject({ expression: 'Doubled: ${count}', value: '"Doubled: 2"', previous: '"Doubled: 1"' });
+    expect(newest('input.value')).toMatchObject({ value: '"No. 2"', previous: '"No. 1"' });
+    expect(newest('i.class')).toMatchObject({ value: '"row r2"', previous: '"row r1"' });
+    expect(newest('user-card.label')).toMatchObject({ value: '"Hi 2"', previous: '"Hi 1"' });
     await stop();
   });
 });

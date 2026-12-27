@@ -856,6 +856,9 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(s.deps.sanitize).not.toHaveBeenCalled();
   });
 
+  // only updates name the handler
+  const CLICKED = { label: 'click button.increment', event: 'click → increment($event)' };
+
   // what a binding write made by the handler, and one after it, would keep
   const held = (s: ReturnType<typeof setup>, during: () => void = () => {}) => {
     const seen: unknown[] = [];
@@ -871,7 +874,7 @@ describe('timeline recorder: causes of updates without a recording', () => {
   it('Without a recording: a click is the cause, and no row is stored or sent', () => {
     const s = setup();
     s.timeline.causes(true);
-    expect(held(s)).toEqual([{ label: 'click button.increment' }, { label: 'click button.increment' }]);
+    expect(held(s)).toEqual([CLICKED, CLICKED]);
     expect(s.rows()).toEqual([]);
     expect(s.deps.emit).not.toHaveBeenCalled();
     expect(s.deps.sanitize).not.toHaveBeenCalled();
@@ -884,7 +887,7 @@ describe('timeline recorder: causes of updates without a recording', () => {
     s.timeline.causes(true);
     const inside: unknown[] = [];
     s.ea.subscribe('saved', () => inside.push(s.timeline.updateCause()));
-    expect(held(s, () => s.ea.publish('saved'))).toEqual([{ label: 'click button.increment' }, { label: 'click button.increment' }]);
+    expect(held(s, () => s.ea.publish('saved'))).toEqual([CLICKED, CLICKED]);
     expect(inside).toEqual([{ label: 'publish saved', parent: 'click button.increment' }]);
     s.run();
     s.ea.publish('au:router:navigation-end', { id: 1, instructions: { toPath: () => 'users/1' } });
@@ -926,12 +929,12 @@ describe('timeline recorder: causes of updates without a recording', () => {
     s.record(['events']);
     const inside: unknown[] = [];
     s.ea.subscribe('saved', () => inside.push(s.timeline.updateCause(), s.timeline.cause()));
-    const cause = { rowId: 'tl-1', label: 'click button.increment' };
+    const cause = { rowId: 'tl-1', ...CLICKED };
     expect(held(s, () => s.ea.publish('saved'))).toEqual([cause, cause]);
-    expect(inside).toEqual([{ label: 'publish saved', parent: 'click button.increment' }, cause]);
+    expect(inside).toEqual([{ label: 'publish saved', parent: 'click button.increment' }, { rowId: 'tl-1', label: 'click button.increment' }]);
     s.timeline.configure({ recording: false });
     s.run();
-    expect(held(s)[0]).toEqual({ label: 'click button.increment' });
+    expect(held(s)[0]).toEqual(CLICKED);
   });
 
   it('Other tabs unchanged: a layer the Timeline leaves out never clears a recorded cause', () => {
@@ -965,6 +968,16 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(held(s, () => s.ea.publish('saved'))).toEqual([undefined, undefined]);
     exclude.set([{ on: 'component', name: 'counter' }]);
     expect(held(s)).toEqual([undefined, undefined]);
+  });
+
+  it('names the element alone when the handler cannot be read, and cuts a long one', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.deps.unparse = undefined;
+    expect(held(s)[0]).toEqual({ label: 'click button.increment' });
+    s.run();
+    s.deps.unparse = () => 'x'.repeat(200);
+    expect((held(s)[0] as { event: string }).event.length).toBe(60);
   });
 
   it('survives a handler that throws', () => {
@@ -2029,7 +2042,7 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     let inside: unknown;
     s.trigger.handler = () => (inside = s.timeline.updateCause());
     s.trigger.handleEvent(click(s.plus));
-    expect(inside).toEqual({ label: 'click button.plus' });
+    expect(inside).toEqual({ label: 'click button.plus', event: 'click → increment()' });
     expect(s.rows()).toEqual([]);
   });
 

@@ -182,9 +182,9 @@ function createCauses(later: (fn: () => void) => void) {
       if (--depth) cause = outer;
     },
     /** Returns the cause it runs inside, if any. */
-    start(label: string, rowId?: string): UpdateCause | undefined {
+    start(label: string, rowId?: string, event?: string): UpdateCause | undefined {
       const outer = depth ? cause : undefined;
-      if (!outer?.parent) cause = { rowId, label, parent: outer?.label };
+      if (!outer?.parent) cause = { rowId, label, parent: outer?.label, event };
       // shortcut: a cause lasts until the next task, so work after a timer, fetch or await shows none, and work the browser runs before that timer (a due interval, an animation frame) gets the cause too; upgrade with AsyncContext (Waiting 10)
       if (!outer && !ending) {
         ending = true;
@@ -263,20 +263,22 @@ export function createTimeline(deps: TimelineDeps): Timeline {
   const causeLabel = (layer: TimelineLayer, title: string, target?: unknown) =>
     (layer === 'event-bus' ? `publish ${title}` : target ? `${title} ${target}` : title).slice(0, CAUSE_LABEL_MAX);
 
+  const causeEvent = (title: string, handler: unknown) => (handler ? eventLabel(title, handler as string) : undefined);
+
   const followCause = (row: TimelineRow) => {
     let cause = causes.now();
     if (CAUSE_LAYERS.has(row.layer) && !row.detail?.change) {
       const label = causeLabel(row.layer, row.title, row.layer === 'events' && row.detail?.target);
       cause = causes.start(label, row.id);
-      if (rec.why) updateCauses.start(label, row.id);
+      if (rec.why) updateCauses.start(label, row.id, causeEvent(row.title, row.detail?.handler));
     }
     if (cause) row.cause = cause;
   };
 
   /** Follows what no layer records as the cause of updates; returns whether it did. */
-  const note = (layer: TimelineLayer, title: string, target?: string, componentName?: string): boolean => {
+  const note = (layer: TimelineLayer, title: string, target?: string, componentName?: string, handler?: string): boolean => {
     if (!rec.why || deps.exclude?.timeline({ layer, title, componentName })) return false;
-    updateCauses.start(causeLabel(layer, title, target));
+    updateCauses.start(causeLabel(layer, title, target), undefined, causeEvent(title, handler));
     return true;
   };
 
@@ -479,7 +481,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         const who = rec.events || rec.warnings || rec.why ? owner(this) : undefined;
         if (who && (rec.events || rec.warnings)) current = who;
         if (rec.events) row = recordEvent(this, event, who);
-        else if (rec.why) noted = note('events', eventType(this, event), describeTarget(this.target ?? event?.currentTarget), who && componentName(who));
+        else if (rec.why) noted = note('events', eventType(this, event), describeTarget(this.target ?? event?.currentTarget), who && componentName(who), handlerOf(this));
         // after the row, so an activity it opens takes the row as its cause
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       } catch {}

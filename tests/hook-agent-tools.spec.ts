@@ -460,6 +460,11 @@ describe('aurelia_read updates and reactivity', () => {
     expect((await read('updates')).updates[0].value).toBe('[hidden]');
   });
 
+  it('hides the result of a text around a hidden name, also when the name is behind the cut', async () => {
+    const list = ['Hi ${user.password}', `${'x'.repeat(119)}…`].map((expression) => ({ t: 1, expression, target: 'span.title', value: '"Hi abc"', previous: '"Hi abb"' }));
+    for (const update of (await setUp(updates(...list)).read('updates')).updates) expect([update.value, update.previous]).toEqual(['[hidden]', '[hidden]']);
+  });
+
   it('hides a preview that shows a hidden key, and a secret in the cause', async () => {
     const { read, setHideKeys } = setUp(updates({ t: 1, expression: 'user', target: 'card.user', value: '{name: "a", token: "x"}', previous: 'Map(1) {"api key, token" => "x"}', cause: { rowId: 'r1', label: 'click a token=abc', parent: 'publish token=abc' } }));
     expect((await read('updates')).updates[0]).toMatchObject({ value: '[hidden]', previous: '[hidden]', cause: { rowId: 'r1', label: 'click a token=[hidden]', parent: 'publish token=[hidden]' } });

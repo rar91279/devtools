@@ -106,7 +106,8 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
   agentUpdates(secret: RegExp | null, updates: RecentUpdate[]) {
     if (!secret) return updates;
     return updates.map((update) => {
-      const all = namesSecret(`${update.expression} ${update.target}`, secret);
+      // a cut expression may have lost the hidden name
+      const all = update.expression.endsWith('…') || namesSecret(`${update.expression} ${update.target}`, secret);
       const shown = (text?: string) => text && (all || previewHolds(text, secret) ? HIDDEN : text);
       return { ...update, value: shown(update.value), previous: shown(update.previous) };
     });
