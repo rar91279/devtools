@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { test, expect } from '../helpers/extension-fixture';
 import { injectHook, waitForAureliaDetection } from '../helpers/extension-utils';
-import '../helpers/node-location';
 import { SidebarDebugHost } from '../../src/sidebar/sidebar-debug-host';
 import type { Page } from '@playwright/test';
 

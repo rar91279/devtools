@@ -309,7 +309,7 @@ export interface PageStopped {
 }
 
 // A message the page sends itself arrives only while it runs, and unlike a timer it is not slowed down in a background tab
-const NOTE_VALUE_READ = `
+const noteValueRead = () => `
           (() => {
             const reads = (hook.valueReads ??= new Set());
             const surface = ${JSON.stringify(location.pathname)};
@@ -754,7 +754,7 @@ export class SidebarDebugHost {
           if (!hook?.getComponentByKey) return null;
           const ask = ${JSON.stringify(ask)};
           if (!ask.always && hook.valueReads?.has(${JSON.stringify(location.pathname)})) return { stopped: true };
-          ${NOTE_VALUE_READ}
+          ${noteValueRead()}
           const start = performance.now();
           const follow = (rows, open) => {
             const inner = new Map(open);
@@ -1134,7 +1134,7 @@ export class SidebarDebugHost {
               hook.selectConsoleReference?.(info.instanceId || targetKey);
               if (pausedKey) result.paused = true;
               if (pausedKey && converter) result.converter = converter;
-              ${options?.paused === true ? NOTE_VALUE_READ : ''}
+              ${options?.paused === true ? noteValueRead() : ''}
             }
           }
 
