@@ -865,6 +865,21 @@ describe('PropertyList live state', () => {
     await stop(true);
   });
 
+  it('opens the editor with the value of the page, not with text left by the last edit', async () => {
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [prop({ name: 'count', value: 0 })]);
+    await startPromise;
+    document.body.appendChild(appHost);
+    const open = async () => {
+      await key(rowsOf(appHost)[0], 'Enter');
+      return appHost.querySelector('.property-editor') as HTMLInputElement;
+    };
+    const editor = await open();
+    editor.value = '77';
+    await key(editor, 'Escape');
+    expect((await open()).value).toBe('0');
+    await stop(true);
+  });
+
   it('sends a keyboard edit through setPropertyById and shows it pending until confirmed', async () => {
     let resolveSet!: (r: unknown) => void;
     const host = stubDebugHost({ setPropertyById: mock(() => new Promise((r) => (resolveSet = r))) });

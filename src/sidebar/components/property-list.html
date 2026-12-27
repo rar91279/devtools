@@ -27,7 +27,7 @@
     <span if.bind="row.modeLabel" class="binding-mode" title.bind="modeTitle(row.modeLabel)">${row.modeLabel}</span>
     <span class="property-colon">:</span>
 
-    <template if.bind="row.property.isEditing">
+    <template if="value.bind: row.property.isEditing; cache: false">
     <span if.bind="row.property.type === 'date'" class="date-editor">
       <input type="datetime-local"
              step="1"
