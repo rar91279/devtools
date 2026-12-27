@@ -66,7 +66,7 @@ The controller detail SHALL offer Validate and Reset, which call the controller'
 - **THEN** Errors has one row for `name` with the rule `required`, and the list's error count is 1
 
 ### Requirement: Fields no controller sees
-On Aurelia 2 the tab SHALL find property bindings in the component tree whose expression uses the `validate` binding behavior and that no listed controller has registered, and show the notice "N fields have & validate but no controller" above the list, naming each field's element and component, with "Show" revealing the first in Elements and a hint to use `newInstanceForScope(IValidationController)`. Aurelia 1 shows no notice (aurelia-validation throws).
+On Aurelia 2 the tab SHALL find property bindings with the `validate` binding behavior that no listed controller has registered, and show the notice "N fields have & validate but no controller" above the list, naming each field's element and component, with "Elements" (title "Reveal the first of these fields in Elements") revealing the first in Elements and a hint to use `newInstanceForScope(IValidationController)`. Aurelia 1 shows no notice (aurelia-validation throws).
 
 #### Scenario: Unscoped controller [unit]
 - **WHEN** a view-model holds a controller from `resolve(IValidationController)` and its template binds `value.bind="email & validate"`

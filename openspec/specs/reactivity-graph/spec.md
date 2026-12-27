@@ -155,7 +155,7 @@ The open graph SHALL follow the snapshot of the Reactivity section and SHALL mak
 - **THEN** focus, zoom and position are unchanged
 
 ### Requirement: Selection, reload and detach while open
-When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "Component was detached" and stop refreshing. With no component selected it SHALL dim the last graph, say so, and offer neither "Show row" nor "Select <component>".
+When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "Component was detached" and stop refreshing. With no component selected it SHALL dim the last graph, say so, and offer neither "Show row" nor "Select in Components".
 
 #### Scenario: Detached [unit]
 - **WHEN** the shown component is removed

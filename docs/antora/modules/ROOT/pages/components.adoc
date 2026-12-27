@@ -195,6 +195,7 @@ When the inspector is narrower than 320 px, Elements, Sources and Editor move to
 In a property row the value gives way first; when the row is still too narrow, a long property name is cut with an ellipsis, so the value and the row buttons stay in view.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in Sources and Open in editor: the `<>`, `{}` or pencil icon with the short label *Elements*, *Sources* or *Editor*.
+On the rows of a list, a table or a section they are the icon alone, at the right end, shown while you hover the row or it holds focus; kbd:[Tab] reaches them too.
 The tooltip and the screen reader name say the whole action, for example "Open AuthService in editor".
 Dense rows (lifecycle hooks, Computed, watch callbacks, template bindings, slots, route hooks, stack frames) show the icon only, and narrow panes drop the labels.
 Menus keep the full words. The other pages name the buttons by their action.
@@ -508,7 +509,7 @@ A getter that Aurelia polls, or that reads an object, an array or a property not
 Values of secret names, and objects that hold one, read `[hidden]`.
 
 Point at a box to highlight everything it comes from and reaches; when it has the focus or is selected, the rest fades too.
-Click it, or press kbd:[Enter], for its details: *Comes from* and *Goes to* with links to the next boxes, what it leads to in total, *Show row* (closes the graph and goes to the row), *Show only this chain*, and *Select <component>* on the box of another component.
+Click it, or press kbd:[Enter], for its details: *Comes from* and *Goes to* with links to the next boxes, what it leads to in total, *Show row* (closes the graph and goes to the row), *Show only this chain*, and, first, *Select in Components* on the box of another component.
 When the details open, the graph moves just enough that the box and all it comes from and reaches stand beside them, or only the box when they do not fit; the zoom stays.
 Click beside the boxes, or press kbd:[Enter] again, to close the details.
 A callback, watcher or getter also has *Sources* and *Editor*, which open its code.

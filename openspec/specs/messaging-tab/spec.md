@@ -7,7 +7,7 @@ The Messaging tab of the Aurelia panel shows the messages published on the event
 ## Requirements
 
 ### Requirement: Messages and Subscribers views
-The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. There SHALL be no "More actions" menu.
+The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. Subscribers SHALL have no "More actions" menu.
 
 #### Scenario: Default view (unit)
 - **WHEN** the Messaging tab is first shown
@@ -18,7 +18,7 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 - **THEN** the names tree has the groups Channels, Message types, Framework channels and Signals, and the detail shows "Select a channel or signal to see who is listening."
 
 #### Scenario: Timeline link (CDP e2e)
-- **WHEN** Show subscribers is used on a Timeline Message row
+- **WHEN** "Show in Messaging" is used on a Timeline Message row
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
 
 ### Requirement: Message log
@@ -71,11 +71,11 @@ Pause SHALL stop recording in the page (and stay paused when a read finds record
 - **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
 
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log payload** (Alt+L) SHALL log the payload to the console and **Copy as JSON** SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to the console (Alt+L)") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`, owner `app`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
-- **THEN** "Received by" lists "onUserSaved" with the link "app" and a Sources title ending "(app.ts:39)", and the arrow row with "subscribeOnce"; Log payload logs console target `{ kind: 'message', seq }` and Copy as JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
+- **THEN** "Received by" lists "onUserSaved" with the link "app" and a Sources title ending "(app.ts:39)", and the arrow row with "subscribeOnce"; Log to console logs console target `{ kind: 'message', seq }` and Copy as JSON writes the hook's JSON and announces "Copied the user:saved payload as JSON"
 
 #### Scenario: Group defaults
 - **WHEN** the tab is first shown
@@ -450,7 +450,7 @@ When the log holds only Aurelia's own messages, they are hidden and the message 
 - **THEN** the log shows "Only framework messages so far." and "Show framework messages"; with the filter `user` it shows `No messages match "user".`
 
 ### Requirement: Exclude messages
-The message detail SHALL offer "Exclude this message", which adds a message rule for the message's name and announces "<name> rows will not be recorded". The hook SHALL NOT log, hold or count a message whose channel or type name matches a message rule, on Aurelia 1 and Aurelia 2. While message rules exist, a "Not recorded" chip list under the Messages toolbar SHALL show them, each with a × button labelled "Record <name> again".
+The message detail SHALL offer "Exclude this message" in "More actions", which adds a message rule for the message's name and announces "<name> rows will not be recorded". The hook SHALL NOT log, hold or count a message whose channel or type name matches a message rule, on Aurelia 1 and Aurelia 2. While message rules exist, a "Not recorded" chip list under the Messages toolbar SHALL show them, each with a × button labelled "Record <name> again".
 
 #### Scenario: Excluded channel [unit]
 - **WHEN** the rules hold `{ on: 'message', name: 'tick' }` and the page publishes `tick` and `user:saved`

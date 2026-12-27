@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Selection, reload and detach while open
-When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "This component is no longer on the page." and stop refreshing. With no component selected it SHALL dim the last graph, say so, and offer neither "Show row" nor "Select <component>".
+When another component is selected the graph SHALL show that component. During a page reload it SHALL dim the last graph and then show the restored selection. When the component is gone it SHALL keep the last graph, say "This component is no longer on the page." and stop refreshing. With no component selected it SHALL dim the last graph, say so, and offer neither "Show row" nor "Select in Components".
 
 #### Scenario: Detached [unit]
 - **WHEN** the shown component is removed

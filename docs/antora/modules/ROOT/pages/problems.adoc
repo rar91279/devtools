@@ -45,7 +45,7 @@ Each line of the stack opens in Sources, or in your editor.
 
 * The docs link of an Aurelia error, such as "AUR0203 docs", opens its page in the Aurelia docs.
 * *Show in Timeline* selects the same error or warning in the Timeline, when it was recorded.
-* *Select in Components* selects the component; it is off when the component is no longer on the page.
+* *Select in Components*, the first button, selects the component; it is off when the component is no longer on the page.
 * *Sources* and *Editor* open the line that threw.
 
 With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component.

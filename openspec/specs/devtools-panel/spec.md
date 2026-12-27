@@ -611,7 +611,7 @@ A detail pane SHALL have one toolbar row in the order: name and summary, in-pane
 - **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then Save, Load, Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
@@ -721,15 +721,26 @@ Each tab's status bar item SHALL hold one fact, and a secondary item that would 
 - **THEN** the status items are "1 action" and "4 before reload"
 
 ### Requirement: Actions shown in pairs and on hover
-Open actions on Inspector Internals rows and Timeline stack frames SHALL be visible only while the row is hovered or holds focus. Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components" with the name in the title. Save SHALL be hidden while there is nothing to save.
+Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (<key>)", without a key where the tab has none. Save SHALL be hidden while there is nothing to save.
 
 #### Scenario: Timeline without rows [unit]
 - **WHEN** the Timeline has no rows and no file is loaded
-- **THEN** no Save button is rendered and Load is
+- **THEN** the menu "More actions" has Load and no Save
 
 #### Scenario: Validation jump label [unit]
 - **WHEN** a validation result owned by `counter` is selected
 - **THEN** its button reads "Select in Components" and its title contains "counter"
+
+### Requirement: Row actions show on hover or focus
+Sources, Editor and Elements on the rows of every list, table and section SHALL be icons at the right end, visible only while the row is hovered or holds focus. They SHALL stay in the tab order while hidden. The text of the row SHALL NOT move when they appear. Toolbars, detail heads and notices keep the words.
+
+#### Scenario: Same word for Elements [unit]
+- **WHEN** a field row of Validation is hovered
+- **THEN** its action is named "Elements" like in every other list
+
+#### Scenario: Every row [unit]
+- **WHEN** the templates are read
+- **THEN** each Sources, Editor and Elements action on a row is an icon, and each icon stands on a row that shows it on hover and focus
 
 ### Requirement: List and detail keyboard
 In a tab with a list and a detail, Enter on a list row SHALL move focus into the detail and Esc in the detail SHALL move focus back to the selected row, as in Services. Selectable lists SHALL use `role="listbox"` with `role="option"` rows and `aria-selected`; a clickable row that expands SHALL be a `<button aria-expanded>`. This applies to Resources, Router History and the inspector's binding and controller rows.

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Event detail
-Selecting a row SHALL show the detail region "Details" with one action row (Show subscribers, Show in Router, Show in Profiler and "Select in Components" when they apply, then "More actions" with the Exclude actions), an Event facts list of the row's `detail` fields (see "Event facts without repeats") and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
+Selecting a row SHALL show the detail region "Details" with one action row (Select in Components, the docs link, Show in Messaging, Show in Router, Show in Profiler, Elements, Sources, Editor, each when it applies, then "More actions" with the Exclude actions), an Event facts list (see "Event facts without repeats") and a Payload section only when there is a payload. There SHALL be no Component section. The selection SHALL be kept by row id across new rows and filter changes.
 
 #### Scenario: Click row detail
 - **WHEN** the `click` row for `counter` is selected

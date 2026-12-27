@@ -25,17 +25,17 @@ The first controller is selected.
 Errors comes first and is open; Rules starts closed.
 * *Default trigger*: on Aurelia 2 the trigger the fields' `& validate` bindings fall back to (`focusout` unless the app configures another); on Aurelia 1 the controller's `validateTrigger` by name (`blur` by default).
 *Renderers*: the controller's subscribers that are not fields on Aurelia 2 (such as `validation-container`), its `renderers` on Aurelia 1. An Aurelia 1 controller without a renderer reads "none: errors are not shown on the page" in the warning colour; on Aurelia 2 "none" is a plain fact.
-* *Fields*: Property, Element (such as `input.forms-name`), Trigger and Rules, with *Reveal in Elements*.
+* *Fields*: Property, Element (such as `input.forms-name`), Trigger and Rules, with *Elements* at the right end while you hover the row or it holds focus: it selects the field in the Elements panel.
 On Aurelia 1 the Trigger comes from the binding behavior (`& validateOnChange` reads `change`).
 * *Objects*: the objects added with `addObject`, with their rule count.
 * *Rules*: per property, each rule by its message key with its sequence ("1. required"), its tag and "when" for a rule with a condition (a `when` that returns false skips the rule silently).
-* *Errors*: Property, Message and Rule for each failed result, with *Reveal in Elements* when the property's field has an element.
+* *Errors*: Property, Message and Rule for each failed result, with the same *Elements* icon when the property's field has an element.
 
 == Fields no controller sees
 
 On Aurelia 2 a `& validate` binding finds a controller only in its own component's container.
 A view-model that resolves `IValidationController` instead of `newInstanceForScope(IValidationController)` gets a controller the binding never sees, and the field never validates.
-The tab then shows "1 field has & validate but no controller" above the list, naming each field's element and component, with *Show* (selects the first in Elements) and the hint to use `newInstanceForScope(IValidationController)`.
+The tab then shows "1 field has & validate but no controller" above the list, naming each field's element and component, with *Elements* (selects the first in the Elements panel) and the hint to use `newInstanceForScope(IValidationController)`.
 Aurelia 1 throws "A ValidationController has not been registered" in that case, so it has no notice.
 
 == In the Timeline

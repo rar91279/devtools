@@ -20,7 +20,7 @@ Message is as wide as its longest name while there is room, and Preview takes th
 * Recording starts when the panel opens, so messages published while another tab is shown are there when you switch.
 Closing DevTools stops it; it starts again when you open the tab.
 The log keeps the last 500 messages.
-*Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log unless *Preserve log* (after Clear, off by default, remembered) is ticked: then the earlier messages stay below a row "Page reloaded at 14:03:21". The 500 cap counts them too, and Log payload and Copy as JSON on an earlier row say "This message is no longer kept in the page".
+*Pause* stops recording in the page and then reads *Resume*; *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the log; a full page load starts a new log unless *Preserve log* (after Clear, off by default, remembered) is ticked: then the earlier messages stay below a row "Page reloaded at 14:03:21". The 500 cap counts them too, and Log to console and Copy as JSON on an earlier row say "This message is no longer kept in the page".
 Messages that only an AI agent records while the log is paused are not listed here.
 * The *Filter* field matches channel names and payload previews (`.*` for a regular expression, as in the xref:timeline.adoc[Timeline]; Subscribers shares it).
 Aurelia's own `au:` (router) and `i18n:` messages are hidden until you press the *Framework* chip at the right end of the filter's row; it serves both views and is remembered.
@@ -30,18 +30,18 @@ When the filter hides every message, the log says `No messages match "zzz".` wit
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*, one row per subscriber like the Subscribers rows: its name, `subscribeOnce` or `bound`, then its owner.
 A subscriber that subscribed while a custom element's lifecycle hook or recorded event handler ran shows that owner as a link that selects it in Components (titled "Select <name> in Components. Subscribed while <name>'s lifecycle ran."); one made in a constructor, a timer or after an `await` has no owner, and one made in a constructor of a child created during its parent's activation names the parent.
 Owners are kept only for subscriptions made while DevTools was open.
-A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor; without one the row shows where it subscribed (`file:line`) as muted text.
+A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor, both as icons at the right end while you hover the row or it holds focus; without one the row shows where it subscribed (`file:line`) as muted text.
 Aurelia 1 and 2. A payload is a copy of at most 2,000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
-* *Log payload* (kbd:[Alt+L]) logs the payload to the console and *Copy as JSON* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
+* *Log to console* (kbd:[Alt+L]) logs the payload to the console, and *Copy as JSON* in *More actions* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 Each payload row has *Copy* and *More actions* with *Log to console*, which logs that value alone: the live value, or the copy you see once the app has dropped the payload.
-The log holds object payloads weakly, so once the app drops a payload *Log payload* and *Copy as JSON* say it is no longer in memory; the payload shown in the tab stays.
+The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
 A message without a stack reads "Origin not recorded", and one from the tab's own *Publish* "Published from the Messaging tab", and one from an agent "Published from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, as in the Store.
 The message's actions sit in its one toolbar row, and Payload, Published from and Received by are sections that collapse from their headers.
 * *Caused by* (after Published from) appears while the Timeline records: "Caused by click button.save" names the event that published the message, with " ← click …" when it ran inside another handler.
 The label shows the causing row in the Timeline tab, or the moment of the message when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
-* *Exclude this message* in the message detail stops recording messages of that channel or class, on Aurelia 1 and 2: the page drops them before the log, so they are not listed and not counted in Subscribers' published counts.
+* *Exclude this message* in the message detail's *More actions* stops recording messages of that channel or class, on Aurelia 1 and 2: the page drops them before the log, so they are not listed and not counted in Subscribers' published counts.
 Messages already logged stay.
 The rules show as *Not recorded* chips under the toolbar; the × on a chip records the name again.
 Timeline Messages rows have their own rules, see xref:timeline.adoc#exclude[Exclude rules].
@@ -109,4 +109,4 @@ Its header names *Subscriber*, *Kind* (`bound`, or what listens to a signal: a b
 * The view reads a new snapshot when it is shown, on Refresh, after the page navigates and after router navigations while it is visible.
 While recording, the published count and last time follow new messages.
 After a page reload it waits until the reloaded app answers (up to 10 seconds) and keeps the old list until then.
-* A Message row in the xref:timeline.adoc[Timeline tab] has a *Show subscribers* link that opens Subscribers filtered to that channel and selects it.
+* A Message row in the xref:timeline.adoc[Timeline tab] has *Show in Messaging*, which opens Subscribers filtered to that channel and selects it.

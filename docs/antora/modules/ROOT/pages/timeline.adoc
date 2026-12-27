@@ -102,7 +102,7 @@ A cause does not reach work after a timer, a `fetch` or an `await`, and work the
 Messages in xref:messaging.adoc[Messaging] and actions in xref:store.adoc[Store] keep the cause too and show the same line.
 Aurelia 1 and 2.
 * A Message row's Details section
- has a *Show subscribers* link that opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
+ has *Show in Messaging*, which opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.
 * A DOM event row's Details section has *Reveal in Elements*, which selects the element the event was recorded on (for example `button.increment`) in the Elements panel, on Aurelia 1 and 2.
 If the element has left the page since, the detail says "This element is no longer on the page." under the links until you select another row.
 * A Navigation row's Details section has *Show in Router*, which opens the xref:router.adoc#history[Router tab] with the same navigation marked in History.
@@ -174,13 +174,13 @@ A locale that is no longer loaded drops its saved width and hidden flag.
 [#save-load]
 == Save and load
 
-*Save* at the end of the Timeline toolbar writes the panel's rows to a JSON file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the page URL, the Aurelia version, the save time and each row's cause, on Aurelia 1 and 2.
+*Save* in *More actions* at the end of the Timeline toolbar writes the panel's rows to a JSON file named like `aurelia-timeline-localhost-2026-12-18-1412.json`, with the page URL, the Aurelia version, the save time and each row's cause, on Aurelia 1 and 2.
 Values under keys that match xref:settings.adoc#hide[Hide values of keys matching] are written as `"[hidden]"`, in the payload and the Details section; other values, component names and event targets are in the file as recorded.
 Save is hidden while the list is empty.
 
-*Load* opens such a file read-only: the list, filters, layers, Details and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
+*Load*, in the same menu, opens such a file read-only: the list, filters, layers, Details and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 
-* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show subscribers, Show in Router and Show in Profiler); the source line shows as text.
+* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show in Messaging, Show in Router and Show in Profiler); the source line shows as text.
 * *Back to live* returns to the live rows, which kept arriving while the file was open.
 A link from another tab to a Timeline row also goes back to live.
 * A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.

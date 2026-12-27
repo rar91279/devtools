@@ -9,7 +9,7 @@ The same action has a visible button in one tab, a menu entry in the next and ot
 
 ## Capabilities
 ### Modified Capabilities
-- `messaging-tab`, `timeline-tab-ui`, `devtools-panel`.
+- `messaging-tab`, `timeline-tab-ui`, `devtools-panel`, `ui-states`, `validation-tab`, `reactivity-graph`.
 
 ## Impact
 `messaging-tab.*`, `timeline-tab.*`, `validation-tab.*`, `i18n-tab.html`, `services-tab.*`, `resources-tab.*`, `problems-tab.*`, `leak-check.html`, `inspector-view.html`, `styles/*`; messaging.adoc, timeline.adoc, validation.adoc, i18n.adoc, memory.adoc.

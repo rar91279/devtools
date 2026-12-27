@@ -1,7 +1,22 @@
 ## MODIFIED Requirements
 
+### Requirement: Messages and Subscribers views
+The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. Subscribers SHALL have no "More actions" menu.
+
+#### Scenario: Default view (unit)
+- **WHEN** the Messaging tab is first shown
+- **THEN** the Messages sub-tab is selected
+
+#### Scenario: Default layout (panel e2e)
+- **WHEN** the Subscribers sub-tab is shown on the fixture
+- **THEN** the names tree has the groups Channels, Message types, Framework channels and Signals, and the detail shows "Select a channel or signal to see who is listening."
+
+#### Scenario: Timeline link (CDP e2e)
+- **WHEN** "Show in Messaging" is used on a Timeline Message row
+- **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
+
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to the console") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to the console (Alt+L)") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`, owner `app`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
