@@ -111,7 +111,7 @@
                 count.bind="filterCount"
                 focus-list.bind="() => focusFirstRow()"></search-row>
     <div if.bind="filtered.none" class="empty small no-property-match">
-      No properties match "${filtered.query}".
+      ${noPropertyText}
       <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
     </div>
 

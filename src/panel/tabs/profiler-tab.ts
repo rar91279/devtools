@@ -5,7 +5,7 @@ import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatMs, formatNumber, formatWholeMs, percent, plural } from '../../shared/notation';
-import { Activity, BindingStat, ComponentNode, HookCallError, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
@@ -15,7 +15,7 @@ import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aurel
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
-import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -540,7 +540,7 @@ export class ProfilerTab {
 
   get rankedEmptyText(): string | null {
     const query = this.filterText.trim();
-    return query && !this.rankedItems.length ? `No component matches "${query}".` : null;
+    return query && !this.rankedItems.length ? noMatch('components', query) : null;
   }
 
   get rankedTabStop(): string | null {

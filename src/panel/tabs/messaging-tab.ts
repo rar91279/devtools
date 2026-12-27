@@ -37,7 +37,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const NAVIGATION_COALESCE_MS = 250;
@@ -571,7 +571,7 @@ export class MessagingTab {
   }
 
   get noMessageMatchText(): string {
-    return this.messageFilter.trim() ? `No messages match "${this.messageFilter}".` : 'Only framework messages so far.';
+    return this.messageFilter.trim() ? noMatch('messages', this.messageFilter) : 'Only framework messages so far.';
   }
 
   get noMessageMatches(): boolean {
@@ -893,7 +893,7 @@ export class MessagingTab {
   }
 
   get noMatchText(): string {
-    return `No channels or signals match "${this.filter}".`;
+    return noMatch('channels or signals', this.filter);
   }
 
   get showFirstError(): boolean {

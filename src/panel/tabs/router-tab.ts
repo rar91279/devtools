@@ -27,7 +27,7 @@ import {
   RouteTestResult,
   isHookCallError,
 } from '../../shared/types';
-import { couldNot, couldNotOpen } from '../../shared/sentences';
+import { couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const REFRESH_COALESCE_MS = 100;
@@ -633,7 +633,7 @@ export class RouterTab {
   }
 
   get noMatchText(): string {
-    return `No routes match "${this.filter}".`;
+    return noMatch('routes', this.filter);
   }
 
   get stepDisabled(): boolean {
@@ -780,7 +780,7 @@ export class RouterTab {
   private applyFilter(filter: string): void {
     this.filter = filter;
     this.matchId = null;
-    if (this.noMatches) this.announcer.announce(`No routes match ${filter}`);
+    if (this.noMatches) this.announcer.announce(this.noMatchText);
   }
 
   clearSearch(): void {

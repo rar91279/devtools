@@ -53,7 +53,7 @@
           </div>
           <p if.bind="!problems.length" class="empty">No problems. Errors appear here as they happen. Reload the page to catch errors from its start.</p>
           <div if.bind="noMatches" class="empty small">
-            No problems match "${filter}".
+            ${noMatchText}
             <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="showAll()">Clear filter</button>
           </div>
           <p if.bind="showWarningsNote" class="empty small problems-note">

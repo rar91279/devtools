@@ -1,5 +1,6 @@
 import { bindable, observable, queueTask } from 'aurelia';
 import { formatNumber } from '../shared/notation';
+import { noMatch } from '../shared/sentences';
 
 export interface PaletteEntry {
   group: string;
@@ -61,12 +62,22 @@ export class CommandPalette {
     return more > 0 ? `${formatNumber(more)} more, type to narrow` : null;
   }
 
+  get noMatchText(): string {
+    return noMatch('commands', this.query);
+  }
+
+  clear(): void {
+    this.query = '';
+    this.field?.focus();
+  }
+
   get activeId(): string | null {
     return this.activeIndex < this.rows.length ? `palette-option-${this.activeIndex}` : null;
   }
 
   onKeydown(event: KeyboardEvent): boolean {
     const count = this.rows.length;
+    if (event.key !== 'Escape' && event.target !== this.field) return true;
     if (event.key === 'Escape') this.finish();
     else if (event.key === 'Enter') {
       if (count) this.run(this.rows[this.activeIndex]);

@@ -14,7 +14,7 @@ import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import type { Problem, Severity } from '../../shared/problems';
-import { COMPONENT_GONE, couldNot } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -115,6 +115,10 @@ export class ProblemsTab {
   /** Aurelia warnings are caught only by the Timeline, so without it their absence says nothing */
   get showWarningsNote(): boolean {
     return this.view === 'warning' && !this.shell?.tabs?.some(({ id, recording }) => id === 'timeline' && recording);
+  }
+
+  get noMatchText(): string {
+    return noMatch('problems', this.filter);
   }
 
   get noMatches(): boolean {

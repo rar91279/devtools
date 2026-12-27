@@ -27,7 +27,7 @@ import {
   SetPropertyResult,
   isHookCallError,
 } from '../../shared/types';
-import { couldNotOpen } from '../../shared/sentences';
+import { couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const TREE_COALESCE_MS = 250;
@@ -437,7 +437,7 @@ export class ServicesTab {
   get emptyMessage(): string | null {
     if (!this.selectedContainer || this.errors.registrations || this.visibleRegistrations.length) return null;
     if (!this.registrations.length) return 'No registrations in this container.';
-    if (this.query) return `No services match "${this.filterText.trim()}".`;
+    if (this.query) return noMatch('services', this.filterText.trim());
     return 'No services match the filters.';
   }
 

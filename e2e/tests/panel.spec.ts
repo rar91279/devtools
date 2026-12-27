@@ -202,7 +202,7 @@ test.describe('Aurelia panel', () => {
       await openPanel(page, extensionId);
       await setPanel(page, { status: { hasPreHook, state: 'not-found' } });
 
-      await expect(page.getByText(variant === 'A' ? 'No Aurelia app on this page yet' : 'No Aurelia application detected')).toBeVisible();
+      await expect(page.getByText(variant === 'A' ? 'No Aurelia app on this page yet' : 'No Aurelia app detected')).toBeVisible();
       expect(await page.getByRole('tablist').count()).toBe(0);
       await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
       expect(await page.getByRole('button', { name: 'Reload page' }).count()).toBe(hasPreHook ? 0 : 1);
@@ -545,7 +545,7 @@ test.describe('Aurelia panel states', () => {
       vm.status.state = 'not-found';
     });
 
-    await expect(page.getByText('No Aurelia application detected')).toBeVisible();
+    await expect(page.getByText('No Aurelia app detected')).toBeVisible();
     await expect(page.getByText(/not active when this page loaded/i)).toBeVisible();
     // a check that the panel does not reload on its own: give a late reload time to happen
     await page.waitForTimeout(2500);

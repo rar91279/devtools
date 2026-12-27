@@ -4,6 +4,7 @@
        role="dialog"
        aria-modal="true"
        aria-label="Run a command"
+       keydown.trigger="onKeydown($event)"
        focusout.trigger="onFocusout($event)">
     <input ref="field"
            class="palette-field"
@@ -16,8 +17,7 @@
            placeholder="Type a tab, action or component"
            spellcheck="false"
            autocomplete="off"
-           value.bind="query"
-           keydown.trigger="onKeydown($event)">
+           value.bind="query">
     <ul id="palette-list" class="palette-list" role="listbox" aria-label="Commands" mousedown.trigger="$event.preventDefault()">
       <li repeat.for="entry of rows"
           id="palette-option-${$index}"
@@ -32,6 +32,6 @@
       </li>
     </ul>
     <p if.bind="moreText" class="palette-more">${moreText}</p>
-    <p if.bind="!matches.length" class="palette-more">No matching command</p>
+    <p if.bind="!matches.length" class="palette-more">${noMatchText} <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clear()">Clear search</button></p>
   </div>
 </template>

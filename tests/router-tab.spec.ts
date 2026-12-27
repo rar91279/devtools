@@ -1399,7 +1399,7 @@ describe('RouterTab route search', () => {
     expect(button('Previous match').getAttribute('aria-disabled')).toBe('true');
     expect(button('Next match').getAttribute('aria-disabled')).toBe('true');
     expect(region('Route').textContent).toContain('users/2');
-    expect(announcer.message).toBe('No routes match xyz');
+    expect(announcer.message).toBe('No routes match "xyz".');
     [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Clear search')!.click();
     await settle();
     expect(search().value).toBe('');

@@ -71,6 +71,24 @@ describe('command-palette', () => {
     await stop(true);
   });
 
+  it('says when nothing matches; the button clears the field, and Esc on it closes', async () => {
+    const { appHost, field, labels, type, close, stop } = await render([component('app-root')]);
+    await type('zzz');
+    const note = appHost.querySelector('.palette-more')!;
+    expect(note.textContent!.trim()).toBe('No commands match "zzz". Clear search');
+    note.querySelector('button')!.click();
+    await tasksSettled();
+    expect([field().value, document.activeElement === field(), labels()]).toEqual(['', true, ['app-root']]);
+    await type('zzz');
+    const button = appHost.querySelector<HTMLButtonElement>('.palette-more button')!;
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    button.dispatchEvent(enter);
+    expect([enter.defaultPrevented, close.mock.calls.length]).toEqual([false, 0]);
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(close).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
   it('matches the frame name shown as a row detail', async () => {
     const { labels, type, stop } = await render([component('app-root'), { ...component('app-root'), detail: 'checkout-frame' }]);
     await type('checkout app');

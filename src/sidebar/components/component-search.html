@@ -1,6 +1,7 @@
 <template>
   <div class="search" focusin.trigger="onFocusin($event)" focusout.trigger="closeSearch()">
-    <search-row placeholder="Find component"
+    <search-row component.ref="searchRow"
+                placeholder="Find component"
                 controls="component-search-listbox"
                 value.two-way="searchQuery"
                 count.bind="matchText"
@@ -23,7 +24,10 @@
       </div>
     </div>
     <div role="status">
-      <div if.bind="noMatchText" class="search-dropdown search-empty">${noMatchText}</div>
+      <div if.bind="noMatchText" class="search-dropdown search-empty">
+        ${noMatchText}
+        <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="searchRow.clear()">Clear search</button>
+      </div>
     </div>
   </div>
 </template>

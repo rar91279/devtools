@@ -1092,7 +1092,7 @@ describe('profiler-tab ranked by component', () => {
     expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-list']);
     await type(filter(f.appHost), 'zzz');
     expect(ranked(f.appHost)).toHaveLength(0);
-    expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No component matches "zzz". Clear filter');
+    expect(f.appHost.querySelector('.profiler-ranked-empty')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('No components match "zzz". Clear filter');
     await click(f.appHost.querySelector('.profiler-ranked-empty button')!);
     expect([ranked(f.appHost).length > 0, document.activeElement?.getAttribute('aria-label')]).toEqual([true, 'Filter components']);
     await f.stop(true);

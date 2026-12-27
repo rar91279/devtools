@@ -693,7 +693,7 @@ describe('StoreTab view model', () => {
       expect(tab.findCount).toBe('3 matches');
       type('zzz');
       expect(names()).toEqual([]);
-      expect(tab.findNote).toBe('No key or value matches "zzz".');
+      expect(tab.findNote).toBe('No keys or values match "zzz".');
       expect(tab.findCount).toBe('No matches');
     });
 
@@ -1370,6 +1370,14 @@ describe('StoreTab rendered', () => {
     expect(root.querySelector('.store-find .search-count')!.textContent).toBe('1 match');
     expect(input.getAttribute('aria-describedby')).toBe(root.querySelector('.store-find .search-count')!.id);
     expect(root.querySelector('.store-find-note')).toBeNull();
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 200));
+    await settle();
+    const note = root.querySelector('.store-find-note')!;
+    expect(note.textContent!.trim()).toBe('No keys or values match "zzz". Clear filter');
+    note.querySelector('button')!.click();
+    expect([input.value, document.activeElement === input]).toEqual(['', true]);
     await stop(true);
   });
 

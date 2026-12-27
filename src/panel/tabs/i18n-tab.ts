@@ -10,6 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../.
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
+import { noMatch } from '../../shared/sentences';
 
 /** While recording and shown, the Missing view reads the page this often */
 export const POLL_MS = 1000;
@@ -225,7 +226,7 @@ export class I18nTab implements StatusSource {
     const snapshot = this.snapshot;
     if (this.error || !snapshot || this.rows.length) return '';
     if (!snapshot.total) return 'No translations loaded yet.';
-    return this.filter.trim() ? `No keys match "${this.filter.trim()}".` : 'No keys match the filters.';
+    return this.filter.trim() ? noMatch('keys', this.filter.trim()) : 'No keys match the filters.';
   }
 
   get showClearFilter(): boolean {

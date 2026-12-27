@@ -16,6 +16,8 @@ const holding = (words: RegExp): string[] => sources.filter(({ text }) => words.
 // The one sentence and the older wordings
 const ONCE: Array<[string, RegExp]> = [
   ['the component is gone', /component is no longer|component (was|is) detached|no longer attached|Select it again/i],
+  ['a filter hides everything', /\bNo [a-z ]+? match(es)? "|No matching command/],
+  ['no app', /Aurelia application/],
   ['an action failed', /Could not |Couldn['’]t /],
   ['the hook does not answer', /hook not available|The page did not answer/i],
 ];

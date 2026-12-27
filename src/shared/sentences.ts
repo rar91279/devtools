@@ -22,6 +22,9 @@ const CODES: Record<string, string> = {
 
 export const errorSentence = (error: string): string => CODES[error] ?? error;
 
+/** What a list says when its filter hides everything; a button beside it clears the filter */
+export const noMatch = (things: string, query: string): string => `No ${things} match "${query}".`;
+
 /** An action that failed, with the reason when there is one */
 export const couldNot = (action: string, error?: string): string => `Could not ${action}${error ? `: ${errorSentence(error)}` : ''}`;
 

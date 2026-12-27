@@ -571,7 +571,7 @@ describe('timeline-tab list', () => {
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
-    expect(appHost.textContent).toContain('No events match "zzz" in the selected layers.');
+    expect(appHost.textContent).toContain('No events in the selected layers match "zzz".');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
     await settle();
     expect(options(appHost)).toHaveLength(2);

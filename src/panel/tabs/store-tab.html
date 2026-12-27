@@ -243,13 +243,14 @@
         </section>
         <div if.bind="showFind" class="store-find">
           <search-row class="list-search"
+                      component.ref="findRow"
                       placeholder="Filter state"
                       hint="Find keys and values in this state"
                       value.two-way="findText"
                       count.bind="findCount"
                       typing.bind="finding"
                       focus-list.bind="(first) => focusState(first)"></search-row>
-          <p if.bind="findNote" class="store-find-note">${findNote}</p>
+          <p if.bind="findNote" class="store-find-note">${findNote} <button if.bind="findMisses" type="button" class="text-btn" data-icon="clear-filter" click.trigger="findRow.clear()">Clear filter</button></p>
         </div>
         <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
         <property-list else class="store-state" properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>

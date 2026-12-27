@@ -48,7 +48,7 @@ import {
   type PendingActivation,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE, couldNot, couldNotOpen } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
 const countWatched = (rows: WatchedRow[] | undefined): number =>
@@ -1812,6 +1812,10 @@ export class InspectorView {
     this.expressionResult = '';
     this.expressionResultType = '';
     this.expressionError = '';
+  }
+
+  get noPropertyText(): string {
+    return noMatch('properties', this.filtered.query);
   }
 
   // Console references

@@ -890,7 +890,7 @@ describe('SidebarApp', () => {
       await applySnapshot({ state: 'not-found', hasPreHook: false });
       await applySnapshot({ state: 'not-found', hasPreHook: false });
       expect(announce).toHaveBeenCalledTimes(1);
-      expect(announce).toHaveBeenLastCalledWith('No Aurelia application detected');
+      expect(announce).toHaveBeenLastCalledWith('No Aurelia app detected');
 
       await applySnapshot({ state: 'detected', version: 2 });
       expect(announce).toHaveBeenCalledTimes(2);
@@ -1019,7 +1019,7 @@ describe('SidebarApp live region (rendered)', () => {
     vm.status.hasPreHook = false;
     vm.status.state = 'not-found';
     await tasksSettled();
-    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia application detected');
+    expect(appHost.querySelector('.notice-title')!.textContent).toBe('No Aurelia app detected');
     expect(regions()).toHaveLength(1);
     expect(region.contains(appHost.querySelector('.notice'))).toBe(false);
 

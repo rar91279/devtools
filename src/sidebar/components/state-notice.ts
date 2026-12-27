@@ -12,7 +12,7 @@ export type NoticeState =
   | 'error'
   | 'stale-hook';
 
-const NOT_DETECTED = 'No Aurelia application detected';
+const NOT_DETECTED = 'No Aurelia app detected';
 const IFRAME_CHECK = 'App in an iframe? Select an element inside it in Elements.';
 const NOT_FOUND_CHECKS = [
   IFRAME_CHECK,
@@ -33,7 +33,7 @@ const COPY: Partial<Record<NoticeState, { heading?: string; text?: string }>> = 
   },
   disabled: {
     heading: 'Aurelia DevTools is disabled on this page',
-    text: 'The application opted out with the aurelia-devtools meta tag or a global flag.',
+    text: 'The app opted out with the aurelia-devtools meta tag or a global flag.',
   },
   'stale-hook': { heading: 'The page runs an older inspector. Reload the page.' },
   invalidated: { heading: 'Extension was reloaded', text: 'Close and reopen DevTools to reconnect the Aurelia pane.' },

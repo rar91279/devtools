@@ -3,13 +3,16 @@ import { IDebugHost } from '../di';
 import type { SearchResult } from '../sidebar-debug-host';
 import { IHighlightService } from '../highlight-service';
 import { matchesText } from '../text-match';
+import type { SearchRow } from './search-row';
 import { TypingPause } from '../typing-pause';
+import { noMatch } from '../../shared/sentences';
 
 export class ComponentSearch {
   @observable searchQuery = '';
   searchResults: SearchResult[] = [];
   isSearchOpen = false;
   activeSearchIndex = -1;
+  searchRow: SearchRow | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly highlighter = resolve(IHighlightService);
@@ -113,7 +116,7 @@ export class ComponentSearch {
   }
 
   get noMatchText(): string {
-    return this.isSearchOpen && this.resultsQuery && !this.searchResults.length ? `No component matches "${this.resultsQuery}"` : '';
+    return this.isSearchOpen && this.resultsQuery && !this.searchResults.length ? noMatch('components', this.resultsQuery) : '';
   }
 
   get matchText(): string {

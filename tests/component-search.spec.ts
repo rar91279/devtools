@@ -322,12 +322,12 @@ describe('ComponentSearch option badges (rendered)', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(SEARCH_PAUSE_MS);
     await tasksSettled();
-    expect(status().textContent!.trim()).toBe('No component matches "zzz"');
+    expect(status().textContent!.replace(/\s+/g, ' ').trim()).toBe('No components match "zzz". Clear search');
     expect(status().closest('[role="listbox"]')).toBeNull();
     expect(appHost.querySelectorAll('[role="option"]')).toHaveLength(0);
     expect(input.getAttribute('aria-expanded')).toBe('false');
-    input.value = '';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    status().querySelector('button')!.click();
+    expect([input.value, document.activeElement === input]).toEqual(['', true]);
     await tasksSettled();
     expect(status().textContent!.trim()).toBe('');
     await stop(true);

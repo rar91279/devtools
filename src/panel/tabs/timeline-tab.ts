@@ -28,7 +28,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
-import { COMPONENT_GONE, couldNot } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
 
 export const QUIET_MS = 2000;
 const ROW_PX = 20;
@@ -506,7 +506,7 @@ export class TimelineTab {
   }
 
   get noMatchText(): string {
-    return `No events match "${this.filter}" in the selected layers.`;
+    return noMatch('events in the selected layers', this.filter);
   }
 
   get emptyText(): string | null {

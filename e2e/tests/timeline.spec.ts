@@ -229,7 +229,7 @@ test.describe('Timeline tab', () => {
     await expect(options).toHaveCount(1);
     await expect(options.first()).toHaveAccessibleName(/counter:changed/);
     await filter.fill('nothing-matches');
-    await expect(tab.getByText('No events match "nothing-matches" in the selected layers.')).toBeVisible();
+    await expect(tab.getByText('No events in the selected layers match "nothing-matches".')).toBeVisible();
     await tab.getByRole('button', { name: 'Clear filter' }).click();
     await expect(filter).toHaveValue('');
 

@@ -16,6 +16,7 @@ import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PREF_STORE_KEEP_ON_RELOAD, parseBoolean, parseStorePins, readHidePattern, readPref, storePinKey, writePref, type StorePins } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../../sidebar/text-match';
 import { detailKeydown, listKeydown } from '../../sidebar/list-keys';
+import type { SearchRow } from '../../sidebar/components/search-row';
 import { TypingPause } from '../../sidebar/typing-pause';
 import {
   ConsoleLogTarget,
@@ -30,7 +31,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { couldNot } from '../../shared/sentences';
+import { couldNot, noMatch } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 // Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
@@ -187,7 +188,9 @@ export class StoreTab {
   filterText = '';
   @observable findText = '';
   findNote = '';
+  findRow: SearchRow | null = null;
   findCount = '';
+  findMisses = false;
   findQuery = '';
   /** The selected state's size; a field, set on select like showFind */
   stateSize: StateSize | null = null;
@@ -430,7 +433,7 @@ export class StoreTab {
   }
 
   get noActionMatchText(): string {
-    return `No actions match "${this.filterText.trim()}".`;
+    return noMatch('actions', this.filterText.trim());
   }
 
   clearFilter(): void {
@@ -927,6 +930,7 @@ export class StoreTab {
 
   private showState(): void {
     this.findNote = this.findCount = '';
+    this.findMisses = false;
     if (!this.findQuery) {
       this.stateProperties = toProperties(this.selected?.state, this.expanded);
       return;
@@ -934,8 +938,9 @@ export class StoreTab {
     const found = findInState(this.selected?.state, this.findQuery, this.expanded);
     this.stateProperties = found.rows;
     this.findCount = found.capped ? `${FIND_LIMIT}+ matches` : matchesText(found.count);
+    this.findMisses = !found.count;
     if (found.capped) this.findNote = `Showing the first ${FIND_LIMIT} matches.`;
-    else if (!found.count) this.findNote = `No key or value matches "${this.findQuery}".`;
+    else if (this.findMisses) this.findNote = noMatch('keys or values', this.findQuery);
   }
 
   private loadChanges(record: StoreActionRecord | undefined): void {

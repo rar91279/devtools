@@ -12,7 +12,7 @@ import { TypingPause } from '../../sidebar/typing-pause';
 import { TableColumns } from '../table-columns';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, withHidden } from '../status';
-import { couldNot, couldNotOpen } from '../../shared/sentences';
+import { couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const TREE_COALESCE_MS = 250;
 export const LOADING_DELAY_MS = 300;
@@ -281,10 +281,10 @@ export class ResourcesTab {
 
   get emptyMessage(): string | null {
     if (!this.loaded || this.error || this.treeItems.length) return null;
-    if (this.notInUseHidesAll) return this.query ? `No resources that are not in use match "${this.query}".` : 'Every resource shown here is in use.';
+    if (this.notInUseHidesAll) return this.query ? noMatch('resources that are not in use', this.query) : 'Every resource shown here is in use.';
     const hidden = this.hiddenFrameworkMatches;
-    if (hidden) return this.query ? `No app resources match "${this.query}". Aurelia has ${hidden}.` : 'No app resources.';
-    return this.query ? `No resources match "${this.query}".` : 'This app registers no resources.';
+    if (hidden) return this.query ? `${noMatch('app resources', this.query)} Aurelia has ${hidden}.` : 'No app resources.';
+    return this.query ? noMatch('resources', this.query) : 'This app registers no resources.';
   }
 
   /** The list is empty only because of Not in use */
