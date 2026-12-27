@@ -172,11 +172,12 @@
         <div if.bind="expandedSections.computed" class="section-body">
           <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
           <div repeat.for="computed of filtered.computed.rows" class="computed-row">
-            <property-list properties.bind="[computed.row]" owner.bind="component" explain.bind="explain" editable.bind="canEdit" set-value.bind="writeComputed" read.bind="readComputed" loggable.bind="canLog" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
-            <span class="open-actions">
-              <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
-              <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
-            </span>
+            <property-list properties.bind="[computed.row]" owner.bind="component" explain.bind="explain" editable.bind="canEdit" set-value.bind="writeComputed" read.bind="readComputed" loggable.bind="canLog" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion">
+              <span au-slot="actions" class="open-actions">
+                <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
+                <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
+              </span>
+            </property-list>
           </div>
         </div>
       </section>

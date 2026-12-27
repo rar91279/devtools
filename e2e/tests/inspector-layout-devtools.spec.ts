@@ -100,9 +100,10 @@ test.describe('Inspector layout in real DevTools', () => {
         const px = await gap(name);        expect(px).toBeGreaterThanOrEqual(0);
         expect(px).toBeLessThanOrEqual(16);
       }
-      // the row's buttons stand together at its right end
-      const ends = await panel.eval<number[]>(`(() => { const row = document.querySelector(${js(`${PANEL} button[aria-label="More actions for initials"]`)}).closest('.computed-row'); const more = row.querySelector('.row-more').getBoundingClientRect(); const open = row.querySelector('.open-actions').getBoundingClientRect(); return [open.left - more.right, row.getBoundingClientRect().right - open.right]; })()`);
-      expect(Math.max(...ends)).toBeLessThanOrEqual(16);
+      // Sources and Editor, then Copy (18 px), then the menu at the right end
+      const ends = await panel.eval<number[]>(`(() => { const row = document.querySelector(${js(`${PANEL} button[aria-label="More actions for initials"]`)}).closest('.computed-row'); const more = row.querySelector('.row-more').getBoundingClientRect(); const open = row.querySelector('.open-actions').getBoundingClientRect(); return [more.left - open.right, row.getBoundingClientRect().right - more.right]; })()`);
+      expect(Math.min(...ends)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...ends)).toBeLessThanOrEqual(32);
       panel.close();
     });
   }

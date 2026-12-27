@@ -9,6 +9,8 @@
        focus.trigger="onRowFocus($index)"
        mouseenter.trigger="onRowEnter(row)"
        mouseleave.trigger="onRowLeave(row)"
+       mousedown.trigger="onRowPress($event)"
+       contextmenu.trigger="onRowContextMenu($event, row)"
        keydown.trigger="onRowKeydown($event, row)">
     <button if.bind="row.property.canExpand"
             type="button"
@@ -72,6 +74,7 @@
 
     <span if.bind="row.property.tag" class="row-tag" title.bind="row.property.tag.title">${row.property.tag.text}</span>
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
+    <au-slot if.bind="row.depth === 0" name="actions"></au-slot>
     <button if.bind="copyable && !row.isGroup && !row.property.preview"
             type="button"
             tabindex="${$index === focusIndex ? 0 : -1}"

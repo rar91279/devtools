@@ -567,6 +567,10 @@ export class TimelineTab {
     return payload && typeof payload === 'object' ? toProperties(payload) : payload === undefined ? [] : toProperties({ value: payload });
   }
 
+  get payloadLogLabel(): string {
+    return `${this.selected?.row.title ?? ''} payload`;
+  }
+
   get hasPayload(): boolean {
     return this.payloadProperties.length > 0;
   }

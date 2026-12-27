@@ -172,7 +172,7 @@
                 <span class="section-title">Payload</span>
               </button>
               <div if.bind="detailOpen.payload" class="section-body">
-                <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+                <property-list if.bind="payloadIsObject" properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-target.bind="payloadLogTarget" log-label.bind="payloadLogLabel"></property-list>
                 <p else class="messaging-payload-value">${messagePreview}</p>
               </div>
             </section>

@@ -80,6 +80,7 @@ import {
 } from '../shared/types';
 import { LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
+import { pageLogHead } from '../shared/page-log';
 import { siteKey } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { splitFrameKey } from '../shared/frame-key';
@@ -1744,6 +1745,19 @@ export class SidebarDebugHost {
       .then(orUnavailable)
       .then((result) => {
         if (!isHookCallError(result) && result.found) showConsoleDrawer();
+        return result;
+      });
+  }
+
+  /** Logs a value the page no longer has, such as an event's payload: the copy the panel shows */
+  logCopy(value: unknown, label: string): Promise<ConsoleLogResult> {
+    const json = JSON.stringify(value);
+    const copy = json === undefined ? 'undefined' : `JSON.parse(${JSON.stringify(json)})`;
+    const head = JSON.stringify(pageLogHead(label));
+    return this.evalExpression<ConsoleLogResult | null>(`(() => { try { console.log(...${head}, ${copy}); return { ok: true, found: true }; } catch (e) { return { error: String((e && e.message) || e) }; } })()`, null)
+      .then(orUnavailable)
+      .then((result) => {
+        if (!isHookCallError(result)) showConsoleDrawer();
         return result;
       });
   }

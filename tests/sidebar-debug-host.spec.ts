@@ -177,6 +177,32 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('logCopy', () => {
+    const run = async (value: unknown, label: string) => {
+      const log = spyOn(console, 'log').mockImplementation(() => {});
+      log.mockClear();
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      const result = await host.logCopy(value, label);
+      const calls = log.mock.calls.slice();
+      log.mockRestore();
+      return { result, calls };
+    };
+
+    it('logs the copy in the page with the prefix of every log', async () => {
+      const value = JSON.parse('{"a":"\u2028 \\"); alert(1)","__proto__":{"b":1}}');
+      const { result, calls } = await run(value, '100% payload.a');
+      expect(result).toEqual({ ok: true, found: true });
+      expect(calls[0][0]).toBe('%c[Aurelia DevTools]%c 100%% payload.a');
+      expect(JSON.stringify(calls[0][3])).toBe(JSON.stringify(value));
+    });
+
+    it('logs undefined, and tells a page that throws', async () => {
+      expect((await run(undefined, 'x')).calls[0].slice(3)).toEqual([undefined]);
+      ChromeTest.setEvalImplementation((_expression, callback) => callback({ error: 'boom' }));
+      expect(await host.logCopy(1, 'x')).toEqual({ error: 'boom' });
+    });
+  });
+
   describe('logExpression', () => {
     it('calls the hook with JSON literals and opens the Console drawer after a log', async () => {
       const keys: string[] = [];

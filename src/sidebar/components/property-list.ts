@@ -132,6 +132,7 @@ export class PropertyList implements ICustomElementViewModel {
   /** Runs the getter of an unread row */
   @bindable read: ((name: string) => void) | null = null;
   @bindable loggable = false;
+  /** What the page still holds; rows without a target and an owner log the copy they show */
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
   /** When set, each row whose path is plain keys offers Pin in log */
@@ -164,6 +165,7 @@ export class PropertyList implements ICustomElementViewModel {
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private hoveredValue: number | null = null;
+  private pressedSelection: boolean | null = null;
   // The repeat keeps the view of an item it has seen, so a row keeps its object and takes the new texts: its element stays, and with it the focus; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   @nowrap private readonly mapEntries = new WeakSet<Property>();
@@ -372,6 +374,22 @@ ${this.readOnlyTitle}` : value;
     event.preventDefault();
     this.openMenu(property);
     return false;
+  }
+
+  /** macOS selects the word under a right-click before it asks for the menu, so only a selection from before the press counts */
+  onRowPress(event: MouseEvent): void {
+    this.pressedSelection = event.button === 2 || event.ctrlKey ? inSelection(event) : null;
+  }
+
+  onRowContextMenu(event: MouseEvent, row: PropertyListRow): void {
+    const selected = this.pressedSelection ?? inSelection(event);
+    this.pressedSelection = null;
+    const target = event.target as Element;
+    // Windows sends this event when the context-menu key goes up; the menu its keydown opened then has the focus
+    const inMenu = !!target.closest('.row-menu');
+    if (!inMenu && (!row.hasMenu || selected || target.closest('input, a'))) return;
+    event.preventDefault();
+    if (!inMenu) this.openMenu(row.property);
   }
 
   private closeMenu(): Property | null {
@@ -735,9 +753,9 @@ ${this.readOnlyTitle}` : value;
   async logRow(row: PropertyListRow): Promise<void> {
     const instanceId = this.owner?.instanceId;
     const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
-    if (!target) return;
-    const prefix = this.logLabel || (this.owner?.name ?? '');
-    const result = await this.debugHost.logToConsole(target, row.path, formatPath(prefix, row.path));
+    if (!target && this.owner) return;
+    const label = formatPath(this.logLabel || (this.owner?.name ?? ''), row.path);
+    const result = target ? await this.debugHost.logToConsole(target, row.path, label) : await this.debugHost.logCopy(row.property.value, label);
     const name = row.property.name;
     if (isHookCallError(result)) {
       if (result.error === 'detached') this.host.dispatchEvent(new CustomEvent(CONSOLE_DETACHED_EVENT, { bubbles: true }));
@@ -768,6 +786,11 @@ ${this.readOnlyTitle}` : value;
     }, COPIED_FEEDBACK_MS);
   }
 }
+
+const inSelection = (event: MouseEvent): boolean => {
+  const selection = window.getSelection();
+  return !!selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(event.target as Node);
+};
 
 const editorField = (target: EventTarget | null): HTMLInputElement => {
   const input = target as HTMLInputElement;

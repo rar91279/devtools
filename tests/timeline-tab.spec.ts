@@ -2125,6 +2125,23 @@ describe('timeline-tab watched changes', () => {
     await stop(true);
   });
 
+  it('Payload row: logs the shown copy of its value', async () => {
+    const { appHost, shell, host, stop } = await render();
+    const logCopy = ((host as any).logCopy = mock(async (..._args: unknown[]) => ({ ok: true, found: true })));
+    shell.push(change('1', '2', { oldValue: 1, newValue: { a: 2 } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    q(appHost, 'button[aria-label="More actions for newValue"]')!.click();
+    await settle();
+    const items = [...appHost.querySelectorAll<HTMLButtonElement>('.row-menu [role="menuitem"]')];
+    expect(items.map((item) => item.textContent!.trim())).toEqual(['Log to console']);
+    items[0].click();
+    await settle();
+    expect(logCopy.mock.calls).toEqual([[{ a: 2 }, 'counter.value payload.newValue']]);
+    await stop(true);
+  });
+
   it('keeps from and to in the detail when the payload has no typed values', async () => {
     const { shell, tab, stop } = await render();
     shell.push(change('1', '2', 'raw'));

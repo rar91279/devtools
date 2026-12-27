@@ -426,12 +426,15 @@ code,
   margin-inline-start: auto;
 }
 
+.property-row .nav-action,
 .route-hook .nav-action,
 .hook-row .nav-action,
 .stack-trace li .nav-action {
   opacity: 0;
 }
 
+.property-row:hover .nav-action,
+.property-row:focus-within .nav-action,
 .route-hook:hover .nav-action,
 .route-hook:focus-within .nav-action,
 .hook-row:hover .nav-action,

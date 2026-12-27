@@ -19,6 +19,7 @@ import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, Mess
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { checkColumns, controlNames, defineElement, typeAndPress } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
+import { PropertyList } from '@/sidebar/components/property-list';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
@@ -94,6 +95,7 @@ function makeShell() {
 
 const TabElement = await defineElement('messaging-tab', MessagingTab, 'src/panel/tabs/messaging-tab.html');
 const elements = await Promise.all([
+  defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
   defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),
   defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
   defineElement('state-notice', StateNotice, 'src/sidebar/components/state-notice.html'),
@@ -1132,6 +1134,35 @@ describe('MessagingTab messages', () => {
     expect(host.getMessageJson.mock.calls[0]).toEqual([1]);
     expect(writeText.mock.calls[0]).toEqual(['{\n  "id": 1\n}']);
     expect(announcer.message).toBe('Copied the user:saved payload as JSON');
+    await stop(true);
+  });
+
+  it('Payload row: logs the value of a payload row, and the shown copy of a message from before a reload', async () => {
+    const host = Object.assign(withLog([entry(1, 'user:saved')]), { logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    const { root, vm, messages, click, stop } = await render(host);
+    await click(messages()[0]);
+    const detail = root.querySelector('.messaging-message-detail')!;
+    const labels = () => [...detail.querySelectorAll('.property-row button')].map((b) => b.getAttribute('aria-label'));
+    const log = async () => {
+      await click(detail.querySelector('button[aria-label="More actions for id"]')!);
+      const items = [...detail.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+      expect(items.map((item) => item.textContent!.trim())).toEqual(['Log to console']);
+      await click(items[0]);
+    };
+    expect(labels()).toEqual(['Copy id', 'More actions for id']);
+    await log();
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'message', seq: 1 }, ['id'], 'user:saved payload.id']]);
+    document.body.appendChild(root);
+    detail.querySelector<HTMLElement>('.property-row')!.focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', altKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(host.logToConsole.mock.calls.slice(1)).toEqual([[{ kind: 'message', seq: 1 }, ['id'], 'user:saved payload.id']]);
+    vm.messages = vm.messages.map((m) => ({ ...m, page: -1 }));
+    vm.selectedMessageKey = '-1-1';
+    await settle();
+    await log();
+    expect(host.logCopy.mock.calls).toEqual([[1, 'user:saved payload.id']]);
+    expect(host.logToConsole).toHaveBeenCalledTimes(2);
     await stop(true);
   });
 

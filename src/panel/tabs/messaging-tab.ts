@@ -236,7 +236,7 @@ export class MessagingTab {
     if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
     else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
     else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();
-    else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage) void this.logPayload();
+    else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage && !document.activeElement?.closest('.property-row')) void this.logPayload();
     else if (!subscribers && isClearShortcut(event)) void this.clearMessages();
     else return;
     event.preventDefault();
@@ -657,6 +657,16 @@ export class MessagingTab {
 
   get payloadProperties(): Property[] {
     return toProperties(this.selectedMessage?.payload);
+  }
+
+  /** Null for a message from before a reload: the page no longer has it, so its rows log the copy they show */
+  get payloadLogTarget(): ConsoleLogTarget | null {
+    const m = this.selectedMessage;
+    return m && m.page === this.page ? { kind: 'message', seq: m.seq } : null;
+  }
+
+  get payloadLogLabel(): string {
+    return `${this.selectedMessage?.name ?? ''} payload`;
   }
 
   get payloadIsObject(): boolean {

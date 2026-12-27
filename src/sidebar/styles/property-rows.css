@@ -120,6 +120,11 @@ button.property-name {
   opacity: 1;
 }
 
+.property-row .open-actions {
+  flex: none;
+  margin: 0;
+}
+
 .attribute-group + .attribute-group {
   margin-top: var(--space-2);
 }

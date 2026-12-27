@@ -7,7 +7,7 @@
   <p if.bind="result.content.summary" class="plugin-summary">${result.content.summary}</p>
   <template repeat.for="section of sections">
     <h4 if.bind="section.title" class="plugin-section-title">${section.title}</h4>
-    <property-list if.bind="section.properties.length" properties.bind="section.properties" copyable.bind="false" editable.bind="section.editable" set-value.bind="section.setValue"></property-list>
+    <property-list if.bind="section.properties.length" properties.bind="section.properties" editable.bind="section.editable" set-value.bind="section.setValue"></property-list>
     <table if.bind="section.columns.length" class="plugin-table">
       <thead>
         <tr><th repeat.for="column of section.columns" scope="col">${column}</th></tr>

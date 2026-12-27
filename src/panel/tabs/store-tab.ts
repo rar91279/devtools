@@ -561,6 +561,10 @@ export class StoreTab {
     return toProperties(action).filter((p) => p.name !== labelKey);
   }
 
+  get payloadLogLabel(): string {
+    return `${this.selectedLabel} payload`;
+  }
+
   get origin(): OriginView {
     return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
   }

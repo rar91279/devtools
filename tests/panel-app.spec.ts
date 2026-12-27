@@ -2328,6 +2328,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
       defineElement('components-tab', ComponentsTab, 'src/panel/tabs/components-tab.html'),
       defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html'),
       defineElement('inspector-view', InspectorView, 'src/sidebar/components/inspector-view.html'),
+      defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html'),
       defineElement('flow-steps', FlowSteps, 'src/sidebar/components/flow-steps.html'),
       defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html'),
       defineElement('split-pane', SplitPane, 'src/sidebar/components/split-pane.html'),

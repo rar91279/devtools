@@ -228,7 +228,7 @@
             <span class="section-title">Action payload</span>
           </button>
           <div if.bind="payloadOpen" class="section-body">
-            <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true"></property-list>
+            <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-label.bind="payloadLogLabel"></property-list>
           </div>
         </section>
         <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">

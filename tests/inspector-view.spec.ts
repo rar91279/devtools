@@ -2923,11 +2923,29 @@ describe('InspectorView watch and break (rendered)', () => {
       const { appHost, stop } = await render([setter('Ann Lee')]);
       const row = computedRow(appHost, 'displayName');
       const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
-      expect(labels).toEqual(['Copy displayName', 'More actions for displayName', 'Open displayName in Sources', 'Open displayName in editor']);
+      expect(labels).toEqual(['Open displayName in Sources', 'Open displayName in editor', 'Copy displayName', 'More actions for displayName']);
       row.querySelector<HTMLButtonElement>('.row-more')!.click();
       await settle();
       expect([...row.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
       expect(row.querySelector('.open-actions')).not.toBeNull();
+      await stop(true);
+    });
+
+    it('gives a read getter without a setter the same buttons, and a row that shows (…) no Copy', async () => {
+      const total = { name: 'total', value: '{net: 1}', type: 'object', hasGetter: true, hasSetter: false, row: { name: 'total', value: '{net: 1}', type: 'object', canEdit: false, canExpand: true, debugId: 9 } };
+      const net = { name: 'net', value: 1, type: 'number', canEdit: true, debugId: 10 };
+      const lazy = { name: 'lazy', hasGetter: true, hasSetter: false, pending: true };
+      const { appHost, host, stop } = await render([total, lazy]);
+      const labels = (row: Element) => [...row.querySelectorAll('.property-row button:not(.disclosure)')].map((b) => b.getAttribute('aria-label'));
+      expect(labels(computedRow(appHost, 'total'))).toEqual(['Open total in Sources', 'Open total in editor', 'Copy total', 'More actions for total']);
+      expect(labels(computedRow(appHost, 'lazy'))).toEqual(['Read lazy', 'Open lazy in Sources', 'Open lazy in editor', 'More actions for lazy']);
+      (host as any).getExpandedValue = mock().mockResolvedValue({ properties: [net] });
+      computedRow(appHost, 'total').querySelector<HTMLButtonElement>('.disclosure')!.click();
+      await settle();
+      await settle();
+      const child = computedRow(appHost, 'total').querySelectorAll('.property-row')[1];
+      expect([...child.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Copy net', 'More actions for net']);
+      expect(child.querySelector('.property-value.editable')).toBeNull();
       await stop(true);
     });
 

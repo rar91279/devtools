@@ -65,6 +65,18 @@ describe('plugin-content', () => {
     await stop(true);
   });
 
+  it('Plugin row: copies the value of a row, and offers nothing else on it', async () => {
+    const writeText = mock(async (_text: string) => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { appHost, stop } = await render({ ...base, content: { sections: [{ title: 'Totals', rows: [{ label: 'Total', value: { net: 3 } }] }] } });
+    const buttons = [...appHost.querySelectorAll<HTMLButtonElement>('.property-row button')];
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Copy Total']);
+    buttons[0].click();
+    await tasksSettled();
+    expect(JSON.parse(writeText.mock.calls[0][0])).toEqual({ net: 3 });
+    await stop(true);
+  });
+
   it('keeps markup as text', async () => {
     const { appHost, stop } = await render({ ...base, content: { sections: [{ title: 'T', table: { columns: ['V'], rows: [['<b>x</b>']] } }] } });
     expect(appHost.querySelector('b')).toBeNull();

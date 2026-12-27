@@ -1526,11 +1526,11 @@ describe('StoreTab rendered', () => {
     await off.stop(true);
   });
 
-  it('logs current and past state rows by store and record index, never payload rows', async () => {
-    const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+  it('logs current and past state rows by store and record index, and a payload row as the copy it shows', async () => {
+    const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })), logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
     const { root, stop } = await render(host);
-    const logCount = async () => {
-      root.querySelector<HTMLButtonElement>('button[aria-label="More actions for count"]')!.click();
+    const logCount = async (name = 'count') => {
+      root.querySelector<HTMLButtonElement>(`button[aria-label="More actions for ${name}"]`)!.click();
       await settle();
       [...root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((item) => item.textContent!.trim() === 'Log to console')!.click();
       await settle();
@@ -1542,7 +1542,10 @@ describe('StoreTab rendered', () => {
     await settle();
     await logCount();
     expect(host.logToConsole.mock.calls.at(-1)).toEqual([{ kind: 'store', name: 'default', index: 1 }, ['count'], 'Store default › count']);
-    expect(root.querySelectorAll('button[aria-label="More actions for value"], button[aria-label="More actions for type"]')).toHaveLength(0);
+    expect(host.logCopy).not.toHaveBeenCalled();
+    await logCount('value');
+    expect(host.logCopy.mock.calls).toEqual([[1, 'increment payload.value']]);
+    expect(root.querySelector('button[aria-label="More actions for type"]')).toBeNull();
     await stop(true);
   });
 

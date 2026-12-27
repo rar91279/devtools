@@ -1986,6 +1986,78 @@ describe('PropertyList watch and break', () => {
       });
     }
 
+    describe('right-click', () => {
+      const rightClick = async (target: Element) => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+        target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2 }));
+        target.dispatchEvent(event);
+        await tasksSettled();
+        await tasksSettled();
+        return event.defaultPrevented;
+      };
+      const text = (root: Element) => row(root).querySelector('.property-value')!;
+
+      afterEach(() => window.getSelection()?.removeAllRanges());
+
+      it('opens the menu of More actions, focus on its first item', async () => {
+        const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+        await startPromise;
+        await openMenu(appHost);
+        const items = menuItems(appHost).map((item) => item.textContent!.trim());
+        await openMenu(appHost);
+        expect(appHost.querySelector('[role="menu"]')).toBeNull();
+        expect(await rightClick(text(appHost))).toBe(true);
+        expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(items);
+        expect(menuButton(appHost)!.getAttribute('aria-expanded')).toBe('true');
+        expect(focusedLabel()).toBe('Edit value');
+        await stop(true);
+      });
+
+      it('keeps one open menu when the context-menu key also sends its event', async () => {
+        const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+        await startPromise;
+        await press(row(appHost), 'ContextMenu');
+        await tasksSettled();
+        expect(await rightClick(document.activeElement!)).toBe(true);
+        expect(appHost.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(focusedLabel()).toBe('Edit value');
+        await stop(true);
+      });
+
+      it('leaves the native menu to an open editor, a link and a row without a menu', async () => {
+        const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+        await startPromise;
+        row(appHost).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await tasksSettled();
+        expect(await rightClick(appHost.querySelector('.property-editor')!)).toBe(false);
+        const link = row(appHost).appendChild(document.createElement('a'));
+        link.href = '#';
+        expect(await rightClick(link)).toBe(false);
+        expect(appHost.querySelector('[role="menu"]')).toBeNull();
+        await stop(true);
+        const plain = render(watchHost(), [prop({ name: '[0 … 99]', value: '', type: 'group', canExpand: true })]);
+        await plain.startPromise;
+        expect(await rightClick(row(plain.appHost))).toBe(false);
+        await plain.stop(true);
+      });
+
+      it('leaves the native menu to selected text, but not to a word the right-click itself selects', async () => {
+        const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+        await startPromise;
+        window.getSelection()!.selectAllChildren(text(appHost));
+        expect(await rightClick(text(appHost))).toBe(false);
+        expect(appHost.querySelector('[role="menu"]')).toBeNull();
+        window.getSelection()!.removeAllRanges();
+        text(appHost).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }));
+        window.getSelection()!.selectAllChildren(text(appHost));
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+        text(appHost).dispatchEvent(event);
+        await tasksSettled();
+        expect([event.defaultPrevented, !!appHost.querySelector('[role="menu"]')]).toEqual([true, true]);
+        await stop(true);
+      });
+    });
+
     it('opens the menu with ArrowDown on More actions and moves with Home and End', async () => {
       const { appHost, startPromise, stop } = render(watchHost(), [value()]);
       await startPromise;
