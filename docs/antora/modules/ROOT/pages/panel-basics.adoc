@@ -26,6 +26,8 @@ Settings has no status bar.
 Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), and chips and view options.
 Refresh is never in a toolbar; it is in the status bar.
 A toolbar that does not fit wraps onto a second line instead of scrolling.
+Lists and tables look the same in every tab: a grey header, rows of one height and numbers on the right. A table row is higher only where its text wraps.
+
 The details of every tab start with the same bar: the name in bold, then its buttons at the right end. A name that is cut is whole in its tooltip.
 
 The search or filter is the first row of the tree or list it narrows, in every tab that has one.
