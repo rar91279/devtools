@@ -318,11 +318,11 @@ A `promise` template controller row SHALL show its branch ("pending", "resolved"
 - **THEN** its row shows "pending", then "resolved"
 
 ### Requirement: Badges in plain words
-Template controller rows SHALL show no kind badge; a repeat SHALL show "<n> items"; custom attributes "attribute" (title "Custom attribute"); containerless components "no host element" (title "Renders without a host element"); components in a shadow root "shadow DOM" (title "Rendered inside a shadow root"). Tree search SHALL match the new and the old words.
+Template controller rows SHALL show no kind badge; a repeat SHALL show "<n> items", or "1 item"; custom attributes "attribute" (title "Custom attribute"); containerless components "no host element" (title "Renders without a host element"); components in a shadow root "shadow DOM" (title "Rendered inside a shadow root"). Tree search SHALL match the new and the old words.
 
 #### Scenario: Badges [unit]
-- **WHEN** `badgesOf` runs for a containerless component in a shadow root and for a repeat with 2 views
-- **THEN** the badges read "no host element" and "shadow DOM", and "2 items"
+- **WHEN** `badgesOf` runs for a containerless component in a shadow root and for a repeat with 2 views and one with 1
+- **THEN** the badges read "no host element" and "shadow DOM", "2 items" and "1 item"
 
 ### Requirement: Activating badges
 A row whose activation is still running SHALL show "activating <s> s" (one decimal, updated every second) with the title "Still activating after <s> s. A lifecycle hook (binding, attaching, loading …) is waiting.", or "activating" with the title "Still activating." when the start is unknown. Promise branch badges keep "pending", "resolved" and "rejected".

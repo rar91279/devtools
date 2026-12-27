@@ -22,18 +22,18 @@ The Overview SHALL start with the Aurelia logo, a heading with the exact Aurelia
 - **THEN** the heading reads "Aurelia" and the links are those of Aurelia 2
 
 ### Requirement: Overview tiles
-Each app SHALL show tiles for Components, Routes, Store and Problems with a number and, where it says more, a short detail, each a button that opens its tab. A tile whose tab does not exist for the app, or that would show 0, SHALL NOT be drawn. The accessible name SHALL hold label, number and detail.
+Each app SHALL show tiles for Components, Routes, Stores and Problems with a number and, where it says more, a short detail, each a button that opens its tab. A tile whose tab does not exist for the app, or that would show 0, SHALL NOT be drawn. The accessible name SHALL hold label, number and detail.
 
 #### Scenario: Tiles [unit]
 - **WHEN** an app has 20 components with 7 attributes, 5 routes at `/users`, one store and no problem
-- **THEN** three tiles show: Components 20 without a detail, Routes 5 "at /users", Store 1 without a detail and with "default" in its title
+- **THEN** three tiles show: Components 20 without a detail, Routes 5 "at /users", Stores 1 without a detail and with "default" in its title
 
 #### Scenario: Problems [e2e]
 - **WHEN** `broken-widget` failed and the user presses the Problems tile
 - **THEN** the Problems tab is shown
 
 ### Requirement: Tile details
-The Components tile SHALL have no detail. The Routes tile SHALL read "at <route>", and nothing at "/"; its title SHALL hold the whole route. The Store tile SHALL list the names from two stores on, and its title SHALL name a single one.
+The Components tile SHALL have no detail. The Routes tile SHALL read "at <route>", and nothing at "/"; its title SHALL hold the whole route. The Stores tile SHALL list the names from two stores on, and its title SHALL name a single one.
 
 #### Scenario: Home route [unit]
 - **WHEN** the current route is "/"
@@ -66,11 +66,11 @@ The Overview tab SHALL show one section per Aurelia app on the inspected page (o
 
 #### Scenario: Two apps [e2e]
 - **WHEN** the Overview tab is shown on the v2 fixture with `?twoApps`
-- **THEN** the first section is headed `app` with tiles for Components, Routes and Store; the second is headed `second-app` with its Components tile and no "No router" text; no text "App 1" or "None" is shown
+- **THEN** the first section is headed `app` with tiles for Components, Routes and Stores; the second is headed `second-app` with its Components tile and no "No router" text; no text "App 1" or "None" is shown
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the Overview tab is shown on the v1 fixture
-- **THEN** the first section is headed by the root name with tiles for Components, Routes and Store
+- **THEN** the first section is headed by the root name with tiles for Components, Routes and Stores
 
 #### Scenario: Counts [unit]
 - **WHEN** an app's tree has 3 custom elements, 1 custom attribute and 1 template controller
@@ -111,15 +111,15 @@ The Overview tab SHALL read the apps through the existing `getApps` hook call, r
 - **THEN** the first summary has `router: true` and `stores: ['default']`, the second `router: false` and `stores: []`
 
 ### Requirement: Facts per app
-The tiles SHALL hold Components (the app's custom elements, whatever a tree setting hides), Routes (the route count and current path, for the app whose router the panel reads), Store (the count, and the names from two stores on) and Problems (as many as the Problems tab lists). A single app SHALL own every problem of the page; with several, an app owns those of its components. Plugins without a tab of their own SHALL be listed below, and the line SHALL be left out when there are none.
+The tiles SHALL hold Components (the app's custom elements, whatever a tree setting hides), Routes (the route count and current path, for the app whose router the panel reads), Stores (the count, and the names from two stores on) and Problems (as many as the Problems tab lists). A single app SHALL own every problem of the page; with several, an app owns those of its components. Plugins without a tab of their own SHALL be listed below, and the line SHALL be left out when there are none.
 
 #### Scenario: Bare app [unit]
 - **WHEN** an app has no router, no store and no plugins
-- **THEN** its section shows the Components tile, no Routes, Store or Plugins, and no "No router, no store" text
+- **THEN** its section shows the Components tile, no Routes, Stores or Plugins, and no "No router, no store" text
 
 #### Scenario: Store count and names [unit]
 - **WHEN** an app has the stores `default` and `cart`
-- **THEN** its Store tile reads 2 with "default, cart", and with only `default` 1 without a detail
+- **THEN** its Stores tile reads 2 with "default, cart", and with only `default` 1 without a detail
 
 #### Scenario: Only plugins with a tab [unit]
 - **WHEN** the app's plugins are i18n and Validation
@@ -149,7 +149,7 @@ After the app sections the Overview tab SHALL show a "This page" list of only th
 - **THEN** the list names the iframe's app count and label
 
 ### Requirement: Overview status bar
-The Overview tab SHALL have no toolbar row. Its status bar SHALL count only apps in other frames, "N in iframes" ("N in other frames" while an iframe is selected), and SHALL NOT count the apps in view. It SHALL hold the Overview's Refresh button (the shared `refresh-button`, "Refresh apps").
+The Overview tab SHALL have no toolbar row. Its status bar SHALL count only apps in other frames, "1 app in iframes" ("3 apps in other frames" while an iframe is selected), and SHALL NOT count the apps in view. It SHALL hold the Overview's Refresh button (the shared `refresh-button`, "Refresh apps").
 
 #### Scenario: Refresh in the bar [unit]
 - **WHEN** the Overview tab is active on a page with 2 top-frame apps
@@ -157,7 +157,7 @@ The Overview tab SHALL have no toolbar row. Its status bar SHALL count only apps
 
 #### Scenario: Iframe selected [unit]
 - **WHEN** an iframe with 2 apps is selected and the top frame holds 3
-- **THEN** the status bar reads "3 in other frames"
+- **THEN** the status bar reads "3 apps in other frames"
 
 ### Requirement: Overview empty text
 When the page has no started app, the Overview SHALL say "No Aurelia app has started yet. Apps appear here when they start."

@@ -576,7 +576,7 @@ The Overview tab SHALL show the 16 px Aurelia logo (`alt=""`) instead of a visib
 - **THEN** the decorative `.panel-logo` is shown
 
 ### Requirement: One chip style
-Every on/off filter in a tab toolbar SHALL be a `layer-chip` button with `aria-pressed`, filled while pressed and outlined while not, without a check glyph. A chip that shows a count SHALL be dimmed while the count is 0 and stay operable. A chip toolbar with fewer than 2 chips SHALL NOT be rendered; a single on/off filter SHALL be one chip without a toolbar.
+Every on/off filter in a tab toolbar SHALL be a `layer-chip` button with `aria-pressed`, in the colours of a pressed button while on, also under the mouse, and outlined while off, with the hover colour of a button and no check glyph. A count on it SHALL read "(<n>)"; at 0 the chip SHALL be dimmed without a number and stay operable. A toolbar with fewer than 2 chips SHALL NOT be rendered; a single filter SHALL be one chip without a toolbar.
 
 #### Scenario: No check glyph [unit]
 - **WHEN** any tab renders a pressed chip
@@ -585,6 +585,25 @@ Every on/off filter in a tab toolbar SHALL be a `layer-chip` button with `aria-p
 #### Scenario: Zero count [unit]
 - **WHEN** the Timeline Warnings chip counts 0 rows
 - **THEN** it has the class `chip-empty` and can still be pressed
+
+### Requirement: Counts have a title or a word
+A count behind a title SHALL read "(<n>)" and SHALL be left out at zero; the word "none" of a closed section without rows stays. A count without a title SHALL have its word in the right number: "1 item", "1 subscriber", "1 app in iframes", "6 actions before reload". A number of stores SHALL be labelled "Stores". A number in a table column and "0 of 12" in a search row stay as they are.
+
+#### Scenario: One row in a repeat [unit]
+- **WHEN** a `repeat` renders one row
+- **THEN** its text reads "1 item"
+
+#### Scenario: Zero [unit]
+- **WHEN** Memory has no subscriptions, or a component has no lifecycle hooks
+- **THEN** the titles read "Subscriptions" and "Lifecycle hooks" without a number
+
+#### Scenario: Received by [unit]
+- **WHEN** a message had two subscribers
+- **THEN** the header reads "Received by (2)", and "Received by" without a number for a message nobody received
+
+#### Scenario: Colours and counts in Chrome [e2e]
+- **WHEN** a chip is switched on in the Timeline and in Services on the Aurelia 2 and the Aurelia 1 fixture
+- **THEN** its background is that of a pressed button, also under the mouse, and a chip that is off gets the hover colour
 
 ### Requirement: One filter field
 Every tab list filter SHALL be a search row (`ui-theme` "One search row above every tree and list") with the `.*` regex toggle (see `ui-theme` "Filter regular expression toggle"), a 150 ms debounce, the match announcement of "Match counts in the search row", Ctrl/Cmd+F to focus it and select its text, and the keys of `ui-theme` "One keyboard for every search row".
@@ -780,7 +799,7 @@ Each tab's status bar item SHALL hold one fact, and a secondary item that would 
 
 #### Scenario: Store after a reload [unit]
 - **WHEN** Preserve log keeps 4 actions from before a reload and 1 action follows it
-- **THEN** the status items are "1 action" and "4 before reload"
+- **THEN** the status items are "1 action" and "4 actions before reload"
 
 ### Requirement: Actions shown in pairs and on hover
 Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (Alt+C)". Save SHALL be hidden while there is nothing to save.

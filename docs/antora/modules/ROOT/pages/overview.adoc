@@ -70,7 +70,7 @@ A tile that would show 0 is left out.
 |Routes
 |The number of routes and where the page is, for example "at /users/1", for the first app with a router. On the home route only the tooltip says so; see xref:router.adoc[Router]
 
-|Store
+|Stores
 |The number of stores, and their names when there are several; the tooltip names a single one. An Aurelia 1 store is `default`. See xref:store.adoc[Store]
 
 |Problems
@@ -128,6 +128,6 @@ On a quiet page it is not shown.
 The coloured dots only repeat what the text says.
 Without a started app the tab says "No Aurelia app has started yet. Apps appear here when they start."
 
-The tab has no toolbar: the status bar holds *Refresh apps*, and says "1 in iframes" when iframes have apps, or "1 in other frames" while an iframe is selected.
+The tab has no toolbar: the status bar holds *Refresh apps*, and says "1 app in iframes" when iframes have apps, or "1 app in other frames" while an iframe is selected.
 The tab reads the page when you open it and when the component tree changes or an activation starts to take long or ends; *Refresh apps* reads it again.
 The panel opens on Overview the first time, and after that on the tab you had open last.
