@@ -7,4 +7,4 @@
 - [x] 1.6 plugins.adoc, validation.adoc, i18n.adoc, elements-pane.adoc and CHANGELOG (Unreleased); main specs in sync, and the scenario "Errors after a blur" says what was built
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Open and close a dialog, blur an empty field, select `<body>` in Elements, on both fixtures
+- [x] 2.1 Open and close a dialog, blur an empty field, select `<body>` in Elements, on both fixtures

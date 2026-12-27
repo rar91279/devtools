@@ -5,6 +5,6 @@
 - [x] 1.4 A section "Round 97" with an empty table in `agent-jobs-2026-12.md`
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `agent-jobs` on both fixtures, and the full suite against the rebuilt fixtures
-- [ ] 2.2 The model runs, at most 20, and the table with both sides
-- [ ] 2.3 The conclusion in the backlog row "The model runs do not show a gain"
+- [x] 2.1 `agent-jobs` on both fixtures, and the full suite against the rebuilt fixtures
+- [x] 2.2 The model runs, at most 20, and the table with both sides
+- [x] 2.3 The conclusion in the backlog row "The model runs do not show a gain"

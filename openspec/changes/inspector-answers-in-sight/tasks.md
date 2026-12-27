@@ -7,5 +7,5 @@
 - [x] 1.6 components.adoc, aurelia-1.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `?fault=1` on both fixtures: the reason is read without a hover, in the panel and in the Elements pane at 200 px
-- [ ] 2.2 High contrast, both themes, keyboard in the menu
+- [x] 2.1 `?fault=1` on both fixtures: the reason is read without a hover, in the panel and in the Elements pane at 200 px
+- [x] 2.2 High contrast, both themes, keyboard in the menu

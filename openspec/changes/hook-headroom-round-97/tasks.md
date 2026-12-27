@@ -5,5 +5,5 @@
 - [x] 1.4 Results table in this design
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `agent-jobs` and the agent specs on both fixtures; i18n, Validation and Record creations in the panel
-- [ ] 2.2 `HOOK_MEASURE` against cd44df97, alone on the machine: no slowdown
+- [x] 2.1 `agent-jobs` and the agent specs on both fixtures; i18n, Validation and Record creations in the panel
+- [x] 2.2 `HOOK_MEASURE` against cd44df97, alone on the machine: no slowdown

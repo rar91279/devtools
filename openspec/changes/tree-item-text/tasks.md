@@ -6,5 +6,5 @@
 - [x] 1.5 components.adoc, aurelia-1.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.6 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `TREE_MEASURE` alone on the machine, before and after; it now counts one eval more per tree read
-- [ ] 2.2 The user list on both fixtures, narrow and wide, with a Hide values key
+- [x] 2.1 `TREE_MEASURE` alone on the machine, before and after; it now counts one eval more per tree read
+- [x] 2.2 The user list on both fixtures, narrow and wide, with a Hide values key

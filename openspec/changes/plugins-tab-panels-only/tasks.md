@@ -5,4 +5,4 @@
 - [x] 1.4 plugins.adoc, overview.adoc, panel-basics.adoc, i18n.adoc, validation.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 `?plugins` on v2, `?plugin` on v1 and a page with i18n alone
+- [x] 2.1 `?plugins` on v2, `?plugin` on v1 and a page with i18n alone

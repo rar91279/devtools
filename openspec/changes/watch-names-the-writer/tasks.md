@@ -6,4 +6,4 @@
 - [x] 1.5 console.adoc, components.adoc, timeline.adoc, aurelia-1.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.6 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Click the place in the real Console on the built fixture and on the dev server; it opens the line that wrote the value
+- [x] 2.1 Click the place in the real Console on the built fixture and on the dev server; it opens the line that wrote the value

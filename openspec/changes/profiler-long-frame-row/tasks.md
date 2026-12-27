@@ -5,4 +5,4 @@
 - [x] 1.4 profiler.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.5 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 Slow click and `?slowscript` on both fixtures, 480 px wide too: the long bar is on screen and selected right after Stop
+- [x] 2.1 Slow click and `?slowscript` on both fixtures, 480 px wide too: the long bar is on screen and selected right after Stop

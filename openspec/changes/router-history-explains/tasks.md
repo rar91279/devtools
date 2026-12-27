@@ -7,4 +7,4 @@
 - [x] 1.6 router.adoc, aurelia-1.adoc and CHANGELOG (Unreleased); main specs in sync
 - [x] 1.7 Lint, the touched unit tests and `bun run build`; report the bytes of hook.js, hook-plugins.js, hook-agents.js and prehook.js
 ## 2. QA
-- [ ] 2.1 A failure, a redirect, an unknown route and Back on both fixtures, also at 480 px; keyboard through the list while the page navigates
+- [x] 2.1 A failure, a redirect, an unknown route and Back on both fixtures, also at 480 px; keyboard through the list while the page navigates
