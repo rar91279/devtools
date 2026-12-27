@@ -901,7 +901,7 @@ export class ProfilerTab {
 
   /** A click bubbles, so the clicked element's component need not have the method that ran */
   @watch((tab: ProfilerTab) => tab.methodKey)
-  async checkMethod(): Promise<void> {
+  async methodKeyChanged(): Promise<void> {
     const key = this.methodKey;
     const method = this.detail?.method;
     if (!key || !method) return;
