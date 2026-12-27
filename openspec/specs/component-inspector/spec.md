@@ -344,11 +344,11 @@ The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" w
 - **THEN** the menu lists exactly "Scroll into view", "Log to console", "Copy as JSON", "Show in Services"
 
 ### Requirement: Inspector section order
-The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Computed (if any), Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. "Reactivity" and "Internals" SHALL be collapsed by default and remembered. "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Scope chain, Definition and Template. The order SHALL be the same on every surface.
+The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Computed (if any), Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. Default states are in "Default section states". "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Scope chain, Definition and Template. The order SHALL be the same on every surface.
 
 #### Scenario: Default view [unit]
 - **WHEN** Main Counter is selected for the first time
-- **THEN** no Controller or Lifecycle hooks header is visible, "Reactivity" follows "Updates" with `aria-expanded="false"`, "Internals" has `aria-expanded="false"` and the "Computed" header follows "Properties", and "Dependency injection" follows it and is expanded
+- **THEN** no Controller or Lifecycle hooks header is visible, "Reactivity" follows "Updates" with `aria-expanded="false"`, "Internals" has `aria-expanded="false"` and the "Computed" header follows "Properties" and is expanded, and "Dependency injection" follows it with `aria-expanded="false"`
 
 #### Scenario: Internals remembered [e2e]
 - **WHEN** the user expands "Internals" and selects another component
@@ -1372,7 +1372,7 @@ The Dependency injection section SHALL show one list "Injected services": declar
 - **THEN** "Injected services" lists `service` and `events`, and activating `IEventAggregator` opens the Services tab with that registration selected
 
 ### Requirement: Empty Dependency injection
-When the component injects nothing and the section has no error, the Dependency injection section SHALL NOT be shown. "Not available for this build." SHALL still show. With rows the section SHALL be expanded until the user collapses it; a state the user set SHALL be kept.
+When the component injects nothing and the section has no error, the Dependency injection section SHALL NOT be shown. "Not available for this build." SHALL still show. With rows the section SHALL be collapsed, with their number in the header, until the user expands it; a state the user set SHALL be kept.
 
 #### Scenario: First selection with nothing injected [unit]
 - **WHEN** the inspector renders a component whose Injected services list is empty
@@ -1385,6 +1385,10 @@ When the component injects nothing and the section has no error, the Dependency 
 #### Scenario: Retry finds nothing [unit]
 - **WHEN** Retry then finds that nothing is injected
 - **THEN** the section is gone and the focus is on the inspector header
+
+#### Scenario: One injected service [unit]
+- **WHEN** a component injects one service and no choice is stored
+- **THEN** the header reads "Dependency injection (1)" and the section is collapsed
 
 ### Requirement: Unused registration flag and row title
 When a farther container registers an injected key too, its row SHALL end with "in <n> containers" in the warning colour (hidden below 320 px, no short form), n counting the answering and the shadowed containers. Each row's title SHALL hold "from <owner> · <lifetime>", "also registered in <owners> (not used)" when shadowed, and the full resolver text. The Injected services list SHALL be `role="list"` with `role="listitem"` rows.
@@ -1702,3 +1706,37 @@ Updates with the same cause and time SHALL stand under one head line "<time> <ev
 #### Scenario: No handler [unit]
 - **WHEN** the cause has no handler
 - **THEN** the head line reads "12:08:01.926 click button.save"
+
+### Requirement: Default section states
+Without a stored choice "Computed" SHALL be expanded, and "Dependency injection", "Reactivity" and "Internals" SHALL be collapsed. A state the user set SHALL be remembered and win.
+
+#### Scenario: Fresh profile [unit]
+- **WHEN** no choice is stored
+- **THEN** "Computed" is expanded and "Dependency injection" is collapsed
+
+#### Scenario: Stored choice [unit]
+- **WHEN** the user expanded "Dependency injection" and closed "Computed" before
+- **THEN** both keep that state
+
+### Requirement: Dotted name opens its explanation
+The name of a property that is marked as not observed or not read SHALL be a button. A click, or Enter on it, SHALL expand Reactivity and show and focus the sentence for that name, also when the section has rows for other names. When a row of the section gives the reason, that row SHALL take the focus instead. Enter on the row SHALL keep its meaning.
+
+#### Scenario: Healthy component [unit]
+- **WHEN** `counter` has rows in Reactivity and the user presses the dotted name `note`
+- **THEN** Reactivity is expanded and holds the sentence for `note`, which has the focus
+
+#### Scenario: Every dotted name [unit]
+- **WHEN** a component has eight dotted names and the user presses the eighth
+- **THEN** its sentence is shown
+
+#### Scenario: Custom attribute [unit]
+- **WHEN** the user presses the dotted name `value` of the custom attribute `tooltip`, and the component has a row `value` too
+- **THEN** the sentence for `tooltip.value` has the focus, not that row
+
+#### Scenario: Filter set [unit]
+- **WHEN** the property filter hides Reactivity and the user presses a dotted name
+- **THEN** the filter is cleared and the sentence has the focus
+
+#### Scenario: By keyboard and mouse [e2e]
+- **WHEN** the user clicks the name `note` of `counter`, or presses Enter on it, on the v2 and the v1 fixture
+- **THEN** Reactivity is expanded and the sentence for `note` has the focus

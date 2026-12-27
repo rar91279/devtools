@@ -12,7 +12,7 @@ Without a stored choice "Computed" SHALL be expanded, and "Dependency injection"
 - **THEN** both keep that state
 
 ### Requirement: Dotted name opens its explanation
-The name of a property that is marked as not observed or not read SHALL be a button. A click, or Enter on it, SHALL expand Reactivity and show and focus the sentence for that name, also when the section has rows for other names. Enter on the row SHALL keep its meaning.
+The name of a property that is marked as not observed or not read SHALL be a button. A click, or Enter on it, SHALL expand Reactivity and show and focus the sentence for that name, also when the section has rows for other names. When a row of the section gives the reason, that row SHALL take the focus instead. Enter on the row SHALL keep its meaning.
 
 #### Scenario: Healthy component [unit]
 - **WHEN** `counter` has rows in Reactivity and the user presses the dotted name `note`
@@ -21,6 +21,18 @@ The name of a property that is marked as not observed or not read SHALL be a but
 #### Scenario: Every dotted name [unit]
 - **WHEN** a component has eight dotted names and the user presses the eighth
 - **THEN** its sentence is shown
+
+#### Scenario: Custom attribute [unit]
+- **WHEN** the user presses the dotted name `value` of the custom attribute `tooltip`, and the component has a row `value` too
+- **THEN** the sentence for `tooltip.value` has the focus, not that row
+
+#### Scenario: Filter set [unit]
+- **WHEN** the property filter hides Reactivity and the user presses a dotted name
+- **THEN** the filter is cleared and the sentence has the focus
+
+#### Scenario: By keyboard and mouse [e2e]
+- **WHEN** the user clicks the name `note` of `counter`, or presses Enter on it, on the v2 and the v1 fixture
+- **THEN** Reactivity is expanded and the sentence for `note` has the focus
 
 ## MODIFIED Requirements
 

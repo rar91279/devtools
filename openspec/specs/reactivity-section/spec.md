@@ -7,7 +7,7 @@ Defines the inspector's Reactivity section: per property of the selected compone
 ## Requirements
 
 ### Requirement: Data flow list
-The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable", "property" or "getter" (see "Getter rows"), and the binding mode name when the parent binds it. The section SHALL load only while expanded or while the graph of it is open.
+The Reactivity section SHALL show one row per bindable, per own property read by a binding, watcher or getter of the component (bindings inside its rendered template-controller views included, up to the view cap), and per foreign path, in that order. Each row SHALL show the property name, "bindable", "property" or "getter" (see "Getter rows"), and the binding mode name when the parent binds it. It SHALL load only while expanded or its graph is open, and once for "Mark of unobserved state".
 
 #### Scenario: Counter value [e2e]
 - **WHEN** `counter` (Main Counter) is selected and Reactivity is expanded
@@ -351,7 +351,7 @@ The Reactivity section header SHALL have the title "Where each value comes from 
 - **THEN** its header button has that title
 
 ### Requirement: Unobserved state without rows
-When Reactivity has no rows but the component has state Aurelia does not observe, the section SHALL list it, one line per name, at most five, then "and <n> more", and once below: "Reads inside a method called from the template are not tracked." The heading SHALL have no count then. Services, functions, nodes, class instances and fields only the view writes SHALL be left out.
+When Reactivity has no rows but the component has state Aurelia does not observe, the section SHALL list it, one line per name, at most five and the dotted name the user pressed, then "and <n> more" for the rest, and once below: "Reads inside a method called from the template are not tracked." The heading SHALL then follow "Mark of unobserved state". Services, functions, nodes, class instances and fields only the view writes SHALL be left out.
 
 #### Scenario: Field read in a method [unit]
 - **WHEN** `delivery-picker` on Aurelia 2 has only `method`, which its template reads through `label()`
@@ -368,3 +368,18 @@ When Reactivity has no rows but the component has state Aurelia does not observe
 #### Scenario: Only code fields [unit]
 - **WHEN** a component has only an injected service and a function
 - **THEN** the section says "This component has no bound or observed properties."
+
+### Requirement: Mark of unobserved state
+When Reactivity has no rows but the component has state Aurelia does not observe, the header of the collapsed section SHALL read "Reactivity (<n> not observed)", and the expanded one SHALL have no count. A component with observed state SHALL NOT get this mark. While collapsed the data flow SHALL be read for it once per selection, and only when the shown rows say that nothing is observed.
+
+#### Scenario: Mark on the closed header [unit]
+- **WHEN** `delivery-picker` is selected and Reactivity is collapsed
+- **THEN** the header reads "Reactivity (1 not observed)"
+
+#### Scenario: No mark on a healthy component [unit]
+- **WHEN** `counter` with observed and two dotted names is selected
+- **THEN** the header has no such mark, and no data flow is read
+
+#### Scenario: Binding the rows do not show [unit]
+- **WHEN** the only field of a component is not observed, but a one-time or `fromView` binding uses it
+- **THEN** the header has no such mark

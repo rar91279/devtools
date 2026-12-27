@@ -2616,6 +2616,7 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Dialogs of a child dialog service (`DialogService.child`) are in neither the tree nor Plugins | open | 98/1: nothing in the app's container leads to that service |
 | Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |
 | `hook-leaks.spec.ts` "keeps no strong reference to a tracked controller" fails about every second run beside many other specs, never alone | open | same at 1460562d; it waits for the garbage collector of bun |
+| No key opens a row of the property list: the arrow is not in the tab order and → does nothing | open | 98/6 planned on → being there; it was not, before and after |
 | Sections read once when opened (Reactivity values, Template, Scope chain) do not follow the page by the read of the shown values | open | 98/5 covers the values the review names |
 | The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
 | The outline label on the page and the Performance track write durations with one decimal; section counts of the inspector and Validation and the "<n> more" lines with a small limit are not grouped | open | 98/4: no hook bytes planned; such counts rarely reach 1,000 |

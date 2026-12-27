@@ -210,9 +210,9 @@ When that ancestor is gone too: "Its parent is no longer on the page either. Sel
 On Aurelia 1 the Elements pane cannot find the parent and says so; the panel can.
 
 The sections below the header appear when the component has data for them, in this order: Errors (only when there are errors), the component's state (Bindables, Properties, Computed, Dependency injection, Custom attributes, Repeat context, Route, Slots), Updates, Reactivity, plugin sections, *Internals* and Evaluate.
-Dependency injection starts expanded and is not shown for a component that injects nothing.
+Dependency injection starts collapsed, with the number of its services in the header, and is not shown for a component that injects nothing.
 Internals is one collapsed group for the framework details: Controller, Lifecycle hooks, Scope chain, Definition and Template (its header's tooltip names them).
-Computed, Reactivity and Internals start collapsed.
+Computed starts expanded; Reactivity and Internals start collapsed.
 Each section and the Internals group can be collapsed, and the open or closed state is remembered and shared by both surfaces.
 
 *Filter properties*, the row above the sections, narrows the property rows by name or shown value (case-insensitive) in Bindables, Properties, Repeat context, Controller, Custom attributes and Computed. Computed rows match by name only.
@@ -370,6 +370,7 @@ image::startup.png["Startup of user-detail: one row per step with its bar and ti
 == Names with a dotted underline
 
 A Bindables, Properties or Computed name with a dotted underline tells you why the view does not update, or how it updates; hover it for the reason and the fix.
+Click the name, or press kbd:[Enter] on it, to open <<reactivity>> at the sentence that says so; the arrow in front of an object still opens its row.
 
 Not observed:: The view does not follow it.
 No binding, `@watch` or getter of the component reads the property, so changing it does not update the view.
@@ -469,9 +470,11 @@ A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
 A component without rows lists the state that Aurelia does not observe, with the fix: "method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it."
-It shows at most five names and then, for example, "and 3 more"; below stands once "Reads inside a method called from the template are not tracked."
+It shows at most five names and then, for example, "and 3 more"; below them stands once "Reads inside a method called from the template are not tracked."
 Injected services, functions, DOM nodes and class instances are left out.
+While the section is closed, its header reads, for example, "Reactivity (1 not observed)"; a component with anything observed never has this mark.
 With no such state it says "This component has no bound or observed properties."
+A click on a dotted name in the sections above adds the sentence for that name below the rows, also when the section has rows; a name of a custom attribute reads, for example, "tooltip.text".
 
 [#reactivity-graph]
 === Graph

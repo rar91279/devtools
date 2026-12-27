@@ -528,7 +528,7 @@ A value read of a component whose answer arrives after a property push of the sa
 - **THEN** the pane shows counter 1
 
 ### Requirement: Name click toggles an expandable row
-In every surface that shows the property list, a click on the name of an expandable row (object, array, Map, Set or group row) SHALL expand or collapse it like the arrow, unless the click ends a text selection. A click on the name of any other row SHALL do nothing new. Value clicks and keyboard behaviour SHALL NOT change.
+In every surface that shows the property list, a click on the name of an expandable row (object, array, Map, Set or group row) SHALL expand or collapse it like the arrow, unless the click ends a text selection or the name is dotted ("Dotted name opens its explanation"). A click on the name of any other row SHALL do nothing new. Value clicks and keyboard behaviour SHALL NOT change.
 
 #### Scenario: Name of an object row expands [unit]
 - **WHEN** the user clicks the name of an object row once, then again
