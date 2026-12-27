@@ -145,6 +145,9 @@ describe('Shown values follow the page', () => {
     vm.c = null;
     await seconds(1);
     expect(app.selectedElement.properties.map((r: Property) => [r.name, r === a])).toEqual([['a', true], ['c', false]]);
+    vm.c = new Date(0);
+    await seconds(1);
+    expect([row('c').type, row('c').value]).toEqual(['date', 'Date 1970-01-01T00:00:00.000Z']);
     vm.c = { n: 1 };
     await seconds(1);
     await open(row('c'));
@@ -234,6 +237,10 @@ describe('Shown values follow the page', () => {
     expect(w[HOOK].getComponentByKey).not.toHaveBeenCalled();
     await app.readValues(true);
     expect(row('x').value).toBe(2);
+    vm.x = 5;
+    app.onValueWritten(app.selectedComponentKey);
+    await settle();
+    expect(row('x').value).toBe(5);
     running = true;
     vm.x = 3;
     await seconds(2);

@@ -780,7 +780,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   onValueWritten(componentKey: string): void {
-    if (componentKey === this.selectedComponentKey) void this.readValues();
+    if (componentKey === this.selectedComponentKey) void this.readValues(true);
   }
 
   private applyWatchStopped({ componentId, path, segment }: WatchStoppedPayload): void {
