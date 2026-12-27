@@ -208,7 +208,7 @@ export class ResourcesTab {
 
   get usageItems(): Array<{ componentId: string; name: string; countText: string }> {
     const rendered = !!this.selected && isRendered(this.selected.kind);
-    return (this.usage?.components ?? []).map(({ componentId, name, count }) => ({ componentId, name, countText: rendered ? `${formatNumber(count)} rendered` : `used ${plural(count, 'time')}` }));
+    return (this.usage?.components ?? []).map(({ componentId, name, count, instances }) => ({ componentId, name, countText: rendered ? `${plural(instances, 'instance')} · ${formatNumber(count)} rendered` : `used ${plural(count, 'time')}` }));
   }
 
   get usageEmpty(): boolean {
@@ -217,7 +217,7 @@ export class ResourcesTab {
 
   get usedInCount(): string {
     if (!this.usage) return '';
-    return this.usageEmpty ? 'none' : formatNumber(this.usage.components.length + this.usage.more);
+    return this.usageEmpty ? 'none' : formatNumber(this.usage.instances);
   }
 
   get usedInOpen(): boolean {

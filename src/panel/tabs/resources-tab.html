@@ -83,7 +83,7 @@
               <p if.bind="usageError" class="empty small">${usageError}</p>
               <ul if.bind="usage && !usageEmpty" class="resources-used-list">
                 <li repeat.for="use of usageItems; key: componentId">
-                  <button type="button" class="link-btn resources-used-link" title="Select ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
+                  <button type="button" class="link-btn resources-used-link" title="Select the first ${use.name} in Components" click.trigger="showComponent(use.componentId)">${use.name}</button>
                   <span class="resources-used-count">· ${use.countText}</span>
                 </li>
                 <li if.bind="usage.more" class="resources-used-more">and ${formatNumber(usage.more)} more</li>

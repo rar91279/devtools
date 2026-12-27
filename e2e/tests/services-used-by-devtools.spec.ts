@@ -16,9 +16,9 @@ async function showServicesWithFramework(panel: Cdp) {
 
 const options = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('#panel-services [role=option]')].map((o) => o.getAttribute('aria-label'))`);
 
-for (const [label, url, aggregator] of [
-  ['Aurelia 2', 'http://localhost:4192/', 'IEventAggregator'],
-  ['Aurelia 1', 'http://localhost:4175/', 'EventAggregator'],
+for (const [label, url, aggregator, unused] of [
+  ['Aurelia 2', 'http://localhost:4192/', 'IEventAggregator', 'ITemplateCompiler'],
+  ['Aurelia 1', 'http://localhost:4175/', 'EventAggregator', 'ViewEngine'],
 ] as const) {
   test.describe(`Services Used by, ${label}`, () => {
     test('Feature container in Chrome: static-badge registers only its own event aggregator and is listed', async () => {
@@ -48,6 +48,10 @@ for (const [label, url, aggregator] of [
         await expect.poll(() => panel.eval<string[]>(items), { timeout: 10000 }).toContainEqual(expect.stringMatching(/^counter · field ea( · \d+ instances)?$/));
         const header = `document.querySelector('#panel-services section[aria-label="Used by components"] .section-header')`;
         expect(await panel.eval<string[]>(`[${header}.querySelector('.section-title').textContent, ${header}.title]`)).toEqual(['Used by components', 'Services that inject it are not listed.']);
+        await click(panel, `#panel-services [role=option][aria-label^="${unused},"]`);
+        await expect.poll(() => panel.eval<boolean>(`[...document.querySelectorAll('#panel-services p.empty')].some((p) => p.textContent.trim() === 'No component injects it. Services are not checked.')`)).toBe(true);
+        expect(await panel.eval<boolean>(`!!${header}`)).toBe(false);
+        await click(panel, `#panel-services [role=option][aria-label^="${aggregator},"]`);
         await click(panel, '#panel-services section[aria-label="Used by components"] button[title^="Select counter in Components"]');
         await expect.poll(() => panel.eval<string>(`document.getElementById('tab-components')?.getAttribute('aria-selected') ?? ''`)).toBe('true');
         await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components [role=treeitem][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^counter/);

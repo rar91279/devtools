@@ -1,8 +1,11 @@
 import { afterEach, describe, it, expect, jest, mock } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { createPlugins } from '@/hook/plugins';
+import { createStream } from '@/hook/stream';
 import { PluginsTab } from '@/panel/tabs/plugins-tab';
 import { PluginContent } from '@/sidebar/components/plugin-content';
 import { PropertyList } from '@/sidebar/components/property-list';
@@ -85,6 +88,37 @@ describe('PluginsTab', () => {
     await settle();
     expect(host.getPluginPanels).toHaveBeenCalledTimes(1);
     await stop(true);
+  });
+
+  it('shows the new data within a second when a plugin registers again, as the guide says', async () => {
+    const guide = readFileSync('docs/antora/modules/ROOT/pages/plugins.adoc', 'utf8').replace(/\s+/g, ' ');
+    expect(guide).toContain('Your data changed? Dispatch `aurelia-devtools-plugin-register` again with the same id. An open panel is read again within a second.');
+    const target = new EventTarget();
+    let fire = () => {};
+    const stream = createStream({ post: () => fire(), now: () => 1, setTimeout, clearTimeout });
+    stream.setStreaming(true);
+    const plugins = createPlugins({ target, emit: (ids) => stream.emit('plugins-changed', { ids }), now: () => 0, sanitize: (value) => value, context: () => null, builtIns: () => [], recordTimeline: () => {} });
+    let items = 1;
+    const register = () => target.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+      detail: { id: 'cart', label: 'Cart', api: 2, panel: () => ({ sections: [{ title: 'Cart', rows: [{ label: 'Items', value: items }] }] }) },
+    }));
+    register();
+    const host = makeHost();
+    host.getPluginPanels.mockImplementation(async (id?: string) => plugins.panels(id));
+    const tab = await render(host);
+    fire = tab.fire;
+    const shown = () => text(tab.appHost.querySelector('.plugins-detail property-list')!);
+    expect(shown()).toContain('1');
+    items = 27;
+    const start = performance.now();
+    register();
+    while (!shown().includes('27') && performance.now() - start < 1000) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      await settle();
+    }
+    expect(shown()).toContain('27');
+    stream.setStreaming(false);
+    await tab.stop(true);
   });
 
   it('selects with the arrow keys', async () => {

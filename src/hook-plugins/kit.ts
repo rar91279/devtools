@@ -10,6 +10,8 @@ import type { componentName, eventAggregatorOf, v1Instance, v1Records, v1Roots }
 import type { createPatches } from '../hook/vm-hooks';
 import type { namesSecret, previewHolds } from '../shared/hide-secrets';
 
+export const v2Roots = (records: AppRecord[]): any[] => records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
+
 /** The hook's own helpers, handed over by pluginKit() so they are not bundled twice */
 export interface PluginKit {
   appRecords: () => AppRecord[];

@@ -48,7 +48,7 @@ A dialog that closed meanwhile says "That dialog is already closed".
 .The Dialogs panel with a dialog open
 image::plugins-dialogs.png[Dialogs panel with the Open dialogs table listing fixture-dialog and the Close dialog button]
 Validation (`@aurelia/validation-html`, `aurelia-validation`)::
-The xref:validation.adoc[Validation] tab, and an inspector section for a component whose view-model holds a validation controller: Errors, one row per error, Objects and *Validate now*.
+The xref:validation.adoc[Validation] tab, and an inspector section for a component whose view-model holds a validation controller: Errors ("Not validated yet." until there is a result), one row per error, Objects and *Validate now*.
 In the panel it also has *Show in Validation*, which opens the xref:validation.adoc[Validation] tab with that component's first controller selected.
 
 == Plugin API (experimental)
@@ -96,6 +96,9 @@ include::attachment$aurelia-devtools-plugin.d.ts[]
 ====
 
 Registering the same id again replaces the plugin.
+Your data changed?
+Dispatch `aurelia-devtools-plugin-register` again with the same id.
+An open panel is read again within a second.
 Without the extension the event has no listener, so the code is safe to ship.
 
 * `version` is the plugin's own version, a string of at most 32 characters.

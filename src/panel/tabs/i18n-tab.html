@@ -33,12 +33,19 @@
                       focus-list.bind="(first) => focusKeys(first)"
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()">
-            <button au-slot
-                    type="button"
-                    class="layer-chip"
-                    aria-pressed="${untranslatedOnly}"
-                    title="List only the keys the active locale lacks"
-                    click.trigger="toggleUntranslated()">Untranslated only</button>
+            <template au-slot>
+              <button type="button"
+                      class="layer-chip"
+                      aria-pressed="${untranslatedOnly}"
+                      title="List only the keys the active locale lacks"
+                      click.trigger="toggleUntranslated()">Untranslated only</button>
+              <button if.bind="snapshot.library"
+                      type="button"
+                      class="layer-chip i18n-framework"
+                      aria-pressed="${framework}"
+                      title.bind="frameworkTitle"
+                      click.trigger="toggleFramework()">Framework</button>
+            </template>
           </search-row>
           <div class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
             <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>

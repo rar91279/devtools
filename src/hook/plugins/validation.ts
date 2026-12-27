@@ -1,5 +1,6 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
 import { isArray, isFunction } from '../natives';
+import { NOT_VALIDATED } from '../../shared/validation-text';
 
 export const isValidationController = (value: any): boolean =>
   !!value && typeof value === 'object' && isFunction(value.validate) && isFunction(value.addObject) && isArray(value.results);
@@ -24,11 +25,14 @@ export function validationPlugin(): PluginRegistration {
       const controller = findValidationController(ctx.viewModel);
       if (!controller) return null;
       const errors = controller.results.filter((result: any) => result && result.valid === false);
+      // the valid results are in the list too
+      const validated = controller.results.length > 0;
       return {
+        summary: validated ? undefined : NOT_VALIDATED,
         sections: [{
           title: 'Validation',
           rows: [
-            { label: 'Errors', value: errors.length },
+            ...(validated ? [{ label: 'Errors', value: errors.length }] : []),
             ...errors.map((result: any) => ({ label: String(result.propertyName ?? ''), value: String(result.message ?? '') })),
             { label: 'Objects', value: sizeOf(controller.objects) },
           ],

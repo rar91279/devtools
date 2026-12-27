@@ -1323,18 +1323,22 @@ describe('ServicesTab Used by', () => {
     await stop(true);
   });
 
-  it('closes Used by with none and the reason in the title for an empty answer, and shows the error for a failed read', async () => {
+  it('puts one line in place of Used by for an empty answer, and shows the error for a failed read', async () => {
     const host = makeHost();
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const header = root.querySelector<HTMLElement>('section[aria-label="Used by components"] .section-header')!;
-    expect(header.querySelector('.section-count')!.textContent!.trim()).toBe('none');
-    expect(header.title).toBe('No component injects it. Services that inject it are not listed.');
-    expect(root.querySelector('section[aria-label="Used by components"] .section-body')).toBeNull();
-    host.getRegistrationConsumers.mockImplementation(async () => ({ error: 'service-not-found' }));
+    const line = () => [...root.querySelectorAll('p.empty.small')].map((p) => p.textContent!.trim()).includes('No component injects it. Services are not checked.');
+    const section = () => !!root.querySelector('section[aria-label="Used by components"]');
+    expect([line(), section()]).toEqual([true, false]);
+    let answer = () => {};
+    host.getRegistrationConsumers.mockImplementation(() => new Promise((resolve) => (answer = () => resolve({ error: 'service-not-found' }))) as any);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="ApiClient"]')!.click();
     await settle();
+    expect([line(), section()]).toEqual([false, false]);
+    answer();
+    await settle();
+    expect(line()).toBe(false);
     expect(root.querySelector('section[aria-label="Used by components"] state-notice')).not.toBeNull();
     expect(root.querySelector('section[aria-label="Used by components"] .empty')).toBeNull();
     await stop(true);

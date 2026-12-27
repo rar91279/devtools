@@ -134,6 +134,12 @@ describe('validation built-in', () => {
     });
   });
 
+  it('says that nothing was validated while there is no result, and shows no count', () => {
+    const shown = (results: unknown[]) => validationPlugin().inspector!(ctx({ vc: controller(results) }))!;
+    expect(shown([])).toMatchObject({ summary: 'Not validated yet.', sections: [{ rows: [{ label: 'Objects', value: 1 }] }] });
+    expect(shown([{ valid: true, propertyName: 'name' }])).toMatchObject({ summary: undefined, sections: [{ rows: [{ label: 'Errors', value: 0 }, { label: 'Objects', value: 1 }] }] });
+  });
+
   it('returns null for a component without a controller', () => {
     expect(validationPlugin().inspector!(ctx({ name: 'x' }))).toBeNull();
   });

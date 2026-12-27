@@ -29,7 +29,7 @@
                 click.trigger="select(row)">
               <td class="validation-name">${row.component} › ${row.property}</td>
               <td>${row.fieldCount}</td>
-              <td class="${row.errors.length ? 'validation-has-errors' : ''}">${row.errors.length}</td>
+              <td class="${row.errors.length ? 'validation-has-errors' : ''}">${row.validated ? row.errors.length : ''}</td>
             </tr>
           </tbody>
         </table>
@@ -52,10 +52,10 @@
             <button type="button" class="section-header" aria-expanded="${open.errors}" click.trigger="toggle('errors')">
               <span class="disclosure ${open.errors ? 'open' : ''}"></span>
               <span class="section-title">Errors</span>
-              <span class="section-count">${selected.errors.length}</span>
+              <span if.bind="selected.validated" class="section-count">${selected.errors.length}</span>
             </button>
             <div if.bind="open.errors" class="section-body">
-              <p if.bind="!selected.errors.length" class="empty small validation-no-errors">No errors.</p>
+              <p if.bind="!selected.errors.length" class="empty small validation-no-errors">${noErrors}</p>
               <table else class="plugin-table validation-errors">
                 <caption class="sr-only">Errors</caption>
                 <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>

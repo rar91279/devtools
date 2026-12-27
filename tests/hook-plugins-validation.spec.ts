@@ -71,6 +71,7 @@ describe('validationSnapshot on Aurelia 2', () => {
         { property: 'name', rule: 'email', sequence: 2, tag: 'strict', when: true },
       ],
       errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }],
+      validated: true,
     }]);
   });
 
@@ -125,15 +126,21 @@ describe('validationSnapshot on Aurelia 2', () => {
     expect(tools.validationChanged()).toBe(false);
     const failed = (message: string) => ({ valid: false, propertyName: 'name', message, rule: new Rule('required') });
     vm.validation.results.push({ valid: true, propertyName: 'name', message: '', rule: new Rule('email') });
+    expect(tools.validationChanged()).toBe(true);
+    expect(tools.validationSnapshot().controllers[0]).toMatchObject({ errors: [], validated: true });
+    vm.validation.results.push({ valid: true, propertyName: 'name', message: '', rule: new Rule('required') });
     expect(tools.validationChanged()).toBe(false);
+    vm.validation.results = [];
+    expect(tools.validationChanged()).toBe(true);
+    expect(tools.validationSnapshot().controllers[0]).toMatchObject({ errors: [], validated: false });
     vm.validation.results.push(failed('Name is required.'));
     expect(tools.validationChanged()).toBe(true);
     tools.validationSnapshot(true);
     expect(tools.validationChanged()).toBe(true);
     tools.validationSnapshot();
-    vm.validation.results[1] = failed('Name is required.');
+    vm.validation.results[0] = failed('Name is required.');
     expect(tools.validationChanged()).toBe(false);
-    vm.validation.results[1] = failed('Name is too short.');
+    vm.validation.results[0] = failed('Name is too short.');
     expect(tools.validationChanged()).toBe(true);
   });
 

@@ -105,14 +105,13 @@
               </div>
             </div>
           </section>
-          <section class="section" role="region" aria-label="Used by components">
-            <button type="button" class="section-header" data-section="usedBy" aria-expanded="${usedByOpen}" title.bind="usedByTitle" click.trigger="toggleSection('usedBy')">
-              <span class="disclosure ${usedByOpen ? 'open' : ''}"></span>
+          <section if.bind="usedByShown" class="section" role="region" aria-label="Used by components">
+            <button type="button" class="section-header" data-section="usedBy" aria-expanded="${expandedSections.usedBy}" title="Services that inject it are not listed." click.trigger="toggleSection('usedBy')">
+              <span class="disclosure ${expandedSections.usedBy ? 'open' : ''}"></span>
               <span class="section-title">Used by components</span>
               <span if.bind="usedBy.length" class="section-count">${formatNumber(usedBy.length)}</span>
-              <span if.bind="usedByEmpty" class="section-count">none</span>
             </button>
-            <div if.bind="usedByOpen" class="section-body">
+            <div if.bind="expandedSections.usedBy" class="section-body">
               <state-notice if.bind="errors.usedBy" state="error" message.bind="errors.usedBy" retry-label="Used by components" retry.bind="() => loadUsedBy()"></state-notice>
               <ul if.bind="usedBy.length" class="services-used-by">
                 <li repeat.for="use of usedByRows">
@@ -123,6 +122,7 @@
               </ul>
             </div>
           </section>
+          <p if.bind="usedByEmpty" class="empty small">No component injects it. Services are not checked.</p>
           <section if.bind="showStateSection" class="section" role="region" aria-label="State">
             <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
               <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>

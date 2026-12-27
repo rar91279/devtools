@@ -1,6 +1,7 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { formatNumber, plural } from '../../shared/notation';
+import { noErrorsText } from '../../shared/validation-text';
 import type { StatusSource } from '../status';
 import { focusSelected, listboxMove } from '../listbox';
 import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
@@ -124,6 +125,10 @@ export class ValidationTab implements StatusSource {
 
   get renderers(): string {
     return this.selected?.renderers.join(', ') || (this.renderersWarning ? 'none: errors are not shown on the page' : 'none');
+  }
+
+  get noErrors(): string {
+    return this.selected ? noErrorsText(this.selected) : '';
   }
 
   /** The selected controller's errors, each with the Fields row that has its element, if any */

@@ -166,7 +166,7 @@ test.describe('Resources tab in real DevTools', () => {
 
     await panel.eval(`(${ITEM('user-card,')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${USED_LINK('app')}`)).toBe(true);
-    expect(await panel.eval<[string, boolean]>(`[${USED_LINK('app')}.className, ${USED_LINK('app')}.hasAttribute('data-icon')]`)).toEqual(['link-btn resources-used-link', false]);
+    expect(await panel.eval<[string, string, boolean]>(`[${USED_LINK('app')}.className, ${USED_LINK('app')}.title, ${USED_LINK('app')}.hasAttribute('data-icon')]`)).toEqual(['link-btn resources-used-link', 'Select the first app in Components', false]);
     await panel.eval(`(${USED_LINK('app')}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
     await expect.poll(() => panel.eval<string>(SELECTED_COMPONENT), { timeout: 10000 }).toBe('app');
@@ -180,7 +180,7 @@ test.describe('Resources tab in real DevTools', () => {
     expect(labels).toContain('probeLocale, used 1 time');
     expect(labels).toContain('local-tag, local to service-scope, 1 rendered');
     await panel.eval(`(${ITEM('local-tag,')}.click(), true)`);
-    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['service-scope · 1 rendered']);
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['service-scope · 1 instance · 1 rendered']);
     await expectConverterUsedIn(panel);
     panel.close();
   });
@@ -264,7 +264,7 @@ test.describe('Resources tab in real DevTools', () => {
     await panel.eval(`(${ITEM('highlight,')}.click(), true)`);
     const aliases = `[...document.querySelectorAll('#panel-resources .facts dt')].find((dt) => dt.textContent.trim() === 'Aliases')?.nextElementSibling.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(aliases)).toBe('hl');
-    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 3 rendered']);
+    await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['app · 1 instance · 3 rendered']);
     panel.close();
   });
 

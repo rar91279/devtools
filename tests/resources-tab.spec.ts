@@ -49,7 +49,7 @@ function makeHost() {
   return {
     listResources: mock(async (): Promise<unknown> => ({ rows: ROWS, version: 2 })),
     openResourceSource: mock(async (_key: string): Promise<unknown> => true),
-    getResourceUsage: mock(async (key: string): Promise<unknown> => ({ key, components: [{ componentId: 'aui-1', name: 'app', count: 2 }, { componentId: 'aui-7', name: 'user-card', count: 1 }], total: 3, more: 0 })),
+    getResourceUsage: mock(async (key: string): Promise<unknown> => ({ key, components: [{ componentId: 'aui-1', name: 'app', count: 2, instances: 1 }, { componentId: 'aui-7', name: 'user-card', count: 2, instances: 2 }], total: 4, instances: 3, more: 0 })),
     getConverterCalls: mock(async (_name: string): Promise<unknown> => ({ recording: false, calls: [], more: 0 })),
   };
 }
@@ -341,15 +341,16 @@ describe('ResourcesTab', () => {
     tab.select('value-converter:money@root:0');
     await flush();
     expect(host.getResourceUsage.mock.calls).toEqual([['value-converter:money@root:0']]);
-    expect(tab.usage!.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'user-card · 1']);
+    expect(tab.usage!.components.map((c) => `${c.name} · ${c.count}`)).toEqual(['app · 2', 'user-card · 2']);
+    expect(tab.usageItems.map((use) => use.countText)).toEqual(['used 2 times', 'used 2 times']);
     expect(tab.usageEmpty).toBe(false);
-    expect(tab.usedInCount).toBe('2');
+    expect(tab.usedInCount).toBe('3');
     tab.showComponent('aui-7');
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
   });
 
   it('closes Used in with none when nothing rendered uses the resource, and never says unused', async () => {
-    host.getResourceUsage.mockResolvedValue({ key: 'value-converter:spare@root:0', components: [], total: 0, more: 0 });
+    host.getResourceUsage.mockResolvedValue({ key: 'value-converter:spare@root:0', components: [], total: 0, instances: 0, more: 0 });
     await start();
     tab.select('value-converter:spare@root:0');
     await flush();
@@ -369,7 +370,7 @@ describe('ResourcesTab', () => {
 
   it('keeps only the answer for the resource still selected and reads it again after a tree change', async () => {
     let answer: (value: unknown) => void = () => {};
-    host.getResourceUsage.mockImplementationOnce((key: string) => new Promise((resolve) => (answer = () => resolve({ key, components: [], total: 0, more: 0 }))));
+    host.getResourceUsage.mockImplementationOnce((key: string) => new Promise((resolve) => (answer = () => resolve({ key, components: [], total: 0, instances: 0, more: 0 }))));
     await start();
     tab.select('value-converter:money@root:0');
     tab.select('element:user-card@root:0');
@@ -693,10 +694,10 @@ describe('ResourcesTab rendering', () => {
     await settle();
     const links = [...root.querySelectorAll<HTMLButtonElement>('.resources-used-list button')];
     expect(links.map((b) => [b.className, b.hasAttribute('data-icon'), b.textContent!.trim(), b.title])).toEqual([
-      ['link-btn resources-used-link', false, 'app', 'Select app in Components'],
-      ['link-btn resources-used-link', false, 'user-card', 'Select user-card in Components'],
+      ['link-btn resources-used-link', false, 'app', 'Select the first app in Components'],
+      ['link-btn resources-used-link', false, 'user-card', 'Select the first user-card in Components'],
     ]);
-    expect([...root.querySelectorAll('.resources-used-list li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['app · 2 rendered', 'user-card · 1 rendered']);
+    expect([...root.querySelectorAll('.resources-used-list li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['app · 1 instance · 2 rendered', 'user-card · 2 instances · 2 rendered']);
     expect([...root.querySelectorAll('.resources-detail-toolbar > span:not(.open-actions)')].map((e) => e.textContent!.trim())).toEqual(['user-card', 'custom element · 2 rendered']);
     const container = root.querySelector<HTMLButtonElement>('.facts .resources-services-link')!;
     expect([container.className, container.textContent!.trim(), container.title]).toEqual(['link-btn resources-services-link', 'Root container', 'Show Root container in Services']);

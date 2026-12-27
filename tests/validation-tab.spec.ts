@@ -32,6 +32,7 @@ const controller = (componentId: string, component: string, property: string, ex
   objects: [],
   rules: [{ property: 'name', rule: 'required', sequence: 1, tag: '', when: false }],
   errors: [],
+  validated: true,
   ...extra,
 });
 const FORMS = controller('aui-3', 'forms-page', 'validation');
@@ -92,6 +93,20 @@ describe('Validation tab', () => {
     expect(appHost.querySelector('.validation-objects')).toBeNull();
     expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe('No errors.');
     expect(tab().statusItems).toEqual([]);
+    await stop(true);
+  });
+
+  it.each<[string, Partial<ValidationControllerRow>, string]>([
+    ['rules and no result', {}, 'Not validated yet.'],
+    ['rules only at its field', { rules: [] }, 'Not validated yet.'],
+    ['rules only at an added object', { rules: [], fields: [], objects: [{ name: 'Order', rules: 2 }] }, 'Not validated yet.'],
+    ['no rules', { rules: [], fields: [] }, 'No errors reported.'],
+    ['only rules with a condition', { rules: [{ property: 'name', rule: 'email', sequence: 1, tag: '', when: true }] }, 'No errors reported.'],
+  ])('says for a controller with %s and no result what is known, and shows no count', async (_name, extra, text) => {
+    const { appHost, stop } = await render(makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { validated: false, ...extra })])));
+    expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe(text);
+    expect(appHost.querySelector('.section[aria-label="Errors"] .section-count')).toBeNull();
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '']]);
     await stop(true);
   });
 

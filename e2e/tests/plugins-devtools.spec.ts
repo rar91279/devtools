@@ -99,6 +99,25 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
+  test('a plugin that registers again with an open panel shows its new data without Refresh', async () => {
+    const app = await turnOn(context);
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    const register = (items: number) => app.evaluate((n) => {
+      window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+        detail: { id: 'e2e-fresh', label: 'Fresh', api: 2, panel: () => ({ sections: [{ title: 'Fresh', rows: [{ label: 'Items', value: n }] }] }) },
+      }));
+    }, items);
+    await register(3);
+    await expect.poll(() => panel.eval<string[]>(OPTIONS)).toContain('Fresh');
+    await choose(panel, 'Fresh');
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('3');
+    await register(27);
+    await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items'), { timeout: 2000 }).toBe('27');
+    panel.close();
+  });
+
   test('the component of an open dialog is reached by its name in Dialogs, Ctrl+K and the picker, and leaves the tree with the dialog', async () => {
     const app = await turnOn(context);
     await app.locator('.nav-forms').click();
@@ -156,7 +175,8 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
     await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
     const section = '#panel-components section.plugin-section';
-    await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('0');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${section} .plugin-summary')?.textContent.trim() ?? ''`)).toBe('Not validated yet.');
+    expect(await rowValue(panel, section, 'Errors')).toBeUndefined();
     await clickButton(panel, section, 'Validate now');
     await expect.poll(() => rowValue(panel, section, 'Errors')).toBe('1');
 
@@ -238,7 +258,9 @@ test.describe('Plugins tab in real DevTools', () => {
     await showTab(panel, 'Validation');
     const errors = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-errors tbody tr')].map((tr) => tr.children[0].textContent.trim() + ' | ' + tr.children[2].textContent.trim())`);
     const noErrors = () => panel.eval<string | undefined>(`document.querySelector('#panel-validation .validation-no-errors')?.textContent.trim()`);
-    await expect.poll(noErrors).toBe('No errors.');
+    const count = () => panel.eval<string | undefined>(`document.querySelector('#panel-validation .section[aria-label="Errors"] .section-count')?.textContent.trim()`);
+    await expect.poll(noErrors).toBe('Not validated yet.');
+    expect(await count()).toBeUndefined();
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
     await app.locator('.forms-name').focus();
     await app.locator('.forms-name').blur();
@@ -246,6 +268,9 @@ test.describe('Plugins tab in real DevTools', () => {
     await app.locator('.forms-name').fill('Ann');
     await app.locator('.forms-name').blur();
     await expect.poll(noErrors).toBe('No errors.');
+    await clickButton(panel, '#panel-validation', 'Reset');
+    await expect.poll(noErrors).toBe('Not validated yet.');
+    expect(await count()).toBeUndefined();
     panel.close();
   });
 

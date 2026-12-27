@@ -729,12 +729,8 @@ export class ServicesTab {
     return this.usedBy?.length === 0;
   }
 
-  get usedByOpen(): boolean {
-    return this.expandedSections.usedBy && !this.usedByEmpty;
-  }
-
-  get usedByTitle(): string {
-    return `${this.usedByEmpty ? 'No component injects it. ' : ''}Services that inject it are not listed.`;
+  get usedByShown(): boolean {
+    return !!this.usedBy?.length || !!this.errors.usedBy;
   }
 
   // Read once per selected registration: walking every component on each refresh would cost the page too much

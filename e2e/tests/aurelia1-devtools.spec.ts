@@ -994,6 +994,27 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
+  test('a plugin that registers again with an open panel shows its new data without Refresh', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto(`${V1_URL}?plugin`);
+    await expect(app.locator('.plugins-on')).toBeVisible();
+    const panel = await openPanel(port);
+    await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
+    await showTab(panel, 'Plugins');
+    const register = (items: number) => app.evaluate((n) => {
+      window.dispatchEvent(new CustomEvent('aurelia-devtools-plugin-register', {
+        detail: { id: 'e2e-fresh', label: 'Fresh', api: 2, panel: () => ({ sections: [{ title: 'Fresh', rows: [{ label: 'Items', value: n }] }] }) },
+      }));
+    }, items);
+    await register(3);
+    await expect.poll(() => panel.eval<string[]>(PLUGIN_OPTIONS)).toContain('Fresh');
+    await choosePlugin(panel, 'Fresh');
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('3');
+    await register(27);
+    await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items'), { timeout: 2000 }).toBe('27');
+    panel.close();
+  });
+
   test('V1 Cart: Items is editable and Add item records a Plugins row in the Timeline', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}?plugin`);
@@ -1121,6 +1142,17 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const KEY = `[...document.querySelectorAll('#panel-i18n .i18n-key')].find((b) => b.textContent.trim() === 'greeting')`;
     const cellsOf = (key: string) => panel.eval<string[]>(`[...[...document.querySelectorAll('#panel-i18n .i18n-keys-table tbody tr')].find((tr) => tr.querySelector('.i18n-key').textContent.trim() === ${js(key)})?.querySelectorAll('.i18n-locale-cell') ?? []].map((td) => td.textContent.trim())`);
     await expect.poll(() => cellsOf('forms.subtitle')).toEqual(['Fill it in', 'untranslated']);
+    // the 25 relative-time texts of aurelia-i18n are not the app's
+    const framework = `document.querySelector('#panel-i18n .i18n-framework')`;
+    const footer = () => panel.eval<string>(`document.querySelector('.status-bar .status-item')?.textContent.trim() ?? ''`);
+    expect(await panel.eval<string[]>(`[${framework}.textContent.trim(), ${framework}.title, ${framework}.getAttribute('aria-pressed')]`)).toEqual(['Framework', 'Show the 25 keys of aurelia-i18n', 'false']);
+    expect(await cellsOf('now')).toEqual([]);
+    expect(await footer()).toBe('3 keys');
+    await panel.eval(`(${framework}.click(), true)`);
+    await expect.poll(() => cellsOf('now')).toEqual(['now', 'jetzt']);
+    expect(await footer()).toBe('28 keys');
+    await panel.eval(`(${framework}.click(), true)`);
+    await expect.poll(() => cellsOf('now')).toEqual([]);
     await expect.poll(() => cellsOf('demo.nameHint')).toEqual(['missing', 'missing']);
     await panel.eval(`(${KEY}.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-i18n .i18n-use')].map((u) => u.textContent.trim())`)).toEqual(['p.greeting']);
@@ -1147,7 +1179,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
     await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
     const section = `${PANEL_INSPECTOR} section.plugin-section`;
-    await expect.poll(() => propertyValue(panel, section, 'Errors')).toBe('0');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${section} .plugin-summary')?.textContent.trim() ?? ''`)).toBe('Not validated yet.');
+    expect(await propertyValue(panel, section, 'Errors')).toBeUndefined();
     await panel.eval(`([...document.querySelectorAll(${js(`${section} button`)})].find((b) => b.textContent.trim() === 'Validate now').click(), true)`);
     await expect.poll(() => propertyValue(panel, section, 'Errors')).toBe('1');
     expect(await propertyValue(panel, section, 'name')).toBeTruthy();
@@ -1165,13 +1198,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => validationRows('.validation-rules')).toEqual([['name', '1. required', '', '']]);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-validation .validation-orphans')`)).toBe(false);
     await validationButton('Reset');
-    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '0']]);
+    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '']]);
     // leaving the empty field lists its error without Refresh
     await app.locator('.name-input').focus();
     await app.locator('.name-input').blur();
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
     await validationButton('Reset');
-    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '0']]);
+    await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '']]);
     await validationButton('Validate');
     await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), 'required', '']]);
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);

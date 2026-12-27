@@ -14,6 +14,8 @@ import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nS
 /** While recording and shown, the Missing view reads the page this often */
 export const POLL_MS = 1000;
 
+export const PREF_I18N_FRAMEWORK = 'au-devtools.i18nFramework';
+
 export interface I18nShell {
   activeTab: string;
   settingsOpen?: boolean;
@@ -58,6 +60,7 @@ export class I18nTab implements StatusSource {
   @observable filter = '';
   @observable ns = '';
   @observable untranslatedOnly = false;
+  @observable framework = readPref(PREF_I18N_FRAMEWORK, parseBoolean, false);
   regex = readPref(regexPrefKey('i18n'), parseBoolean, false);
   selectedId: string | null = null;
   uses: I18nUse[] | null = null;
@@ -190,6 +193,10 @@ export class I18nTab implements StatusSource {
     return this.matcher.invalid ? INVALID_REGEX : '';
   }
 
+  get frameworkTitle(): string {
+    return `Show the ${plural(this.snapshot?.library ?? 0, 'key')} of aurelia-i18n`;
+  }
+
   get showNsPicker(): boolean {
     return this.view === 'keys' && this.showNs;
   }
@@ -247,7 +254,7 @@ export class I18nTab implements StatusSource {
   /** Reads the catalog with the current filters; an older answer that arrives late is dropped */
   async loadKeys(): Promise<boolean> {
     const read = ++this.keysRead;
-    const snapshot = await this.debugHost.i18nSnapshot({ filter: this.matcher.invalid ? '' : this.filter.trim(), regex: this.regex, ns: this.ns, untranslated: this.untranslatedOnly });
+    const snapshot = await this.debugHost.i18nSnapshot({ filter: this.matcher.invalid ? '' : this.filter.trim(), regex: this.regex, ns: this.ns, untranslated: this.untranslatedOnly, app: !this.framework });
     if (read !== this.keysRead) return false;
     if (this.failed(snapshot)) return false;
     this.snapshot = snapshot;
@@ -285,6 +292,15 @@ export class I18nTab implements StatusSource {
 
   untranslatedOnlyChanged(): void {
     this.filterChanged();
+  }
+
+  frameworkChanged(): void {
+    writePref(PREF_I18N_FRAMEWORK, String(this.framework));
+    this.filterChanged();
+  }
+
+  toggleFramework(): void {
+    this.framework = !this.framework;
   }
 
   toggleUntranslated(): void {

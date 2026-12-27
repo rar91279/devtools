@@ -3100,6 +3100,21 @@ describe('InspectorView plugin sections', () => {
     await flush();
     expect(view.pluginSections.map((p: any) => p.id)).toEqual(['cart']);
   });
+
+  it('reads an open section again when its plugin registers again', async () => {
+    const section = (value: number) => ({ ...info('cart', 'Cart'), content: { sections: [{ title: 'Cart', rows: [{ label: 'Items', value }] }] } });
+    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([info('cart', 'Cart')]), getPluginSections: mock().mockResolvedValue([section(1)]) });
+    const view = createView(host);
+    view.component = ci('my-form', 'aui-3');
+    view.componentChanged();
+    await flush();
+    view.togglePlugin('cart');
+    await flush();
+    host.getPluginSections.mockResolvedValue([section(2)]);
+    view.notifyPluginsChanged();
+    await flush();
+    expect(view.pluginResults.cart).toEqual(section(2));
+  });
 });
 
 describe('InspectorView links to other tabs (rendered)', () => {

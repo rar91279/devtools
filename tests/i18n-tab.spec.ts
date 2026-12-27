@@ -3,7 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { I18nTab, POLL_MS } from '@/panel/tabs/i18n-tab';
+import { I18nTab, POLL_MS, PREF_I18N_FRAMEWORK } from '@/panel/tabs/i18n-tab';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { TabBar } from '@/sidebar/components/tab-bar';
@@ -42,6 +42,7 @@ const snapshotOf = (locale = 'en', keys = KEYS, extra: Partial<I18nSnapshot> = {
   matched: keys.length,
   untranslated: locale === 'de' ? 1 : 0,
   missing: 0,
+  library: 0,
   config: [{ label: 'Language', value: locale }, { label: 'Namespaces', value: 'not set' }],
   ...extra,
 });
@@ -313,7 +314,7 @@ describe('i18n tab Keys and Config views', () => {
     host.state.snapshot = snapshotOf('en', [KEYS[0]]);
     type(tab(), 'title');
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', regex: false, ns: '', untranslated: false });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'title', regex: false, ns: '', untranslated: false, app: true });
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.title']);
     expect(tab().matchText).toBe('1 match');
     expect(appHost.querySelector('.i18n-keys-pane .search-count')!.textContent).toBe('1 match');
@@ -344,11 +345,11 @@ describe('i18n tab Keys and Config views', () => {
     tab().toggleRegex();
     type(tab(), 'T.tle');
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'T.tle', regex: true, ns: '', untranslated: false });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: 'T.tle', regex: true, ns: '', untranslated: false, app: true });
     expect(appHost.querySelector('.i18n-key mark')!.textContent).toBe('title');
     type(tab(), 'T(');
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: true, ns: '', untranslated: false });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: true, ns: '', untranslated: false, app: true });
     expect([tab().filterTitle, tab().matchText]).toEqual(['Invalid regular expression', '']);
     expect(localStorage.getItem('au-devtools.filter-regex.i18n')).toBe('true');
     localStorage.removeItem('au-devtools.filter-regex.i18n');
@@ -363,9 +364,26 @@ describe('i18n tab Keys and Config views', () => {
     expect(chip.textContent!.trim()).toBe('Untranslated only');
     chip.click();
     await settle();
-    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: false, ns: '', untranslated: true });
+    expect(host.i18nSnapshot).toHaveBeenLastCalledWith({ filter: '', regex: false, ns: '', untranslated: true, app: true });
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(keyCells(appHost).map((cells) => cells[0])).toEqual(['forms.subtitle']);
+    await stop(true);
+  });
+
+  it('hides the keys of aurelia-i18n behind the chip Framework, remembers it, and has no chip without such keys', async () => {
+    const plain = await render(makeHost(), 'i18n', 'keys');
+    expect(plain.appHost.querySelector('.i18n-framework')).toBeNull();
+    await plain.stop(true);
+    const host = makeHost(answer(false), snapshotOf('en', KEYS, { library: 25 }));
+    const { appHost, tab, stop } = await render(host, 'i18n', 'keys');
+    const chip = appHost.querySelector('.i18n-framework') as HTMLButtonElement;
+    expect([chip.textContent!.trim(), chip.title, chip.getAttribute('aria-pressed')]).toEqual(['Framework', 'Show the 25 keys of aurelia-i18n', 'false']);
+    host.state.snapshot = snapshotOf('en', [...KEYS, { key: 'now', ns: 'translation', values: { en: 'now' } }], { library: 25, total: 29, matched: 29 });
+    chip.click();
+    await settle();
+    expect(host.i18nSnapshot.mock.lastCall![0]).toMatchObject({ app: false });
+    expect([chip.getAttribute('aria-pressed'), keyCells(appHost).at(-1)![0], tab().statusItems[0], localStorage.getItem(PREF_I18N_FRAMEWORK)]).toEqual(['true', 'now', '29 keys', 'true']);
+    localStorage.removeItem(PREF_I18N_FRAMEWORK);
     await stop(true);
   });
 

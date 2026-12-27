@@ -162,6 +162,45 @@ describe('i18n catalog', () => {
     expect(tool.i18nSnapshot({ ns: 'other' })!.matched).toBe(0);
   });
 
+  describe('the keys aurelia-i18n brings on Aurelia 1', () => {
+    const BUNDLES: Record<string, Record<string, string>> = { en: { now: 'now', day_ago: '{{count}} day ago' }, de: { now: 'jetzt', day_ago: 'vor {{count}} Tag' } };
+    // as in aurelia-i18n 4: the base locale first, then the locale itself
+    class RelativeTime {
+      service = {};
+      setup(this: any) {
+        const key: string = this.service.getLocale();
+        const base = key.split('-')[0];
+        if (base !== key && BUNDLES[base]) this.addTranslationResource(base, BUNDLES[base]);
+        if (BUNDLES[key]) this.addTranslationResource(key, BUNDLES[key]);
+      }
+      addTranslationResource() { throw new Error('writes to the page'); }
+    }
+    const v1Tools = (data: object, relative: object | null = new RelativeTime()) => {
+      const container = { _resolvers: new Map([catalogService('en', data), relative].filter(Boolean).map((state) => [{}, { strategy: 0, state }])) };
+      return i18nTools({ ...KIT_HELPERS, appRecords: () => [{ version: 1, aurelia: { root: { behavior: {}, controllers: [] } }, container } as any] });
+    };
+    const APP = { title: 'Title', hint: 'Hint' };
+
+    it('are left out for the tab and counted, and stay in an answer that asks for every key', () => {
+      const tool = v1Tools({ en: { translation: { ...APP, ...BUNDLES.en } }, de: { translation: { title: 'Titel', ...BUNDLES.de } } });
+      expect(tool.i18nSnapshot({ app: true })).toMatchObject({ total: 2, matched: 2, untranslated: 0, library: 2, keys: [{ key: 'title' }, { key: 'hint' }] });
+      expect(tool.i18nSnapshot()).toMatchObject({ total: 4, matched: 4, library: 2 });
+    });
+
+    it('are the keys of the app when it defines or translates one', () => {
+      const shown = (data: object) => v1Tools(data).i18nSnapshot({ app: true })!.keys.map((row) => row.key);
+      expect(shown({ en: { translation: { ...BUNDLES.en, now: 'just now' } } })).toEqual(['now']);
+      expect(shown({ en: { translation: BUNDLES.en }, fr: { translation: { now: 'maintenant' } } })).toEqual(['now']);
+      expect(shown({ en: { translation: BUNDLES.en, app: { now: 'now' } } })).toEqual(['now']);
+    });
+
+    it('are none without RelativeTime on the page, and a RelativeTime that throws hides nothing', () => {
+      const data = { en: { translation: { ...APP, ...BUNDLES.en } } };
+      expect(v1Tools(data, null).i18nSnapshot({ app: true })).toMatchObject({ total: 4, library: 0 });
+      expect(v1Tools(data, { addTranslationResource() {}, setup() { throw new Error('other version'); } }).i18nSnapshot({ app: true })).toMatchObject({ total: 4, library: 0 });
+    });
+  });
+
   it('adds a row with no values for a literal key the page uses that no locale has', () => {
     const service = catalogService();
     const input = document.createElement('input');

@@ -19,11 +19,18 @@ const isV1Locator = (value: any): boolean => isFunction(value.getObserver) && is
 export function creationTools({ appRecords, callerStack, createPatches, eventAggregatorOf, registeredInstance, v1Instance, v1Records }: CreationKit) {
   let patches: Patches | undefined;
   let on = false;
-  let totals: Record<CreationKind, number> = { component: 0, view: 0, binding: 0, subscription: 0 };
-  let stacks = new Map<string, CreationStack>();
-  let sampled = 0;
-  let capped = false;
+  let totals: Record<CreationKind, number>;
+  let stacks: Map<string, CreationStack>;
+  let sampled: number;
+  let capped: boolean;
   let unavailable: CreationKind[] = [];
+  const reset = (): void => {
+    totals = { component: 0, view: 0, binding: 0, subscription: 0 };
+    stacks = new Map();
+    sampled = 0;
+    capped = false;
+  };
+  reset();
 
   const hit = (kind: CreationKind, n = 1): void => {
     const before = totals[kind];
@@ -109,10 +116,7 @@ export function creationTools({ appRecords, callerStack, createPatches, eventAgg
   const startCreations = (): CreationRecording => {
     patches?.restore();
     patches = createPatches();
-    totals = { component: 0, view: 0, binding: 0, subscription: 0 };
-    stacks = new Map();
-    sampled = 0;
-    capped = false;
+    reset();
     const found = new Set<CreationKind>();
     const records = appRecords();
     for (const record of records) {

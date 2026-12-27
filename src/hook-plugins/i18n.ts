@@ -1,6 +1,6 @@
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nQuery, I18nSnapshot, I18nUse } from '../shared/types';
-import { isString } from '../hook/natives';
-import type { PluginKit } from './kit';
+import { isArray, isFunction, isString } from '../hook/natives';
+import { v2Roots, type PluginKit } from './kit';
 
 export const MAX_MISSING = 200;
 export const MAX_MORE = 1000;
@@ -8,12 +8,12 @@ export const MAX_KEYS = 5000;
 export const MAX_VALUE = 120;
 const MAX_USES = 200;
 
-const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : isString(value) ? [value] : []);
+const list = (value: unknown): string[] => (isArray(value) ? value.map(String) : isString(value) ? [value] : []);
 const cut = (value: unknown): string => {
   const text = isString(value) ? value : String(value);
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 };
-const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
+const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
 
 /** Every key in store.data, nested objects flattened with the key separator; values stay raw until listed */
 function catalog(data: Record<string, any>, separator: string): Map<string, { key: string; ns: string; values: Record<string, unknown> }> {
@@ -25,7 +25,7 @@ function catalog(data: Record<string, any>, separator: string): Map<string, { ke
         for (const name of Object.keys(node)) {
           const value = node[name];
           const key = prefix + name;
-          if (separator && value && typeof value === 'object' && !Array.isArray(value)) {
+          if (separator && value && typeof value === 'object' && !isArray(value)) {
             add(value as Record<string, unknown>, key + separator);
             continue;
           }
@@ -45,6 +45,14 @@ function catalog(data: Record<string, any>, separator: string): Map<string, { ke
 const namedKeys = (value: string): Array<{ attr: string; key: string }> =>
   value.split(';').map((part) => /^\s*(?:\[([^\]]*)\])?\s*(.*?)\s*$/.exec(part)!).map((m) => ({ attr: m[1] ?? '', key: m[2] }));
 
+/** The namespace a key names before the separator, else the given one, and the key without it */
+const split = (key: string, options: any, ns: string): [ns: string, key: string] => {
+  const separator = options?.nsSeparator ?? ':';
+  const at = separator ? key.indexOf(separator) : -1;
+  return at > 0 ? [key.slice(0, at), key.slice(at + separator.length)] : [ns, key];
+};
+const defaultNsOf = (options: any): string => list(options?.defaultNS)[0] ?? 'translation';
+
 /** One recording per page; the rows outlive Stop until Clear */
 let wrapped: { service: any } | null = null;
 const rows = new Map<string, I18nMissingRow>();
@@ -52,10 +60,7 @@ const more = new Set<string>();
 
 function note(i18next: any, key: unknown, options: any): void {
   if (!isString(key)) return;
-  const separator = i18next.options?.nsSeparator ?? ':';
-  const at = separator ? key.indexOf(separator) : -1;
-  const ns = at > 0 ? key.slice(0, at) : String(options?.ns ?? i18next.options?.defaultNS ?? 'translation');
-  const bare = at > 0 ? key.slice(at + separator.length) : key;
+  const [ns, bare] = split(key, i18next.options, String(options?.ns ?? defaultNsOf(i18next.options)));
   const locale = String(options?.lng ?? i18next.language);
   let kind = 'missing';
   if (i18next.exists(key, options)) {
@@ -105,9 +110,26 @@ export function recordI18n(service: any, clear = false): void {
 
 export const missingAnswer = (): I18nMissingAnswer => ({ recording: !!wrapped, rows: [...rows.values()].map((row) => ({ ...row })), more: more.size, moreCapped: more.size >= MAX_MORE });
 
-export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walkRendered }: Pick<PluginKit, 'appRecords' | 'elementLabel' | 'i18nService' | 'viewsOf' | 'walkRendered'>) {
+export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v1Records, viewsOf, walkRendered }: Pick<PluginKit, 'appRecords' | 'elementLabel' | 'i18nService' | 'v1Instance' | 'v1Records' | 'viewsOf' | 'walkRendered'>) {
   const find = () => i18nService(appRecords());
   let used: WeakRef<Element>[] = [];
+
+  /** Aurelia 1: the texts aurelia-i18n adds for its relative times, asked from its own RelativeTime with a stand-in for the store, so nothing on the page changes */
+  function libraryTexts(locales: string[]): Record<string, Record<string, unknown>> {
+    const texts: Record<string, Record<string, unknown>> = {};
+    for (const { container } of v1Records(appRecords())) {
+      const relative = v1Instance(container, (value) => isFunction(value.addTranslationResource));
+      for (const locale of locales) {
+        try {
+          relative?.setup.call({
+            service: { i18next: { options: {} }, getLocale: () => locale },
+            addTranslationResource: (lng: string, bundle: object) => (texts[lng] = { ...texts[lng], ...bundle }),
+          });
+        } catch {}
+      }
+    }
+    return texts;
+  }
 
   function snapshot(query: I18nQuery = {}): I18nSnapshot | null {
     const service = find();
@@ -120,17 +142,15 @@ export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walk
     const supported = list(options.supportedLngs).filter((lng) => lng !== 'cimode');
     const chain = list(i18next.languages);
     const rows = catalog(data, options.keySeparator === false ? '' : String(options.keySeparator ?? '.'));
-    const separator = options.nsSeparator ?? ':';
-    const defaultNs = list(options.defaultNS)[0] ?? 'translation';
+    const defaultNs = defaultNsOf(options);
+    const own = libraryTexts(loaded);
     // keys the page asks for that no locale has get a row with no values
     translated(service, (_el, values, expression) => {
       if (expression) return;
       for (const value of values) {
         if (!isString(value)) continue;
         for (const { key } of namedKeys(value)) {
-          const at = separator ? key.indexOf(separator) : -1;
-          const ns = at > 0 ? key.slice(0, at) : defaultNs;
-          const bare = at > 0 ? key.slice(at + separator.length) : key;
+          const [ns, bare] = split(key, options, defaultNs);
           const id = `${ns}\u0000${bare}`;
           if (bare && !rows.has(id)) rows.set(id, { key: bare, ns, values: {} });
         }
@@ -143,16 +163,22 @@ export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walk
     let matched = 0;
     let untranslated = 0;
     let missing = 0;
+    let library = 0;
     for (const row of rows.values()) {
+      const locales = Object.keys(row.values);
+      if (locales.length && row.ns === defaultNs && locales.every((lng) => row.values[lng] === own[lng]?.[row.key])) {
+        library++;
+        if (query.app) continue;
+      }
       namespaces.add(row.ns);
-      const nowhere = !Object.keys(row.values).length;
+      const nowhere = !locales.length;
       const lacks = !nowhere && !(locale in row.values);
       if (lacks) untranslated++;
       if (nowhere) missing++;
       if (!pattern.test(row.key) || (query.ns && row.ns !== query.ns) || (query.untranslated && !lacks)) continue;
       if (++matched > MAX_KEYS) continue;
       const values: Record<string, string> = {};
-      for (const lng of Object.keys(row.values)) values[lng] = cut(row.values[lng]);
+      for (const lng of locales) values[lng] = cut(row.values[lng]);
       keys.push({ key: row.key, ns: row.ns, values });
     }
     const config: Array<[string, unknown]> = [
@@ -175,10 +201,11 @@ export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walk
       chain,
       namespaces: [...namespaces],
       keys,
-      total: rows.size,
+      total: query.app ? rows.size - library : rows.size,
       matched,
       untranslated,
       missing,
+      library,
       config: config.map(([label, value]) => ({ label, value: shown(value) })),
     };
   }
@@ -186,9 +213,8 @@ export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walk
   /** Aurelia 2: TranslationBinding-shaped bindings (a literal key, or an expression's own string values); Aurelia 1: the t and i18n attributes left in the DOM */
   function translated(service: any, visit: (el: Element, values: unknown[], expression: boolean) => void): void {
     const records = appRecords();
-    const roots = records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
     const seen = new Set<object>();
-    for (const { controller } of walkRendered(roots)) {
+    for (const { controller } of walkRendered(v2Roots(records))) {
       for (const owner of [controller, ...viewsOf(controller)]) {
         if (seen.has(owner)) continue;
         seen.add(owner);
@@ -213,15 +239,15 @@ export function i18nTools({ appRecords, elementLabel, i18nService, viewsOf, walk
     const service = find();
     if (!service) return [];
     const options = service.i18next?.options ?? {};
-    const separator = options.nsSeparator ?? ':';
-    const defaultNs = list(options.defaultNS)[0] ?? 'translation';
+    const defaultNs = defaultNsOf(options);
     translated(service, (el, values, expression) => {
       const attrs = new Set<string>();
       let hit = false;
       for (const value of values) {
         if (!isString(value)) continue;
         for (const named of namedKeys(value)) {
-          if ((named.key === key && ns === defaultNs) || (separator && named.key === `${ns}${separator}${key}`)) {
+          const [at, bare] = split(named.key, options, defaultNs);
+          if (at === ns && bare === key) {
             hit = true;
             if (named.attr) attrs.add(named.attr);
           }

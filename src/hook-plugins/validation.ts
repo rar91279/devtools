@@ -1,9 +1,12 @@
 import type { HookCallError, ValidationControllerRow, ValidationErrorRow, ValidationOrphanRow, ValidationRuleRow, ValidationSnapshot } from '../shared/types';
-import { isString } from '../hook/natives';
-import type { PluginKit } from './kit';
+import { isArray, isString, METADATA } from '../hook/natives';
+import { v2Roots, type PluginKit } from './kit';
 
 export const MAX_CONTROLLERS = 200;
 export const MAX_FIELDS = 500;
+
+const propertyOf = (rule: any): string => String(rule?.property?.name ?? '(object)');
+const ruleName = (rule: any): string => String(rule?.messageKey ?? 'custom');
 
 const RULES_KEY = 'au:annotation:validation-rules:__default';
 // aurelia-validation validateTrigger: manual 0, blur 1, change 2, changeOrBlur 3, focusout 4, changeOrFocusout 6
@@ -12,7 +15,7 @@ const V1_TRIGGERS = ['manual', 'blur', 'change', 'changeOrBlur', 'focusout', '',
 /** The binding behavior and value converter names of an expression, outermost first, and the expression they wrap */
 function unwrap(ast: any): { names: string[]; inner: any } {
   const names: string[] = [];
-  while (ast && Array.isArray(ast.args) && isString(ast.name) && ast.expression) {
+  while (ast && isArray(ast.args) && isString(ast.name) && ast.expression) {
     names.push(ast.name);
     ast = ast.expression;
   }
@@ -23,28 +26,33 @@ function unwrap(ast: any): { names: string[]; inner: any } {
 function rulesOf(object: any): Array<{ property: string; rules: any[][] }> {
   if (!object || typeof object !== 'object') return [];
   const v1 = object.__rules__;
-  if (Array.isArray(v1)) {
+  if (isArray(v1)) {
     const byProperty = new Map<string, any[][]>();
     v1.forEach((sequence: any[], n: number) => {
       for (const rule of sequence ?? []) {
-        const property = String(rule?.property?.name ?? '(object)');
+        const property = propertyOf(rule);
         if (!byProperty.has(property)) byProperty.set(property, []);
         (byProperty.get(property)![rule.sequence ?? n] ??= []).push(rule);
       }
     });
     return [...byProperty].map(([property, rules]) => ({ property, rules }));
   }
-  const symbol: symbol = (Symbol as any).metadata ?? Symbol.for('Symbol.metadata');
-  const v2 = object[symbol]?.[RULES_KEY] ?? object.constructor?.[symbol]?.[RULES_KEY];
-  return Array.isArray(v2) ? v2.map((rule: any) => ({ property: String(rule?.property?.name ?? '(object)'), rules: Array.isArray(rule?.$rules) ? rule.$rules : [] })) : [];
+  const v2 = object[METADATA]?.[RULES_KEY] ?? object.constructor?.[METADATA]?.[RULES_KEY];
+  return isArray(v2) ? v2.map((rule: any) => ({ property: propertyOf(rule), rules: isArray(rule?.$rules) ? rule.$rules : [] })) : [];
 }
 
 const typeName = (value: any): string => String(value?.$controller?.definition?.name ?? value?.constructor?.name ?? 'Object');
 
-const errorsOf = (controller: any): ValidationErrorRow[] =>
-  (Array.isArray(controller?.results) ? controller.results : [])
-    .filter((result: any) => result?.valid === false)
-    .map((result: any) => ({ property: String(result.propertyName ?? ''), message: String(result.message ?? ''), rule: String(result.rule?.messageKey ?? '') }));
+/** The results hold the valid ones too, so none means that nothing was validated or the results were reset */
+function outcomeOf(controller: any): { errors: ValidationErrorRow[]; validated: boolean } {
+  const results: any[] = isArray(controller?.results) ? controller.results : [];
+  return {
+    errors: results
+      .filter((result) => result?.valid === false)
+      .map((result) => ({ property: String(result.propertyName ?? ''), message: String(result.message ?? ''), rule: String(result.rule?.messageKey ?? '') })),
+    validated: !!results.length,
+  };
+}
 
 interface Found { id: string; componentId: string; component: string; property: string; viewModel: any; controller: any; version: 1 | 2 }
 
@@ -52,13 +60,13 @@ type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLa
 
 export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, v1Roots, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
   let revealed: WeakRef<Element>[] = [];
-  // what the tab last read, so a poll compares the errors without a walk through the app
+  // what the tab last read, so a poll compares the results without a walk through the app
   let known: WeakRef<object>[] = [];
   let shown = '[]';
 
   function find(): { version: 1 | 2; found: Found[]; owners: any[] } {
     const records = appRecords();
-    const v2 = records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
+    const v2 = v2Roots(records);
     const v1 = v1Roots(records);
     const found: Found[] = [];
     const owners: any[] = [];
@@ -98,7 +106,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
       for (const { property, rules: sequences } of rulesOf(object)) {
         sequences.forEach((sequence, n) => {
           for (const rule of sequence ?? []) {
-            const name = String(rule?.messageKey ?? 'custom');
+            const name = ruleName(rule);
             rules.push({ property, rule: name, sequence: n + 1, tag: String(rule?.tag ?? ''), when: version === 2 ? !!rule && Object.hasOwn(rule, 'canExecute') : rule?.when != null });
             if (!byProperty.has(property)) byProperty.set(property, []);
             byProperty.get(property)!.push(name);
@@ -113,7 +121,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
       const connector = connectors.find((c: any) => c.propertyBinding === binding);
       const behavior = names.find((name) => name.startsWith('validate')) ?? '';
       const v1Trigger = behavior === 'validateManually' ? 'manual' : behavior.startsWith('validateOn') ? behavior[10].toLowerCase() + behavior.slice(11) : defaultTrigger;
-      const own = Array.isArray(info?.rules) ? info.rules.flatMap((rule: any) => (Array.isArray(rule?.$rules) ? rule.$rules.flat() : [rule])).map((rule: any) => String(rule?.messageKey ?? 'custom')) : null;
+      const own = isArray(info?.rules) ? info.rules.flatMap((rule: any) => (isArray(rule?.$rules) ? rule.$rules.flat() : [rule])).map(ruleName) : null;
       let n = -1;
       if (target?.nodeType === 1) n = revealed.push(new WeakRef(target)) - 1;
       fields.push({
@@ -134,9 +142,9 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
       renderers: renderers.map(typeName),
       fieldCount: bindings.size,
       fields,
-      objects: added.map(([object, own]: [any, any]) => ({ name: typeName(object), rules: Array.isArray(own) ? own.length : rulesOf(object).reduce((sum, p) => sum + p.rules.flat().length, 0) })),
+      objects: added.map(([object, own]: [any, any]) => ({ name: typeName(object), rules: isArray(own) ? own.length : rulesOf(object).reduce((sum, p) => sum + p.rules.flat().length, 0) })),
       rules,
-      errors: errorsOf(controller),
+      ...outcomeOf(controller),
     };
   }
 
@@ -166,7 +174,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
     if (agent) revealed = before;
     else {
       known = page.found.slice(0, MAX_CONTROLLERS).map(({ controller }) => new WeakRef(controller));
-      shown = JSON.stringify(controllers.map((row) => row.errors));
+      shown = JSON.stringify(controllers.map(({ errors, validated }) => ({ errors, validated })));
     }
     return { version: page.version, controllers, more: Math.max(0, page.found.length - MAX_CONTROLLERS), orphans };
   }
@@ -181,8 +189,8 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
 
   return {
     validationSnapshot: snapshot,
-    /** Whether the errors of the controllers the tab last read differ from what it shows; no value leaves the page */
-    validationChanged: () => JSON.stringify(known.map((ref) => errorsOf(ref.deref()))) !== shown,
+    /** Whether the errors, or the first result, of the controllers the tab last read differ from what it shows; no value leaves the page */
+    validationChanged: () => JSON.stringify(known.map((ref) => outcomeOf(ref.deref()))) !== shown,
     validationControllers: () => find().found,
     validationRun: run,
     validationElement: (n: number): Element | null => revealed[n]?.deref() ?? null,

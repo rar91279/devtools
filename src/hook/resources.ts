@@ -245,8 +245,15 @@ export function createResources(deps: ResourcesDeps) {
             total += count;
           }
         }
-        const components = [...owners].slice(0, MAX_USED_IN).map(([owner, count]) => ({ componentId: deps.getInstanceId(owner), name: componentName(owner), count }));
-        return { key, components, total, more: Math.max(0, owners.size - MAX_USED_IN) };
+        const names = new Map<string, ResourceUsage['components'][number]>();
+        for (const [owner, count] of owners) {
+          const name = componentName(owner);
+          let use = names.get(name);
+          if (!use) names.set(name, (use = { componentId: deps.getInstanceId(owner), name, count: 0, instances: 0 }));
+          use.count += count;
+          use.instances++;
+        }
+        return { key, components: [...names.values()].slice(0, MAX_USED_IN), total, instances: owners.size, more: Math.max(0, names.size - MAX_USED_IN) };
       } catch (error) {
         return errorOf(error);
       }

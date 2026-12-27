@@ -105,9 +105,10 @@ export interface PluginInfo { id: string; label: string; order: number; builtIn:
 /** i18n tab, from the on-demand build/hook-plugins.js */
 /** values: one per loaded locale that has the key, cut at 120 characters */
 export interface I18nKeyRow { key: string; ns: string; values: Record<string, string> }
-export interface I18nQuery { filter?: string; regex?: boolean; ns?: string; untranslated?: boolean }
-/** keys: the first 5,000 of the matched, with the keys the page uses that no locale has (no values); total, untranslated (in the active locale) and missing (in every locale) count them all */
-export interface I18nSnapshot { locale: string; locales: string[]; loaded: string[]; chain: string[]; namespaces: string[]; keys: I18nKeyRow[]; total: number; matched: number; untranslated: number; missing: number; config: Array<{ label: string; value: string }> }
+/** app: without the keys only aurelia-i18n brings */
+export interface I18nQuery { filter?: string; regex?: boolean; ns?: string; untranslated?: boolean; app?: boolean }
+/** keys: the first 5,000 of the matched, with the keys the page uses that no locale has (no values); total, untranslated (in the active locale) and missing (in every locale) count them all, without the library's with app: true; library: the keys only aurelia-i18n (Aurelia 1) brings */
+export interface I18nSnapshot { locale: string; locales: string[]; loaded: string[]; chain: string[]; namespaces: string[]; keys: I18nKeyRow[]; total: number; matched: number; untranslated: number; missing: number; library: number; config: Array<{ label: string; value: string }> }
 /** n: the index i18nElement(n) reveals */
 export interface I18nUse { n: number; label: string }
 /** kind: "missing" or "fell back to <locale>" */
@@ -118,8 +119,8 @@ export interface ValidationFieldRow { n: number; property: string; element: stri
 /** sequence counts from 1; when: the rule has a condition */
 export interface ValidationRuleRow { property: string; rule: string; sequence: number; tag: string; when: boolean }
 export interface ValidationErrorRow { property: string; message: string; rule: string }
-/** id: componentId and property; fieldCount counts every field, fields lists the first of the read's 500 */
-export interface ValidationControllerRow { id: string; componentId: string; component: string; property: string; trigger: string; renderers: string[]; fieldCount: number; fields: ValidationFieldRow[]; objects: Array<{ name: string; rules: number }>; rules: ValidationRuleRow[]; errors: ValidationErrorRow[] }
+/** id: componentId and property; validated: there is a result, valid or not; fieldCount counts every field, fields lists the first of the read's 500 */
+export interface ValidationControllerRow { id: string; componentId: string; component: string; property: string; trigger: string; renderers: string[]; fieldCount: number; fields: ValidationFieldRow[]; objects: Array<{ name: string; rules: number }>; rules: ValidationRuleRow[]; errors: ValidationErrorRow[]; validated: boolean }
 /** A v2 field with & validate that no listed controller has registered */
 export interface ValidationOrphanRow { n: number; element: string; component: string }
 /** controllers: the first 200, more counts the rest */
@@ -750,7 +751,8 @@ export interface ResourceRow {
 }
 export interface ResourceList { rows: ResourceRow[]; version: 1 | 2 }
 /** The rendered components whose templates use a resource, in tree order, at most 200; more counts the rest */
-export interface ResourceUsage { key: string; components: Array<{ componentId: string; name: string; count: number }>; total: number; more: number }
+/** components: one row per name with the id of its first instance; the first 200, more counts the rest; the outer instances counts every component */
+export interface ResourceUsage { key: string; components: Array<{ componentId: string; name: string; count: number; instances: number }>; total: number; instances: number; more: number }
 /** One binding (Aurelia 2) or component and expression (Aurelia 1, no target) that called a value converter while the Timeline recorded */
 export interface ConverterCall { componentId?: string; componentName?: string; expression: string; target?: string; mode: 'toView' | 'fromView'; count: number }
 export interface ConverterCalls { recording: boolean; calls: ConverterCall[]; more: number }

@@ -254,13 +254,17 @@ describe('resource usage on Aurelia 2', () => {
     expect(highlight.total).toBe(0);
   });
 
-  it('caps the list at 200 components and says how many more', () => {
+  it('gives one row per name with its instances and the id of the first, at most 200 names', () => {
     const { resources, keyOf } = usageFixture(250);
     const app = resources.getResourceUsage(keyOf('user-card'));
     if ('error' in app) throw new Error(app.error);
     expect(app.components).toHaveLength(1);
     const root = container([singleton('custom-element', UserCard), ['au:resource:value-converter:money', new Resolver(5, Money)]]);
-    const cards = Array.from({ length: 250 }, () => Object.assign(controller(UserCard, root), { bindings: [{ ast: vc('money', scope('x')) }] }));
+    const uses = { bindings: [{ ast: vc('money', scope('x')) }] };
+    const cards = [
+      ...Array.from({ length: 250 }, () => Object.assign(controller(UserCard, root), uses)),
+      ...Array.from({ length: 249 }, (_, n) => Object.assign(controller(resource('custom-element', `part-${n}`), root), uses)),
+    ];
     const record = { aurelia: { root: { controller: controller(resource('custom-element', 'app'), root, cards) } }, container: root, host: null, version: 2 } as AppRecord;
     const many = setup([record]);
     const list = many.listResources();
@@ -268,8 +272,9 @@ describe('resource usage on Aurelia 2', () => {
     const usage = many.getResourceUsage(list.rows.find((r) => r.name === 'money')!.key);
     if ('error' in usage) throw new Error(usage.error);
     expect(usage.components).toHaveLength(200);
-    expect(usage.more).toBe(50);
-    expect(usage.total).toBe(250);
+    expect(usage.components[0]).toEqual({ componentId: expect.stringMatching(/^aui-/), name: 'user-card', count: 250, instances: 250 });
+    expect(usage.components[1]).toMatchObject({ name: 'part-0', instances: 1 });
+    expect(usage).toMatchObject({ more: 50, instances: 499, total: 499 });
   });
 
   it('refuses an unknown key', () => {
