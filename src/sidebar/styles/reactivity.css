@@ -165,10 +165,6 @@ li > flow-steps {
   white-space: nowrap;
 }
 
-.flow-note {
-  padding-top: var(--space-2);
-}
-
 @container reactivity (max-width: 319.98px) {
   .flow-group { grid-template-columns: minmax(0, 1fr); }
   .flow-group dt,

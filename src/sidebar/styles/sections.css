@@ -61,11 +61,6 @@
   padding: var(--space-2) 0 var(--space-4) var(--space-4);
 }
 
-/* A notice in a body is one row of it, inset like `.empty.small`, not a page-level notice */
-.section-body > state-notice > .notice {
-  padding: var(--space-3);
-}
-
 /* A nested level indents as a whole: header, notices and body move together */
 .internals-body > .section {
   padding-left: var(--space-4);

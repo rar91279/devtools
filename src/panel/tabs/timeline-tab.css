@@ -287,12 +287,8 @@ timeline-tab {
   overflow-wrap: anywhere;
 }
 
-.timeline-loaded-site,
 .timeline-loaded-stack {
   padding: 0 var(--space-3);
-}
-
-.timeline-loaded-stack {
   margin: var(--space-2) 0 0;
   font-family: var(--font-code);
   white-space: pre-wrap;

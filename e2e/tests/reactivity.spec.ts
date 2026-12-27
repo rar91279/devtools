@@ -188,7 +188,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     expect(await calls()).toBe(1);
 
     await select(panel, 'static-badge');
-    await expect(reactivity(panel).locator('.empty.small')).toHaveText('This component has no bound or observed properties.');
+    await expect(reactivity(panel).locator('.empty')).toHaveText('This component has no bound or observed properties.');
     await expect(reactivity(panel).locator('.section-count')).toHaveCount(0);
     await app.close();
     await panel.close();

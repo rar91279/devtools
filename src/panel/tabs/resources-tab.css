@@ -74,7 +74,7 @@ resources-tab {
   font-family: var(--font-ui);
 }
 
-.resources-used-in .section-body > p {
+.resources-used-in .section-body > p:not(.empty) {
   margin: 0;
   padding: var(--space-1) var(--space-3);
 }

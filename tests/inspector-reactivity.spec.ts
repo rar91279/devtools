@@ -259,7 +259,7 @@ describe('Reactivity section (rendered)', () => {
 
   it('shows the empty text, an error notice with Retry, and does not load for a stale component', async () => {
     const empty = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }) });
-    expect(text(section(empty.appHost).querySelector('.empty.small'))).toBe('This component has no bound or observed properties.');
+    expect(text(section(empty.appHost).querySelector('.empty'))).toBe('This component has no bound or observed properties.');
     expect(header(empty.appHost).querySelector('.section-count')).toBeNull();
     await empty.stop(true);
 
@@ -296,7 +296,7 @@ describe('Reactivity section (rendered)', () => {
     it('names a field only a method reads, with the fix, and shows no count', async () => {
       const { appHost, stop } = await renderFields([field('method')]);
       expect(lines(appHost)).toEqual(['method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it.']);
-      expect([...section(appHost).querySelectorAll('.empty.small')].map((el) => text(el))).toEqual([METHODS]);
+      expect([...section(appHost).querySelectorAll('.empty')].map((el) => text(el))).toEqual([METHODS]);
       expect(header(appHost).querySelector('.section-count') === null).toBe(true);
       await stop(true);
     });
@@ -325,7 +325,7 @@ describe('Reactivity section (rendered)', () => {
       app.inspector.injectedServices = [{ field: 'config' }] as any;
       await settle();
       expect(lines(appHost)).toEqual([]);
-      expect(text(section(appHost).querySelector('.empty.small'))).toBe(EMPTY);
+      expect(text(section(appHost).querySelector('.empty'))).toBe(EMPTY);
       expect(header(appHost).querySelector('.section-count')).toBeNull();
       await stop(true);
     });
@@ -357,12 +357,12 @@ describe('Reactivity section (rendered)', () => {
       expect(explained(appHost)).toEqual([`memo: ${NONE}`]);
       expect(text(document.activeElement)).toBe(`memo: ${NONE}`);
       expect(said).toEqual(['Showing memo of counter']);
-      expect(text(section(appHost).querySelector('.unobserved + .empty.small'))).toBe('Reads inside a method called from the template are not tracked.');
+      expect(text(section(appHost).querySelector('.unobserved + .empty'))).toBe('Reads inside a method called from the template are not tracked.');
 
       dotted(appHost, 'step').click();
       await settle();
       expect(explained(appHost)).toEqual(["step: not read by this component's view. Changing it runs its change callback, if it has one, but updates nothing here."]);
-      expect(section(appHost).querySelectorAll('.unobserved + .empty.small')).toHaveLength(0);
+      expect(section(appHost).querySelectorAll('.unobserved + .empty')).toHaveLength(0);
       expect(document.activeElement?.getAttribute('data-explains')).toBe('step');
 
       app.component = card('aui-9', 'other');

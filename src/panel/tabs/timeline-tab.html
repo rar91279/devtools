@@ -114,16 +114,16 @@
               </div>
             </div>
           </div>
-          <div if.bind="dropped && !loaded" class="empty small timeline-dropped">
+          <div if.bind="dropped && !loaded" class="empty timeline-dropped">
             ${droppedText}
             <button type="button" class="text-btn" data-icon="limit" click.trigger="openBufferSettings()">Change limit</button>
           </div>
           <div if.bind="emptyText" class="empty">${emptyText}</div>
-          <div if.bind="allLayersOff" class="empty small">
+          <div if.bind="allLayersOff" class="empty">
             All layers are off.
             <button type="button" class="text-btn" data-icon="list" click.trigger="showAllLayers()">Show all</button>
           </div>
-          <div if.bind="noMatches" class="empty small">
+          <div if.bind="noMatches" class="empty">
             ${noMatchText}
             <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
           </div>
@@ -159,8 +159,8 @@
               <entry-detail facts.bind="eventFacts" causes.bind="errorCauses" stack.bind="loaded ? '' : stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)">
                 <p if.bind="setFrom" class="timeline-set-from">Set from ${setFrom}</p>
                 <p if.bind="cause" class="cause-line">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
-                <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
-                <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
+                <p if.bind="loaded && site" class="empty timeline-loaded-site">Recorded at ${siteName}</p>
+                <p if.bind="revealNoteText" class="empty timeline-reveal-note">${revealNoteText}</p>
                 <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>
               </entry-detail>
             </div>

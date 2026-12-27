@@ -33,6 +33,17 @@ describe('Shared component styles', () => {
   });
 });
 
+describe('Empty texts', () => {
+  it('stand at one position in every pane; only the centred column of the Overview moves them sideways', () => {
+    const css = (readdirSync(src, { recursive: true }) as string[]).filter((file) => file.endsWith('.css')).map((file) => readFileSync(resolve(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+    const paddings = css.flatMap((text) => [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)])
+      .filter(([, selector]) => /\.(empty|notice)(?![\w-])(?!\))/.test(selector))
+      .flatMap(([, selector, body]) => (/padding[^;]*;/.exec(body) ? [[selector.trim(), /padding[^;]*;/.exec(body)![0]]] : []));
+    expect(paddings).toEqual(expect.arrayContaining([['.notice', 'padding: var(--space-3);'], ['.empty', 'padding: var(--space-3);'], ['.overview-tab .empty', 'padding-inline: var(--overview-inset);']]));
+    expect(paddings).toHaveLength(3);
+  });
+});
+
 describe('Computed setter rows', () => {
   it('keeps the disclosure gutter on a setter row and lines its name up with plain Computed rows (geometry: inspector-layout-devtools.spec.ts)', () => {
     const style = document.createElement('style');

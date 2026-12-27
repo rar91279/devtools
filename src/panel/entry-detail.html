@@ -2,7 +2,7 @@
   <dl if.bind="facts.length" class="facts">
     <template repeat.for="fact of facts"><dt>${fact.term}</dt><dd>${fact.value}</dd></template>
   </dl>
-  <p repeat.for="text of causes" class="empty small timeline-error-cause">Cause: ${text}</p>
+  <p repeat.for="text of causes" class="empty timeline-error-cause">Cause: ${text}</p>
   <au-slot></au-slot>
   <stack-trace if.bind="stack" stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor"></stack-trace>
 </template>

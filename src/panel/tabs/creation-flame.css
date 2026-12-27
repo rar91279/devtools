@@ -87,10 +87,6 @@ creation-flame {
   color: var(--text-muted);
 }
 
-.flame-empty {
-  padding: var(--space-2) var(--space-3);
-}
-
 .flame-label {
   display: block;
   overflow: hidden;

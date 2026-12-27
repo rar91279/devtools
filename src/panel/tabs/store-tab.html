@@ -88,11 +88,11 @@
           </div>
         </div>
         <state-notice if.bind="error" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
-        <p if.bind="needsReload" class="empty small">
+        <p if.bind="needsReload" class="empty">
           The extension was not active when this page loaded, so new actions are not shown and time travel is off.
           <button type="button" class="text-btn" data-icon="reload" click.trigger="reloadPage()">Reload page</button>
         </p>
-        <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
+        <p if.bind="showTimeTravelNote" class="empty">Time travel is off: this store does not keep past states.</p>
         <div if.bind="optionCount" class="list-head store-columns" role="group" aria-label="Action columns" contextmenu.trigger="columnMenu.openAt($event)">
           <span class="num store-col-index"><span aria-hidden="true">#</span><column-handle columns.bind="columns" column="index"></column-handle></span>
           <span class="store-col-action"><span aria-hidden="true">Action</span></span>
@@ -130,15 +130,15 @@
                 <span class="num store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span class="store-time">${row.time}</span>
               </div>
-              <div else role="none" class="empty small store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>
+              <div else role="none" class="empty store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>
             </template>
           </div>
         </div>
-        <div if.bind="noActionMatches" class="empty small store-no-match">
+        <div if.bind="noActionMatches" class="empty store-no-match">
           ${noActionMatchText}
           <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
         </div>
-        <p if.bind="noActions" class="empty small">Only the initial state so far. Actions the app dispatches appear here.</p>
+        <p if.bind="noActions" class="empty">Only the initial state so far. Actions the app dispatches appear here.</p>
       </div>
 
       <div au-slot="end" class="store-pane ${dimClass}" data-find ref="statePane" tabindex="-1" keydown.trigger="onStateKeydown($event)">
@@ -216,7 +216,7 @@
                 <span class="store-change-value" title.bind="change.text">${change.text}</span>
               </li>
             </ul>
-            <p if.bind="changesNote" class="empty small store-changes-note">${changesNote}</p>
+            <p if.bind="changesNote" class="empty store-changes-note">${changesNote}</p>
           </div>
         </section>
         <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
@@ -252,7 +252,7 @@
                       focus-list.bind="(first) => focusState(first)"></search-row>
           <p if.bind="findNote" class="store-find-note">${findNote} <button if.bind="findMisses" type="button" class="text-btn" data-icon="clear-filter" click.trigger="findRow.clear()">Clear filter</button></p>
         </div>
-        <p if.bind="stateNotKept" class="empty small store-state-not-kept">${stateNotKeptText}</p>
+        <p if.bind="stateNotKept" class="empty store-state-not-kept">${stateNotKeptText}</p>
         <property-list else class="store-state" properties.bind="stateProperties" owner.bind="null" editable.bind="stateEditable" set-path.bind="editState" mark.bind="findQuery" read-only-title.bind="stateReadOnlyTitle" copyable.bind="true" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel" pin.bind="pinRow"></property-list>
       </div>
     </split-pane>

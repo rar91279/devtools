@@ -75,7 +75,7 @@
       <button type="button" class="text-btn" data-icon="close" click.trigger="closeComparison()">Close comparison</button>
     </div>
     <p if.bind="emptyText" class="empty profiler-empty">${emptyText}</p>
-    <p if.bind="truncatedText" class="empty small profiler-truncated">${truncatedText}</p>
+    <p if.bind="truncatedText" class="empty profiler-truncated">${truncatedText}</p>
 
     <div if.bind="hasResults" class="profiler-results">
       <split-pane class="profiler-main" storage-key="profiler-activities" default-ratio="0.28" min-start="160" stacked-start="60" label="Resize activity list">
@@ -152,7 +152,7 @@
                   </tr>
                 </tbody>
               </table>
-              <p if.bind="comparisonResult.moreText" class="empty small profiler-compare-more">${comparisonResult.moreText}</p>
+              <p if.bind="comparisonResult.moreText" class="empty profiler-compare-more">${comparisonResult.moreText}</p>
             </div>
           </div>
 
@@ -223,15 +223,15 @@
                 <span class="num ranked-num ranked-requests">${item.requestsText}</span>
               </div>
             </div>
-            <p if.bind="rankedMoreText" class="empty small profiler-ranked-more">${rankedMoreText}</p>
-            <div if.bind="rankedEmptyText" class="empty small profiler-ranked-empty">
+            <p if.bind="rankedMoreText" class="empty profiler-ranked-more">${rankedMoreText}</p>
+            <div if.bind="rankedEmptyText" class="empty profiler-ranked-empty">
               ${rankedEmptyText}
               <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
             </div>
           </div>
 
           <section if.bind="!showComparison" class="profiler-detail" role="region" aria-label="Selected row" ref="detailPane" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
-            <p if.bind="!detail" class="empty small">Select a row to see its details.</p>
+            <p if.bind="!detail" class="empty">Select a row to see its details.</p>
             <template else>
               <detail-head heading.bind="detailHead.title" meta.bind="detailHead.meta">
                 <button if.bind="detail.componentId"

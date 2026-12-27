@@ -35,7 +35,7 @@
           </div>
           <div au-slot="end" class="services-list-pane ${columns.hiddenClass}" style.bind="columns.style">
             <state-notice if.bind="errors.registrations" state="error" message.bind="errors.registrations" retry-label="registrations" retry.bind="() => loadRegistrations()"></state-notice>
-            <p if.bind="pinNote" class="empty small services-pin-note">${pinNote}</p>
+            <p if.bind="pinNote" class="empty services-pin-note">${pinNote}</p>
             <div if.bind="duplicateNotices.length" class="services-notice">
               <p repeat.for="notice of duplicateNotices; key: origin">${notice.text}
                 <template repeat.for="item of notice.names; key: name"><button type="button" class="link-btn" title="Show ${item.name} in its first container" click.trigger="showIn(item.containerId, item.name)">${item.name}</button>${$last ? '' : ', '}</template><span if.bind="notice.more > 0">, +${notice.more} more</span></p>
@@ -120,7 +120,7 @@
               </ul>
             </div>
           </section>
-          <p if.bind="usedByEmpty" class="empty small">No component injects it. Services are not checked.</p>
+          <p if.bind="usedByEmpty" class="empty">No component injects it. Services are not checked.</p>
           <section if.bind="showStateSection" class="section" role="region" aria-label="State">
             <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
               <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>
@@ -132,7 +132,7 @@
               <property-list if.bind="stateProperties" properties.bind="stateProperties" owner.bind="null" editable.bind="true" copyable.bind="true" set-value.bind="setStateValue" loggable.bind="true" log-target.bind="stateLogTarget" log-label.bind="stateLogLabel"></property-list>
             </div>
           </section>
-          <p if.bind="stateNote" class="empty small">${stateNote}</p>
+          <p if.bind="stateNote" class="empty">${stateNote}</p>
         </template>
       </div>
     </split-pane>

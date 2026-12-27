@@ -68,7 +68,7 @@ memory-tab {
   padding: 0 0 var(--space-2);
 }
 
-.memory-creations p {
+.memory-creations p:not(.empty) {
   margin: 0;
   padding: var(--space-2) var(--space-3);
 }

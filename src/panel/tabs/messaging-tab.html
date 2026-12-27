@@ -134,7 +134,7 @@
                        busy.bind="busy"
                        on-select.bind="onSelect"
                        on-open.bind="onOpen"></tree-view>
-            <p repeat.for="line of emptyMessages" class="empty small messaging-empty">${line}</p>
+            <p repeat.for="line of emptyMessages" class="empty messaging-empty">${line}</p>
           </div>
         </div>
       </div>
@@ -185,7 +185,7 @@
                 <span if.bind="deliveredRows.length" class="section-count">${formatNumber(deliveredRows.length)}</span>
               </button>
               <div if.bind="detailOpen.received" class="section-body">
-                <p if.bind="noDelivery" class="empty small">No subscribers received it.</p>
+                <p if.bind="noDelivery" class="empty">No subscribers received it.</p>
                 <ul class="messaging-delivered-list">
                   <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
                     <span class="messaging-label">${row.label}</span>
@@ -268,7 +268,7 @@
                           value.bind="publishText"
                           keydown.trigger="onPublishKeydown($event)"></textarea>
                 <p if.bind="publishError" id="messaging-publish-error" class="messaging-publish-error" role="alert">${publishError}</p>
-                <p if.bind="publishFramework" class="empty small messaging-publish-note">This channel belongs to Aurelia. Publishing can change app state.</p>
+                <p if.bind="publishFramework" class="empty messaging-publish-note">This channel belongs to Aurelia. Publishing can change app state.</p>
                 <div class="messaging-publish-actions">
                   <button type="button" class="text-btn messaging-publish-send" data-icon="run" title="Publish (Ctrl+Enter)" click.trigger="publish()">Publish</button>
                   <button type="button" class="text-btn" data-icon="close" click.trigger="closePublish()">Cancel</button>

@@ -110,7 +110,7 @@
                 value.two-way="propertyFilter"
                 count.bind="filterCount"
                 focus-list.bind="() => focusFirstRow()"></search-row>
-    <div if.bind="filtered.none" class="empty small no-property-match">
+    <div if.bind="filtered.none" class="empty no-property-match">
       ${noPropertyText}
       <button type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
     </div>
@@ -230,7 +230,7 @@
             </div>
           </template>
 
-          <div if.bind="diUnavailable" class="empty small">Not available for this build.</div>
+          <div if.bind="diUnavailable" class="empty">Not available for this build.</div>
         </div>
       </section>
 
@@ -306,9 +306,9 @@
           <button if.bind="updateHighlight && expandedSections.updates" type="button" class="text-btn" data-icon="power" aria-label="Turn off Track updates" title="Turn off Track updates (Alt+U)" click.trigger="turnOffTracking()">Turn off</button>
         </div>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
-          <p if.bind="!updateHighlight" class="empty small updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
+          <p if.bind="!updateHighlight" class="empty updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
           <template else>
-            <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
+            <p if.bind="!recentUpdates.length" class="empty">No updates yet. They appear here when a binding of this component writes to the page.</p>
             <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
               <li repeat.for="group of recentUpdateGroups" class="recent-update-group">
                 <div class="recent-update-head"><time class="mono">${group.time}</time><span if.bind="group.event" class="recent-update-cause" title.bind="group.element"> <button if.bind="group.linked" type="button" class="link-btn" title.bind="group.linkTitle" click.trigger="showUpdateCause(group.newest)">${group.event}</button><template else>${group.event}</template></span></div>
@@ -334,7 +334,7 @@
         <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
         <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
           <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-          <div if.bind="reactivityEmpty && !explanations.length" class="empty small">This component has no bound or observed properties.</div>
+          <div if.bind="reactivityEmpty && !explanations.length" class="empty">This component has no bound or observed properties.</div>
           <ul if.bind="flow.rows.length" class="flow-list" aria-label="Data flow">
             <li repeat.for="row of flow.rows; key: key" class="flow-row" data-flow-property="${row.property}">
               <div class="flow-line">
@@ -373,9 +373,9 @@
               <li repeat.for="line of explanations; key: name" tabindex="-1" data-explains="${line.name}"><code class="flow-name">${line.name}</code>: ${line.text}</li>
               <li if.bind="moreUnobserved">and ${moreUnobserved} more</li>
             </ul>
-            <div if.bind="explainsNotObserved" class="empty small">${methodReads}</div>
+            <div if.bind="explainsNotObserved" class="empty">${methodReads}</div>
           </template>
-          <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
+          <div if.bind="flowV1Note" class="empty flow-note">@watch and getter dependencies need Aurelia 2.</div>
         </div>
       </section>
 
@@ -422,7 +422,7 @@
           <state-notice if.bind="sectionErrors.lifecycle" state="error" retry-label="Lifecycle hooks" message.bind="sectionErrors.lifecycle" retry.bind="() => retry('lifecycle')"></state-notice>
           <div if.bind="expandedSections.lifecycle" class="section-body">
             <p if.bind="hookError" class="hook-error" role="alert">${hookError}</p>
-            <p if.bind="!hookRows.length" class="empty small">This component implements no lifecycle hooks.</p>
+            <p if.bind="!hookRows.length" class="empty">This component implements no lifecycle hooks.</p>
             <div repeat.for="hook of hookRows" class="hook-group">
               <div class="hook-row">
                 <span class="hook-name">${hook.name}</span>

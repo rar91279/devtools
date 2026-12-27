@@ -1327,7 +1327,7 @@ describe('ServicesTab Used by', () => {
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    const line = () => [...root.querySelectorAll('p.empty.small')].map((p) => p.textContent!.trim()).includes('No component injects it. Services are not checked.');
+    const line = () => [...root.querySelectorAll('p.empty')].map((p) => p.textContent!.trim()).includes('No component injects it. Services are not checked.');
     const section = () => !!root.querySelector('section[aria-label="Used by components"]');
     expect([line(), section()]).toEqual([true, false]);
     let answer = () => {};

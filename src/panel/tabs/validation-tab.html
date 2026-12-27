@@ -54,7 +54,7 @@
               <span if.bind="selected.errors.length" class="section-count">${selected.errors.length}</span>
             </button>
             <div if.bind="open.errors" class="section-body">
-              <p if.bind="!selected.errors.length" class="empty small validation-no-errors">${noErrors}</p>
+              <p if.bind="!selected.errors.length" class="empty validation-no-errors">${noErrors}</p>
               <table else class="list-table code validation-errors">
                 <caption class="sr-only">Errors</caption>
                 <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>
@@ -76,7 +76,7 @@
               <span if.bind="selected.fieldCount" class="section-count">${selected.fieldCount}</span>
             </button>
             <div if.bind="open.fields" class="section-body">
-              <p if.bind="!selected.fields.length" class="empty small">No field is registered with this controller.</p>
+              <p if.bind="!selected.fields.length" class="empty">No field is registered with this controller.</p>
               <table else class="list-table code validation-fields">
                 <caption class="sr-only">Fields</caption>
                 <thead>
@@ -94,7 +94,7 @@
               </table>
             </div>
           </section>
-          <p if.bind="revealNote" class="empty small" role="status">${revealNote}</p>
+          <p if.bind="revealNote" class="empty" role="status">${revealNote}</p>
           <section if.bind="selected.objects.length" class="section" role="region" aria-label="Objects">
             <button type="button" class="section-header" aria-expanded="${open.objects}" click.trigger="toggle('objects')">
               <span class="disclosure ${open.objects ? 'open' : ''}"></span>
@@ -118,7 +118,7 @@
               <span if.bind="selected.rules.length" class="section-count">${selected.rules.length}</span>
             </button>
             <div if.bind="open.rules" class="section-body">
-              <p if.bind="!selected.rules.length" class="empty small">No rules found on the validated objects.</p>
+              <p if.bind="!selected.rules.length" class="empty">No rules found on the validated objects.</p>
               <table else class="list-table code validation-rules">
                 <caption class="sr-only">Rules per property</caption>
                 <thead><tr><th scope="col">Property</th><th scope="col">Rule</th><th scope="col">Tag</th><th scope="col">When</th></tr></thead>

@@ -94,7 +94,7 @@
                 <span if.bind="uses.length" class="section-count">${formatNumber(uses.length)}</span>
               </button>
               <div if.bind="usesOpen" class="section-body">
-                <p if.bind="uses && !uses.length" class="empty small">No element on the page uses this key with a key the panel can read.</p>
+                <p if.bind="uses && !uses.length" class="empty">No element on the page uses this key with a key the panel can read.</p>
                 <ul if.bind="uses.length" class="i18n-uses">
                   <li repeat.for="use of uses">
                     <span class="i18n-use">${use.label}</span>
@@ -103,7 +103,7 @@
                 </ul>
               </div>
             </section>
-            <p if.bind="revealNote" class="empty small" role="status">${revealNote}</p>
+            <p if.bind="revealNote" class="empty" role="status">${revealNote}</p>
           </template>
         </div>
       </split-pane>
@@ -158,7 +158,7 @@
               </tr>
             </tbody>
           </table>
-          <p if.bind="moreText" class="empty small i18n-more">${moreText}</p>
+          <p if.bind="moreText" class="empty i18n-more">${moreText}</p>
         </template>
       </div>
     </div>

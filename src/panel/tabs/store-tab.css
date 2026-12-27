@@ -208,8 +208,6 @@ store-tab {
   white-space: nowrap;
 }
 
-.store-changes-note { margin: 0; }
-
 .store-find p {
   margin: 0;
   padding: var(--space-1) var(--space-3);

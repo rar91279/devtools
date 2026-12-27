@@ -54,7 +54,7 @@
         </button>
         <div show.bind="creationsOpen" class="section-body">
           <p if.bind="creationsMessage" class="memory-creations-message" role="status">${creationsMessage}</p>
-          <p if.bind="showCapped" class="empty small memory-note memory-creations-capped">${cappedNote}</p>
+          <p if.bind="showCapped" class="empty memory-note memory-creations-capped">${cappedNote}</p>
           <creation-flame if.bind="showFlame" stacks.bind="creations.stacks" unavailable.bind="creations.unavailable" totals.bind="creations.totals" origins.bind="creationOrigins" open.bind="openSite" open-in-editor.bind="openSiteInEditor"></creation-flame>
         </div>
       </section>

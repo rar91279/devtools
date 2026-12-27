@@ -396,10 +396,6 @@ profiler-tab {
   color: var(--text-muted);
 }
 
-.profiler-compare-more {
-  padding: var(--space-2) var(--space-3);
-}
-
 .profiler-compare-unchanged td {
   color: var(--text-muted);
 }
