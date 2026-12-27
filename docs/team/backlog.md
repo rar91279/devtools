@@ -2526,5 +2526,15 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 | A value that a template sets in a bundle with Aurelia inside names Aurelia's own function in the Console (97/10) | open | the page has no source map; the Timeline checks the original file and shows nothing |
 | `aurelia_profiler` answers the longest long frame of an activity, `longFrame: { ms, script }`, in the words of the panel (97/11) | open | hook-agents.js has 20 bytes left; `frameScriptText` in `src/shared/profile.ts` gives the words |
 | Item text on Aurelia 1 by key | not possible | its `repeat` has no key |
+
+### Found by the QA of round 97
+
+| Finding | State | Evidence |
+|---|---|---|
+| The first rows of a very large tree come later: with 5,000 components after 0.76 to 0.79 s instead of 0.59 to 0.61 s on Aurelia 2, and after 0.87 to 0.88 s instead of 0.55 to 0.58 s on Aurelia 1 | open | Three runs each against `cd44df97`; the comparison of builds names a0208d1c (97/8). `hiddenIds` and the new counts in `components-tab.ts` walk the whole tree through Aurelia's observation. Unwrapping the tree in `hiddenIds` alone brought it to 0.67 s and 0.77 to 0.84 s, so the counts need a look too. The tree read itself is not slower |
+| The app menu still counts the router's link attributes ("7 attributes"), the status bar does not ("1 attribute") | open | `tally` in `overview-tab.ts` counts all attributes; seen with two apps on the page |
+| "Dispatched from" says "a template binding or other framework code" only when Aurelia is in files of its own, such as on a dev server | open | in a bundle its frames have the address of the app's script |
+| The recording dot of the Profiler stays when an agent stops its recording while another tab is shown, until the Profiler tab is opened | open, older than this round | `poll()` in `profiler-tab.ts` asks only while its tab is visible; the same with the build of `cd44df97` |
+| A plugin that an app adds itself, such as Cart, is not in the Plugins line of the Overview | open, older than this round | the line lists only the plugins the hook knows |
 | An item text that changes alone stays old in the tree until the next tree read (97/12) | open | following it needs an observer on the page's texts, and hook.js is nearly full |
 | Everything in section 6 of the review | ruled out | rejected there |
