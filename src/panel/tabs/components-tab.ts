@@ -1286,7 +1286,7 @@ export class ComponentsTab {
     return this.matchId ? this.searchMatches.indexOf(this.matchId) + 1 : 0;
   }
 
-  readonly statusRefresh = { things: 'components', run: () => this.loadComponentTree() };
+  readonly statusRefresh = { things: 'components', run: () => Promise.all([this.loadComponentTree(), this.shell?.readValues(true)]) };
 
   /** "N matches" until the user steps, then "k of N" */
   get matchText(): string {

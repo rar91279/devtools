@@ -1,5 +1,5 @@
 import { queueTask, resolve } from 'aurelia';
-import { DebugHostConsumer } from './sidebar-debug-host';
+import { DebugHostConsumer, type OpenRows, type ShownValues, type ShownValuesAsk } from './sidebar-debug-host';
 import { IDebugHost } from './di';
 import { applyTheme, resolveTheme } from './theme';
 import {
@@ -43,9 +43,8 @@ import { MAX_EXCLUDE_RULES, excludeRuleKey, excludeRuleName } from '../shared/ex
 import { IHighlightService } from './highlight-service';
 import { noticeHeading } from './components/state-notice';
 import { InspectorView, SelectedNodeType, componentKeyOf } from './components/inspector-view';
-import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangeRecord, PropertyChangedPayload, PropertySnapshot, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, WATCH_RESTORED_EVENT, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
-import { applyExpandedValue, applyPushedValue, COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT, isCollectionRow, turnedExpandable } from './components/property-list';
-import { pushedType, pushedValue } from './format';
+import { type ElementBinding, type ExcludeRule, AureliaInfo, ConsoleSlots, ErrorEntry, HookCallError, isHookCallError, HookEvent, IControllerInfo, PANEL_VISIBILITY_EVENT, Property, PanelVisibilityDetail, SELECTION_REPORT_EVENT, type SelectionReport, PickerHoverPayload, PropertyChangedPayload, RouterNavigationEvent, StoreActionRecord, TimelineRow, TreeChangedPayload, UpdateCountsPayload, WATCH_RESTORED_EVENT, type ActivationSettledPayload, type ActivationsPendingPayload, type WatchStoppedPayload } from '../shared/types';
+import { applyPushedValue, heldRows, keepProperties } from './components/property-list';
 import type { PackageVersions } from '../shared/package-versions';
 
 export interface PickedElementInfo extends AureliaInfo {
@@ -55,8 +54,10 @@ export interface PickedElementInfo extends AureliaInfo {
 }
 
 const DETECTION_POLL_MS = 2000;
-const PROPERTY_POLL_MS = 500;
-const COLLECTION_POLL_MS = 1000;
+const VALUES_PAUSE_MS = 1000;
+/** A read that took the page longer than this is followed by a pause of 100 times as long, at least two seconds */
+const VALUES_SLOW_MS = 8;
+const VALUES_SLOW_FACTOR = 100;
 const ORIGIN_RETRIES = 10;
 const ORIGIN_RETRY_MS = 200;
 
@@ -77,7 +78,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'openMember' | 'memberEditorReason'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'computedProperties' | 'followsComputed' | 'followComputed' | 'openMember' | 'memberEditorReason'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -132,19 +133,19 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   protected readonly highlighter = resolve(IHighlightService);
   protected unsubscribers: Array<() => void> = [];
   private detectionTimer: ReturnType<typeof setInterval> | null = null;
-  private collectionTimer: ReturnType<typeof setInterval> | null = null;
-  private collectionsAsked = false;
-  private collectionAsk: Promise<void> | null = null;
+  private valuesTimer: ReturnType<typeof setTimeout> | null = null;
+  private valuesRead: Promise<void> | null = null;
+  private valuesCycle = 0;
+  private valuesGone = false;
+  private readAgain = false;
+  private readAlways = false;
+  /** Properties of the selected component pushed since the open read was asked */
+  private readonly pushedNames = new Set<string>();
   private surfaceVisible = true;
-  private readonly onCollectionExpanded = () => void this.compareCollections();
-  private readAgainAfterEdit = false;
-  private readonly onEditClosed = () => {
-    if (this.readAgainAfterEdit) this.readSelectedAgain();
-  };
   // The component may have been read before its watch was set again
   private readonly onWatchRestored = (event: Event) => {
     const { componentId, frameUrl } = (event as CustomEvent<SelectionReport>).detail;
-    if (componentId === this.selectedComponentKey && frameUrl === (this.debugHost.frameURL ?? null)) this.readSelectedAgain();
+    if (componentId === this.selectedComponentKey && frameUrl === (this.debugHost.frameURL ?? null)) void this.readValues();
   };
   private darkQuery: MediaQueryList | null = null;
   private readonly onColorSchemeChange = () => this.applyTheme();
@@ -160,7 +161,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const visible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
     this.debugHost.setActive(visible);
     this.surfaceVisible = visible;
-    void this.compareCollections();
+    void this.readValues();
     if (!visible) {
       this.stopDetectionPolling();
       this.onSurfaceHidden();
@@ -168,7 +169,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.startDetectionPolling();
       this.applyTheme();
       void this.refreshConsoleSlots();
-      void this.refreshSelectedValues();
     }
   };
 
@@ -208,8 +208,6 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.darkQuery?.addEventListener('change', this.onColorSchemeChange);
     window.addEventListener('storage', this.onStorage);
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
-    window.addEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
-    window.addEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
     window.addEventListener(WATCH_RESTORED_EVENT, this.onWatchRestored);
     window.addEventListener('keydown', this.onShortcut, true);
     document.addEventListener('visibilitychange', this.onDocumentVisibility);
@@ -234,10 +232,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.darkQuery?.removeEventListener('change', this.onColorSchemeChange);
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onSurfaceVisibility);
-    window.removeEventListener(COLLECTION_EXPANDED_EVENT, this.onCollectionExpanded);
-    window.removeEventListener(EDIT_CLOSED_EVENT, this.onEditClosed);
     window.removeEventListener(WATCH_RESTORED_EVENT, this.onWatchRestored);
-    this.stopCollectionTimer();
+    this.forgetValueReads();
     window.removeEventListener('keydown', this.onShortcut, true);
     document.removeEventListener('visibilitychange', this.onDocumentVisibility);
     if (this.originTimer) clearTimeout(this.originTimer);
@@ -404,6 +400,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       return;
     }
 
+    this.forgetValueReads();
     const element = info.customElementInfo;
     const attributes = info.customAttributesInfo ?? [];
 
@@ -430,6 +427,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.watchSelected(componentKey);
       window.dispatchEvent(new CustomEvent<SelectionReport>(SELECTION_REPORT_EVENT, { detail: { componentId: componentKey, frameUrl: this.debugHost.frameURL ?? null } }));
     }
+    this.scheduleValues();
     if (this.announcePick) {
       this.announcePick = false;
       this.announcer.announce(`Selected ${this.selectedElement?.name ?? ''}`);
@@ -456,7 +454,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   clearSelection(): void {
     this.watchSelected(null);
-    this.debugHost.stopPropertyWatching();
+    this.forgetValueReads();
     this.selectedElement = null;
     this.selectedElementAttributes = [];
     this.selectedElementTagName = null;
@@ -464,17 +462,13 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.selectionBindings = [];
   }
 
-  // Live state: pushes through vm.$observers when the hook can watch, else the legacy watchers and the 500 ms poll
+  // Live state: pushes through vm.$observers when the hook can watch; everything else follows with the next read of the values
 
-  private async watchSelected(id: string | null): Promise<void> {
+  private watchSelected(id: string | null): void {
     if (this.watchedId && this.watchedId !== id) void this.debugHost.unwatchComponent(this.watchedId);
     if (id && id !== this.watchedId) void this.debugHost.selectConsoleReference(id).then((slots) => this.applyConsoleSlots(slots));
     this.watchedId = id;
-    if (!id) return;
-    const watching = await this.debugHost.watchComponent(id);
-    if (this.watchedId !== id) return;
-    if (watching) this.debugHost.stopPropertyWatching();
-    else this.debugHost.startPropertyWatching({ componentKey: id, pollInterval: PROPERTY_POLL_MS });
+    if (id) void this.debugHost.watchComponent(id);
   }
 
   /** Whether the inspector can be seen; the panel also needs its Components tab */
@@ -482,35 +476,92 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return this.surfaceVisible && !this.settingsOpen;
   }
 
-  // Expanded Map and Set rows: the hook compares them once a second while shown; no observer is created in the page
-  protected compareCollections(): Promise<void> {
-    return (this.collectionAsk ??= this.askCollections().finally(() => (this.collectionAsk = null)));
+  // Shown values: read once a second while the inspector is shown; a row the user edits, or that a push changed during the read, stays
+
+  /** Reads the values of the selected component at once; a read asked for while one is open follows it. `always` reads also while the page is stopped at a breakpoint */
+  readValues(always = false): Promise<void> {
+    this.clearValuesTimer();
+    if (!this.valuesReadable) return Promise.resolve();
+    this.readAlways ||= always;
+    this.readAgain = true;
+    return (this.valuesRead ??= this.runReads(this.valuesCycle));
   }
 
-  private async askCollections(): Promise<void> {
-    if (!this.inspectorShown) return this.stopCollectionTimer();
-    const rows = expandedCollections(this.inspectedRows());
-    if (!rows.size) {
-      this.stopCollectionTimer();
-      if (this.collectionsAsked) await this.debugHost.collectionStamps([]);
-      this.collectionsAsked = false;
-      return;
+  private async runReads(cycle: number): Promise<void> {
+    let pause: number | null = null;
+    while (this.readAgain && cycle === this.valuesCycle) {
+      this.readAgain = false;
+      pause = this.valuesReadable ? await this.askValues(cycle) : null;
     }
-    this.collectionTimer ??= setInterval(() => void this.compareCollections(), COLLECTION_POLL_MS);
-    this.collectionsAsked = true;
-    for (const change of await this.debugHost.collectionStamps([...rows.keys()])) {
-      const row = rows.get(change.id);
-      if (row && 'properties' in change) applyExpandedValue(row, change);
+    if (cycle !== this.valuesCycle) return;
+    this.valuesRead = null;
+    if (pause !== null && this.valuesReadable) this.scheduleValues(pause);
+  }
+
+  private get valuesReadable(): boolean {
+    return this.inspectorShown && !!this.selectedElement && this.selectedElement.key !== '__binding_context__';
+  }
+
+  private scheduleValues(pause = VALUES_PAUSE_MS): void {
+    this.clearValuesTimer();
+    this.valuesTimer = setTimeout(() => void this.readValues(), pause);
+  }
+
+  private clearValuesTimer(): void {
+    if (this.valuesTimer) clearTimeout(this.valuesTimer);
+    this.valuesTimer = null;
+  }
+
+  /** Another selection or page: an answer still on its way is not shown, and the read may never answer */
+  private forgetValueReads(): void {
+    this.clearValuesTimer();
+    this.valuesCycle++;
+    this.valuesRead = null;
+    this.readAgain = this.readAlways = this.valuesGone = false;
+  }
+
+  /** The pause before the next read, or null when the component is gone */
+  private async askValues(cycle: number): Promise<number | null> {
+    const key = this.selectedComponentKey!;
+    const always = this.readAlways;
+    this.readAlways = false;
+    this.pushedNames.clear();
+    const answer = await this.debugHost.readShownValues(key, {
+      element: openLists(this.selectedElement!),
+      attributes: this.selectedElementAttributes.filter((attr) => attr.instanceId).map((attr) => ({ id: attr.instanceId!, open: openLists(attr) })),
+      computed: this.inspector?.followsComputed ? openRows(this.inspector.computedProperties.map(({ row }) => row)) : null,
+      always,
+    });
+    if (cycle !== this.valuesCycle || key !== this.selectedComponentKey) return null;
+    this.valuesGone = !answer;
+    if (!answer) return null;
+    if (isHookCallError(answer) || 'stopped' in answer) return VALUES_PAUSE_MS;
+    this.showValues(key, answer);
+    return answer.ms > VALUES_SLOW_MS ? Math.max(2 * VALUES_PAUSE_MS, answer.ms * VALUES_SLOW_FACTOR) : VALUES_PAUSE_MS;
+  }
+
+  private showValues(key: string, { element, attributes, computed }: ShownValues): void {
+    const shown = this.selectedElement!;
+    const held = heldRows();
+    for (const row of [...(shown.bindables ?? []), ...(shown.properties ?? [])]) if (this.pushedNames.has(row.name)) held.add(row);
+    let changed = false;
+    const keepRows = (info: IControllerInfo, list: 'bindables' | 'properties' | 'overrideContext', next: Property[]) => {
+      const rows = keepProperties(info[list], next, held, () => (changed = true));
+      if (rows !== info[list]) info[list] = rows;
+    };
+    keepRows(shown, 'bindables', element.bindables);
+    keepRows(shown, 'properties', element.properties);
+    if (changed) this.inspector?.notifyPropertyChanged(key);
+    // The context of a selected element can come from its own place in the page, which this read does not know
+    if (element.overrideContext.length) keepRows(shown, 'overrideContext', element.overrideContext);
+    if (shown.controller && element.controller.length) shown.controller.properties = keepProperties(shown.controller.properties, element.controller, held);
+    for (const next of attributes) {
+      const attribute = this.selectedElementAttributes.find((attr) => attr.instanceId === next.instanceId);
+      if (!attribute) continue;
+      keepRows(attribute, 'bindables', next.bindables);
+      keepRows(attribute, 'properties', next.properties);
     }
-  }
-
-  private stopCollectionTimer(): void {
-    if (this.collectionTimer) clearInterval(this.collectionTimer);
-    this.collectionTimer = null;
-  }
-
-  private inspectedRows(): Property[] {
-    return [this.selectedElement, ...this.selectedElementAttributes].flatMap((info) => [...(info?.bindables ?? []), ...(info?.properties ?? [])]);
+    if (Array.isArray(computed)) this.inspector?.followComputed(computed, held);
   }
 
   async refreshConsoleSlots(): Promise<void> {
@@ -678,6 +729,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   onInspectedPageNavigated(): void {
     this.packageVersions = null;
+    this.forgetValueReads();
     void this.refreshStars();
     this.pickerHoverId = null;
     this.pageListeners.forEach((listener) => listener());
@@ -713,7 +765,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
         this.inspector?.notifyUpdateCounts(Object.keys(counts));
       }
     }
-    if (readAgain) this.readSelectedAgain();
+    // A component that was gone may be back in the page
+    if (readAgain || (this.valuesGone && events.some((event) => event.kind === 'tree-changed'))) void this.readValues();
     const pending = events.filter((event) => event.kind === 'activations-pending').flatMap((event) => (event.payload as ActivationsPendingPayload).items);
     const settled = events.filter((event) => event.kind === 'activation-settled').map((event) => event.payload as ActivationSettledPayload);
     if (pending.length || settled.length) {
@@ -727,25 +780,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   onValueWritten(componentKey: string): void {
-    if (componentKey === this.selectedComponentKey) void this.refreshSelectedValues();
-  }
-
-  // Pushes stop while the surface is hidden (DevTools shows Sources during a Break pause), so re-read once when shown
-  private async refreshSelectedValues(): Promise<void> {
-    const key = this.selectedComponentKey;
-    if (!key) return;
-    const snapshot = await this.debugHost.getPropertySnapshot(key);
-    if (!snapshot || key !== this.selectedComponentKey || !this.selectedElement) return;
-    const rows = [...(this.selectedElement.bindables ?? []), ...(this.selectedElement.properties ?? [])];
-    let [changed, readAgain] = [false, false];
-    for (const { name, value, type } of [...snapshot.bindables, ...snapshot.properties]) {
-      const row = rows.find((p) => p.name === name);
-      if (!row || (row.type === pushedType(value, row.type, type) && JSON.stringify(row.value) === JSON.stringify(pushedValue(value, row.type)))) continue;
-      changed = true;
-      readAgain = applyPushedValue(row, value, type) || readAgain;
-    }
-    if (changed) this.inspector?.notifyPropertyChanged(key);
-    if (readAgain) this.readSelectedAgain();
+    if (componentKey === this.selectedComponentKey) void this.readValues();
   }
 
   private applyWatchStopped({ componentId, path, segment }: WatchStoppedPayload): void {
@@ -760,38 +795,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     if (row) row.watch = null;
   }
 
-  /** True when the pushed row turned into an object or collection, so the component must be read again for it to expand */
+  /** True when the pushed row turned into an object or collection, so its values must be read again for it to expand */
   private applyPropertyPush(payload: PropertyChangedPayload): boolean {
     const element = this.selectedElement;
     if (!element || payload.componentId !== this.selectedComponentKey) return false;
     this.inspector?.notifyPropertyChanged(payload.componentId);
+    this.pushedNames.add(payload.propertyName);
     const row = [...(element.bindables ?? []), ...(element.properties ?? [])].find((p) => p.name === payload.propertyName);
     return !!row && applyPushedValue(row, payload.newValue, payload.newType);
-  }
-
-  // A re-read replaces every row, so it waits while a field is open to keep the typed text
-  private readSelectedAgain(): void {
-    const element = this.selectedElement;
-    this.readAgainAfterEdit = !!element && anyEditing([...(element.bindables ?? []), ...(element.properties ?? [])]);
-    if (!this.readAgainAfterEdit && this.selectedComponentKey) this.debugHost.selectComponentByKey(this.selectedComponentKey);
-  }
-
-  onPropertyChanges(changes: PropertyChangeRecord[] | undefined, snapshot: PropertySnapshot | undefined): void {
-    if (!changes?.length || !this.selectedElement) return;
-
-    const selectedKey = this.selectedComponentKey;
-    if (!selectedKey || snapshot?.componentKey !== selectedKey) return;
-    this.inspector?.notifyPropertyChanged(selectedKey);
-
-    let readAgain = false;
-    for (const change of changes) {
-      const row = this.selectedElement.bindables?.find((b) => b.name === change.propertyName) ?? this.selectedElement.properties?.find((p) => p.name === change.propertyName);
-      if (!row) continue;
-      row.type = pushedType(change.newValue, row.type, change.newType);
-      row.value = pushedValue(change.newValue, row.type);
-      readAgain = turnedExpandable(row) || readAgain;
-    }
-    if (readAgain) this.readSelectedAgain();
   }
 
   // Settings
@@ -826,7 +837,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   }
 
   protected onSettingsToggled(): void {
-    void this.compareCollections();
+    void this.readValues();
   }
 
   applySetting(key: SettingKey, value: SettingValue): void {
@@ -967,13 +978,12 @@ function normalizeControllerInfo(info: IControllerInfo): IControllerInfo {
   return info;
 }
 
-function expandedCollections(rows: Property[], found = new Map<number, Property>()): Map<number, Property> {
-  for (const row of rows) {
-    if (!row.isExpanded || !row.expandedValue) continue;
-    if (row.debugId !== undefined && isCollectionRow(row)) found.set(row.debugId, row);
-    expandedCollections(row.expandedValue.properties, found);
-  }
-  return found;
-}
+const openRows = (rows: Array<Property | undefined> | undefined): OpenRows =>
+  (rows ?? []).flatMap((row): OpenRows => (row?.isExpanded && row.debugId !== undefined ? [[row.name, openRows(row.expandedValue?.properties)]] : []));
 
-const anyEditing = (rows: Property[]): boolean => rows.some((row) => row.isEditing || (!!row.expandedValue && anyEditing(row.expandedValue.properties)));
+const openLists = (info: IControllerInfo): ShownValuesAsk['element'] => ({
+  bindables: openRows(info.bindables),
+  properties: openRows(info.properties),
+  overrideContext: openRows(info.overrideContext),
+  controller: openRows(info.controller?.properties),
+});

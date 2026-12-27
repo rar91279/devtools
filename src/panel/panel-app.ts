@@ -620,7 +620,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.validationTab?.onTabActive(shown && this.activeTab === 'validation');
     this.pluginsTab?.onTabShown(shown && this.activeTab === 'plugins');
     if (this.problems.found !== null && this.problemsShown) void (this.activeTab === 'problems' ? this.problems.read() : this.problems.readUnknown());
-    void this.compareCollections();
+    void this.readValues();
   }
 
   /** Cross-tab entry point from the Timeline: shows the Messaging tab filtered to one channel. */

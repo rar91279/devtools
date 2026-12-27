@@ -8,7 +8,6 @@ import { SidebarApp } from '@/sidebar/sidebar-app';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { PANEL_VISIBILITY_EVENT, SELECTION_REPORT_EVENT, WATCH_RESTORED_EVENT } from '@/shared/types';
 import { readSharedStyles } from './helpers';
-import { COLLECTION_EXPANDED_EVENT, EDIT_CLOSED_EVENT } from '@/sidebar/components/property-list';
 
 function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -28,14 +27,12 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     stopPicker: mock(),
     highlight: mock().mockResolvedValue(true),
     openInSources: mock().mockResolvedValue(true),
-    startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
     getConsoleReferences: mock().mockResolvedValue([null, null, null, null, null]),
-    getPropertySnapshot: mock().mockResolvedValue(null),
+    readShownValues: mock().mockResolvedValue(null),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
-    stopPropertyWatching: mock(),
     revealInElements: mock().mockResolvedValue(true),
     revealHostElement: mock().mockResolvedValue(false),
     searchComponents: mock().mockResolvedValue([]),
@@ -316,7 +313,6 @@ describe('SidebarApp', () => {
       app.selectedElement = ci('existing');
       app.onElementPicked(null);
       expect(app.selectedElement).toBeNull();
-      expect(debugHost.stopPropertyWatching).toHaveBeenCalled();
     });
 
     it('clears selection when the payload is empty', () => {
@@ -340,11 +336,9 @@ describe('SidebarApp', () => {
       expect(app.isShowingBindingContext).toBe(true);
     });
 
-    it('asks the hook to watch the selected component before any fallback poll', async () => {
+    it('asks the hook to watch the selected component', async () => {
       app.onElementPicked(ai(ci('my-component', 'component-key')));
       expect(debugHost.watchComponent.mock.calls).toEqual([['component-key']]);
-      await flush();
-      expect(debugHost.startPropertyWatching).not.toHaveBeenCalled();
     });
 
     it('prefers the instance id as the component key', () => {
@@ -362,7 +356,6 @@ describe('SidebarApp', () => {
       pick('aui-3');
       await flush();
       expect(debugHost.watchComponent.mock.calls).toEqual([['aui-3']]);
-      expect(debugHost.stopPropertyWatching).toHaveBeenCalled();
 
       pick('aui-4');
       await flush();
@@ -383,19 +376,20 @@ describe('SidebarApp', () => {
       expect(label).toEqual({ name: 'label', value: 'a', type: 'string' });
     });
 
-    it('reads the selected component again when its watch is set again after a reload', () => {
+    it('reads the values of the selected component again when its watch is set again after a reload', async () => {
       pick('aui-3', {});
       app.attaching();
-      debugHost.selectComponentByKey.mockClear();
+      const reads = () => debugHost.readShownValues.mock.calls.map(([key]: any) => key);
       const restored = (componentId: string, frameUrl: string | null) => window.dispatchEvent(new CustomEvent(WATCH_RESTORED_EVENT, { detail: { componentId, frameUrl } }));
       restored('aui-9', null);
       restored('aui-3', 'http://localhost/frame.html');
-      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      expect(reads()).toEqual([]);
       restored('aui-3', null);
-      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-3']]);
+      await flush();
+      expect(reads()).toEqual(['aui-3']);
       app.detaching();
       restored('aui-3', null);
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
+      expect(reads()).toEqual(['aui-3']);
     });
 
     it('announces a stopped nested watch once and clears its row badge', () => {
@@ -414,26 +408,6 @@ describe('SidebarApp', () => {
       pick('aui-3', { bindables: [value] });
       app.onHookEvents([push('aui-9', 'value', 4)], 0);
       expect(value.value).toBe(3);
-    });
-
-    it('falls back to the 500 ms poll without a notice when watching is unavailable', async () => {
-      debugHost.watchComponent.mockResolvedValue(false);
-      debugHost.stopPropertyWatching.mockClear();
-      pick('aui-3');
-      await flush();
-      expect('liveUpdatesNotice' in app).toBe(false);
-      expect(debugHost.startPropertyWatching).toHaveBeenCalledWith({ componentKey: 'aui-3', pollInterval: 500 });
-      expect(debugHost.stopPropertyWatching).not.toHaveBeenCalled();
-    });
-
-    it('does not act on a watch result after another component was selected', async () => {
-      debugHost.watchComponent.mockResolvedValueOnce(false);
-      debugHost.stopPropertyWatching.mockClear();
-      pick('aui-3');
-      pick('aui-4');
-      await flush();
-      expect(debugHost.stopPropertyWatching).toHaveBeenCalledTimes(1);
-      expect(debugHost.startPropertyWatching).not.toHaveBeenCalled();
     });
 
     it('unwatches when the selection is cleared', async () => {
@@ -797,7 +771,6 @@ describe('SidebarApp', () => {
 
       app.clearSelection();
 
-      expect(debugHost.stopPropertyWatching).toHaveBeenCalled();
       expect(app.selectedElement).toBeNull();
       expect(app.selectedElementAttributes).toEqual([]);
       expect(app.selectedElementTagName).toBeNull();
@@ -805,105 +778,20 @@ describe('SidebarApp', () => {
     });
   });
 
-  describe('onPropertyChanges', () => {
-    it('updates bindables and properties of the selected component', () => {
-      const bindable = { name: 'count', value: 0, type: 'number' };
-      const property = { name: 'message', value: 'old', type: 'string' };
-      app.selectedElement = { ...ci('test', 'test-key'), bindables: [bindable], properties: [property] };
-
-      app.onPropertyChanges(
-        [
-          { componentKey: 'test-key', propertyName: 'count', propertyType: 'bindable', oldValue: 0, newValue: 5, timestamp: 1 },
-          { componentKey: 'test-key', propertyName: 'message', propertyType: 'property', oldValue: 'old', newValue: null, timestamp: 1 },
-        ],
-        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
-      );
-
-      expect(bindable.value).toBe(5);
-      expect(property.value).toBeNull();
-      expect(property.type).toBe('null');
-    });
-
-    it('keeps a date row and shows its pushed ISO text as a Date', () => {
-      const property = { name: 'createdAt', value: 'Date 2026-12-07T10:00:00.000Z', type: 'date' };
-      app.selectedElement = { ...ci('test', 'test-key'), properties: [property] };
-      app.onPropertyChanges(
-        [{ componentKey: 'test-key', propertyName: 'createdAt', propertyType: 'property', oldValue: null, newValue: '2026-12-08T10:00:00.000Z', timestamp: 1 }],
-        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
-      );
-      expect(property).toEqual({ name: 'createdAt', value: 'Date 2026-12-08T10:00:00.000Z', type: 'date' });
-    });
-
-    it('takes the row type a polled change carries', () => {
-      const property = { name: 'createdAt', value: 'null', type: 'null' };
-      const label = { name: 'label', value: 'Date 2026-12-07T10:00:00.000Z', type: 'date' };
-      app.selectedElement = { ...ci('test', 'test-key'), properties: [property, label] };
-      app.onPropertyChanges(
-        [
-          { componentKey: 'test-key', propertyName: 'createdAt', propertyType: 'property', oldValue: null, newValue: '2026-12-08T10:00:00.000Z', newType: 'date', timestamp: 1 },
-          { componentKey: 'test-key', propertyName: 'label', propertyType: 'property', oldValue: null, newValue: 'tomorrow', newType: 'string', timestamp: 1 },
-        ],
-        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
-      );
-      expect([property.type, property.value, label.type, label.value]).toEqual(['date', 'Date 2026-12-08T10:00:00.000Z', 'string', 'tomorrow']);
-      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
-    });
-
-    it('reads the component again once when polled rows turn into objects', () => {
-      const user = { name: 'user', value: 'null', type: 'null' };
-      const items = { name: 'items', value: 'null', type: 'null' };
-      app.selectedElement = { ...ci('test', 'test-key'), properties: [user, items] };
-      app.onPropertyChanges(
-        [
-          { componentKey: 'test-key', propertyName: 'user', propertyType: 'property', oldValue: null, newValue: { a: 1 }, newType: 'object', timestamp: 1 },
-          { componentKey: 'test-key', propertyName: 'items', propertyType: 'property', oldValue: null, newValue: [1], newType: 'array', timestamp: 1 },
-        ],
-        { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 }
-      );
-      expect(user.type).toBe('object');
-      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
-    });
-
-    it('reads the component again once per push batch when pushed rows turn into objects', () => {
+  describe('pushed objects', () => {
+    it('reads the values once per push batch when pushed rows turn into objects', () => {
       const user = { name: 'user', value: 'null', type: 'null' };
       const items = { name: 'items', value: 'null', type: 'null' };
       app.selectedElement = { ...ci('test', 'test-key'), properties: [user, items] };
       const push = (propertyName: string, newValue: unknown, newType: string) => ({ kind: 'property-changed', seq: 1, t: 0, payload: { componentId: 'test-key', propertyName, propertyType: 'property', oldValue: null, newValue, newType, timestamp: 0 } });
       app.onHookEvents([push('user', { a: 1 }, 'object'), push('items', [1], 'array')]);
       expect([user.type, items.type]).toEqual(['object', 'array']);
-      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
+      expect(debugHost.readShownValues.mock.calls.map(([key]: any) => key)).toEqual(['test-key']);
       app.onHookEvents([push('user', { a: 2 }, 'object')]);
-      expect(debugHost.selectComponentByKey).toHaveBeenCalledTimes(1);
-    });
-
-    it('waits with the read for an object push until an edit on another row closes', () => {
-      const user = { name: 'user', value: 'null', type: 'null' };
-      const label = { name: 'label', value: 'a', type: 'string', isEditing: true };
-      app.selectedElement = { ...ci('test', 'test-key'), properties: [user, label] };
-      app.attaching();
-      app.onHookEvents([{ kind: 'property-changed', seq: 1, t: 0, payload: { componentId: 'test-key', propertyName: 'user', propertyType: 'property', oldValue: null, newValue: { a: 1 }, newType: 'object', timestamp: 0 } }]);
-      expect(user.type).toBe('object');
+      expect(debugHost.readShownValues).toHaveBeenCalledTimes(1);
       expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
-      label.isEditing = false;
-      window.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT));
-      window.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT));
-      expect(debugHost.selectComponentByKey.mock.calls).toEqual([['test-key']]);
-      app.detaching();
     });
 
-    it('ignores changes for another component or without selection', () => {
-      const property = { name: 'message', value: 'original', type: 'string' };
-      app.selectedElement = { ...ci('selected', 'selected-key'), properties: [property] };
-
-      app.onPropertyChanges(
-        [{ componentKey: 'other', propertyName: 'message', propertyType: 'property', oldValue: 'a', newValue: 'b', timestamp: 1 }],
-        { componentKey: 'other', bindables: [], properties: [], timestamp: 1 }
-      );
-      expect(property.value).toBe('original');
-
-      app.selectedElement = null;
-      expect(() => app.onPropertyChanges([{ propertyName: 'x' }] as any, {} as any)).not.toThrow();
-    });
   });
 
   describe('toolbar', () => {
@@ -1479,94 +1367,5 @@ describe('SidebarApp update highlight sync', () => {
     expect(app.updateHighlight).toBe(true);
     app.detaching();
     localStorage.clear();
-  });
-});
-
-describe('SidebarApp Map and Set compare', () => {
-  let app: any;
-  let debugHost: ReturnType<typeof stubSidebarDebugHost> & Record<string, any>;
-  const expanded = (debugId: number, extra: Record<string, unknown> = {}) => ({ name: 'roles', type: 'map', value: 'Map(1) {"a" => 1}', debugId, canExpand: true, isExpanded: true, expandedValue: { properties: [{ name: 'size', type: 'number', value: 1, debugId: 50 }, { name: '[0]', type: 'object', value: '"a" => 1', debugId: 51 }] }, ...extra });
-  const collapsed = (debugId: number) => ({ name: 'tags', type: 'set', value: 'Set(0) {}', debugId, canExpand: true, isExpanded: false });
-  const flushAll = async () => {
-    for (let i = 0; i < 5; i++) await Promise.resolve();
-  };
-  const pick = (properties: any[]) => app.onElementPicked(ai({ ...ci('holder', 'def'), instanceId: 'aui-1', properties }));
-  const expandEvent = () => window.dispatchEvent(new CustomEvent(COLLECTION_EXPANDED_EVENT));
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-    debugHost = stubSidebarDebugHost({ collectionStamps: mock().mockResolvedValue([]) });
-    app = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(SidebarApp) as any;
-    app.attaching();
-  });
-
-  afterEach(() => {
-    app.detaching();
-    jest.clearAllTimers();
-    jest.useRealTimers();
-  });
-
-  it('asks once a second for the expanded Map and Set rows only', async () => {
-    pick([expanded(7), collapsed(8)]);
-    expandEvent();
-    await flushAll();
-    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]]]);
-    jest.advanceTimersByTime(1000);
-    await flushAll();
-    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]], [[7]]]);
-  });
-
-  it('never asks with no expanded Map or Set row', async () => {
-    pick([collapsed(8), { name: 'list', type: 'array', value: '[]', debugId: 9, isExpanded: true, expandedValue: { properties: [] } }]);
-    expandEvent();
-    jest.advanceTimersByTime(5000);
-    await flushAll();
-    expect(debugHost.collectionStamps).not.toHaveBeenCalled();
-  });
-
-  it('stops asking while the inspector is hidden and asks again when shown', async () => {
-    pick([expanded(7)]);
-    expandEvent();
-    await flushAll();
-    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: false } }));
-    debugHost.collectionStamps.mockClear();
-    jest.advanceTimersByTime(5000);
-    await flushAll();
-    expect(debugHost.collectionStamps).not.toHaveBeenCalled();
-    window.dispatchEvent(new CustomEvent(PANEL_VISIBILITY_EVENT, { detail: { visible: true } }));
-    await flushAll();
-    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]]]);
-  });
-
-  it('sends one empty ask after the last row closes, then stops', async () => {
-    const row = expanded(7);
-    pick([row]);
-    expandEvent();
-    await flushAll();
-    row.isExpanded = false;
-    jest.advanceTimersByTime(1000);
-    await flushAll();
-    jest.advanceTimersByTime(5000);
-    await flushAll();
-    expect(debugHost.collectionStamps.mock.calls).toEqual([[[7]], [[]]]);
-  });
-
-  it('asks for expanded groups of a Map and replaces changed rows with the changed mark', async () => {
-    const group = { name: '[0 … 99]', type: 'group', groupOf: 'map', value: '', debugId: 12, isExpanded: true, expandedValue: { properties: [] } };
-    const row = expanded(7);
-    const unchanged = row.expandedValue.properties[1];
-    pick([row, { ...expanded(11), expandedValue: { properties: [group] } }]);
-    debugHost.collectionStamps.mockResolvedValue([{ id: 7, preview: 'Map(2) {"a" => 1, "b" => 2}', properties: [{ name: 'size', type: 'number', value: 2, debugId: 50 }, { name: '[0]', type: 'object', value: '"a" => 1', debugId: 51 }, { name: '[1]', type: 'object', value: '"b" => 2', debugId: 52 }] }, { id: 12, error: 'boom' }]);
-    expandEvent();
-    await flushAll();
-    expect(debugHost.collectionStamps.mock.calls[0][0]).toEqual([7, 11, 12]);
-    expect(row.value).toBe('Map(2) {"a" => 1, "b" => 2}');
-    expect((row as any).isChanged).toBe(true);
-    const rows = row.expandedValue.properties as any[];
-    expect(rows.map((p) => p.debugId)).toEqual([50, 51, 52]);
-    expect(rows[1] === unchanged).toBe(true);
-    expect(rows[1].isChanged).toBeUndefined();
-    expect(rows[0].isChanged).toBe(true);
-    expect(rows[2].isChanged).toBe(true);
   });
 });

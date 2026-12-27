@@ -911,14 +911,6 @@ describe('DevtoolsShell forwards property changes to the inspector', () => {
     expect(app.inspector.notifyPropertyChanged.mock.calls).toEqual([['aui-4']]);
   });
 
-  it('forwards a polled change for the selected component', () => {
-    const app = shell();
-    pick(app, 'aui-4');
-    const change = { componentKey: 'aui-4', propertyName: 'name', propertyType: 'bindable', oldValue: 'a', newValue: 'b', timestamp: 1 };
-    app.onPropertyChanges([change], { componentKey: 'aui-4', bindables: [], properties: [], timestamp: 1 });
-    app.onPropertyChanges([{ ...change, componentKey: 'aui-9' }], { componentKey: 'aui-9', bindables: [], properties: [], timestamp: 1 });
-    expect(app.inspector.notifyPropertyChanged.mock.calls).toEqual([['aui-4']]);
-  });
 });
 
 describe('Plugin sections refresh on property changes', () => {

@@ -26,14 +26,11 @@ import {
   ForceResult,
   LifecycleHooksSnapshot,
   Property,
-  PropertyChangeRecord,
-  PropertySnapshot,
   RouteSnapshot,
   SlotSnapshot,
   DefinitionInfo,
   DataFlowSnapshot,
   TemplateSnapshot,
-  WatchOptions,
   PickedPayload,
   RouteSourceTarget,
   SourceNavResult,
@@ -80,7 +77,6 @@ import {
   LeakReport,
   ScopeChain,
   ScopeChainTarget,
-  CollectionChange,
 } from '../shared/types';
 import { LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
@@ -100,7 +96,6 @@ const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(con
 export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
-  onPropertyChanges(changes: PropertyChangeRecord[], snapshot: PropertySnapshot): void;
   onHookEvents?(events: HookEvent[], dropped: number): void;
   onComponentPicked?(componentId: string): void;
   onPickerInterrupted?(): void;
@@ -279,6 +274,44 @@ function showConsoleDrawer(): void {
 }
 
 
+/** The names of the open rows of a list, each with the open rows below it */
+export type OpenRows = Array<[string, OpenRows]>;
+
+type RowLists<T> = Record<'bindables' | 'properties' | 'overrideContext' | 'controller', T>;
+
+export interface ShownValuesAsk {
+  element: RowLists<OpenRows>;
+  attributes: Array<{ id: string; open: RowLists<OpenRows> }>;
+  /** null leaves the getters alone */
+  computed: OpenRows | null;
+  /** Read also when the page has not run since the last read */
+  always?: boolean;
+}
+
+export interface ShownValues {
+  element: RowLists<Property[]>;
+  attributes: Array<RowLists<Property[]> & { instanceId: string }>;
+  computed: ComputedPropertyInfo[] | HookCallError | null;
+  /** How long the page took */
+  ms: number;
+}
+
+/** The page has not run since the last read, as at a breakpoint, so its values are the same */
+export interface PageStopped {
+  stopped: true;
+}
+
+// A message the page sends itself arrives only while it runs, and unlike a timer it is not slowed down in a background tab
+const NOTE_VALUE_READ = `
+          (() => {
+            const reads = (hook.valueReads ??= new Set());
+            const surface = ${JSON.stringify(location.pathname)};
+            const { port1, port2 } = new MessageChannel();
+            reads.add(surface);
+            port1.onmessage = () => { reads.delete(surface); port1.close(); };
+            port2.postMessage(0);
+          })();`;
+
 const argumentSource = (arg: unknown): string => {
   if (arg === undefined) return 'undefined';
   if (typeof arg === 'bigint') return `${arg}n`;
@@ -292,19 +325,14 @@ export class SidebarDebugHost {
   private pickedPullTimer: ReturnType<typeof setInterval> | null = null;
   private picking = false;
   private pickedPullPending = false;
-  private propertyPollPending = false;
   private navigationListener: (() => void) | null = null;
-  private propertyWatchInterval: number | null = null;
-  private lastPropertySnapshot: PropertySnapshot | null = null;
-  private watchingComponentKey: string | null = null;
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private selectSeq = 0;
   // Sequence number of the last property push per component: a read answer that a push overtook must not roll the value back
   private readonly pushes = new Map<string, number>();
   private pushSeq = 0;
-  private propertyPollMs = 500;
-  private pausedPolls: { picker: boolean; properties: boolean } | null = null;
+  private pausedPolls: { picker: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
   private readonly workspaceRoots = createWorkspaceRoots();
@@ -360,7 +388,6 @@ export class SidebarDebugHost {
     this.endPicking();
     if (this.navigationListener) chrome?.devtools?.network?.onNavigated?.removeListener?.(this.navigationListener);
     this.navigationListener = null;
-    this.stopPropertyWatching();
     this.stopHookEvents?.();
     this.stopHookEvents = null;
     this.consumer = null;
@@ -711,9 +738,45 @@ export class SidebarDebugHost {
     return this.evalHook<SetPropertyResult>('deletePropertyEntry', componentId, path).then((r) => r ?? { error: 'DevTools hook not available' });
   }
 
-  /** The asked Maps and Sets that changed since the previous ask; ids left out are forgotten by the hook */
-  collectionStamps(ids: number[]): Promise<CollectionChange[]> {
-    return this.evalHook<CollectionChange[]>('collectionStamps', ids).then((r) => (Array.isArray(r) ? r : []));
+  /** The values of a component as the page has them now, with the children of its open rows, in one eval; null when it is gone */
+  readShownValues(componentKey: string, ask: ShownValuesAsk): Promise<ShownValues | PageStopped | HookCallError | null> {
+    return this.evalCode<ShownValues | PageStopped>(`
+      (function() {
+        try {
+          const hook = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+          if (!hook?.getComponentByKey) return null;
+          const ask = ${JSON.stringify(ask)};
+          if (!ask.always && hook.valueReads?.has(${JSON.stringify(location.pathname)})) return { stopped: true };
+          ${NOTE_VALUE_READ}
+          const start = performance.now();
+          const follow = (rows, open) => {
+            const inner = new Map(open);
+            for (const row of inner.size && rows || []) {
+              if (!inner.has(row.name) || row.debugId === undefined) continue;
+              row.expandedValue = hook.getExpandedDebugValueForId(row.debugId) || undefined;
+              follow(row.expandedValue?.properties, inner.get(row.name));
+            }
+            return rows || [];
+          };
+          const read = (id, open) => {
+            const info = hook.getComponentByKey(id);
+            return info && {
+              instanceId: id,
+              bindables: follow(info.bindables, open.bindables),
+              properties: follow(info.properties, open.properties),
+              overrideContext: follow(info.overrideContext, open.overrideContext),
+              controller: open.controller.length ? follow(info.controller?.properties, open.controller) : [],
+            };
+          };
+          const element = read(${JSON.stringify(componentKey)}, ask.element);
+          if (!element) return null;
+          const attributes = ask.attributes.map(({ id, open }) => read(id, open)).filter(Boolean);
+          const computed = ask.computed && hook.getComputedProperties(element.instanceId);
+          if (Array.isArray(computed)) follow(computed.map((entry) => entry.row).filter(Boolean), ask.computed);
+          return { element, attributes, computed, ms: performance.now() - start };
+        } catch (e) { return { error: String(e) }; }
+      })();
+    `);
   }
 
   copyValue(debugId: number): Promise<string | null> {
@@ -972,117 +1035,13 @@ export class SidebarDebugHost {
   setActive(active: boolean): void {
     if (!active) {
       if (this.pausedPolls) return;
-      this.pausedPolls = { picker: this.pickedPullTimer !== null, properties: this.propertyWatchInterval !== null };
+      this.pausedPolls = { picker: this.pickedPullTimer !== null };
       this.stopPickedPull();
-      this.stopPropertyPoll();
       return;
     }
     const paused = this.pausedPolls;
     this.pausedPolls = null;
     if (paused?.picker && this.picking) this.startPickedPull();
-    if (paused?.properties && this.watchingComponentKey) this.startPropertyPoll();
-  }
-
-  // Property watching
-  startPropertyWatching(options: WatchOptions) {
-    this.stopPropertyWatching();
-    this.watchingComponentKey = options.componentKey;
-    this.propertyPollMs = options.pollInterval || 500;
-    this.getPropertySnapshot(options.componentKey).then(snapshot => {
-      // watchComponent may have stopped this fallback while the first read was in flight
-      if (this.watchingComponentKey === options.componentKey) this.lastPropertySnapshot = snapshot;
-    });
-    this.startPropertyPoll();
-  }
-
-  private startPropertyPoll(): void {
-    this.stopPropertyPoll();
-    if (this.pausedPolls) {
-      this.pausedPolls.properties = true;
-      return;
-    }
-    this.propertyWatchInterval = setInterval(() => this.checkForPropertyChanges(), this.propertyPollMs) as unknown as number;
-  }
-
-  private stopPropertyPoll(): void {
-    if (this.propertyWatchInterval) clearInterval(this.propertyWatchInterval);
-    this.propertyWatchInterval = null;
-  }
-
-  stopPropertyWatching() {
-    this.stopPropertyPoll();
-    this.watchingComponentKey = null;
-    this.lastPropertySnapshot = null;
-  }
-
-  private checkForPropertyChanges() {
-    if (!this.watchingComponentKey || this.propertyPollPending) return;
-    this.propertyPollPending = true;
-
-    this.getPropertySnapshot(this.watchingComponentKey).finally(() => { this.propertyPollPending = false; }).then(snapshot => {
-      if (!snapshot || !this.lastPropertySnapshot) {
-        this.lastPropertySnapshot = snapshot;
-        return;
-      }
-
-      const changes = this.diffPropertySnapshots(this.lastPropertySnapshot, snapshot);
-      if (changes.length > 0) {
-        this.lastPropertySnapshot = snapshot;
-        if (this.consumer) {
-          this.consumer.onPropertyChanges(changes, snapshot);
-        }
-      }
-    });
-  }
-
-  private diffPropertySnapshots(oldSnap: PropertySnapshot, newSnap: PropertySnapshot) {
-    const changes: any[] = [];
-
-    const compare = (oldProps: any[], newProps: any[], type: string) => {
-      const oldMap = new Map(oldProps.map(p => [p.name, p]));
-      const newMap = new Map(newProps.map(p => [p.name, p]));
-
-      for (const [name, newProp] of newMap) {
-        const oldProp = oldMap.get(name);
-        if (!oldProp || !this.valuesEqual(oldProp.value, newProp.value)) {
-          changes.push({
-            componentKey: newSnap.componentKey,
-            propertyName: name,
-            propertyType: type,
-            oldValue: oldProp?.value,
-            newValue: newProp.value,
-            newType: newProp.type,
-            timestamp: newSnap.timestamp,
-          });
-        }
-      }
-    };
-
-    compare(oldSnap.bindables, newSnap.bindables, 'bindable');
-    compare(oldSnap.properties, newSnap.properties, 'property');
-
-    return changes;
-  }
-
-  private valuesEqual(a: unknown, b: unknown): boolean {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (a === null || b === null) return a === b;
-    if (typeof a === 'object') {
-      try {
-        return JSON.stringify(a) === JSON.stringify(b);
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  }
-
-  getPropertySnapshot(componentKey: string): Promise<PropertySnapshot | null> {
-    const since = this.pushSeq;
-    const read = (mayReadAgain: boolean): Promise<PropertySnapshot | null> => this.evalHook<PropertySnapshot>('getPropertySnapshot', componentKey)
-      .then((r) => (!r || isHookCallError(r) ? null : mayReadAgain && (this.pushes.get(componentKey) ?? 0) > since ? read(false) : r));
-    return read(true);
   }
 
   // Search
@@ -1164,6 +1123,7 @@ export class SidebarDebugHost {
               hook.selectConsoleReference?.(info.instanceId || targetKey);
               if (pausedKey) result.paused = true;
               if (pausedKey && converter) result.converter = converter;
+              ${options?.paused === true ? NOTE_VALUE_READ : ''}
             }
           }
 

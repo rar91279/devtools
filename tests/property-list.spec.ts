@@ -5,7 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
-import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS, COLLECTION_EXPANDED_EVENT } from '@/sidebar/components/property-list';
+import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS, heldRows, keepProperties } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IHighlightService } from '@/sidebar/highlight-service';
@@ -363,19 +363,21 @@ describe('PropertyList view model', () => {
     expect((list as any).announcer.message).toBe("Couldn't open user: it changed while loading. Click again.");
   });
 
-  it('toggleExpand rereads a reopened page Map and tells the shell a Map or Set opened', async () => {
+  it('toggleExpand rereads a reopened value and keeps its child rows; without an answer it shows what was read before', async () => {
+    const size = prop({ name: 'size', value: 1 });
     const expanded = { properties: [prop({ name: 'size', value: 2 })] };
     (debugHost.getExpandedValue as Mock<any>).mockResolvedValue(expanded);
-    const opened = mock();
-    window.addEventListener(COLLECTION_EXPANDED_EVENT, opened);
-    (list as any).host = document.body;
-    const map = prop({ type: 'map', canExpand: true, debugId: 30, isExpanded: false, expandedValue: { properties: [] } });
-    list.toggleExpand(map);
+    const order = prop({ type: 'object', canExpand: true, debugId: 30, isExpanded: false, expandedValue: { properties: [size] } });
+    list.toggleExpand(order);
     await Promise.resolve();
-    window.removeEventListener(COLLECTION_EXPANDED_EVENT, opened);
     expect(debugHost.getExpandedValue).toHaveBeenCalledWith(30);
-    expect(map.expandedValue === (expanded as any)).toBe(true);
-    expect(opened).toHaveBeenCalledTimes(1);
+    expect([order.isExpanded, order.expandedValue!.properties[0] === size, size.value]).toEqual([true, true, 2]);
+
+    list.toggleExpand(order);
+    (debugHost.getExpandedValue as Mock<any>).mockResolvedValue(null);
+    list.toggleExpand(order);
+    await Promise.resolve();
+    expect([order.isExpanded, (list as any).announcer.message]).toEqual([true, '']);
   });
 
   it('toggleExpand builds a closed row once when first opened, without asking the page', () => {
@@ -777,17 +779,20 @@ describe('PropertyList live state', () => {
     jest.useRealTimers();
   });
 
-  it('replaces only the row of the one property that changed', async () => {
+  it('keeps every row element when one property changes, and the focus on it', async () => {
     const properties = Array.from({ length: 50 }, (_, i) => prop({ name: `p${i}`, value: i }));
     const { appHost, startPromise, stop } = render(stubDebugHost(), properties);
     await startPromise;
     rowsOf(appHost).forEach((row, i) => row.setAttribute('data-mark', String(i)));
+    document.body.append(appHost);
+    rowsOf(appHost)[7].focus();
     applyPushedValue(properties[7], 700);
     await tasksSettled();
     const rows = rowsOf(appHost);
     expect(rows).toHaveLength(50);
     expect(rows[7].querySelector('.property-value')!.textContent).toBe('700');
-    expect(rows.map((row) => row.getAttribute('data-mark'))).toEqual(Array.from({ length: 50 }, (_, i) => (i === 7 ? null : String(i))));
+    expect(rows.map((row) => row.getAttribute('data-mark'))).toEqual(Array.from({ length: 50 }, (_, i) => String(i)));
+    expect(document.activeElement?.getAttribute('data-mark')).toBe('7');
     rows[3].querySelector('.property-value')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await tasksSettled();
     expect(rowsOf(appHost)[3].querySelector<HTMLInputElement>('.property-editor')?.getAttribute('aria-label')).toBe('Edit p3');
@@ -1182,6 +1187,35 @@ const chooseFromMenu = async (root: Element, name: string, i = 0) => {
   await tasksSettled();
 };
 
+describe('keepProperties', () => {
+  const read = (rows: Record<string, unknown>) => Object.entries(rows).map(([name, value]) => prop({ name, value, type: typeof value as Property['type'] }));
+
+  it('returns the same array and tells of no change when nothing changed', () => {
+    const shown = read({ a: 1, b: 'x' });
+    const changed = mock();
+    expect(keepProperties(shown, read({ a: 1, b: 'x' }), new Set(), changed) === shown).toBe(true);
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('keeps an open child list when the read brings none, and closes a row that is no object any more', () => {
+    const child = prop({ name: 'n', value: 1 });
+    const shown = [prop({ name: 'o', value: '{n: 1}', type: 'object', canExpand: true, isExpanded: true, expandedValue: { properties: [child] } })];
+    keepProperties(shown, [prop({ name: 'o', value: '{n: 2}', type: 'object', canExpand: true })]);
+    expect([shown[0].isExpanded, shown[0].expandedValue!.properties[0] === child]).toEqual([true, true]);
+    keepProperties(shown, [prop({ name: 'o', value: 5 })]);
+    expect([shown[0].isExpanded, shown[0].expandedValue, shown[0].value]).toEqual([false, undefined, 5]);
+  });
+
+  it('leaves held and pending rows, and an edited child of a row the page dropped', () => {
+    const [held, pending, free] = read({ held: 1, pending: 1, free: 1 });
+    pending.isPending = true;
+    keepProperties([held, pending, free], read({ held: 2, pending: 2, free: 2 }), new Set([held]));
+    expect([held.value, pending.value, free.value]).toEqual([1, 1, 2]);
+    const edited = [prop({ name: 'o', type: 'object', canExpand: true, isExpanded: true, expandedValue: { properties: [prop({ name: 'n', isEditing: true })] } })];
+    expect(keepProperties(edited, read({ other: 1 })) === edited).toBe(true);
+  });
+});
+
 describe('PropertyList log to console', () => {
   const owner = { name: 'counter', key: 'counter', instanceId: 'aui-4', aliases: [], bindables: [], properties: [] };
 
@@ -1242,6 +1276,26 @@ describe('PropertyList log to console', () => {
     expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console']);
     expect(menuItem(appHost, 'Log to console')!.getAttribute('aria-keyshortcuts')).toBe('Alt+L');
     await stop(true);
+  });
+
+  it('holds the row of the open menu and the rows of a text selection', async () => {
+    const properties = ['a', 'b', 'c'].map((name) => prop({ name, value: name, type: 'string' }));
+    const { appHost, startPromise, stop } = render(stubDebugHost(), properties);
+    await startPromise;
+    document.body.append(appHost);
+    const names = () => [...heldRows()].map((row) => row.name);
+    expect(names()).toEqual([]);
+    await openMenu(appHost, 1);
+    expect(names()).toEqual(['b']);
+    menuButton(appHost, 1)!.click();
+    await tasksSettled();
+    expect(names()).toEqual([]);
+    const values = appHost.querySelectorAll('.property-value');
+    getSelection()!.setBaseAndExtent(values[0], 0, values[1], 1);
+    expect(names()).toEqual(['a', 'b']);
+    getSelection()!.removeAllRanges();
+    await stop(true);
+    appHost.remove();
   });
 
   it('logs the owner component by row path with a <name> label, closes the menu and announces', async () => {

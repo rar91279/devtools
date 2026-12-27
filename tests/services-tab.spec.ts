@@ -298,7 +298,7 @@ describe('ServicesTab view model', () => {
     expect(before.map((p) => [p.name, p.value, !!p.isChanged])).toEqual([['count', 2, true], ['label', 'a', false]]);
   });
 
-  it('holds a pushed value while its State field is open and replaces the rows when the names change', async () => {
+  it('holds a pushed value while its State field is open, also when the names change', async () => {
     await start();
     host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 1 }]);
     tab.selectService('IAppConfig');
@@ -314,7 +314,7 @@ describe('ServicesTab view model', () => {
     jest.advanceTimersByTime(TREE_COALESCE_MS);
     await flush();
     expect(tab.stateProperties!.map((p) => p.name)).toEqual(['count', 'total']);
-    expect(tab.stateProperties![0] === count).toBe(false);
+    expect([tab.stateProperties![0] === count, count.isEditing, count.value]).toEqual([true, true, 1]);
   });
 
   it('reads an open State object again with the new debug id and keeps its child rows', async () => {

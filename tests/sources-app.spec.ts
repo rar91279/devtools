@@ -34,13 +34,11 @@ function stubDebugHost() {
     selectFrame: mock().mockResolvedValue(true),
     selectComponentByKey: mock(),
     stopPicker: mock(),
-    getPropertySnapshot: mock().mockResolvedValue(null),
+    readShownValues: mock().mockResolvedValue(null),
     selectConsoleReference: mock().mockResolvedValue([]),
     getConsoleReferences: mock().mockResolvedValue([]),
-    collectionStamps: mock().mockResolvedValue([]),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
-    stopPropertyWatching: mock(),
     revealHostElement: mock().mockResolvedValue(true),
   };
 }

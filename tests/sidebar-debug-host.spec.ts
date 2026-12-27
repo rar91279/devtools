@@ -11,7 +11,6 @@ function createMockConsumer() {
   return {
     followChromeSelection: true,
     onElementPicked: mock(),
-    onPropertyChanges: mock(),
   };
 }
 
@@ -78,7 +77,7 @@ describe('SidebarDebugHost', () => {
       host.attach({ ...consumer, followChromeSelection: false });
       host.selectComponentByKey('aui-1');
       await host.getDetectionState();
-      await host.getPropertySnapshot('aui-1');
+      await host.readShownValues('aui-1', { element: { bindables: [], properties: [], overrideContext: [], controller: [] }, attributes: [], computed: null });
       await host.watchComponent('aui-1');
       expect(expressions.length).toBeGreaterThan(3);
       expect(expressions.filter((expression) => /window.__AURELIA/.test(expression))).toEqual([]);
@@ -613,71 +612,6 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('property watching', () => {
-    beforeEach(() => {
-      host.attach(consumer);
-    });
-
-    it('startPropertyWatching sets watching state', async () => {
-      ChromeTest.setEvalToReturn([
-        { result: false },
-        { result: null }
-      ]);
-
-      host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
-
-      expect(host.watchingComponentKey).toBe('test-key');
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(host.propertyWatchInterval).not.toBeNull();
-    });
-
-    it('startPropertyWatching polls the snapshot and never asks the hook for legacy watchers', () => {
-      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
-      evalMock.mockClear();
-      host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
-
-      expect(host.propertyWatchInterval).not.toBeNull();
-      expect(evalMock.mock.calls.some((call: unknown[]) => String(call[0]).includes('attachPropertyWatchers'))).toBe(false);
-    });
-
-    it('does not keep the first snapshot when watching stopped before it answered', async () => {
-      ChromeTest.setEvalToReturn([{ result: { componentKey: 'test-key', bindables: [], properties: [], timestamp: 1 } }]);
-      host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
-      host.stopPropertyWatching();
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(host.propertyWatchInterval).toBeNull();
-      expect((host as any).lastPropertySnapshot).toBeNull();
-    });
-
-    it('stopPropertyWatching clears watching state', async () => {
-      ChromeTest.setEvalToReturn([
-        { result: false },
-        { result: null }
-      ]);
-      host.startPropertyWatching({ componentKey: 'test-key', pollInterval: 500 });
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      host.stopPropertyWatching();
-
-      expect(host.watchingComponentKey).toBeNull();
-      expect(host.propertyWatchInterval).toBeNull();
-    });
-
-    it('stopPropertyWatching makes no eval', () => {
-      (global as any).chrome.devtools.inspectedWindow.eval.mockClear();
-      host.stopPropertyWatching();
-      expect((global as any).chrome.devtools.inspectedWindow.eval).not.toHaveBeenCalled();
-    });
-  });
-
   describe('searchComponents', () => {
     it('returns empty array when no chrome.devtools', async () => {
       ChromeTest.removeChrome();
@@ -901,27 +835,12 @@ describe('SidebarDebugHost', () => {
       expect(consumer.onElementPicked.mock.calls.map(([picked]: any) => picked.customElementInfo.properties[0].value)).toEqual([1]);
     });
 
-    it('Snapshot read overtaken: reads once more and resolves with the second answer', async () => {
-      const read = host.getPropertySnapshot('aui-1');
-      push('aui-1');
-      callbacks[0]({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'counter', value: 0 }], timestamp: 1 });
-      for (let tick = 0; tick < 5; tick++) await Promise.resolve();
-      expect(callbacks).toHaveLength(2);
-      push('aui-1');
-      callbacks[1]({ componentKey: 'aui-1', bindables: [], properties: [{ name: 'counter', value: 1 }], timestamp: 2 });
-      expect((await read)?.properties[0].value).toBe(1);
-      expect(callbacks).toHaveLength(2);
-    });
-
     it('Other component: a push of aui-2 leaves the read of aui-1 alone', async () => {
       const found = host.selectComponentByKey('aui-1');
-      const read = host.getPropertySnapshot('aui-1');
       push('aui-2');
       callbacks[0](info(0));
-      callbacks[1]({ componentKey: 'aui-1', bindables: [], properties: [], timestamp: 1 });
       expect(await found).toBe(true);
-      expect((await read)?.componentKey).toBe('aui-1');
-      expect(callbacks).toHaveLength(2);
+      expect(callbacks).toHaveLength(1);
       expect(consumer.onElementPicked).toHaveBeenCalledTimes(1);
     });
   });
@@ -1707,126 +1626,6 @@ describe('SidebarDebugHost', () => {
     });
   });
 
-  describe('property poll diff', () => {
-    it('carries the row type of each changed value', () => {
-      const old = { componentKey: 'k', bindables: [], properties: [{ name: 'createdAt', value: null, type: 'null' }], timestamp: 1 };
-      const now = { componentKey: 'k', bindables: [], properties: [{ name: 'createdAt', value: '2026-12-08T10:00:00.000Z', type: 'date' }], timestamp: 2 };
-      expect(host.diffPropertySnapshots(old, now).map((c: any) => [c.propertyName, c.newType])).toEqual([['createdAt', 'date']]);
-    });
-  });
-
-  describe('getPropertySnapshot', () => {
-    it('returns null when no chrome.devtools', async () => {
-      ChromeTest.removeChrome();
-
-      const result = await host.getPropertySnapshot('test-key');
-
-      expect(result).toBeNull();
-
-      ChromeTest.restoreChrome();
-    });
-
-    it('returns snapshot from eval', async () => {
-      const snapshot = {
-        componentKey: 'test-key',
-        bindables: [{ name: 'value', value: 1, type: 'number' }],
-        properties: [],
-        timestamp: Date.now()
-      };
-      ChromeTest.setEvalToReturn([{ result: snapshot }]);
-
-      const result = await host.getPropertySnapshot('test-key');
-
-      expect(result).toEqual(snapshot);
-    });
-
-    it('asks the hook for the snapshot instead of carrying its own serializer', async () => {
-      const w = window as any;
-      const getPropertySnapshot = mock((key: string) => ({ componentKey: key, bindables: [], properties: [], timestamp: 1 }));
-      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getPropertySnapshot };
-      const expressions: string[] = [];
-      ChromeTest.setEvalImplementation((expression, callback) => (expressions.push(expression), callback((0, eval)(expression))));
-      try {
-        expect((await host.getPropertySnapshot('aui-3'))?.componentKey).toBe('aui-3');
-        expect(getPropertySnapshot.mock.calls).toEqual([['aui-3']]);
-        expect(expressions.some((e) => e.includes('JSON.stringify'))).toBe(false);
-      } finally {
-        delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      }
-    });
-  });
-
-  describe('property snapshot diffing', () => {
-    it('detects changes between snapshots', () => {
-      const oldSnap = {
-        componentKey: 'test',
-        bindables: [{ name: 'count', value: 1, type: 'number' }],
-        properties: [],
-        timestamp: 1000
-      };
-
-      const newSnap = {
-        componentKey: 'test',
-        bindables: [{ name: 'count', value: 2, type: 'number' }],
-        properties: [],
-        timestamp: 2000
-      };
-
-      const changes = host.diffPropertySnapshots(oldSnap, newSnap);
-
-      expect(changes).toHaveLength(1);
-      expect(changes[0].propertyName).toBe('count');
-      expect(changes[0].oldValue).toBe(1);
-      expect(changes[0].newValue).toBe(2);
-    });
-
-    it('returns empty array when no changes', () => {
-      const oldSnap = {
-        componentKey: 'test',
-        bindables: [{ name: 'count', value: 1, type: 'number' }],
-        properties: [],
-        timestamp: 1000
-      };
-
-      const newSnap = {
-        componentKey: 'test',
-        bindables: [{ name: 'count', value: 1, type: 'number' }],
-        properties: [],
-        timestamp: 2000
-      };
-
-      const changes = host.diffPropertySnapshots(oldSnap, newSnap);
-
-      expect(changes).toHaveLength(0);
-    });
-  });
-
-  describe('valuesEqual', () => {
-    it('returns true for identical primitives', () => {
-      expect(host.valuesEqual(1, 1)).toBe(true);
-      expect(host.valuesEqual('test', 'test')).toBe(true);
-      expect(host.valuesEqual(true, true)).toBe(true);
-    });
-
-    it('returns false for different primitives', () => {
-      expect(host.valuesEqual(1, 2)).toBe(false);
-      expect(host.valuesEqual('a', 'b')).toBe(false);
-    });
-
-    it('returns true for equal objects', () => {
-      expect(host.valuesEqual({ a: 1 }, { a: 1 })).toBe(true);
-    });
-
-    it('returns false for different objects', () => {
-      expect(host.valuesEqual({ a: 1 }, { a: 2 })).toBe(false);
-    });
-
-    it('handles null values', () => {
-      expect(host.valuesEqual(null, null)).toBe(true);
-      expect(host.valuesEqual(null, 1)).toBe(false);
-    });
-  });
-
   describe('values read after a write', () => {
     beforeEach(() => {
       consumer.onValueWritten = mock();
@@ -2428,35 +2227,6 @@ describe('SidebarDebugHost', () => {
       expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'DevTools hook not available' });
     });
 
-    it('issues one property poll call while the previous one is pending', () => {
-      host.attach(consumer);
-      ChromeTest.setEvalImplementation(() => {});
-      host.watchingComponentKey = 'aui-3';
-      const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
-      evalMock.mockClear();
-
-      host.checkForPropertyChanges();
-      host.checkForPropertyChanges();
-      host.checkForPropertyChanges();
-
-      expect(evalMock).toHaveBeenCalledTimes(1);
-    });
-
-    it('polls again once the pending property call answers', async () => {
-      host.attach(consumer);
-      const callbacks: Function[] = [];
-      ChromeTest.setEvalImplementation((_e, cb) => { callbacks.push(cb); });
-      host.watchingComponentKey = 'aui-3';
-
-      host.checkForPropertyChanges();
-      callbacks[0](null);
-      await Promise.resolve();
-      await Promise.resolve();
-      host.checkForPropertyChanges();
-
-      expect(callbacks.length).toBe(2);
-    });
-
     it('issues one picked-id pull while the previous one is pending', () => {
       ChromeTest.setEvalImplementation(() => {});
       host.picking = true;
@@ -2653,61 +2423,33 @@ describe('SidebarDebugHost', () => {
       });
     }
 
-    async function startBothPolls() {
+    async function startPull() {
       host.attach(consumer);
       jest.advanceTimersByTime(500);
       replyWithoutStreaming();
       await host.startPicker();
-      host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });
       await flush();
     }
 
-    it('pauses the picker pull and the property poll', async () => {
-      await startBothPolls();
+    it('pauses the picker pull', async () => {
+      await startPull();
       host.setActive(false);
       expect(host.pickedPullTimer).toBeNull();
-      expect(host.propertyWatchInterval).toBeNull();
 
       const before = evalMock().mock.calls.length;
       jest.advanceTimersByTime(5000);
       expect(evalMock().mock.calls.length).toBe(before);
     });
 
-    it('restores both polls with the same options', async () => {
-      await startBothPolls();
+    it('restores the pull', async () => {
+      await startPull();
       host.setActive(false);
       host.setActive(true);
       expect(host.pickedPullTimer).not.toBeNull();
-      expect(host.propertyWatchInterval).not.toBeNull();
-      expect(host.watchingComponentKey).toBe('k');
 
       const picks = evalCount('getPickedComponentId');
-      const snapshots = evalCount('getPropertySnapshot("k")');
       jest.advanceTimersByTime(500);
       expect(evalCount('getPickedComponentId')).toBeGreaterThan(picks);
-      expect(evalCount('getPropertySnapshot("k")')).toBe(snapshots + 1);
-    });
-
-    it('starts no property poll while paused and exactly one after resume', async () => {
-      host.attach(consumer);
-      jest.advanceTimersByTime(500);
-      ChromeTest.setEvalImplementation((expression: string, callback?: Function) => {
-        if (typeof callback === 'function') callback(null);
-      });
-      host.setActive(false);
-      host.startPropertyWatching({ componentKey: 'k', pollInterval: 500 });
-      await Promise.resolve();
-      await Promise.resolve();
-      expect(host.propertyWatchInterval).toBeNull();
-
-      const paused = evalCount('getPropertySnapshot("k")');
-      jest.advanceTimersByTime(5000);
-      expect(evalCount('getPropertySnapshot("k")')).toBe(paused);
-
-      host.setActive(true);
-      const resumed = evalCount('getPropertySnapshot("k")');
-      jest.advanceTimersByTime(500);
-      expect(evalCount('getPropertySnapshot("k")')).toBe(resumed + 1);
     });
 
     it('starts no picker pull while paused', async () => {
@@ -2734,14 +2476,12 @@ describe('SidebarDebugHost', () => {
       host.attach(consumer);
       host.setActive(true);
       expect(host.pickedPullTimer).toBeNull();
-      expect(host.propertyWatchInterval).toBeNull();
 
       host.setActive(false);
       host.setActive(false);
       host.setActive(true);
       host.setActive(true);
       expect(host.pickedPullTimer).toBeNull();
-      expect(host.propertyWatchInterval).toBeNull();
     });
   });
 

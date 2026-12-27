@@ -144,11 +144,6 @@ export interface PropertySnapshot {
   timestamp: number;
 }
 
-export interface WatchOptions {
-  componentKey: string;
-  pollInterval?: number;
-}
-
 export interface LifecycleHookInfo {
   name: string;
   implemented: boolean;

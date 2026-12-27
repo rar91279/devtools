@@ -1,8 +1,8 @@
 import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'aurelia';
-import { nowrap } from '@aurelia/runtime';
+import { nowrap, ProxyObservable } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
-import { ConsoleLogTarget, ConsolePathSegment, ExpandedValue, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
@@ -68,13 +68,8 @@ export interface MarkedText {
 }
 
 export const CONSOLE_DETACHED_EVENT = 'console-detached';
-/** A Map, a Set or one of their groups was expanded; the shell starts comparing it with the page */
-export const COLLECTION_EXPANDED_EVENT = 'au-devtools:collection-expanded';
-export const EDIT_CLOSED_EVENT = 'au-devtools:edit-closed';
+const HELD_ROWS_EVENT = 'au-devtools:held-rows';
 export const PROPERTY_WRITTEN_EVENT = 'au-devtools:property-written';
-
-export const isCollectionRow = (property: Property): boolean =>
-  property.type === 'map' || property.type === 'set' || property.groupOf === 'map' || property.groupOf === 'set';
 
 export const isLogShortcut = (event: KeyboardEvent): boolean =>
   event.code === 'KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
@@ -167,7 +162,7 @@ export class PropertyList implements ICustomElementViewModel {
 
   private copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private hoveredValue: number | null = null;
-  // The repeat keeps the view of an item it has seen, so an unchanged row is handed back as the same object; nowrap keeps the getter from watching this cache
+  // The repeat keeps the view of an item it has seen, so a row keeps its object and takes the new texts: its element stays, and with it the focus; nowrap keeps the getter from watching this cache
   @nowrap private readonly lastRows = new Map<Property, PropertyListRow>();
   @nowrap private readonly mapEntries = new WeakSet<Property>();
   @nowrap private readonly watchPaths = new WeakMap<Property, string[]>();
@@ -187,8 +182,21 @@ export class PropertyList implements ICustomElementViewModel {
     void this.logRow(row);
   };
 
+  private readonly onHeldRows = (event: Event) => {
+    const held = (event as CustomEvent<Set<Property>>).detail;
+    const hold = (property: Property) => held.add(ProxyObservable.unwrap(property));
+    if (this.menuProperty) hold(this.menuProperty);
+    if (this.adding) [this.adding.parent, this.adding.anchor].forEach(hold);
+    const selection = window.getSelection();
+    const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+    if (!range?.intersectsNode(this.host)) return;
+    const { rows } = this;
+    this.host.querySelectorAll('.property-row').forEach((element, i) => rows[i] && range.intersectsNode(element) && hold(rows[i].property));
+  };
+
   attaching(): void {
     window.addEventListener('keydown', this.onWindowKeydown, true);
+    window.addEventListener(HELD_ROWS_EVENT, this.onHeldRows);
   }
 
   get rows(): PropertyListRow[] {
@@ -196,7 +204,8 @@ export class PropertyList implements ICustomElementViewModel {
     const last = this.lastRows;
     const kept = rows.map((row) => {
       const previous = last.get(row.property);
-      return previous && sameRow(previous, row) ? previous : row;
+      if (!previous) return row;
+      return sameRow(previous, row) ? previous : Object.assign(previous, row);
     });
     last.clear();
     kept.forEach((row) => last.set(row.property, row));
@@ -244,6 +253,7 @@ export class PropertyList implements ICustomElementViewModel {
 
   detaching(): void {
     window.removeEventListener('keydown', this.onWindowKeydown, true);
+    window.removeEventListener(HELD_ROWS_EVENT, this.onHeldRows);
     if (this.hoveredValue !== null) this.highlighter.release(this.hoveredValue);
     this.hoveredValue = null;
     if (this.copiedTimer) {
@@ -312,7 +322,6 @@ ${this.readOnlyTitle}` : value;
     property.isEditing = false;
     property.editError = null;
     applyHeldValue(property);
-    this.host?.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT, { bubbles: true }));
     if (event) this.focusRowOf(property);
   }
 
@@ -440,11 +449,6 @@ ${this.readOnlyTitle}` : value;
     if (expanded.preview !== undefined) parent.value = expanded.preview;
     parent.expandedValue = expanded;
     parent.isExpanded = true;
-    this.announceCollection(parent);
-  }
-
-  private announceCollection(property: Property): void {
-    if (isCollectionRow(property)) this.host.dispatchEvent(new CustomEvent(COLLECTION_EXPANDED_EVENT, { bubbles: true }));
   }
 
   pinFromMenu(row: PropertyListRow): void {
@@ -567,12 +571,6 @@ ${this.readOnlyTitle}` : value;
 
   commitEdit(property: Property, rawValue: string, path: ConsolePathSegment[] = [property.name]): CommitResult {
     if (!property.isEditing) return { applied: false };
-    const result = this.commitOpen(property, rawValue, path);
-    if (!property.isEditing) this.host?.dispatchEvent(new CustomEvent(EDIT_CLOSED_EVENT, { bubbles: true }));
-    return result;
-  }
-
-  private commitOpen(property: Property, rawValue: string, path: ConsolePathSegment[]): CommitResult {
     if (property.type === 'date') return this.commitDate(property, rawValue, path);
     if (rawValue === this.editorText(property)) {
       this.cancelEdit(property);
@@ -705,26 +703,29 @@ ${this.readOnlyTitle}` : value;
     }
     const build = property.expandedValue?.build;
     if (build) property.expandedValue = { key: property.expandedValue!.key, properties: build() };
-    // A page Map or Set may have changed while closed, and the compare only follows open rows
-    const reread = isCollectionRow(property) && property.debugId !== undefined;
-    if (property.expandedValue && !reread) {
-      property.isExpanded = true;
+    // The value may have changed while its row was closed: the inspector only follows open rows
+    if (property.debugId === undefined) {
+      if (property.expandedValue) property.isExpanded = true;
       return;
     }
-    if (property.debugId === undefined) return;
 
     const path = this.rows.find((row) => row.property === property)?.path;
     void this.debugHost.getExpandedValue(property.debugId).then(async (expanded) => {
       // a refresh can replace the row, and the page's debug value behind it, while the value loads
       const target = (path ? this.rows.find((row) => row.property.name === property.name && samePath(row.path, path))?.property : null) ?? property;
       if (target.debugId !== undefined && target.debugId !== property.debugId) expanded = await this.debugHost.getExpandedValue(target.debugId);
+      // the page no longer holds the value, such as after the component is gone; what was read before still opens
+      if (!expanded && target === property && property.expandedValue) {
+        property.isExpanded = true;
+        return;
+      }
       if (!expanded || (target !== property && (!target.canExpand || target.debugId === undefined))) {
         this.announcer.announce(`Couldn't open ${property.name}: it changed while loading. Click again.`);
         return;
       }
+      expanded.properties = keepProperties(target.expandedValue?.properties, expanded.properties);
       target.expandedValue = expanded;
       target.isExpanded = true;
-      this.announceCollection(target);
     });
   }
 
@@ -871,30 +872,64 @@ export function turnedExpandable(property: Property): boolean {
   return true;
 }
 
-/** Applies a compared Map or Set: rows whose value is the same stay as they are (open or not), the rest show the change mark */
-export function applyExpandedValue(property: Property, expanded: ExpandedValue): void {
-  const before = new Map(property.expandedValue?.properties.map((row) => [row.debugId, row]));
-  const properties = expanded.properties.map((row) => {
-    const old = before.get(row.debugId);
-    if (old && old.value === row.value && old.type === row.type) return old;
-    applyPushedValue(row, row.value);
-    return row;
-  });
-  property.expandedValue = { properties };
-  applyPushedValue(property, expanded.preview ?? property.value);
+/** The fields of a row that say what it is, not what the user did with it */
+const READ_FIELDS = ['debugId', 'canExpand', 'canEdit', 'watchable', 'watchReason', 'observe', 'bindingMode', 'expression', 'title', 'groupOf', 'fixedSize'] as const;
+
+const anyEditing = (rows: Property[] | undefined): boolean => !!rows?.some((row) => row.isEditing || anyEditing(row.expandedValue?.properties));
+
+/** Rows the user is busy with (an open menu or add form, a text selection); a later read leaves them as they are */
+export function heldRows(): Set<Property> {
+  const held = new Set<Property>();
+  window.dispatchEvent(new CustomEvent(HELD_ROWS_EVENT, { detail: held }));
+  return held;
 }
 
-/** The previous rows updated in place when the next read lists the same names in the same order, so an open field or menu on them stays; else the next rows */
-export function keepProperties(previous: Property[] | null | undefined, next: Property[]): Property[] {
-  if (!previous || previous.length !== next.length || previous.some((row, i) => row.name !== next[i].name)) return next;
-  previous.forEach((old, i) => {
-    const { value, type, debugId, canExpand, canEdit } = next[i];
-    Object.assign(old, { debugId, canEdit });
-    if (old.type !== pushedType(value, old.type, type) || JSON.stringify(old.value) !== JSON.stringify(pushedValue(value, old.type))) applyPushedValue(old, value, type);
-    if (!canExpand) Object.assign(old, { canExpand, isExpanded: false, expandedValue: undefined });
-    else old.canExpand = true;
+/** Lays a later read over the shown rows: a row is found by its name and updated in place, open rows stay open and take the children the read brings, and an unchanged list is the same array. `onChange` runs for each row that shows something else */
+export function keepProperties(previous: Property[] | null | undefined, next: Property[], held: ReadonlySet<Property> = new Set(), onChange: () => void = () => {}): Property[] {
+  if (!previous?.length) return next;
+  const byName = new Map(previous.map((row) => [row.name, row]));
+  const kept = new Set<Property>();
+  const rows = next.map((row, i) => {
+    const old = previous[i]?.name === row.name ? previous[i] : byName.get(row.name);
+    if (old && !kept.has(old)) {
+      kept.add(old);
+      keepRow(old, row, held, onChange);
+      return old;
+    }
+    onChange();
+    applyPushedValue(row, row.value, row.type);
+    return row;
   });
-  return previous;
+  const gone = previous.filter((row) => !kept.has(row));
+  if (!gone.length && rows.every((row, i) => row === previous[i])) return previous;
+  if (gone.some((row) => held.has(row)) || anyEditing(gone)) return previous;
+  if (gone.length) onChange();
+  return rows;
+}
+
+function keepRow(old: Property, next: Property, held: ReadonlySet<Property>, onChange: () => void): void {
+  if (held.has(old) || old.isPending || (!next.canExpand && anyEditing(old.expandedValue?.properties))) return;
+  const type = pushedType(next.value, old.type, next.type);
+  const value = pushedValue(next.value, type);
+  const same = old.type === type && shownValue(old.value, type) === shownValue(value, type);
+  if (old.isEditing) {
+    old.debugId = next.debugId;
+    old.heldValue = same ? null : { value, type };
+    return;
+  }
+  if (!same) {
+    onChange();
+    applyPushedValue(old, value, type);
+  } else if (old.value !== value) old.value = value;
+  const fields = old as unknown as Record<string, unknown>;
+  for (const field of READ_FIELDS) if (fields[field] !== next[field]) fields[field] = next[field];
+  if (!old.watchPending && (old.watch?.log !== next.watch?.log || old.watch?.break !== next.watch?.break)) old.watch = next.watch;
+  if (!next.canExpand) {
+    if (old.isExpanded || old.expandedValue) Object.assign(old, { isExpanded: false, expandedValue: undefined });
+  } else if (next.expandedValue && old.expandedValue) {
+    const properties = keepProperties(old.expandedValue.properties, next.expandedValue.properties, held, onChange);
+    if (properties !== old.expandedValue.properties) old.expandedValue = { ...next.expandedValue, properties };
+  }
 }
 
 function applyHeldValue(property: Property): void {

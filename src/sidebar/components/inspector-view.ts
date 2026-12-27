@@ -4,7 +4,7 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { focusLeavesMenu, isLogShortcut, menuKeydown } from './property-list';
+import { focusLeavesMenu, isLogShortcut, keepProperties, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
@@ -752,6 +752,39 @@ export class InspectorView {
     this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
     if (changes === this.changes) this.currentComputed = [...this.currentComputed.filter((row) => row.name !== result.name), result];
   };
+
+  /** Whether the values of the getters can be seen, here or in the graph */
+  get followsComputed(): boolean {
+    return this.computedProperties.length > 0 && (this.expandedSections.computed || this.graphOpen);
+  }
+
+  /** Lays a later read of the getters over the shown rows. A getter that ran on request does not run again, so its row keeps the value */
+  followComputed(next: ComputedPropertyInfo[], held: ReadonlySet<Property>): void {
+    if (this.sectionErrors.computed) return;
+    let changed = false;
+    const current = new Map(this.currentComputed.map((row) => [row.name, row]));
+    const fresh: ComputedPropertyInfo[] = [];
+    const rows = next.map((info) => {
+      const read = kindTagged(info);
+      const old = this.computedProperties.find((row) => row.name === read.name);
+      if (!old || (old.pending && !read.pending)) {
+        changed = true;
+        fresh.push(read);
+        return read;
+      }
+      if (read.pending) {
+        fresh.push(current.get(read.name) ?? read);
+        return old;
+      }
+      const { row, ...values } = read;
+      keepProperties([old.row], [row], held, () => (changed = true));
+      Object.assign(old, values);
+      fresh.push(old);
+      return old;
+    });
+    if (rows.length !== this.computedProperties.length || rows.some((row, i) => row !== this.computedProperties[i])) this.computedProperties = rows;
+    if (changed || fresh.length !== current.size) this.currentComputed = fresh;
+  }
 
   private apply(section: LoadedSection, result: unknown, changes = this.changes): void {
     const error = isHookCallError(result) ? result.error : null;

@@ -60,14 +60,12 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     startPicker: mock().mockResolvedValue(true),
     revealInElements: mock().mockResolvedValue(true),
     highlight: mock().mockResolvedValue(true),
-    startPropertyWatching: mock(),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
     getConsoleReferences: mock().mockResolvedValue([null, null, null, null, null]),
-    getPropertySnapshot: mock().mockResolvedValue(null),
+    readShownValues: mock().mockResolvedValue(null),
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
-    stopPropertyWatching: mock(),
     getComponentTreeV2: mock().mockResolvedValue({ version: 2, apps: [], generatedAt: 0 }),
     searchComponents: mock().mockResolvedValue([]),
     getLifecycleHooks: mock().mockResolvedValue(null),
@@ -206,70 +204,6 @@ describe('PanelApp', () => {
     expect(debugHost.getDetectionState.mock.calls.length).toBeGreaterThan(polls);
   });
 
-  it('catches up with values that changed while hidden, for example during a debugger pause', async () => {
-    app.attaching();
-    app.onElementPicked({
-      customElementInfo: { name: 'counter', key: 'counter', instanceId: 'aui-3', aliases: [], bindables: [{ name: 'value', value: 0, type: 'number' }], properties: [{ name: 'label', value: 'a', type: 'string' }] },
-      customAttributesInfo: [],
-    });
-    debugHost.getPropertySnapshot.mockResolvedValue({
-      componentKey: 'aui-3',
-      bindables: [{ name: 'value', value: 1, type: 'number' }],
-      properties: [{ name: 'label', value: 'a', type: 'string' }],
-      timestamp: 0,
-    });
-
-    visibility(false);
-    visibility(true);
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(debugHost.getPropertySnapshot).toHaveBeenCalledWith('aui-3');
-    expect(app.selectedElement.bindables[0].value).toBe(1);
-    expect(app.selectedElement.bindables[0].isChanged).toBe(true);
-    expect(app.selectedElement.properties[0].isChanged).toBeFalsy();
-  });
-
-  it('tells the inspector of a value that changed while hidden, and of nothing when none did', async () => {
-    app.attaching();
-    app.onElementPicked({ customElementInfo: { name: 'counter', key: 'counter', instanceId: 'aui-3', aliases: [], bindables: [{ name: 'value', value: 0, type: 'number' }], properties: [] }, customAttributesInfo: [] });
-    const notifyPropertyChanged = mock();
-    app.inspector = { notifyPropertyChanged };
-    debugHost.getPropertySnapshot.mockResolvedValue({ componentKey: 'aui-3', bindables: [{ name: 'value', value: 1, type: 'number' }], properties: [], timestamp: 0 });
-    for (let i = 0; i < 2; i++) {
-      visibility(false);
-      visibility(true);
-      await Promise.resolve();
-      await Promise.resolve();
-    }
-    expect(notifyPropertyChanged.mock.calls).toEqual([['aui-3']]);
-  });
-
-  it('shows the side effects of a write, such as a changed handler counting, without selecting again', async () => {
-    app.attaching();
-    app.onElementPicked({
-      customElementInfo: { name: 'profile-card', key: 'profile-card', instanceId: 'aui-3', aliases: [], bindables: [], properties: [{ name: 'step', value: 5, type: 'number' }, { name: 'stepChanges', value: 1, type: 'number' }] },
-      customAttributesInfo: [],
-    });
-    debugHost.getPropertySnapshot.mockResolvedValue({
-      componentKey: 'aui-3',
-      bindables: [],
-      properties: [{ name: 'step', value: 5, type: 'number' }, { name: 'stepChanges', value: 2, type: 'number' }],
-      timestamp: 0,
-    });
-    debugHost.selectComponentByKey.mockClear();
-
-    app.onValueWritten('aui-9');
-    expect(debugHost.getPropertySnapshot).not.toHaveBeenCalled();
-    app.onValueWritten('aui-3');
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(debugHost.getPropertySnapshot.mock.calls).toEqual([['aui-3']]);
-    expect(app.selectedElement.properties[1].value).toBe(2);
-    expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
-  });
-
   it('routes open-panel requests for the inspected tab through selectComponent', () => {
     app.attaching();
     app.activeTab = 'router';
@@ -316,25 +250,6 @@ describe('PanelApp', () => {
     app.showRegistrationLookup({ containerId: 'root:0', own: true }, 'au:resource:custom-element:user-card');
     expect(app.activeTab).toBe('services');
     expect(app.pendingContainer).toEqual({ lookup: { containerId: 'root:0', own: true }, key: 'au:resource:custom-element:user-card' });
-  });
-
-  it('compares expanded Map rows only while the Components tab is shown', async () => {
-    const flushAll = async () => {
-      for (let i = 0; i < 5; i++) await Promise.resolve();
-    };
-    const stamps = ((debugHost as any).collectionStamps = mock().mockResolvedValue([]));
-    app.activeTab = 'components';
-    app.selectedElement = { name: 'holder', key: 'holder', aliases: [], bindables: [], properties: [{ name: 'roles', type: 'map', value: 'Map(0) {}', debugId: 7, isExpanded: true, expandedValue: { properties: [] } }] };
-    await app.compareCollections();
-    expect(stamps.mock.calls).toEqual([[[7]]]);
-    app.activeTab = 'timeline';
-    await flushAll();
-    jest.advanceTimersByTime(5000);
-    await flushAll();
-    expect(stamps.mock.calls).toEqual([[[7]]]);
-    app.activeTab = 'components';
-    await flushAll();
-    expect(stamps.mock.calls).toEqual([[[7]], [[7]]]);
   });
 
   it('tells the Components, Timeline and Store tabs whether they are shown', () => {
@@ -2120,6 +2035,12 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     bar(appHost)!.querySelector<HTMLButtonElement>('refresh-button button')!.click();
     await tasksSettled();
     expect(vm.debugHost.getComponentTreeV2.mock.calls.length).toBe(loads + 1);
+    expect(vm.debugHost.readShownValues).not.toHaveBeenCalled();
+    vm.selectedElement = { name: 'counter', key: 'counter', instanceId: 'aui-4', aliases: [], bindables: [], properties: [] };
+    bar(appHost)!.querySelector<HTMLButtonElement>('refresh-button button')!.click();
+    await tasksSettled();
+    expect(vm.debugHost.getComponentTreeV2.mock.calls.length).toBe(loads + 2);
+    expect(vm.debugHost.readShownValues.mock.calls.map(([key, ask]: any) => [key, ask.always])).toEqual([['aui-4', true]]);
 
     vm.activeTab = 'store';
     await tasksSettled();
