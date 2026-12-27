@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Look of History rows
-The path of a navigation SHALL start with a slash, "/" for the home route. Details SHALL get the free width and Path what it needs, unless the user set a width. A failed row SHALL be in the error colour, a redirected or cancelled one SHALL NOT.
+The path of a navigation SHALL start with a slash, "/" for the home route. Details SHALL get the free width and Path as much as the longest path needs, at most half of the row, unless the user set a width for Details or hid it. A path that is cut SHALL be readable on hover. A failed row SHALL be in the error colour, a redirected or cancelled one SHALL NOT.
 
 #### Scenario: Failed navigation [unit]
 - **WHEN** the navigation to `users/fail` failed
@@ -12,7 +12,7 @@ The path of a navigation SHALL start with a slash, "/" for the home route. Detai
 - **THEN** its row shows the path "/"
 
 ### Requirement: History opens on what happened last
-When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect of the navigation just before it, that redirected navigation SHALL be selected. A new navigation SHALL NOT change a selection the user made.
+When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect of the navigation just before it, that redirected navigation SHALL be selected. A new navigation SHALL NOT change the selection. When the user chose no row, the Routes view SHALL have its own selection back.
 
 #### Scenario: After a guard redirect [unit]
 - **WHEN** `/admin` was redirected by a guard to `/orders`, which has its own row, and the user opens History
@@ -21,6 +21,10 @@ When History is shown with rows and none is selected, the newest navigation SHAL
 #### Scenario: Plain navigation [unit]
 - **WHEN** the newest navigation is `/about`
 - **THEN** its row is selected
+
+#### Scenario: Back to Routes without a choice [unit]
+- **WHEN** the user opens History, chooses no row and goes back to Routes
+- **THEN** the route selected before is selected again, and without one Routes follows the open page
 
 ## MODIFIED Requirements
 
@@ -93,6 +97,10 @@ The route detail SHALL show a Hooks section after Config, with a count in its he
 
 ### Requirement: Config section
 The route detail SHALL show a read-only Config section after the Route section, as a list of names and plain values (no quotes), with the settings that differ from the router's defaults plus `id`, `redirectTo` and `fallback` when the snapshot carries them. A setting without a value SHALL be left out. With nothing to list and no read error the section SHALL NOT be rendered. For a redirect route, the Route section SHALL omit the `component` row.
+
+#### Scenario: Setting without a value [unit]
+- **WHEN** a route has an empty `id`, no `fallback` and otherwise defaults
+- **THEN** there is no region "Config"
 
 #### Scenario: Config of users/:id
 - **WHEN** the user selects `users/:id` (bridged panel e2e), whose settings are all defaults

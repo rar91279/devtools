@@ -52,7 +52,7 @@ The History sub tab SHALL list one row per navigation id, newest first, updated 
 
 #### Scenario: Start and end rows
 - **WHEN** the page navigates to `/users/2`
-- **THEN** the History list has one row for `users/2` whose Details start with a duration in ms and end with "by link or code"
+- **THEN** the History list has one row for `/users/2` whose Details start with a duration in ms and end with "by link or code"
 
 #### Scenario: Error row
 - **WHEN** a navigation to `/users/fail` fails
@@ -66,7 +66,7 @@ The History sub tab SHALL list one row per navigation id, newest first, updated 
 #### Scenario: In-app redirect on the end row
 - **GIVEN** an in-app navigation to `/old-users`, which a redirect route moves to `/users/1`
 - **WHEN** the `end` event arrives
-- **THEN** the navigation's row shows path `users/1` and Details "<n> ms · redirected from /old-users · by link or code". On Aurelia 2 the router tap reads it from `navigation-end`, whose `finalInstructions` differ from `instructions`; on Aurelia 1 from `router:navigation:success`, whose instruction differs from the router's `currentInstruction` (aurelia-router reports a redirect's success on the original instruction)
+- **THEN** the navigation's row shows path `/users/1` and Details "<n> ms · redirected from /old-users · by link or code". On Aurelia 2 the router tap reads it from `navigation-end`, whose `finalInstructions` differ from `instructions`; on Aurelia 1 from `router:navigation:success`, whose instruction differs from the router's `currentInstruction` (aurelia-router reports a redirect's success on the original instruction)
 
 #### Scenario: Empty history
 - **WHEN** no navigation events have arrived
@@ -279,7 +279,11 @@ A single click on a route row SHALL only select it. A double click SHALL keep it
 - **THEN** `about` is selected, the page URL is still `/users/1`, and no source-navigation call was made
 
 ### Requirement: Config section
-The route detail SHALL show a read-only Config section after the Route section, as a list of names and plain values (no quotes), with the settings that differ from the router's defaults plus `id`, `redirectTo` and `fallback` when the snapshot carries them. With nothing to list and no read error the section SHALL NOT be rendered. For a redirect route, the Route section SHALL omit the `component` row.
+The route detail SHALL show a read-only Config section after the Route section, as a list of names and plain values (no quotes), with the settings that differ from the router's defaults plus `id`, `redirectTo` and `fallback` when the snapshot carries them. A setting without a value SHALL be left out. With nothing to list and no read error the section SHALL NOT be rendered. For a redirect route, the Route section SHALL omit the `component` row.
+
+#### Scenario: Setting without a value [unit]
+- **WHEN** a route has an empty `id`, no `fallback` and otherwise defaults
+- **THEN** there is no region "Config"
 
 #### Scenario: Config of users/:id
 - **WHEN** the user selects `users/:id` (bridged panel e2e), whose settings are all defaults
@@ -290,7 +294,7 @@ The route detail SHALL show a read-only Config section after the Route section, 
 - **THEN** the region "Config" contains `redirectTo` with `users/1` and no `viewport` row, and the region "Route" has no `component` row
 
 ### Requirement: Hooks section
-The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks it SHALL show "No hooks". For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
+The route detail SHALL show a Hooks section after Config, with a count in its header. Each implemented hook SHALL be a row with the hook name, its owner (`<ClassName> (lifecycle)` for lifecycle hooks) and an Open in Sources button. With no hooks the section SHALL NOT be rendered. For a lazy route that has not loaded it SHALL show "Hooks are known after the route loads.", and for a redirect route "Redirect routes have no component".
 
 #### Scenario: Hooks of users/:id
 - **WHEN** the user selects `users/:id` (bridged panel e2e)
@@ -302,7 +306,7 @@ The route detail SHALL show a Hooks section after Config, with a count in its he
 
 #### Scenario: No hooks
 - **WHEN** the selected node has `hooks: []` (unit test with a fake host)
-- **THEN** the Hooks section is rendered with count `0` and the body "No hooks"
+- **THEN** there is no Hooks section
 
 ### Requirement: Open route source in Sources
 The detail toolbar SHALL offer Open in Sources for the route component (`aria-label` "Open <component> in Sources", `aria-keyshortcuts` "Alt+O"). Each hook row and a function fallback row SHALL offer one too (`aria-label` "Open <hook> of <owner> in Sources"), then Open in editor for the same function. Open in Sources SHALL evaluate `inspect()` on what `getRouteSource` returns. For a lazy route not loaded yet or a redirect, it SHALL be `aria-disabled` with the reason as `title`.
@@ -630,7 +634,7 @@ Selecting a History row that failed, was cancelled or was redirected SHALL show 
 
 #### Scenario: Failed on the open pattern [e2e]
 - **WHEN** `users/1` is open, a navigation to `users/fail` failed and the user selects its row
-- **THEN** the first line reads "users/fail failed: User fail could not be loaded", and neither `users/1` nor the id 1 is shown
+- **THEN** the first line reads "/users/fail failed: User fail could not be loaded", and neither `users/1` nor the id 1 is shown
 
 #### Scenario: Current navigation [unit]
 - **WHEN** the user selects the row of the navigation that led to the open page
@@ -639,3 +643,29 @@ Selecting a History row that failed, was cancelled or was redirected SHALL show 
 #### Scenario: Picked in the tree [unit]
 - **WHEN** the user selects the active route in the Routes tree
 - **THEN** all its values are shown
+
+### Requirement: Look of History rows
+The path of a navigation SHALL start with a slash, "/" for the home route. Details SHALL get the free width and Path as much as the longest path needs, at most half of the row, unless the user set a width for Details or hid it. A path that is cut SHALL be readable on hover. A failed row SHALL be in the error colour, a redirected or cancelled one SHALL NOT.
+
+#### Scenario: Failed navigation [unit]
+- **WHEN** the navigation to `users/fail` failed
+- **THEN** its row shows "/users/fail" and has the class of a failed row
+
+#### Scenario: Home route [unit]
+- **WHEN** the page navigates to the home route
+- **THEN** its row shows the path "/"
+
+### Requirement: History opens on what happened last
+When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect of the navigation just before it, that redirected navigation SHALL be selected. A new navigation SHALL NOT change the selection. When the user chose no row, the Routes view SHALL have its own selection back.
+
+#### Scenario: After a guard redirect [unit]
+- **WHEN** `/admin` was redirected by a guard to `/orders`, which has its own row, and the user opens History
+- **THEN** the row of `/admin` is selected and the first line of the detail tells the reason
+
+#### Scenario: Plain navigation [unit]
+- **WHEN** the newest navigation is `/about`
+- **THEN** its row is selected
+
+#### Scenario: Back to Routes without a choice [unit]
+- **WHEN** the user opens History, chooses no row and goes back to Routes
+- **THEN** the route selected before is selected again, and without one Routes follows the open page

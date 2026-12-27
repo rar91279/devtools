@@ -40,8 +40,9 @@ The detail shows:
 * *Route*: Path (only when it differs from the detail's name), Final path (only when it differs from the path), Component, Title (only when it differs from the name)
 * *Config*: only the settings that differ from the router's defaults, and `id`, `redirectTo` and `fallback` when set.
 The defaults are `viewport` default, `transitionPlan` replace, `caseSensitive` false and `nav` true on Aurelia 2, and the same with `transitionPlan` no-change and `nav` false on Aurelia 1. `transitionPlan` shows only when the route sets it, so an app-wide plan in the router options is not repeated on every route.
-With nothing to list, Config is not shown.
+A setting without a value is left out, and with nothing to list Config is not shown.
 * *Hooks*: the router hooks that run for the route (`canLoad`, `loading`, `loaded`, `canUnload`, `unloading`), from the component and from `@lifecycleHooks` classes, which are marked `(lifecycle)`.
+A route without hooks has no such section.
 Hooks of a lazy route are known only after it loads.
 For a route that has never rendered, `@lifecycleHooks` that its own component registers are not listed.
 * the route's params, query params and data, each only when it has entries, without quotes
@@ -65,16 +66,22 @@ The Components inspector's *Show in Router* (in its Route section) opens this ta
 image::router-history.png["History rows: a page load row, then one row per navigation with its duration, the redirect and what started it"]
 
 *History* lists the navigations since the panel attached, one row per navigation, newest first, under a header with *Time*, *Path* and *Details*.
+Path is as wide as its longest path, at most half of the row, and Details has the rest; hover a cut path to read all of it.
 Time and Details can be resized and hidden, see xref:timeline.adoc#columns[Columns].
 When the inspected tab goes to a page of another origin (another app), the tab forgets the picked route, the Navigate text, the last result and History, and reads the new app's routes, once more when the new app has started; a reload of the same app keeps them.
 A running navigation reads "Navigating…"; when it ends the same row shows where it went and, in Details, the duration, "redirected from /old-users" when a redirect route moved it (Aurelia 1 and 2), and what started it: "8 ms · redirected from /old-users · by link or code" ("by back or forward" for Back or Forward).
 Hover a cut-off Details to read all of it.
-A failed navigation says "failed: <message>"; on Aurelia 2 the router then goes back to the old route, which is a row of its own.
+Every path starts with a slash; "/" is the home route.
+A failed navigation is red and says "failed: <message>"; on Aurelia 2 the router then goes back to the old route, which is a row of its own.
 A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected to about by a guard" when a guard returned another route; that navigation has its own row.
 It says "redirected by a guard" when the target has no single path, for example with several viewports.
 It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know.
 The clear button empties the list.
-Selecting a row that failed, was cancelled or was redirected says so in full above the route: "users/fail failed: User fail could not be loaded".
+
+History opens with the newest navigation selected.
+When that one is only the target of a guard's redirect just before it, the redirected navigation is selected, so its reason is in sight.
+A later navigation does not move the selection, and as long as you choose no row, *Routes* keeps its own selection.
+Selecting a row that failed, was cancelled or was redirected says so in full above the route: "/users/fail failed: User fail could not be loaded".
 Final path, params, query params and data stand there only for the navigation that led to the open page; the router no longer has those of the others.
 Selecting a row shows the route that navigation went to: the active route, or for an older navigation the route its path matches now, the home route for a "/" row (no navigation happens); with no match a screen reader hears "No route matches this navigation now.".
 
