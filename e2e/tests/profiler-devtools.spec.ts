@@ -116,6 +116,36 @@ test.describe('Profiler tab in real DevTools', () => {
       panel.close();
     });
 
+    test(`leads from a slow click to slowClick and names it above Ranked on ${name}`, async () => {
+      const { panel } = await record(url, async (app) => {
+        const slow = app.locator('.slow-click-btn');
+        await slow.scrollIntoViewIfNeeded();
+        await slow.click();
+        await expect.poll(() => clickTimed(app)).toBe(true);
+      });
+      const time = `${options}.find((o) => o.getAttribute('aria-label').startsWith('click → slowClick()'))?.querySelector('.profiler-activity-ms')?.title ?? ''`;
+      await expect.poll(() => panel.eval<string>(time), { timeout: 10000 }).toMatch(/^[\d.,]+ ms from the first event to the last update\. The rows on the right show each part\. [\d,]+ ms frame\.$/);
+      const titles = `[...document.querySelectorAll('#panel-profiler .profiler-detail .open-actions button')].map((b) => b.title)`;
+      const toMethod = ['Open slowClick() of app in Sources', expect.any(String)];
+      await expect.poll(() => panel.eval<string[]>(titles)).toEqual(toMethod);
+
+      await panel.eval(`(${button('Ranked')}.click(), true)`);
+      const line = `document.querySelector('#panel-profiler .profiler-unranked')`;
+      await expect.poll(() => panel.eval<string>(`${line}?.innerText ?? ''`)).toMatch(/^Not ranked: click → slowClick\(\) [\d,]+ ms$/);
+      await panel.eval(`(${line}.querySelector('button').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${ROWS}[aria-selected=true]')?.getAttribute('aria-label') ?? ''`)).toMatch(/^Long frame · click → slowClick\(\), /);
+
+      await select(panel, 'Slow interactions');
+      await expect.poll(() => panel.eval<boolean[]>(`[!!${button('Waterfall')}, !!${button('Ranked')}]`)).toEqual([false, false]);
+      await expect.poll(() => panel.eval<string[]>(titles)).toEqual(toMethod);
+      await panel.eval(`(document.querySelector('#panel-profiler .profiler-detail .open-actions button').click(), true)`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+      await expectAppSource(devtools, /\/src\/app\.(ts|js)\s+slowClick\(\) \{$/);
+      devtools.close();
+      panel.close();
+    });
+
     for (const gap of [30, 60, 90]) {
       test(`names the handler of a slow click ${gap} ms after another one on ${name}`, async () => {
         const { panel } = await record(url, async (app) => {

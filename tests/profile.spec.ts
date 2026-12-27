@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, aureliaTime, childrenOf, spanAt, longestActivity, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, onlyInteractionOf, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const rankActivity = (spans: WaterfallSpan[]) => rankComponents([spans], false);
@@ -120,6 +120,47 @@ describe('names of slow events', () => {
   it('takes the interaction that worked longest when a frame handled two', () => {
     const quick = click(100, { target: 'button "+"', processing: 0.3 });
     expect(frameScriptText(ONCLICK, frame(102), [quick, click(110)], act(104, 405))).toBe('click on button "Slow click"');
+  });
+
+  it('reads the method of a plain call and of nothing else', () => {
+    const methods = ['slowClick()', 'slowClick($event, "a)")', 'a.b()', 'x = a()', 'a() || b()', "a('(') + b(')')", 'a(b())', '() => a()', 'a', 'a(someVeryLongArgum'].map((call) => calledMethod(`click → ${call}`)?.member ?? null);
+    expect(methods).toEqual(['slowClick', 'slowClick', null, null, null, null, 'a', null, null, null]);
+    expect(calledMethod('click → slowClick(1)')).toEqual({ member: 'slowClick', call: 'slowClick(1)' });
+    expect(calledMethod('BUTTON.onclick')).toBeNull();
+  });
+
+  it('gives a long frame the one slow interaction it overlaps', () => {
+    const first = click(100);
+    expect(onlyInteractionOf(frame(102), [first, click(900)])).toBe(first);
+    expect(onlyInteractionOf(frame(102), [first, click(300)])).toBeNull();
+    expect(onlyInteractionOf(frame(102), [])).toBeNull();
+  });
+
+  describe('what Ranked leaves out', () => {
+    const slow = act(104, 405, 'click → slowClick()', { frames: [frame(102)] });
+    const update = (start: number, end: number) => s('update', start, end, null, { name: 'counter', componentId: 'aui-4', count: 1 });
+
+    it('names the longest handler with its own time and its activity', () => {
+      const quick = act(0, 40, 'click → increment()', { frames: [{ start: 0, duration: 60, blocking: 10 }] });
+      expect(longestUnranked([quick, slow], [click(100)], 0.4)).toEqual({ name: 'click → slowClick()', ms: 301, activity: 1, frame: -1 });
+      expect(longestUnranked([quick], [], 0.4)).toEqual({ name: 'Long frame', ms: 60, activity: 0, frame: -1 });
+    });
+
+    it('names a frame of two activities by the one that knows its handler', () => {
+      const other = act(300, 420, 'Updates', { frames: [frame(102)] });
+      expect(longestUnranked([other, slow], [click(100)], 0.4)).toMatchObject({ name: 'click → slowClick()', ms: 301, activity: 1 });
+    });
+
+    it('is null when nothing lasted longer than the first row', () => {
+      expect(longestUnranked([slow], [click(100)], 301)).toBeNull();
+      expect(longestUnranked([act(0, 40)], [], 0)).toBeNull();
+    });
+
+    it('is null when the components did the work of the frame', () => {
+      const busy = { ...slow, spans: Array.from({ length: 10 }, (_, i) => update(105 + i * 29, 134 + i * 29)) };
+      expect(longestUnranked([busy], [click(100)], 29)).toBeNull();
+      expect(longestUnranked([{ ...slow, spans: [update(104, 134)] }], [click(100)], 30)).toMatchObject({ ms: 301 });
+    });
   });
 
   it('adds "and more" to an activity in which a later event caused a long frame', () => {

@@ -34,6 +34,8 @@ export const limitText = (truncated: ProfileSnapshotV3['truncated']): string | n
 /** A long frame as a row of the Waterfall; its id is negative, so no span has it */
 export interface FrameSpan extends Pick<WaterfallSpan, 'id' | 'label' | 'start' | 'end' | 'waiting' | 'request'> {
   kind: 'frame';
+  /** The Aurelia handler that ran in it, only when it is certain */
+  handler: string | null;
   frame: LongFrame;
 }
 
@@ -135,8 +137,26 @@ export const interactionScriptText = (script: InteractionScript, interaction: Sl
 export const frameSpans = (activity: Activity, interactions: SlowInteraction[]): FrameSpan[] =>
   (activity.frames ?? []).map((frame, i) => {
     const handler = handlerText(frame.script, handledIn(frame, interactions), activity);
-    return { id: -1 - i, kind: 'frame', label: handler ? `Long frame · ${handler}` : 'Long frame', start: frame.start, end: frame.start + frame.duration, frame };
+    return { id: -1 - i, kind: 'frame', handler, label: handler ? `Long frame · ${handler}` : 'Long frame', start: frame.start, end: frame.start + frame.duration, frame };
   });
+
+/** The method a handler text such as "click → save(item)" calls; null unless it is one plain call of the component itself */
+export function calledMethod(text: string): { member: string; call: string } | null {
+  const [, call, member, args] = /^\S+ → (([\w$]+)\((.*)\))$/s.exec(text) ?? [];
+  if (!member) return null;
+  let depth = 1;
+  for (const char of args.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, '')) {
+    if (char === '(') depth++;
+    else if (char === ')' && !--depth) return null;
+  }
+  return { member, call };
+}
+
+/** The slow interaction a frame overlaps; null for none or several, where its component would be a guess */
+export function onlyInteractionOf(frame: LongFrame, interactions: SlowInteraction[]): SlowInteraction | null {
+  const overlapping = interactions.filter((i) => i.start < frame.start + frame.duration && i.start + i.duration > frame.start);
+  return overlapping.length === 1 ? overlapping[0] : null;
+}
 
 /** The activity that ran at the interaction's start, else the first one that began in it, or -1 */
 export function activityOf(activities: Activity[], { start, duration }: SlowInteraction): number {
@@ -319,6 +339,26 @@ export function rankComponents(activities: WaterfallSpan[][], byName: boolean): 
     item.average = item.updates ? item.update / item.updates : 0;
   }
   return [...items.values()].sort((a, b) => b.total - a.total || compareNames(a, b));
+}
+
+/** The part of a time range that no component's hook, render or update covers */
+function withoutComponents(start: number, end: number, activities: Activity[]): number {
+  const work = activities.flatMap((activity) => activity.spans.filter((span) => span.kind !== 'navigation' && span.kind !== 'request').map((span): [number, number] => [Math.max(span.start, start), Math.min(span.end - (span.waiting ?? 0), end)]));
+  return end - start - unionLength(work);
+}
+
+/** What Ranked cannot show although it took longer than its largest row: the longest handler, or long frame without a known one. `activity` is an index into the list, `frame` the row's id there. */
+export function longestUnranked(activities: Activity[], interactions: SlowInteraction[], largest: number): { name: string; ms: number; activity: number; frame: number } | null {
+  const byStart = new Map<number, { name: string; start: number; ms: number; known: boolean; activity: number; frame: number }>();
+  activities.forEach((activity, index) => {
+    for (const { id, handler, frame } of frameSpans(activity, interactions)) {
+      // a frame can overlap several activities, and only one of them knows its handler
+      if (byStart.has(frame.start) && (!handler || byStart.get(frame.start)!.known)) continue;
+      byStart.set(frame.start, { name: handler ?? 'Long frame', start: (handler && frame.script!.start) || frame.start, ms: handler ? frame.script!.duration : frame.duration, known: !!handler, activity: index, frame: id });
+    }
+  });
+  const longest = [...byStart.values()].filter(({ ms }) => ms > largest).sort((a, b) => b.ms - a.ms).find(({ start, ms }) => withoutComponents(start, start + ms, activities) > largest);
+  return longest ? { name: longest.name, ms: longest.ms, activity: longest.activity, frame: longest.frame } : null;
 }
 
 function idsByName(spans: WaterfallSpan[]): Map<string, string> {

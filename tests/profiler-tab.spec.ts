@@ -5,7 +5,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, NO_WATERFALL_TITLE, NOTHING_RECORDED, RANKED_CAP, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
+import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, LOADED_TITLE, NO_WATERFALL_TITLE, NOTHING_RECORDED, RANKED_CAP, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -63,6 +63,7 @@ function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
     openInSources: mock(async (): Promise<boolean | { error: string }> => true),
     openLifecycleHook: mock(async (): Promise<boolean | { error: string }> => true),
     openInEditor: mock(async () => ({ ok: true, message: 'Opened' })),
+    hasMethod: mock(async (_componentId: string, _member: string) => false),
     getComponentTreeV2: mock(async () => ({
       version: 2,
       generatedAt: 0,
@@ -1921,6 +1922,90 @@ describe('profiler-tab long frames', () => {
     await f.stop(true);
   });
 
+  const OWNED = { ...slowClick(), interactions: [{ ...slowClick().interactions[0], componentId: 'aui-1', componentName: 'app', script: { name: 'BUTTON.onclick', url: '', charPosition: -1, duration: 301 } }] };
+  const methodHost = (profile: ProfileSnapshotV3, exists = true) => Object.assign(makeHost(profile), { hasMethod: mock(async (_componentId: string, _member: string) => exists), openMemberSource: mock(async (): Promise<boolean | { error: string }> => true) });
+
+  it('opens the method of a slow click from its long frame and its interaction', async () => {
+    localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
+    const host = methodHost(OWNED);
+    const f = await render({ host });
+    await recordAndStop(f);
+    for (const place of ['frame', 'interaction']) {
+      if (place === 'interaction') await click(activities(f.appHost).at(-1)!);
+      expect([place, openButtons(f.appHost).map((b) => b.title)]).toEqual([place, ['Open slowClick() of app in Sources', 'Open slowClick() of app in JetBrains IDEs']]);
+    }
+    expect(host.hasMethod.mock.calls as unknown[]).toEqual([['aui-1', 'slowClick']]);
+    const [sources, editor] = openButtons(f.appHost);
+    await click(sources);
+    expect(host.openMemberSource.mock.calls as unknown[]).toEqual([['aui-1', 'slowClick']]);
+    await click(editor);
+    expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'member', id: 'aui-1', member: 'slowClick', componentName: 'app' });
+    host.openMemberSource.mockResolvedValue({ error: 'gone' });
+    await click(sources);
+    expect(f.announcer.message).toBe('Could not open slowClick() of app in Sources: gone');
+    await f.stop(true);
+  });
+
+  it('has no buttons to a method the component does not have, or for a frame of two interactions', async () => {
+    const f = await render({ host: methodHost(OWNED, false) });
+    await recordAndStop(f);
+    expect(openButtons(f.appHost).length).toBe(0);
+    await f.stop(true);
+
+    const host = methodHost({ ...OWNED, interactions: [...OWNED.interactions, { ...OWNED.interactions[0], start: 200 }] });
+    const g = await render({ host });
+    await recordAndStop(g);
+    expect(detail(g.appHost)[1]).toBe('Longest script: click → slowClick() (301 ms)');
+    expect(openButtons(g.appHost).length).toBe(0);
+    expect(host.hasMethod).not.toHaveBeenCalled();
+    await g.stop(true);
+  });
+
+  it('disables the way to the method for a loaded profile and does not ask the page', async () => {
+    const host = methodHost(OWNED);
+    const f = await render({ host });
+    await f.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: '', page: { url: 'http://localhost:4173/', aureliaVersion: 2 }, profile: OWNED })], 'p.json'));
+    await settle();
+    expect(openButtons(f.appHost).map((b) => [b.getAttribute('aria-disabled'), b.title])).toEqual([['true', LOADED_TITLE], ['true', LOADED_TITLE]]);
+    await click(openButtons(f.appHost)[0]);
+    expect([host.hasMethod.mock.calls.length, host.openMemberSource.mock.calls.length]).toEqual([0, 0]);
+    await f.stop(true);
+  });
+
+  it('says above Ranked what took longer and is not in it, and opens that activity', async () => {
+    const f = await shown(slowClick());
+    const line = () => f.appHost.querySelector('.profiler-unranked');
+    await click(button(f.appHost, 'Ranked'));
+    expect(text(line()!).trim()).toBe('Not ranked: click → slowClick() 301 ms');
+    await click(activities(f.appHost)[0]);
+    expect(line()).toBeNull();
+    await click(allActivities(f.appHost));
+    await click(line()!.querySelector('button')!);
+    expect([f.tab.selectedActivity, selected(f.appHost)]).toEqual([1, ['Long frame · click → slowClick(), 303 ms']]);
+    expect(document.activeElement?.id).toBe('profiler-activity-1');
+    await f.stop(true);
+  });
+
+  it('has no such line when a component took longer', async () => {
+    const f = await shown(slowClick({ spans: [span(50, 'update', 405, 730, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' })] }));
+    await click(button(f.appHost, 'Ranked'));
+    expect(ranked(f.appHost).length).toBe(1);
+    expect(f.appHost.querySelector('.profiler-unranked')).toBeNull();
+    expect(button(f.appHost, 'Total, sorted descending').title).toBe('Hooks and updates. Event handlers are not included.');
+    await f.stop(true);
+  });
+
+  it('shows no view buttons in Slow interactions, and both again with an activity', async () => {
+    const f = await shown(slowClick());
+    const views = () => ['Waterfall', 'Ranked'].map((name) => !!button(f.appHost, name));
+    expect(views()).toEqual([true, true]);
+    await click(activities(f.appHost).at(-1)!);
+    expect(views()).toEqual([false, false]);
+    await click(activities(f.appHost)[0]);
+    expect(views()).toEqual([true, true]);
+    await f.stop(true);
+  });
+
   it('widens the time axis to hold the long frames', async () => {
     const f = await shown(slowClick({ end: 104.5, spans: [] }));
     const bar = rows(f.appHost)[0].querySelector('.wf-bar') as HTMLElement;
@@ -1984,13 +2069,17 @@ describe('profiler-tab long frames', () => {
     await f.stop(true);
   });
 
-  it('shows the longest frame on an activity only when it outlasts the activity', async () => {
+  it('shows one time per activity, with the longest frame in its title and marked when it outlasts the activity', async () => {
     const f = await shown(snapshot([{ ...PROFILE.activities[0], frames: FRAMES }, { ...PROFILE.activities[1], frames: [FRAMES[0]] }], OTHER));
-    expect(activities(f.appHost).map((a) => [a.querySelector('.profiler-activity-frame')?.textContent ?? null, a.getAttribute('aria-label')])).toEqual([
-      ['180 ms frame', 'click → increment(), 9.0 ms, longest frame 180 ms'],
-      [null, 'Navigation to /users/1, 412 ms'],
-      [null, 'Other requests (3)'],
+    expect(activities(f.appHost).map((a) => {
+      const time = a.querySelector('.profiler-activity-ms')!;
+      return [time.textContent, time.classList.contains('slow'), time.getAttribute('title'), a.getAttribute('aria-label')];
+    })).toEqual([
+      ['9.0 ms', true, '9.0 ms from the first event to the last update. The rows on the right show each part. 180 ms frame.', 'click → increment(), 9.0 ms, longest frame 180 ms'],
+      ['412 ms', false, '412 ms from the first event to the last update. The rows on the right show each part. 180 ms frame.', 'Navigation to /users/1, 412 ms'],
+      ['', false, '', 'Other requests (3)'],
     ]);
+    expect(activities(f.appHost)[0].textContent).not.toContain('180');
     await f.stop(true);
   });
 

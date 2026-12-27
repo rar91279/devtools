@@ -1,17 +1,17 @@
 import { isClearShortcut } from '../../shared/shortcuts';
-import { computed, resolve } from 'aurelia';
+import { computed, resolve, watch } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatMs, formatNumber, formatWholeMs, percent, plural } from '../../shared/notation';
-import { Activity, BindingStat, ComponentNode, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
+import { Activity, BindingStat, ComponentNode, HookCallError, InteractionScript, ProfileSnapshotV3, SavedProfile, SlowInteraction, WaterfallSpan, isHookCallError } from '../../shared/types';
 import { profileFileName, readProfileFile, saveProfileFile, savedAtText, savedProfile } from '../profile-file';
 import { ProfileComparisonRow, compareActivities, matchActivity } from '../../shared/profile-compare';
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
+import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -55,8 +55,10 @@ export interface ActivityItem {
   domId: string;
   text: string;
   ms: string;
-  /** The longest frame, only when it outlasts the activity */
-  frame?: string;
+  /** What the time covers, and the longest frame */
+  msTitle: string;
+  /** Its longest frame outlasts the activity */
+  slow: boolean;
   label: string;
 }
 
@@ -100,8 +102,19 @@ export interface Detail {
   activity?: number;
   /** The longest script of a slow interaction or a long frame. */
   script?: InteractionScript;
+  /** The method that script calls, when its component is known. */
+  method?: CalledMethod;
   /** A long frame: how long it blocked and the script's file, on hover. */
   scriptFacts?: string;
+}
+
+/** The method a handler of a component calls */
+interface CalledMethod {
+  componentId: string;
+  componentName: string;
+  member: string;
+  /** "slowClick() of app" */
+  text: string;
 }
 
 export interface InteractionItem {
@@ -150,7 +163,16 @@ const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').po
 const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${formatMs(Math.abs(n))}`);
 const side = (n: number | null): string => (n === null ? '–' : formatMs(n));
 const isRealChange = (change: number, before: number | null): boolean => Math.abs(change) >= 1 && (before === null || Math.abs(change) >= 0.1 * before);
+const methodOf = (handler: string | null | undefined, owner: SlowInteraction | null): CalledMethod | undefined => {
+  const called = handler && calledMethod(handler);
+  if (!called || !owner?.componentId || !owner.componentName) return undefined;
+  const { componentId, componentName } = owner;
+  return { componentId, componentName, member: called.member, text: `${called.call} of ${componentName}` };
+};
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
+
+const notOpened = (target: string, result: false | HookCallError): string =>
+  isHookCallError(result) ? `Could not open ${target} in Sources: ${result.error}` : `Could not open ${target} in Sources. Reload the page with DevTools open and try again.`;
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
   for (const node of nodes) {
@@ -278,27 +300,29 @@ export class ProfilerTab {
     const profile = this.profile;
     if (!profile) return [];
     const v1 = this.v1;
-    const items: ActivityItem[] = profile.activities.length > 1 ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', label: 'All activities' }] : [];
+    const items: ActivityItem[] = profile.activities.length > 1 ? [{ index: ALL_ACTIVITIES, domId: 'profiler-activity-all', text: 'All activities', ms: '', msTitle: '', slow: false, label: 'All activities' }] : [];
     for (const [index, activity] of profile.activities.entries()) {
       const longest = longestFrame(activity);
-      const frame = longest > duration(activity) ? `${formatWholeMs(longest)} frame` : undefined;
+      const ms = formatMs(duration(activity));
+      const slow = longest > duration(activity);
       const text = activityText(activity, v1, this.interactions);
       items.push({
         index,
         domId: `profiler-activity-${index}`,
         text,
-        ms: formatMs(duration(activity)),
-        frame,
-        label: `${text}, ${formatMs(duration(activity))}${activity.cut ? ', cut at 30 s' : ''}${frame ? `, longest frame ${formatWholeMs(longest)}` : ''}`,
+        ms,
+        msTitle: `${ms} from the first event to the last update. The rows on the right show each part.${longest ? ` ${formatWholeMs(longest)} frame.` : ''}`,
+        slow,
+        label: `${text}, ${ms}${activity.cut ? ', cut at 30 s' : ''}${slow ? `, longest frame ${formatWholeMs(longest)}` : ''}`,
       });
     }
     if (profile.otherRequests.length) {
       const text = `Other requests (${formatNumber(profile.otherRequests.length)})`;
-      items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', label: text });
+      items.push({ index: profile.activities.length, domId: 'profiler-activity-other', text, ms: '', msTitle: '', slow: false, label: text });
     }
     if (this.interactions.length) {
       const text = `Slow interactions (${formatNumber(this.interactions.length)})`;
-      items.push({ index: profile.activities.length + 1, domId: 'profiler-activity-interactions', text, ms: '', label: text });
+      items.push({ index: profile.activities.length + 1, domId: 'profiler-activity-interactions', text, ms: '', msTitle: '', slow: false, label: text });
     }
     return items;
   }
@@ -326,6 +350,11 @@ export class ProfilerTab {
 
   get waterfallTitle(): string {
     return this.showingAll ? NO_WATERFALL_TITLE : '';
+  }
+
+  /** Slow interactions has one view of its own */
+  get showViews(): boolean {
+    return this.hasResults && !this.comparison && !this.showingInteractions;
   }
 
   get showWaterfall(): boolean {
@@ -439,6 +468,15 @@ export class ProfilerTab {
     return { items, time: items.reduce((sum, item) => sum + item.total, 0), largest: items[0]?.total ?? 0 };
   }
 
+  /** A handler or long frame of the ranked activities that took longer than the first component */
+  @computed({ deps: ['ranking'], flush: 'sync' })
+  get unranked(): { name: string; ms: string; activity: number; frame: number } | null {
+    const { currentActivity, showingAll } = this;
+    const activities = showingAll ? (this.profile?.activities ?? []) : currentActivity ? [currentActivity] : [];
+    const longest = longestUnranked(activities, this.interactions, this.ranking.largest);
+    return longest && { ...longest, ms: formatWholeMs(longest.ms), activity: showingAll ? longest.activity : this.selectedActivity };
+  }
+
   /** The chosen order while its column shows, else by Total, so the rows never follow a number that is not there */
   get rankedSort(): { column: RankedColumn; descending: boolean } {
     const { column } = this.sort;
@@ -450,7 +488,7 @@ export class ProfilerTab {
     const titles: Partial<Record<RankedColumn, string>> = {
       start: `When the component first worked, from the start of the ${this.scope}`,
       average: 'Update time divided by the number of updates',
-      total: 'Own time plus update time. Child components are not included.',
+      total: 'Hooks and updates. Event handlers are not included.',
       waiting: "Time the component's hooks waited for promises; not part of Own time",
     };
     return this.rankedColumns.columns
@@ -562,6 +600,22 @@ export class ProfilerTab {
     return !!this.detail?.script?.url;
   }
 
+  /** The method of the detail as long as it needs a check in the page; a loaded profile has no page to ask */
+  get methodKey(): string {
+    const method = this.loaded ? undefined : this.detail?.method;
+    return method ? `${method.componentId} ${method.member}` : '';
+  }
+
+  /** The method to open: one the component has, or of a loaded profile, whose buttons say why they are off */
+  get method(): CalledMethod | null {
+    const method = this.detail?.method;
+    return method && (this.loaded || this.methodKey === this.foundMethod) ? method : null;
+  }
+
+  get methodTitle(): string {
+    return this.loaded ? LOADED_TITLE : '';
+  }
+
   get scriptTitle(): string {
     const script = this.detail?.script;
     if (this.loaded) return LOADED_TITLE;
@@ -592,6 +646,8 @@ export class ProfilerTab {
   // Actions
 
   private starting = false;
+  /** The last method the page said it has, as methodKey writes it */
+  foundMethod = '';
 
   async toggleRecording(): Promise<void> {
     await (this.recording ? this.stop() : this.start());
@@ -843,6 +899,38 @@ export class ProfilerTab {
     await this.editor.open({ kind: 'site', site: await this.debugHost.scriptSiteAt(script.url, script.charPosition) });
   }
 
+  /** A click bubbles, so the clicked element's component need not have the method that ran */
+  @watch((tab: ProfilerTab) => tab.methodKey)
+  async checkMethod(): Promise<void> {
+    const key = this.methodKey;
+    const method = this.detail?.method;
+    if (!key || !method) return;
+    const exists = await this.debugHost.hasMethod(method.componentId, method.member);
+    if (key === this.methodKey) this.foundMethod = exists ? key : '';
+  }
+
+  async openMethodInSources(): Promise<void> {
+    const method = this.method;
+    if (!method || this.loaded) return;
+    const result = await this.debugHost.openMemberSource(method.componentId, method.member);
+    if (result !== true) this.announcer.announce(notOpened(method.text, result));
+  }
+
+  async openMethodInEditor(): Promise<void> {
+    const method = this.method;
+    if (!method || this.loaded) return;
+    await this.editor.open({ kind: 'member', id: method.componentId, member: method.member, componentName: method.componentName });
+  }
+
+  showUnranked(): void {
+    const target = this.unranked;
+    if (!target) return;
+    this.view = 'waterfall';
+    this.selectActivity(target.activity);
+    this.selectedSpanId = target.frame;
+    this.focusById(`profiler-activity-${target.activity}`);
+  }
+
   selectRanked(key: string): void {
     this.selectedRankedKey = key;
   }
@@ -885,7 +973,7 @@ export class ProfilerTab {
     const target = this.codeTarget;
     const result = await (detail.hook ? this.debugHost.openLifecycleHook(detail.componentId, detail.hook) : this.debugHost.openInSources(detail.componentId));
     if (result === true) return;
-    this.announcer.announce(isHookCallError(result) ? `Could not open ${target} in Sources: ${result.error}` : `Could not open ${target} in Sources. Reload the page with DevTools open and try again.`);
+    this.announcer.announce(notOpened(target, result));
   }
 
   async openInEditor(): Promise<void> {
@@ -997,14 +1085,15 @@ export class ProfilerTab {
       ...(scriptName ? [`Longest script: ${scriptName} (${formatWholeMs(script.duration)})`] : []),
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
-    return { lines, componentId, name: componentName, script, ...(activity >= 0 ? { activity } : {}) };
+    return { lines, componentId, name: componentName, script, method: methodOf(scriptName, interaction), ...(activity >= 0 ? { activity } : {}) };
   }
 
-  private frameDetail({ label, frame }: FrameSpan): Detail {
+  private frameDetail({ label, frame, handler }: FrameSpan): Detail {
     const { blocking, script } = frame;
     return {
       lines: [`${label} · ${formatWholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${formatWholeMs(script.duration)})` : 'no script attribution'],
       script,
+      method: methodOf(handler, onlyInteractionOf(frame, this.interactions)),
       scriptFacts: [`blocking ${formatWholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
     };
   }

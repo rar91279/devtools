@@ -46,7 +46,7 @@
           <span class="btn-text">Close profile</span>
         </button>
       </template>
-      <span if.bind="hasResults && !comparison" class="profiler-views" role="group" aria-label="View">
+      <span if.bind="showViews" class="profiler-views" role="group" aria-label="View">
         <button type="button" class="text-btn" data-icon="waterfall" aria-pressed="${shownView === 'waterfall'}" aria-disabled="${showingAll}" title.bind="waterfallTitle" click.trigger="setView('waterfall')">Waterfall</button>
         <button type="button" class="text-btn" data-icon="ranked" aria-pressed="${shownView === 'ranked'}" click.trigger="setView('ranked')">Ranked</button>
       </span>
@@ -90,8 +90,7 @@
                tabindex="${item.index === selectedActivity ? 0 : -1}"
                click.trigger="selectActivity(item.index)">
             <span class="profiler-activity-text">${item.text}</span>
-            <span class="profiler-activity-ms">${item.ms}</span>
-            <span if.bind="item.frame" class="profiler-activity-frame">${item.frame}</span>
+            <span class="profiler-activity-ms ${item.slow ? 'slow' : ''}" title.bind="item.msTitle">${item.ms}</span>
           </div>
         </div>
 
@@ -196,6 +195,7 @@
                       focus-list.bind="(first) => focusList(first)"
                       regex.bind="regex"
                       toggle-regex.bind="() => toggleRegex()"></search-row>
+          <p if.bind="showRanked && unranked" class="profiler-cause profiler-unranked">Not ranked: <button type="button" class="link-btn" title="Show this activity in the Waterfall" click.trigger="showUnranked()">${unranked.name}</button> ${unranked.ms}</p>
           <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
             <div class="ranked-row ranked-head" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
               <span repeat.for="cell of rankedHead; key: id" class="ranked-${cell.id} ${cell.id === 'name' ? '' : 'ranked-num'}">
@@ -245,7 +245,11 @@
                 <button if.bind="canShowActivity" type="button" class="text-btn" data-icon="go-to" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
                 <button if.bind="timelineTarget" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" data-icon="copy" click.trigger="copyUrl()">Copy URL</button>
-                <span if.bind="canOpenScript" class="open-actions">
+                <span if.bind="method" class="open-actions">
+                  <nav-action kind="sources" subject.bind="method.text" tip.bind="methodTitle" disabled.bind="!!loaded" action.bind="() => openMethodInSources()"></nav-action>
+                  <nav-action kind="editor" subject.bind="method.text" tip.bind="methodTitle" disabled.bind="!!loaded" action.bind="() => openMethodInEditor()"></nav-action>
+                </span>
+                <span if.bind="canOpenScript && !method" class="open-actions">
                   <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript(detail.script)"></nav-action>
                   <nav-action kind="editor" subject.bind="detail.script.name" tip.bind="scriptEditorTitle" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(detail.script)"></nav-action>
                 </span>

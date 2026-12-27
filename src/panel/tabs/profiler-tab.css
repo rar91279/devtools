@@ -101,19 +101,16 @@ profiler-tab {
   white-space: nowrap;
 }
 
-.profiler-activity-frame {
-  color: var(--warn);
-  font-family: var(--font-code);
-  font-size: var(--size-code);
-  white-space: nowrap;
-}
-
 .profiler-activity-ms, .ranked-num {
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
   text-align: right;
   white-space: nowrap;
+}
+
+.profiler-activity-ms.slow {
+  color: var(--warn);
 }
 
 .profiler-view {

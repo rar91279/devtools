@@ -2039,6 +2039,15 @@ describe('SidebarDebugHost', () => {
       expect(lastCode()).toContain('inspect(');
     });
 
+    it('hasMethod asks for the member without opening it', async () => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      expect(await host.hasMethod('aui-4', 'logValue')).toBe(true);
+      expect(lastCode()).toContain('getMemberSource("aui-4", "logValue")');
+      expect(lastCode()).not.toContain('inspect(');
+      ChromeTest.setEvalToReturn([{ result: false }]);
+      expect(await host.hasMethod('aui-4', 'nope')).toBe(false);
+    });
+
     it('openLeakSource inspects getLeakSource with the component name', async () => {
       ChromeTest.setEvalToReturn([{ result: true }]);
       expect(await host.openLeakSource('leaky-panel')).toBe(true);
