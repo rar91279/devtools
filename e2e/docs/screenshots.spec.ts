@@ -185,7 +185,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const header = section.locator('[data-section="computed"]');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
     await section.getByRole('button', { name: 'Read displayName' }).click();
-    await expect(section.locator('.computed-row.setter .property-value').first()).toHaveText('"John Doe"');
+    await expect(section.locator('.property-row', { hasText: 'displayName' }).locator('.property-value')).toHaveText('"John Doe"');
     await expect(section.getByRole('button', { name: 'Read contact' })).toBeVisible();
     await panel.mouse.move(0, 0);
     await panel.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
