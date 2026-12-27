@@ -60,7 +60,7 @@ While no cause is known, "Record the Timeline and repeat to see the event." stan
 When the app's bundle has Aurelia inside, its frames cannot be told apart from yours and are listed like them.
 An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record origins*, which turns it on ("Origin not recorded · Dispatch again to record it").
-* *Caused by* (after Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
+* *Caused by* (at the end of Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
 The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
 Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.

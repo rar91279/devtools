@@ -8,7 +8,7 @@ The same place, the head of the detail pane, has about seven forms. Feature: rou
 
 ## Capabilities
 ### Modified Capabilities
-- `devtools-panel`.
+- `devtools-panel`, `messaging-tab`, `store-tab`, `timeline-tab-ui`.
 
 ## Impact
-New `src/sidebar/components/detail-head.*` (registered in the panel only when only the panel uses it), all tabs with a detail pane, `inspector-view.html`, `styles/*`; pictures by QA.
+New `src/panel/detail-head.*` (only the panel uses it), all tabs with a detail pane, `inspector-view.html`, `styles/*`; pictures by QA.

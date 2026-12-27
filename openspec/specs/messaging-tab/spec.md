@@ -339,7 +339,7 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **THEN** the first and last texts are shown
 
 ### Requirement: Published from
-The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), first app frame first. Without a stack the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only a "Record origins" button while it is off.
+The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only a "Record origins" button while it is off.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter
@@ -461,7 +461,7 @@ The message detail SHALL offer "Exclude this message" in "More actions", which a
 - **THEN** no new message of that channel appears and its chip shows
 
 ### Requirement: Message causes
-While the Timeline records, a Messaging log entry SHALL carry the Timeline cause held when the message is published (`cause: { rowId, label, parent? }`), never its own publish row. The message detail SHALL then show "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
+While the Timeline records, a Messaging log entry SHALL carry the Timeline cause held when the message is published (`cause: { rowId, label, parent? }`), never its own publish row. The section "Published from" of the message detail SHALL then end with "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Publish keeps the click [unit]
 - **WHEN** a recorded click on `button.save` publishes `users:added`
@@ -480,11 +480,11 @@ While the Timeline records, a Messaging log entry SHALL carry the Timeline cause
 - **THEN** "Caused by click …" shows and activating it shows the Timeline tab with the click row selected
 
 ### Requirement: Messaging detail toolbar
-The message and subscriber details SHALL each have one toolbar row (see `devtools-panel` "Detail toolbar model") and show Payload, Published from and Received by as collapsible `.section` blocks like the Inspector's, without `h3` titles.
+The message and subscriber details SHALL each start with the shared head (see `devtools-panel` "One detail head") and show Payload, Published from and Received by as collapsible `.section` blocks like the Inspector's, without `h3` titles in them.
 
 #### Scenario: Sections [unit]
 - **WHEN** a message with a payload is selected
-- **THEN** the detail has one `.messaging-detail-toolbar` and a `.section` whose header reads "Payload"
+- **THEN** the detail has one shared head and a `.section` whose header reads "Payload"
 
 ### Requirement: Preserve log in Messaging
 The Messages toolbar SHALL offer a "Preserve log" checkbox after Clear, off by default and remembered (pref `au-devtools.messaging.preserve-log`). When it is on, a reload or navigation SHALL keep the shown messages under a divider row "Page reloaded at HH:MM:SS", with rows keyed by page and sequence number and one cap for all rows; when it is off, a reload SHALL empty the log as before.
@@ -556,7 +556,7 @@ The Kind column SHALL say "binding" for the hook's kinds `text` and `interp` and
 - **THEN** its Kind reads "value converter"
 
 ### Requirement: Detail actions on the right
-The buttons in the header of the Messaging and Router details SHALL stand at the right edge, away from the name and summary.
+The buttons in the head of the Messaging and Router details SHALL stand at the right edge while they fit beside the name and summary.
 
 #### Scenario: Message type selected [e2e]
 - **WHEN** a message type is selected in a wide panel

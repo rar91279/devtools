@@ -717,11 +717,11 @@ An error row whose error has `causes` SHALL show one "Cause: <message>" line per
 - **THEN** the detail shows "Cause: network down" and then "Cause: socket closed"
 
 ### Requirement: Event detail header
-The event detail SHALL start with the selected row's full title as a wrapping header, followed by a muted line "<time> · <type word>", before the Details section, so a title cut in the row can be read in full.
+The event detail SHALL start with the shared head (see `devtools-panel` "One detail head"): the selected row's full title, wrapping, with the actions beside it, then a muted line "<time> · <type word>", before the Details section, so a title cut in the row can be read in full.
 
 #### Scenario: Event detail header [unit]
 - **WHEN** an error row titled "AUR0000: fixture failure with a long message that the Name column cuts" is selected
-- **THEN** the detail's first line is that full title and the next line holds its time and "Error"
+- **THEN** the detail's head has that full title and the line below it holds its time and "Error"
 
 ### Requirement: Shown Timeline follows a stop it did not make
 While the Timeline tab is shown and recording, the panel SHALL re-read the hook's recording state about 2 s after the last row batch and every 2 s while no rows come, and SHALL show Record released when the hook no longer records (an agent's `aurelia_timeline stop`). The re-read SHALL run only while the tab is shown and recording.

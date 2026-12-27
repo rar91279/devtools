@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: One detail head
-Every detail pane SHALL start with the shared head: a bar of 26 px in the toolbar colour, the name in bold 8 px from the edge, the actions at the right end. A head with a second text line (Timeline, Problems) SHALL put it below on the same edge. "Caused by" SHALL stand inside the section it belongs to.
+Every detail pane of a tab SHALL start with the shared head: a bar of 26 px in the toolbar colour, the name in bold 8 px from the edge with an optional muted text behind it, and the actions at the right end. A name that does not fit SHALL be cut, with its full text as title. Actions that do not fit beside the name SHALL take a line of their own, from the left. The inspector's header SHALL have the same height, edge and colour.
 
 #### Scenario: Same head [unit]
 - **WHEN** the templates of all tabs with a detail pane are read
@@ -9,7 +9,21 @@ Every detail pane SHALL start with the shared head: a bar of 26 px in the toolba
 
 #### Scenario: Same measures [e2e]
 - **WHEN** a row is selected in each tab
-- **THEN** the head is 26 px high and its name starts at 8 px
+- **THEN** its bar is 26 px high and its name starts at 8 px, on the Aurelia 2 and the Aurelia 1 fixture
+
+### Requirement: Second line of a detail head
+A head with a second text line (Timeline, Problems, Profiler) SHALL put it below the bar on the same edge, and its name SHALL wrap instead of being cut.
+
+#### Scenario: Long problem [unit]
+- **WHEN** a head has a second text line
+- **THEN** the line stands below the bar and the name wraps
+
+### Requirement: Cause inside its section
+"Caused by" SHALL stand inside the section it belongs to: Details in the Timeline, "Published from" in Messaging, "Dispatched from" in the Store. While that section has only the button that turns recording on, the line SHALL show below it.
+
+#### Scenario: Cause of a message [unit]
+- **WHEN** a message with a cause and without a stack is selected
+- **THEN** "Caused by" stands in the section "Published from"
 
 ## MODIFIED Requirements
 

@@ -322,14 +322,14 @@ The Store detail SHALL show a section "Dispatched from" after "Action payload" f
 - **THEN** Sources shows a file ending in `store-panel.ts`
 
 ### Requirement: Dispatched from without a stack
-Without a stack the "Dispatched from" section SHALL stay collapsed with one line in its header: "Dispatched from the Store tab" for the tab's own Dispatch, "Dispatched from an AI agent" for an agent's, "Origin not recorded" while the setting is on, and only the button "Record origins" while it is off. The section SHALL NOT link to Settings. The text SHALL come from the helper Messaging "Published from" uses.
+Without a stack and a cause the "Dispatched from" section SHALL stay collapsed with one line in its header: "Dispatched from the Store tab" for the tab's own Dispatch, "Dispatched from an AI agent" for an agent's, "Origin not recorded" while the setting is on, and only the button "Record origins" while it is off. It SHALL NOT link to Settings. The text SHALL come from the helper of Messaging "Published from".
 
 #### Scenario: Setting off [unit]
-- **WHEN** an action without a stack is selected while the setting is off
+- **WHEN** an action without a stack and a cause is selected while the setting is off
 - **THEN** the section shows only the button "Record origins": no "Origin not recorded", no toggle and no body
 
 #### Scenario: Setting on [unit]
-- **WHEN** an action without a stack is selected while the setting is on
+- **WHEN** an action without a stack and a cause is selected while the setting is on
 - **THEN** the section header reads "Origin not recorded", has `aria-expanded="false"` and no body
 
 ### Requirement: Pause and resume
@@ -662,7 +662,7 @@ When Record origins is turned on and the Store tab is opened right after, the St
 - **THEN** the Store list reads `@init` within 10 s every time, and after "Add todo" it reads `addTodo`, `@init`
 
 ### Requirement: Action causes
-While the Timeline records, a store action dispatched by the app SHALL carry the Timeline cause held when it is recorded (`cause: { rowId, label, parent? }`); the hook's own rows (`@init`, `@attached`, `@import`, `@edit`) SHALL carry none. The action detail SHALL then show "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
+While the Timeline records, a store action dispatched by the app SHALL carry the Timeline cause held when it is recorded (`cause: { rowId, label, parent? }`); the hook's own rows (`@init`, `@attached`, `@import`, `@edit`) SHALL carry none. "Dispatched from" in the action detail SHALL then end with "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Dispatch keeps the click [unit]
 - **WHEN** a recorded click on `button.add` dispatches `addItem`
