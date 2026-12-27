@@ -308,9 +308,10 @@ describe('rankActivity', () => {
 
   it('counts a profile saved without own updates by the place of its rows', () => {
     const act = s('activate', 0, 12, null, { componentId: 'aui-2', name: 'profile-card' });
-    const update = s('update', 2, 7, null, { componentId: 'aui-2', name: 'profile-card', count: 3 });
-    const [row] = rankActivity([act, update]);
-    expect([row.own, row.update]).toEqual([7, 5]);
+    for (const count of [1, 3]) {
+      const update = s('update', 2, 7, null, { componentId: 'aui-2', name: 'profile-card', count });
+      for (const end of [12, 100]) expect(rankComponents([{ start: 0, end, spans: [act, update] }], false).map((r) => [r.own, r.update])).toEqual([[7, 5]]);
+    }
   });
 
   describe('gives each moment to one component', () => {
@@ -344,18 +345,25 @@ describe('rankActivity', () => {
     it('does not take a child out of its parent twice when it ran in an update inside the parent', () => {
       const act = s('activate', 0, 12, null, { componentId: 'aui-1', name: 'app', ownUpdates: 5 });
       const child = s('activate', 3, 6, act.id, { componentId: 'aui-2', name: 'child' });
-      const [row] = rankActivity([act, app(2, 7), child]);
-      expect([row.own, row.update]).toEqual([7, 2]);
+      for (const end of [12, 100]) {
+        const row = rankComponents([{ start: 0, end, spans: [act, app(2, 7), child] }], false).find((r) => r.name === 'app')!;
+        expect([row.own, row.update]).toEqual([7, 2]);
+      }
+    });
+
+    it('counts a row of the same component inside its update once', () => {
+      const inside = s('deactivate', 4, 6, null, { componentId: 'aui-1', name: 'app' });
+      for (const count of [1, 3]) expect(totals([app(0, 10, count), inside], 0, 100)).toEqual([['app', 10]]);
     });
 
     it('counts joined updates that ran after the activation they began in', () => {
       const act = s('activate', 0, 12, null, { componentId: 'aui-1', name: 'app', ownUpdates: 5 });
-      expect(rankComponents([{ start: 0, end: 70, spans: [act, app(2, 37, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[7, 35]]);
+      for (const end of [70, 200]) expect(rankComponents([{ start: 0, end, spans: [act, app(2, 37, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[7, 35]]);
     });
 
     it('counts joined updates that began before the activation they ran in', () => {
       const act = s('activate', 10, 30, null, { componentId: 'aui-1', name: 'app', ownUpdates: 13 });
-      expect(rankComponents([{ start: 0, end: 30, spans: [act, app(0, 15, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[12, 10]]);
+      for (const end of [30, 200]) expect(rankComponents([{ start: 0, end, spans: [act, app(0, 15, 8)] }], false).map((r) => [r.own, r.update])).toEqual([[12, 10]]);
     });
 
     it('never adds up to more than the activity', () => {

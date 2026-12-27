@@ -331,11 +331,12 @@ function shareTime(rows: WorkRow[], from: number, to: number): void {
   advance(to);
 }
 
-/** A joined update row stands where its first update began, although others ran elsewhere: how much of it lies on the component's own rows without having run in them, by their `ownUpdates` */
+/** The hook joins the updates of a component to one row where the first began, although others ran elsewhere: how much of it lies on the component's own rows without having run in them, by their `ownUpdates`. A single update stands where it ran, and without `ownUpdates` nothing says where the others ran: then the place counts. */
 function misplaced(updates: WorkRow[], others: WorkRow[]): number {
-  const covered = sum(updates, ({ span: { start }, end, base }) =>
-    unionLength(others.filter((row) => row === base || row.span.start >= start).map((row) => [Math.max(row.span.start, start), Math.min(row.end, end)])));
-  return covered - sum(others, ({ span }) => span.ownUpdates ?? 0);
+  const inside = sum(others, ({ span }) => span.ownUpdates ?? 0);
+  if (!inside || updates[0]?.span.count === 1) return 0;
+  return sum(updates, ({ span: { start }, end, base }) =>
+    unionLength(others.filter((row) => row === base || row.span.start >= start).map((row) => [Math.max(row.span.start, start), Math.min(row.end, end)]))) - inside;
 }
 
 const sum = <T>(items: T[], of: (item: T) => number): number => items.reduce((all, item) => all + of(item), 0);
