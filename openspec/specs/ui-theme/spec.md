@@ -290,6 +290,17 @@ With forced colours disabled buttons SHALL use the system's grey; dots, dividers
 - **WHEN** the stylesheets are read
 - **THEN** every token used alone as the background of a dot, a line or a bar has a system colour in forced colours, or its stylesheet has a forced-colours rule
 
+### Requirement: Values in forced colours
+In forced colours a value that is only shown SHALL have no visible border; an editable value under the mouse and an open editor field SHALL have one.
+
+#### Scenario: High contrast [e2e]
+- **WHEN** forced colours are on and `counter` is selected
+- **THEN** its values have no visible border, and the field being edited has
+
+#### Scenario: Border of a value [unit]
+- **WHEN** a value is drawn with the forced-colours rules
+- **THEN** its border has the colour of the ground
+
 ### Requirement: Rules of a tab take effect
 A tab's own styles SHALL NOT hold a declaration for a toolbar, a sub-tab bar or a text button that a shared rule of the same weight always beats.
 

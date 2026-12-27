@@ -2598,7 +2598,7 @@ So about 1,450 bytes become free and about 1,240 are needed. The other points ne
 | Audit 8, 12 Sentences and words | true: "Couldn't" 11 times, "DevTools hook not available" in two files | 98/19 `one-sentence-per-state` |
 | Audit 9 Notation | true | direction 98/3, the rest 98/4 `one-notation` |
 | Audit 10 Recording | true | 98/20 `recording-looks-the-same` |
-| Audit 11 Single spots | taken from the audit; some may go with 98/13 to 98/15 | 98/21 `single-spots-round-98` |
+| Audit 11 Single spots | true; none was gone with 98/13 to 98/15 | 98/21 `single-spots-round-98` |
 
 Taken along because it is the same code: the recording dot of the Profiler that stays when an agent stops elsewhere (98/20).
 
@@ -2624,7 +2624,7 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | `hook-leaks.spec.ts` "keeps no strong reference to a tracked controller" fails about every second run beside many other specs, never alone | open | same at 1460562d; it waits for the garbage collector of bun |
 | No key opens a row of the property list: the arrow is not in the tab order and → does nothing | open | 98/6 planned on → being there; it was not, before and after |
 | Sections read once when opened (Reactivity values, Template, Scope chain) do not follow the page by the read of the shown values | open | 98/5 covers the values the review names |
-| The forced colours of the Profiler's legend (`.wf-swatch-read`, `.wf-swatch-wait`) and of the band in the Waterfall (`.wf-band`) never take effect: normal rules of more weight, or later in the file, beat them | open | 98/13 only deletes; these need a stronger or later rule. Fits 98/21 |
+| The forced colours of the Profiler's legend (`.wf-swatch-read`, `.wf-swatch-wait`) and of the band in the Waterfall (`.wf-band`) never take effect: normal rules of more weight, or later in the file, beat them | Done in 98/21 | 98/13 only deletes; these need a stronger or later rule. Fits 98/21 |
 | Dead rules outside bars and buttons: `overflow` of the Store's and Resources' column headers, and rules a later one of the same file repeats (`.leak-check h2`, `.store-index`, `.component-name`, `.setting-group`) | open | 98/13 names bars and buttons; 98/15 and 98/19 touch the lists and the empty texts |
 | The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
 | The outline label on the page and the Performance track write durations with one decimal; section counts of the inspector and Validation and the "<n> more" lines with a small limit are not grouped | open | 98/4: no hook bytes planned; such counts rarely reach 1,000 |

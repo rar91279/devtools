@@ -37,7 +37,7 @@ The page reads the value at each dispatch only while a path is pinned.
 +
 .The log with `count` pinned: each action shows its count
 image::store-pinned.png["Store tab with count pinned: the toolbar shows Pinned count with an unpin button, the column header row has a count column, and the rows 3 increment, 2 addItem, 1 increment and 0 @init show 2, 1, 1 and 0"]
-* *Changes* above the state lists what the selected action changed: `+ items[2]` (added), `− user.token` (removed), `~ count 1 → 2` (changed).
+* *Changes* above the state lists what the selected action changed: `+ items[2]: "tea"` (added), `− user.token: "abc"` (removed), `~ count: 1 → 2` (changed).
 Each row's Changes column shows how many state paths its action changed ("3"; hover it for "3 state paths changed").
 The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button above the state) sets the page to the selected row's state.
