@@ -54,7 +54,7 @@
 |Show the component's container in Services
 
 |kbd:[Alt+L]
-|Inspector, Services, Store
+|Inspector, Services, Store, and payload rows in Messaging and Timeline
 |Log the focused value, or the component, to the console
 
 |kbd:[Alt+Enter]

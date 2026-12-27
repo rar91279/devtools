@@ -817,7 +817,7 @@ Listing an object's own keys for its rows SHALL take time linear in the number o
 - **THEN** it returns 50 000 keys without an `indexOf` de-duplication, in under 50 ms
 
 ### Requirement: Computed setter rows show and edit their value
-A Computed row whose accessor has a getter and a setter SHALL show its current value, read when the section loads, when Aurelia already runs that getter, and SHALL be editable in place for string, number, boolean, null and undefined values, on Aurelia 1 and 2. Object and array values SHALL NOT be editable. Getter-only rows SHALL show their name only and their getter SHALL NOT run. The row SHALL keep its source, watch and log actions.
+A Computed row whose accessor has a getter and a setter SHALL show its current value, read when the section loads, when Aurelia already runs that getter, and SHALL be editable in place for string, number, boolean, null and undefined values, on Aurelia 1 and 2. Object and array values SHALL NOT be editable. Getter-only rows follow "Getter-only Computed values". The row SHALL keep its source, watch and log actions.
 
 #### Scenario: Setter row is a typed, editable row [unit]
 - **WHEN** `extractComputedProperties` reads a view-model whose framework observers hold `displayName`, with `get displayName()` / `set displayName(v)` and `get initials()` without a setter
@@ -1413,7 +1413,7 @@ The Dependency injection section's "Container hierarchy" SHALL be one line from 
 - **THEN** the section's text contains "Container hierarchy Root container second-app" and the hierarchy is one row high at panel width
 
 ### Requirement: Getter-only Computed values
-A Computed row with only a getter SHALL follow the setter rule: when Aurelia already runs the getter (Aurelia 1 `@computedFrom`, Aurelia 2 an observed accessor or `getObserver`) it SHALL show the value read on section load; otherwise it SHALL show the "(…)" Read button that runs the getter on request. Aurelia 1 and Aurelia 2.
+A Computed row with only a getter SHALL follow the setter rule: when Aurelia already runs the getter (Aurelia 1 `@computedFrom`, Aurelia 2 an observed accessor or `getObserver`) it SHALL show the value read on section load; otherwise it SHALL show the "(…)" Read button that runs the getter on request. The value SHALL be a property row as that of a setter: an object opens and Copy writes its JSON, but it SHALL NOT be editable. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Observed getter [unit]
 - **WHEN** the hook lists a getter-only accessor that Aurelia observes and whose value is 4
@@ -1422,6 +1422,10 @@ A Computed row with only a getter SHALL follow the setter rule: when Aurelia alr
 #### Scenario: Unobserved getter [unit]
 - **WHEN** the hook lists a getter-only accessor that Aurelia does not run
 - **THEN** the row shows the "(…)" Read button and pressing it shows the value
+
+#### Scenario: Copy of an object [unit]
+- **WHEN** a getter without a setter returns `{ net: 1, items: [2] }` and the user copies its row
+- **THEN** the JSON holds both keys, and the row has no edit
 
 ### Requirement: Repeat context order
 The repeat detail SHALL show the item value, `$index` and `$length` first. The flags (`$first`, `$last`, `$middle`, `$even`, `$odd`) SHALL stand in the scope chain only, not in the repeat detail nor at the items of the Template section.
@@ -1456,7 +1460,11 @@ Each error in the inspector's Errors section that has `causes` SHALL show one mu
 - **THEN** the error shows the line "Cause: network down" under its message
 
 ### Requirement: Computed kind in one place
-Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions together at the right end, on both surfaces and Aurelia 1 and 2. The actions SHALL be the row menu of a property row ("More actions", with the same words and shortcuts), then Sources and Editor; a row with a setter also has Copy.
+Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions together at the right end, on both surfaces and Aurelia 1 and 2. The actions SHALL be Sources and Editor, then Copy and the row menu of a property row ("More actions", with the same words and shortcuts), all visible only on hover or focus. A row that shows "(…)" SHALL have no Copy.
+
+#### Scenario: Order of the buttons [unit]
+- **WHEN** a Computed row shows the value of `total`, and another one shows "(…)"
+- **THEN** the first has Sources, Editor, Copy and "More actions" in this order, and the second has no Copy
 
 #### Scenario: Computed row menu [unit]
 - **WHEN** the user opens "More actions" on an observed getter without a setter

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Right-click opens the row menu
-A right-click on a value row that has "More actions" SHALL open the same menu with the same entries. In an open editor field, inside a text selection, on a link and everywhere else the native menu SHALL stay.
+A right-click on a value row that has "More actions" SHALL open the same menu with the same entries. In an open editor field, inside a text selection, on a link and everywhere else the native menu SHALL stay. The context-menu key sends the same event after it opened our menu; that SHALL open no second menu, so the event is also prevented inside the open menu.
 
 #### Scenario: Right-click [unit]
 - **WHEN** the user right-clicks the `value` row
@@ -10,6 +10,14 @@ A right-click on a value row that has "More actions" SHALL open the same menu wi
 #### Scenario: Right-click in a field [unit]
 - **WHEN** the user right-clicks the open editor field of the row, or selected text
 - **THEN** our menu does not open and the event is not prevented
+
+#### Scenario: Context-menu key [unit]
+- **WHEN** the user presses the context-menu key on the focused `value` row and its event then reaches the open menu
+- **THEN** one menu is open, "Edit value" keeps the focus, and the native menu is prevented
+
+#### Scenario: Word selected by the click [unit]
+- **WHEN** the right-click itself selects the word under it, as on macOS
+- **THEN** our menu opens
 
 ## MODIFIED Requirements
 

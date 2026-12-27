@@ -833,7 +833,7 @@ The Components, Services and Resources tabs SHALL stop the propagation of Ctrl/C
 - **THEN** Find component has focus and the DevTools Find bar stays closed
 
 ### Requirement: One order for Sources and Editor
-Wherever a row, detail or menu offers both, Sources SHALL come directly before Editor, inside `open-actions` (`header-actions` in the inspector header) after the actions that stay in the panel. A row, detail or menu that offers one SHALL offer the other, except a stack frame, whose own link is the Sources action, and a framework frame of the creation flame, which has no file in the user's project. A unit test SHALL read every template for it.
+Wherever a row, detail or menu offers both, Sources SHALL come directly before Editor, inside `open-actions` (`header-actions` in the inspector header) after the actions that stay in the panel; on a Computed row they stand before Copy and "More actions", which every value row has at its right end. A row, detail or menu that offers one SHALL offer the other, except a stack frame, whose own link is the Sources action, and a framework frame of the creation flame, which has no file in the user's project. A unit test SHALL read every template for it.
 
 #### Scenario: Every template [unit]
 - **WHEN** the templates are read
@@ -860,3 +860,21 @@ Values of the app, tags of elements such as "<div>", the labels drawn on the pag
 #### Scenario: Value of a property [unit]
 - **WHEN** the inspector shows a property with the value 2025
 - **THEN** it reads "2025"
+
+### Requirement: Same buttons on every value row
+Every row that shows a value in the shared property list or in a plugin section SHALL offer Copy, and the payload rows of Messaging, Timeline and Store SHALL also offer "More actions" with "Log to console". Controller and Scope rows SHALL have neither; a DOM element there keeps "Reveal in Elements".
+
+#### Scenario: Plugin row [unit]
+- **WHEN** a plugin section has a row with a value
+- **THEN** the row has Copy on hover and focus
+
+#### Scenario: Payload row [unit]
+- **WHEN** the payload of a message is an object with `id`
+- **THEN** the row `id` has Copy and "More actions" with "Log to console"
+
+### Requirement: What a payload row logs
+"Log to console" on a payload row SHALL log the live value of a message the page still holds, else the copy the row shows: for a Timeline event, a store action, and a message or a store state from before a reload.
+
+#### Scenario: Payload the page no longer has [unit]
+- **WHEN** the user logs a payload row of a Timeline event, of a store action or of a message from before a reload
+- **THEN** the page console gets the shown copy of the value, labelled `<name> payload.<key>`

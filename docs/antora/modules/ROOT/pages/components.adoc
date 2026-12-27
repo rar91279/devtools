@@ -246,8 +246,8 @@ a|Getters and setters, marked `get` and `set` right after the name or value.
 Bindables are not listed here (they are under Bindables), also on Aurelia 1, where they are accessors on the class. An `@observable` is not listed here either; it is under Properties.
 A getter with a setter shows its value when Aurelia already runs that getter (`@computedFrom`, or used by the template or a watch). Any other one shows `(…)`, and its getter runs only when you click it (*Read <name>*), so selecting a component never runs app code. You edit the value like a property (click the value): the new value goes through the setter, and the row then shows what the getter returns.
 An object or array value is not editable there but expands like a property, and a setter that throws shows its message under the row.
-A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`.
-Each row has *Open in Sources* and *Open in editor*, which open the getter (the setter when there is no getter). Aurelia 1 and 2.
+A getter without a setter follows the same rule: its value when Aurelia already runs it, otherwise `(…)`. Its value opens and is copied like any other, but cannot be edited.
+On hover or focus each row has *Open in Sources* and *Open in editor* before Copy and More actions; they open the getter (the setter when there is no getter). A row that shows `(…)` has no Copy. Aurelia 1 and 2.
 A dotted underline on a name marks a getter Aurelia polls, see <<why-the-view-does-not-update>>.
 
 image::computed.png["Computed section of user-card: initials and isAdmin show their names, displayName shows \"John Doe\" after Read displayName and get set, contact shows the (…) button Read contact and get set"]
@@ -651,7 +651,8 @@ A large typed array costs the page no more than a small one when its component i
 
 The preview never runs getters and is cut off with `…` after about 80 characters.
 
-On hover, and always on the focused row, each row shows two buttons: *Copy* and *More actions* (`⋯`).
+On hover, and always on the focused row, each row shows two buttons at its right end: *Copy* and *More actions* (`⋯`).
+A right-click on the row opens the same menu. In an open value field, on selected text and on a link you get Chrome's own menu.
 The menu holds *Edit value*, *Add item*, *Add property*, *Add entry*, *Delete*, *Log to console*, *Reveal in Elements*, *Log changes to console* and *Pause when it changes*, each only where it applies.
 A check mark stands before the last two while they are on.
 Copy copies the value.

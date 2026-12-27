@@ -13,6 +13,7 @@ With one store there is nothing to pick and no store name is shown.
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
 * The right pane shows the selected action in this order: Changes, the action's payload (open), Dispatched from and the state after it.
 The payload leaves out the `type` (or name) the row already shows, and is not shown when nothing else is left.
+Each of its rows has *Copy* and *More actions* with *Log to console*, which logs the shown copy of that value.
 The current row holds the page's current state; after a jump it is marked *current*.
 With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
 * The log has a header with *#*, *Action*, *Changes* and *Time*; #, Changes and Time can be resized and hidden, see xref:timeline.adoc#columns[Columns].
