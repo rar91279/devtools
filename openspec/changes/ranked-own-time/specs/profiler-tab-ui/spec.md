@@ -35,3 +35,18 @@ The detail of a Ranked row SHALL show "Own time", "Updates", "Average update", "
 #### Scenario: Mostly waiting [unit]
 - **WHEN** `slow-panel` waited 1,601 ms and worked 12 ms
 - **THEN** its detail shows Waiting and no share
+
+### Requirement: Updates inside a component's own hooks counted once
+Ranked and the span details SHALL count update time that ran inside a component's own activation or hooks once, in its Updates and not in its own time (an activation's own time also leaves out the `ownUpdates` of the hooks it keeps); an activation or hook row with such time SHALL show "updates inside <ms> ms" in its detail. Profiles saved without `ownUpdates` SHALL count these updates by the place of their row in time.
+
+#### Scenario: Counted once [unit]
+- **WHEN** a component's activation span lasts 12 ms with `ownUpdates` 5 and its Updates hold 5 ms
+- **THEN** Ranked shows own time 7 ms and the row's total is 12 ms
+
+#### Scenario: Old profile [unit]
+- **WHEN** a saved activation of 12 ms without `ownUpdates` holds an update row of 5 ms of the same component
+- **THEN** Ranked shows own time 7 ms and total 12 ms
+
+#### Scenario: Hook update in Chrome [e2e]
+- **WHEN** on each fixture with `?profile` the Profiler records the activation whose hook sets a bound property
+- **THEN** the activation has `ownUpdates` above 0, Ranked's own time for that component plus its `ownUpdates` equals its activation time plus its template rows before the activation within 1 ms, and the span detail shows "updates inside"

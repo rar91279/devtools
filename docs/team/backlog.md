@@ -2668,13 +2668,15 @@ Measured in scratch builds; the code was only built, never run or type-checked, 
 | and review point 12 | +17 | 259,307 |
 | Review point 11, measured alone on HEAD | +77 | about 259,390 |
 
+Found while building 99/1, not built: the hook counts an update that runs inside another update of the same component twice (`profiler.update` in `src/hook/profiler.ts`), for example the bindings of plain repeat rows inside the write of the repeat. Updates and the update row of the Waterfall are then too long. Ranked never goes over the activity, but such a component can still rank too high. The fix needs bytes in `hook.js`, which groups 1 to 7 do not have.
+
 So group 8 fits only after the watcher is restructured, which is the first task of 99/20. About 600 bytes stay as a reserve for groups 8 and 9.
 
 Checked against HEAD:
 
 | Point | State at HEAD | Pick |
 |---|---|---|
-| Review 1 Ranked | true: `rankComponents` adds the whole time of an update row | 99/1 `ranked-own-time` |
+| Review 1 Ranked | true: `rankComponents` adds the whole time of an update row | 99/1 `ranked-own-time`, built |
 | Review 2 Line numbers | true: `siteLabel` prints the line of the generated file | 99/2 `line-of-your-file` |
 | Review 3 Slow component to its code | true | 99/3 `slow-component-to-code` |
 | Review 4 Activity after Stop | true; the end of an unfinished row equals the time of Stop, so no hook byte is expected | 99/4 `activity-that-froze` |
