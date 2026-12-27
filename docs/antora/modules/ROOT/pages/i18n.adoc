@@ -35,7 +35,7 @@ Widths and hidden columns are kept after you close DevTools.
 
 * Before a recording the view reads "Record to list keys the page asks for and does not find. Keys missing from the catalog are in Keys."
 * *Record* starts recording the keys the app asks for that are missing ("missing": no locale in the chain has them) or answered by another locale ("fell back to en").
-Each key, namespace and locale is listed once in a table (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at least 1000 more" past that).
+Each key, namespace and locale is listed once in a table (Key, Namespace, Locale, Kind, Count), up to 200, then "and N more" ("and at least 1,000 more" past that).
 The table updates every second while recording.
 Its columns resize and hide like the Keys table's.
 * Text already on the page was translated before you pressed Record: *Re-translate page* sets the current locale again, so every translation on the page runs once more and is seen.

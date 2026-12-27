@@ -123,7 +123,7 @@ The hook SHALL expose `enableUpdateHighlight(on)`, `getUpdateCounts()`, `clearUp
 - **THEN** it returns `{ enabled: true, status: 'ok' }` once the page has bindings
 
 ### Requirement: Tree update count badge
-While the setting is on, each Components tree row with a count of at least 1 SHALL show an "N updates" badge as its last badge ("9999+ updates" above 9999, "1 update" for one, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). With the setting off no count badge SHALL show.
+While the setting is on, each Components tree row with a count of at least 1 SHALL show an "N updates" badge as its last badge ("9,999+ updates" above 9,999, "1 update" for one, exact number in the badge `title`, see Count badge names the last update in `component-tree-ui`). With the setting off no count badge SHALL show.
 
 #### Scenario: Row shows the count [e2e]
 - **WHEN** the setting is on and the user clicks counter `+` twice

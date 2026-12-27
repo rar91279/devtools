@@ -26,7 +26,7 @@ Warnings:
 * *Mixed versions*: an `@aurelia/*` package of another version than Aurelia itself (Aurelia 2 only)
 * *Aurelia warning*: what Aurelia warns about in the Console, only while the xref:timeline.adoc[Timeline] records; the *Warnings* view says so and has a button to the Timeline
 
-The same problem on the same line of the same component is one row with its number, for example "(3)", and the time of the last one.
+The same problem on the same line of the same component is one row with its number, for example "(3 times)", and the time of the last one.
 The page keeps its last 200 errors.
 When it dropped older ones, the number of a repeated error reads "3+".
 

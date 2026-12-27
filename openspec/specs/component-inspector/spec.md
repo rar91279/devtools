@@ -225,7 +225,7 @@ In the Aurelia panel, the name of each dependency in the Dependency injection se
 - **THEN** the dependency name is plain text and no "Show <name> in Services" control exists
 
 #### Scenario: Link follows the from line [unit]
-- **WHEN** a row names Root as its owner with the owner id of the app root and the user clicks its name
+- **WHEN** a row names Root container as its owner with the owner id of the app root and the user clicks its name
 - **THEN** `showRegistration` is called with the app root's id, so the root container's registration is selected
 
 ### Requirement: Show in Services finds the registering container
@@ -236,7 +236,7 @@ When the injected registration is only in an ancestor container, Show in Service
 - **THEN** the component's container stays selected and "<key> is not registered in this container or its parents." is announced
 
 ### Requirement: Container owners link to Components
-In the Dependency injection section's "Container hierarchy" (Aurelia 2), each ancestor container whose owner component the hook reports (`ContainerInfo.ownerId`) SHALL render its owner name (or "Root" for the root container) as a link button with `aria-label` and title "Select <name> in Components". In the panel it SHALL select that component in the Components tab and focus its tree row.
+In the Dependency injection section's "Container hierarchy" (Aurelia 2), each ancestor container whose owner component the hook reports (`ContainerInfo.ownerId`) SHALL render its owner name (or "Root container") as a link button with `aria-label` and title "Select <name> in Components". In the panel it SHALL select that component in the Components tab and focus its tree row.
 
 #### Scenario: Owner selected in the panel [e2e]
 - **WHEN** the user selects a nested fixture component in the panel and activates its parent owner's link
@@ -285,7 +285,7 @@ In the Aurelia panel, the Route section SHALL show a button "Show in Router" (`a
 - **THEN** no "Show in Router" button exists
 
 ### Requirement: Reveal slot content in Elements
-Each Slots row with projected content SHALL have an icon button with `aria-label` "Reveal <slot> slot content in Elements" and title "Reveal in Elements", on both surfaces. It SHALL select the slot's first projected element (else its first projected node) in the Elements panel and announce "Revealed the <slot> slot content in Elements". When nothing is projected anymore it SHALL announce "This slot has no content on the page anymore.". Empty slot rows SHALL have no button.
+Each Slots row with content SHALL read "filled" and have an icon button with `aria-label` "Reveal <slot> slot content in Elements" and title "Reveal in Elements", on both surfaces. It SHALL select the slot's first projected element (else its first node) in the Elements panel and announce "Revealed the <slot> slot content in Elements". When the slot is empty by then it SHALL announce "This slot has no content on the page anymore.". A row without content SHALL read "empty" and have no button.
 
 #### Scenario: Projected content revealed [e2e]
 - **WHEN** the user inspects the fixture component with a filled default slot and activates its Reveal button
@@ -304,7 +304,7 @@ The hook SHALL list a component's slots from its `au-slot` controllers (public `
 
 #### Scenario: Projected au-slot [unit]
 - **WHEN** a component's controller has an `au-slot` child whose nodes include an element
-- **THEN** the Slots section lists that slot as projected and `getSlotNode` returns the element
+- **THEN** the Slots section lists that slot as filled and `getSlotNode` returns the element
 
 #### Scenario: Routed component [unit]
 - **WHEN** the router tree has an active node with `componentId` `aui-17` and final path `users/2`
@@ -907,8 +907,8 @@ On Aurelia 1, Internals › Definition SHALL list a custom attribute's aliases a
 Each Injected services entry SHALL be one line in the panel and the panes: field (when a field holds it), key (the Services link in the panel), kind, then, joined by " · ", the lifetime (unless unknown) and the answering owner (a select link when it has an owner id, else its name or "a parent container"). When no container answers, the head of the resolver or not-registered text (up to its first ":" or " (") SHALL replace lifetime and owner. No second line, no instance preview.
 
 #### Scenario: Line rendered [unit]
-- **WHEN** the inspector renders a dependency `ScopedCounter` (kind class) held in field `counter`, answered by `service-scope` as `singleton` and shadowing Root
-- **THEN** the row reads "counter ScopedCounter class · singleton · service-scope in 2 containers" on one line, `service-scope` is a link, the title contains "from service-scope · singleton" and "also registered in Root (not used)", and the row has no `.dep-preview`
+- **WHEN** the inspector renders a dependency `ScopedCounter` (kind class) held in field `counter`, answered by `service-scope` as `singleton` and shadowing the root container
+- **THEN** the row reads "counter ScopedCounter class · singleton · service-scope in 2 containers" on one line, `service-scope` is a link, the title contains "from service-scope · singleton" and "also registered in Root container (not used)", and the row has no `.dep-preview`
 
 #### Scenario: No container answers [unit]
 - **WHEN** the inspector renders `Lonely` with the not-registered text for a class and no `answeredBy`
@@ -924,7 +924,7 @@ Each Injected services entry SHALL be one line in the panel and the panes: field
 
 #### Scenario: Aurelia 1 aggregator in real DevTools [e2e]
 - **WHEN** the user selects `service-scope` on the Aurelia 1 fixture and opens Dependency injection
-- **THEN** its `EventAggregator` row reads "singleton · service-scope" and "in 2 containers", and its title says "also registered in Root (not used)"
+- **THEN** its `EventAggregator` row reads "singleton · service-scope" and "in 2 containers", and its title says "also registered in Root container (not used)"
 
 ### Requirement: Star button keeps the header height
 The inspector header's Star button SHALL NOT make the title line taller than it is without the button, in the panel and the Elements pane, and SHALL keep its visible focus ring.
@@ -945,7 +945,7 @@ On Aurelia 1, an Injected row for a `Parent.of(Key)` dependency SHALL say that t
 
 #### Scenario: Parent.of row [e2e]
 - **WHEN** the user selects `service-scope` on the Aurelia 1 fixture and opens Dependency injection
-- **THEN** the `Parent.of(EventAggregator)` row says the value comes from the parent container (Root), not from `service-scope`
+- **THEN** the `Parent.of(EventAggregator)` row says the value comes from the parent container ("Root container"), not from `service-scope`
 
 ### Requirement: Inspector for a cached component
 Selecting a cached row SHALL show the component in the inspector read-only, with a note naming the template controller that hides it ("Hidden by if: shows again when its condition is true.", or "...is false." for a component in the else branch), and without Reveal in Elements, highlight or any edit control. Open in Sources and Open in editor stay available, as the class is still there.
@@ -1360,8 +1360,8 @@ In the Elements pane with Follow Elements selection on, a component link SHALL s
 The Dependency injection section SHALL show one list "Injected services": declared and held services merged, one row per key, each row one line as in "Answered-by line on injected rows". When the list is empty there SHALL be no section (see "Empty Dependency injection").
 
 #### Scenario: Injected service found in a field [unit]
-- **WHEN** the inspector renders a snapshot whose held services hold `ea` → `IEventAggregator` from Root, singleton
-- **THEN** "Injected services" shows one row `ea`, `IEventAggregator`, "singleton · Root"
+- **WHEN** the inspector renders a snapshot whose held services hold `ea` → `IEventAggregator` from the root container, singleton
+- **THEN** "Injected services" shows one row `ea`, `IEventAggregator`, "singleton · Root container"
 
 #### Scenario: Nothing injected [e2e]
 - **WHEN** the user selects `second-note` in the panel on the v2 fixture with `?twoApps`
@@ -1390,23 +1390,23 @@ When the component injects nothing and the section has no error, the Dependency 
 When a farther container registers an injected key too, its row SHALL end with "in <n> containers" in the warning colour (hidden below 320 px, no short form), n counting the answering and the shadowed containers. Each row's title SHALL hold "from <owner> · <lifetime>", "also registered in <owners> (not used)" when shadowed, and the full resolver text. The Injected services list SHALL be `role="list"` with `role="listitem"` rows.
 
 #### Scenario: Flag and title [unit]
-- **WHEN** the inspector renders a dependency answered by `service-scope` as `singleton` and shadowing Root
-- **THEN** the row ends with "in 2 containers", its title contains "also registered in Root (not used)", and the list has `role="list"`
+- **WHEN** the inspector renders a dependency answered by `service-scope` as `singleton` and shadowing the root container
+- **THEN** the row ends with "in 2 containers", its title contains "also registered in Root container (not used)", and the list has `role="list"`
 
 #### Scenario: Resolver text in the title [unit]
-- **WHEN** the inspector renders a v1 `Lazy.of(ApiClient)` dependency answered by Root with resolver text "resolved when first used"
-- **THEN** the row reads "Lazy.of(ApiClient) singleton · Root" and its title contains "resolved when first used"
+- **WHEN** the inspector renders a v1 `Lazy.of(ApiClient)` dependency answered by the root container with resolver text "resolved when first used"
+- **THEN** the row reads "Lazy.of(ApiClient) singleton · Root container" and its title contains "resolved when first used"
 
 ### Requirement: Container hierarchy on one line
-The Dependency injection section's "Container hierarchy" SHALL be one line from the root to the component's container ("Root › app › service-scope"), wrapping when narrow, with the same owner links as before and the current container in the accent colour; the separators SHALL be drawn by CSS so they are not part of the text.
+The Dependency injection section's "Container hierarchy" SHALL be one line from the root to the component's container ("Root container › app › service-scope"), wrapping when narrow, with the same owner links as before and the current container in the accent colour; the separators SHALL be drawn by CSS so they are not part of the text.
 
 #### Scenario: One line [unit]
-- **WHEN** the inspector renders a hierarchy Root > detached-thing > user-list > user-card
+- **WHEN** the inspector renders a hierarchy Root container > detached-thing > user-list > user-card
 - **THEN** one `.container-tree` element holds the four names in that order, the ancestors with an owner id as `button.container-owner`, and its text content has no "›"
 
 #### Scenario: Two apps [e2e]
 - **WHEN** the user selects `second-app` in the panel on the v2 fixture with `?twoApps`
-- **THEN** the section's text contains "Container hierarchy Root second-app" and the hierarchy is one row high at panel width
+- **THEN** the section's text contains "Container hierarchy Root container second-app" and the hierarchy is one row high at panel width
 
 ### Requirement: Getter-only Computed values
 A Computed row with only a getter SHALL follow the setter rule: when Aurelia already runs the getter (Aurelia 1 `@computedFrom`, Aurelia 2 an observed accessor or `getObserver`) it SHALL show the value read on section load; otherwise it SHALL show the "(…)" Read button that runs the getter on request. Aurelia 1 and Aurelia 2.

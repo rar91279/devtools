@@ -25,7 +25,7 @@ The right end of the field's row says how many rows match ("1 match", "12 matche
 kbd:[Esc] empties the field and brings back the rows you had open before.
 The field keeps its text when you select another row.
 * From 100 KB the status bar gives the size of the selected state as JSON (what the 1 MB limit measures), for example "State 1.2 MB", and its tooltip the three largest top-level keys: "Largest: entities 812 KB, users 120 KB, ui 3 KB" (an object state only).
-Sizes are whole KB below 1 MB and MB with one decimal above.
+Sizes are whole KB below 1 MB and MB with one decimal above; an MB is 1,000,000 bytes, as in Memory.
 A smaller state shows no size, nor does a state that was not kept.
 * *Pin in log* (in a state row's *More actions* menu) keeps one value in view: the log then gets a column named after the path (hover its header for "Value of cart.total after each action"), and each row shows in it, in muted text, that path's value after its action, for example `42`.
 A row shows "–" when the path did not exist in that state, and "not kept" when its state was dropped before you pinned; hovering the value shows it in full (up to 80 characters).

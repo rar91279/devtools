@@ -181,7 +181,7 @@ For each injected dependency the hook SHALL report the answering container (owne
 
 #### Scenario: Late own registration on the v2 fixture [e2e]
 - **WHEN** the user opens Dependency injection for `service-scope` on the v2 fixture
-- **THEN** the ScopedCounter row reads "singleton · Root" and "in 2 containers", and its title says "also registered in service-scope (not used)"
+- **THEN** the ScopedCounter row reads "singleton · Root container" and "in 2 containers", and its title says "also registered in service-scope (not used)"
 
 #### Scenario: Root singleton [unit]
 - **WHEN** a key is registered only in the root as a singleton
@@ -246,18 +246,18 @@ For Aurelia 1 and Aurelia 2 the DI data SHALL list "held services": each own fie
 - **THEN** a spy on `container.get` records no call
 
 ### Requirement: The root container is named Root
-DI data SHALL name the root container "Root" on Aurelia 1 and Aurelia 2, also when an Aurelia 1 app root component uses the root container as its own.
+DI data SHALL name the root container "Root container" on Aurelia 1 and Aurelia 2, also when an Aurelia 1 app root component uses the root container as its own.
 
 #### Scenario: Aurelia 1 app root component [unit]
 - **WHEN** an Aurelia 1 component whose container is the root container declares or holds a root registration
-- **THEN** its dependency and its held service say they come from "Root"
+- **THEN** its dependency and its held service say they come from "Root container"
 
 ### Requirement: Owners of a cached component's containers
 On Aurelia 2 the hook SHALL take container owners only from the inspected controller's parent chain and SHALL give the root container an owner only when the top of that chain is the app root. No container SHALL be named after an element it registers locally. Aurelia leaves a cached (deactivated) controller without a parent, so the containers above it show no owner.
 
 #### Scenario: Cached child of an if [unit]
 - **WHEN** the DI data is read for a cached component whose controller has no parent, below a container that registers `team-chip` locally
-- **THEN** the hierarchy names the component's own container after it, names no owner for the two containers above it, and the root reads "Root" with no owner id
+- **THEN** the hierarchy names the component's own container after it, names no owner for the two containers above it, and the root reads "Root container" with no owner id
 
 ### Requirement: Consumers of a registration
 The hook SHALL answer, for one registration (container id and name), the components under that container (the whole app for a root container, the component's subtree for a component container) that declare its key or hold its existing instance in an own view-model field, each with its component id, name and how ("declared", or "field" with the field name), reading the component tree once and creating nothing. Aurelia 1 and Aurelia 2.

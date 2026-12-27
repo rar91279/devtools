@@ -93,11 +93,11 @@ The Missing view SHALL offer Record and, while recording, Stop, plus "Re-transla
 - **THEN** the service has no own `tr` other than the one it had before
 
 ### Requirement: Missing view limits
-The Missing view SHALL keep at most 200 rows, then show "and N more" up to 1000 more keys, then "and at least 1000 more". One recording SHALL run per page: starting it for another app stops the first and restores that app's `tr`.
+The Missing view SHALL keep at most 200 rows, then show "and N more" up to 1,000 more keys, then "and at least 1,000 more". One recording SHALL run per page: starting it for another app stops the first and restores that app's `tr`.
 
 #### Scenario: Overflow capped [unit]
 - **WHEN** more than 200 missing keys are recorded
-- **THEN** the view shows "and N more" below the table, and past 1000 more "and at least 1000 more"
+- **THEN** the view shows "and N more" below the table, and past 1,000 more "and at least 1,000 more"
 
 #### Scenario: Recording moves to another app [unit]
 - **WHEN** app A records and the user starts recording for app B

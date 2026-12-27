@@ -2617,4 +2617,5 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |
 | `hook-leaks.spec.ts` "keeps no strong reference to a tracked controller" fails about every second run beside many other specs, never alone | open | same at 1460562d; it waits for the garbage collector of bun |
 | The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
+| The outline label on the page and the Performance track write durations with one decimal; section counts of the inspector and Validation are not grouped | open | 98/4: no hook bytes planned; such counts rarely reach 1,000 |
 | Section 6 of the review and section 3 of the audit | ruled out | rejected or left out there |

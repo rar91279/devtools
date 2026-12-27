@@ -334,11 +334,11 @@ With a profile shown, "Compare…" (title "Compare this profile with a saved one
 - **THEN** "This file is not an Aurelia DevTools profile." is shown and the waterfall stays
 
 ### Requirement: Differences table
-In comparison mode a table "Differences" with the columns "Component", "Step", "Before", "After", "Change" SHALL replace the waterfall: one row per component, row kind and label with summed durations, "–" for a missing side, changes as "+12.3 ms", "−4.0 ms" or "0 ms", largest absolute change first, at most 200 rows then "and <n> more". Rows with a 0 ms change SHALL fold into one muted last row "<n> unchanged"; Step SHALL not repeat the component name; there SHALL be no "Slow interactions" row.
+In comparison mode a table "Differences" with the columns "Component", "Step", "Before", "After", "Change" SHALL replace the waterfall: one row per component, row kind and label with summed durations, "–" for a missing side, changes as "+12 ms", "−4.0 ms" or "0 ms", largest absolute change first, at most 200 rows then "and <n> more". Rows with a 0 ms change SHALL fold into one muted last row "<n> unchanged"; Step SHALL not repeat the component name; there SHALL be no "Slow interactions" row.
 
 #### Scenario: Rows [unit]
 - **GIVEN** `user-detail` `loading` took 10 ms before and 22.3 ms after, and `user-card` `attached` exists only before with 4 ms
-- **THEN** the first row is `user-detail`, `loading`, "10.0 ms", "22.3 ms", "+12.3 ms" and the `user-card` row shows "4.0 ms", "–", "−4.0 ms"
+- **THEN** the first row is `user-detail`, `loading`, "10 ms", "22 ms", "+12 ms" and the `user-card` row shows "4.0 ms", "–", "−4.0 ms"
 
 #### Scenario: Cap [unit]
 - **WHEN** 212 keys differ
@@ -606,11 +606,11 @@ The Profiler SHALL have no status bar. The component filter's count SHALL stand 
 - **THEN** there is no status bar
 
 ### Requirement: Waterfall row duration
-Each waterfall row SHALL end its name cell with the span's duration as muted text ("12.3 ms"); the name SHALL ellipsize before it.
+Each waterfall row SHALL end its name cell with the span's duration as muted text ("12 ms"); the name SHALL ellipsize before it.
 
 #### Scenario: Row text [unit]
-- **WHEN** a 12.3 ms `user-detail` activate row is rendered
-- **THEN** its name cell ends with "12.3 ms" in a muted span
+- **WHEN** a 12 ms `user-detail` activate row is rendered
+- **THEN** its name cell ends with "12 ms" in a muted span
 
 ### Requirement: Compile and render rows name the component
 Compile and render rows SHALL read "<component> template compiled" and "<component> rendered" wherever the row name shows (waterfall, detail line, ranked list) when the span has a component name.
@@ -748,7 +748,7 @@ The Sources button of a slow interaction's longest script SHALL have the title "
 - **THEN** its Sources button title is "Open slowClick in Sources (app.ts)"
 
 ### Requirement: Times below a tenth of a millisecond
-Wherever the Profiler prints a duration in milliseconds with one decimal, a duration below 0.05 ms, an exact 0 included, SHALL read "<0.1 ms". Chrome rounds timings to 100 µs on pages that are not cross-origin isolated, so a measured 0 is a short time, not no time. The Waterfall ruler's first tick is a position and SHALL read "0 ms".
+Durations follow "One notation" of `devtools-panel`: a duration below 0.05 ms, an exact 0 included, SHALL read "<0.1 ms". Chrome rounds timings to 100 µs on pages that are not cross-origin isolated, so a measured 0 is a short time, not no time. The Waterfall ruler's first tick is a position and SHALL read "0 ms". Long frames and slow interactions, whose times Chrome gives in whole milliseconds, SHALL read as whole milliseconds, "8 ms".
 
 #### Scenario: Tiny span [unit]
 - **WHEN** a span lasts 0.03 ms

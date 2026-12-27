@@ -18,15 +18,19 @@ The Problems tab SHALL list, newest first, page errors, unhandled rejections, li
 - **THEN** there is no Problems tab
 
 ### Requirement: Repeated problems are one row
-Problems with the same kind, message, component and source line SHALL be one row with their number and the newest time. When the page has dropped old errors, the number SHALL read "<n>+".
+Problems with the same kind, message, component and source line SHALL be one row with "(<n> times)" and the newest time, as in the Timeline. When the page has dropped old errors, it SHALL read "(<n>+ times)". A warning SHALL be shown without the prefix `[DEV:aurelia]`, also to agents.
 
 #### Scenario: Three times [unit]
 - **WHEN** the same error is thrown three times
-- **THEN** one row shows "(3)" and the time of the last
+- **THEN** one row shows "(3 times)" and the time of the last
 
 #### Scenario: Log full [unit]
 - **WHEN** the log holds 200 errors and older ones were dropped
-- **THEN** the number of a merged row reads "3+"
+- **THEN** the number of a merged row reads "(3+ times)"
+
+#### Scenario: Prefix of a development build [unit]
+- **WHEN** Aurelia warned `[DEV:aurelia] Fixture warning`
+- **THEN** the row reads "Fixture warning"
 
 ### Requirement: Filter by errors or warnings
 With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" with their counts in parentheses, as behind section titles, one pressed at a time, and always the search row "Filter problems". The Warnings view SHALL say that Aurelia warnings appear while the Timeline records, with a button to the Timeline.

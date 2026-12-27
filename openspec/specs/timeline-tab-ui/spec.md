@@ -526,11 +526,11 @@ The Timeline filter SHALL read one duration token `>N`, `> N`, `>Nms` or `>=N` a
 - **THEN** only the slow button's row is listed
 
 ### Requirement: Row duration text
-A Timeline row with a duration SHALL show it muted after its title in milliseconds with one decimal, and its accessible name SHALL include it.
+A Timeline row with a duration SHALL show it muted after its title as in the Profiler ("One notation" of `devtools-panel`), and its accessible name SHALL include it.
 
 #### Scenario: Muted duration [unit]
 - **WHEN** a click row has a duration of 12.43
-- **THEN** the row shows "12.4 ms" after its title and its label ends with ", 12.4 ms"
+- **THEN** the row shows "12 ms" after its title and its label ends with ", 12 ms"
 
 ### Requirement: Docs link only to Aurelia docs
 An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia docs host that Aurelia 1 or 2 error messages use; any other URL in the message SHALL give no Docs link.

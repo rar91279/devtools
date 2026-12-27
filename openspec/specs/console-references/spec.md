@@ -71,12 +71,12 @@ The extension SHALL NOT define a bare `$au` global. If the page already owns one
 - **THEN** `$au0` to `$au4` are not defined on `window`
 
 ### Requirement: Log to console output
-Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia DevTools]` prefix, a plain-text label and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally. The console used SHALL be the one present when the hook was installed, so a later page wrapper around `console.log` does not change the output.
+Each "Log to console" action SHALL make exactly one `console.log` call in the inspected page. The call SHALL carry a magenta `[Aurelia DevTools]` prefix, a plain-text label that starts with the component's name without brackets and the live value read in the page at the moment of the action. A `%` in the label SHALL print literally. The console used SHALL be the one present when the hook was installed, so a later page wrapper around `console.log` does not change the output.
 
 #### Scenario: Logging a primitive property
 - **GIVEN** `counter` is selected and its `count` is 3 in the page
 - **WHEN** the user logs the `count` row
-- **THEN** the page console gets one message whose text starts with `[Aurelia DevTools] <counter>.count` and whose last argument is `3`
+- **THEN** the page console gets one message whose text starts with `[Aurelia DevTools] counter.count` and whose last argument is `3`
 
 #### Scenario: Value is live, not the panel copy
 - **GIVEN** the inspector shows `count: 3`, and the page has since set `count` to 4 without the panel refreshing yet
