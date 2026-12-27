@@ -1107,3 +1107,10 @@ A row whose component has an item text SHALL show it muted behind the name, in t
 #### Scenario: Command palette [e2e]
 - **WHEN** the user presses Ctrl+K and types "john"
 - **THEN** the row `user-card` is listed with "John Doe" in its detail
+
+### Requirement: Mark of a dialog row
+The row of a component that a dialog shows SHALL have the muted word "dialog" beside its name. Its children SHALL NOT have it.
+
+#### Scenario: Dialog row [unit]
+- **WHEN** the snapshot holds `fixture-dialog` with `dialog: true`
+- **THEN** its row shows the muted word "dialog", and the accessible name holds it

@@ -12,7 +12,7 @@ image::components.png["Component tree with app, counter, repeat, user-card and o
 
 The tree is built from the app's controllers, so it includes custom elements, custom attributes, template controllers (`if`, `repeat` and so on), synthetic views, components without a host element and components inside shadow roots.
 With several apps in one page, each app is a top-level row, in the order the apps started.
-Badges after a name say what is special about it in words: `attribute` (custom attribute), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
+Badges after a name say what is special about it in words: `attribute` (custom attribute), `dialog` (shown by an open dialog of `@aurelia/dialog` or `aurelia-dialog`, listed under its app), `no host element` (a containerless component), `shadow DOM` (rendered inside a shadow root) and, on a `repeat`, `2 items`.
 Template controllers such as `if` and `repeat` need no badge: their name says it.
 An `if`, and on Aurelia 2 a `switch`, shows what it depends on, muted behind its name, for example `if showPanel`; when it is cut, the tooltip shows more of it (up to 200 characters).
 The search does not look into it.
@@ -78,7 +78,8 @@ It is the key of the repeat (Aurelia 2, `key: id`), else the first text the comp
 Initials and other texts of one or two letters count only when there is no other text.
 The tree search and kbd:[Ctrl+K] find a component by it, and `-john` leaves it out.
 The texts are read again whenever the tree changes, so a text that changes alone can stay old until then.
-With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's key is a hidden key, or when the text holds the value of a hidden property, or a part of it, of the item, of the component or of a component inside it.
+With xref:settings.adoc#hide[Hide values] the row shows none when the repeat's key is a hidden key, or when the text holds the value of a hidden property, or a part of it, of the item, of the component, of a component inside it or of a component around the `repeat`.
+It also shows none when a component around the `repeat` holds more hidden values than can be compared (100), or a plain object under a hidden name.
 
 Selection is kept by component id, so it survives tree updates.
 When the selected component is removed from the page, the inspector keeps its last values read-only and shows *Component was detached* with a *Select parent* button.

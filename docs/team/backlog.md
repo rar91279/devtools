@@ -2612,5 +2612,9 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | `aurelia_profiler` answers the longest long frame of an activity | open | only if 98/0 frees more than planned in hook-agents.js |
 | A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
 | "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 checks it and claims nothing without a sure sign |
+| Dialogs in a `settings.host` that is neither the body nor inside the app come with the next tree read, not at once | open | 98/1: the body is observed for its direct children only |
+| Dialogs of a child dialog service (`DialogService.child`) are in neither the tree nor Plugins | open | 98/1: nothing in the app's container leads to that service |
+| Unknown elements inside an Aurelia 1 dialog are not in Problems | open | 98/1 left that walk as it is; Aurelia 2 has them |
+| `hook-leaks.spec.ts` "keeps no strong reference to a tracked controller" fails about every second run beside many other specs, never alone | open | same at 1460562d; it waits for the garbage collector of bun |
 | The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
 | Section 6 of the review and section 3 of the audit | ruled out | rejected or left out there |

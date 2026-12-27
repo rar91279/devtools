@@ -32,6 +32,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Components** lists the component of an open dialog under its app, with the word "dialog" beside its name, so the picker, the search and Ctrl+K find it; before, a pick inside a dialog selected nothing. In **Plugins**, the name in the Dialogs table selects it. Agents see it too. Aurelia 1 and 2.
+- **Hide values**: the text behind a repeated component is also left out when it shows a hidden value that a component around the `repeat` passes down under another name. Aurelia 1 and 2.
 - **Components**: a Computed row has the same *More actions* menu and shortcuts as a property row, instead of three icons of its own in the middle of the row. Aurelia 1 and 2.
 - **Components**: an `if`, and on Aurelia 2 a `switch`, shows its condition muted behind its name in the tree, whole in the tooltip.
 - **Components**: the router's link attributes (`href` and `load`, `route-href` on Aurelia 1) are no longer rows of the tree, where they stood before the app's own components. A search still finds them, and a selected one has its row. The status bar counts only the rows that the tree lists. Aurelia 1 and 2.

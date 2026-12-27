@@ -8,7 +8,7 @@ A component inside an open dialog cannot be inspected: the pick ends without a s
 
 ## Capabilities
 ### Modified Capabilities
-- `component-tree`, `component-tree-ui`, `plugin-ui`.
+- `component-tree`, `component-tree-ui`, `plugin-ui`, `agent-tools`.
 
 ## Impact
-`src/hook/tree.ts`, `src/hook/plugins/builtins.ts`, `src/hook/item-text.ts`, `src/hook/install.ts`, `src/shared/types.ts` (`ComponentNode.dialog`), `components-tab.ts`, `plugins-tab.ts`, `plugin-content.*`; components.adoc, plugins.adoc, picker.adoc.
+`src/hook/tree.ts`, `src/hook/item-text.ts`, `src/hook-plugins/agent.ts`, `src/shared/types.ts` (`ComponentNode.dialog`), `components-tab.ts`, `plugins-tab.ts`, `plugin-content.*`; components.adoc, plugins.adoc, picker.adoc, agent-tools.adoc.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Component of an open dialog
-The tree snapshot SHALL list the component of each open dialog of `@aurelia/dialog` and `aurelia-dialog`, with everything below it, as a child of the root of the app that owns the dialog service, marked `dialog: true`. Opening and closing a dialog SHALL push a tree change like any other component. An app without a dialog service SHALL get the same snapshot as before.
+The tree snapshot SHALL list the component of each open dialog of `@aurelia/dialog` and `aurelia-dialog`, with everything below it, as a child of the root of the app that owns the dialog service, marked `dialog: true`. An app without a dialog service SHALL get the same snapshot as before.
 
 #### Scenario: Dialog open [unit]
 - **WHEN** the dialog service of an Aurelia 2 app holds one open dialog with `fixture-dialog`
@@ -14,6 +14,20 @@ The tree snapshot SHALL list the component of each open dialog of `@aurelia/dial
 #### Scenario: Picker [e2e]
 - **WHEN** the user picks the text inside the open fixture dialog, on either fixture
 - **THEN** the component in the dialog, or the one inside it that owns the text, is selected in the tree
+
+### Requirement: Tree change of a dialog
+Opening and closing a dialog SHALL push a tree change like any other component. A dialog that the app puts into an element outside its own host and not into the body SHALL be listed with the next tree read.
+
+#### Scenario: Listed after its transition [unit]
+- **WHEN** the dialog service lists a dialog 300 ms after its host came into the body
+- **THEN** a tree change with its component follows
+
+### Requirement: Hidden services around a repeat
+When hidden values for item texts are looked for in a component around the repeat, an instance of a class under a hidden name SHALL be passed over, because it is often a service.
+
+#### Scenario: Service with a hidden name around the repeat [unit]
+- **WHEN** the component whose template has the repeat holds an instance of a class in `sessionService`, and Hide values holds `session`
+- **THEN** the repeated components keep their item texts
 
 ## MODIFIED Requirements
 
