@@ -79,7 +79,9 @@ test.describe('Sidebar highlight and picker on the real fixture hook', () => {
     await input.fill('zzz-no-such');
     await expect(sidebar.locator('component-search [role="status"]')).toContainText('No components match "zzz-no-such".');
     await expect(sidebar.getByRole('option')).toHaveCount(0);
-    await input.press('Escape');
+    await sidebar.getByRole('button', { name: 'Clear search' }).click();
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
     await expect(sidebar.locator('component-search [role="status"]')).toHaveText('');
   });
 

@@ -12,11 +12,12 @@ const CODES: Record<string, string> = {
   'component-not-found': COMPONENT_GONE,
   'container-not-found': 'This container is no longer on the page.',
   'service-not-found': 'This service is no longer registered.',
-  'not-instantiated': 'This service has no instance.',
+  'not-instantiated': 'This service is not created yet.',
   'unknown-resource': 'This resource is no longer registered.',
   'no-class': 'It has no class in the page.',
   'not-found': 'It is no longer on the page.',
   'no-router': 'This page has no router.',
+  unsupported: 'It is not available on this page.',
   'time-travel-unavailable': 'This store does not keep past states.',
 };
 

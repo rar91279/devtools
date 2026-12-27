@@ -1338,7 +1338,8 @@ describe('ServicesTab Used by', () => {
     answer();
     await settle();
     expect(line()).toBe(false);
-    expect(root.querySelector('section[aria-label="Used by components"] state-notice')).not.toBeNull();
+    const notice = root.querySelector('section[aria-label="Used by components"] state-notice')!;
+    expect(notice.textContent!.replace(/\s+/g, ' ').trim()).toBe('Could not read the components that use it. This service is no longer registered. Retry');
     expect(root.querySelector('section[aria-label="Used by components"] .empty')).toBeNull();
     await stop(true);
   });
