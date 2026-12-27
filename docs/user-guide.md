@@ -51,17 +51,18 @@ one and press Enter. The page updates at once; Esc cancels.
 ### 5. See why it updated
 
 Press Alt+U to turn on **Track updates**, open the inspector's **Updates**
-section and click something in the page that changes the component. Each line
-is one binding write, such as `text ← value` followed by `3 → 4`: what was
-written, from which expression, and the old and new value. It ends with what
-caused it, such as "after click button.save".
+section and click something in the page that changes the component. The first
+line says what caused the updates below it, such as
+`12:08:01.926 click → increment()`. Each line below is one binding write, such
+as `value → text: 4`: the expression, what it was written to and the new
+value. The tooltip has the value before.
 
 ### 6. Record the Timeline
 
 Open the Timeline tab, press **Record** and click in the page. Each event,
 message and navigation becomes a row; select a row that an event caused and its
 detail ends with "Caused by click button.save". While the Timeline records, the
-cause at the end of the Updates lines from step 5 is a link to its row. Press
+cause in the Updates section from step 5 is a link to its row. Press
 **Stop** when you are done.
 
 ### Next

@@ -288,19 +288,23 @@ Rows removed by the "Hide in the tree" settings and by the filter SHALL reduce t
 - **THEN** the tree renders plainly with no spacer
 
 ### Requirement: Count badge names the last update
-The tree's update count badge title SHALL read "Updated <n> times. Last: <target> ← <expression>" when the last update is known, followed by " (<previous> → <value>)" when both values are known or " (<value>)" when only the value is, and "Updated <n> times." otherwise ("time" for one).
+The tree's update count badge title SHALL read "Updated <n> times. Last: <expression> → <target>" when the last update is known, followed by ": <value>" when the value is known, "Last: <target>: <value>" when the expression is template text around a value, and "Updated <n> times." otherwise ("time" for one).
 
 #### Scenario: Badge title [unit]
 - **WHEN** the counts give `aui-3` 4 updates with last `{ target: 'text', expression: 'value' }`
-- **THEN** the row's count badge title is "Updated 4 times. Last: text ← value"
+- **THEN** the row's count badge title is "Updated 4 times. Last: value → text"
 
 #### Scenario: Badge title with values [unit]
 - **WHEN** the counts give `aui-3` 4 updates with last `{ target: 'text', expression: 'value', value: '4', previous: '3' }`
-- **THEN** the row's count badge title is "Updated 4 times. Last: text ← value (3 → 4)"
+- **THEN** the row's count badge title is "Updated 4 times. Last: value → text: 4"
+
+#### Scenario: Badge title with text around a value [unit]
+- **WHEN** the last update is `{ target: 'span.title', expression: 'No. ${value}', value: '"No. 4"' }`
+- **THEN** the row's count badge title ends with `Last: span.title: "No. 4"`
 
 #### Scenario: Badge title in the panel [e2e]
 - **WHEN** the user clicks + on Main Counter with the setting on
-- **THEN** the counter row's "N updates" badge title names the last of its bindings that wrote, for example "Last: text ← value"
+- **THEN** the counter row's "N updates" badge title names the last of its bindings that wrote, for example "Last: value → text"
 
 ### Requirement: Promise branch badge
 A `promise` template controller row SHALL show its branch ("pending", "resolved", "rejected") with the title "Promise state as shown by promise.bind".

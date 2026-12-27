@@ -19,4 +19,25 @@ The head line itself needs no hook bytes: rows with the same cause and time belo
 - The Performance track uses the same texts; it already has the order expression → target.
 
 ## Results
-Filled in by the developer: the answers to "Verify first", the bytes of the four page scripts, and what was left out.
+Verify first:
+- Only a binding with `partBindings` (the attribute interpolation of Aurelia 2) is read, after its write. An element is read through its attribute, else its own or native property; a web component only through attributes. A component's property is read when it is a plain value or when Aurelia's accessor stores it; a `ComputedObserver` (it has `$get`), another getter or an inherited one gives no value. Checked with real 2.x bindings for `title`, `value`, `class` and a child's bindable.
+- Cost per write: one attribute read more for an attribute interpolation, nothing for other writes. Not measured here, `HOOK_MEASURE` is QA's.
+- An attribute that the page sets by hand beside a bound property of the same name wins over that property (rare).
+- Two events in the same millisecond with the same words and without a Timeline row stand under one head line; with rows they are two. After an `await` there is no cause: the head line is the time alone.
+- Hide values: a hidden name in the template text hides the result. A name behind the cut at 120 characters did not, for any update; an update with a cut expression is now hidden for agents and on the Performance track.
+
+Changed from the plan:
+- One time per cause. A long batch of writes crosses milliseconds and would have made several head lines, so the updates of a cause carry the time of its first write.
+- `event` is on the causes of updates only. Profiler, Store and Messaging keep the cause they had.
+- `event` is cut to 60 characters, like the event's name on the Performance track.
+- Aurelia 1 passes the value of the one expression, so `title="Doubled: ${doubled}"` reads `doubled → span.title: 4` there. With several expressions each part is a row of its own, as before.
+- The badge title keeps its end " after click button.save".
+
+| File | Before | After | Left |
+|---|---|---|---|
+| hook.js | 257,626 | 258,229 | 1,771 |
+| hook-plugins.js | 19,776 | 19,806 | 194 |
+| hook-agents.js | 29,902 | 29,902 | 98 |
+| prehook.js | 3,714 | 3,714 | 382 |
+
+The item cost 603 bytes in hook.js, 350 were planned: reading a child's bindable without running a getter, one time per cause and the cut expression came on top. Nothing was left out.

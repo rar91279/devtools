@@ -32,6 +32,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Updates** says once what caused the updates below it, with the handler: "12:08:01.926 click → increment()". Each update reads "value → text: 4", with the value before in the tooltip, and an attribute with text around its value shows the result, `span.title: "Doubled: 4"`, instead of the template text. The tooltip of the count badge in the tree uses the same order. Agents get the handler and the result too. Aurelia 1 and 2.
 - **Log changes to console** and **Pause when it changes** also name the writer behind a binding: "counter.value: 3 → 4 through a binding" and below it "at App.increment (app.ts:101:5)", the line that changed the source. The Change row in the **Timeline** says "Set from" for it too. Aurelia 2.
 - **Components** lists the component of an open dialog under its app, with the word "dialog" beside its name, so the picker, the search and Ctrl+K find it; before, a pick inside a dialog selected nothing. In **Plugins**, the name in the Dialogs table selects it. Agents see it too. Aurelia 1 and 2.
 - **Hide values**: the text behind a repeated component is also left out when it shows a hidden value that a component around the `repeat` passes down under another name. Aurelia 1 and 2.
