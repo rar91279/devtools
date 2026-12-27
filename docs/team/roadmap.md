@@ -402,18 +402,31 @@ Built in groups. A checkpoint after each group: unit tests, lint, build, byte ba
 
 "Audit" is `docs/team/ui-consistency-audit-2026-12-27b.md`; what its section 5 leaves out stays out.
 
+"Review" is `docs/team/framework-users-review-2026-12-27b.md`, section 5, with the exact words; what its section 6 rejects stays out.
+
 | Group | Content | Source |
 |---|---|---|
-| A Five faults | Waterfall name unreadable after scrolling; two rows selected after a reload; Enter and Esc in Components, focus in Timeline and Services, arrows in Computed; keys in the Sources pane; keys that also scroll or toggle the drawer | Audit 1 to 5 |
-| B Same control and keys | Memory's filters, Ctrl+E for Pause, double-click in Problems, Ctrl+F in the Elements pane, tooltips of Clear and Record, disabled buttons, Scope chain, shortcut table | Audit 8 |
-| C Same names and words | App names, Load and Close, dot for a property of a component, wrong or misleading texts | Audit 6 and 7 |
-| D Looks | Alignment and air, with the small differences left from round 98 | Audit 9, backlog "Found by the QA of round 98" |
-| E Find in the reactivity graph | see below | user |
-| F Watch values of services and unobserved fields | see below; the only group that needs hook bytes | user |
+| 1 Numbers you can trust | Ranked counts each component's own time; line numbers of the original file or none; from the slow component to its code; the activity that froze the page is selected after Stop | Review 1 to 4 |
+| 2 Five faults | Waterfall name unreadable after scrolling; two rows selected after a reload; Enter and Esc in Components, focus in Timeline and Services, arrows in Computed; keys in the Sources pane; keys that also scroll or toggle the drawer | Audit 1 to 5 |
+| 3 Same control and keys | Memory's filters, Ctrl+E for Pause, double-click in Problems, Ctrl+F in the Elements pane, tooltips of Clear and Record, disabled buttons, Scope chain, shortcut table | Audit 8 |
+| 4 Same names and words | App names, Load and Close, dot for a property of a component, wrong or misleading texts | Audit 6 and 7 |
+| 5 Looks | Alignment and air, with the small differences left from round 98 | Audit 9, backlog "Found by the QA of round 98" |
+| 6 The answer where you look | Router says at once who redirected; Timeline click to its handler; quieter tree and search; small things; old value in Updates; Ctrl+K records and finds services | Review 5 to 8, decisions below |
+| 7 Find in the reactivity graph | see below | user |
+| 8 Watch values of services and unobserved fields | see below; needs hook bytes | user |
+| 9 The cause, by name | Updates names the handler's component; Store and Messaging know the click without a recording; the watched row names the last writer; Shift+click in the picker opens the editor. Measure each first, build in this order as far as the bytes reach, the rest goes to the backlog. No bar is raised | Review 9 to 12 |
 
-The effect of the keys in the last point of group A was only read in the code: try it in a real Chrome in the QA. The findings of the third framework users review are not in this scope yet; the user decides after reading them.
+The effect of the keys in the last point of group 2 was only read in the code: try it in a real Chrome in the QA.
 
-For groups E and F the assessment with acceptance criteria is `docs/team/round-99-assessment.md`; where it differs from the decisions below, the decisions count.
+### Decided by the user on 2026-12-28
+
+- The accepted points of the third review join this round.
+- **Updates shows the old value on the screen again:** `value in text: 1 → 2`. The arrow means "before and after" everywhere. This replaces the decision of 2026-12-27 that an update reads `value → text`.
+- **Ctrl+K may start a recording and find services:** `Record a profile`, `Record the Timeline`, and services only once something is typed. No other tab action. This widens the decision of 2026-12-19 (tabs and switches only).
+
+### Decided on 2026-12-27
+
+For groups 7 and 8 the assessment with acceptance criteria is `docs/team/round-99-assessment.md`; where it differs from these decisions, the decisions count.
 
 - **Find in the reactivity graph.** Finds and steps, hides nothing; big dialog only. Needs a fixture with 40 properties on a page of its own.
 - **Log changes to console and Pause when it changes for the values of services.** Same row, menu, words and shortcuts as for components.
