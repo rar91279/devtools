@@ -279,84 +279,15 @@ One line per finished planning section: the changes it planned and its last stat
 
 - **round 96**: agent-real-client, round-95-followups, agent-judgement-module, agent-issues-like-problems, agent-why-not-updated, agent-messages-and-store, agent-slow-and-startup, agent-leak-check, agent-rest-of-answers, agent-actions, agent-setup-docs, agent-jobs-measured. Covers: agents get the reasons and advice of the panel and can do the same debugging work. Planned 2026-12-25, see "Next: round 96". Status 2026-12-25 (round 96 QA): NOT PASSED, three defects open, all in "Found by the ten jobs" of the backlog. (1) Aurelia 2: the leak check, for the agent and in the Memory tab, says "No leaks found" for a leaking component that leaves through an `if` with `cache: false` (older than this round). (2) Aurelia 1: `definition` has no `file` and `line`, except for the root or a picked component. (3) Aurelia 1: `scope` and the Scope chain leave out bindables. Also: publishing a message costs twice as much once the message log is full, about 0.008 ms each. Ten jobs: 9 of 10 solved on each version, also through chrome-devtools-mcp 1.17.0; the 20 model runs were right with and without our tools, but needed 151 calls against 63 (`docs/team/agent-jobs-2026-12.md`). bun test 5,467 pass, 10 skip, 0 fail; lint clean; full Playwright 1,132 passed, 43 skipped, 9 failed, of which 3 are the defects above and the rest were tests and are green now; Aurelia 1 three times: only defects 2 and 3 and one flaky test, now fixed; EDGE and soak passed; hook.js 259,736, hook-agents.js 29,306, hook-plugins.js 19,778, prehook.js 3,714 bytes. Headless only. Follow-up 2026-12-26 (after round 96 QA): the orchestrator fixed the three defects, the cost of a message and two more findings, and archived the changes (5e633896). The user then decided that "Let AI agents change the app" also covers `aurelia_set_property` and the reload (8b7b0666); round 97 QA checks that in the real panel. The full plan: `git show cd44df97:docs/team/roadmap.md`.
 
-- **round 97**: hook-headroom-round-97, profiler-right-handler, profiler-long-frame-row, timeline-row-names, inspector-answers-in-sight, router-history-explains, no-false-or-old-texts, plugins-tab-panels-only, tree-router-attributes, small-words-round-97, watch-names-the-writer, profiler-true-handler, tree-item-text, agent-jobs-large-script. Covers: the review by users of other frameworks: answers the extension already knows are shown where they are looked for, and no text names the wrong cause; a Plugins tab with panels only; agent jobs in a large script. Planned 2026-12-26, see "Next: round 97". Status 2026-12-27 (round 97 QA): NOT PASSED, one defect open. The first rows of a very large tree come later since `tree-router-attributes`: with 5,000 components after about 0.77 s instead of 0.6 s on Aurelia 2 and 0.87 s instead of 0.56 s on Aurelia 1; the tree read in the page is not slower. It and four small findings: "Found by the QA of round 97" in the backlog. All fourteen changes are verified on both fixtures. Ten jobs: Aurelia 2 10 of 10, Aurelia 1 9 of 10 (job 6, known), also through chrome-devtools-mcp 1.17.0. The 20 model runs in the large script: 10 of 10 on both sides; our tools need 43 % fewer tokens, but 150 calls against 81 and more time. bun test 5,631 pass, 10 skip, 0 fail; lint clean; full Playwright 1,159 passed, 43 skipped, 9 failed, all of them tests, corrected and green; Aurelia 1 three times 971 passed, one flaky test corrected; EDGE and soak passed; the changed specs with `HEADED=1` 472 passed, with `SLOW=4` 469 passed and three slow tests corrected. `HOOK_MEASURE` against `cd44df97`: install, recording and tree read unchanged. hook.js 259,976, hook-agents.js 29,980, hook-plugins.js 19,027, prehook.js 3,714 bytes. By hand headless only.
+- **round 97**: hook-headroom-round-97, profiler-right-handler, profiler-long-frame-row, timeline-row-names, inspector-answers-in-sight, router-history-explains, no-false-or-old-texts, plugins-tab-panels-only, tree-router-attributes, small-words-round-97, watch-names-the-writer, profiler-true-handler, tree-item-text, agent-jobs-large-script. Covers: the review by users of other frameworks: answers the extension already knows are shown where they are looked for, and no text names the wrong cause; a Plugins tab with panels only; agent jobs in a large script. Planned 2026-12-26, see "Next: round 97". Status 2026-12-27 (round 97 QA): NOT PASSED, one defect open. The first rows of a very large tree come later since `tree-router-attributes`: with 5,000 components after about 0.77 s instead of 0.6 s on Aurelia 2 and 0.87 s instead of 0.56 s on Aurelia 1; the tree read in the page is not slower. It and four small findings: "Found by the QA of round 97" in the backlog. All fourteen changes are verified on both fixtures. Ten jobs: Aurelia 2 10 of 10, Aurelia 1 9 of 10 (job 6, known), also through chrome-devtools-mcp 1.17.0. The 20 model runs in the large script: 10 of 10 on both sides; our tools need 43 % fewer tokens, but 150 calls against 81 and more time. bun test 5,631 pass, 10 skip, 0 fail; lint clean; full Playwright 1,159 passed, 43 skipped, 9 failed, all of them tests, corrected and green; Aurelia 1 three times 971 passed, one flaky test corrected; EDGE and soak passed; the changed specs with `HEADED=1` 472 passed, with `SLOW=4` 469 passed and three slow tests corrected. `HOOK_MEASURE` against `cd44df97`: install, recording and tree read unchanged. hook.js 259,976, hook-agents.js 29,980, hook-plugins.js 19,027, prehook.js 3,714 bytes. By hand headless only. Follow-up 2026-12-27 (after round 97 QA): the slow first rows, the count of attributes in the app menu (both c355a3b6) and the menu of Computed rows (066b070d) are fixed, and the changes are archived (1c7b1df6). The full plan: `git show c9ec6d83:docs/team/roadmap.md`.
 
-## Next: round 97
+## Next: round 98
 
-Planned on 2026-12-26 by the Project Owner with the Architect, on HEAD `cd44df97`. Fourteen OpenSpec changes, validated strict (74 of 74). Nothing to archive: round 96 is archived.
-
-User, 2026-12-26: the twelve accepted points of the review, four more, and room in the hook first. Exact words and evidence: `docs/team/framework-users-review-2026-12-26.md`, section 5. Its words are the default; change one only when the code proves it wrong, and say so. What its section 6 rejects stays out.
-
-### Decided by the user on 2026-12-26
-
-- The tab order stays. The groups say what a tab is about: the app itself (Components, Services, Resources), over time (Timeline, Messaging, Profiler, Memory), well-known plugins (Router, Store, i18n, Validation), all other plugins (Plugins). A new tab for a well-known plugin joins that group. Do not propose an order by frequency again without usage data.
-- The i18n and Validation rows leave the Plugins tab. This replaces the earlier decision to keep them.
-- Memory: point 15 replaces the order of round 95.
-- `timeline.adoc` may be edited again: it had no unfinished text, only an old staged change, which is gone.
-- Nothing is pushed.
-
-### Build order
-
-If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Findings and measurements: backlog, "Round 97".
-
-**0. Room in the hook.** `hook-headroom-round-97`, L. Shared helpers go through `pluginKit()` (hook-plugins.js -4,085, hook.js +117), then code that only agents call moves to hook-plugins.js (hook.js about -2,430). Goal: 2,000 bytes free in hook.js.
-
-**1. No wrong handler.** `profiler-right-handler`, S (point 1), 0 hook bytes. Panel and `aurelia_profiler` share the rule; Built; hook-agents.js has only 31 bytes left.
-
-**2. The long frame first.** `profiler-long-frame-row`, M (point 6), 0 bytes. After 1. Built.
-
-**3. Rows named after their handler.** `timeline-row-names`, S (point 5), 0 bytes. Built.
-
-**4. Answers in sight.** `inspector-answers-in-sight`, M (points 2, 8, 9), 0 bytes. Built.
-
-**5. Router History.** `router-history-explains`, M (point 3), 0 bytes in hook.js, about 300 in hook-plugins.js for the agent's words. Built.
-
-**6. No false or old texts.** `no-false-or-old-texts`, M (point 4), 15 bytes in hook.js. A cheap signal for new validation errors exists, so the fallback text is not used; an open dialog does not change the component tree, so Dialogs is read once a second while shown. Built.
-
-**7. Plugins tab with panels only.** `plugins-tab-panels-only`, S (points 13, 14), 0 bytes. An Aurelia 1 app creates its DialogService late, so while no panel is known there the plugin list is read again after a tree change. Built.
-
-**8. Links out of the tree.** `tree-router-attributes`, S (first part of point 11), 0 bytes. The status bar leaves out rows hidden by a tree setting too. Built.
-
-**9. Small words.** `small-words-round-97`, M (points 10, 12, 15), 0 bytes. In Messaging all names share the width of the longest. Built.
-
-**10. The line that wrote the value.** `watch-names-the-writer`, M (point 7), 249 bytes. The Console links the original line only for the frame of an `Error`, so the place stands on a line below the values. Built.
-
-**11. The true handler.** `profiler-true-handler`, M (rest of points 1 and 6), 147 bytes. An agent does not get the long frame, hook-agents.js has no room (backlog). Built.
-
-**12. Item text in the tree.** `tree-item-text`, M (second part of point 11), 1,541 bytes. The texts are a read of their own after the tree, because inside it they made 5,000 components at least 40 % slower. Aurelia 1 has the text, not a key. Built.
-
-**13. Agent jobs in a large script.** `agent-jobs-large-script`, M (point 16), 0 bytes. Fixtures and docs only; QA does the model runs. Built, the runs are open.
-
-When the room does not suffice, build 10, 11 and 12 in this order and put the rest into the backlog. Changes 1, 2 and 11 touch the same Profiler requirements, so archive in build order.
-
-Bytes at HEAD: `build/hook.js` 259,996 of 260,000, `hook-plugins.js` 19,778 of 20,000, `hook-agents.js` 29,655 of 30,000, pre-hook 3,714 of 4,096. Estimated end: hook.js about 258,700, hook-plugins.js 18,200 to 18,700. No bar is raised, no hook file is added.
-
-Panel texts that an agent gets too come from the same module in `src/shared`. Hide values applies on every path, and page text never stands inside our own advice.
-
-### ASK USER (default built)
-
-1. Item text on Aurelia 1: its `repeat` has no key. Default: the first short text there, and nothing when the bytes do not suffice.
-2. Item text and Hide values: a text on the page has no key to compare. Default: no item text when the repeat's key is a hidden key, or when the text is the value of a hidden property of that component.
-
-### Testing rule (user, 2026-12-18)
-
-Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
-
-QA runs the full suite once, the touched specs once with `SLOW=4` and once with `HEADED=1`, `HOOK_MEASURE` and `TREE_MEASURE` alone, the docs screenshots once and ponytail-review on the round's commits. It checks in the real panel that `aurelia_set_property` and the agent's reload need "Let AI agents change the app" (8b7b0666), does the model runs (at most 20, on the fixtures only, reported honestly) and hands over a manual checklist.
-
-The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a lockfile, without usage statistics, with a temporary profile that is removed afterwards.
-
-### Manual checks still worth doing
-
-- The place in the Console line of "Log changes" in an app of your own, on a dev server and in a production build.
-- The tools with an agent and an app of your own, set up only by the page of the docs.
-- `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
-
-## Next: round 98 (scope)
+Planned on 2026-12-27 by the Project Owner with the Architect, on HEAD `c9ec6d83`. Twenty-two OpenSpec changes, validated strict (82 of 82). Nothing to archive: round 97 is archived.
 
 Scope from the user on 2026-12-27; all questions are decided. Two halves, one QA at the end.
 
-Details and exact words: `docs/team/framework-users-review-2026-12-27.md` (section 5, "review point") and `docs/team/ui-consistency-audit-2026-12-27.md` (section 2, "audit group"). What their "Rejected" and "Left out" tables hold stays out.
+Details and exact words: `docs/team/framework-users-review-2026-12-27.md` (section 5, "review point") and `docs/team/ui-consistency-audit-2026-12-27.md` (section 2, "audit group"). Their words are the default; change one only when the code proves it wrong, and say so. What their "Rejected" and "Left out" tables hold stays out.
 
 **First half**
 
@@ -377,3 +308,87 @@ Details and exact words: `docs/team/framework-users-review-2026-12-27.md` (secti
 - The same action uses the same control, words and shortcut in every kind of row and tab.
 - One QA for both halves. Browser tests run two at a time; measurements and the soak run alone.
 - Nothing is pushed.
+
+Still valid from 2026-12-26: the tab order stays, and a new tab for a well-known plugin joins the group of the well-known plugins.
+
+### Build order
+
+Build in this order and archive in this order: later changes change the same requirements again. If the round runs short, finished items stay complete and the rest is reported as not started. Commit each finished task. Measurements and the state of each point: backlog, "Round 98".
+
+First half:
+
+**0. Room in the hook.** `hook-headroom-round-98`, L. Goal: 1,400 bytes free in hook.js, 150 in hook-plugins.js, 100 in hook-agents.js.
+
+**1. Open dialogs in the tree.** `open-dialogs-in-tree`, L (point 2 and the Hide values gap), about 675 bytes.
+
+**2. The writer behind a binding.** `log-writer-behind-binding`, M (point 6), about 210 bytes.
+
+**3. Updates: method and result.** `updates-method-and-result`, M (point 11 and the direction from audit 9), about 350 bytes.
+
+**4. One notation.** `one-notation`, M (rest of audit 9), 0 bytes planned.
+
+**5. Shown values follow the page.** `shown-values-follow-page`, L (point 1), 0 bytes. Measure first.
+
+**6. A dotted name explains itself.** `dotted-name-explains`, M (point 5, Computed open, Dependency injection closed), 0 bytes. After 5.
+
+**7. Buttons on value rows.** `value-row-buttons`, M (point 10 for rows, right-click), 0 bytes.
+
+**8. Buttons on rows and details.** `row-and-detail-actions`, M (rest of point 10, audit 4), 0 bytes.
+
+**9. From the Profiler to the code.** `profiler-way-to-code`, M (point 3, Profiler parts of 7 and 12), 0 bytes.
+
+**10. Router History at first sight.** `router-history-first-sight`, S (point 4), 0 bytes.
+
+**11. Reading in the Store changes nothing.** `store-reads-only`, M (points 8 and 9), 0 bytes.
+
+**12. Honest empty texts.** `honest-empty-texts`, M (rest of points 7 and 12), under 100 bytes in hook-plugins.js, a few in hook.js.
+
+Second half:
+
+**13. Dead style rules.** `dead-style-rules`, S (audit 7).
+
+**14. One detail head.** `one-detail-head`, L (audit 3).
+
+**15. One list look.** `one-list-look`, M (audit 5).
+
+**16. One set of list keys.** `one-list-keys`, L (audit 1).
+
+**17. A shortcut presses its button.** `one-shortcut-per-button`, M (audit 2).
+
+**18. Switches and counts.** `switches-and-counts`, M (audit 6).
+
+**19. One sentence per state.** `one-sentence-per-state`, L (audit 8 and 12).
+
+**20. Recording looks the same.** `recording-looks-the-same`, M (audit 10, and the Profiler's dot after an agent stops).
+
+**21. Single spots.** `single-spots-round-98`, S (audit 11).
+
+The room in hook.js is spent in the order 1, 2, 3. When it does not suffice, ship what fits and write the rest into the backlog; the result part of 3 gives way first.
+
+Bytes at HEAD: `build/hook.js` 259,976 of 260,000, `hook-plugins.js` 19,027 of 20,000, `hook-agents.js` 29,980 of 30,000, pre-hook 3,714 of 4,096. Need of the first half: about 1,240 in hook.js. No bar is raised, no hook file is added.
+
+Panel texts that an agent gets too come from the same module in `src/shared`. What agents do not get for lack of bytes is written into the Results of the change. Hide values applies on every path, and page text never stands inside our own advice. The second half removes the copies it replaces.
+
+The keyboard and word findings of the audit were read in code. Items 16, 17 and 19 drive each one with a test before they change it.
+
+### ASK USER (default built)
+
+1. "Nothing at zero" and closed sections. Default: numbers 0 beside titles go; the word "none" on a closed section with nothing to open stays, because it says why it does not open.
+2. The old value of an update (`3 → 4` today). Default: it moves into the tooltip as `Before: 3`, because `value → text: 3 → 4` cannot be read.
+3. The Hide values gap costs about 124 bytes that points 2, 6 and 11 share. Default: it is closed first, because it shows a secret; when in doubt a component has no item text.
+
+### Testing rule (user, 2026-12-18 and 2026-12-27)
+
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
+
+One QA after both halves runs the full suite once, two browser tests at a time, the touched specs once with `SLOW=4` and once with `HEADED=1`, the docs screenshots once and ponytail-review on the round's commits. `HOOK_MEASURE`, `TREE_MEASURE`, the cost of the read every second and the soak run alone. It hands over a manual checklist. No model runs in this round.
+
+The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a lockfile, without usage statistics, with a temporary profile that is removed afterwards.
+
+### Manual checks still worth doing
+
+- Right-click on a value row, in an open editor field and on selected text, in your own Chrome.
+- The shortcuts on a German keyboard and, if there is one, on a Mac.
+- The place in the Console line of "Log changes" for a bound value in an app of your own, on a dev server and in a production build.
+- Windows high contrast.
+- `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
