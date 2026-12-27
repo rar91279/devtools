@@ -588,6 +588,8 @@ export interface ComponentNode {
   hostTag?: string;
   /** Its branch is forced from the inspector */
   forced?: true;
+  /** An open dialog shows it, outside the app's host */
+  dialog?: true;
 }
 
 export interface ComponentTreeSnapshot { version: 1 | 2; apps: ComponentNode[]; generatedAt: number }

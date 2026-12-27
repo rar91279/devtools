@@ -1,5 +1,6 @@
 import type { AureliaComponentTreeNode, ComponentNode, ComponentTreeSnapshot, HookCallError, TreeChangedPayload } from '../shared/types';
-import { componentName, observersOf, observeState, v1HostTag, v2HostTag } from './v1';
+import { componentName, isV1DialogService, observersOf, observeState, v1HostTag, v1Instance, v2HostTag } from './v1';
+import { registeredInstance } from './di';
 import { errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
 import { isArray } from './natives';
@@ -12,6 +13,8 @@ export interface WalkedController {
   parent: Controller | null;
   appIndex: number;
   inactive?: Inactive;
+  /** The component an open dialog shows */
+  dialog?: true;
 }
 
 type Inactive = NonNullable<ComponentNode['inactive']>;
@@ -75,6 +78,12 @@ function* walk(controller: Controller, parent: Controller | null, appIndex: numb
   for (const view of views) yield* walk(view, logicalParent, appIndex, seen, cached, inactive || (keeps && !isActive(view) ? (view === vm.elseView ? 'else' : true) : false));
 }
 
+/** What the open dialogs of an app show: roots of their own outside its host, so no other walk meets them. Undefined without a dialog service */
+const dialogsOf = (root: Controller): Controller[] | undefined => {
+  const service: any = root?.behavior ? v1Instance(root.container, isV1DialogService) : registeredInstance(root?.container, 'IDialogService');
+  return isArray(service?.controllers) ? service.controllers.map((dialog: any) => dialog.controller) : undefined;
+};
+
 export function* walkControllers(roots: Controller[], seen = new Set<Controller>(), cached = false): Generator<WalkedController> {
   for (let i = 0; i < roots.length; i++) yield* walk(roots[i], null, i, seen, cached);
 }
@@ -103,7 +112,7 @@ function inShadowRoot(controller: Controller): boolean {
 }
 
 // Calls visit for every element and comment under root, descending into attached shadow roots
-function scanDom(root: Node, visit: (node: any) => void, shadowRoots: ShadowRoot[]) {
+function scanDom(root: Node, visit: (node: any) => void, shadowRoots: Node[]) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT);
   for (let node: Node | null = root; node; node = walker.nextNode()) {
     visit(node);
@@ -156,7 +165,8 @@ export interface CollectedTree {
   apps: ComponentNode[];
   controllers: Controller[];
   ids: string[];
-  shadowRoots: ShadowRoot[];
+  /** Shadow roots and the hosts of open dialogs, which an observer of the app host does not reach */
+  outside: Node[];
   /** Rendered promise branches, so a branch swap without added or removed controllers still counts as a change */
   branches: string;
 }
@@ -167,7 +177,7 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   const apps: ComponentNode[] = [];
   const ids: string[] = [];
   const controllers: Controller[] = [];
-  const shadowRoots: ShadowRoot[] = [];
+  const outside: Node[] = [];
   let branches = '';
 
   // View model -> expression of its value binding, and expression -> text, which every copy of a template shares
@@ -216,32 +226,33 @@ export function collectTree(roots: Controller[], getId: (c: Controller) => strin
   };
 
   for (const walked of walkControllers(roots, seen, cached)) add(walked);
-  scanLate(roots, seen, shadowRoots, (found, root, appIndex) => {
+  scanLate(roots, seen, outside, (found, root, appIndex, dialog) => {
     let parent = found.parent;
     while (parent && !nodes.has(parent)) parent = parent.parent;
     for (const walked of walk(found, parent ?? root, appIndex, seen, cached)) add(walked);
+    if (dialog) nodes.get(found)!.dialog = true;
   });
 
-  return { apps, controllers, ids, shadowRoots, branches };
+  return { apps, controllers, ids, outside, branches };
 }
 
-// Controllers composed late (routed views, compose) are reachable only through the DOM
-function scanLate(roots: Controller[], seen: Set<Controller>, shadowRoots: ShadowRoot[], visit: (found: Controller, root: Controller, appIndex: number) => void) {
+// Controllers composed late (routed views, compose) are reachable only through the DOM, those of open dialogs through their service
+function scanLate(roots: Controller[], seen: Set<Controller>, outside: Node[], visit: (found: Controller, root: Controller, appIndex: number, dialog?: boolean) => void) {
   roots.forEach((root, appIndex) => {
-    const host = root?.host;
-    if (!host) return;
-    scanDom(host, (domNode) => {
-      const refs = domNode.$au;
-      if (!refs) return;
-      for (const key of Object.keys(refs)) {
-        const found = refs[key];
-        if (isControllerLike(found) && !seen.has(found) && isActive(found)) visit(found, root, appIndex);
-      }
-    }, shadowRoots);
+    const check = (found: Controller, dialog?: boolean) => {
+      if (isControllerLike(found) && !seen.has(found) && isActive(found)) visit(found, root, appIndex, dialog);
+    };
+    const scan = (host: Node | undefined) => host && scanDom(host, ({ $au }) => $au && Object.values($au).forEach((found) => check(found)), outside);
+    for (const dialog of dialogsOf(root) ?? []) {
+      check(dialog, true);
+      if (dialog?.host) outside.push(dialog.host);
+      scan(dialog?.host);
+    }
+    scan(root?.host);
   });
 }
 
-/** Every rendered non-synthetic controller in tree order, routed and composed ones included, each after its parent */
+/** Every rendered non-synthetic controller in tree order, routed and composed ones and open dialogs included, each after its parent */
 export function walkRendered(roots: Controller[]): WalkedController[] {
   const seen = new Set<Controller>();
   const out = [...walkControllers(roots, seen)];
@@ -262,7 +273,7 @@ export function collectIds(roots: Controller[], getId: (c: Controller) => string
   const seen = new Set<Controller>();
   const ids: string[] = [];
   const controllers: Controller[] = [];
-  const shadowRoots: ShadowRoot[] = [];
+  const outside: Node[] = [];
   let branches = '';
   const add = ({ controller }: WalkedController) => {
     const id = getId(controller);
@@ -272,10 +283,10 @@ export function collectIds(roots: Controller[], getId: (c: Controller) => string
     ids.push(id);
   };
   for (const walked of walkControllers(roots, seen)) add(walked);
-  scanLate(roots, seen, shadowRoots, (found, _root, appIndex) => {
+  scanLate(roots, seen, outside, (found, _root, appIndex) => {
     for (const walked of walk(found, null, appIndex, seen)) add(walked);
   });
-  return { controllers, ids, shadowRoots, branches };
+  return { controllers, ids, outside, branches };
 }
 
 export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate, cached = false): ComponentTreeSnapshot | HookCallError {
@@ -307,10 +318,16 @@ function* walkV1(controller: Controller, parent: Controller | null, appIndex: nu
   for (const child of kept?.controllers ?? []) yield* walkV1(child, controller, appIndex, seen, cached, true);
 }
 
-export function* walkV1Controllers(roots: Controller[], cached = false): Generator<WalkedController> {
+export function* walkV1Controllers(roots: Controller[], cached = false, dialogs = false): Generator<WalkedController> {
   const seen = new Set<Controller>();
   const live = roots.filter((root) => root?.behavior);
-  for (let appIndex = 0; appIndex < live.length; appIndex++) yield* walkV1(live[appIndex], null, appIndex, seen, cached);
+  for (let appIndex = 0; appIndex < live.length; appIndex++) {
+    const root = live[appIndex];
+    yield* walkV1(root, null, appIndex, seen, cached);
+    for (const dialog of (dialogs && dialogsOf(root)) || []) {
+      for (const walked of walkV1(dialog, root, appIndex, seen, cached)) yield walked.controller === dialog ? { ...walked, dialog: true } : walked;
+    }
+  }
 }
 
 const v1KindOf = (behavior: any): ComponentNode['kind'] => {
@@ -318,8 +335,8 @@ const v1KindOf = (behavior: any): ComponentNode['kind'] => {
   return behavior.attributeName && !behavior.elementName ? 'custom-attribute' : 'custom-element';
 };
 
-/** Every rendered controller of the page, Aurelia 2 first */
-export const walkAll = (v2Roots: Controller[], v1Roots: Controller[]): WalkedController[] => [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots)];
+/** Every rendered controller of the page with those of open dialogs, Aurelia 2 first */
+export const walkAll = (v2Roots: Controller[], v1Roots: Controller[]): WalkedController[] => [...walkRendered(v2Roots), ...walkV1Controllers(v1Roots, false, true)];
 
 /** Rendered components with a property Aurelia polls, by the observers it already created, so no getter runs; $ and _ names are not marked in the inspector either */
 export const dirtyCheckedIds = (v2Roots: Controller[], v1Roots: Controller[], getId: (c: Controller) => string): string[] =>
@@ -332,7 +349,7 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
   if (!roots.some((root) => root?.behavior)) return null;
   const nodes = new Map<Controller, ComponentNode>();
   const apps: ComponentNode[] = [];
-  for (const { controller, parent, appIndex, inactive } of walkV1Controllers(roots, cached)) {
+  for (const { controller, parent, appIndex, inactive, dialog } of walkV1Controllers(roots, cached, true)) {
     const node: ComponentNode = {
       componentId: getId(controller),
       name: componentName(controller),
@@ -343,6 +360,7 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
       children: [],
     };
     if (inactive) node.inactive = true;
+    if (dialog) node.dialog = true;
     const tag = v1HostTag(controller);
     if (tag) node.tag = tag;
     nameHost(node, controller.container?.element);
@@ -405,7 +423,7 @@ export interface TreeObserverOptions {
 
 const DEBOUNCE = 100;
 
-// One MutationObserver per app host and shadow root, attached only while active; mutations are debounced and diffed by id
+// One MutationObserver per app host, shadow root and open dialog, attached only while active; mutations are debounced and diffed by id
 export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeout, clearTimeout, MutationObserver: Observer = globalThis.MutationObserver }: TreeObserverOptions) {
   const observed = new Map<Node, MutationObserver>();
   let lastIds: string[] = [];
@@ -413,12 +431,22 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
   let timer: unknown = null;
   let active = false;
 
-  const onMutation = () => {
+  const later = () => {
     if (timer === null) timer = setTimeout(recollect, DEBOUNCE);
+  };
+
+  const onMutation = (records: MutationRecord[]) => {
+    later();
+    // A dialog puts its host into the body first; its service lists it once it has loaded and its transition is over, and that changes no node
+    if (records.some(({ target }) => target === document.body) && [...getRoots(), ...(getV1Roots?.()?.roots ?? [])].some(dialogsOf)) {
+      for (let ms = 300; ms < 9000; ms *= 3) setTimeout(later, ms);
+    }
   };
 
   const sync = (targets: Node[]) => {
     const wanted = new Set(targets);
+    // only its direct children, where dialogs put their hosts
+    if (targets.length) wanted.add(document.body);
     for (const [target, observer] of observed) {
       if (!wanted.has(target)) {
         observer.disconnect();
@@ -428,20 +456,20 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     for (const target of wanted) {
       if (observed.has(target)) continue;
       const observer = new Observer(onMutation);
-      observer.observe(target, { childList: true, subtree: true });
+      observer.observe(target, { childList: true, subtree: targets.includes(target) });
       observed.set(target, observer);
     }
   };
 
   const collectV1 = ({ roots, hosts }: { roots: Controller[]; hosts: Node[] }) => {
     const ids: string[] = [];
-    const shadowRoots = new Set<Node>();
-    for (const { controller } of walkV1Controllers(roots)) {
+    const outside = new Set<Node>();
+    for (const { controller, dialog } of walkV1Controllers(roots, false, true)) {
       ids.push(getId(controller));
-      const rootNode = controller.container?.element?.getRootNode?.();
-      if (rootNode instanceof ShadowRoot) shadowRoots.add(rootNode);
+      const rootNode = dialog ? controller.view?.firstChild?.parentNode : controller.container?.element?.getRootNode?.();
+      if (dialog ? rootNode : rootNode instanceof ShadowRoot) outside.add(rootNode);
     }
-    sync([...hosts, ...shadowRoots]);
+    sync([...hosts, ...outside]);
     return { ids, controllers: undefined };
   };
 
@@ -452,7 +480,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     if (v1) return collectV1(v1);
     const collected = collectIds(roots, getId);
     branches = collected.branches;
-    sync([...roots.map((root) => root?.host).filter(Boolean), ...collected.shadowRoots]);
+    sync([...roots.map((root) => root?.host).filter(Boolean), ...collected.outside]);
     return collected;
   };
 
@@ -475,7 +503,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
 
   return {
     // An app that composes after activation has no observed host yet
-    refresh: onMutation,
+    refresh: later,
     // A read mid-burst sees a state the burst may undo (a hide and show), so the burst is diffed against what it saw
     flush() {
       if (timer === null) return;

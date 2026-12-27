@@ -108,6 +108,12 @@ describe('agent tools', () => {
     expect((await run('aurelia_component_tree')).components[0].children.map((child: any) => child.item)).toEqual(['John Doe', 'Jane Smith']);
   });
 
+  it('marks the component of an open dialog', async () => {
+    const tree = () => ({ version: 2, apps: [node('aui-1', 'app', [{ ...node('aui-2', 'fixture-dialog', [node('aui-3', 'user-card')]), dialog: true }])], generatedAt: 0 }) as any;
+    const [dialog] = (await discover({ tree }).run('aurelia_component_tree')).components[0].children;
+    expect([dialog.dialog, dialog.children[0].dialog]).toEqual([true, undefined]);
+  });
+
   it('adds the host element to the component state', () => {
     const element = document.createElement('counter');
     const state = () => ({ componentKey: 'aui-3', bindables: [], properties: [], timestamp: 0 }) as any;

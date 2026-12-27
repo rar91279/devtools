@@ -5,7 +5,7 @@ import { HIDDEN } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
 import type { PluginKit } from './kit';
 
-interface AgentNode { id: string; name: string; kind: string; item?: string; children: AgentNode[]; more?: number }
+interface AgentNode { id: string; name: string; kind: string; item?: string; dialog?: true; children: AgentNode[]; more?: number }
 const MAX_NODES = 2000;
 
 const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. See ${what}s.`, [`${what}s`]: list });
@@ -49,7 +49,7 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
           break;
         }
         count++;
-        const item = { id: node.componentId, name: node.name, kind: node.kind, item: items[node.componentId] };
+        const item = { id: node.componentId, name: node.name, kind: node.kind, item: items[node.componentId], dialog: node.dialog };
         if (find && [item.name, item.item].some((text) => text?.toLowerCase().includes(find))) matches.push(item);
         const more = level >= depth && node.children.length;
         out.push(more ? { ...item, children: [], more } : { ...item, children: trim(node.children, level + 1) });

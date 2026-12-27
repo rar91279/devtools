@@ -478,7 +478,7 @@ describe('collectIds', () => {
 
       expect(lean.ids).toEqual(full.ids);
       expect(lean.branches).toBe(full.branches);
-      expect(lean.shadowRoots.length).toBe(full.shadowRoots.length);
+      expect(lean.outside.length).toBe(full.outside.length);
       expect(lean.controllers.map(getId)).toEqual(full.ids);
     });
   }
