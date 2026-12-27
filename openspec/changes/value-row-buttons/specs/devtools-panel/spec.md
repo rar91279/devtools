@@ -12,10 +12,10 @@ Every row that shows a value in the shared property list or in a plugin section 
 - **THEN** the row `id` has Copy and "More actions" with "Log to console"
 
 ### Requirement: What a payload row logs
-"Log to console" on a payload row SHALL log the live value of a message the page still holds, else the copy the row shows: for a Timeline event, a store action, and a message or a store state from before a reload.
+"Log to console" on a payload row SHALL log the live value while the page still holds the message's payload, else the copy the row shows: for a Timeline event, a store action, a message whose payload the page has freed, and a message or a store state from before a reload.
 
 #### Scenario: Payload the page no longer has [unit]
-- **WHEN** the user logs a payload row of a Timeline event, of a store action or of a message from before a reload
+- **WHEN** the user logs a payload row of a Timeline event, of a store action, of a message whose payload the page has freed or of a message from before a reload
 - **THEN** the page console gets the shown copy of the value, labelled `<name> payload.<key>`
 
 ## MODIFIED Requirements

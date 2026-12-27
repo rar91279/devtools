@@ -1166,6 +1166,20 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('Payload row: logs the shown copy when the page has let the payload go', async () => {
+    const host = Object.assign(withLog([entry(1, 'user:saved')]), { logCopy: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    host.logToConsole.mockResolvedValue({ error: 'not-found' });
+    const { root, announcer, messages, click, stop } = await render(host);
+    await click(messages()[0]);
+    const detail = root.querySelector('.messaging-message-detail')!;
+    await click(detail.querySelector('button[aria-label="More actions for id"]')!);
+    await click(detail.querySelector('[role="menuitem"]')!);
+    expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'message', seq: 1 }, ['id'], 'user:saved payload.id']]);
+    expect(host.logCopy.mock.calls).toEqual([[1, 'user:saved payload.id']]);
+    expect(announcer.message).toBe('Logged id to console');
+    await stop(true);
+  });
+
   it('copies the payload with secret keys hidden', async () => {
     const writeText = mock(async (_text: string) => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

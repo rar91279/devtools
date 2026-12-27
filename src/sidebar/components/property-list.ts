@@ -755,8 +755,10 @@ ${this.readOnlyTitle}` : value;
     const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
     if (!target && this.owner) return;
     const label = formatPath(this.logLabel || (this.owner?.name ?? ''), row.path);
-    const result = target ? await this.debugHost.logToConsole(target, row.path, label) : await this.debugHost.logCopy(row.property.value, label);
-    const name = row.property.name;
+    const { name, value } = row.property;
+    let result = target ? await this.debugHost.logToConsole(target, row.path, label) : await this.debugHost.logCopy(value, label);
+    // the page holds a payload weakly and can free it while its message is still listed
+    if (target?.kind === 'message' && isHookCallError(result) && result.error === 'not-found') result = await this.debugHost.logCopy(value, label);
     if (isHookCallError(result)) {
       if (result.error === 'detached') this.host.dispatchEvent(new CustomEvent(CONSOLE_DETACHED_EVENT, { bubbles: true }));
       else this.announcer.announce(`Couldn't log ${name}: ${result.error}`);
