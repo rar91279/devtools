@@ -53,7 +53,7 @@ describe('computed setter rows', () => {
     jest.useRealTimers();
   });
 
-  it('gives an observed setter accessor a typed, editable row and a getter-only accessor none', () => {
+  it('gives an observed setter accessor a typed, editable row and an unread getter none', () => {
     const vm: any = new Card();
     vm.$observers = { displayName: {} };
     v2Card(vm);
@@ -214,12 +214,23 @@ it('lists no aurelia 1 bindable accessor, marked by get.getObserver or named in 
     expect(rows.map((row: any) => [row.name, !!row.row, !!row.pending])).toEqual([['report', false, true], ['draft', false, true]]);
   });
 
-  it('Observed getter: reads an observed getter-only accessor on a section read, as a value without a row', () => {
+  it('Observed getter: reads an observed getter-only accessor on a section read, as a row that cannot be edited', () => {
     const vm: any = new Card();
     vm.$observers = { initials: {} };
     v2Card(vm);
     const row = computed('initials');
-    expect([row.value, row.type, row.row, row.pending, row.hasSetter]).toEqual(['"A"', 'string', undefined, undefined, false]);
+    expect([row.value, row.type, row.pending, row.hasSetter]).toEqual(['"A"', 'string', undefined, false]);
+    expect([row.row.value, row.row.canEdit]).toEqual(['A', false]);
+  });
+
+  it('gives the JSON of an object that a getter without a setter returns', () => {
+    class Part {
+      get total() { return { net: 1, items: [2] }; }
+    }
+    const id = hooks.getCustomElementInfo(v2Card(new Part()), false).customElementInfo.instanceId;
+    const { row } = hooks.readComputed(id, 'total');
+    expect([row.canExpand, row.canEdit]).toEqual([true, false]);
+    expect(JSON.parse(hooks.copyValueForId(row.debugId)!)).toEqual({ net: 1, items: [2] });
   });
 
   it('Observed getter: reads an aurelia 1 computedFrom getter without a setter', () => {

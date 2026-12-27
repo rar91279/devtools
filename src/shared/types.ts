@@ -165,7 +165,7 @@ export interface ComputedPropertyInfo {
   type?: string;
   hasGetter: boolean;
   hasSetter: boolean;
-  /** Set on an accessor with a setter: its value as an editable property row */
+  /** The value of an accessor that was read, as a property row; without a setter it cannot be edited */
   row?: Property;
   /** A setter accessor Aurelia does not run on its own: its getter runs only on request */
   pending?: boolean;

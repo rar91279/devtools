@@ -325,10 +325,10 @@ describe('Shown values follow the page', () => {
       view.expandedSections.computed = false;
       vm.value = 4;
       await seconds(1);
-      expect(values(view)[0][1]).toBe('2');
+      expect(values(view)[0][1]).toBe(2);
       view.expandedSections.computed = true;
       await seconds(10);
-      expect(values(view)).toEqual([['doubled', '8', false], ['total', undefined, true]]);
+      expect(values(view)).toEqual([['doubled', 8, false], ['total', undefined, true]]);
       expect([view.computedProperties[0] === doubled, runs]).toEqual([true, 0]);
       expect(view.currentComputed.map((c: any) => [c.name, c.value])).toEqual([['doubled', '8'], ['total', undefined]]);
     });
@@ -338,7 +338,7 @@ describe('Shown values follow the page', () => {
       view.expandedSections.computed = true;
       await view.readComputed('total');
       await seconds(3);
-      expect(values(view)).toEqual([['doubled', '2', false], ['total', '1', false]]);
+      expect(values(view)).toEqual([['doubled', 2, false], ['total', 1, false]]);
       expect(runs).toBe(1);
     });
 

@@ -13,7 +13,7 @@ interface ComponentExtrasDeps {
   getInstanceId: (controller: any) => string;
   pre: any;
   routerDeps: router.SnapshotDeps;
-  setValueOnDebugInfo: (debugInfo: any, value: any, instance: any) => any;
+  setValueOnDebugInfo: (debugInfo: any, value: any, instance: any, overrides?: any) => any;
 }
 
 // The router renders a routed component in a child of its route context's container, which owns IRouteContext; the root context belongs to the app, whose router hooks never run
@@ -91,7 +91,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     try {
       value = viewModel[name];
       type = value === null ? 'null' : value === undefined ? 'undefined' : isArray(value) ? 'array' : typeof value;
-      if (desc.set) row = setValueOnDebugInfo({ name }, value, viewModel);
+      row = setValueOnDebugInfo({ name }, value, viewModel, desc.set ? {} : { canEdit: false });
       value = formatPreview(value);
     } catch {
       value = '[Error]';
