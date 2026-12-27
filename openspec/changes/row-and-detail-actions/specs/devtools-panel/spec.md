@@ -14,14 +14,14 @@ Sources, Editor and Elements on the rows of every list, table and section SHALL 
 ## MODIFIED Requirements
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record, also in i18n), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
-- **THEN** Profiler Record, Reload and profile and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`
+- **THEN** Profiler Record, Reload and record and Clear have `Control+E`, `Control+Shift+E` and `Control+L`, and Memory Record creations and Clear have `Control+E` and `Control+L`
 
 ### Requirement: Actions shown in pairs and on hover
-Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (<key>)", without a key where the tab has none. Save SHALL be hidden while there is nothing to save.
+Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (Alt+C)". Save SHALL be hidden while there is nothing to save.
 
 #### Scenario: Timeline without rows [unit]
 - **WHEN** the Timeline has no rows and no file is loaded

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Published from
-The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only a "Record origins" button while it is off.
+The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only "Record where they come from" while it is off.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter
@@ -13,7 +13,7 @@ The message detail SHALL show a section "Published from" after "Payload", listin
 
 #### Scenario: Not recorded [unit]
 - **WHEN** a message without a stack is selected while the setting is off
-- **THEN** the section shows only the button "Record origins"
+- **THEN** the section shows only the button "Record where they come from"
 
 ### Requirement: Message causes
 While the Timeline records, a Messaging log entry SHALL carry the Timeline cause held when the message is published (`cause: { rowId, label, parent? }`), never its own publish row. The section "Published from" of the message detail SHALL then end with "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.

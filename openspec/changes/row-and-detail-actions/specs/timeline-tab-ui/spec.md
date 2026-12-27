@@ -21,7 +21,7 @@ Selecting a row SHALL show the detail region "Details" with one action row (Sele
 #### Scenario: Detached component
 - **GIVEN** the row's `componentId` no longer resolves in the tree
 - **WHEN** the row is selected
-- **THEN** "Select in Components" is disabled with the title "<counter> is detached"
+- **THEN** "Select in Components" is disabled with the title "This component is no longer on the page."
 
 ### Requirement: Error row detail
 Selecting an error row SHALL show, in the Details section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a docs link (new tab) when the row's `detail.docs` is set, after "Select in Components" in the action row and reading "<code> docs" ("AUR0507 docs") when the row has a code, else "Docs", and the stack as a list of frame links (see "Stack frames are links").
