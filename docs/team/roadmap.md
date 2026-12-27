@@ -394,9 +394,9 @@ The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a
 - Windows high contrast.
 - `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
 
-## Next: round 99 (scope)
+## Next: round 99
 
-Scope from the user on 2026-12-27. Not started, not planned in detail; it starts only when the user says so.
+Scope from the user on 2026-12-27 and 2026-12-28; the user started the round on 2026-12-28.
 
 Built in groups. A checkpoint after each group: unit tests, lint, build, byte bars, `openspec validate`, and a review of the group's commits; the next group starts only when it is green. No browser tests before the end. One QA at the end.
 
@@ -433,5 +433,88 @@ For groups 7 and 8 the assessment with acceptance criteria is `docs/team/round-9
 - **Both also work on a field that Aurelia does not observe**, for services and for components. The hook creates the observer only when the user clicks one of the two entries or presses W or B, never by itself. This replaces "The hook SHALL NOT create observers" in `property-watch-and-break`.
   - Reactivity, the dotted name and the "not observed" mark keep saying "not observed" for such a field, also after the watch ends.
   - Where no observer is possible (frozen object, a getter that is not observed) the entries stay away and the tooltip says why.
-  - Open: whether agents may do the same. Default: only with "Let AI agents change the app" on.
-- **Room:** `hook.js` 258,936 of 260,000, `hook-plugins.js` 19,918 of 20,000, `hook-agents.js` 29,941 of 30,000. The watch was measured at 505 bytes, the observer on click is estimated at 150 to 250.
+  - Open: whether agents may do the same. Default: only with "Let AI agents change the app" on (ASK USER 5).
+- **Room:** `hook.js` 258,936 of 260,000, `hook-plugins.js` 19,918 of 20,000, `hook-agents.js` 29,941 of 30,000. What the groups cost is measured in the backlog, "Round 99".
+
+### Build order
+
+Build in this order, group by group, and archive in this order: later changes change the same requirements again. Commit each finished task. Measurements and the state of each point: backlog, "Round 99". If the round runs short, finished items stay complete and the rest is reported as not started.
+
+**Group 1, numbers you can trust.** Checkpoint after 4.
+
+- **1. Ranked shows the own time.** `ranked-own-time`, S (Review 1).
+- **2. A line is a line of your file.** `line-of-your-file`, M (Review 2).
+- **3. From the slow component to its code.** `slow-component-to-code`, M (Review 3). After 1.
+- **4. The activity that froze the page.** `activity-that-froze`, S (Review 4).
+
+**Group 2, five faults.** Checkpoint after 7.
+
+- **5. Marked rows can be read.** `marked-rows-readable`, M (Audit 1 and 2).
+- **6. List keys in Components too.** `list-keys-everywhere`, M (Audit 3).
+- **7. Keys that do something else.** `stray-keys`, S (Audit 4 and 5).
+
+**Group 3, same control and keys.** Checkpoint after 9.
+
+- **8. Memory and disabled buttons.** `memory-and-off-buttons`, M (Audit 8).
+- **9. Missing shortcuts.** `missing-shortcuts`, M (Audit 8). After 6 and 7.
+
+**Group 4, same names and words.** Checkpoint after 11.
+
+- **10. One name.** `one-name`, M (Audit 6).
+- **11. True words.** `true-words`, S (Audit 7).
+
+**Group 5, looks.** Checkpoint after 13.
+
+- **12. Small words on the line.** `small-words-on-the-line`, M (Audit 9, round 98).
+- **13. Alignment and air.** `alignment-and-air`, M (Audit 9, round 98).
+
+**Group 6, the answer where you look.** Checkpoint after 17.
+
+- **14. Router says who redirected.** `router-says-redirect`, M (Review 5).
+- **15. From a click to its handler.** `timeline-click-to-handler`, M (Review 6).
+- **16. Quieter tree, cleaner search, Ctrl+K.** `quieter-tree-and-search`, M (Review 7 and a decision).
+- **17. Old value and small things.** `old-value-and-small-things`, M (Review 8 and a decision).
+
+**Group 7, Find in the reactivity graph.** Checkpoint after 19.
+
+- **18. A real large graph.** `order-form-fixture`, S.
+- **19. Find in graph.** `find-in-reactivity-graph`, M. After 18.
+
+**Group 8, watches.** Checkpoint after 21.
+
+- **20. Values of services.** `watch-service-values`, L. Makes the room first.
+- **21. Fields that are not observed.** `watch-unobserved-fields`, M. After 20.
+
+**Group 9, the cause by name.** Checkpoint after 24. Measure each before it starts; what does not fit goes to the backlog.
+
+- **22. The component behind a click.** `cause-by-name`, L (Review 9 and 10). After 17.
+- **23. The row names the last writer.** `row-names-last-writer`, M (Review 11). After 2 and 21.
+- **24. Shift+click opens the editor.** `shift-click-opens-editor`, S (Review 12).
+
+Room: the plain way of group 8 goes over the bar (260,150). With one shared own write and watches kept by the object, groups 8 and 9 together were measured at about 259,390 of 260,000 in scratch builds that were never run. No bar is raised, no hook file is added. Merging repeated hook code is allowed when the behaviour stays the same.
+
+Panel and agents take the same judgement from `src/shared`. What agents do not get for lack of bytes is written into the Results of the change. Hide values applies on every path, and a hidden value cannot be found by a search.
+
+### ASK USER (default built)
+
+1. Cursor and Windsurf can only be tried in the real editors, and no IDE is started here. Default: both are added with links in the form of VS Code and stand on the manual checklist.
+2. Pane dividers reset with Enter, column dividers with Home. Default: Enter resets everywhere and Home goes to the smallest size.
+3. Store and Messaging can name the click always while DevTools is open, or only while Track updates is on. Default: always, if one event costs less than 2 µs in the measurement; otherwise only with Track updates.
+4. A watch of a field that Aurelia does not observe after a reload: setting it again would create an observer without a click. Default: it is dropped, because the hook never creates one by itself.
+5. Agents and fields that are not observed. Default: only with "Let AI agents change the app" on.
+
+### Testing rule
+
+Developers and fixers run only the unit tests they touched, `bun run lint` and `bun run build`. They write or update e2e specs but never run Playwright or the screenshot run.
+
+A checkpoint runs all unit tests, lint, build, the byte bars and `openspec validate --all --strict`, and reviews the commits of the group.
+
+One QA at the end runs the full suite once, two browser tests at a time, the touched specs once with `SLOW=4` and once with `HEADED=1`, the docs screenshots once and ponytail-review on the commits of the round. Measurements and the soak run alone. It hands over a manual checklist. No model runs in this round. The real client is started as in round 98.
+
+### Manual checks still worth doing
+
+- The keys of item 7 in your own Chrome: arrows and Space in the Waterfall and the creation graph, Esc in the empty Navigate field.
+- Shift+click in the picker, and the links to Cursor and Windsurf, with the real editors.
+- A pause on a value of a service, and a watch on a field that is not observed, in an app of your own.
+- Shown lines in a production build with and without source maps.
+- Windows high contrast, a German keyboard, a screen reader.
