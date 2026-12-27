@@ -573,7 +573,7 @@ describe('profiler-tab waterfall', () => {
     const f = await shown();
     const order = [...f.appHost.querySelectorAll('[role="toolbar"][aria-label="Row types"], [role="group"][aria-label="Zoom"], [role="tree"][aria-label="Waterfall"]')].map((el) => el.getAttribute('aria-label'));
     expect(order).toEqual(['Row types', 'Zoom', 'Waterfall']);
-    expect(controlNames(f.appHost, '[role="group"][aria-label="Zoom"]')).toEqual(['Zoom in', 'Zoom out', 'Fit']);
+    expect(controlNames(f.appHost, '[role="group"][aria-label="Zoom"]')).toEqual(['Zoom out', 'Zoom in', 'Fit']);
     expect(['Zoom in', 'Zoom out', 'Fit'].map((name) => button(f.appHost, name).textContent!.trim())).toEqual(['', '', 'Fit']);
     button(f.appHost, 'Ranked').click();
     await settle();
@@ -857,7 +857,7 @@ describe('profiler-tab detail', () => {
     button(f.appHost, 'Copy URL').click();
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
-    expect(f.announcer.message).toBe('URL copied');
+    expect(f.announcer.message).toBe('Copied the URL');
     await f.stop(true);
   });
 

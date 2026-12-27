@@ -38,6 +38,7 @@ import {
   isHookCallError,
 } from '../../shared/types';
 import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
 export const NAVIGATION_COALESCE_MS = 250;
@@ -742,7 +743,7 @@ export class MessagingTab {
     const result = await this.debugHost.logToConsole({ kind: 'message', seq: m.seq }, [], `${m.name} payload`);
     if (isHookCallError(result)) this.announcer.announce(couldNot('log the payload', result.error));
     else if (!result.found) this.announcer.announce(EARLIER_MESSAGE);
-    else this.announcer.announce(`Logged the ${m.name} payload to the console`);
+    else this.announcer.announce(`Logged the ${m.name} payload to console`);
   }
 
   async copyPayload(): Promise<void> {
@@ -753,8 +754,8 @@ export class MessagingTab {
       this.announcer.announce(couldNot('copy the payload', json.error));
       return;
     }
-    await navigator.clipboard?.writeText(hideInJson(json, readHidePattern()));
-    this.announcer.announce(`Copied the ${m.name} payload as JSON`);
+    const failure = await writeClipboard(hideInJson(json, readHidePattern()), 'the payload');
+    this.announcer.announce(failure ?? `Copied the ${m.name} payload as JSON`);
   }
 
   messageFilterTextChanged(): void {
@@ -1196,7 +1197,7 @@ export class MessagingTab {
     else if (!result.found) {
       this.announcer.announce(`${row.label} is no longer subscribed`);
       void this.loadListeners();
-    } else this.announcer.announce(`Logged ${row.label} to the console`);
+    } else this.announcer.announce(`Logged ${row.label} to console`);
   }
 
   async dispatch(): Promise<void> {

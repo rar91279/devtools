@@ -1153,7 +1153,7 @@ describe('StoreTab view model', () => {
       await start();
       tab.select(2);
       await tab.copyAsTest();
-      expect(announcer.message).toBe('Could not copy');
+      expect(announcer.message).toBe('Could not copy the test: denied');
     });
   });
 

@@ -14,7 +14,7 @@ describe('Search row', () => {
   const rows: Record<string, string[]> = {
     'panel/tabs/components-tab.html': ['Find component'],
     'panel/tabs/i18n-tab.html': ['Filter keys'],
-    'panel/tabs/messaging-tab.html': ['Filter messages', 'Filter subscribers'],
+    'panel/tabs/messaging-tab.html': ['Filter messages', 'Filter channels and signals'],
     'panel/tabs/problems-tab.html': ['Filter problems'],
     'panel/tabs/profiler-tab.html': ['Filter components', 'Filter components'],
     'panel/tabs/resources-tab.html': ['Filter resources'],

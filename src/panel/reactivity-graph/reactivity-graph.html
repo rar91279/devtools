@@ -15,7 +15,7 @@
         <button type="button" class="text-btn" data-icon="zoom-in" aria-label="Zoom in" title="Zoom in (+)" click.trigger="zoomIn()"></button>
         <button type="button" class="text-btn" data-icon="fit" title="Fit the whole graph into the view (0)" click.trigger="fit()">Fit</button>
         <span class="graph-rule"></span>
-        <button type="button" class="text-btn" data-icon="close" aria-label="Close" title="Close the graph (Escape)" click.trigger="finish()"></button>
+        <button type="button" class="text-btn" data-icon="close" aria-label="Close" title="Close the graph (Esc)" click.trigger="finish()"></button>
       </div>
       <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
       <p class="graph-notice" role="status">${notice}</p>
@@ -67,7 +67,7 @@
           <p if.bind="details.leadsTo" class="graph-muted graph-leads">Leads to ${details.leadsTo}.</p>
         </aside>
       </div>
-      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter opens and closes the details, Escape closes.</p>
+      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter opens and closes the details, Esc closes.</p>
     </div>
   </dialog>
 </template>

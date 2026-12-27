@@ -1135,7 +1135,7 @@ describe('MessagingTab messages', () => {
     expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor']);
     const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.detail-actions button')];
     const action = (text: string) => actions().find((b) => (b.textContent!.trim() || b.title) === text)!;
-    expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to the console (Alt+L)'], ['', 'More actions']]);
+    expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to console (Alt+L)'], ['', 'More actions']]);
     await click(action('Log to console'));
     expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
     await click(action('More actions'));

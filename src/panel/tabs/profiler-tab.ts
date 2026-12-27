@@ -16,6 +16,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
 import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { writeClipboard } from '../../sidebar/clipboard';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -998,11 +999,7 @@ export class ProfilerTab {
   async copyUrl(): Promise<void> {
     const url = this.detail?.url;
     if (!url) return;
-    const copied = await navigator.clipboard?.writeText(url).then(
-      () => true,
-      () => false
-    );
-    this.announcer.announce(copied ? 'URL copied' : couldNot('copy the URL'));
+    this.announcer.announce((await writeClipboard(url, 'the URL')) ?? 'Copied the URL');
   }
 
   // Keyboard

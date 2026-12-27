@@ -1188,12 +1188,18 @@ describe('timeline-tab keyboard', () => {
     await stop(true);
   });
 
-  it('Ctrl+C copies the focused row as one tab-separated line', async () => {
-    const writeText = mock(async () => undefined);
+  it('Ctrl+C copies the focused row as one tab-separated line and says so', async () => {
+    const writeText = mock(async (_text: string): Promise<void> => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { appHost, stop } = await withRows(1);
+    const { appHost, announcer, stop } = await withRows(1);
     key(options(appHost)[0], 'c', { ctrlKey: true });
     expect(writeText).toHaveBeenCalledWith(`${formatTimestamp(T0)}\tDOM events\tclick\tcounter`);
+    await settle();
+    expect(announcer.message).toBe('Copied the row');
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    key(options(appHost)[0], 'c', { ctrlKey: true });
+    await settle();
+    expect(announcer.message).toBe('Could not copy the row: denied');
     await stop(true);
   });
 

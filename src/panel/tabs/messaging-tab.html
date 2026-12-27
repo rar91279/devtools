@@ -98,7 +98,7 @@
         </div>
 
         <div id="panel-subscribers" role="tabpanel" aria-labelledby="tab-subscribers" class="messaging-view" hidden.bind="!subscribersShown">
-          <search-row placeholder="Filter subscribers"
+          <search-row placeholder="Filter channels and signals"
                       tree.bind="treeView"
                       label="Filter channels and signals"
                       hint.bind="filterTitle"
@@ -148,7 +148,7 @@
                       class="text-btn"
                       data-icon="console"
                       aria-keyshortcuts="Alt+L"
-                      title="Log the payload to the console (Alt+L)"
+                      title="Log the payload to console (Alt+L)"
                       click.trigger="logPayload()">Log to console</button>
               <more-menu>
                 <button type="button" role="menuitem" class="more-item" title="Copy the payload as JSON" click.trigger="copyPayload()">Copy as JSON</button>

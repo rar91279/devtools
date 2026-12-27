@@ -409,6 +409,7 @@ describe('PropertyList view model', () => {
     expect(stop).toHaveBeenCalled();
     expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}');
     expect(list.copiedProperty === property).toBe(true);
+    expect((list as any).announcer.message).toBe(`Copied ${property.name}`);
     jest.advanceTimersByTime(1500);
     expect(list.copiedProperty).toBeNull();
   });
@@ -454,11 +455,11 @@ describe('PropertyList view model', () => {
     localStorage.removeItem('au-devtools.hideKeys');
   });
 
-  it('copyValue swallows clipboard failures', async () => {
+  it('copyValue says why the clipboard refused', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
     const property = prop({ value: 'x', type: 'string' });
     await list.copyValue(property);
-    expect(list.copiedProperty).toBeNull();
+    expect([list.copiedProperty, property.editError]).toEqual([null, `Could not copy ${property.name}: denied`]);
   });
 });
 
@@ -1817,7 +1818,7 @@ describe('PropertyList watch and break', () => {
       expect(host.setPropertyWatch.mock.calls).toEqual([['aui-3', 'value', { log: false, break: true }]]);
       expect(await checked(appHost, PAUSE)).toBe('true');
       expect(badge(appHost)).toBe('pauses on change');
-      expect(announcer.message).toBe('Break on change set for counter.value.');
+      expect(announcer.message).toBe('Pause when it changes set for counter.value.');
       await stop(true);
     });
 
@@ -1830,13 +1831,13 @@ describe('PropertyList watch and break', () => {
       await settle();
       await chooseFromMenu(appHost, PAUSE);
       await settle();
-      expect(announcer.message).toBe('Break on change set for counter.value.');
+      expect(announcer.message).toBe('Pause when it changes set for counter.value.');
       await chooseFromMenu(appHost, LOG);
       await settle();
       expect(announcer.message).toBe('Stopped watching counter.value.');
       await chooseFromMenu(appHost, PAUSE);
       await settle();
-      expect(announcer.message).toBe('Break on change removed from counter.value.');
+      expect(announcer.message).toBe('Pause when it changes removed from counter.value.');
       expect(host.setPropertyWatch.mock.calls.map((c: any[]) => c[2])).toEqual([
         { log: true, break: false },
         { log: true, break: true },

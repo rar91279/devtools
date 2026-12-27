@@ -32,6 +32,7 @@ import {
   isHookCallError,
 } from '../../shared/types';
 import { couldNot, noMatch } from '../../shared/sentences';
+import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
 // Same as the hook's SNAPSHOT_TAIL: older rows read their state from the page when selected
@@ -1082,8 +1083,7 @@ export class StoreTab {
     await Promise.all([before, record].filter((r) => !hasState(r)).map((r) => this.fetchState(r)));
     if (!hasState(before) || !hasState(record)) return this.announcer.announce(BOTH_STATES_NOT_KEPT);
     const text = storeActionTest(record, before.state, record.state, this.isV1Store, readHidePattern());
-    const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
-    this.announcer.announce(copied ? 'Copied as test' : couldNot('copy'));
+    this.announcer.announce((await writeClipboard(text, 'the test')) ?? 'Copied as test');
   }
 
   private previousOf(record: StoreActionRecord | undefined): StoreActionRecord | undefined {

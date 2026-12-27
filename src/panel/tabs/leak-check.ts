@@ -149,7 +149,7 @@ export class LeakCheck {
 
   async log(name: string): Promise<void> {
     const result = await this.debugHost.logLeak(name);
-    this.announcer.announce(isHookCallError(result) ? couldNot(`log ${name}`, result.error) : `Logged ${name} to the Console`);
+    this.announcer.announce(isHookCallError(result) ? couldNot(`log ${name}`, result.error) : `Logged ${name} to console`);
   }
 
   private async advance(call: () => Promise<unknown>, step: 2 | 3): Promise<void> {

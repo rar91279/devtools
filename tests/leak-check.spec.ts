@@ -197,7 +197,7 @@ describe('leak check', () => {
     expect(t.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'leak', name: 'leaky-panel' });
     await t.press('Log to console');
     expect(t.host.logLeak.mock.calls[0]).toEqual(['leaky-panel']);
-    expect(t.announcer.message).toBe('Logged leaky-panel to the Console');
+    expect(t.announcer.message).toBe('Logged leaky-panel to console');
 
     await t.press('Start again');
     expect(t.text('.leak-step-heading')).toBe('Step 1 of 3');

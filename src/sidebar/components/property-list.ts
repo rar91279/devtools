@@ -9,6 +9,7 @@ import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 import { isCodeField, modeTitle, observeTitle } from '../../shared/observe-text';
 import { couldNot } from '../../shared/sentences';
+import { writeClipboard } from '../clipboard';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
@@ -24,7 +25,7 @@ export type WatchKind = keyof PropertyWatchState;
 /** What a confirmed Log changes or Pause when it changes toggle says */
 export function watchAnnouncement(label: string, previous: PropertyWatchState, result: PropertyWatchState): string | null {
   if (result.log !== previous.log) return result.log ? `Watching ${label}. Changes are logged in the page console.` : `Stopped watching ${label}.`;
-  if (result.break !== previous.break) return result.break ? `Break on change set for ${label}.` : `Break on change removed from ${label}.`;
+  if (result.break !== previous.break) return result.break ? `Pause when it changes set for ${label}.` : `Pause when it changes removed from ${label}.`;
   return null;
 }
 
@@ -790,11 +791,9 @@ ${this.readOnlyTitle}` : value;
   async copyValue(property: Property, event?: Event): Promise<void> {
     event?.stopPropagation();
     const json = property.canExpand && property.debugId !== undefined ? await this.debugHost.copyValue(property.debugId) : undefined;
-    try {
-      await navigator.clipboard.writeText(copyText(property, json, readHidePattern()));
-    } catch {
-      return;
-    }
+    property.editError = await writeClipboard(copyText(property, json, readHidePattern()), property.name);
+    if (property.editError) return;
+    this.announcer.announce(`Copied ${property.name}`);
     this.copiedTitle = json === null ? 'Copied preview (value cannot be serialised)' : 'Copied';
     this.copiedProperty = property;
     if (this.copiedTimer) clearTimeout(this.copiedTimer);

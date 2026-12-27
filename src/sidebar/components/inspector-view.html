@@ -631,7 +631,7 @@
             <span class="result-type">${expressionResultType}</span>
             <pre class="result-value">${expressionResult}</pre>
           </div>
-          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" data-icon="console" aria-label="Log the result of the expression to the Console" click.trigger="logExpression()">Log to console</button>
+          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" data-icon="console" aria-label="Log the result of the expression to console" click.trigger="logExpression()">Log to console</button>
           <div if.bind="expressionHistory.length" class="expression-history">
             <button repeat.for="expr of expressionHistory"
                     type="button"

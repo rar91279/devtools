@@ -615,7 +615,7 @@ describe('PanelApp', () => {
       await app.togglePicker();
       expect(debugHost.startPicker).toHaveBeenCalledTimes(1);
       expect(app.isElementPickerActive).toBe(true);
-      expect(announce).toHaveBeenCalledWith('Picker on. Click a component, Escape to cancel');
+      expect(announce).toHaveBeenCalledWith('Picker on. Click a component, Esc to cancel');
       app.togglePicker();
       expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
       expect(app.isElementPickerActive).toBe(false);

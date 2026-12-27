@@ -29,6 +29,7 @@ import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
 import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
+import { writeClipboard } from '../../sidebar/clipboard';
 
 export const QUIET_MS = 2000;
 const ROW_PX = 20;
@@ -1341,7 +1342,7 @@ export class TimelineTab {
     });
     if (used) return false;
     if (mod && event.key.toLowerCase() === 'c' && current) {
-      void navigator.clipboard?.writeText([current.time, current.layerLabel, current.row.title, current.component].join('\t'));
+      void writeClipboard([current.time, current.layerLabel, current.row.title, current.component].join('\t'), 'the row').then((failure) => this.announcer.announce(failure ?? 'Copied the row'));
     } else if (!mod && !event.altKey && /^[1-6]$/.test(event.key) && Number(event.key) <= this.shownLayers.length) this.toggleLayer(this.shownLayers[Number(event.key) - 1]);
     else return true;
     event.preventDefault();

@@ -166,7 +166,7 @@ test.describe('Messaging tab in real DevTools', () => {
     expect(logs[0].text()).toContain('counter:changed');
     const args = logs[0].args();
     expect(await args[args.length - 1].evaluate((value) => typeof value)).toBe('function');
-    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Logged .+ to the console$/);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Logged .+ to console$/);
     panel.close();
   });
 

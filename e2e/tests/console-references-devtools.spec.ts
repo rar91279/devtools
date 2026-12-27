@@ -334,7 +334,7 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(() => { const h = ${evaluate}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .evaluate-hint')`)).toBe(false);
     await panel.eval(`(() => { const input = document.querySelector('#panel-components .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
-    const log = `document.querySelector('#panel-components [aria-label="Log the result of the expression to the Console"]')`;
+    const log = `document.querySelector('#panel-components [aria-label="Log the result of the expression to console"]')`;
     expect(await panel.eval<boolean>(`!!${log}`)).toBe(false);
     await panel.eval(`(document.querySelector('#panel-components .run-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${log}?.textContent.trim()`)).toBe('Log to console');
@@ -342,7 +342,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => logs.length).toBe(1);
     expect(logs[0].text()).toContain('[Aurelia DevTools]%c this.value');
     expect(await logs[0].args().at(-1)!.jsonValue()).toBe(0);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged to the Console');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged to console');
     panel.close();
   });
 

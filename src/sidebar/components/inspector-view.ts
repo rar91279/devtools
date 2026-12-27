@@ -49,6 +49,7 @@ import {
   isHookCallError,
 } from '../../shared/types';
 import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { writeClipboard } from '../clipboard';
 
 type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
 const countWatched = (rows: WatchedRow[] | undefined): number =>
@@ -1790,7 +1791,7 @@ export class InspectorView {
     this.expressionError = '';
     const result = await this.debugHost.logExpression(componentKey, expression);
     if (isHookCallError(result)) this.expressionError = evaluateErrorText(result.error);
-    else this.announcer.announce('Logged to the Console');
+    else this.announcer.announce('Logged to console');
   }
 
   originChanged(origin: string | null, previous: string | null): void {
@@ -1902,13 +1903,9 @@ export class InspectorView {
       })),
     };
 
-    try {
-      await navigator.clipboard.writeText(stringifyHidden(exportData, readHidePattern()));
-    } catch {
-      return;
-    }
-
-    this.announcer.announce('Copied component as JSON');
+    const failure = await writeClipboard(stringifyHidden(exportData, readHidePattern()), 'the component');
+    if (failure) this.setNavNotice(failure);
+    else this.announcer.announce('Copied component as JSON');
   }
 
   // Source navigation: Reveal in Elements and Open in Sources, both by component id

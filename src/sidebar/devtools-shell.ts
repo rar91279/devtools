@@ -327,7 +327,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     writePref(PREF_FIRST_RUN_HINT, 'false');
     this.pickerError = null;
     this.isElementPickerActive = true;
-    this.announcer.announce('Picker on. Click a component, Escape to cancel');
+    this.announcer.announce('Picker on. Click a component, Esc to cancel');
     const started = await this.debugHost.startPicker();
     if (!started) this.isElementPickerActive = false;
   }

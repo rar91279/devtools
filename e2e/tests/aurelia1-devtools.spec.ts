@@ -382,7 +382,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(panel, PANEL_INSPECTOR, 'Evaluate');
     await panel.eval(`(() => { const input = document.querySelector('${PANEL_INSPECTOR} .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} .run-btn').click(), true)`);
-    const log = `document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to the Console"]')`;
+    const log = `document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to console"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${log}`)).toBe(true);
     await panel.eval(`(${log}.click(), true)`);
     await expect.poll(() => logs.length).toBe(1);

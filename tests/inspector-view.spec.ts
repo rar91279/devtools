@@ -616,7 +616,7 @@ describe('InspectorView', () => {
       view.expressionInput = ' this.value ';
       await view.logExpression();
       expect(debugHost.logExpression).toHaveBeenCalledWith('key', 'this.value');
-      expect(view.announcer.message).toBe('Logged to the Console');
+      expect(view.announcer.message).toBe('Logged to console');
       expect(view.expressionError).toBe('');
     });
 
@@ -680,12 +680,12 @@ describe('InspectorView', () => {
       expect(payload.properties).toEqual({ password: '[hidden]', user: { value: 'ann', type: 'string' } });
     });
 
-    it('does nothing without a selection or when the clipboard fails', async () => {
+    it('does nothing without a selection and says why the clipboard refused', async () => {
       await view.exportComponentAsJson();
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('x')) }, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: mock().mockRejectedValue(new Error('denied')) }, configurable: true });
       view.component = ci('comp');
       await view.exportComponentAsJson();
-      expect(view.announcer.message).toBe('');
+      expect([view.announcer.message, view.navError]).toEqual(['', 'Could not copy the component: denied']);
     });
 
     it('reveals the selected component by id', () => {
@@ -1181,12 +1181,12 @@ describe('InspectorView (rendered)', () => {
     vm.expressionInput = 'this.value';
     await vm.evaluateExpression();
     await settle();
-    const log = body().querySelector<HTMLButtonElement>('button[aria-label="Log the result of the expression to the Console"]')!;
+    const log = body().querySelector<HTMLButtonElement>('button[aria-label="Log the result of the expression to console"]')!;
     expect(log.textContent!.trim()).toBe('Log to console');
     log.click();
     await settle();
     expect(host.logExpression).toHaveBeenCalledWith('key', 'this.value');
-    expect(vm.announcer.message).toBe('Logged to the Console');
+    expect(vm.announcer.message).toBe('Logged to console');
     await stop(true);
   });
 
