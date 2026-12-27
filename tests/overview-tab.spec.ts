@@ -110,7 +110,7 @@ describe('appCards', () => {
   it('keeps what a tile leaves out in its title: a single store and the home route', () => {
     const titles = (path: string | null) => appCards([APPS[0]], ROOTS, { path, routes: 3 })[0].tiles.map(({ detail, title }) => [detail, title]);
     expect(titles('users/1')).toEqual([['', 'Show the tree in the Components tab'], ['at /users/1', 'Show the routes in the Router tab, now at /users/1'], ['', 'Show the state in the Store tab: default']]);
-    expect(titles('')[1]).toEqual(['', 'Show the routes in the Router tab, now at /']);
+    for (const home of ['', '/']) expect(titles(home)[1]).toEqual(['', 'Show the routes in the Router tab, now at /']);
     expect(titles(null)[1]).toEqual(['', 'Show the routes in the Router tab']);
   });
 

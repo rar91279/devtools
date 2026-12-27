@@ -72,7 +72,7 @@ test.describe('Router tab', () => {
     await expect(historyRows(panel).nth(1)).toContainText('failed: User fail could not be loaded');
 
     await historyRows(panel).nth(1).click();
-    await expect(line).toHaveText('users/fail failed: User fail could not be loaded');
+    await expect(line).toHaveText('/users/fail failed: User fail could not be loaded');
     await expect(detail.locator('.router-path')).toHaveText('users/:id');
     await expect(detail).not.toContainText('users/1');
     await expect(detail.getByRole('region', { name: 'Params' })).toHaveCount(0);
@@ -93,6 +93,41 @@ test.describe('Router tab', () => {
     await expect(historyRows(panel).nth(0)).toContainText('users/1');
     await historyRows(panel).nth(0).click();
     await expect(detail.getByRole('region', { name: 'Params' })).toContainText('1');
+    await app.close();
+    await panel.close();
+  });
+
+  test('2d: History opens on the redirected navigation, with its reason in full and only failures in red', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
+    const load = (path: string) => app.evaluate((to) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad(to), path);
+    const history = routerTab(panel).getByRole('tab', { name: /^History/ });
+    const selected = historyRows(panel).and(panel.locator('[aria-selected="true"]'));
+    const color = (row: ReturnType<typeof historyRows>, cell: string) => row.locator(cell).evaluate((el) => getComputedStyle(el).color);
+    await load('/users/guest');
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+
+    await history.click();
+    await expect(selected).toHaveCount(1);
+    await expect(selected.locator('.router-path')).toHaveText('/users/guest');
+    await expect(routerTab(panel).locator('.navigation-outcome')).toHaveText('/users/guest redirected to about by a guard');
+    await expect(historyRows(panel).last().locator('.router-path')).toHaveText('/');
+    const cut = (cell: string) => selected.locator(cell).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect([await cut('.router-path'), await cut('.history-extra')]).toEqual([false, false]);
+    const left = (row: string) => routerTab(panel).locator(row).first().locator('.history-extra').evaluate((el) => el.getBoundingClientRect().left);
+    expect(Math.abs((await left('.router-history-columns')) - (await left('.router-history-row')))).toBeLessThanOrEqual(1);
+
+    await load('/users/fail');
+    const failed = historyRows(panel).filter({ hasText: 'failed:' });
+    await expect(failed).toHaveCount(1);
+    await expect(selected.locator('.router-path')).toHaveText('/users/guest');
+    expect(await color(failed, '.history-extra')).toBe(await color(failed, '.router-path'));
+    expect(await color(failed, '.history-extra')).not.toBe(await color(selected, '.history-extra'));
+
+    // nobody chose the row, so Routes still follows the open page
+    await routerTab(panel).getByRole('tab', { name: 'Routes' }).click();
+    await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
+    await load('/users/1');
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-selected', 'true');
     await app.close();
     await panel.close();
   });

@@ -10,6 +10,7 @@ import { isHookCallError, type AppSummary, type ComponentNode, type HookCallErro
 import type { ProblemLog } from '../problem-log';
 import type { Problem } from '../../shared/problems';
 import { isRouterAttribute } from './components-tab';
+import { rootedPath } from '../../shared/route-path';
 
 export const TREE_COALESCE_MS = 250;
 export const ACTIVATING_TICK_MS = 1000;
@@ -144,7 +145,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
     const name = root?.name ?? (app.host ? `<${app.host}>` : 'App');
     const attributes = sum.attributes ? plural(sum.attributes, 'attribute') : '';
     const routes = i === routerAt ? router : null;
-    const path = routes?.path ?? null;
+    const path = routes?.path == null ? null : rootedPath(routes.path);
     return {
       key: app.rootId ?? `app-${i}`,
       name,
@@ -160,7 +161,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       counts: [plural(sum.elements, 'component'), ...(attributes ? [attributes] : [])].join(' · '),
       tiles: [
         tile('components', 'Components', sum.elements, '', 'Show the tree in the Components tab'),
-        tile('router', 'Routes', routes?.routes ?? 0, path && `at /${path}`, `Show the routes in the Router tab${path === null ? '' : `, now at /${path}`}`),
+        tile('router', 'Routes', routes?.routes ?? 0, path && path !== '/' ? `at ${path}` : '', `Show the routes in the Router tab${path === null ? '' : `, now at ${path}`}`),
         tile('store', 'Store', stores.length, stores.length > 1 ? stores.join(', ') : '', `Show the state in the Store tab: ${stores.join(', ')}`),
       ].filter(({ count }) => count),
       activating: sum.activating ? { count: sum.activating, since: sum.since } : null,

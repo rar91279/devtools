@@ -190,6 +190,8 @@ router-tab {
   color: var(--text-muted);
 }
 
+.router-history-row.failed > :is(.timeline-title, .history-extra) { color: var(--danger); }
+
 .router-history-row:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: -1px;
@@ -198,7 +200,7 @@ router-tab {
 .extra-error { color: var(--danger); }
 
 .history-extra {
-  flex: 0 1 var(--col-extra, 30%);
+  flex: 1 1 0;
   white-space: nowrap;
   min-width: 0;
   overflow: hidden;
@@ -225,8 +227,10 @@ router-tab {
 
 /* the Time column is sized in the row font, so the time fits on every font and the header resolves the same width; the label keeps the header font */
 #panel-history .timeline-time { flex-basis: var(--col-time, 12ch); font-family: var(--font-code); font-size: var(--size-code); }
-/* no content width, so a long path does not narrow the Details column of its row */
-#panel-history .timeline-title { flex: 1 1 0; }
+/* as wide as the longest path of all rows, so the header and every row agree; Details takes the rest until the user sizes or hides it */
+#panel-history .timeline-title { flex: 0 1 min(var(--path) + 1px, 50%); font-family: var(--font-code); font-size: var(--size-code); }
+#panel-history:is(.col-sized-extra, .col-hidden-extra) .timeline-title { flex: 1 1 0; }
+#panel-history.col-sized-extra .history-extra { flex: 0 1 var(--col-extra); }
 .router-history-row > .timeline-time { min-width: 0; overflow: hidden; }
 .router-history-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
 

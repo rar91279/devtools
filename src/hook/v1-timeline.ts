@@ -2,7 +2,7 @@ import { listen } from './listen';
 import type { TimelineRow } from '../shared/types';
 import { routerLabel, type PerformanceTrack } from './performance-track';
 import { methodOwner, wrapOnce } from './patch';
-import { rootedPath } from './router';
+import { rootedPath } from '../shared/route-path';
 import { v1NavigationEvent, v1RoutedComponents } from './router-v1';
 import { v1Roots } from './v1';
 import { createV1BindingOwners } from './v1-bindings';

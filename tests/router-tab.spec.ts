@@ -73,6 +73,7 @@ function makeHost() {
     routerLoad: mock(async (_path: string): Promise<unknown> => true),
     highlight: mock(async () => true),
     getPageUrl: mock(async () => 'http://localhost:4193/'),
+    testRoute: async (_path: string): Promise<unknown> => ({ route: null, params: {}, query: {} }),
   };
 }
 
@@ -631,7 +632,7 @@ describe('RouterTab view model', () => {
       shell.push(nav('start', 3, 4), nav('end', 3, 5));
       expect(tab.history.map((item) => item.instructions)).toEqual(['users/2', 'users/fail', 'users/2']);
       await tab.selectHistory(at('users/fail'));
-      expect(tab.outcome).toBe('users/fail failed: User fail could not be loaded');
+      expect(tab.outcome).toBe('/users/fail failed: User fail could not be loaded');
       expect(terms()).toEqual(['Component', 'Title']);
       expect(tab.openSourceDisabled).toBe(false);
       await tab.selectHistory(tab.history[0]);
@@ -642,9 +643,9 @@ describe('RouterTab view model', () => {
     });
 
     it.each([
-      [{ reason: "guardsResult is [VPI(c:'about')]" }, 'admin redirected to about by a guard'],
-      [{ reason: 'guardsResult is false' }, 'admin cancelled: canLoad or canUnload returned false'],
-      [{}, 'admin cancelled'],
+      [{ reason: "guardsResult is [VPI(c:'about')]" }, '/admin redirected to about by a guard'],
+      [{ reason: 'guardsResult is false' }, '/admin cancelled: canLoad or canUnload returned false'],
+      [{}, '/admin cancelled'],
     ])('gives the line for a cancel event with %p', async (extra, line) => {
       route(null);
       await start();
@@ -697,6 +698,90 @@ describe('RouterTab view model', () => {
       tab.result = { kind: 'cancel', text: 'Navigation to /nope was cancelled: no route matches' };
       await tab.selectHistory(tab.history[0]);
       expect(tab.result).toBeNull();
+    });
+  });
+
+  describe('History opens on what happened last', () => {
+    const chosen = () => tab.selectedNavigation?.instructions ?? null;
+    const guard = () => [
+      nav('start', 1, 0, { instructions: 'admin' }), nav('cancel', 1, 1, { instructions: 'admin', reason: "guardsResult is [VPI(c:'orders')]" }),
+      nav('start', 2, 2, { instructions: 'orders' }), nav('end', 2, 3, { instructions: 'orders' }),
+    ];
+
+    it('selects the newest navigation, and gives the focus to its row', async () => {
+      await start();
+      shell.push(nav('end', 1, 0, { instructions: 'about' }), nav('end', 2, 1));
+      tab.subTab = 'history';
+      expect(chosen()).toBe('users/2');
+      expect(tab.historyTabKey).toBe(tab.history[0].key);
+    });
+
+    it('selects the redirected navigation when the newest is only its target', async () => {
+      await start();
+      shell.push(...guard());
+      tab.subTab = 'history';
+      expect(chosen()).toBe('admin');
+      expect(tab.outcome).toBe('/admin redirected to orders by a guard');
+    });
+
+    it('selects the newest once a redirect lies further back, and for a cancel without a redirect', async () => {
+      await start();
+      shell.push(...guard(), nav('end', 3, 4, { instructions: 'about' }));
+      tab.subTab = 'history';
+      expect(chosen()).toBe('about');
+      tab.clearHistory();
+      tab.subTab = 'routes';
+      shell.push(nav('cancel', 4, 5, { instructions: 'admin', reason: 'guardsResult is false' }), nav('end', 5, 6, { instructions: 'orders' }));
+      tab.subTab = 'history';
+      expect(chosen()).toBe('orders');
+    });
+
+    it('keeps the selection when a navigation arrives and when History opens again', async () => {
+      await start();
+      shell.push(nav('end', 1, 0, { instructions: 'about' }), nav('end', 2, 1));
+      tab.subTab = 'history';
+      await tab.selectHistory(tab.history[1]);
+      shell.push(nav('end', 3, 2, { instructions: 'orders' }));
+      expect(chosen()).toBe('about');
+      tab.subTab = 'routes';
+      tab.subTab = 'history';
+      expect(chosen()).toBe('about');
+    });
+
+    it('gives Routes its own selection back when the user chose no row', async () => {
+      Object.assign(host, { testRoute: mock(async () => ({ route: 'about', params: {}, query: {} })) });
+      await start();
+      shell.push(nav('end', 1, 0, { instructions: 'about?x=1' }));
+      tab.subTab = 'history';
+      await flush();
+      expect(tab.selectedId).toBe('//about');
+      tab.subTab = 'routes';
+      expect([tab.selectedId, tab.historyKey]).toEqual(['//users/:id', null]);
+      host.getRouterSnapshot.mockResolvedValue(snapshot('about'));
+      await tab.refresh();
+      expect(tab.selectedId).toBe('//about');
+      tab.select('//users/:id');
+      tab.subTab = 'history';
+      await flush();
+      expect(tab.selectedId).toBe('//about');
+      tab.subTab = 'routes';
+      expect(tab.selectedId).toBe('//users/:id');
+    });
+
+    it('selects the navigation another tab asks for, not the newest', async () => {
+      await start();
+      shell.push(nav('end', 1, 0, { instructions: 'about' }), nav('end', 2, 1));
+      await tab.showNavigation({ id: 1 });
+      jest.advanceTimersByTime(1);
+      expect([tab.subTab, chosen()]).toEqual(['history', 'about']);
+      tab.subTab = 'routes';
+      expect(chosen()).toBe('about');
+    });
+
+    it('selects nothing in an empty History', async () => {
+      await start();
+      tab.subTab = 'history';
+      expect(tab.historyKey).toBeNull();
     });
   });
 
@@ -798,16 +883,16 @@ describe('RouterTab rendered', () => {
     rows()[0].focus();
     shell.push(nav('end', 2, 5, { instructions: 'slow' }), nav('start', 3, 6, { instructions: 'about' }));
     await settle();
-    expect(rows().map((row) => row.querySelector('.router-path')!.textContent)).toEqual(['about', 'slow', 'users/2']);
-    expect(focused()).toBe('slow');
+    expect(rows().map((row) => row.querySelector('.router-path')!.textContent)).toEqual(['/about', '/slow', '/users/2']);
+    expect(focused()).toBe('/slow');
     expect(rows().map((row) => row.tabIndex)).toEqual([-1, 0, -1]);
     expect(rows()[1].textContent).toContain('4 ms');
     key(rows()[1], 'ArrowDown');
     await settle();
-    expect(focused()).toBe('users/2');
+    expect(focused()).toBe('/users/2');
     key(rows()[2], 'Home');
     await settle();
-    expect(focused()).toBe('about');
+    expect(focused()).toBe('/about');
     await stop(true);
   });
 
@@ -819,9 +904,59 @@ describe('RouterTab rendered', () => {
     (root.querySelector('.router-history-row') as HTMLElement).click();
     await settle();
     const line = root.querySelector('.router-detail-toolbar')!.nextElementSibling!;
-    expect(line.textContent).toBe('users/fail failed: User fail could not be loaded');
+    expect(root.querySelector('.router-history-row')!.classList.contains('failed')).toBe(true);
+    expect(line.textContent).toBe('/users/fail failed: User fail could not be loaded');
     expect(root.querySelector('.router-detail')!.textContent).not.toContain('users/2');
-    expect([...root.querySelectorAll('.router-detail [role="region"]')].map((el) => el.getAttribute('aria-label'))).toEqual(['Route', 'Hooks']);
+    expect([...root.querySelectorAll('.router-detail [role="region"]')].map((el) => el.getAttribute('aria-label'))).toEqual(['Route']);
+    await stop(true);
+  });
+
+  it('starts every path with a slash and marks only the failed row', async () => {
+    const { root, shell, stop } = await render();
+    shell.push(
+      nav('', null, 0, { channel: 'page-load', instructions: '/users/1?tab=a' }),
+      nav('end', 1, 1, { instructions: '' }),
+      nav('cancel', 2, 2, { instructions: 'admin', reason: "guardsResult is [VPI(c:'orders')]" }),
+      nav('error', 3, 3, { instructions: 'users/fail', error: 'x' }),
+    );
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    const rows = [...root.querySelectorAll('.router-history-row')];
+    expect(rows.map((row) => [row.querySelector('.router-path')!.textContent, row.classList.contains('failed')])).toEqual([
+      ['/users/fail', true], ['/admin', false], ['/', false], ['/users/1?tab=a', false],
+    ]);
+    await stop(true);
+  });
+
+  it('gives Details the free width unless its width is set or it is hidden', async () => {
+    localStorage.clear();
+    const { root, shell, stop } = await render();
+    const tab = (shell as any).routerTab as RouterTab;
+    shell.push(nav('end', 1, 1, { instructions: '' }));
+    expect(tab.historyStyle).toBe('--path: 6ch');
+    shell.push(nav('end', 2, 1, { instructions: 'users/fail' }));
+    expect(tab.historyStyle).toBe('--path: 11ch');
+    expect(tab.historyClass).toBe('');
+    tab.historyColumns.resize('extra', 200, false);
+    expect(tab.historyStyle).toBe('--path: 11ch; --col-extra: 200px');
+    expect(tab.historyClass).toBe('col-sized-extra');
+    await settle();
+    expect(root.querySelector('#panel-history')!.classList.contains('col-sized-extra')).toBe(true);
+    tab.historyColumns.reset();
+    expect(tab.historyClass).toBe('');
+    localStorage.clear();
+    await stop(true);
+    const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8').replaceAll('\r\n', '\n');
+    expect(css).toContain('#panel-history .timeline-title { flex: 0 1 min(var(--path) + 1px, 50%); font-family: var(--font-code); font-size: var(--size-code); }');
+    expect(css).toContain('#panel-history:is(.col-sized-extra, .col-hidden-extra) .timeline-title { flex: 1 1 0; }');
+  });
+
+  it('selects the newest navigation when History opens by a click', async () => {
+    const { root, shell, stop } = await render();
+    shell.push(nav('end', 1, 1, { instructions: 'about' }), nav('end', 2, 2));
+    (root.querySelector('#tab-history') as HTMLElement).click();
+    await settle();
+    expect([...root.querySelectorAll('.router-history-row')].map((row) => row.getAttribute('aria-selected'))).toEqual(['true', 'false']);
     await stop(true);
   });
 
@@ -1376,6 +1511,14 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
+  it('leaves out a setting without a value', async () => {
+    const empty = detailSnapshot();
+    Object.assign(empty.tree!.children[0].config, { id: '', redirectTo: undefined, fallback: null });
+    const { region, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => empty) }));
+    expect(region('Config') === null).toBe(true);
+    await stop(true);
+  });
+
   it('lists only nav on an Aurelia 1 route with nav: true', async () => {
     const v1 = { ...detailSnapshot(), version: 1 as const };
     v1.tree!.children[0].config = { viewport: 'default', transitionPlan: 'no-change', caseSensitive: false, nav: true };
@@ -1396,7 +1539,7 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('lists hooks with owner and count, No hooks for none and the lazy text', async () => {
+  it('lists hooks with owner and count, no section without hooks and the lazy text', async () => {
     const { item, region, stop } = await renderDetail();
     const hooks = region('Hooks');
     expect(hooks.querySelector('.section-count')!.textContent).toBe('2');
@@ -1405,8 +1548,7 @@ describe('RouterTab Config and Hooks', () => {
     expect(hooks.textContent).toContain('AuditHooks (lifecycle)');
     item('about').click();
     await settle();
-    expect(region('Hooks').querySelector('.section-count')!.textContent).toBe('0');
-    expect(region('Hooks').textContent).toContain('No hooks');
+    expect(region('Hooks') === null).toBe(true);
     item('reports').click();
     await settle();
     expect(region('Hooks').textContent).toContain('Hooks are known after the route loads.');
@@ -1596,7 +1738,7 @@ describe('RouterTab Config and Hooks', () => {
     await stop(true);
   });
 
-  it('hides Config and renders Hooks empty without an error for an old hook', async () => {
+  it('hides Config and Hooks without an error for an old hook', async () => {
     const old = detailSnapshot();
     const users = old.tree!.children[0] as any;
     delete users.config;
@@ -1604,7 +1746,7 @@ describe('RouterTab Config and Hooks', () => {
     delete users.lazy;
     const { region, root, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => old) }));
     expect(region('Config') === null).toBe(true);
-    expect(region('Hooks')).not.toBeNull();
+    expect(region('Hooks') === null).toBe(true);
     expect(root.querySelector('.router-detail [role="alert"]')).toBeNull();
     await stop(true);
   });

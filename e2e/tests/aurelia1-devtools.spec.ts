@@ -652,12 +652,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
     await showTab(panel, 'History');
     const history = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/about [\d,]+ ms/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/about [\d,]+ ms/));
+    const chosen = `document.querySelector('#panel-history [aria-selected="true"] .router-path')?.textContent ?? ''`;
+    await expect.poll(() => panel.eval<string>(chosen)).toBe('/about');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router input[aria-label^="Navigate"]') ?? document.querySelector('#panel-router .navigate-input'); input.value = '/old-users'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/users\/1$/);
     await showTab(panel, 'History');
-    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/users\/1 [\d,]+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
+    await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/users\/1 [\d,]+ ms · redirected from \/old-users( · by [a-z ]+)?$/));
+    expect(await panel.eval<string>(chosen)).toBe('/about');
 
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/locked'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
@@ -669,7 +672,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const params = `!!document.querySelector('#panel-router .router-detail [role="region"][aria-label="Params"]')`;
     const row = (words: string) => `([...document.querySelectorAll('#panel-history [role="option"]')].find((el) => el.textContent.includes(${js(words)})).click(), true)`;
     await panel.eval(row('users/locked'));
-    await expect.poll(() => panel.eval<string>(outcome)).toBe('users/locked cancelled');
+    await expect.poll(() => panel.eval<string>(outcome)).toBe('/users/locked cancelled');
     expect(await panel.eval<boolean>(params)).toBe(false);
     expect(await panel.eval<boolean>(`!!document.getElementById('router-navigate-result')`)).toBe(false);
     // the redirect led to the page that is still open

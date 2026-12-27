@@ -13,6 +13,7 @@ import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
 import { cancelText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
+import { rootedPath } from '../../shared/route-path';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import {
   HookEvent,
@@ -36,6 +37,8 @@ const ACTIVE_DESC_ID = 'route-active-desc';
 const REFRESH_KINDS = ['end', 'cancel', 'error'];
 const ORIGIN_RETRIES = 10;
 const ORIGIN_RETRY_MS = 200;
+/** The label "Path" in the header needs this many characters */
+const MIN_PATH_CHARS = 6;
 /** A route pattern's parameter with its colon, constraint and optional mark */
 const PARAM = /:\w+(\{\{.*?\}\})?\??/;
 
@@ -56,7 +59,9 @@ export interface HistoryItem {
   /** start, end, cancel, error or page load: the navigation's last event */
   kind: string;
   channel: string;
+  /** The path as the router gives it, which a route's final path is compared with */
   instructions: string;
+  path: string;
   extra: string;
   isError: boolean;
   isCancel: boolean;
@@ -204,7 +209,7 @@ export class RouterTab {
   lastSelected: RouteNodeInfo | null = null;
   history: HistoryItem[] = [];
   dropped = 0;
-  subTab = 'routes';
+  @observable subTab = 'routes';
   navigateValue = '';
   result: NavigateResult | null = null;
   loadPending = false;
@@ -227,6 +232,8 @@ export class RouterTab {
   private readonly announcer = resolve(IAnnouncer);
   readonly editor = resolve(IEditorOpener);
   private manualSelection = false;
+  /** The route selection from before History chose a row by itself; null once the user chose one */
+  private beforeHistory: Pick<RouterTab, 'selectedId' | 'lastSelected'> & { manualSelection: boolean } | null = null;
   private visible = true;
   private load: { path: string; id: number | null } | null = null;
   private readonly starts = new Map<number, { t: number; trigger: string | null }>();
@@ -315,7 +322,7 @@ export class RouterTab {
   }
 
   get currentPath(): string {
-    return `/${this.current?.path ?? ''}`;
+    return rootedPath(this.current?.path ?? '');
   }
 
   get currentUrl(): string {
@@ -393,7 +400,7 @@ export class RouterTab {
   /** What became of the selected navigation when it did not arrive */
   get outcome(): string | null {
     const item = this.selectedNavigation;
-    return item && (item.isError || item.isCancel) ? `${item.instructions || '/'} ${item.extra}` : null;
+    return item && (item.isError || item.isCancel) ? `${item.path} ${item.extra}` : null;
   }
 
   private get openPath(): string {
@@ -434,7 +441,7 @@ export class RouterTab {
     if (!config) return [];
     const defaults: Record<string, unknown> = CONFIG_DEFAULTS[this.isV1Router ? 1 : 2];
     // Observation defines read-but-missing keys as undefined, so optional keys are kept only when set
-    const shown = Object.entries(config).filter(([key, value]) => value !== undefined && value !== defaults[key] && !(key === 'fallback' && this.fallbackIsFunction));
+    const shown = Object.entries(config).filter(([key, value]) => value != null && value !== '' && value !== defaults[key] && !(key === 'fallback' && this.fallbackIsFunction));
     return facts(Object.fromEntries(shown));
   }
 
@@ -462,8 +469,11 @@ export class RouterTab {
   }
 
   get hooksCount(): string {
-    const hooks = this.selected?.hooks;
-    return Array.isArray(hooks) ? String(hooks.length) : '';
+    return this.hookRows.length ? String(this.hookRows.length) : '';
+  }
+
+  get hooksShown(): boolean {
+    return this.hookRows.length > 0 || !!this.hooksNotice || !!this.hooksError;
   }
 
   get hooksNotice(): string {
@@ -471,7 +481,7 @@ export class RouterTab {
     if (!node || this.hookRows.length || node.hooks === undefined) return '';
     if (isRedirect(node)) return REDIRECT_NO_COMPONENT;
     if (node.hooks === null) return this.isV1Router ? 'Hooks are shown while this route is active.' : 'Hooks are known after the route loads.';
-    return 'No hooks';
+    return '';
   }
 
   get sourceName(): string {
@@ -553,6 +563,16 @@ export class RouterTab {
     { id: 'path', label: 'Path' },
     { id: 'extra', label: 'Details' },
   ]);
+
+  /** One path width for the header and all rows; a width the user set for Details wins */
+  get historyStyle(): string {
+    const chars = Math.max(MIN_PATH_CHARS, ...this.history.map((item) => item.path.length));
+    return [`--path: ${chars}ch`, this.historyColumns.style].filter(Boolean).join('; ');
+  }
+
+  get historyClass(): string {
+    return [this.historyColumns.hiddenClass, this.historyColumns.widths.extra === undefined ? '' : 'col-sized-extra'].filter(Boolean).join(' ');
+  }
 
   private get historyFocus(): number {
     return Math.max(0, this.history.findIndex((item) => item.key === this.historyFocusKey));
@@ -698,7 +718,7 @@ export class RouterTab {
   }
 
   selectCurrentRoute(): void {
-    this.historyKey = null;
+    this.historyKey = this.beforeHistory = null;
     this.manualSelection = false;
     this.reconcile();
   }
@@ -734,8 +754,8 @@ export class RouterTab {
   }
 
   private showHistoryItem(item: HistoryItem): void {
-    this.subTab = 'history';
     void this.selectHistory(item);
+    this.subTab = 'history';
     setTimeout(() => this.focusHistoryRow());
   }
 
@@ -818,6 +838,28 @@ export class RouterTab {
 
   // History
 
+  subTabChanged(tab: string): void {
+    if (tab === 'history') this.openHistory();
+    else this.leaveHistory();
+  }
+
+  private openHistory(): void {
+    const [newest, before] = this.history;
+    if (!newest || this.selectedNavigation) return;
+    const { selectedId, lastSelected, manualSelection } = this;
+    this.beforeHistory = { selectedId, lastSelected, manualSelection };
+    void this.explain(before?.isCancel && before.extra.startsWith('redirected') ? before : newest);
+  }
+
+  /** A row the user did not choose leaves no trace in Routes */
+  private leaveHistory(): void {
+    if (!this.beforeHistory) return;
+    this.historyKey = null;
+    Object.assign(this, this.beforeHistory);
+    this.beforeHistory = null;
+    this.reconcile();
+  }
+
   private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
     let refresh = false;
     for (const event of events) {
@@ -832,15 +874,16 @@ export class RouterTab {
   /** One row per navigation, newest first: its end, cancel or error updates the start's row. Null for the cancel that follows an error, with which the router restores the old route */
   private addHistory(event: HookEvent<RouterNavigationEvent>): HistoryItem | null {
     const { channel, id, instructions, trigger, error, redirectedFrom, reason } = event.payload;
+    const target = { id, channel, instructions, path: rootedPath(instructions) };
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
-    if (channel === 'page-load') return this.pushHistory(event, { id, kind: 'page load', channel, instructions, extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
+    if (channel === 'page-load') return this.pushHistory(event, { ...target, kind: 'page load', extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
     if (kind === 'start') {
       if (id != null) {
         this.starts.set(id, { t: event.t, trigger: trigger ?? null });
         this.failed.delete(id);
       }
-      return this.pushHistory(event, { id, kind, channel, instructions, extra: 'Navigating…' });
+      return this.pushHistory(event, { ...target, kind, extra: 'Navigating…' });
     }
     if (kind === 'cancel' && id != null && this.failed.has(id)) return null;
     const started = id != null ? this.starts.get(id) : undefined;
@@ -854,12 +897,12 @@ export class RouterTab {
       : kind === 'cancel' ? cancelText(reason, false)
       : [started ? formatWholeMs(event.t - started.t) : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
     const start = started && this.history.find((item) => item.id === id && item.kind === 'start');
-    const fields = { id, kind, channel, instructions, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
+    const fields = { ...target, kind, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
     // the row stays the same object, so it keeps the focus
     return start ? Object.assign(start, fields) : this.pushHistory(event, fields);
   }
 
-  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'extra'> & Partial<HistoryItem>): HistoryItem {
+  private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'path' | 'extra'> & Partial<HistoryItem>): HistoryItem {
     const time = formatTimestamp(event.t);
     const item: HistoryItem = { isError: false, isCancel: false, ...fields, key: `nav-${event.seq}`, time, shortTime: time.slice(0, 8) };
     this.history.unshift(item);
@@ -895,7 +938,7 @@ export class RouterTab {
     this.pageOrigin = origin;
     if (!moved) return;
     this.clearHistory();
-    this.selectedId = this.lastSelected = this.result = this.load = null;
+    this.selectedId = this.lastSelected = this.result = this.load = this.beforeHistory = null;
     this.manualSelection = false;
     this.navigateValue = '';
     void this.refresh();
@@ -908,7 +951,13 @@ export class RouterTab {
     this.starts.clear();
   }
 
-  async selectHistory(item: HistoryItem): Promise<void> {
+  selectHistory(item: HistoryItem): Promise<void> {
+    this.beforeHistory = null;
+    return this.explain(item);
+  }
+
+  /** Shows the route a navigation went to and, when it did not arrive, why */
+  private async explain(item: HistoryItem): Promise<void> {
     this.historyKey = this.historyFocusKey = item.key;
     this.result = null;
     const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>

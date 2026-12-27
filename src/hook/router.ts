@@ -1,3 +1,4 @@
+import { rootedPath } from '../shared/route-path';
 import type { HookCallError, PageLoad, RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot, RouteTestResult } from '../shared/types';
 import type { AppRecord } from './apps';
 import { getByName } from './di';
@@ -326,7 +327,6 @@ function messageOf(error: any): string {
 }
 
 const pathText = (instructions: any): string => String(attempt(() => instructions?.toPath?.(), undefined) ?? instructions ?? '');
-export const rootedPath = (path: string): string => `/${path.replace(/^\/+/, '')}`;
 
 /** navigation-end carries the requested and the final instructions; they differ when a route redirected. */
 export function redirectOf(e: any): { from: string; to: string } | null {
