@@ -1226,6 +1226,19 @@ describe('MessagingTab subscribers', () => {
     await stop(true);
   });
 
+  it('groups the digits of a published count from 1,000 on in the row and the detail', async () => {
+    const host = makeHost(snap(app({ channels: [{ name: 'user:saved', count: 2, framework: false, opaque: false, published: 2025 }] })));
+    const { vm, row, subTab, click, stop } = await render(host);
+    await click(subTab('subscribers'));
+    const badge = row('user:saved').querySelector('.messaging-published')!;
+    expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 2 subscribers, 2,025 published');
+    expect(badge.textContent!.trim()).toBe('· 2,025 published');
+    expect(badge.getAttribute('title')).toBe('2,025 published since the panel opened or the log was cleared');
+    await click(row('user:saved'));
+    expect(vm.selectedSummary).toBe('channel · 2 subscribers · 2,025 published');
+    await stop(true);
+  });
+
   it('disables Open in Sources with the reason for a subscriber without a source', async () => {
     const host = makeHost();
     host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });

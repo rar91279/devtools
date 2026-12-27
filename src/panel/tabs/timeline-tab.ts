@@ -503,7 +503,7 @@ export class TimelineTab {
   }
 
   get droppedText(): string {
-    return `Showing the last ${this.bufferSize} events. Older ones were dropped.`;
+    return `Showing the last ${formatNumber(this.bufferSize)} events. Older ones were dropped.`;
   }
 
   get newText(): string {
@@ -1033,7 +1033,7 @@ export class TimelineTab {
     // Saved component ids name instances of another page load: no live links
     const folded = new Map<string, string>();
     const { added: items } = toItems(parsed.rows.map((row) => ({ ...row, componentId: undefined })), [], folded);
-    this.loaded = { folded, line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${parsed.dropped} older events were dropped before saving.` : ""}`, items };
+    this.loaded = { folded, line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${plural(parsed.dropped, 'older event')} ${parsed.dropped === 1 ? 'was' : 'were'} dropped before saving.` : ""}`, items };
     this.resetSelection();
     queueMicrotask(() => this.scrollToTop());
     this.announcer.announce(`Loaded ${file.name}`);
@@ -1176,7 +1176,7 @@ export class TimelineTab {
     const removed = this.items.splice(0, overflow);
     this.dropped += overflow;
     if (this.selected && removed.includes(this.selected)) this.selectedDropped = true;
-    this.announcer.announceThrottled(`${overflow} events dropped`);
+    this.announcer.announceThrottled(`${plural(overflow, 'event')} dropped`);
   }
 
   private scrollToTop(): void {

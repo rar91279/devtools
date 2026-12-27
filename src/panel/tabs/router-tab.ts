@@ -566,7 +566,7 @@ export class RouterTab {
   }
 
   get droppedText(): string {
-    return `${this.dropped} navigations dropped`;
+    return `${plural(this.dropped, 'navigation')} dropped`;
   }
 
   get canGo(): boolean {

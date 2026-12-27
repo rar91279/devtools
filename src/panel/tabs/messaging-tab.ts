@@ -816,7 +816,7 @@ export class MessagingTab {
       if (growth[id]) badges.push({ text: `+${formatNumber(growth[id])}`, word: `${formatNumber(growth[id])} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
       if (item.published) {
         const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';
-        badges.push({ text: `· ${item.published} published`, word: `${item.published} published`, count: true, className: 'messaging-published', title: `${item.published} published since the panel opened or the log was cleared${last}` });
+        badges.push({ text: `· ${formatNumber(item.published)} published`, word: `${formatNumber(item.published)} published`, count: true, className: 'messaging-published', title: `${formatNumber(item.published)} published since the panel opened or the log was cleared${last}` });
       }
       if (unheard) badges.push({ text: '⚠', word: 'published with no subscribers', count: true, className: 'messaging-warning', title: NO_SUBSCRIBERS });
       return {
@@ -923,7 +923,7 @@ export class MessagingTab {
     const entry = this.selected;
     if (!entry) return '';
     const kind = entry.group === 'type' ? 'message type' : entry.group;
-    const published = entry.published ? ` · ${entry.published} published` : '';
+    const published = entry.published ? ` · ${formatNumber(entry.published)} published` : '';
     return `${kind} · ${plural(entry.count, 'subscriber')}${published}`;
   }
 

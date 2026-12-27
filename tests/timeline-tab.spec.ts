@@ -730,6 +730,8 @@ describe('timeline-tab buffer and catch-up', () => {
     expect(options(appHost)[49].id).toBe('timeline-row-tl-11');
     expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     expect(announcer.message).toBe('10 events dropped');
+    tab.bufferSize = 5000;
+    expect(tab.droppedText).toBe('Showing the last 5,000 events. Older ones were dropped.');
     await stop(true);
   });
 
@@ -2542,6 +2544,10 @@ describe('timeline-tab save and load', () => {
     await tab.loadFile(saved([row({ title: 'old-d' })], { dropped: 3 }));
     await settle();
     expect(q(appHost, '.timeline-loaded [role="status"]')!.textContent!.trim()).toBe(`Loaded from old.json, saved 2026-12-06 14:12 from ${PAGE_URL}. 3 older events were dropped before saving.`);
+    await tab.loadFile(saved([row({ title: 'old-d' })], { dropped: 1 }));
+    expect(tab.loaded!.line).toEndWith(' 1 older event was dropped before saving.');
+    await tab.loadFile(saved([row({ title: 'old-d' })], { dropped: 2025 }));
+    expect(tab.loaded!.line).toEndWith(' 2,025 older events were dropped before saving.');
     await stop();
   });
 

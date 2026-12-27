@@ -122,6 +122,13 @@ describe('ResourcesTab', () => {
     expect([local.text, local.word, local.title]).toEqual(['local', 'local to user-detail', 'local to user-detail: registered only for user-detail and its view']);
   });
 
+  it('groups the digits of a count from 1,000 on in the list', async () => {
+    host.listResources.mockResolvedValue({ rows: [row('element', 'user-card', { rendered: 2025 }), row('value-converter', 'money', { rendered: 2025 })], version: 2 });
+    await start();
+    expect(labels(tab)).toEqual([['Custom elements (1)', 'user-card, 2,025 rendered'], ['Value converters (1)', 'money, used 2,025 times']]);
+    expect(tab.treeItems.map((group) => group.children[0].badges![0].text)).toEqual(['2,025', '2,025']);
+  });
+
   it('shows the framework resources when Framework is pressed and keeps the choice', async () => {
     await start();
     expect(tab.framework).toBe(false);

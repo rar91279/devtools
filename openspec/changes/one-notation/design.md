@@ -35,7 +35,7 @@ What agents do not get:
 
 Left out, no bytes were planned in the hook:
 - The outline label on the page ("×3 · 12.3 ms") and the texts on the Performance track keep one decimal.
-- Section counts of the inspector and of Validation and the entry counts in value previews (`Array(2025)`, as in the Console) are not grouped.
+- Section counts of the inspector and of Validation and the entry counts in value previews (`Array(2025)`, as in the Console) are not grouped. The same goes for lines with a small limit: "… 3 more frames" of a stack, "2 more frames not listed" in the tree, "and 2 more" and "Stopped 3 watches".
 - Times in seconds ("Still activating (2.4 s)") keep their own form.
 
 | File | Before | After | Left |

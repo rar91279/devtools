@@ -321,6 +321,14 @@ describe('startup time line', () => {
     return Object.assign(fixture, { app, texts, button });
   };
 
+  it('groups the digits of a children count from 1,000 on', async () => {
+    const startup = startupOf(SLOW, 'aui-2', false)!;
+    const f = await render({ ...startup, children: { ...startup.children!, count: 2025 } });
+    expect(f.texts('.startup-name').at(-2)).toBe('Children (2,025)');
+    expect([...f.appHost.querySelectorAll('.startup-row')].map((el) => el.getAttribute('title'))).toContain('Children (2,025): 16 ms');
+    await f.stop(true);
+  });
+
   it('shows a row per step, the children and the total, with the wait in words', async () => {
     const f = await render(startupOf(SLOW, 'aui-2', false), null, ['Stopped after 30 s.']);
     expect(f.texts('.startup-name')).toEqual(['constructor', 'hydrating', 'compile', 'render', 'attachingasync', 'Children (2)', 'Total']);

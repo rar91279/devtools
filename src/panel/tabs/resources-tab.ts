@@ -41,8 +41,8 @@ const isRendered = (kind: ResourceRow['kind']): boolean => kind === 'element' ||
 
 function countWord(row: ResourceRow): string {
   const n = row.rendered!;
-  if (isRendered(row.kind)) return n ? `${n} rendered` : 'not rendered';
-  return n ? `used ${n} ${n === 1 ? 'time' : 'times'}` : 'not used';
+  if (isRendered(row.kind)) return n ? `${formatNumber(n)} rendered` : 'not rendered';
+  return n ? `used ${plural(n, 'time')}` : 'not used';
 }
 
 function badgesOf(row: ResourceRow): TreeBadge[] {
@@ -50,7 +50,7 @@ function badgesOf(row: ResourceRow): TreeBadge[] {
   if (row.templateController) badges.push(TC_BADGE);
   if (row.localTo) badges.push({ text: 'local', word: `local to ${row.localTo.name}`, title: `local to ${row.localTo.name}: registered only for ${row.localTo.name} and its view` });
   if (row.rendered !== undefined) {
-    badges.push({ text: row.rendered ? String(row.rendered) : '', word: countWord(row), count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
+    badges.push({ text: row.rendered ? formatNumber(row.rendered) : '', word: countWord(row), count: true, className: 'resources-count', title: row.kind === 'element' || row.kind === 'attribute' ? 'How many are on the page now' : 'How many bindings on the page use it now' });
   }
   return badges;
 }

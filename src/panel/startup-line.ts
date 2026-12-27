@@ -1,5 +1,5 @@
 import { bindable } from 'aurelia';
-import { formatMs } from '../shared/notation';
+import { formatMs, formatNumber } from '../shared/notation';
 import { duration } from '../shared/profile';
 import type { Startup, StartupStep } from '../shared/startup';
 
@@ -57,7 +57,8 @@ export class StartupLine {
     const { children } = startup;
     if (children) {
       const time = formatMs(children.time);
-      rows.push({ key: 'children', name: `Children (${children.count})`, isAsync: false, time, parts: '', title: `Children (${children.count}): ${time}`, waits: [], failed: false, bar: this.bar(children.start, children.end, startup, 1, 0) });
+      const name = `Children (${formatNumber(children.count)})`;
+      rows.push({ key: 'children', name, isAsync: false, time, parts: '', title: `${name}: ${time}`, waits: [], failed: false, bar: this.bar(children.start, children.end, startup, 1, 0) });
     }
     return rows;
   }

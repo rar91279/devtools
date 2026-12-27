@@ -705,6 +705,9 @@ describe('RouterTab view model', () => {
     await start();
     shell.push(nav('end', 1, 0), nav('end', 2, 1), nav('end', 3, 2));
     expect([tab.history.map((item) => item.id), tab.dropped]).toEqual([[3, 2], 1]);
+    expect(tab.droppedText).toBe('1 navigation dropped');
+    tab.dropped = 2025;
+    expect(tab.droppedText).toBe('2,025 navigations dropped');
   });
 
   it('titles the current path button with the url and the title without quotes', async () => {
