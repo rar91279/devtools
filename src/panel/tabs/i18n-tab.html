@@ -49,7 +49,7 @@
           </search-row>
           <div class="i18n-body i18n-keys-body ${keysColumns.hiddenClass}" style.bind="keysColumns.style">
             <p if.bind="keysEmptyText" class="empty i18n-keys-empty">${keysEmptyText}</p>
-            <table if.bind="showKeys" class="plugin-table i18n-keys-table" role="presentation">
+            <table if.bind="showKeys" class="list-table code i18n-keys-table" role="presentation">
               <caption class="i18n-caption"><column-menu columns.bind="keysColumns" component.ref="keysMenu"></column-menu></caption>
               <thead contextmenu.trigger="keysMenu.openAt($event)">
                 <tr>
@@ -131,7 +131,7 @@
       <div class="i18n-body i18n-missing-body ${missingColumns.hiddenClass}" style.bind="missingColumns.style">
         <p if.bind="showEmpty" class="empty i18n-missing-empty">${emptyText}</p>
         <template if.bind="showRows">
-          <table class="plugin-table i18n-missing-table">
+          <table class="list-table code i18n-missing-table">
             <caption class="i18n-caption"><span class="sr-only">Missing and fallen-back translation keys</span><column-menu columns.bind="missingColumns" component.ref="missingMenu"></column-menu></caption>
             <thead contextmenu.trigger="missingMenu.openAt($event)">
               <tr>
@@ -139,7 +139,7 @@
                 <th scope="col" class="i18n-ns-cell">Namespace<column-handle columns.bind="missingColumns" column="ns" edge="start"></column-handle></th>
                 <th scope="col" class="i18n-locale-cell">Locale<column-handle columns.bind="missingColumns" column="locale" edge="start"></column-handle></th>
                 <th scope="col" class="i18n-kind-cell">Kind<column-handle columns.bind="missingColumns" column="kind" edge="start"></column-handle></th>
-                <th scope="col" class="i18n-count-cell">Count<column-handle columns.bind="missingColumns" column="count" edge="start"></column-handle></th>
+                <th scope="col" class="num i18n-count-cell">Count<column-handle columns.bind="missingColumns" column="count" edge="start"></column-handle></th>
               </tr>
             </thead>
             <tbody>
@@ -148,7 +148,7 @@
                 <td class="i18n-ns-cell">${row.ns}</td>
                 <td class="i18n-locale-cell">${row.locale}</td>
                 <td class="i18n-kind-cell ${row.kind === 'missing' ? 'i18n-kind-missing' : ''}">${row.kind}</td>
-                <td class="i18n-count-cell">${formatNumber(row.count)}</td>
+                <td class="num i18n-count-cell">${formatNumber(row.count)}</td>
               </tr>
             </tbody>
           </table>

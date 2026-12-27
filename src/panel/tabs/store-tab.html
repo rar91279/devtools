@@ -93,11 +93,11 @@
           <button type="button" class="text-btn" data-icon="reload" click.trigger="reloadPage()">Reload page</button>
         </p>
         <p if.bind="showTimeTravelNote" class="empty small">Time travel is off: this store does not keep past states.</p>
-        <div if.bind="optionCount" class="store-columns" role="group" aria-label="Action columns" contextmenu.trigger="columnMenu.openAt($event)">
-          <span class="store-col-index"><span aria-hidden="true">#</span><column-handle columns.bind="columns" column="index"></column-handle></span>
+        <div if.bind="optionCount" class="list-head store-columns" role="group" aria-label="Action columns" contextmenu.trigger="columnMenu.openAt($event)">
+          <span class="num store-col-index"><span aria-hidden="true">#</span><column-handle columns.bind="columns" column="index"></column-handle></span>
           <span class="store-col-action"><span aria-hidden="true">Action</span></span>
           <span if.bind="pinText" class="store-col-pinned" title="Value of ${pinText} after each action"><span aria-hidden="true">${pinText}</span></span>
-          <span class="store-col-changes"><column-handle columns.bind="columns" column="changes" edge="start"></column-handle><span aria-hidden="true">Changes</span></span>
+          <span class="num store-col-changes"><column-handle columns.bind="columns" column="changes" edge="start"></column-handle><span aria-hidden="true">Changes</span></span>
           <span class="store-col-time"><column-handle columns.bind="columns" column="time" edge="start"></column-handle><span aria-hidden="true">Time</span></span>
           <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
         </div>
@@ -116,18 +116,18 @@
                    role="option"
                    aria-setsize.bind="optionCount"
                    aria-posinset.bind="row.position"
-                   class="store-row ${marks[row.key].className}"
+                   class="list-row store-row ${marks[row.key].className}"
                    aria-selected="${marks[row.key].selected}"
                    aria-current.bind="marks[row.key].current ? 'true' : null"
                    aria-label.bind="marks[row.key].name"
                    tabindex="${marks[row.key].selected ? 0 : -1}"
                    title.bind="marks[row.key].title"
                    click.trigger="select(row.index, row.page)">
-                <span class="store-index">${row.index}</span>
+                <span class="num store-index">${row.index}</span>
                 <span class="store-label" title.bind="row.label" marked-text="text.bind: row.label; by.bind: matcher"></span>
                 <span if.bind="row.pinned" class="store-pinned" title.bind="row.pinned">${row.pinned}</span>
                 <span if.bind="marks[row.key].marker" class="store-marker" aria-hidden="true">current</span>
-                <span class="store-changes" title.bind="row.changesTitle">${row.changes}</span>
+                <span class="num store-changes" title.bind="row.changesTitle">${row.changes}</span>
                 <span class="store-time">${row.time}</span>
               </div>
               <div else role="none" class="empty small store-note" store-divider.class="row.divider" title.bind="row.label">${row.label}</div>

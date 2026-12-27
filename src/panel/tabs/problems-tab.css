@@ -32,19 +32,11 @@ problems-tab {
 }
 
 .problem-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-3);
-  height: var(--row);
-  padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--divider-soft);
-  font-size: var(--size-ui);
+  padding: 0 var(--space-3);
   white-space: nowrap;
-  cursor: default;
 }
 
-.problem-row:hover { background: var(--bg-hover); }
-.problem-row.selected { background: var(--bg-selected); }
 .problem-row.error :is(.problem-icon, .problem-message) { color: var(--danger); }
 .problem-row.warning :is(.problem-icon, .problem-message) { color: var(--warn); }
 

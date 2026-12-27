@@ -80,7 +80,7 @@
           <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" class="router-panel ${historyClass}" style.bind="historyStyle" hidden.bind="!historyShown">
             <p if.bind="historyEmpty" class="empty">No navigations yet. Navigate in the page or use the Navigate field.</p>
             <p if.bind="dropped" class="empty small">${droppedText}</p>
-            <div if.bind="!historyEmpty" class="timeline-row router-history-columns" role="group" aria-label="History columns" contextmenu.trigger="historyColumnMenu.openAt($event)">
+            <div if.bind="!historyEmpty" class="list-head timeline-row router-history-columns" role="group" aria-label="History columns" contextmenu.trigger="historyColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="historyColumns" column="time"></column-handle></span>
               <span class="timeline-title router-path"><span aria-hidden="true">Path</span></span>
               <span class="history-extra"><column-handle columns.bind="historyColumns" column="extra" edge="start"></column-handle><span aria-hidden="true">Details</span></span>
@@ -89,7 +89,7 @@
             <div role="listbox" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
               <div repeat.for="item of history"
                    role="option"
-                   class="timeline-row layer-navigation router-history-row ${item.key === historyKey ? 'selected' : ''} ${item.isError ? 'failed' : ''}"
+                   class="list-row timeline-row layer-navigation router-history-row ${item.key === historyKey ? 'selected' : ''} ${item.isError ? 'failed' : ''}"
                    aria-selected="${item.key === historyKey}"
                    tabindex="${item.key === historyTabKey ? 0 : -1}"
                    focus.trigger="historyFocusKey = item.key"

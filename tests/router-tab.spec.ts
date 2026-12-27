@@ -1592,7 +1592,7 @@ describe('RouterTab Config and Hooks', () => {
       const css = readFileSync('src/panel/tabs/router-tab.css', 'utf8');
       expect(css).toMatch(/#panel-history \.timeline-time \{[^}]*flex-basis: var\(--col-time, 12ch\);[^}]*font-family: var\(--font-code\);[^}]*font-size: var\(--size-code\);/);
       expect(css).toMatch(/\.router-history-row > \.timeline-time \{[^}]*min-width: 0;[^}]*overflow: hidden;/);
-      expect(css).toMatch(/\.router-history-columns > span > \[aria-hidden="true"\] \{[^}]*font-family: var\(--font-ui\);[^}]*font-size: var\(--size-ui\);/);
+      expect(readFileSync('src/sidebar/styles/lists.css', 'utf8')).toMatch(/\.list-head > span > \[aria-hidden="true"\] \{[^}]*font-family: var\(--font-ui\);[^}]*font-size: var\(--size-ui\);/);
       expect(css).toMatch(/@container[^{]*\{\s*#panel-history \.timeline-time \{ flex-basis: var\(--col-time, 8ch\); \}/);
     });
 

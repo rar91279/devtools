@@ -2077,8 +2077,8 @@ describe('timeline-tab long list', () => {
   });
 
   it('keeps every row one line of the --row height', () => {
-    const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
-    const rule = css.match(/\.timeline-header,\s*\.timeline-row\s*\{([^}]*)\}/)![1];
+    const css = readFileSync(resolvePath('src/sidebar/styles/lists.css'), 'utf8');
+    const rule = css.match(/\.list-row,\s*\.list-head,\s*\.list-table tr\s*\{([^}]*)\}/)![1];
     expect(rule).toContain('height: var(--row);');
   });
 });

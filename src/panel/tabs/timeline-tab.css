@@ -97,23 +97,16 @@ timeline-tab {
 
 .timeline-header,
 .timeline-row {
-  display: flex;
-  align-items: center;
   gap: var(--col-gap);
-  height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
-  font-size: var(--size-ui);
 }
 
 .timeline-header {
   position: sticky;
   top: 0;
-  background: var(--bg-toolbar);
-  color: var(--text-muted);
   /* as wide as the layer stripe of the rows, so labels and values start on one line */
   border-left: 2px solid transparent;
-  border-bottom: 1px solid var(--divider);
 }
 
 .timeline-rows.virtual {
@@ -130,12 +123,8 @@ timeline-tab {
 
 .timeline-row {
   border-left: 2px solid transparent;
-  border-bottom: 1px solid var(--divider-soft);
-  cursor: default;
 }
 
-.timeline-row:hover { background: var(--bg-hover); }
-.timeline-row.selected { background: var(--bg-selected); }
 .timeline-row.layer-events { border-left-color: var(--layer-events); }
 .timeline-row.layer-event-bus { border-left-color: var(--layer-bus); }
 .timeline-row.layer-navigation { border-left-color: var(--layer-nav); }
@@ -177,7 +166,6 @@ timeline-tab {
 .timeline-duration {
   flex: 0 0 var(--col-duration, 64px);
   overflow: hidden;
-  text-align: right;
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
@@ -191,8 +179,6 @@ timeline-tab {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.timeline-header > span { overflow: visible; }
 
 .timeline-list.col-hidden-time .timeline-time,
 .timeline-list.col-hidden-type .timeline-tag,

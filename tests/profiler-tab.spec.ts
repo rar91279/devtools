@@ -2173,7 +2173,7 @@ describe('profiler-tab compare', () => {
       ['user-detail', 'loading', '10 ms', '22 ms', '+12 ms'],
       ['user-card', 'activate', '4.0 ms', '–', '−4.0 ms'],
     ]);
-    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['profiler-change pc-change diff-up', 'profiler-change pc-change diff-down']);
+    expect([...table(f.appHost)!.querySelectorAll('tbody tr td:last-child')].map((td) => td.className.trim())).toEqual(['num profiler-change pc-change diff-up', 'num profiler-change pc-change diff-down']);
     expect(f.appHost.querySelector('.profiler-compare-unchanged')).toBeNull();
     await f.stop(true);
   });
@@ -2185,11 +2185,11 @@ describe('profiler-tab compare', () => {
     await settle();
     const byName = Object.fromEntries([...table(f.appHost)!.querySelectorAll('tbody tr')].map((tr) => [tr.firstElementChild!.textContent!.trim(), tr.querySelector('td:last-child')!.className.trim()]));
     expect(byName).toEqual({
-      c1: 'profiler-change pc-change',
-      c2: 'profiler-change pc-change diff-up',
-      c3: 'profiler-change pc-change',
-      c4: 'profiler-change pc-change diff-up',
-      c5: 'profiler-change pc-change',
+      c1: 'num profiler-change pc-change',
+      c2: 'num profiler-change pc-change diff-up',
+      c3: 'num profiler-change pc-change',
+      c4: 'num profiler-change pc-change diff-up',
+      c5: 'num profiler-change pc-change',
     });
     expect(cells(f.appHost).find((r) => r[0] === 'c5')!.slice(2, 4)).toEqual(['<0.1 ms', '0.1 ms']);
     await f.stop(true);

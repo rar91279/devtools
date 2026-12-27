@@ -75,7 +75,6 @@ messaging-tab {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: right;
   color: var(--text-muted);
   font-size: var(--size-small);
 }
@@ -189,24 +188,7 @@ messaging-tab {
   flex: 0 1 var(--col-owner, 35%);
 }
 
-.messaging-columns,
-.messaging-columns:hover {
-  flex: 0 0 auto;
-  background: var(--bg-toolbar);
-  border-bottom: 1px solid var(--divider-soft);
-}
-
-.messaging-columns > span {
-  overflow: visible;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: inherit;
-}
-
-/* a header cell sized in ch takes the font of its row cells, so both resolve the same width; the label keeps the header font */
-.messaging-message-columns > :is(.timeline-time, .messaging-message-name, .messaging-preview) { font-family: var(--font-code); font-size: var(--size-code); }
-.messaging-message-columns > .messaging-delivered { font-size: var(--size-small); }
-.messaging-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
+.messaging-columns { flex: 0 0 auto; }
 
 .col-hidden-time .messaging-message-columns .timeline-time,
 .col-hidden-time .messaging-message .timeline-time,
@@ -277,8 +259,7 @@ messaging-tab {
   scroll-padding-top: var(--row);
 }
 
-.messaging-message-columns,
-.messaging-message-columns:hover {
+.messaging-message-columns {
   position: sticky;
   top: 0;
   z-index: 2;

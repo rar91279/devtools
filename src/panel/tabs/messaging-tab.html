@@ -51,11 +51,11 @@
                     click.trigger="toggleFramework()">Framework</button>
           </search-row>
           <div class="messaging-tree messaging-log-scroller" style="--message-name: ${messageNameLength}ch" ref="messageScroller" scroll.trigger="updateMessageView()">
-            <div if.bind="messageRows.length" class="timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
+            <div if.bind="messageRows.length" class="list-head timeline-row messaging-columns messaging-message-columns" role="group" aria-label="Message columns" contextmenu.trigger="messageColumnMenu.openAt($event)">
               <span class="timeline-time"><span aria-hidden="true">Time</span><column-handle columns.bind="messageColumns" column="time"></column-handle></span>
               <span class="messaging-message-name"><span aria-hidden="true">Message</span></span>
               <span class="messaging-preview"><column-handle columns.bind="messageColumns" column="preview" edge="start"></column-handle><span aria-hidden="true">Preview</span></span>
-              <span class="messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Received by</span></span>
+              <span class="num messaging-delivered"><column-handle columns.bind="messageColumns" column="delivered" edge="start"></column-handle><span aria-hidden="true">Received by</span></span>
               <column-menu columns.bind="messageColumns" component.ref="messageColumnMenu"></column-menu>
             </div>
             <p if.bind="noMessages" class="empty">No messages yet. Publish something in the page, or switch to Subscribers to see who is listening.</p>
@@ -81,7 +81,7 @@
                        id.bind="row.domId"
                        aria-setsize.bind="messageOptionCount"
                        aria-posinset.bind="row.position"
-                       class="timeline-row messaging-message ${row.key === selectedMessageKey ? 'selected' : ''}"
+                       class="list-row timeline-row messaging-message ${row.key === selectedMessageKey ? 'selected' : ''}"
                        aria-selected="${row.key === selectedMessageKey}"
                        aria-label.bind="row.ariaLabel"
                        tabindex="${row.key === messageTabStop ? 0 : -1}"
@@ -89,7 +89,7 @@
                     <span class="timeline-time">${row.time}</span>
                     <span class="messaging-message-name" title.bind="row.title" marked-text="text.bind: row.label; by.bind: messageMatcher"></span>
                     <span class="messaging-preview">${row.preview}</span>
-                    <span class="messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
+                    <span class="num messaging-delivered ${row.none ? 'none' : ''}" title.bind="row.countTitle">${row.countText}</span>
                   </div>
                 </template>
               </div>
@@ -275,7 +275,7 @@
               </div>
               <state-notice if.bind="listenerError" state="error" message.bind="listenerError" retry-label="subscribers" retry.bind="() => loadListeners()"></state-notice>
               <p if.bind="noListeners" class="empty">No subscribers.</p>
-              <div if.bind="listenerRows.length" class="timeline-row messaging-columns messaging-listener-columns" role="group" aria-label="Subscriber columns" contextmenu.trigger="subscriberColumnMenu.openAt($event)">
+              <div if.bind="listenerRows.length" class="list-head timeline-row messaging-columns messaging-listener-columns" role="group" aria-label="Subscriber columns" contextmenu.trigger="subscriberColumnMenu.openAt($event)">
                 <span class="timeline-title messaging-label"><span aria-hidden="true">Subscriber</span></span>
                 <span class="messaging-kinds"><column-handle columns.bind="subscriberColumns" column="kind" edge="start"></column-handle><span aria-hidden="true">Kind</span></span>
                 <span class="messaging-owner"><column-handle columns.bind="subscriberColumns" column="owner" edge="start"></column-handle><span aria-hidden="true">${ownerHeader}</span></span>
@@ -289,7 +289,7 @@
                 <div repeat.for="row of listenerRows; key: domId"
                      role="option"
                      id.bind="row.domId"
-                     class="timeline-row messaging-listener ${row.index === rowIndex ? 'selected' : ''}"
+                     class="list-row timeline-row messaging-listener ${row.index === rowIndex ? 'selected' : ''}"
                      aria-selected="${row.index === rowIndex}"
                      aria-label.bind="row.ariaLabel"
                      aria-keyshortcuts.bind="row.keyshortcuts"

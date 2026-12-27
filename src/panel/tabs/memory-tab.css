@@ -19,24 +19,10 @@ memory-tab {
   overflow: auto;
 }
 
-.memory-table {
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
+.memory-table.list-table { margin: 0; }
 
 .memory-table th,
-.memory-table td {
-  padding: var(--space-1) var(--space-3);
-  border-bottom: 1px solid var(--divider);
-  text-align: left;
-  font-weight: normal;
-  white-space: nowrap;
-}
-
-.memory-table thead th {
-  color: var(--text-muted);
-  background: var(--bg-toolbar);
-}
+.memory-table td { white-space: nowrap; }
 
 .memory-table thead .memory-measure { width: var(--col-measure, auto); }
 
@@ -50,10 +36,6 @@ memory-tab {
 }
 
 .col-hidden-change .memory-change { display: none; }
-
-.memory-table .memory-num {
-  text-align: right;
-}
 
 .memory-table td.memory-num {
   white-space: normal;

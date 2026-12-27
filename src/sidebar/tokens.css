@@ -1,5 +1,33 @@
 /* Design tokens shared by the Elements sidebar and the Aurelia panel; dark values live only in :root.dark. */
 
+/* Consolas is 2 px less high than Segoe UI, so in a centred row it stood 1 px above it: here it has the height of Segoe UI.
+   The fonts of macOS and Linux need no help. The second name of each file is the one a localized Windows knows. */
+@font-face {
+  font-family: "Consolas on the line";
+  src: local("Consolas");
+  ascent-override: 107.9%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Consolas on the line";
+  font-weight: 700;
+  src: local("Consolas Bold"), local("Consolas-Bold");
+  ascent-override: 107.9%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Consolas on the line";
+  font-style: italic;
+  src: local("Consolas Italic"), local("Consolas-Italic");
+  ascent-override: 107.9%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
 
@@ -47,7 +75,7 @@
   --graph-surface: #ffffff;
 
   --font-ui: system-ui, sans-serif;
-  --font-code: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-code: Menlo, "Consolas on the line", Consolas, "DejaVu Sans Mono", monospace;
   --size-ui: 12px;
   --size-code: 12px;
   --size-small: 11px;

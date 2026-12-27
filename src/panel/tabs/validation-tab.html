@@ -16,9 +16,9 @@
 
     <split-pane if.bind="showList" storage-key="validation-controllers" min-start="220" label="Resize controller list">
       <div au-slot="start" class="validation-body">
-        <table class="plugin-table validation-list" role="presentation">
+        <table class="list-table code validation-list" role="presentation">
           <thead>
-            <tr><th scope="col">Controller</th><th scope="col">Fields</th><th scope="col">Errors</th></tr>
+            <tr><th scope="col">Controller</th><th scope="col" class="num">Fields</th><th scope="col" class="num">Errors</th></tr>
           </thead>
           <tbody role="listbox" aria-label="Validation controllers" ref="list" keydown.trigger="onListKeydown($event)">
             <tr repeat.for="row of controllers; key: id"
@@ -28,8 +28,8 @@
                 tabindex="${row.id === selectedId ? 0 : -1}"
                 click.trigger="select(row)">
               <td class="validation-name">${row.component} › ${row.property}</td>
-              <td>${row.fieldCount}</td>
-              <td class="${row.errors.length ? 'validation-has-errors' : ''}">${row.validated ? row.errors.length : ''}</td>
+              <td class="num">${row.fieldCount}</td>
+              <td class="num ${row.errors.length ? 'validation-has-errors' : ''}">${row.validated ? row.errors.length : ''}</td>
             </tr>
           </tbody>
         </table>
@@ -55,7 +55,7 @@
             </button>
             <div if.bind="open.errors" class="section-body">
               <p if.bind="!selected.errors.length" class="empty small validation-no-errors">${noErrors}</p>
-              <table else class="plugin-table validation-errors">
+              <table else class="list-table code validation-errors">
                 <caption class="sr-only">Errors</caption>
                 <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>
                 <tbody>
@@ -77,7 +77,7 @@
             </button>
             <div if.bind="open.fields" class="section-body">
               <p if.bind="!selected.fields.length" class="empty small">No field is registered with this controller.</p>
-              <table else class="plugin-table validation-fields">
+              <table else class="list-table code validation-fields">
                 <caption class="sr-only">Fields</caption>
                 <thead>
                   <tr><th scope="col">Property</th><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Rules</th><th scope="col"><span class="sr-only">Elements</span></th></tr>
@@ -102,7 +102,7 @@
               <span class="section-count">${selected.objects.length}</span>
             </button>
             <div if.bind="open.objects" class="section-body">
-              <table class="plugin-table validation-objects">
+              <table class="list-table code validation-objects">
                 <caption class="sr-only">Objects added with addObject</caption>
                 <thead><tr><th scope="col">Object</th><th scope="col">Rules</th></tr></thead>
                 <tbody>
@@ -119,7 +119,7 @@
             </button>
             <div if.bind="open.rules" class="section-body">
               <p if.bind="!selected.rules.length" class="empty small">No rules found on the validated objects.</p>
-              <table else class="plugin-table validation-rules">
+              <table else class="list-table code validation-rules">
                 <caption class="sr-only">Rules per property</caption>
                 <thead><tr><th scope="col">Property</th><th scope="col">Rule</th><th scope="col">Tag</th><th scope="col">When</th></tr></thead>
                 <tbody>

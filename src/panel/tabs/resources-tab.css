@@ -36,14 +36,8 @@ resources-tab {
   position: sticky;
   top: 0;
   z-index: 2;
-  display: flex;
-  align-items: center;
   gap: var(--col-gap);
-  height: var(--row);
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
-  color: var(--text-muted);
-  background: var(--bg-toolbar);
-  border-bottom: 1px solid var(--divider-soft);
 }
 
 .resources-name {
@@ -62,9 +56,8 @@ resources-tab {
   white-space: nowrap;
 }
 
-/* sized in ch, so the header cell takes the font of the counts and starts where they do; the label keeps the header font */
+/* sized in ch, so the header cell takes the font of the counts */
 .resources-columns > .resources-count { overflow: visible; font-size: var(--size-small); }
-.resources-columns > .resources-count > [aria-hidden="true"] { font-size: var(--size-ui); }
 
 .col-hidden-count .resources-count { display: none; }
 

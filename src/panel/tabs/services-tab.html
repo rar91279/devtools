@@ -46,7 +46,7 @@
               <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
               <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
             </div>
-            <div if.bind="visibleRegistrations.length" class="timeline-row services-row services-columns" role="group" aria-label="Service columns" contextmenu.trigger="columnMenu.openAt($event)">
+            <div if.bind="visibleRegistrations.length" class="list-head timeline-row services-row services-columns" role="group" aria-label="Service columns" contextmenu.trigger="columnMenu.openAt($event)">
               <span class="timeline-title services-name"><span aria-hidden="true">Service</span></span>
               <span class="services-lifetime"><column-handle columns.bind="columns" column="lifetime" edge="start"></column-handle><span aria-hidden="true">Registration</span></span>
               <span if.bind="showOrigin" class="services-origin"><column-handle columns.bind="columns" column="origin" edge="start"></column-handle><span aria-hidden="true">Origin</span></span>
@@ -62,7 +62,7 @@
               <div repeat.for="row of visibleRegistrations; key: name"
                    role="option"
                    id.bind="row.domId"
-                   class="timeline-row services-row ${row.name === selectedName ? 'selected' : ''}"
+                   class="list-row timeline-row services-row ${row.name === selectedName ? 'selected' : ''}"
                    aria-selected="${row.name === selectedName}"
                    aria-label.bind="row.ariaLabel"
                    title.bind="row.title"

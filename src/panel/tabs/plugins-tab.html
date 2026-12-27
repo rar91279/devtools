@@ -10,7 +10,7 @@
              keydown.trigger="onListKeydown($event)">
           <div repeat.for="panel of panels; key: id"
                role="option"
-               class="timeline-row plugins-row ${panel.id === selectedId ? 'selected' : ''}"
+               class="list-row timeline-row plugins-row ${panel.id === selectedId ? 'selected' : ''}"
                aria-selected="${panel.id === selectedId}"
                tabindex="${panel.id === selectedId ? 0 : -1}"
                click.trigger="select(panel.id)">

@@ -33,9 +33,9 @@
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading resources…</div>
         <div class="resources-tree ${busy ? 'resources-busy' : ''} ${columns.hiddenClass}" style.bind="columns.style" keydown.trigger="onTreeKeydown($event)">
           <state-notice if.bind="error" state="error" message.bind="error" retry-label="resources" retry.bind="() => refresh()"></state-notice>
-          <div if.bind="treeItems.length" class="resources-columns" role="group" aria-label="Resource columns" contextmenu.trigger="columnMenu.openAt($event)">
+          <div if.bind="treeItems.length" class="list-head resources-columns" role="group" aria-label="Resource columns" contextmenu.trigger="columnMenu.openAt($event)">
             <span class="resources-name"><span aria-hidden="true">Name</span></span>
-            <span class="resources-count" title="How often each one is used right now: rendered instances of elements and attributes, bindings for converters and behaviors."><column-handle columns.bind="columns" column="count" edge="start"></column-handle><span aria-hidden="true">In use</span></span>
+            <span class="num resources-count" title="How often each one is used right now: rendered instances of elements and attributes, bindings for converters and behaviors."><column-handle columns.bind="columns" column="count" edge="start"></column-handle><span aria-hidden="true">In use</span></span>
             <column-menu columns.bind="columns" component.ref="columnMenu"></column-menu>
           </div>
           <tree-view component.ref="treeView"

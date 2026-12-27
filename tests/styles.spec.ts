@@ -74,7 +74,7 @@ describe('Styles of a tab', () => {
       props: [...m[2].matchAll(/([\w-]+)\s*:/g)].map((p) => p[1]),
     }));
 
-  for (const [shared, file] of [['pane-toolbar', 'panel/panel-app.css'], ['text-btn', 'sidebar/styles/base.css']]) {
+  for (const [shared, file] of [['pane-toolbar', 'panel/panel-app.css'], ['text-btn', 'sidebar/styles/base.css'], ['list-row', 'sidebar/styles/lists.css'], ['list-head', 'sidebar/styles/lists.css'], ['list-table', 'sidebar/styles/lists.css']]) {
     it(`set nothing that .${shared}, which comes later in the built file, always beats`, () => {
       const winning = rules(readFileSync(resolve(src, file), 'utf8')).filter((rule) => rule.selectors.includes(`.${shared}`)).flatMap((rule) => rule.props);
       const beaten = (prop: string) => winning.some((winner) => prop === winner || prop.startsWith(`${winner}-`) || (winner === 'gap' && prop.endsWith('-gap')));
@@ -82,7 +82,7 @@ describe('Styles of a tab', () => {
         const lists = classLists.filter((list) => list.includes(selector.slice(1)));
         return selector !== `.${shared}` && lists.length > 0 && lists.every((list) => list.includes(shared));
       };
-      expect(winning).toContain('gap');
+      expect(winning.length).toBeGreaterThan(1);
       const dead = read('.css').filter(([name]) => name !== 'panel-app.css').flatMap(([, css]) =>
         rules(css).flatMap((rule) => rule.selectors.filter(always).flatMap((selector) => rule.props.filter(beaten).map((prop) => `${selector} ${prop}`))));
       expect(dead).toEqual([]);

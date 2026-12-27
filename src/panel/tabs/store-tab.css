@@ -60,19 +60,11 @@ store-tab {
 
 .store-row,
 .store-columns {
-  display: flex;
-  align-items: center;
   gap: var(--col-gap);
-  height: var(--row);
   /* the right padding keeps the header's Columns button clear of the last column */
   padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
-  border-bottom: 1px solid var(--divider-soft);
-  cursor: default;
 }
 
-.store-row:hover { background: var(--bg-hover); }
-.store-row:active { background: var(--bg-active); }
-.store-row.selected { background: var(--bg-selected); color: var(--text); }
 .store-row.after,
 .store-row.earlier { color: var(--text-muted); }
 
@@ -82,11 +74,10 @@ store-tab {
   font-family: var(--font-code);
   font-size: var(--size-code);
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .store-index,
-.store-col-index { flex: 0 0 var(--col-index, 2.5em); overflow: hidden; text-align: right; }
+.store-col-index { flex: 0 0 var(--col-index, 2.5em); overflow: hidden; }
 .store-time,
 .store-col-time { flex: 0 0 var(--col-time, 12ch); overflow: hidden; }
 .store-col-action { flex: 1 1 auto; min-width: 0; }
@@ -114,6 +105,7 @@ store-tab {
   background: var(--bg-active);
   color: var(--text-muted);
   font-size: var(--size-small);
+  line-height: 1.35;
 }
 
 .store-changes {
@@ -125,22 +117,9 @@ store-tab {
   font-size: var(--size-small);
 }
 
-.store-columns {
-  background: var(--bg-toolbar);
-  color: var(--text-muted);
-}
-
-.store-columns > span {
-  overflow: visible;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: inherit;
-}
-
-/* a header cell sized in ch takes the font of its row cells, so both resolve the same width; the label keeps the header font */
+/* a header cell sized in ch takes the font of its row cells, so both resolve the same width */
 .store-columns > .store-col-time { font-family: var(--font-code); font-size: var(--size-code); }
 .store-columns > .store-col-changes { font-size: var(--size-small); }
-.store-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
 
 .col-hidden-index :is(.store-index, .store-col-index),
 .col-hidden-changes :is(.store-changes, .store-col-changes),

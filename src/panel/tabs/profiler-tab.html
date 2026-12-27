@@ -83,14 +83,14 @@
           <div repeat.for="item of activityItems"
                role="option"
                id.bind="item.domId"
-               class="profiler-activity ${item.index === selectedActivity ? 'selected' : ''}"
+               class="list-row profiler-activity ${item.index === selectedActivity ? 'selected' : ''}"
                aria-selected="${item.index === selectedActivity}"
                aria-label.bind="item.label"
                title.bind="item.label"
                tabindex="${item.index === selectedActivity ? 0 : -1}"
                click.trigger="selectActivity(item.index)">
             <span class="profiler-activity-text">${item.text}</span>
-            <span class="profiler-activity-ms ${item.slow ? 'slow' : ''}" title.bind="item.msTitle">${item.ms}</span>
+            <span class="num profiler-activity-ms ${item.slow ? 'slow' : ''}" title.bind="item.msTitle">${item.ms}</span>
           </div>
         </div>
 
@@ -128,24 +128,24 @@
               </select>
             </label>
             <div class="profiler-compare-scroll ${compareColumns.hiddenClass}" style.bind="compareColumns.style">
-              <table class="profiler-compare-table">
+              <table class="list-table profiler-compare-table">
                 <caption>Differences<column-menu columns.bind="compareColumns" component.ref="compareMenu"></column-menu></caption>
                 <thead contextmenu.trigger="compareMenu.openAt($event)">
                   <tr>
                     <th scope="col">Component</th>
                     <th scope="col" class="pc-step">Step<column-handle columns.bind="compareColumns" column="step" edge="start"></column-handle></th>
-                    <th scope="col" class="profiler-num pc-before">Before<column-handle columns.bind="compareColumns" column="before" edge="start"></column-handle></th>
-                    <th scope="col" class="profiler-num pc-after">After<column-handle columns.bind="compareColumns" column="after" edge="start"></column-handle></th>
-                    <th scope="col" class="profiler-num pc-change">Change<column-handle columns.bind="compareColumns" column="change" edge="start"></column-handle></th>
+                    <th scope="col" class="num profiler-num pc-before">Before<column-handle columns.bind="compareColumns" column="before" edge="start"></column-handle></th>
+                    <th scope="col" class="num profiler-num pc-after">After<column-handle columns.bind="compareColumns" column="after" edge="start"></column-handle></th>
+                    <th scope="col" class="num profiler-num pc-change">Change<column-handle columns.bind="compareColumns" column="change" edge="start"></column-handle></th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr repeat.for="item of comparisonResult.items">
                     <th scope="row" class="profiler-compare-name">${item.component}</th>
                     <td class="profiler-compare-name pc-step">${item.step}</td>
-                    <td class="profiler-num pc-before">${item.before}</td>
-                    <td class="profiler-num pc-after">${item.after}</td>
-                    <td class="profiler-change pc-change ${item.changeClass}">${item.change}</td>
+                    <td class="num profiler-num pc-before">${item.before}</td>
+                    <td class="num profiler-num pc-after">${item.after}</td>
+                    <td class="num profiler-change pc-change ${item.changeClass}">${item.change}</td>
                   </tr>
                   <tr if.bind="comparisonResult.unchangedText" class="profiler-compare-unchanged">
                     <td colspan="5">${comparisonResult.unchangedText}</td>
@@ -197,8 +197,8 @@
                       toggle-regex.bind="() => toggleRegex()"></search-row>
           <p if.bind="showRanked && unranked" class="profiler-cause profiler-unranked">Not ranked: <button type="button" class="link-btn" title="Show this activity in the Waterfall" click.trigger="showUnranked()">${unranked.name}</button> ${unranked.ms}</p>
           <div if.bind="showRanked" class="profiler-ranked-view ${rankedColumns.hiddenClass}" style.bind="rankedColumns.style">
-            <div class="ranked-row ranked-head" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
-              <span repeat.for="cell of rankedHead; key: id" class="ranked-${cell.id} ${cell.id === 'name' ? '' : 'ranked-num'}">
+            <div class="list-head ranked-row ranked-head" role="group" aria-label="Ranked columns" contextmenu.trigger="rankedMenu.openAt($event)">
+              <span repeat.for="cell of rankedHead; key: id" class="ranked-${cell.id} ${cell.id === 'name' ? '' : 'num ranked-num'}">
                 <column-handle if.bind="cell.id !== 'name'" columns.bind="rankedColumns" column.bind="cell.id" edge="start"></column-handle>
                 <button type="button" class="ranked-sort ${cell.sorted}" aria-label.bind="cell.name" title.bind="cell.title" click.trigger="sortBy(cell.id)">${cell.label}</button>
               </span>
@@ -208,20 +208,20 @@
               <div repeat.for="item of rankedItems"
                    role="option"
                    id.bind="item.domId"
-                   class="ranked-row ${item.key === selectedRankedKey ? 'selected' : ''}"
+                   class="list-row ranked-row ${item.key === selectedRankedKey ? 'selected' : ''}"
                    aria-selected="${item.key === selectedRankedKey}"
                    aria-label.bind="item.ariaLabel"
                    tabindex="${item.key === rankedTabStop ? 0 : -1}"
                    click.trigger="selectRanked(item.key)">
                 <span class="ranked-name">${item.name}</span>
-                <span if.bind="grouped" class="ranked-num ranked-count">${formatNumber(item.count)}</span>
-                <span class="ranked-num ranked-start">${item.startText}</span>
-                <span class="ranked-num ranked-updates">${item.updatesText}</span>
-                <span class="ranked-num ranked-average">${item.averageText}</span>
-                <span class="ranked-num ranked-total"><span class="ranked-bar"><span css="width: ${item.bar}"></span></span>${item.totalText}</span>
-                <span class="ranked-num ranked-own">${item.ownText}</span>
-                <span class="ranked-num ranked-waiting">${item.waitingText}</span>
-                <span class="ranked-num ranked-requests">${item.requestsText}</span>
+                <span if.bind="grouped" class="num ranked-num ranked-count">${formatNumber(item.count)}</span>
+                <span class="num ranked-num ranked-start">${item.startText}</span>
+                <span class="num ranked-num ranked-updates">${item.updatesText}</span>
+                <span class="num ranked-num ranked-average">${item.averageText}</span>
+                <span class="num ranked-num ranked-total"><span class="ranked-bar"><span css="width: ${item.bar}"></span></span>${item.totalText}</span>
+                <span class="num ranked-num ranked-own">${item.ownText}</span>
+                <span class="num ranked-num ranked-waiting">${item.waitingText}</span>
+                <span class="num ranked-num ranked-requests">${item.requestsText}</span>
               </div>
             </div>
             <p if.bind="rankedMoreText" class="empty small profiler-ranked-more">${rankedMoreText}</p>

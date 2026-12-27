@@ -57,26 +57,9 @@ i18n-tab {
   min-height: 0;
 }
 
-/* Beats the shared .plugin-table margin, which made the list 16 px wider than its pane */
-.i18n-keys-table.plugin-table {
+.i18n-keys-table.list-table {
   width: 100%;
   margin: 0;
-}
-
-.i18n-keys-table :is(th, td):first-child {
-  padding-left: var(--space-3);
-}
-
-.i18n-keys-table tbody tr {
-  cursor: pointer;
-}
-
-.i18n-keys-table tbody tr:hover {
-  background: var(--bg-hover);
-}
-
-.i18n-keys-table tbody tr.selected {
-  background: var(--bg-selected);
 }
 
 .i18n-untranslated {

@@ -31,7 +31,7 @@
           <div role="listbox" id="problems-list" aria-label="Problems" class="problems-list" ref="list" keydown.trigger="onListKeydown($event)">
             <div repeat.for="problem of visible; key: key"
                  role="option"
-                 class="problem-row ${problem.severity} ${problem.key === selectedKey ? 'selected' : ''}"
+                 class="list-row problem-row ${problem.severity} ${problem.key === selectedKey ? 'selected' : ''}"
                  aria-selected="${problem.key === selectedKey}"
                  aria-label.bind="problem.label"
                  title.bind="problem.message"

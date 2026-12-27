@@ -75,6 +75,7 @@ services-tab {
   border: 1px solid var(--divider-soft);
   border-radius: var(--radius);
   font-size: var(--size-code);
+  line-height: 1.35;
   white-space: nowrap;
 }
 
@@ -86,29 +87,13 @@ services-tab {
 
 .services-marker.on { color: var(--text); }
 
-.services-columns,
-.services-columns > span {
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: inherit;
-}
-
-.services-columns,
-.services-columns:hover {
+.services-columns {
   flex: 0 0 auto;
   overflow: hidden;
-  background: var(--bg-toolbar);
-  border-bottom: 1px solid var(--divider-soft);
 }
 
 .services-columns > .services-origin,
 .services-origin:empty { border-color: transparent; }
-
-.services-columns > span { overflow: visible; }
-
-/* sized in ch, so the header cell takes the font of its row cells and starts where they do; the label keeps the header font */
-.services-columns > .services-lifetime { font-family: var(--font-code); font-size: var(--size-code); }
-.services-columns > span > [aria-hidden="true"] { font-family: var(--font-ui); font-size: var(--size-ui); }
 
 .services-list-pane.col-hidden-lifetime .services-lifetime,
 .services-list-pane.col-hidden-origin .services-origin,
