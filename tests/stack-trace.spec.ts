@@ -16,7 +16,7 @@ const STACK = [
   '    at Array.map (<anonymous>)',
 ].join('\n');
 
-async function render(stack: string, noAppText = '', noAppTitle = '') {
+async function render(stack: string, noAppText = '', recordTimeline: (() => Promise<void>) | null = null) {
   const open = mock();
   const openInEditor = mock();
   const App = class {
@@ -24,9 +24,9 @@ async function render(stack: string, noAppText = '', noAppTitle = '') {
     open = open;
     openInEditor = openInEditor;
     noAppText = noAppText;
-    noAppTitle = noAppTitle;
+    recordTimeline = recordTimeline;
   };
-  const fixture = createFixture('<stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" no-app-title.bind="noAppTitle"></stack-trace>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<section><button class="section-header">Origin</button><stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" record-timeline.bind="recordTimeline"></stack-trace></section>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   return Object.assign(fixture, { open, openInEditor });
 }
@@ -103,17 +103,34 @@ describe('stack-trace', () => {
 
   it('says in words that no app frame is in the stack, with all frames behind it', async () => {
     const framework = '    at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
-    const { appHost, component, stop } = await render(`Error\n${framework}\n    at Array.map (<anonymous>)\n${framework}`, 'framework code', 'Record the Timeline');
+    const { appHost, component, stop } = await render(`Error\n${framework}\n    at Array.map (<anonymous>)\n${framework}`, 'framework code');
     expect(items(appHost)).toEqual(['framework code']);
     const fold = appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
-    expect(fold.title).toBe('Record the Timeline');
     fold.click();
     await tasksSettled();
     expect(items(appHost)).toEqual(['framework code', 'dispatch @aurelia_state.js:1', 'Array.map', 'dispatch @aurelia_state.js:1']);
     (component as unknown as { stack: string }).stack = `Error\n    at app (http://localhost:4173/src/app.ts:3:1)\n${framework}\n${framework}`;
     await tasksSettled();
     expect(items(appHost)).toEqual(['app app.ts:3', '2 framework frames']);
-    expect(appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!.title).toBe('');
+    await stop(true);
+  });
+
+  it('offers to record the Timeline only for a stack without an app frame, and hands the focus to the section header', async () => {
+    const framework = '    at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
+    const record = mock(async () => undefined);
+    const { appHost, component, stop } = await render(`Error\n${framework}\n${framework}`, '', record);
+    document.body.appendChild(appHost);
+    expect(items(appHost)).toEqual(['2 framework frames', 'Record the Timeline and repeat to see the event.']);
+    const link = appHost.querySelector<HTMLButtonElement>('.stack-record button.link-btn')!;
+    expect(link.textContent).toBe('Record the Timeline');
+    link.focus();
+    link.click();
+    await tasksSettled();
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(document.activeElement?.className).toBe('section-header');
+    (component as unknown as { stack: string }).stack = STACK;
+    await tasksSettled();
+    expect(appHost.querySelectorAll('.stack-record').length).toBe(0);
     await stop(true);
   });
 

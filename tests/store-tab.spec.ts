@@ -1245,12 +1245,12 @@ describe('StoreTab view model', () => {
       expect(tab.selectedIndex).toBe(29);
     });
 
-    it('jumps on Enter', async () => {
+    it('keeps the row and the page state on Enter', async () => {
       await start();
       tab.select(1);
-      tab.onLogKeydown(key('Enter'));
+      expect(tab.onLogKeydown(key('Enter'))).toBe(false);
       await flush();
-      expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+      expect([tab.selectedIndex, host.storeJumpTo.mock.calls.length]).toEqual([1, 0]);
     });
 
     it('does nothing on Shift+R and no longer clears on Ctrl+K', async () => {
@@ -1455,7 +1455,7 @@ describe('StoreTab rendered', () => {
     const { root, stop } = await render(host);
     const toolbar = () => root.querySelector('.store-title')!.parentElement!;
     const more = () => toolbar().querySelector<HTMLElement>('more-menu button[aria-haspopup="menu"]')!;
-    expect([...toolbar().querySelectorAll(':scope > button')].map((b) => b.textContent!.trim())).toEqual(['Show in Timeline']);
+    expect([...toolbar().querySelectorAll(':scope > button')].map((b) => b.textContent!.trim())).toEqual([]);
     more().click();
     await settle();
     expect([...toolbar().querySelectorAll('[role="menuitem"]')].map((b) => b.textContent!.trim())).toEqual(['Export', 'Copy as test', 'Import…']);
@@ -1504,26 +1504,23 @@ describe('StoreTab rendered', () => {
     await settle();
     expect(root.querySelector('.property-editor, .property-value.editable')).toBeNull();
     const jump = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Jump to state') as HTMLButtonElement;
+    expect(jump.title).toBe('Set the page store to the state after this action');
     jump.click();
     await settle();
     expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
     await stop(true);
   });
 
-  it('says on a row how to jump to its state, only where that works', async () => {
-    const hint = 'Double-click or press Enter to jump to this state';
-    const host = makeHost();
-    const actions = [rec(0, '@init', { a: 0 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'first', { a: 2 }), rec(3, 'last', { a: 3 })];
-    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions, currentIndex: 3 }));
-    const { root, stop } = await render(host);
-    const titles = (within: Element) => [...within.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => [row.title, row.querySelector<HTMLElement>('.store-label')!.title]);
-    expect(titles(root)).toEqual([['', 'last'], [hint, `first\n${hint}`], ['', 'gone'], [hint, `@init\n${hint}`]]);
+  it('selects a row on click, double-click and Enter without changing the page', async () => {
+    const { root, host, stop } = await render();
+    const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    row.click();
+    row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    row.dispatchEvent(key('Enter'));
+    await settle();
+    expect([row.getAttribute('aria-selected'), row.title, row.querySelector<HTMLElement>('.store-label')!.title]).toEqual(['true', '', 'increment']);
+    expect(host.storeJumpTo.mock.calls.length).toBe(0);
     await stop(true);
-    const offHost = makeHost();
-    offHost.getStoreSnapshot.mockResolvedValue(snapshot({ actions, currentIndex: 3, timeTravel: false }));
-    const off = await render(offHost);
-    expect(titles(off.root).map(([title]) => title)).toEqual(['', '', '', '']);
-    await off.stop(true);
   });
 
   it('logs current and past state rows by store and record index, and a payload row as the copy it shows', async () => {
@@ -1590,7 +1587,9 @@ describe('StoreTab rendered', () => {
     const host = makeHost();
     host.storeJumpTo.mockResolvedValue({ error: 'x' });
     const { root, stop } = await render(host);
-    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    root.querySelector<HTMLButtonElement>('.store-jump')!.click();
     await settle();
     await settle();
     const alert = root.querySelector('[role="alert"]')!;
@@ -1642,8 +1641,8 @@ describe('StoreTab rendered', () => {
     await stop(true);
   });
 
-  it('keeps focus on a clicked row through Enter and jump', async () => {
-    const { root, host, stop } = await render();
+  it('keeps focus on a clicked row through Enter', async () => {
+    const { root, stop } = await render();
     const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
     row.focus();
     row.click();
@@ -1654,7 +1653,6 @@ describe('StoreTab rendered', () => {
     row.dispatchEvent(key('Enter'));
     await settle();
     await settle();
-    expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
     expect(document.activeElement === row).toBe(true);
     expect(row.isConnected).toBe(true);
     await stop(true);
@@ -1665,20 +1663,33 @@ describe('StoreTab Show in Timeline', () => {
   const showButton = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Show in Timeline') ?? null;
 
   it('opens the Timeline at the moment of the selected action', async () => {
-    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined) });
+    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined), timelineTab: { recording: false, hasRowNear: () => true, setRecording: mock() } });
     const { root, stop } = await render(makeHost(), shell);
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
     const button = showButton(root)!;
     expect(button.getAttribute('aria-label')).toBe('Show increment in Timeline');
-    expect(button.disabled).toBe(false);
+    expect([button.disabled, button.title]).toEqual([false, 'Show the event nearest to this action']);
     button.click();
     expect(shell.showTimelineAt.mock.calls).toEqual([[rec(1, 'increment', undefined).t]]);
     await stop(true);
   });
 
+  it('is not shown while the Timeline has no row near the action', async () => {
+    const shell = Object.assign(makeShell(), { timelineTab: { recording: false, setRecording: mock(), hasRowNear: (t: number) => t === rec(1, 'increment', undefined).t } });
+    const { root, stop } = await render(makeHost(), shell);
+    expect(!!showButton(root)).toBe(false);
+    (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
+    await settle();
+    expect(showButton(root)?.title).toBe('Show the event nearest to this action');
+    await stop(true);
+    const without = await render();
+    expect(!!showButton(without.root)).toBe(false);
+    await without.stop(true);
+  });
+
   it('is not shown for the initial state', async () => {
-    const { root, stop } = await render();
+    const { root, stop } = await render(makeHost(), Object.assign(makeShell(), { timelineTab: { recording: false, hasRowNear: () => true, setRecording: mock() } }));
     (root.querySelectorAll('[role="option"]')[2] as HTMLElement).click();
     await settle();
     expect(showButton(root)).toBeNull();
@@ -1695,10 +1706,12 @@ describe('StoreTab Dispatched from', () => {
   async function renderWith(extra: Partial<StoreActionRecord>, recordOrigins = false) {
     const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in Sources' })) });
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
-    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    const timeline: any = { recording: false, hasRowNear: () => false };
+    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), showTimelineAt: mock(), timelineTab: timeline });
+    timeline.setRecording = mock(async (on: boolean) => void (shell.timelineTab.recording = on));
     shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });
     const rendered = await render(host, shell);
-    return Object.assign(rendered, { host, shell });
+    return Object.assign(rendered, { host, shell, timeline });
   }
 
   it('lists the stack after Action payload with the app frame first, opening Sources on click', async () => {
@@ -1716,13 +1729,27 @@ describe('StoreTab Dispatched from', () => {
   it('names a template binding or framework code when the stack has no app frame', async () => {
     const { root, stop } = await renderWith({ stack: `${FRAMEWORK}\n${FRAMEWORK}` }, true);
     const fold = region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!;
-    expect([fold.textContent!.trim(), fold.title, region(root)!.querySelectorAll('ol.stack-trace li').length]).toEqual([
-      'a template binding or other framework code', 'Record the Timeline to see the event that caused it.', 1,
-    ]);
+    expect([fold.textContent!.trim(), fold.title, region(root)!.querySelectorAll('ol.stack-trace .stack-fn').length]).toEqual(['a template binding or other framework code', '', 0]);
     fold.click();
     await settle();
     expect(region(root)!.querySelectorAll('ol.stack-trace .stack-fn').length).toBe(2);
     await stop(true);
+  });
+
+  it('offers to record the Timeline while no cause is known, and stays in the Store', async () => {
+    const FOUND = { cause: { rowId: 'tl-1', label: 'click button.add' } };
+    const sentence = (root: Element) => region(root)!.querySelector('.stack-record')?.textContent?.replace(/\s+/g, ' ').trim();
+    const { root, timeline, shell, stop } = await renderWith({ stack: `${FRAMEWORK}\n${FRAMEWORK}` }, true);
+    expect(sentence(root)).toBe('Record the Timeline and repeat to see the event.');
+    region(root)!.querySelector<HTMLButtonElement>('.stack-record button')!.click();
+    await settle();
+    expect([timeline.setRecording.mock.calls, shell.showTimelineAt.mock.calls.length, sentence(root)]).toEqual([[[true]], 0, undefined]);
+    await stop(true);
+    for (const extra of [{ stack: FRAMEWORK, ...FOUND }, { stack: `${FRAMEWORK}\n${APP}` }]) {
+      const other = await renderWith(extra, true);
+      expect(sentence(other.root)).toBeUndefined();
+      await other.stop(true);
+    }
   });
 
   it('Origin before the state tree: the origin section precedes Filter state', async () => {
@@ -2003,7 +2030,7 @@ describe('StoreTab long action log', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe(last.getAttribute('aria-label'));
     listbox.dispatchEvent(key('Enter'));
     await settle();
-    expect(host.storeJumpTo.mock.calls).toEqual([['default', 0]]);
+    expect([host.storeJumpTo.mock.calls.length, document.activeElement?.querySelector('.store-index')?.textContent]).toEqual([0, '0']);
     listbox.dispatchEvent(key('Home'));
     await settle();
     await settle();

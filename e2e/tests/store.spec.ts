@@ -494,13 +494,17 @@ test.describe('Store spec scenarios on the production fixture', () => {
     await page.close();
   });
 
-  test('double-click jumps, Shift+R outside the tab does nothing', async ({ context, extensionId }) => {
+  test('a double-click only selects, Shift+R outside the tab does nothing', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'store' });
     await expect(options(panel)).toHaveCount(1);
     await clickInPage(app, '.store-increment-btn');
     await clickInPage(app, '.store-add-btn');
     await expect(options(panel)).toHaveCount(3);
     await options(panel).nth(1).dblclick();
+    await expect(options(panel).nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(options(panel).nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(app.locator('.store-items li')).toHaveCount(1);
+    await storeTab(panel).getByRole('button', { name: 'Jump to state' }).click();
     await expect(app.locator('.store-items li')).toHaveCount(0);
     await expect(options(panel).nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(panel.locator('[role="status"][aria-live="polite"]')).toContainText('Page state set to #1 increment');

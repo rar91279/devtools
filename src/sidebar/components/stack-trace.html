@@ -6,8 +6,9 @@
         <button if.bind="row.frame.site" type="button" class="link-btn" aria-label.bind="row.frame.ariaLabel" title="Open in Sources" click.trigger="activate(row.frame.site, $event)" keydown.trigger="onKeydown(row.frame.site, $event)">${row.frame.label}</button>
         <nav-action if.bind="row.frame.site && openInEditor" kind="editor" compact.bind="true" subject.bind="row.frame.subject" action.bind="() => openInEditor(row.frame.site)"></nav-action>
       </template>
-      <button else type="button" class="stack-fold-btn" aria-expanded="${row.open}" title.bind="row.foldTitle" click.trigger="toggle(row.at)"><span class="disclosure ${row.open ? 'open' : ''}"></span>${row.foldText}</button>
+      <button else type="button" class="stack-fold-btn" aria-expanded="${row.open}" click.trigger="toggle(row.at)"><span class="disclosure ${row.open ? 'open' : ''}"></span>${row.foldText}</button>
     </li>
     <li if.bind="moreText" class="stack-more">${moreText}</li>
+    <li if.bind="offerRecord" class="stack-record"><button type="button" class="link-btn" click.trigger="startRecording($event)">Record the Timeline</button> and repeat to see the event.</li>
   </ol>
 </template>

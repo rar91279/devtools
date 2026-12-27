@@ -1317,11 +1317,13 @@ describe('MessagingTab Published from', () => {
 
   async function renderWith(extra: Partial<MessageLogEntry>, recordOrigins = false) {
     const host = Object.assign(withLog([entry(1, 'counter:changed', extra)]), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened' })) });
-    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined) });
+    const timeline: any = { recording: false };
+    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), timelineTab: timeline });
+    timeline.setRecording = mock(async (on: boolean) => void (shell.timelineTab.recording = on));
     shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });
     const rendered = await render(host, shell);
     await rendered.click(rendered.messages()[0]);
-    return Object.assign(rendered, { host, shell });
+    return Object.assign(rendered, { host, shell, timeline });
   }
 
   it('lists the publisher frames after Payload and opens Sources on click', async () => {
@@ -1335,6 +1337,22 @@ describe('MessagingTab Published from', () => {
     await settle();
     expect(host.openSourceSite.mock.calls[0]).toEqual([{ url: 'http://localhost:4173/src/components/counter.ts', line: 12, column: 13 }]);
     await stop(true);
+  });
+
+  it('offers to record the Timeline for a message without app code and a known cause', async () => {
+    const framework = 'at publish (http://localhost:4173/node_modules/.vite/deps/@aurelia_kernel.js:1:1)';
+    const sentence = (root: Element) => region(root)!.querySelector('.stack-record')?.textContent?.replace(/\s+/g, ' ').trim();
+    const { root, timeline, stop } = await renderWith({ stack: `${framework}\n${framework}` }, true);
+    expect([region(root)!.querySelector('.stack-fold-btn')!.textContent!.trim(), sentence(root)]).toEqual(['2 framework frames', 'Record the Timeline and repeat to see the event.']);
+    region(root)!.querySelector<HTMLButtonElement>('.stack-record button')!.click();
+    await settle();
+    expect([timeline.setRecording.mock.calls, sentence(root)]).toEqual([[[true]], undefined]);
+    await stop(true);
+    for (const extra of [{ stack: framework, cause: { rowId: 'tl-1', label: 'click button.add' } }, { stack: APP }]) {
+      const other = await renderWith(extra, true);
+      expect(sentence(other.root)).toBeUndefined();
+      await other.stop(true);
+    }
   });
 
   it('says the Messaging tab published its own messages', async () => {

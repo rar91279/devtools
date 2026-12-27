@@ -178,7 +178,7 @@
                 <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
               </div>
               <div if.bind="originExpanded" class="section-body">
-                <stack-trace stack.bind="messageOrigin.stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+                <stack-trace stack.bind="messageOrigin.stack" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
               </div>
             </section>
             <p if.bind="selectedMessage.cause" class="messaging-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selectedMessage.cause.label}</button>${causeParentText}</p>

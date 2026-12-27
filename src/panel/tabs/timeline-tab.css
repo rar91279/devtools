@@ -284,6 +284,17 @@ timeline-tab {
 
 .stack-trace .stack-folded { padding-left: var(--space-4); }
 
+.stack-trace .stack-record {
+  display: block;
+  font-family: var(--font-ui);
+  white-space: normal;
+}
+
+.stack-trace .stack-record .link-btn {
+  margin-left: 0;
+  font-family: inherit;
+}
+
 .timeline-cause,
 .timeline-set-from {
   margin: var(--space-2) 0 0;

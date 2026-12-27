@@ -9,6 +9,7 @@ import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools,
 // toggles streaming, and pushed batches travel through the content script and runtime messaging.
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
+const V1_URL = 'http://localhost:4175/';
 const labels = (panel: Cdp) =>
   panel.eval<string[]>(`[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`);
 
@@ -82,18 +83,39 @@ test.describe('Store tab in real DevTools', () => {
     panel.close();
   });
 
-  test('an earlier row says how to jump there', async ({ baseURL }) => {
-    const app = context.pages()[0] ?? (await context.newPage());
-    await app.goto(baseURL!);
-    const panel = await openPanelReady(port, app);
-    await panel.eval(`(${VM}.activeTab = 'store', true)`);
-    await expect.poll(() => labels(panel)).toEqual(['@init']);
-    await app.locator('.store-increment-btn').click();
-    await expect.poll(() => labels(panel)).toEqual(['increment', '@init']);
-    const titles = `[...document.querySelectorAll('#panel-store [role=option]')].map((row) => row.title)`;
-    await expect.poll(() => panel.eval<string[]>(titles)).toEqual(['', 'Double-click or press Enter to jump to this state']);
-    panel.close();
-  });
+  for (const v of [
+    { name: 'Aurelia 2', url: '', button: '.store-increment-btn', shown: '.store-count', action: 'increment' },
+    { name: 'Aurelia 1', url: V1_URL, button: '.add-todo-btn', shown: 'span.store-state', action: 'addTodo' },
+  ]) {
+    test(`${v.name}: Enter and a double-click on an earlier row leave the page alone, and Show in Timeline waits for a recording`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(v.url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => labels(panel)).toEqual(['@init']);
+      await app.locator(v.button).click();
+      await expect.poll(() => labels(panel)).toEqual([v.action, '@init']);
+      const shown = await app.locator(v.shown).textContent();
+      const timelineButtons = `document.querySelectorAll('#panel-store button[aria-label$=" in Timeline"]').length`;
+      expect(await panel.eval<number>(timelineButtons)).toBe(0);
+
+      const row = (at: number) => `document.querySelectorAll('#panel-store [role=option]')[${at}]`;
+      await panel.eval(`(${row(1)}.click(), ${row(1)}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), ${row(1)}.focus(), true)`);
+      await panel.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+      await panel.send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13 });
+      await expect.poll(() => panel.eval<string[]>(`[${row(1)}.getAttribute('aria-selected'), ${row(1)}.title, ${row(0)}.getAttribute('aria-current')]`)).toEqual(['true', '', 'true']);
+      expect(await stable(() => app.locator(v.shown).textContent())).toBe(shown);
+
+      await panel.eval(`(${VM}.timelineTab.setRecording(true), true)`);
+      await expect.poll(() => panel.eval<boolean>(`${VM}.timelineTab.recording`)).toBe(true);
+      await app.locator(v.button).click();
+      await expect.poll(() => labels(panel)).toEqual([v.action, v.action, '@init']);
+      await panel.eval(`(${row(0)}.click(), true)`);
+      await expect.poll(() => panel.eval<number>(timelineButtons)).toBe(1);
+      expect(await panel.eval<string>(`document.querySelector('#panel-store button[aria-label$=" in Timeline"]').title`)).toBe('Show the event nearest to this action');
+      panel.close();
+    });
+  }
 
   test('Record origins in the Dispatched from section turns the setting on, and the next dispatch lists its store-panel.ts frame', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());

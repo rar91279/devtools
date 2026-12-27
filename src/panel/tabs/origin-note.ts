@@ -10,6 +10,17 @@ const NOT_RECORDED = 'Origin not recorded';
 
 export const causeParent = (cause?: { parent?: string }) => (cause?.parent ? ` ← ${cause.parent}` : '');
 
+/** What Store and Messaging need of the Timeline tab */
+export interface TimelineRecorder {
+  recording: boolean;
+  setRecording(on: boolean): Promise<void>;
+}
+
+/** Starts the Timeline's recording, which finds the cause of the next record; null while it records or the cause is known */
+export function timelineStarter(timeline: TimelineRecorder | null | undefined, record: { cause?: unknown } | null | undefined): (() => Promise<void>) | null {
+  return !timeline || timeline.recording || record?.cause ? null : () => timeline.setRecording(true);
+}
+
 export type OriginKind = keyof typeof WORDS;
 
 export interface OriginView {

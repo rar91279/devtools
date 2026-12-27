@@ -3,7 +3,7 @@ import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { causeParent, originView, type OriginView } from './origin-note';
+import { causeParent, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
@@ -42,9 +42,7 @@ const CHANGES_UNAVAILABLE = 'Changes unavailable: the previous state was not kep
 const TOO_LARGE = 'Too large to compare (over 1 MB).';
 const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
 const EARLIER = 'From before the reload';
-export const JUMP_HINT = 'Double-click or press Enter to jump to this state';
 export const DISPATCHED_BY_FRAMEWORK = 'a template binding or other framework code';
-export const FIND_THE_EVENT = 'Record the Timeline to see the event that caused it.';
 const BOTH_STATES_NOT_KEPT = 'The state before or after this action was not kept';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
@@ -56,6 +54,7 @@ export interface StoreShell {
   reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
+  timelineTab?: (TimelineRecorder & { hasRowNear(t: number): boolean }) | null;
   showTimelineAt?(t: number): void;
   showTimelineRow?(rowId: string, t: number): void;
   recordOrigins?: boolean;
@@ -110,8 +109,6 @@ export interface RowMark {
   marker: boolean;
   selected: boolean;
   title: string;
-  /** The whole label, for a cut one, with the hint how to jump there */
-  labelTitle: string;
 }
 
 interface Note {
@@ -169,7 +166,6 @@ export class StoreTab {
   paused = false;
   payloadOpen = true;
   readonly frameworkText = DISPATCHED_BY_FRAMEWORK;
-  readonly frameworkTitle = FIND_THE_EVENT;
   originOpen = true;
   originsTurnedOn = false;
   changesOpen = true;
@@ -468,19 +464,17 @@ export class StoreTab {
 
   // A keyed repeat keeps a row's first item, so everything that follows selection or the current index lives here
   // Keyed by row key: the same index can stand on two pages
-  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText', 'records.length', 'timeTravel'] })
+  @computed({ deps: ['rendered', 'currentIndex', 'selectedIndex', 'selectedPage', 'page', 'pinText', 'records.length'] })
   get marks(): Record<string, RowMark> {
     const marks: Record<string, RowMark> = {};
     const pin = this.pinText;
     const newest = this.records.at(-1)?.index;
-    const reachable = new Set(this.timeTravel ? this.records.filter((record) => kept(record) && !record.stateDropped).map((record) => record.index) : []);
     for (const row of this.rendered.items) {
       if (!row.isOption) continue;
       const earlier = row.page !== this.page;
       const current = !earlier && row.index === this.currentIndex;
       const after = !earlier && row.index > this.currentIndex;
       const selected = row.page === this.selectedPage && row.index === this.selectedIndex;
-      const hint = !earlier && !current && reachable.has(row.index) ? JUMP_HINT : '';
       const suffix = earlier ? ', from before the reload' : current ? ', current state' : after ? ', after current state' : '';
       marks[row.key] = {
         name: `#${row.index} ${row.label}${row.changesWord ? `, ${row.changesWord}` : ''}${row.pinned ? `, ${pin} ${row.pinned}` : ''}, ${row.time.slice(0, 8)}${suffix}`,
@@ -488,8 +482,7 @@ export class StoreTab {
         current,
         marker: current && row.index !== newest,
         selected,
-        title: earlier ? EARLIER : hint,
-        labelTitle: hint ? `${row.label}\n${hint}` : row.label,
+        title: earlier ? EARLIER : '',
       };
     }
     return marks;
@@ -569,6 +562,10 @@ export class StoreTab {
     return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
   }
 
+  get recordTimeline(): (() => Promise<void>) | null {
+    return timelineStarter(this.shell?.timelineTab, this.selected);
+  }
+
   get originExpanded(): boolean {
     return this.originOpen && !!this.origin.stack;
   }
@@ -600,7 +597,8 @@ export class StoreTab {
   }
 
   get showTimelineButton(): boolean {
-    return !!this.selected && !this.isInitial && !this.selectedIsEarlier;
+    const record = this.selected;
+    return !!record && !this.isInitial && !this.selectedIsEarlier && !!this.shell?.timelineTab?.hasRowNear(record.t);
   }
 
   showInTimeline(): void {
@@ -633,7 +631,7 @@ export class StoreTab {
   get jumpTitle(): string {
     if (this.selectedIsEarlier) return EARLIER;
     if (!this.timeTravel) return TIME_TRAVEL_OFF;
-    return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action (Enter)';
+    return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action';
   }
 
   get dimClass(): string {
@@ -1186,13 +1184,12 @@ export class StoreTab {
       End: options.length - 1,
       PageDown: at + step,
       PageUp: at - step,
+      Enter: at,
     };
     if (event.key in moves && options.length) {
       const row = options[Math.max(0, Math.min(options.length - 1, moves[event.key]))];
       this.select(row.index, row.page);
       this.focusSelected();
-    } else if (event.key === 'Enter') {
-      void this.jump();
     } else return true;
     event.preventDefault();
     return false;

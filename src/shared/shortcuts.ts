@@ -31,7 +31,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },
   { keys: 'Ctrl+Space', where: 'Evaluate', action: 'List the members of the component (puts this. before a bare word)' },
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
-  { keys: 'Alt+L', where: 'Inspector, Services, Store', action: 'Log the focused value, or the component, to the console' },
+  { keys: 'Alt+L', where: 'Inspector, Services, Store, and payload rows in Messaging and Timeline', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
   { keys: 'Ctrl+F / Cmd+F or /', where: 'Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)' },
@@ -50,6 +50,5 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },
   { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Check which route matches without navigating' },
   { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload" },
-  { keys: 'Enter', where: 'Store log', action: 'Jump to state' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor', action: 'Dispatch the action, or apply the imported state' },
 ];

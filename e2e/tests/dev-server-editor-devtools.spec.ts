@@ -127,16 +127,21 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
   });
 
   // in a bundle Aurelia and the app share one file, so only separate files tell them apart
-  test('a store dispatch from a template says so in words, with its frames behind it', async () => {
+  test('a store dispatch from a template says so in words, with its frames behind it, and the Timeline finds its event', async () => {
     const { panel, app } = await openPanel(context, port);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`)).toBe(1);
     await app.locator('.store-increment-btn').click();
     const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
-    await expect.poll(() => panel.eval<string[]>(`[...(${region}?.querySelectorAll('ol.stack-trace li') ?? [])].map((row) => row.textContent.trim())`), { timeout: 10000 }).toEqual(['a template binding or other framework code']);
-    expect(await panel.eval<string>(`${region}.querySelector('.stack-fold-btn').title`)).toBe('Record the Timeline to see the event that caused it.');
+    await expect.poll(() => panel.eval<string[]>(`[...(${region}?.querySelectorAll('ol.stack-trace li') ?? [])].map((row) => row.textContent.trim())`), { timeout: 10000 }).toEqual(['a template binding or other framework code', 'Record the Timeline and repeat to see the event.']);
     await panel.eval(`(${region}.querySelector('.stack-fold-btn').click(), true)`);
     await expect.poll(() => panel.eval<number>(`${region}.querySelectorAll('.stack-fn').length`)).toBeGreaterThan(0);
+
+    await panel.eval(`(${region}.querySelector('.stack-record button').click(), true)`);
+    await expect.poll(() => panel.eval<[boolean, boolean, string]>(`[${VM}.timelineTab.recording, !!${region}.querySelector('.stack-record'), ${VM}.activeTab]`)).toEqual([true, false, 'store']);
+    expect(await panel.eval<boolean>(`document.activeElement === ${region}.querySelector('.section-header')`)).toBe(true);
+    await app.locator('.store-increment-btn').click();
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .store-cause')?.textContent.trim() ?? ''`), { timeout: 10000 }).toMatch(/^Caused by click button\.store-increment-btn/);
     panel.close();
   });
 

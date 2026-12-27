@@ -124,6 +124,8 @@ export interface TimelineItem {
   component: string;
   componentText: string;
   title: string;
+  /** The whole name where the title is a shorter one, else '' */
+  fullTitle: string;
   durationText: string;
   isError: boolean;
   label: string;
@@ -217,9 +219,17 @@ function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, 
   return { added, replaced };
 }
 
+// The type of an action object that a template dispatches, alone or in dispatch(…), as either Aurelia version writes the expression; only plain values may stand before it
+const DISPATCHED_TYPE = /^(?:dispatch\()?\{(?:\s*['"]?[\w$-]+['"]?\s*:\s*(?:'[^']*'|"[^"]*"|[\w$.-]+)\s*,)*\s*['"]?type['"]?\s*:\s*(['"])([^'"\\]+)\1\s*[,}]/;
+
+function shortHandler(handler: string): string {
+  const type = DISPATCHED_TYPE.exec(handler)?.[2];
+  return type ? `dispatch ${type}` : handler;
+}
+
 /** The name shown for a DOM event row; row.title stays the event type, which exclude rules, saved files and copies use */
 function eventName({ title, detail }: TimelineRow): string {
-  const name = detail?.handler ? `${title} → ${detail.handler}` : detail?.target ? `${title} ${detail.target}` : title;
+  const name = detail?.handler ? `${title} → ${shortHandler(String(detail.handler))}` : detail?.target ? `${title} ${detail.target}` : title;
   return detail?.error == null ? name : `${name}: handler threw`;
 }
 
@@ -231,6 +241,8 @@ function toItem(row: TimelineRow): TimelineItem {
   const isChange = row.detail?.change === 'watched';
   const durationText = row.duration === undefined ? '' : formatMs(row.duration);
   const title = isChange ? `${row.title}: ${row.detail!.from} → ${row.detail!.to}` : row.layer === 'events' ? eventName(row) : (row.count ?? 0) > 1 ? `${row.title} (${times(row.count!)})` : isNavigationStart(row) ? `${row.title}…` : row.title;
+  const handler = row.layer === 'events' && !isChange ? String(row.detail?.handler ?? '') : '';
+  const fullTitle = shortHandler(handler) === handler ? '' : `${row.title} → ${handler}`;
   return {
     row,
     domId: `timeline-row-${row.id}`,
@@ -241,10 +253,11 @@ function toItem(row: TimelineRow): TimelineItem {
     component,
     componentText: component,
     title,
+    fullTitle,
     durationText,
     isError,
     label: `${time}, ${info.label}, ${title}, ${component || '-'}${durationText ? `, ${durationText}` : ''}`,
-    search: [title, row.title, component, row.detail?.target, row.detail?.channel, (row.count ?? 0) > 1 && `${row.count} times`].filter(Boolean).join('\n').toLowerCase(),
+    search: [title, fullTitle, row.title, component, row.detail?.target, row.detail?.channel, (row.count ?? 0) > 1 && `${row.count} times`].filter(Boolean).join('\n').toLowerCase(),
   };
 }
 
@@ -697,6 +710,13 @@ export class TimelineTab {
   showInRouter(): void {
     const target = this.navigationTarget;
     if (target) this.shell?.showNavigation?.(target);
+  }
+
+  /** Whether showMoment(t) finds a row */
+  hasRowNear(t: number): boolean {
+    const { items } = this;
+    // A template reads this: it follows the list, not each of its thousands of rows
+    return !!items.length && ProxyObservable.unwrap(items).some(({ row }) => Math.abs(row.t - t) <= MOMENT_MS);
   }
 
   /** Cross-tab entry point: selects the row nearest to t (within a second), showing it first if a filter or layer hides it. */

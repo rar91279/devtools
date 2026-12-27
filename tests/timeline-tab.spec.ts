@@ -675,6 +675,29 @@ describe('timeline-tab names of DOM event rows', () => {
     await stop(true);
   });
 
+  it('shortens a dispatched action to its type, with the whole handler in the tooltip', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    const handlers = ["{'type':'increment'}", "dispatch({ type: 'increment' })", "{'text':'item','type':'addItem'}", "{'type':kind}", "{'text':{'type':'inner'}}", 'dispatch(action)'];
+    shell.push(...handlers.map((handler) => row({ detail: { target: 'button.x', handler } })));
+    await settle();
+    expect(options(appHost).map((o) => [q(o, '.timeline-title')!.textContent, q(o, '.timeline-title')!.title]).reverse()).toEqual([
+      ['click → dispatch increment', "click → {'type':'increment'}"],
+      ['click → dispatch increment', "click → dispatch({ type: 'increment' })"],
+      ['click → dispatch addItem', "click → {'text':'item','type':'addItem'}"],
+      ["click → {'type':kind}", ''],
+      ["click → {'text':{'type':'inner'}}", ''],
+      ['click → dispatch(action)', ''],
+    ]);
+    options(appHost)[5].click();
+    await settle();
+    const head = q(appHost, '.timeline-detail-title')!;
+    expect([head.textContent, head.title]).toEqual(['click → dispatch increment', "click → {'type':'increment'}"]);
+    tab.filter = "'text':'item'";
+    await settle();
+    expect(tab.visibleItems.map((item) => item.title)).toEqual(['click → dispatch addItem']);
+    await stop(true);
+  });
+
   it('finds a row by its handler, and still by the whole event type as a regular expression', async () => {
     const { shell, tab, stop } = await render();
     shell.push(row({ detail: { ...NAMED } }), row({ detail: { target: 'button.increment', handler: 'increment()' } }));
@@ -1695,6 +1718,16 @@ describe('timeline-tab links', () => {
     tab.showMoment(1500);
     await settle();
     expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
+    await stop(true);
+  });
+
+  it('says whether a row is near a moment, also a hidden one', async () => {
+    const { shell, tab, stop } = await render();
+    expect(tab.hasRowNear(1000)).toBe(false);
+    shell.push(row({ t: 1000 }));
+    await settle();
+    tab.toggleLayer('events');
+    expect([0, 1999, 2000, 2001].map((t) => tab.hasRowNear(t))).toEqual([true, true, true, false]);
     await stop(true);
   });
 

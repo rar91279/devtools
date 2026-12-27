@@ -129,10 +129,6 @@
 |Messaging
 |Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
 
-|kbd:[Enter]
-|Store log
-|Jump to state
-
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor
 |Dispatch the action, or apply the imported state
@@ -170,10 +166,6 @@ Every double-click is a shortcut for a visible control and a key:
 |A route in Router
 |Use in Navigate in the route detail
 |kbd:[Alt+Enter] on the route
-
-|A row in the Store log
-|Jump to state
-|kbd:[Enter] on the row
 
 |A row in the Timeline list
 |The component link in Details

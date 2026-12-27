@@ -110,7 +110,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** The Overview's one-line hint until the picker or the palette is first used, or it is dismissed */
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: { onBufferSizeChanged(size: number): void; showMoment(t: number): void; showRow(id: string): boolean; errorRowId(t: number, message: string): string | null; onTabActive(active: boolean): void; syncPluginRows(): void } | null = null;
+  timelineTab: Pick<TimelineTab, 'recording' | 'setRecording' | 'onBufferSizeChanged' | 'showMoment' | 'hasRowNear' | 'showRow' | 'errorRowId' | 'onTabActive' | 'syncPluginRows'> | null = null;
   profilerTab: { profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;

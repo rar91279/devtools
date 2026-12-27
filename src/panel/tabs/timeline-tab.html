@@ -108,7 +108,7 @@
                    dblclick.trigger="goToComponent(item)">
                 <span class="timeline-time" title.bind="item.time"><span class="timeline-time-full">${item.time}</span><span class="timeline-time-short">${item.shortTime}</span></span>
                 <span class="timeline-tag">${item.tag}</span>
-                <span class="timeline-title ${item.isError ? 'error' : ''}" marked-text="text.bind: item.title; by.bind: matcher"></span>
+                <span class="timeline-title ${item.isError ? 'error' : ''}" title.bind="item.fullTitle" marked-text="text.bind: item.title; by.bind: matcher"></span>
                 <span class="timeline-duration">${item.durationText}</span>
                 <span class="timeline-component" title.bind="item.component">${item.componentText}</span>
               </div>
@@ -134,7 +134,7 @@
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
           <header class="timeline-detail-head">
-            <h3 class="timeline-detail-title">${selected.title}</h3>
+            <h3 class="timeline-detail-title" title.bind="selected.fullTitle">${selected.title}</h3>
             <p class="timeline-detail-meta">${selected.time} · ${selected.tag}</p>
           </header>
           <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">

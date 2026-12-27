@@ -9,7 +9,7 @@ const isFramework = (frame: FrameRow) => !!frame.site && FRAMEWORK_URL.test(fram
 
 interface FrameRow { fn: string; site: SourceSite | null; label: string; ariaLabel: string; subject: string }
 /** A frame, or the button of a folded run of framework frames starting at `at` */
-interface StackRow { key: string; frame: FrameRow | null; at: number; foldText: string; foldTitle: string; open: boolean; folded: boolean }
+interface StackRow { key: string; frame: FrameRow | null; at: number; foldText: string; open: boolean; folded: boolean }
 
 export class StackTrace {
   @bindable stack = '';
@@ -17,7 +17,8 @@ export class StackTrace {
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
   /** Stands for the whole stack while it has no app frame, which then folds behind this text */
   @bindable noAppText = '';
-  @bindable noAppTitle = '';
+  /** Starts the Timeline's recording; offered below a stack without an app frame, null where that would tell nothing new */
+  @bindable recordTimeline: (() => Promise<void>) | null = null;
   /** Folded runs the user opened, by the index of their first frame */
   expanded: Record<number, boolean> = {};
 
@@ -37,22 +38,30 @@ export class StackTrace {
       }));
   }
 
+  private get noAppFrame(): boolean {
+    return !this.allFrames.some((frame) => frame.site && !isFramework(frame));
+  }
+
+  get offerRecord(): boolean {
+    return !!this.recordTimeline && this.noAppFrame;
+  }
+
   /** Runs of two or more framework frames fold into one button, so the app's own frames stand out */
   get rows(): StackRow[] {
     const frames = this.allFrames.slice(0, MAX_FRAMES);
     const rows: StackRow[] = [];
-    const noApp = !!this.noAppText && !this.allFrames.some((frame) => frame.site && !isFramework(frame));
+    const noApp = !!this.noAppText && this.noAppFrame;
     for (let i = 0; i < frames.length; ) {
       let end = noApp ? frames.length : i;
       while (end < frames.length && isFramework(frames[end])) end++;
       if (end - i < 2 && !noApp) {
-        rows.push({ key: String(i), frame: frames[i], at: i, foldText: '', foldTitle: '', open: false, folded: false });
+        rows.push({ key: String(i), frame: frames[i], at: i, foldText: '', open: false, folded: false });
         i++;
         continue;
       }
       const open = !!this.expanded[i];
-      rows.push({ key: `fold-${i}`, frame: null, at: i, foldText: noApp ? this.noAppText : `${end - i} framework frames`, foldTitle: noApp ? this.noAppTitle : '', open, folded: false });
-      if (open) for (let j = i; j < end; j++) rows.push({ key: String(j), frame: frames[j], at: j, foldText: '', foldTitle: '', open: false, folded: true });
+      rows.push({ key: `fold-${i}`, frame: null, at: i, foldText: noApp ? this.noAppText : `${end - i} framework frames`, open, folded: false });
+      if (open) for (let j = i; j < end; j++) rows.push({ key: String(j), frame: frames[j], at: j, foldText: '', open: false, folded: true });
       i = end;
     }
     return rows;
@@ -65,6 +74,13 @@ export class StackTrace {
 
   toggle(at: number): void {
     this.expanded = { ...this.expanded, [at]: !this.expanded[at] };
+  }
+
+  /** The link goes away once the Timeline records, so the section's header takes the focus */
+  async startRecording(event: Event): Promise<void> {
+    const header = (event.target as Element).closest('section')?.querySelector<HTMLElement>('.section-header');
+    await this.recordTimeline?.();
+    header?.focus();
   }
 
   activate(site: SourceSite, event: MouseEvent): void {
