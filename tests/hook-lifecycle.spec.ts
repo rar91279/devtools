@@ -55,7 +55,7 @@ describe('lifecycleHookSource', () => {
   });
 
   it('reports a missing component', () => {
-    expect(lifecycleHookSource(null, 'binding')).toEqual({ error: 'Component not found' });
+    expect(lifecycleHookSource(null, 'binding')).toEqual({ error: 'This component is no longer on the page.' });
   });
 
   it('reads the Aurelia 1 controller view-model with the Aurelia 1 names', () => {

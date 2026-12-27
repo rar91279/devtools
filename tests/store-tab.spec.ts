@@ -284,7 +284,7 @@ describe('StoreTab view model', () => {
 
     it('keeps asking while the new page has no hook or no app yet', async () => {
       await start();
-      host.getStoreSnapshot.mockResolvedValueOnce({ error: 'DevTools hook not available' }).mockResolvedValueOnce(none()).mockResolvedValue(reloaded());
+      host.getStoreSnapshot.mockResolvedValueOnce({ error: 'The page did not answer. Reload the page.' }).mockResolvedValueOnce(none()).mockResolvedValue(reloaded());
       shell.navigate();
       await flush();
       expect(tab.error).toBeNull();

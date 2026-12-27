@@ -1,4 +1,5 @@
 import { bindable } from 'aurelia';
+import { errorSentence } from '../../shared/sentences';
 
 export type NoticeState =
   | 'detecting'
@@ -85,7 +86,7 @@ export class StateNotice {
   }
 
   get text(): string | null {
-    if (this.state === 'error') return this.message || null;
+    if (this.state === 'error') return errorSentence(this.message) || null;
     return this.state ? (COPY[this.state]?.text ?? null) : null;
   }
 

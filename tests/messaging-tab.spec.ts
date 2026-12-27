@@ -473,7 +473,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'debounce/throttle flush', kind: 'flush' }] });
     await click(button('Select in Components'));
     expect(shell.selectComponent).not.toHaveBeenCalled();
-    expect(announcer.message).toBe('Component was detached');
+    expect(announcer.message).toBe('This component is no longer on the page.');
     await stop(true);
   });
 

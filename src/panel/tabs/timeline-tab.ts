@@ -28,6 +28,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
+import { COMPONENT_GONE } from '../../shared/sentences';
 
 export const QUIET_MS = 2000;
 const ROW_PX = 20;
@@ -689,7 +690,7 @@ export class TimelineTab {
   }
 
   get selectComponentTitle(): string {
-    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : selectTitle(this.selected?.row.componentName);
+    return this.componentDetached ? COMPONENT_GONE : selectTitle(this.selected?.row.componentName);
   }
 
   get hasOpenActions(): boolean {

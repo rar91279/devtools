@@ -89,7 +89,7 @@ describe('ComponentsTab first tree read on open', () => {
     expect(tab.looking).toBe(true);
     expect(tab.error).toBeNull();
     for (let i = 0; i < 25; i++) await wait(NAVIGATION_RETRY_MS);
-    expect(tab.error).toBe('DevTools hook not available');
+    expect(tab.error).toBe('The page did not answer. Reload the page.');
     expect(tab.looking).toBe(false);
   });
 

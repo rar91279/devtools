@@ -1,6 +1,6 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
-import { errorOf, errorText } from './error-text';
+import { DETACHED, errorOf, errorText } from './error-text';
 import { isArray, isFunction, isString } from './natives';
 
 export const MAX_SECTIONS = 20;
@@ -220,7 +220,7 @@ export function createPlugins(deps: PluginDeps) {
     panels: (id?: string): PluginResult[] => all().filter((p) => p.panel && (!id || p.id === id)).map((p) => call(p, 'panel')),
     sections(componentId: string, ids?: string[]): PluginResult[] | HookCallError {
       const ctx = deps.context(componentId);
-      if (!ctx) return { error: `Component ${componentId} is no longer on the page` };
+      if (!ctx) return DETACHED;
       return all()
         .filter((p) => p.inspector && (!ids || ids.includes(p.id)))
         .map((p) => call(p, 'inspector', ctx));

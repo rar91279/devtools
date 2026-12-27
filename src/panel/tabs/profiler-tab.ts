@@ -15,6 +15,7 @@ import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aurel
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
+import { COMPONENT_GONE } from '../../shared/sentences';
 
 export const STATUS_POLL_MS = 1000;
 export const RELOAD_WAIT_MS = 5000;
@@ -22,7 +23,6 @@ export const RANKED_CAP = 500;
 
 export const EMPTY_TEXT = 'Press Record, use the app, then press Stop to see where the time went.';
 export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recording.';
-export const GONE_TITLE = 'This component is no longer on the page.';
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
 export const MEASURING = 'Components is measuring a startup. Wait for it or stop it there first.';
@@ -589,7 +589,7 @@ export class ProfilerTab {
   }
 
   get liveUnavailable(): string | null {
-    return this.loaded ? LOADED_TITLE : this.componentGone ? GONE_TITLE : null;
+    return this.loaded ? LOADED_TITLE : this.componentGone ? COMPONENT_GONE : null;
   }
 
   get liveDisabled(): boolean {

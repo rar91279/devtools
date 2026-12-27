@@ -57,7 +57,7 @@ import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools, lineOf } from './agent-tools';
-import { errorOf, errorText } from './error-text';
+import { DETACHED, errorOf, errorText } from './error-text';
 import { appFrame, writerFrame } from '../shared/stack';
 import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
@@ -939,7 +939,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         const viewModel = viewModelOf(findControllerByKey(componentKey));
         if (!viewModel) {
-          return { success: false, error: 'Component not found: ' + componentKey };
+          return { success: false, error: DETACHED.error };
         }
 
         // Create a function that executes in the viewmodel context

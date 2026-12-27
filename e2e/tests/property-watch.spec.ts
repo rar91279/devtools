@@ -101,7 +101,7 @@ for (const [build, url] of [['default build', 'http://localhost:4192/'], ['produ
       await page.click('.toggle-panel-btn');
 
       await expect.poll(() => page.evaluate(() => (window as any).__panelVm.$observers.title.subs.count), { timeout: 1000, intervals: [25] }).toBe(0);
-      expect(await setWatch(page, panelId, 'title', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+      expect(await setWatch(page, panelId, 'title', { log: true, break: false })).toEqual({ error: 'This component is no longer on the page.' });
 
       const logs: string[] = [];
       page.on('console', (m) => logs.push(m.text()));
@@ -289,10 +289,10 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await expect(badge(panel, 'title')).toHaveText('logs changes');
 
     await clickInPage(app, '.toggle-panel-btn');
-    await expect(panel.getByText('Component was detached', { exact: true })).toBeVisible();
+    await expect(panel.getByText('This component is no longer on the page.', { exact: true })).toBeVisible();
     await expect(badge(panel, 'title')).toHaveCount(0);
     await expect(panel.locator('.watched-count')).toHaveCount(0);
-    await expect(panel.locator('[role=status][aria-live=polite]')).toHaveText('Stopped 1 watches on toggled-panel: component was detached.');
+    await expect(panel.locator('[role=status][aria-live=polite]')).toHaveText('Stopped 1 watches on toggled-panel: it is no longer on the page.');
   });
 
   test('the Elements sidebar renders the same menu and badge and fits a 230px pane', async ({ context, extensionId }) => {

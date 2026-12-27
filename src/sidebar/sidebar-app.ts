@@ -1,5 +1,6 @@
 import { ICustomElementViewModel, queueTask } from 'aurelia';
-import { COMPONENT_GONE, DevtoolsShell } from './devtools-shell';
+import { DevtoolsShell } from './devtools-shell';
+import { COMPONENT_GONE } from '../shared/sentences';
 
 export type { DetectionState } from './detection-status';
 export type { SelectedNodeType } from './components/inspector-view';

@@ -22,6 +22,7 @@ import { matchesText } from '../status';
 import { startupOf, type Startup } from '../../shared/startup';
 import { StartupMeasure } from '../startup-measure';
 import type { GraphSource, OpenPlace } from '../reactivity-graph/reactivity-graph';
+import { COMPONENT_GONE, NO_ANSWER } from '../../shared/sentences';
 
 export const TREE_CHANGED_DEBOUNCE_MS = 100;
 export const LOOKING_DELAY_MS = 300;
@@ -30,7 +31,6 @@ export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
 const COUNT_MAX = 9999;
-const GONE_NOTICE = 'This component is no longer on the page.';
 export const MAX_FRAME_ROWS = 8;
 const FRAME_ROW = 'frame@';
 const FRAME_ROW_NOTE = 'This row is an iframe. Expand it to see its app.';
@@ -606,7 +606,7 @@ export class ComponentsTab {
       return;
     }
     if (!result) {
-      this.error = 'DevTools hook not available';
+      this.error = NO_ANSWER;
       return;
     }
     this.error = null;
@@ -689,7 +689,7 @@ export class ComponentsTab {
       this.selectComponent(id);
     } else if (id === retried) {
       this.pendingSelection = this.retryId = null;
-      this.announcer.announce(GONE_NOTICE);
+      this.announcer.announce(COMPONENT_GONE);
     }
   }
 
@@ -976,7 +976,7 @@ export class ComponentsTab {
     if (!this.parents.has(id) && this.knownParents.has(id) && this.staleId !== id) {
       this.staleId = id;
       void this.debugHost.unwatchComponent(splitFrameKey(id).id);
-      this.announcer.announce('Selected component was detached.');
+      this.announcer.announce(COMPONENT_GONE);
     } else if (this.parents.has(id) && this.staleId === id) {
       this.staleId = null;
       this.debugHost.selectComponentByKey(splitFrameKey(id).id);
@@ -1043,7 +1043,7 @@ export class ComponentsTab {
   }
 
   get graphNotice(): string | null {
-    if (this.isStale) return 'Component was detached';
+    if (this.isStale) return COMPONENT_GONE;
     return this.inspectorNote ?? this.shell?.inspector?.sectionErrors.reactivity ?? (this.shell?.selectedElement ? null : 'No component is selected any more. This is the last graph.');
   }
 
@@ -1322,6 +1322,8 @@ export class ComponentsTab {
     const warnings = this.query.include.includes('has:warnings') ? ' Warnings are counted only while the Timeline records them.' : '';
     return `No components match "${this.filter}". Try ${SEARCH_WORDS}.${warnings}`;
   }
+
+  readonly goneText = COMPONENT_GONE;
 
   readonly searchTitle = `Find by name or badge. Also: ${SEARCH_WORDS}`;
 

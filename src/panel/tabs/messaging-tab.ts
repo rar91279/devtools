@@ -37,6 +37,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
+import { COMPONENT_GONE } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const NAVIGATION_COALESCE_MS = 250;
@@ -1179,7 +1180,7 @@ export class MessagingTab {
     if (!ownerId) return;
     await this.loadListeners();
     if (!this.listeners?.rows.some((row) => row.ownerId === ownerId)) {
-      this.announcer.announce('Component was detached');
+      this.announcer.announce(COMPONENT_GONE);
       return;
     }
     this.shell?.selectComponent(ownerId);

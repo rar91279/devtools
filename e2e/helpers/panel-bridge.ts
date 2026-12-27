@@ -88,7 +88,7 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
       await app.addScriptTag({ path: path.join(__dirname, '..', '..', 'dist', 'build', 'hook-plugins.js') });
     }
     const result = await app.evaluate(({ m, a }) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__[m]?.(...a) ?? null, { m: method, a: args });
-    return result ?? { error: 'DevTools hook not available' };
+    return result ?? { error: 'The page did not answer. Reload the page.' };
   });
   type Batch = { events: unknown[]; dropped: number };
   const forward = (b: Batch) => panel.evaluate((x) => (window as any).__vm.onHookEvents(x.events, x.dropped), b);

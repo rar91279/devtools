@@ -109,9 +109,9 @@ describe('hook property watch', () => {
     });
 
     it('reports unknown and inactive ids as detached', () => {
-      expect(pw.setPropertyWatch('aui-99', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+      expect(pw.setPropertyWatch('aui-99', 'value', { log: true, break: false })).toEqual({ error: 'This component is no longer on the page.' });
       registry.get('aui-3').isActive = false;
-      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'This component is no longer on the page.' });
     });
 
     it('logs and breaks on an Aurelia 1 property through vm.__observers__', () => {
@@ -237,7 +237,7 @@ describe('hook property watch', () => {
       pw.dropComponent('aui-3');
       expect(value.subs.count).toBe(0);
       expect(label.subs.count).toBe(0);
-      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'Component is detached' });
+      expect(pw.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'This component is no longer on the page.' });
     });
 
     it('dropComponent ignores ids it does not know', () => {

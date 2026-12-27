@@ -21,7 +21,7 @@ function actor(overrides: Record<string, any> = {}, deps: Partial<AgentToolDeps>
     storeDispatch: mock(() => ({ ok: true })),
     getPlugins: () => [{ id: 'au:validation' }, { id: 'au:i18n' }],
     validationSnapshot: () => null,
-    validationRun: mock((id: string) => (id === 'aui-2:validation' ? true : { error: 'This controller is no longer on the page' })),
+    validationRun: mock((id: string) => (id === 'aui-2:validation' ? true : { error: 'This controller is no longer on the page.' })),
     i18nSnapshot: () => ({ locales: ['en', 'de'], loaded: ['en'] }),
     i18nSetLocale: mock(() => true),
     ...overrides,
@@ -84,7 +84,7 @@ describe('aurelia_act', () => {
     expect(await act({ action: 'publish', channel: 'counter:chnged', payload: 1 })).toEqual({ error: 'Unknown channel. See channels.', channels: ['counter:changed'] });
     expect(hooks.publishMessage).not.toHaveBeenCalled();
     expect(await act({ action: 'dispatch', store: 'default', name: 'nope', payload: [] })).toEqual({ error: 'Unknown action "nope"', actionNames: ['setFilter'] });
-    expect(await act({ action: 'validate', id: 'aui-9:x' })).toEqual({ error: 'This controller is no longer on the page' });
+    expect(await act({ action: 'validate', id: 'aui-9:x' })).toEqual({ error: 'This controller is no longer on the page.' });
     expect(await act({ action: 'locale', locale: 'fr' })).toEqual({ error: 'Unknown locale. See locales.', locales: ['en', 'de'] });
     expect(hooks.i18nSetLocale).not.toHaveBeenCalled();
     expect(act({ action: 'reload' }).error).toBe('action must be force, restore, publish, dispatch, validate, locale');

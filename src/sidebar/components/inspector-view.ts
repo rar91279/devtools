@@ -48,6 +48,7 @@ import {
   type PendingActivation,
   isHookCallError,
 } from '../../shared/types';
+import { COMPONENT_GONE } from '../../shared/sentences';
 
 type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
 const countWatched = (rows: WatchedRow[] | undefined): number =>
@@ -93,18 +94,16 @@ const NAV_FAILED: Record<NavAction, string> = {
   editor: 'Could not open the component class in your editor',
 };
 const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
-  reveal: 'This component is no longer on the page. Select it again.',
+  reveal: COMPONENT_GONE,
   open: 'Could not open the component class in Sources. Reload the page with DevTools open and try again.',
   scroll: 'This component has nothing rendered to scroll to.',
 };
-const GONE_NOTICE = 'This component is no longer on the page.';
 const NO_PARENT_NOTICE = 'Its parent is no longer on the page either. Select a component on the page.';
 const MAX_CHOICES = 5;
 const evaluateErrorText = (error: string): string => (error === 'csp' ? "This page's Content Security Policy blocks Evaluate." : error);
 
 export const PENDING_TICK_MS = 1000;
 const RECENT_UPDATES_THROTTLE_MS = 250;
-export const DETACHED_NOTICE = 'Component is no longer attached. Select it again.';
 
 const isEditable = (element: Element | null): boolean =>
   !!element && (element.matches('input, textarea, select') || (element as HTMLElement).isContentEditable || element.closest('[contenteditable="true"], [contenteditable=""]') !== null);
@@ -737,7 +736,7 @@ export class InspectorView {
   /** Writes through a Computed setter, then re-reads the section so the row shows what the getter returns now */
   writeComputed = async (name: string, value: unknown): Promise<SetPropertyResult> => {
     const instanceId = this.component?.instanceId;
-    if (!instanceId) return { error: 'Component is detached' };
+    if (!instanceId) return { error: COMPONENT_GONE };
     const result = await this.debugHost.setPropertyById(instanceId, name, value);
     if (isHookCallError(result) || !(await this.reload('computed'))) return result;
     const written = this.computedProperties.find((row) => row.name === name);
@@ -1278,7 +1277,7 @@ export class InspectorView {
   /** Opens a method or getter of the component; answers what went wrong */
   async openMember(member: string, place: 'sources' | 'editor'): Promise<string | null> {
     const id = this.componentKey;
-    if (!id) return DETACHED_NOTICE;
+    if (!id) return COMPONENT_GONE;
     if (place === 'editor') {
       const opened = await this.editor.open({ kind: 'member', id, member, componentName: this.component?.name });
       return opened.ok ? null : `Could not open ${member} in your editor: ${opened.message}`;
@@ -1384,7 +1383,7 @@ export class InspectorView {
     if (!readonly) return;
     const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + this.computedWatchCount + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
     if (!count) return;
-    const text = `Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`;
+    const text = `Stopped ${count} watches on ${this.component?.name ?? 'component'}: it is no longer on the page.`;
     // Both bindables follow the same change; the queued task runs after both are set
     queueTask(() => this.finding || this.announcer.announce(text));
   }
@@ -1479,7 +1478,7 @@ export class InspectorView {
     const result = await this.debugHost.revealSlot(id, index);
     if (result === true) this.announcer.announce(`Revealed the ${name} slot content in Elements`);
     else if (isHookCallError(result)) this.announcer.announce(result.error === 'empty' ? 'This slot has no content on the page anymore.' : `Could not reveal the slot content in Elements: ${result.error}`);
-    else this.announcer.announce(NAV_ERRORS.reveal);
+    else this.announcer.announce(COMPONENT_GONE);
   }
 
   get currentContainerLabel(): string {
@@ -1857,7 +1856,7 @@ export class InspectorView {
   }
 
   onConsoleDetached(): void {
-    this.setNavNotice(DETACHED_NOTICE);
+    this.setNavNotice(COMPONENT_GONE);
   }
 
   private async log(path: ConsolePathSegment[], name: string): Promise<void> {
@@ -1950,11 +1949,11 @@ export class InspectorView {
   readonly troubleshootingUrl = TROUBLESHOOTING_URL;
 
   get revealTitle(): string {
-    return this.detached ? 'Component was detached' : 'Reveal the host element in the Elements panel (Alt+E)';
+    return this.detached ? COMPONENT_GONE : 'Reveal the host element in the Elements panel (Alt+E)';
   }
 
   get openTitle(): string {
-    return this.detached ? 'Component was detached' : 'Open the component class in Sources (Alt+O)';
+    return this.detached ? COMPONENT_GONE : 'Open the component class in Sources (Alt+O)';
   }
 
   get editorDisabled(): 'true' | null {
@@ -2119,7 +2118,7 @@ export class InspectorView {
     this.navBusy = null;
     if (result === true || id !== this.componentKey) return;
     const gone = action !== 'open' && (action === 'reveal' ? result === false : isHookCallError(result) && result.error === 'gone');
-    if (gone) this.setNavNotice(this.selectParent ? GONE_NOTICE : NAV_ERRORS.reveal, { gone: !!this.selectParent });
+    if (gone) this.setNavNotice(COMPONENT_GONE, { gone: !!this.selectParent });
     else this.setNavNotice(isHookCallError(result) ? `${NAV_FAILED[action]}: ${result.error}` : NAV_ERRORS[action]);
   }
 

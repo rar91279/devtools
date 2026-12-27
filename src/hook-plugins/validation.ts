@@ -181,7 +181,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
 
   function run(id: string, action: 'validate' | 'reset'): true | HookCallError {
     const item = find().found.find((f) => f.id === id);
-    if (!item) return { error: 'This controller is no longer on the page' };
+    if (!item) return { error: 'This controller is no longer on the page.' };
     if (action === 'reset') item.controller.reset();
     else void Promise.resolve(item.controller.validate()).catch(() => {});
     return true;

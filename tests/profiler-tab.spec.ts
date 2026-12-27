@@ -5,7 +5,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
-import { ProfilerTab, EMPTY_TEXT, GONE_TITLE, HIDDEN_TIMING, LOADED_TITLE, NO_WATERFALL_TITLE, NOTHING_RECORDED, RANKED_CAP, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
+import { ProfilerTab, EMPTY_TEXT, HIDDEN_TIMING, LOADED_TITLE, NO_WATERFALL_TITLE, NOTHING_RECORDED, RANKED_CAP, RELOAD_WAIT_MS, STATUS_POLL_MS } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -891,7 +891,7 @@ describe('profiler-tab detail', () => {
     await click(row(f.appHost, 'user-card activate'));
     const show = button(f.appHost, 'Select in Components');
     expect(show.getAttribute('aria-disabled')).toBe('true');
-    expect(show.title).toBe(GONE_TITLE);
+    expect(show.title).toBe('This component is no longer on the page.');
     show.click();
     expect(f.shell.selectComponent).not.toHaveBeenCalled();
     await f.stop(true);

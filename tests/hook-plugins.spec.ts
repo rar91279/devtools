@@ -221,7 +221,7 @@ describe('provider calls', () => {
   it('gives an error for an unknown component', () => {
     const { plugins, register } = setup();
     register({ id: 'form', label: 'Form', inspector: () => content() });
-    expect(plugins.sections('aui-9')).toEqual({ error: 'Component aui-9 is no longer on the page' });
+    expect(plugins.sections('aui-9')).toEqual({ error: 'This component is no longer on the page.' });
   });
 });
 

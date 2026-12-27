@@ -60,7 +60,7 @@ describe('hook property paths', () => {
 
     it('answers a detached component', () => {
       const { paths } = setup(null);
-      expect(paths.setPropertyPath('aui-1', ['a', 'b'], 1)).toEqual({ error: 'Component is detached' });
+      expect(paths.setPropertyPath('aui-1', ['a', 'b'], 1)).toEqual({ error: 'This component is no longer on the page.' });
     });
 
     it('turns a throwing setter into an error', () => {

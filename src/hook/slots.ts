@@ -1,5 +1,5 @@
 import type { HookCallError, SlotSnapshot } from '../shared/types';
-import { componentNotFound } from './error-text';
+import { DETACHED } from './error-text';
 
 type Controller = any;
 
@@ -43,7 +43,7 @@ export function slotInfo(controller: Controller): SlotSnapshot | null {
 
 /** The node Reveal in Elements selects for the slot at this index of slotInfo: its first projected element, else its first non-blank node */
 export function slotNode(controller: Controller, index: number): Node | HookCallError {
-  if (!controller) return componentNotFound();
+  if (!controller) return DETACHED;
   const nodes = slotEntries(controller)[index]?.nodes ?? [];
   return nodes.find((node) => node.nodeType === Node.ELEMENT_NODE) ?? nodes.find(isFilled) ?? { error: 'empty' };
 }

@@ -1,6 +1,7 @@
 import { ICustomElementViewModel } from 'aurelia';
-import { COMPONENT_GONE, DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
+import { DevtoolsShell, type PickedElementInfo } from '../sidebar/devtools-shell';
 import { LAST_SELECTION_EVENT, LAST_SELECTION_KEY, PANEL_VISIBILITY_EVENT, type PanelVisibilityDetail, type PausedConverter, type SelectionReport } from '../shared/types';
+import { COMPONENT_GONE } from '../shared/sentences';
 
 /** The Aurelia pane in Sources: the component the paused frame's this belongs to, else the one last selected in the panel or the Elements pane */
 export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel {

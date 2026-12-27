@@ -80,7 +80,7 @@
         </template>
       </nav>
       <div if.bind="isStale" class="notice stale-header">
-        <p class="notice-title">Component was detached</p>
+        <p class="notice-title">${goneText}</p>
         <p><button type="button" class="text-btn" data-icon="select" click.trigger="selectParent()">Select parent</button></p>
       </div>
       <div if.bind="startup.running" class="inspector-note startup-progress">

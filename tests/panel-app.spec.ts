@@ -1245,11 +1245,11 @@ describe('PanelApp performance track setting', () => {
   });
 
   it('reverts, shows the error and leaves the pref alone when the hook rejects', async () => {
-    debugHost.configurePerformanceTrack.mockResolvedValue({ error: 'DevTools hook not available' });
+    debugHost.configurePerformanceTrack.mockResolvedValue({ error: 'The page did not answer. Reload the page.' });
     app.applySetting('performanceTrack', true);
     await flushAsync();
     expect(app.performanceTrack).toBe(false);
-    expect(app.performanceTrackError).toBe('Could not reach the page: DevTools hook not available');
+    expect(app.performanceTrackError).toBe('The page did not answer. Reload the page.');
     expect(localStorage.getItem('au-devtools.performanceTrack')).toBeNull();
   });
 
@@ -2449,7 +2449,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     host.getComponentTreeV2.mockResolvedValue(tree(node('aui-5', 'user-card')));
     await vm.componentsTab.loadComponentTree();
     await settle();
-    expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['Component was detached'], 12]);
+    expect([texts('.graph-notice'), panel.appHost.querySelectorAll('.graph-box').length]).toEqual([['This component is no longer on the page.'], 12]);
     const reads = host.getDataFlow.mock.calls.length;
     vm.inspector.notifyPropertyChanged('aui-4');
     await new Promise((resolve) => setTimeout(resolve, 200));

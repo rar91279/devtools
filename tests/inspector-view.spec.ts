@@ -1683,7 +1683,6 @@ describe('InspectorView source navigation (rendered)', () => {
     reveal.click();
     await settle();
     expect(notice()!.textContent).toContain('This component is no longer on the page.');
-    expect(notice()!.textContent).not.toContain('Select it again');
     selectButton()!.click();
     await settle();
     expect(selectParent).toHaveBeenCalledWith('aui-4');
@@ -1700,11 +1699,11 @@ describe('InspectorView source navigation (rendered)', () => {
     await stop(true);
   });
 
-  it('keeps "Select it again" without a parent callback', async () => {
+  it('says only that the component is gone without a parent callback', async () => {
     const { appHost, reveal, stop } = await render(navHost({ revealInElements: mock().mockResolvedValue(false) }));
     reveal.click();
     await settle();
-    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page. Select it again.');
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page.');
     expect(appHost.querySelector('.notice-error[role="alert"] button')).toBeNull();
     await stop(true);
   });
@@ -2660,7 +2659,7 @@ describe('InspectorView console references (rendered)', () => {
     const { appHost, stop } = await render(host);
     (await logItem(appHost)).click();
     await settle();
-    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page.');
     await stop(true);
   });
 
@@ -2668,7 +2667,7 @@ describe('InspectorView console references (rendered)', () => {
     const host = logHost({ logToConsole: mock().mockResolvedValue({ error: 'detached' }) });
     const { appHost, stop } = await render(host);
     await logRowViaMenu(appHost, 'count');
-    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('Component is no longer attached. Select it again.');
+    expect(appHost.querySelector('.notice-error[role="alert"]')!.textContent).toContain('This component is no longer on the page.');
     await stop(true);
   });
 });
@@ -2759,7 +2758,7 @@ describe('InspectorView watch and break (rendered)', () => {
     await settle();
     expect(appHost.querySelectorAll('.property-value.editable').length).toBe(0);
     expect(appHost.querySelectorAll('.watch-badge').length).toBeGreaterThan(0);
-    expect(appHost.querySelector('[title="Component was detached"]')).toBeNull();
+    expect(appHost.querySelector('[title="This component is no longer on the page."]')).toBeNull();
     await stop(true);
   });
 
@@ -2794,14 +2793,14 @@ describe('InspectorView watch and break (rendered)', () => {
 
     expect(appHost.querySelector('.watch-badge')).toBeNull();
     expect(appHost.querySelector('.watched-count')).toBeNull();
-    expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+    expect(announcer.message).toBe('Stopped 2 watches on counter: it is no longer on the page.');
 
     announcer.message = '';
     app.readonly = false;
     await settle();
     app.readonly = true;
     await settle();
-    expect(announcer.message).toBe('Stopped 2 watches on counter: component was detached.');
+    expect(announcer.message).toBe('Stopped 2 watches on counter: it is no longer on the page.');
     await stop(true);
   });
 
@@ -3094,7 +3093,7 @@ describe('InspectorView plugin sections', () => {
   it('shows a hook error as the plugin error', async () => {
     const host = stubDebugHost({
       getPlugins: mock().mockResolvedValue([info('cart', 'Cart')]),
-      getPluginSections: mock().mockResolvedValue({ error: 'Component aui-3 is no longer on the page' }),
+      getPluginSections: mock().mockResolvedValue({ error: 'This component is no longer on the page.' }),
     });
     const view = createView(host);
     view.component = ci('my-form', 'aui-3');
@@ -3102,7 +3101,7 @@ describe('InspectorView plugin sections', () => {
     await flush();
     view.togglePlugin('cart');
     await flush();
-    expect(view.pluginResults.cart).toMatchObject({ label: 'Cart', error: 'Component aui-3 is no longer on the page' });
+    expect(view.pluginResults.cart).toMatchObject({ label: 'Cart', error: 'This component is no longer on the page.' });
   });
 
   it('reloads the list on plugins-changed', async () => {

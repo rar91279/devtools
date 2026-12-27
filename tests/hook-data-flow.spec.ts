@@ -986,7 +986,7 @@ describe('memberSource', () => {
     expect(memberSource(controller, 'logValue')).toBe(Vm.prototype.logValue);
     expect(memberSource(controller, 'doubled')).toBe(Object.getOwnPropertyDescriptor(Vm.prototype, 'doubled')!.get!);
     expect(memberSource(controller, 'nothing')).toEqual({ error: 'nothing is not a method or getter of this component' });
-    expect(memberSource(null, 'x')).toEqual({ error: 'Component not found' });
+    expect(memberSource(null, 'x')).toEqual({ error: 'This component is no longer on the page.' });
   });
 
   it('looks through the instance accessor of an Aurelia 2 computed observer', () => {
@@ -1014,7 +1014,7 @@ describe('watchSource', () => {
     expect(watchSource(controller, 0)).toBe(callback);
     expect(watchSource(controller, 1)).toBe(Vm.prototype.onTotal);
     expect(watchSource(controller, 2)).toEqual({ error: 'Watch not found' });
-    expect(watchSource(null, 0)).toEqual({ error: 'Component not found' });
+    expect(watchSource(null, 0)).toEqual({ error: 'This component is no longer on the page.' });
   });
 });
 

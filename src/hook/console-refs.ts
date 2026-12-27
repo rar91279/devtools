@@ -1,7 +1,7 @@
 import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlots, HookCallError } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
-import { errorOf, errorText } from './error-text';
+import { DETACHED, errorOf, errorText } from './error-text';
 import { isString, ownDesc, viewModelOf } from './natives';
 
 export interface ConsoleRefsDeps {
@@ -97,7 +97,7 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
     slots,
     logExpression(componentKey: string, expression: string): { ok: true } | HookCallError {
       const viewModel = viewModelOf(findController(componentKey));
-      if (!viewModel) return { error: 'Component not found: ' + componentKey };
+      if (!viewModel) return DETACHED;
       try {
         pageLog(expression, new Function('return (' + expression + ')').call(viewModel));
         return { ok: true };

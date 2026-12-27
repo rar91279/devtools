@@ -453,7 +453,7 @@ describe('SidebarApp', () => {
 
     it('keeps the slots when the page answers with an error', async () => {
       app.consoleSlots = { 'aui-1': 0 };
-      debugHost.getConsoleReferences.mockResolvedValue({ error: 'DevTools hook not available' });
+      debugHost.getConsoleReferences.mockResolvedValue({ error: 'The page did not answer. Reload the page.' });
       await app.refreshConsoleSlots();
 
       expect(app.consoleSlots).toEqual({ 'aui-1': 0 });
@@ -822,7 +822,7 @@ describe('SidebarApp', () => {
       expect(debugHost.selectComponentByKey.mock.calls).toEqual([['aui-1']]);
       expect(announce).not.toHaveBeenCalled();
       await app.selectInPane('aui-9');
-      expect(announce).toHaveBeenCalledWith('This component is no longer on the page. Select it again.');
+      expect(announce).toHaveBeenCalledWith('This component is no longer on the page.');
       expect(debugHost.revealHostElement).not.toHaveBeenCalled();
     });
 

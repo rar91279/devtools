@@ -746,7 +746,7 @@ describe('ComponentsTab', () => {
     await tab.loadComponentTree();
     expect(tab.isStale).toBe(true);
     expect(debugHost.unwatchComponent.mock.calls).toEqual([['panel']]);
-    expect(announcer.message).toBe('Selected component was detached.');
+    expect(announcer.message).toBe('This component is no longer on the page.');
 
     debugHost.getComponentTreeV2.mockResolvedValue(fixtureTree());
     await tab.loadComponentTree();

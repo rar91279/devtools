@@ -156,7 +156,7 @@ describe('SourcesApp', () => {
     debugHost.selectComponentByKey = mock().mockResolvedValue(false);
     const announce = spyOn(app.announcer, 'announce');
     await app.selectInPane('aui-9');
-    expect(announce).toHaveBeenCalledWith('This component is no longer on the page. Select it again.');
+    expect(announce).toHaveBeenCalledWith('This component is no longer on the page.');
   });
 
   it('forgets its component when the page navigates or reloads', async () => {

@@ -213,9 +213,9 @@ describe('PluginsTab', () => {
 
   it('shows a pull error with Retry', async () => {
     const host = makeHost();
-    host.getPluginPanels.mockImplementation(async () => ({ error: 'DevTools hook not available' }) as never);
+    host.getPluginPanels.mockImplementation(async () => ({ error: 'The page did not answer. Reload the page.' }) as never);
     const { appHost, stop } = await render(host);
-    expect(text(appHost)).toContain('DevTools hook not available');
+    expect(text(appHost)).toContain('The page did not answer. Reload the page.');
     await stop(true);
   });
 });

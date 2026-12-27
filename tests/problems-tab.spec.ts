@@ -180,7 +180,7 @@ describe('ProblemsTab', () => {
     await settle();
     const select = button('Select in Components')!;
     expect(select.getAttribute('aria-disabled')).toBe('true');
-    expect(select.title).toBe('counter is detached');
+    expect(select.title).toBe('This component is no longer on the page.');
     select.click();
     expect(shell.selectComponent).not.toHaveBeenCalled();
     await stop(true);
@@ -195,7 +195,7 @@ describe('ProblemsTab', () => {
     const { options, button, problems, shell, stop } = await render({ errors: [error(1, { componentId: 'aui-7' })] });
     options()[0].click();
     await settle();
-    expect(selectButton(button)).toEqual(['true', 'counter is detached']);
+    expect(selectButton(button)).toEqual(['true', 'This component is no longer on the page.']);
     problems.add([error(2)]);
     await settle();
     expect(selectButton(button)).toEqual(['false', 'Select counter in Components (Alt+C)']);
@@ -203,7 +203,7 @@ describe('ProblemsTab', () => {
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     problems.add([error(3, { componentId: 'aui-8' })]);
     await settle();
-    expect(selectButton(button)).toEqual(['true', 'counter is detached']);
+    expect(selectButton(button)).toEqual(['true', 'This component is no longer on the page.']);
     await stop(true);
   });
 

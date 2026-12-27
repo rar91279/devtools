@@ -805,11 +805,11 @@ describe('reactivity-graph', () => {
       expect(view.focused()).toBe('graph-canvas');
     });
 
-    it('says "Component was detached" and keeps the boxes', async () => {
+    it('says "This component is no longer on the page." and keeps the boxes', async () => {
       view = await render(v2.counter);
       expect(view.one('.graph-notice').textContent).toBe('');
-      await update((app) => (app.notice = 'Component was detached'));
-      expect([view.one('[role="status"]').textContent, view.boxes().length]).toEqual(['Component was detached', 12]);
+      await update((app) => (app.notice = 'This component is no longer on the page.'));
+      expect([view.one('[role="status"]').textContent, view.boxes().length]).toEqual(['This component is no longer on the page.', 12]);
     });
 
     it('dims the last graph with the busy bar during a reload and offers no way into the old component', async () => {

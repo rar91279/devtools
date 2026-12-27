@@ -152,7 +152,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await reload(snapshot([node('b1', 'app')]));
       expect([tab.isStale, tab.inspectorReadonly, tab.inspectorNote]).toEqual([false, true, finding]);
       expect(announced(finding)).toBe(1);
-      expect(announced('Selected component was detached.')).toBe(0);
+      expect(announced('This component is no longer on the page.')).toBe(0);
     });
 
     it('drops the note when a later tree has the component', async () => {
@@ -272,7 +272,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await reload(snapshot([node('b1', 'other-app')]));
       jest.advanceTimersByTime(RESTORE_MS);
       expect([tab.selectedKey, tab.isStale, tab.inspectorNote]).toEqual([null, false, null]);
-      expect(announced('Selected component was detached.')).toBe(0);
+      expect(announced('This component is no longer on the page.')).toBe(0);
     });
   });
 

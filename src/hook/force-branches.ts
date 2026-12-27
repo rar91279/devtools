@@ -1,4 +1,5 @@
 import type { ForceInfo, ForceResult } from '../shared/types';
+import { DETACHED } from './error-text';
 import { isArray, ownDesc } from './natives';
 
 type Obj = any;
@@ -72,7 +73,7 @@ export function createForceBranches({ getController, getStoredController, bindin
   /** choice: an index, or with byName one of the words in choices */
   function force(id: string, choice: number | string, byName?: boolean): ForceResult & { choices?: string[] } {
     const controller = getController(id);
-    if (!controller) return { error: 'This component is no longer on the page.' };
+    if (!controller) return DETACHED;
     const kind = kindOf(controller);
     if (!kind) return NOT_A_BRANCH;
     const words = choices(controller, kind);
@@ -108,7 +109,7 @@ export function createForceBranches({ getController, getStoredController, bindin
   function restore(id: string): ForceResult {
     forced.delete(id);
     const controller = getStoredController(id);
-    if (!controller) return { error: 'This component is no longer on the page.' };
+    if (!controller) return DETACHED;
     restoreController(controller);
     const force = info(controller);
     return force ? { ok: true, force } : NOT_A_BRANCH;

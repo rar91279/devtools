@@ -14,6 +14,7 @@ import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import type { Problem, Severity } from '../../shared/problems';
+import { COMPONENT_GONE } from '../../shared/sentences';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -144,7 +145,7 @@ export class ProblemsTab {
   }
 
   get selectTitle(): string {
-    return this.gone ? `${this.selected?.componentName} is detached` : selectTitle(this.selected?.componentName);
+    return this.gone ? COMPONENT_GONE : selectTitle(this.selected?.componentName);
   }
 
   /** The Timeline row the newest of the selected problem was recorded as */

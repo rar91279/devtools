@@ -1529,15 +1529,15 @@ describe('SidebarDebugHost', () => {
     afterEach(() => { delete w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; });
 
     it('evaluateExpression: no hook, a throwing hook, an eval exception and a result', async () => {
-      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'DevTools hook not available' });
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'The page did not answer. Reload the page.' });
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: () => { throw new Error('boom'); } };
       const thrown = await host.evaluateExpression('k', 'this.a');
       expect(thrown.success).toBe(false);
       expect(thrown.error).toContain('boom');
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: (key: string, expression: string) => ({ success: true, value: `${key}:${expression}`, type: 'string' }) };
       expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: true, value: 'k:this.a', type: 'string' } as any);
-      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: () => ({ success: false, error: 'Component not found: k' }) };
-      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'Component not found: k' });
+      w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { evaluateInComponentContext: () => ({ success: false, error: 'This component is no longer on the page.' }) };
+      expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'This component is no longer on the page.' });
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'SyntaxError: x' } }]);
       expect(await host.evaluateExpression('k', 'this.a')).toEqual({ success: false, error: 'SyntaxError: x' });
     });
@@ -1558,7 +1558,7 @@ describe('SidebarDebugHost', () => {
     it('a call to a page without the hook global answers at once', async () => {
       const calls = () => w.chrome.devtools.inspectedWindow.eval.mock.calls.length;
       const before = calls();
-      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'The page did not answer. Reload the page.' });
       expect(calls() - before).toBe(1);
     });
 
@@ -1571,12 +1571,12 @@ describe('SidebarDebugHost', () => {
         await Promise.resolve();
         await Promise.resolve();
       }
-      expect(answer).toEqual({ error: 'DevTools hook not available' });
+      expect(answer).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('an installed hook without the method answers at once', async () => {
       w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { __au_devtools_installed__: 'b' };
-      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.configureTimeline({ recording: true })).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('getExpandedValue: null without a hook or on a throw, else the value', async () => {
@@ -1746,14 +1746,14 @@ describe('SidebarDebugHost', () => {
 
     it.each(['enableUpdateHighlight', 'getUpdateCounts', 'clearUpdateCounts', 'getRecentUpdates', 'getPendingActivation', 'getDirtyChecked'])('%s reports a missing hook or an exception', async (method) => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host[method](true)).toEqual({ error: 'DevTools hook not available' });
+      expect(await host[method](true)).toEqual({ error: 'The page did not answer. Reload the page.' });
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
       expect(await host[method](true)).toEqual({ error: 'boom' });
     });
 
     it('setDatePath reports a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.setDatePath('aui-1', ['createdAt'], 0)).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.setDatePath('aui-1', ['createdAt'], 0)).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it.each(['startProfiling', 'stopProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
@@ -1761,7 +1761,7 @@ describe('SidebarDebugHost', () => {
       expect(await host[method]()).toEqual({ recording: true, activities: 0, spans: 0, truncated: false });
       expect(lastCode()).toContain(`hook.${method}()`);
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host[method]()).toEqual({ error: 'DevTools hook not available' });
+      expect(await host[method]()).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     describe('memory', () => {
@@ -1788,7 +1788,7 @@ describe('SidebarDebugHost', () => {
 
       it('getMemoryCounts reports a missing hook', async () => {
         ChromeTest.setEvalToReturn([{ result: null }]);
-        expect(await host.getMemoryCounts(true)).toEqual({ error: 'DevTools hook not available' });
+        expect(await host.getMemoryCounts(true)).toEqual({ error: 'The page did not answer. Reload the page.' });
       });
 
       it('collectGarbage runs queryObjects and is false without the Command Line API', async () => {
@@ -1852,7 +1852,7 @@ describe('SidebarDebugHost', () => {
         expect(await host.logLeak('leaky-panel')).toEqual({ ok: true, found: true });
         expect(lastCode()).toContain('hook.logLeak("leaky-panel")');
         ChromeTest.setEvalToReturn([{ result: null }]);
-        expect(await host.startLeakCheck()).toEqual({ error: 'DevTools hook not available' });
+        expect(await host.startLeakCheck()).toEqual({ error: 'The page did not answer. Reload the page.' });
       });
 
       it('reads the creation totals without loading the on-demand script', async () => {
@@ -1867,7 +1867,7 @@ describe('SidebarDebugHost', () => {
         g.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = {};
         expect(eval(lastCode())).toBeNull();
         ChromeTest.setEvalToReturn([{ result: null }]);
-        expect(await host.getCreations()).toEqual({ error: 'DevTools hook not available' });
+        expect(await host.getCreations()).toEqual({ error: 'The page did not answer. Reload the page.' });
       });
 
       it('hasCommandLineApi checks queryObjects and getEventListeners', async () => {
@@ -1882,7 +1882,7 @@ describe('SidebarDebugHost', () => {
 
     it('configurePerformanceTrack reports a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.configurePerformanceTrack({ enabled: true })).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('getTimeline embeds sinceSeq', async () => {
@@ -1905,7 +1905,7 @@ describe('SidebarDebugHost', () => {
 
     it('returns { error } when the hook is missing', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.getTimeline(0)).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.getTimeline(0)).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('hands pushed timeline events to the consumer', () => {
@@ -1952,7 +1952,7 @@ describe('SidebarDebugHost', () => {
 
     it('returns { error } when the hook is missing', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.getRouterSnapshot()).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.getRouterSnapshot()).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
   });
 
@@ -1987,7 +1987,7 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
       expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'boom' });
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'DevTools hook not available' });
+      expect(await host[method](0, 'signal', 'x')).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('openMessagingSource inspects getMessagingSource with JSON arguments', async () => {
@@ -2088,7 +2088,7 @@ describe('SidebarDebugHost', () => {
       expect(await host.getMessageJson(3)).toBe('{}');
       expect(lastCode()).toContain('hook.getMessageJson(3)');
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.getMessageLog()).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.getMessageLog()).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
   });
 
@@ -2126,12 +2126,12 @@ describe('SidebarDebugHost', () => {
       (global as any).chrome.devtools.inspectedWindow.eval.mockImplementation(() => undefined);
       const pending = host[method]('default', 1);
       jest.advanceTimersByTime(2000);
-      expect(await pending).toEqual({ error: 'The page did not answer in time' });
+      expect(await pending).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it.each(['getStoreSnapshot', 'storeJumpTo'])('%s returns { error } when the hook is missing', async (method) => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host[method]('default', 1)).toEqual({ error: 'DevTools hook not available' });
+      expect(await host[method]('default', 1)).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it.each([
@@ -2198,7 +2198,7 @@ describe('SidebarDebugHost', () => {
       ChromeTest.setEvalToReturn([{ result: undefined, exception: { isException: true, value: 'boom' } }]);
       expect(await host.getServiceState('root:0', 'X')).toEqual({ error: 'boom' });
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.listContainers()).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.listContainers()).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
   });
 
@@ -2227,7 +2227,7 @@ describe('SidebarDebugHost', () => {
 
     it('maps a missing hook to an error', async () => {
       ChromeTest.setEvalToReturn([{ result: null }]);
-      expect(await host.logToConsole({ kind: 'component', componentId: 'aui-1' }, [], '<x>')).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.logToConsole({ kind: 'component', componentId: 'aui-1' }, [], '<x>')).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
   });
 
@@ -2259,7 +2259,7 @@ describe('SidebarDebugHost', () => {
     it('setPropertyWatch passes hook errors through and maps a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: { error: 'value is not observed yet' } }, { result: null }]);
       expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'value is not observed yet' });
-      expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'DevTools hook not available' });
+      expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
     it('issues one picked-id pull while the previous one is pending', () => {

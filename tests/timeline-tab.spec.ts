@@ -977,7 +977,7 @@ describe('timeline-tab detail', () => {
     options(appHost)[0].click();
     await settle();
     const select = q(appHost, '.timeline-component-link')!;
-    expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', 'counter is detached']);
+    expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', 'This component is no longer on the page.']);
     await stop(true);
   });
 

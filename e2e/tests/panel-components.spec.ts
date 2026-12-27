@@ -93,7 +93,7 @@ test.describe('Panel Components tab', () => {
 
     await row(page, 'aui-7').click();
     await setTree(page, fixtureApps({ panel: false }));
-    await expect(page.getByText('Component was detached', { exact: true })).toBeVisible();
+    await expect(page.getByText('This component is no longer on the page.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Select parent' }).click();
     await expect(row(page, 'aui-6')).toHaveAttribute('aria-selected', 'true');
     expect(await activeId(page)).toBe('tree-aui-6');
@@ -391,12 +391,12 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await row(page, 'aui-7').click();
     await expect(page.locator('inspector-view .property-value.editable')).not.toHaveCount(0);
     await setTree(page, fixtureApps({ panel: false, users: 3 }));
-    await expect(page.getByText('Component was detached', { exact: true })).toBeVisible();
+    await expect(page.getByText('This component is no longer on the page.', { exact: true })).toBeVisible();
     await expect(page.locator('inspector-view .property-value.editable')).toHaveCount(0);
     await expect(page.locator('inspector-view .property-row', { hasText: 'value' }).first()).toContainText('3');
 
     await setTree(page, fixtureApps({ users: 3 }));
-    await expect(page.getByText('Component was detached', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('This component is no longer on the page.', { exact: true })).toHaveCount(0);
     await expect(row(page, 'aui-7')).toHaveAttribute('aria-selected', 'true');
     await page.close();
   });

@@ -289,7 +289,7 @@ test.describe('Console references in real DevTools', () => {
       return true;
     })()`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view').textContent`))
-      .toContain('Component is no longer attached. Select it again.');
+      .toContain('This component is no longer on the page.');
     // a check that nothing is logged: give a late log time to show
     await app.waitForTimeout(300);
     expect(logs).toHaveLength(0);

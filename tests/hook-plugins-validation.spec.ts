@@ -96,7 +96,7 @@ describe('validationSnapshot on Aurelia 2', () => {
     expect(vm.validation.validate).toHaveBeenCalledTimes(1);
     expect(tools.validationRun(id, 'reset')).toBe(true);
     expect(vm.validation.reset).toHaveBeenCalledTimes(1);
-    expect(tools.validationRun('aui-99:validation', 'validate')).toEqual({ error: 'This controller is no longer on the page' });
+    expect(tools.validationRun('aui-99:validation', 'validate')).toEqual({ error: 'This controller is no longer on the page.' });
   });
 
   it('reveals the field elements it listed', () => {

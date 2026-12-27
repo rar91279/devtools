@@ -242,7 +242,7 @@ describe('createConsoleRefs', () => {
 
     it('returns the error and logs nothing', () => {
       expect(refs.logExpression('aui-3', 'this.nope.deeper')).toHaveProperty('error');
-      expect(refs.logExpression('aui-99', 'this')).toEqual({ error: 'Component not found: aui-99' });
+      expect(refs.logExpression('aui-99', 'this')).toEqual({ error: 'This component is no longer on the page.' });
       expect(pageLog).not.toHaveBeenCalled();
     });
 

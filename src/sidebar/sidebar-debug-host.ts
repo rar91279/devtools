@@ -91,6 +91,7 @@ import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 import type { PackageVersions } from '../shared/package-versions';
 import { createVersionProof } from '../shared/version-proof';
+import { NO_ANSWER } from '../shared/sentences';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -154,7 +155,7 @@ const exceptionMessage = ({ value, description, details }: chrome.devtools.inspe
   return value ? String(value) : description ? description.replace(/%s/g, () => String(args.shift() ?? '')) : 'Evaluation failed';
 };
 
-const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: 'DevTools hook not available' };
+const orUnavailable = <T>(result: T | HookCallError | null): T | HookCallError => result ?? { error: NO_ANSWER };
 
 const STORE_CALL_TIMEOUT_MS = 2000;
 const HOOK_INSTALLING = '__au_installing__';
@@ -168,7 +169,7 @@ const PLUGIN_SCRIPT_PRESENT = '!!globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.__
 
 export const withinTimeout = <T>(call: Promise<T>, ms = STORE_CALL_TIMEOUT_MS): Promise<T | HookCallError> =>
   new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ error: 'The page did not answer in time' }), ms);
+    const timer = setTimeout(() => resolve({ error: NO_ANSWER }), ms);
     void call.then((result) => {
       clearTimeout(timer);
       resolve(result);
@@ -714,11 +715,11 @@ export class SidebarDebugHost {
   }
 
   forceBranch(componentId: string, choice: number): Promise<ForceResult> {
-    return this.evalHook<ForceResult>('forceBranch', componentId, choice).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.evalHook<ForceResult>('forceBranch', componentId, choice).then((r) => r ?? { error: NO_ANSWER });
   }
 
   restoreBranch(componentId: string): Promise<ForceResult> {
-    return this.evalHook<ForceResult>('restoreBranch', componentId).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.evalHook<ForceResult>('restoreBranch', componentId).then((r) => r ?? { error: NO_ANSWER });
   }
 
   setPropertyPath(componentId: string, path: ConsolePathSegment[], value: unknown): Promise<SetPropertyResult> {
@@ -732,16 +733,16 @@ export class SidebarDebugHost {
   private written(componentId: string, call: Promise<SetPropertyResult | null>): Promise<SetPropertyResult> {
     return call.then((r) => {
       if (r && !isHookCallError(r)) this.consumer?.onValueWritten?.(componentId);
-      return r ?? { error: 'DevTools hook not available' };
+      return r ?? { error: NO_ANSWER };
     });
   }
 
   addPropertyEntry(componentId: string, path: ConsolePathSegment[], key: unknown, value: unknown): Promise<SetPropertyResult> {
-    return this.evalHook<SetPropertyResult>('addPropertyEntry', componentId, path, key, value).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.evalHook<SetPropertyResult>('addPropertyEntry', componentId, path, key, value).then((r) => r ?? { error: NO_ANSWER });
   }
 
   deletePropertyEntry(componentId: string, path: ConsolePathSegment[]): Promise<SetPropertyResult> {
-    return this.evalHook<SetPropertyResult>('deletePropertyEntry', componentId, path).then((r) => r ?? { error: 'DevTools hook not available' });
+    return this.evalHook<SetPropertyResult>('deletePropertyEntry', componentId, path).then((r) => r ?? { error: NO_ANSWER });
   }
 
   /** The values of a component as the page has them now, with the children of its open rows, in one eval; null when it is gone */
@@ -803,7 +804,7 @@ export class SidebarDebugHost {
 
   evaluateExpression(componentKey: string, expression: string): Promise<ExpressionEvaluation> {
     return this.evalHook<ExpressionEvaluation>('evaluateInComponentContext', componentKey, expression).then((r) => {
-      if (!r) return { success: false, error: 'DevTools hook not available' };
+      if (!r) return { success: false, error: NO_ANSWER };
       return 'success' in r ? r : { success: false, error: r.error };
     });
   }

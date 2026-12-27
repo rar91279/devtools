@@ -40,7 +40,7 @@ describe('hook slots', () => {
     expect(slotNode(controller, 1) === lone).toBe(true);
     expect(slotNode(controller, 2)).toEqual({ error: 'empty' });
     expect(slotNode(controller, 3)).toEqual({ error: 'empty' });
-    expect(slotNode(null, 0)).toEqual({ error: 'Component not found' });
+    expect(slotNode(null, 0)).toEqual({ error: 'This component is no longer on the page.' });
   });
 
   it('reads native slots from the shadow root, also for an Aurelia 1 controller', () => {

@@ -62,7 +62,6 @@ const VALUES_SLOW_FACTOR = 100;
 const ORIGIN_RETRIES = 10;
 const ORIGIN_RETRY_MS = 200;
 
-export const COMPONENT_GONE = 'This component is no longer on the page. Select it again.';
 
 /** State and wiring shared by the Elements sidebar and the Aurelia panel: detection, selection, theme and the live region. */
 export abstract class DevtoolsShell implements DebugHostConsumer {
@@ -915,7 +914,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const result = await this.debugHost.configurePerformanceTrack({ enabled });
     if (isHookCallError(result)) {
       this.performanceTrack = !enabled;
-      this.performanceTrackError = `Could not reach the page: ${result.error}`;
+      this.performanceTrackError = result.error;
       return;
     }
     this.performanceTrack = result.enabled;

@@ -549,10 +549,10 @@ describe('settings-page performance track row', () => {
   });
 
   it('replaces the help line with an alert on error', async () => {
-    const { appHost, stop } = await renderTrack({ error: 'Could not reach the page: DevTools hook not available' });
+    const { appHost, stop } = await renderTrack({ error: 'The page did not answer. Reload the page.' });
     const alert = page(appHost)!.querySelector('[role="alert"]')!;
-    expect(alert.textContent!.trim()).toBe('Could not reach the page: DevTools hook not available');
-    expect(description(appHost)).toBe('Could not reach the page: DevTools hook not available');
+    expect(alert.textContent!.trim()).toBe('The page did not answer. Reload the page.');
+    expect(description(appHost)).toBe('The page did not answer. Reload the page.');
     expect(page(appHost)!.textContent).not.toContain('Show custom tracks');
     await stop(true);
   });

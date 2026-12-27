@@ -1,8 +1,9 @@
+import { COMPONENT_GONE } from '../shared/sentences';
 import type { HookCallError } from '../shared/types';
 
 export const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export const DETACHED = { error: 'Component is detached' };
+export const DETACHED = { error: COMPONENT_GONE };
 
 export const componentNotFound = (): HookCallError => ({ error: 'Component not found' });
 
