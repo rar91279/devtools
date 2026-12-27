@@ -1,12 +1,14 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 
-// Icons on a row show on hover and on focus without moving its text; the message detail keeps one button and a menu
+// Icons on a row show on hover and on focus without moving its text; the message detail keeps one button and a menu;
+// the menu of a detail with a long title opens inside its pane
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const MESSAGE = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
 const ROW = `document.querySelector('#panel-messaging .messaging-delivered-row')`;
 const SOURCES = `${ROW}.querySelector('.nav-sources')`;
+const EVENT = `[...document.querySelectorAll('#panel-timeline .timeline-list [role="option"]')].find((el) => el.querySelector('.timeline-title')?.textContent.startsWith('click'))`;
 const ACTIONS = `[...document.querySelectorAll('#panel-messaging .messaging-message-detail .detail-actions button')].map((b) => b.textContent.trim() || b.title)`;
 
 test.describe('Row and detail actions in real DevTools', () => {
@@ -59,6 +61,31 @@ test.describe('Row and detail actions in real DevTools', () => {
       await panel.eval(`(${SOURCES}.focus(), true)`);
       await expect.poll(opacity).toBe('1');
       expect(await panel.eval<number>(`Math.round(${ROW}.getBoundingClientRect().right - ${ROW}.querySelector('.nav-editor').getBoundingClientRect().right)`)).toBeLessThanOrEqual(12);
+      panel.close();
+    });
+
+    test(`the menu of a Timeline event with a long title opens inside the pane on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['configureTimeline']);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const recording = () => app.evaluate(() => !!(window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
+      if (!(await recording())) await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(recording).toBe(true);
+      await app.locator('counter .increment').first().click();
+      await expect.poll(() => panel.eval<boolean>(`!!${EVENT}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${EVENT}.click(), true)`);
+      const more = `document.querySelector('#panel-timeline .timeline-exclude button[aria-haspopup="menu"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${more}`)).toBe(true);
+      await panel.eval(`(document.querySelector('#panel-timeline .detail-name').textContent = 'a long title '.repeat(60), ${more}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-exclude .more-menu')`)).toBe(true);
+      const box = (selector: string) => panel.eval<{ left: number; right: number; top: number; bottom: number }>(`document.querySelector('#panel-timeline ${selector}').getBoundingClientRect().toJSON()`);
+      const [pane, name, actions, menu] = [await box('.timeline-detail'), await box('.detail-name'), await box('.detail-actions'), await box('.timeline-exclude .more-menu')];
+      expect(actions.top).toBeGreaterThanOrEqual(name.bottom);
+      expect(menu.left).toBeGreaterThanOrEqual(pane.left);
+      expect(menu.right).toBeLessThanOrEqual(pane.right);
       panel.close();
     });
   }

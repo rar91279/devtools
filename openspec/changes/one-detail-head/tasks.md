@@ -10,3 +10,4 @@
 
 ## 2. QA
 - [ ] 2.1 The head of every tab measured: 26 px, name at 8 px, on both fixtures, both themes, 280 px and wide
+- [ ] 2.2 `row-and-detail-actions-devtools`: the menu of a Timeline event with a long title opens inside the pane

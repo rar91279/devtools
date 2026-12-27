@@ -33,6 +33,10 @@ describe('One detail head', () => {
     expect(read('detail-head.css')).toMatch(/\.detail-name \{[^}]*font-weight: 600/);
   });
 
+  it('keeps actions with a menu at the right end when they wrap, as the menu opens to the left', () => {
+    expect(read('detail-head.css')).toMatch(/\.detail-actions:has\(> more-menu\) \{[^}]*justify-content: flex-end;[^}]*margin-inline-start: auto/);
+  });
+
   it('has the name, its state and the actions in the bar, and wraps the name only with a second line', async () => {
     const f = createFixture(
       '<detail-head heading.bind="name" tip.bind="tip" state.bind="state" state-tip.bind="stateTip" meta.bind="meta"><button>Go</button></detail-head>',

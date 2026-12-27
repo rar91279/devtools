@@ -15,7 +15,7 @@ detail-head {
   align-items: flex-start;
 }
 
-/* Takes the free room, so the actions stand at the right end, and at the left once they need a line of their own */
+/* Takes the free room, so the actions stand at the right end, and at the left once they need a line of their own, unless they hold a menu */
 .detail-text {
   display: flex;
   flex: 1 1 12ch;
@@ -56,6 +56,12 @@ detail-head {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+/* The menu opens to the left of its button, so at the left end it would leave the pane */
+.detail-actions:has(> more-menu) {
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
 .detail-actions > .open-actions { margin-inline-start: 0; }

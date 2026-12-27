@@ -611,7 +611,7 @@ A detail pane SHALL have one toolbar row, its head, in the order: name and summa
 - **THEN** its detail has one action row with "Select in Components" and a "More actions" button whose menu holds "Exclude this event", and no Component section
 
 ### Requirement: One detail head
-Every detail pane of a tab SHALL start with the shared head: a bar of 26 px in the toolbar colour, the name in bold 8 px from the edge with an optional muted text behind it, and the actions at the right end. A name that does not fit SHALL be cut, with its full text as title. Actions that do not fit beside the name SHALL take a line of their own, from the left. The inspector's header SHALL have the same height, edge and colour.
+Every detail pane of a tab SHALL start with the shared head: a bar of 26 px in the toolbar colour, the name in bold 8 px from the edge with an optional muted text behind it, and the actions at the right end. A name that does not fit SHALL be cut, with its full text as title. Actions that do not fit beside the name SHALL take a line of their own, from the left, or at the right end if they hold a menu. The inspector's header SHALL have the same height, edge and colour.
 
 #### Scenario: Same head [unit]
 - **WHEN** the templates of all tabs with a detail pane are read
@@ -620,6 +620,10 @@ Every detail pane of a tab SHALL start with the shared head: a bar of 26 px in t
 #### Scenario: Same measures [e2e]
 - **WHEN** a row is selected in each tab
 - **THEN** its bar is 26 px high and its name starts at 8 px, on the Aurelia 2 and the Aurelia 1 fixture
+
+#### Scenario: Menu beside a long title [e2e]
+- **WHEN** a Timeline event has a title so long that the actions wrap, and "More actions" is opened
+- **THEN** the whole menu lies inside the detail pane
 
 ### Requirement: Second line of a detail head
 A head with a second text line (Timeline, Problems, Profiler) SHALL put it below the bar on the same edge, and its name SHALL wrap instead of being cut.
