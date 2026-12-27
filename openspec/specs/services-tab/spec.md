@@ -252,7 +252,7 @@ The Services detail toolbar SHALL show, from the left, the service name and the 
 - **THEN** the header text reads "singleton · created · class · in Root container" without a border and the open actions end at the toolbar's right edge
 
 ### Requirement: State list stays put across reads
-The Services State list SHALL keep its row objects across the 2 s poll, the re-read after a write and the re-read after a tree change when the service's property names and their order are unchanged, updating values and types in place. A field opened in the list SHALL stay open and focused, and an open More actions menu SHALL stay open, across those reads. A changed name list SHALL replace the rows. Aurelia 1 and Aurelia 2.
+The Services State list SHALL keep its row objects across the 2 s poll, the re-read after a write and the re-read after a tree change when the service's property names and their order are unchanged, updating values and types in place. A field opened in the list SHALL stay open and focused, and an open More actions menu SHALL stay open, across those reads. When the names change, the rows of the names that stay SHALL be kept. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Poll keeps the rows [unit]
 - **GIVEN** the State list of a selected service shows `count: 1` and `label: "a"`
@@ -261,7 +261,7 @@ The Services State list SHALL keep its row objects across the 2 s poll, the re-r
 
 #### Scenario: Names change [unit]
 - **WHEN** the next read lists `count` and `total`
-- **THEN** the list shows the new rows
+- **THEN** the list shows both rows, and the `count` row is the same as before
 
 #### Scenario: Edit then edit the next value [e2e]
 - **WHEN** on the v1 fixture the user edits a State value of the created AuthService singleton, presses Enter and at once clicks the next value and types

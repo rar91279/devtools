@@ -8,7 +8,7 @@ Before you select one, it says "Shows the component last selected in the Aurelia
 .Paused in `increment()`: the Aurelia tab shows the app at the pause
 image::sources-pane.png["Sources paused at this.counter++ in app.ts; the Aurelia tab next to Scope and Watch shows Refresh and Paused in app in its toolbar, then app with == $au0, the property filter and its Properties"]
 
-The tab reads the component when it is shown, when you press *Refresh*, and each time the page pauses.
+The tab reads the component when it is shown, when you press *Refresh*, each time the page pauses, and once a second while the page runs.
 So while the page is paused at a breakpoint, it shows the values at the pause, for example the count before `counter++` runs.
 Live updates wait until you resume.
 

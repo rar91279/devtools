@@ -45,7 +45,7 @@ Messaging reads `aurelia-event-aggregator` and `BindingSignaler` (signals once a
 Services lists the root container and the containers of custom elements with app registrations, see xref:services.adoc#_aurelia_1[Services].
 Resources reads `aurelia.resources` and each rendered view's resources, with custom attribute aliases and without Show in Services, see xref:resources.adoc#_aurelia_1[Resources].
 Live values::
-Pushed through the observers aurelia-binding created (`+__observers__+`); the 500 ms poll runs only for a component without any.
+Pushed through the observers aurelia-binding created (`+__observers__+`); everything else is read once a second, as on Aurelia 2.
 Component tree::
 If no app root is found, the tree falls back to a DOM scan.
 The `repeat` has no key, so a repeated component always shows its first text, see xref:components.adoc#item-text[item text].

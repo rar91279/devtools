@@ -73,8 +73,8 @@ The page navigated during picking.
 Start the picker again.
 
 Values update with a short delay::
-The component has no observed property, so it cannot be watched.
-Values refresh every 500 ms while the inspector is visible.
+Aurelia does not observe the property, so the page does not announce its change.
+The inspector reads such values once a second while it is visible, and less often when a read is slow for the page.
 
 The Dependency injection section says "Not available for this build."::
 The DI data of this build could not be read.

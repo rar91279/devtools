@@ -38,7 +38,7 @@ The tree knows only the name, so an attribute of your own named `href` or `load`
 The tree updates by itself when components are added or removed. While another tab is shown, the tree is read once when you come back to Components.
 The status bar reads, for example, "19 components" and "4 attributes": the first counts custom elements, the second custom attributes, without template controllers such as `if` and `repeat` (left out when there are none).
 It counts the rows that the tree lists without a search, so not the router's link attributes and not what *Hide in the tree* hides.
-*Refresh components* re-reads the tree by hand.
+*Refresh components* re-reads the tree and the values of the selected component by hand.
 
 Search:: Type in *Find component* (kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it; kbd:[/] not while you type in a text field).
 Matching rows are marked, their ancestors stay visible, other rows are hidden, and the right end of the search row shows "5 matches", and "2 of 5" once you step.
@@ -563,8 +563,10 @@ A chain longer than that ends in "and n more".
 The inspector watches the selected component through the observers Aurelia already created (bindables and properties a binding reads), so property values update as the app changes them.
 This works on Aurelia 1 and 2.
 A changed value is briefly marked.
-When live updates are not possible (the component has no observed property), the inspector checks the values every 0.5 s instead, only while it is visible.
-An open Map or Set row (or one of its groups) is compared with the page once a second while the inspector is visible, so added, removed and changed entries show with the same mark.
+Values Aurelia does not observe follow the page within a second while the inspector is visible: plain fields, one-line previews, the rows of open objects, arrays, Maps and Sets, custom attributes, and the Computed values Aurelia reads itself.
+Open rows stay open, and a getter shown as `(…)` is never run by this.
+When a read takes the page longer than 8 ms, for example for an open object with tens of thousands of entries, the next one waits longer, at least two seconds.
+While the page is paused at a breakpoint its values are not read again until it runs; an edit and *Refresh components* do read them.
 BigInt, Symbol and non-finite number fields read as `10n`, `Symbol(busy)`, `NaN`, `Infinity` or `-Infinity`, in the rows and in Evaluate results (`1n + 1n` gives `2n`).
 A function field reads `function <name>`, or `function` when it has no name (for example the function an Aurelia 1 `@lazy(ApiClient)` injects); it cannot be edited.
 
@@ -579,10 +581,10 @@ A `null` or `undefined` field, such as `selectedUser = null`, can be set too: it
 Its editor opens empty and shows what it accepts; leaving it empty keeps the value.
 Bindables of custom attributes, in *Custom attributes*, are edited the same way.
 The edit goes through Aurelia's observers, so bindings update.
-After a successful edit the inspector reads the component's values once more, so a side effect shows without selecting it again (for example a `stepChanged()` handler that counts in `stepChanges`).
+After a successful edit the inspector reads the component's values at once, so a side effect shows without selecting it again (for example a `stepChanged()` handler that counts in `stepChanges`).
 Until the page confirms the new value, it shows dimmed.
 If the write fails, the old value comes back with "Couldn't set value: <message>".
-Updates from the page do not overwrite the text while you edit.
+Updates from the page do not overwrite the text while you edit, and a row with an open menu or selected text waits too.
 
 === Dates
 

@@ -91,17 +91,6 @@ After an edit is committed, the row SHALL show the committed text as pending (di
 - **WHEN** the host returns `{ error: 'read-only' }` for an edit
 - **THEN** the row shows the previous value and an element with `role=alert` contains "Couldn't set value: read-only"
 
-### Requirement: Polling fallback when watch is unavailable
-When `watchComponent` returns `false`, the inspector SHALL refresh values every 500 ms while the surface is visible, without a notice or an error; it SHALL stop polling when hidden or when another component is selected.
-
-#### Scenario: Silent fallback
-- **WHEN** a component is selected and the host's `watchComponent` returns `false`
-- **THEN** no notice and no `role=alert` is present, and a value refresh call is made again after 500 ms
-
-#### Scenario: No timers while hidden
-- **WHEN** the panel is hidden with a polling component selected
-- **THEN** no further refresh calls are made (unit test with fake timers)
-
 ### Requirement: Single click edits a value
 A click on the value of an editable primitive row SHALL start editing, with the title "Click to edit" on the value. Double-click, Enter and F2 SHALL keep starting it. A click on the key, the row gap or an object or array value SHALL not start editing; a click on an expandable value SHALL expand or collapse it.
 
@@ -227,7 +216,7 @@ On a row whose value is `null` or `undefined`, the trimmed input `undefined` SHA
 - **THEN** the page receives the string "undefined"
 
 ### Requirement: Watch before the fallback poll
-On selection the shell SHALL ask the hook to watch the component first, and SHALL start the fallback poll only when the watch answers false. No selection SHALL make an `attachPropertyWatchers` or `detachPropertyWatchers` call: the legacy property-change relay is gone, and the hook, the content script and the shell have no `aurelia-devtools:property-change` or `aurelia-devtools:tree-change` path.
+On selection the shell SHALL ask the hook to watch the component; "Shown values follow the page" covers what the watch cannot see. No selection SHALL make an `attachPropertyWatchers` or `detachPropertyWatchers` call: the legacy property-change relay is gone, and the hook, the content script and the shell have no `aurelia-devtools:property-change` or `aurelia-devtools:tree-change` path.
 
 #### Scenario: Aurelia 2 selection [unit]
 - **WHEN** a v2 component is selected and `watchComponent` answers true
@@ -235,7 +224,7 @@ On selection the shell SHALL ask the hook to watch the component first, and SHAL
 
 #### Scenario: Aurelia 1 selection [unit]
 - **WHEN** a component is selected and `watchComponent` answers false
-- **THEN** the 500 ms poll runs and no `attachPropertyWatchers` eval is made
+- **THEN** the values follow the page by the read once a second and no `attachPropertyWatchers` eval is made
 
 #### Scenario: No relay listeners [unit]
 - **WHEN** the content script and the shell start
@@ -249,26 +238,15 @@ Property values sent to the inspector by the watchers, the property snapshot and
 - **THEN** the pushed value holds 50 items with the more mark, or the cycle mark, and no error is raised
 
 ### Requirement: One changed property re-renders one row
-When one property of the shown component changes, the property list SHALL replace only that property's row; the other rows SHALL keep their elements, and editing, expanding and the row menu SHALL keep working.
+When one property of the shown component changes, the property list SHALL update only that property's row; every row SHALL keep its element and its focus, and editing, expanding and the row menu SHALL keep working.
 
 #### Scenario: Hot property [unit]
 - **GIVEN** a list of 50 properties
 - **WHEN** one property's value changes
-- **THEN** the other 49 row elements are the same elements as before
-
-### Requirement: Expanded Map and Set rows follow the page
-While the inspector is visible and at least one Map or Set row of a component property (or one of its groups) is expanded, the panel SHALL ask the hook once a second which of those collections changed, and SHALL show a changed collection's new size and rows with the changed mark. No ask SHALL run with no such row expanded or with the inspector hidden.
-
-#### Scenario: No row expanded [unit]
-- **WHEN** no Map or Set row is expanded, or the inspector is hidden
-- **THEN** the panel makes no ask
-
-#### Scenario: Role added in the page [e2e]
-- **WHEN** `teams[0].roleCounts` is expanded on the v2 fixture and the page adds a role, and the same with the Aurelia 1 fixture's Map and Set
-- **THEN** the new entry shows within 2 s with the changed mark
+- **THEN** all 50 row elements are the same elements as before, and a focused row keeps the focus
 
 ### Requirement: Map and Set compare in the hook
-The hook SHALL compare each asked collection's size and the one-line previews of its shown range (at most 100 entries) with the previous ask, SHALL answer only changed collections, SHALL keep no app values between asks, and SHALL forget a collection left out of an ask.
+For a published panel that still asks, `collectionStamps` of the hook SHALL compare each asked collection's size and the one-line previews of its shown range (at most 100 entries) with the previous ask, SHALL answer only changed collections, SHALL keep no app values between asks, and SHALL forget a collection left out of an ask.
 
 #### Scenario: Entry added [unit]
 - **WHEN** an expanded Map gains an entry between two asks
@@ -493,7 +471,7 @@ A value field opened right after a save (while the write is pending, or when its
 - **THEN** the page shows the new text within 500 ms
 
 ### Requirement: Pushes carry the row type
-Each `property-changed` push and each change of the polling fallback SHALL carry `newType`, the type a row read gives the new value (`null`, `undefined`, `array`, `map`, `set`, `date`, else its `typeof`). The inspector SHALL give the row that type when `newType` is present (a decorated type such as `binding` or `node` stays when `newType` is `object`), and a row that becomes an object, array, Map or Set SHALL be read again so it can be expanded. Aurelia 1 and 2.
+Each `property-changed` push SHALL carry `newType`, the type a row read gives the new value (`null`, `undefined`, `array`, `map`, `set`, `date`, else its `typeof`). The inspector SHALL give the row that type when `newType` is present (a decorated type such as `binding` or `node` stays when `newType` is `object`), and a row that becomes an object, array, Map or Set SHALL be read again so it can be expanded. Aurelia 1 and 2.
 
 #### Scenario: Null becomes a Date [unit]
 - **WHEN** a row of type `null` receives a push with the ISO text of a date and `newType: 'date'`
@@ -505,15 +483,15 @@ Each `property-changed` push and each change of the polling fallback SHALL carry
 
 #### Scenario: Null becomes an object [unit]
 - **WHEN** a row of type `null` receives a push with an object and `newType: 'object'`
-- **THEN** the row's type is `object` and the selected component is read again once, after which the row can be expanded
+- **THEN** the row's type is `object` and the values of the selected component are read again once, after which the row can be expanded
 
 #### Scenario: Watcher payload [unit]
 - **WHEN** a watched property changes from `null` to `new Date(0)` on an Aurelia 2 and on an Aurelia 1 view-model
 - **THEN** the `property-changed` payload has `newType: 'date'`
 
-#### Scenario: Polling fallback [unit]
-- **WHEN** `watchComponent` returned `false` and the next property snapshot shows a value changed from `null` to a `Date`
-- **THEN** the change passed to the inspector has `newType: 'date'` and the row becomes a `date` row
+#### Scenario: Read without an observer [unit]
+- **WHEN** the next read of the shown values finds a `Date` where the row showed `null`
+- **THEN** the row becomes a `date` row
 
 ### Requirement: Side effects show after an edit
 After a successful write to a property of the selected component from the panel or the Elements pane, the inspector SHALL read that component's values once and update every row whose value changed, on Aurelia 1 and Aurelia 2, without selecting the component again. A failed write SHALL NOT trigger the read.
@@ -531,15 +509,15 @@ After a successful write to a property of the selected component from the panel 
 - **THEN** each time the `stepChanges` row goes up by one without another selection
 
 ### Requirement: A late read never rolls back a push
-A value read of a component (the selection read and the property snapshot read) whose answer arrives after a property push of the same component that came in after the read was sent SHALL NOT overwrite the pushed value: the read SHALL be sent once more and the second answer applied. A snapshot read SHALL resolve `null` only when the component is gone. Pushes of other components SHALL NOT affect the read. This holds for the panel, the Elements pane and the Sources pane, on Aurelia 1 and 2.
+A value read of a component whose answer arrives after a property push of the same component that came in after the read was sent SHALL NOT overwrite the pushed value: the selection read SHALL be sent once more and the second answer applied, and the read of the shown values SHALL leave the pushed row to the next read. Pushes of other components SHALL NOT affect the read. This holds for the panel, the Elements pane and the Sources pane, on Aurelia 1 and 2.
 
 #### Scenario: Selection read overtaken [unit]
 - **WHEN** `selectComponentByKey('aui-1')` is sent, a `property-changed` push sets `counter` of `aui-1` to 1, and then the read answers with `counter` 0
 - **THEN** the read is sent once more and the shown `counter` is the second answer's, not 0
 
-#### Scenario: Snapshot read overtaken [unit]
-- **WHEN** a property snapshot read of `aui-1` is overtaken by a push of `aui-1`
-- **THEN** the snapshot is read once more and resolves with the second answer, so the rows are refreshed
+#### Scenario: Shown values read overtaken [unit]
+- **WHEN** a read of the shown values of `aui-1` is overtaken by a push of its `counter`
+- **THEN** the `counter` row keeps the pushed value and the other rows show the answer
 
 #### Scenario: Other component [unit]
 - **WHEN** a push of `aui-2` arrives while a read of `aui-1` is in flight
@@ -586,3 +564,56 @@ The open editor of a boolean value SHALL show a checkbox with the current value 
 #### Scenario: Both fixtures [e2e]
 - **WHEN** a boolean property is toggled by the checkbox on the Aurelia 2 and the Aurelia 1 fixture
 - **THEN** the page shows the new value
+
+### Requirement: Shown values follow the page
+While the inspector is shown, the values of the selected component SHALL follow the page within a second, also without an observer: bindables, properties, attributes, one-line previews, the rows of open objects and lists, and Computed values that Aurelia reads itself. Open rows SHALL stay open. A field being edited SHALL be left alone. A getter shown as "(…)" SHALL NOT run. No read SHALL run while the inspector is hidden or the last one is open. Aurelia 1 and 2, on every surface.
+
+#### Scenario: Field without an observer [unit]
+- **WHEN** the page changes a plain field from 3 to 1 and a second passes
+- **THEN** its row reads 1 without a click
+
+#### Scenario: Open object [unit]
+- **WHEN** `order` is open and the page changes `order.status`
+- **THEN** the preview and the child row show the new value, and `order` is still open
+
+#### Scenario: Editing [unit]
+- **WHEN** a row has an open editor field and the page changes its value
+- **THEN** the text in the field stays
+
+#### Scenario: Getter not read [unit]
+- **WHEN** a Computed row shows "(…)" and ten seconds pass
+- **THEN** its getter did not run
+
+#### Scenario: Hidden inspector [unit]
+- **WHEN** another tab is shown
+- **THEN** the page is not asked
+
+#### Scenario: Role added in the page [e2e]
+- **WHEN** `teams[0].roleCounts` is open on the v2 fixture and the page adds a role, and the same with the Aurelia 1 fixture's Map and Set
+- **THEN** the new entry shows within 2 s with the changed mark
+
+#### Scenario: Computed beside its source [e2e]
+- **WHEN** the page sets `value` to 1 on either fixture
+- **THEN** `doubled` reads 2 within 2 s
+
+### Requirement: Reads of the shown values wait
+After a read that took the page more than 8 ms the next one SHALL wait 100 times as long, at least two seconds. While the page stands at a breakpoint only Refresh and an edit SHALL read. A row with an open menu, an open add form or a text selection SHALL stay as it is until that ends.
+
+#### Scenario: Slow read [unit]
+- **WHEN** a read took the page 30 ms
+- **THEN** the next one starts three seconds after its answer
+
+#### Scenario: Page at a breakpoint [unit]
+- **WHEN** the page has not run since the last read
+- **THEN** its values are not read again until it runs, or the user edits a value or presses Refresh
+
+#### Scenario: Open row menu [unit]
+- **WHEN** the menu of a row is open and the page changes its value
+- **THEN** the row stays as it is until the menu closes
+
+### Requirement: Refresh reads the selected component
+Refresh in Components SHALL read the values of the selected component at once, as well as the tree.
+
+#### Scenario: Refresh [unit]
+- **WHEN** the user presses Refresh with `counter` selected
+- **THEN** the tree and the values of `counter` are read
