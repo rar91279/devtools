@@ -246,7 +246,7 @@ Channels starting with `au:` SHALL show the note "This channel belongs to Aureli
 - **THEN** the note "This channel belongs to Aurelia. Publishing can change app state." is shown
 
 ### Requirement: Tab-scoped keyboard shortcuts
-While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action has no target the key SHALL do nothing and not be prevented.
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. They SHALL press the buttons as "A key presses the visible button" says: when the tab is hidden or the button is not shown the key SHALL do nothing and not be prevented.
 
 #### Scenario: Alt+C with focus on the tab bar (panel e2e)
 - **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar

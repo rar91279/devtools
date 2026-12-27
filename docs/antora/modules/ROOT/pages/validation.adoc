@@ -19,7 +19,7 @@ The first controller is selected.
 
 == Controller detail
 
-* The detail starts with *Select in Components* (hover it for the component's name), which selects the controller's component in the Components tab.
+* The detail starts with *Select in Components* (kbd:[Alt+C]; hover it for the component's name), which selects the controller's component in the Components tab.
 * *Validate* and *Reset* call the controller's `validate()` and `reset()`, then read the page again.
 * Errors, Fields, Objects and Rules are collapsible sections with their count in the header.
 Errors comes first and is open; Rules starts closed.

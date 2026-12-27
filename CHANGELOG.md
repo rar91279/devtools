@@ -32,6 +32,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Shortcuts** press the button you see, in every tab: *Alt+O* Sources, *Alt+Shift+O* Editor, *Alt+C* Select in Components, *Alt+E* Elements, *Alt+L* Log to console. *Ctrl+L* now also clears the Router's *History*, *Problems* and the missing keys of **i18n**, and in the **Store** with the focus anywhere in the panel; *Ctrl+E* also records in **i18n**. No Alt key acts while you type. The list of shortcuts now has *F2*, *Shift+F10*, the zoom keys and *Shift+click* on a stack frame. Aurelia 1 and 2.
 - **Lists and tables** look the same in every tab: rows of 20 px, a grey header, one line and hover colour, numbers and their headers on the right. The Profiler has the normal cursor and the magenta focus ring. On Windows, code and normal text in a row now stand on one line. Aurelia 1 and 2.
 - **Keyboard**: every list works with the same keys. The arrows, *Home*, *End*, *PgUp* and *PgDn* select, *Enter* goes to the details and *Esc* back to the row; the Router's *History* selects with the arrows too. *→* and *←* open and close a value, *Enter* opens one that cannot be edited, *↓* opens every *More actions* menu, and *Clear filter* puts the cursor back into the field. Aurelia 1 and 2.
 - **The details of every tab** start with the same bar: the name in bold, the buttons at the right end. *Caused by* stands at the end of *Published from* in **Messaging** and of *Dispatched from* in the **Store**. The header of the inspector has the same height. Aurelia 1 and 2.

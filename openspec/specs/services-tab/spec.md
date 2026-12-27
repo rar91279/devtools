@@ -172,7 +172,7 @@ The Framework chip SHALL be one tab stop, the tree and list SHALL each be one ta
 - **THEN** `scrollWidth <= clientWidth` for the tab panel and the chip keeps the accessible name Framework
 
 ### Requirement: Open the service class
-The Services detail header SHALL show, after the service name, two icon buttons: `aria-label` "Open <name> in Sources" with title "Open the <name> class in Sources", and `aria-label` "Open <name> in editor" with title "Open the <name> class in <program>". Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
+The Services detail header SHALL show "Open <name> in Sources" (title "Open the <name> class in Sources (Alt+O)") and "Open <name> in editor" (title "Open the <name> class in <program> (Alt+Shift+O)"). Open in Sources SHALL reveal the registration's class or factory function in Sources (`inspect()`, so the workspace or original file opens); Open in editor SHALL open the same function's file and line, with no name fallback.
 
 #### Scenario: Service class in Sources [e2e]
 - **WHEN** the user selects the fixture's `ScopedCounter` registration and activates "Open ScopedCounter in Sources"

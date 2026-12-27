@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Router tab keyboard shortcuts
-While the Router tab is the visible tab, and with focus anywhere in the panel document, Ctrl/Cmd+F SHALL switch to the Routes sub tab and focus and select the search box, and Alt+O SHALL open the selected route's component in Sources. The listeners SHALL be on `window` and SHALL do nothing while the Router tab panel is hidden. Shift+Enter in the tree keeps its meaning. The tab SHALL NOT bind Alt+F, Ctrl+Shift+F, F3 or Ctrl+G.
+While the Router tab is the visible tab, and with focus anywhere in the panel document, Ctrl/Cmd+F SHALL switch to the Routes sub tab and focus and select the search box, and Alt+O and Alt+C SHALL press Sources and Select in Components of the selected route as "A key presses the visible button" says. The keys SHALL do nothing while the Router tab panel is hidden. Shift+Enter in the tree keeps its meaning. The tab SHALL NOT bind Alt+F, Ctrl+Shift+F, F3 or Ctrl+G.
 
 #### Scenario: Ctrl+F with focus on the tab bar
 - **WHEN** focus is on the Router tab button and the user presses Ctrl+F (bridged panel e2e)
@@ -26,3 +26,10 @@ While the Router tab is the visible tab, and with focus anywhere in the panel do
 #### Scenario: No Chrome shortcut clash
 - **WHEN** Alt+F, Ctrl+Shift+F, F3 and Ctrl+G are pressed in the real Router tab (manual check)
 - **THEN** Chrome and DevTools handle them as usual
+
+### Requirement: Router shortcuts stay in the panel
+A key that acts on the Router tab (Ctrl/Cmd+F, Alt+O, Alt+C, Ctrl/Cmd+L) SHALL be handled on `window` in the capture phase and SHALL be stopped from reaching the DevTools keyboard forwarder on `document`, which would otherwise open the DevTools Find bar and take focus from "Find route". Other keys SHALL pass on unchanged.
+
+#### Scenario: Forwarder sees only keys the tab leaves alone [unit]
+- **WHEN** a `document` keydown listener stands in for the DevTools forwarder and Ctrl+F, Alt+C and Ctrl+G are pressed in the visible Router tab
+- **THEN** "Find route" has focus and the forwarder sees only Ctrl+G

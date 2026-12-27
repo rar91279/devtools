@@ -232,7 +232,7 @@ The "Keyboard shortcuts" link on the Settings page SHALL open a view with the he
 
 #### Scenario: Link opens the view [unit]
 - **WHEN** the user activates "Keyboard shortcuts" on the Settings page
-- **THEN** the view shows the "Inspector" table with the row "Alt+Shift+O" / "Open in editor (not while typing in a text field)", and "Back to Settings" returns to Settings
+- **THEN** the view shows the table "Any details with the button" with the row "Alt+Shift+O" / "Open in editor", and "Back to Settings" returns to Settings
 
 ### Requirement: Editor hints per preset
 The Editor group SHALL show the line "Placeholders: {path}, {relativePath}, {line}, {column}" only when "Open with" is Custom URL. With JetBrains IDEs selected it SHALL show 'Turn on "Allow unsigned requests" in the IDE's Settings (search for it). Each running JetBrains IDE uses its own port from 63342.'. The Link handling sentence SHALL not be shown in Settings.

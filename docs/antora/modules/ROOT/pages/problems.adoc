@@ -32,7 +32,7 @@ When it dropped older ones, the number of a repeated error reads "3+".
 
 * *All*, *Errors* and *Warnings* show one kind, each with its count behind it, such as "Errors (2)"; they stand in the toolbar only when the list has both.
 * *Filter problems* searches the message, the kind, the component and the source line; kbd:[Ctrl+F] or kbd:[/] focuses it.
-* *Clear* empties the list and the page's error log, so the error counts in xref:components.adoc[Components] and the inspector's Errors section go too.
+* *Clear* (kbd:[Ctrl+L] or kbd:[Cmd+L]) empties the list and the page's error log, so the error counts in xref:components.adoc[Components] and the inspector's Errors section go too.
 A problem that is still true, such as an element that is not registered, comes back when you open the tab again.
 
 The panel hears of an error only once Aurelia DevTools is on the page.
@@ -45,7 +45,7 @@ Each line of the stack opens in Sources, or in your editor.
 
 * The docs link of an Aurelia error, such as "AUR0203 docs", opens its page in the Aurelia docs.
 * *Show in Timeline* selects the same error or warning in the Timeline, when it was recorded.
-* *Select in Components*, the first button, selects the component; it is off when the component is no longer on the page.
+* *Select in Components* (kbd:[Alt+C]), the first button, selects the component; it is off when the component is no longer on the page.
 * *Sources* and *Editor* open the line that threw.
 
 With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component.

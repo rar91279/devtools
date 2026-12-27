@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Way to the slow method
-When the longest script of a slow interaction or long frame is a plain call of a method that exists on a known component, its line SHALL have Sources and Editor with the title "Open <call> of <component> in Sources", which open that method. The component of a long frame SHALL be that of the one slow interaction it overlaps; with none or more than one it SHALL have no such buttons.
+When the longest script of a slow interaction or long frame is a plain call of a method that exists on a known component, its line SHALL have Sources and Editor with the title "Open <call> of <component> in Sources (Alt+O)", which open that method. The component of a long frame SHALL be that of the one slow interaction it overlaps; with none or more than one it SHALL have no such buttons.
 
 #### Scenario: Slow click [unit]
 - **WHEN** the longest script is "click → slowClick()" and the interaction belongs to `app`, which has `slowClick`
-- **THEN** the Sources button has the title "Open slowClick() of app in Sources"
+- **THEN** the Sources button has the title "Open slowClick() of app in Sources (Alt+O)"
 
 #### Scenario: Two interactions [unit]
 - **WHEN** a long frame overlaps two slow interactions

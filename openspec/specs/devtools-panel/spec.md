@@ -149,7 +149,7 @@ Loading texts SHALL use the `…` character ("Loading routes…", "Loading servi
 - **THEN** the texts are "Loading routes…" and "Loading services…"
 
 ### Requirement: One Clear shortcut
-Ctrl+L (Cmd+L on macOS) SHALL clear the active tab's recording in the Timeline, Store, Messaging (Messages view) and Profiler (when not recording), outside text fields, through one `isClearShortcut` check in `src/shared/shortcuts.ts`. Inside a text field the key SHALL keep its default. The Store SHALL NOT clear on Ctrl+K. Clear buttons SHALL name Ctrl+L in their titles ("Clear timeline (Ctrl+L)", "Clear action log (Ctrl+L)", "Clear the message log (Ctrl+L)", "Clear the profile (Ctrl+L)").
+Ctrl+L (Cmd+L on macOS) SHALL clear the active tab's recording in every tab with a Clear button, outside text fields, through one `isClearShortcut` check in `src/shared/shortcuts.ts`. Inside a text field the key SHALL keep its default. The Store SHALL NOT clear on Ctrl+K. Clear buttons SHALL name Ctrl+L in their titles, for example "Clear timeline (Ctrl+L)", "Clear problems (Ctrl+L)" and "Clear the navigation history (Ctrl+L)".
 
 #### Scenario: Store Ctrl+L [unit]
 - **WHEN** the Store tab is active with actions and the user presses Ctrl+L
@@ -162,6 +162,10 @@ Ctrl+L (Cmd+L on macOS) SHALL clear the active tab's recording in the Timeline, 
 #### Scenario: Store Ctrl+K [e2e]
 - **WHEN** the Store tab is active with actions and the user presses Ctrl+K
 - **THEN** the action log keeps its actions
+
+#### Scenario: Router History [unit]
+- **WHEN** History is shown with rows and the user presses Ctrl+L
+- **THEN** the history is empty
 
 ### Requirement: Inspect requests from the page
 The devtools page SHALL handle `inspect-request` events from its inspected tab by bringing the Aurelia panel to the front (`panel.show()` where available) and sending `OpenPanelMessage` with the component id and the frame URL (null for the top frame); when the panel window does not exist yet it SHALL deliver the request on the panel's first show. The panel SHALL expand that frame's row when needed and select the component's row (`aui-N@<frame URL>` inside an iframe) in Components.
@@ -669,7 +673,7 @@ A head with a second text line (Timeline, Problems, Profiler) SHALL put it below
 - **THEN** "Caused by" stands in the section "Published from"
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record, also in i18n), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
@@ -779,7 +783,7 @@ Each tab's status bar item SHALL hold one fact, and a secondary item that would 
 - **THEN** the status items are "1 action" and "4 before reload"
 
 ### Requirement: Actions shown in pairs and on hover
-Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (<key>)", without a key where the tab has none. Save SHALL be hidden while there is nothing to save.
+Open actions on rows follow "Row actions show on hover or focus". Where a panel row or detail opens a class in Sources it SHALL also offer Editor; without a class both SHALL be disabled with the reason in their title. Jumps to a component SHALL read "Select in Components", stand first and have the title "Select <name> in Components (Alt+C)". Save SHALL be hidden while there is nothing to save.
 
 #### Scenario: Timeline without rows [unit]
 - **WHEN** the Timeline has no rows and no file is loaded
@@ -965,3 +969,40 @@ ArrowDown on a "More actions" button SHALL open its menu with the focus on the f
 #### Scenario: Component header [unit]
 - **WHEN** "More actions" of the inspector header has focus and the user presses ArrowDown
 - **THEN** the menu is open and its first entry has the focus
+
+### Requirement: A key presses the visible button
+Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components), Alt+E (Elements) and Alt+L (Log to console) SHALL press the visible button of that name in the details of the shown tab, in every tab that has it, with the focus anywhere in the panel. Ctrl+E, Ctrl+Shift+E and Ctrl+L SHALL press the recording buttons of the shown tab. Without the button nothing SHALL happen; a disabled button SHALL only keep the key from Chrome.
+
+#### Scenario: Profiler [unit]
+- **WHEN** a component is selected in the Profiler and the user presses Alt+C
+- **THEN** the same happens as after a click on Select in Components
+
+#### Scenario: While typing [unit]
+- **WHEN** the cursor is in the Navigate field of the Router and the user presses Alt+C
+- **THEN** nothing is selected and the key is not prevented
+
+#### Scenario: No button [unit]
+- **WHEN** the details have no Editor button and the user presses Alt+Shift+O
+- **THEN** nothing happens
+
+#### Scenario: Disabled button [unit]
+- **WHEN** Clear is disabled and the user presses Ctrl+L
+- **THEN** nothing is cleared and the key is prevented
+
+#### Scenario: From the tab bar [e2e]
+- **WHEN** a click of `counter` is selected in the Timeline, the focus is on the tab bar and the user presses Alt+C, on both fixtures
+- **THEN** `counter` is selected in Components
+
+### Requirement: How a button gets its key
+A button SHALL name its key in `aria-keyshortcuts` and in its title, unless the title gives the reason why the button is off. Icons on rows SHALL have no key. Alt keys SHALL be matched by their place on the keyboard; Ctrl+Alt (AltGr) SHALL press nothing. While the user types in a text field no Alt key SHALL act or be prevented. With the focus on a value, Alt+L SHALL log that value.
+
+#### Scenario: AltGr [unit]
+- **WHEN** a German keyboard sends Ctrl+Alt+E for "€"
+- **THEN** no button is pressed and the key is not prevented
+
+### Requirement: Keys in the graph and in More actions
+While the reactivity graph is open, only its buttons SHALL have keys. In the inspector Alt+L (Log to console) and Alt+S (Show in Services) SHALL work while their menu "More actions" is closed, and Alt+E, Alt+O and Alt+Shift+O also in a pane so narrow that their buttons stand in that menu.
+
+#### Scenario: Reactivity graph [unit]
+- **WHEN** the graph is open with the details of a getter and the user presses Alt+O
+- **THEN** the getter opens in Sources, not the component's class
