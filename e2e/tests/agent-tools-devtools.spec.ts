@@ -74,10 +74,10 @@ test.describe('Agent tools in real DevTools', () => {
       expect(before.off).toContain('Warnings: record the Timeline Warnings layer.');
       await fail(app);
       await expect.poll(async () => (await runTool(app, 'aurelia_issues')).issues[0], { timeout: 10000 }).toMatchObject({ kind: 'Error in a lifecycle hook', componentName: failing });
-      const { aurelia, records, issues } = await runTool(app, 'aurelia_issues');
+      // the open panel records messages for its Messaging tab, once it has loaded
+      await expect.poll(async () => (await runTool(app, 'aurelia_issues')).records).toEqual({ timeline: false, messages: true, profiler: false, trackUpdates: false });
+      const { aurelia, issues } = await runTool(app, 'aurelia_issues');
       expect(aurelia.major).toBe(version);
-      // the open panel records messages for its Messaging tab
-      expect(records).toEqual({ timeline: false, messages: true, profiler: false, trackUpdates: false });
       expect((await runTool(app, issues[0].next.tool, issues[0].next.args))[0].message).toBe(issues[0].text);
     });
 
