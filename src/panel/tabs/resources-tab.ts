@@ -320,11 +320,11 @@ export class ResourcesTab {
   }
 
   get sourcesTitle(): string {
-    return this.noClassReason ?? `Open the ${this.selected?.name} class in Sources`;
+    return this.noClassReason ?? `Open the ${this.selected?.name} class in Sources (Alt+O)`;
   }
 
   get editorTitle(): string {
-    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selected?.name} class`);
+    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selected?.name} class`, 'Alt+Shift+O');
   }
 
   async openInEditor(): Promise<void> {

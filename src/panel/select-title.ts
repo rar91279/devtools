@@ -1,2 +1,2 @@
-/** The title of every button that jumps to a component; key is the shortcut the tab has for it */
-export const selectTitle = (name: string | null | undefined, key = ''): string => `Select ${name || 'this component'} in Components${key && ` (${key})`}`;
+/** The title of every button that jumps to a component; Alt+C presses it, see button-keys.ts */
+export const selectTitle = (name: string | null | undefined): string => `Select ${name || 'this component'} in Components (Alt+C)`;

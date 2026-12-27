@@ -5,7 +5,7 @@ export interface Shortcut {
 }
 
 export const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable);
+  target instanceof HTMLElement && (target.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select') || target.isContentEditable);
 
 /** Ctrl+L / Cmd+L clears the recording of the active tab; text fields keep the key */
 export const isClearShortcut = (event: KeyboardEvent): boolean =>
@@ -26,31 +26,31 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Esc', where: 'While picking', action: 'Cancel the picker' },
   { keys: 'Alt+H', where: 'Panel, pane', action: 'Toggle hover highlight' },
   { keys: 'Alt+U', where: 'Panel, pane', action: 'Toggle Track updates' },
-  { keys: 'Alt+E', where: 'Inspector (panel, Sources)', action: 'Reveal in Elements' },
-  { keys: 'Alt+O', where: 'Inspector (panel, Elements pane)', action: 'Open in Sources' },
-  { keys: 'Alt+Shift+O', where: 'Inspector', action: 'Open in editor (not while typing in a text field)' },
+  { keys: 'Alt+O', where: 'Any details with the button', action: 'Open in Sources' },
+  { keys: 'Alt+Shift+O', where: 'Any details with the button', action: 'Open in editor' },
+  { keys: 'Alt+C', where: 'Any details with the button', action: 'Select in Components' },
+  { keys: 'Alt+E', where: 'Any details with the button', action: 'Reveal in Elements' },
+  { keys: 'Alt+L', where: 'Any details with the button', action: 'Log to console; with the focus on a value it logs that value' },
   { keys: 'Ctrl+Space', where: 'Evaluate', action: 'List the members of the component (puts this. before a bare word)' },
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
-  { keys: 'Alt+L', where: 'Inspector, Services, Store, and payload rows in Messaging and Timeline', action: 'Log the focused value, or the component, to the console' },
   { keys: 'Alt+Enter', where: 'Any tree (Components, ...)', action: 'Open the focused row, same as a double click (Components: Reveal in Elements)' },
   { keys: 'Enter / Esc', where: 'Any list with details', action: 'Go to the details / back to the row' },
   { keys: '→ / ←', where: 'Focused property row', action: 'Open or close the value; go to its first row / back to its parent' },
+  { keys: 'F2', where: 'Focused property row', action: 'Edit the value' },
+  { keys: 'Shift+F10', where: 'Focused property row', action: 'Open the menu of the row' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
   { keys: 'Ctrl+F / Cmd+F or /', where: 'Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)' },
-  { keys: 'Ctrl+E / Cmd+E', where: 'Timeline', action: 'Start or stop recording' },
-  { keys: 'Ctrl+E / Cmd+E', where: 'Profiler', action: 'Start or stop recording' },
-  { keys: 'Ctrl+E / Cmd+E', where: 'Memory', action: 'Start or stop recording creations' },
+  { keys: 'Shift+click', where: 'A stack frame', action: 'Open the frame in your editor' },
+  { keys: '+ / - / 0', where: 'Profiler Waterfall, reactivity graph', action: 'Zoom in / zoom out / show everything' },
+  { keys: 'Ctrl+E / Cmd+E', where: 'Timeline, Profiler, Memory, i18n (Missing)', action: 'Start or stop recording' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Profiler', action: 'Reload the page and profile from the start' },
-  { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Profiler, Memory', action: 'Clear the recording (not while typing in a text field)' },
+  { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Router (History), Profiler, Memory, i18n (Missing), Problems', action: 'Clear the recording (not while typing in a text field)' },
   { keys: '1 to 6', where: 'Timeline list', action: 'Toggle a layer (6: Plugins, when shown)' },
   { keys: 'Alt+Enter', where: 'Timeline list', action: "Select the row's component" },
   { keys: 'Ctrl+C / Cmd+C', where: 'Timeline list', action: 'Copy the row' },
-  { keys: 'Alt+C', where: 'Router', action: 'Select in Components' },
-  { keys: 'Alt+O', where: 'Router', action: "Open the selected route's component in Sources" },
   { keys: 'Alt+Enter', where: 'Router routes', action: 'Use in Navigate for the focused route' },
   { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },
   { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Check which route matches without navigating' },
-  { keys: 'Alt+O / Alt+C / Alt+L', where: 'Messaging', action: "Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: Alt+L logs the selected payload" },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor', action: 'Dispatch the action, or apply the imported state' },
 ];

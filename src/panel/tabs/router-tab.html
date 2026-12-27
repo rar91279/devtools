@@ -50,7 +50,8 @@
                     class="text-btn"
                     data-icon="clear"
                     aria-label="Clear history"
-                    title="Clear the navigation history"
+                    aria-keyshortcuts="Control+L"
+                    title="Clear the navigation history (Ctrl+L)"
                     disabled.bind="!canClearHistory"
                     click.trigger="clearHistory()">
               <span class="btn-text">Clear</span>
@@ -120,7 +121,7 @@
             <button type="button" class="text-btn use-in-navigate" data-icon="go-to" title="Put this route in Navigate, then press Enter" click.trigger="prefill()">Use in Navigate</button>
             <span class="open-actions">
               <nav-action kind="sources" subject.bind="sourceName" tip.bind="openSourceTitle" shortcut="Alt+O" disabled.bind="openSourceDisabled" action.bind="() => openSource()"></nav-action>
-              <nav-action kind="editor" subject.bind="sourceName" tip.bind="openSourceReason" disabled.bind="openEditorDisabled" action.bind="() => openInEditor()"></nav-action>
+              <nav-action kind="editor" subject.bind="sourceName" tip.bind="openSourceReason" shortcut="Alt+Shift+O" disabled.bind="openEditorDisabled" action.bind="() => openInEditor()"></nav-action>
             </span>
           </detail-head>
           <p if.bind="outcome" class="navigation-outcome extra-${selectedNavigation.kind}">${outcome}</p>

@@ -980,7 +980,7 @@ describe('ServicesTab class source', () => {
     await select(root, 'AuthService');
     const sources = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in Sources"]')!;
     const editor = root.querySelector<HTMLButtonElement>('button[aria-label="Open AuthService in editor"]')!;
-    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources', 'Open the AuthService class in VS Code']);
+    expect([sources.title, editor.title]).toEqual(['Open the AuthService class in Sources (Alt+O)', 'Open the AuthService class in VS Code (Alt+Shift+O)']);
     expect([sources, editor].map((b) => [b.className, b.textContent!.trim()])).toEqual([['icon-btn nav-action nav-sources', 'Sources'], ['icon-btn nav-action nav-editor', 'Editor']]);
     sources.click();
     await settle();

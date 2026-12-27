@@ -2432,7 +2432,8 @@ describe('Reactivity graph in the panel (rendered)', () => {
     await settle();
     await press('Enter');
     expect(texts('.graph-details code')).toEqual(['2']);
-    one('.graph-details .nav-sources').click();
+    expect(one('.graph-details .nav-sources').title).toBe('Open doubled in Sources (Alt+O)');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'o', altKey: true, bubbles: true, cancelable: true }));
     await settle();
     expect(openMemberSource.mock.calls).toEqual([['aui-4', 'doubled']]);
     expect(texts('.graph-open-error')).toEqual(['Could not open doubled in Sources: gone']);

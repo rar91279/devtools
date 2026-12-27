@@ -34,13 +34,13 @@
           <p if.bind="details.node.advice" class="graph-warn">${details.node.advice}</p>
           <p if.bind="details.inside" class="graph-muted">${details.inside}</p>
           <p if.bind="details.node.note" class="graph-muted">${details.node.note}</p>
-          <div if.bind="details.node.componentId && !isDimmed"><button type="button" class="text-btn" data-icon="select" title="Select ${details.node.component} in Components" click.trigger="leaveToComponent(details.node.componentId)">Select in Components</button></div>
+          <div if.bind="details.node.componentId && !isDimmed"><button type="button" class="text-btn" data-icon="select" aria-keyshortcuts="Alt+C" title="Select ${details.node.component} in Components (Alt+C)" click.trigger="leaveToComponent(details.node.componentId)">Select in Components</button></div>
           <div if.bind="details.hasRow && !isDimmed"><button type="button" class="text-btn" data-icon="go-to" click.trigger="leaveToRow(details.node.property)">Show row</button></div>
           <div if.bind="details.canNarrow"><button type="button" class="text-btn" data-icon="branch" click.trigger="narrow(details.node.property)">Show only this chain</button></div>
           <template if.bind="details.node.member && !isDimmed">
             <div class="open-actions">
-              <nav-action kind="sources" subject.bind="details.node.member" action.bind="() => open(details.node.member, 'sources')"></nav-action>
-              <nav-action kind="editor" subject.bind="details.node.member" tip.bind="editorReason || ''" action.bind="() => open(details.node.member, 'editor')"></nav-action>
+              <nav-action kind="sources" subject.bind="details.node.member" shortcut="Alt+O" action.bind="() => open(details.node.member, 'sources')"></nav-action>
+              <nav-action kind="editor" subject.bind="details.node.member" tip.bind="editorReason || ''" shortcut="Alt+Shift+O" action.bind="() => open(details.node.member, 'editor')"></nav-action>
             </div>
             <p if.bind="openError" class="graph-open-error" role="alert">${openError}</p>
           </template>

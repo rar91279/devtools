@@ -22,8 +22,8 @@
         <span class="flame-detail-meta">${selected.file} · ${formatNumber(selected.count)} created (${selected.share})</span>
         <span if.bind="selected.creator" class="flame-detail-meta flame-detail-creator">${selected.creator}</span>
         <span if.bind="selected.site" class="open-actions">
-          <nav-action kind="sources" subject.bind="selected.file" action.bind="() => openSelected()"></nav-action>
-          <nav-action if.bind="!selected.framework" kind="editor" subject.bind="selected.file" action.bind="() => openSelectedInEditor()"></nav-action>
+          <nav-action kind="sources" subject.bind="selected.file" shortcut="Alt+O" action.bind="() => openSelected()"></nav-action>
+          <nav-action if.bind="!selected.framework" kind="editor" subject.bind="selected.file" shortcut="Alt+Shift+O" action.bind="() => openSelectedInEditor()"></nav-action>
         </span>
       </template>
       <span else class="flame-detail-meta">Select a frame to open it in Sources or your editor.</span>

@@ -13,7 +13,9 @@ import { StackTrace } from '@/sidebar/components/stack-trace';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ErrorEntry, TimelineRow } from '@/shared/types';
-import { defineElement, typeAndPress } from './helpers';
+import { defineElement, typeAndPress, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 const TabElement = await defineElement('problems-tab', ProblemsTab, 'src/panel/tabs/problems-tab.html');
 const deps = [
@@ -196,7 +198,7 @@ describe('ProblemsTab', () => {
     expect(selectButton(button)).toEqual(['true', 'counter is detached']);
     problems.add([error(2)]);
     await settle();
-    expect(selectButton(button)).toEqual(['false', 'Select counter in Components (Alt+Enter)']);
+    expect(selectButton(button)).toEqual(['false', 'Select counter in Components (Alt+C)']);
     button('Select in Components')!.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     problems.add([error(3, { componentId: 'aui-8' })]);
@@ -251,7 +253,9 @@ describe('ProblemsTab', () => {
     await settle();
     expect(text(root.querySelector('[role="alert"]'))).toBe('Could not clear the problems: unavailable');
     expect(shell.onProblemsCleared).not.toHaveBeenCalled();
-    button('Clear problems')!.click();
+    expect(button('Clear problems')!.title).toBe('Clear problems (Ctrl+L)');
+    document.body.appendChild(root);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', ctrlKey: true, bubbles: true, cancelable: true }));
     await settle();
     expect(options()).toHaveLength(0);
     expect(shell.onProblemsCleared).toHaveBeenCalledTimes(1);

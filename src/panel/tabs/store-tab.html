@@ -1,5 +1,5 @@
 <template>
-  <div class="store-tab" data-find="tab" aria-busy="${busy || pending}" keydown.trigger="onKeydown($event)">
+  <div class="store-tab" data-find="tab" aria-busy="${busy || pending}">
     <div if.bind="loadingShown" class="empty" aria-live="polite">Loading store…</div>
     <state-notice if.bind="showFirstError" state="error" message.bind="error" retry-label="the store" retry.bind="() => refresh()"></state-notice>
     <div if.bind="noStore" class="notice">

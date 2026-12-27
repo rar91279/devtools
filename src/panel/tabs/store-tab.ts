@@ -1,4 +1,3 @@
-import { isClearShortcut } from '../../shared/shortcuts';
 import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
@@ -1216,13 +1215,5 @@ export class StoreTab {
     // by position, not by tabindex: the marks that move the tab stop are rebuilt after the rows render
     const option = `[role="option"][aria-posinset="${this.rows[at].position}"]`;
     queueTask(() => this.log?.querySelector<HTMLElement>(option)?.focus(options));
-  }
-
-  onKeydown(event: KeyboardEvent): boolean {
-    if ((event.target as Element | null)?.closest?.('textarea, input, select')) return true;
-    if (isClearShortcut(event)) this.clear();
-    else return true;
-    event.preventDefault();
-    return false;
   }
 }

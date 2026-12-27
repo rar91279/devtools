@@ -261,17 +261,6 @@ export class RouterTab {
     this.prefill();
   };
 
-  // Window capture so the keys work with focus anywhere in the visible tab and never reach the DevTools keyboard forwarder on document
-  private readonly onShortcut = (event: KeyboardEvent) => {
-    if (this.root?.closest('[hidden]') || !this.isReady) return;
-    const mod = event.ctrlKey || event.metaKey;
-    if (event.altKey && !mod && !event.shiftKey && event.code === 'KeyO') void this.openSource();
-    else if (event.altKey && !mod && !event.shiftKey && event.key.toLowerCase() === 'c') this.selectInComponents();
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
   activate(shell: RouterShell): void {
     this.shell = shell;
     shell.routerTab = this;
@@ -282,7 +271,6 @@ export class RouterTab {
     this.stopPage = this.shell?.onPageNavigated(() => void this.onPageNavigated()) ?? null;
     void this.readPageOrigin().then((origin) => (this.pageOrigin ??= origin));
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.addEventListener('keydown', this.onShortcut, true);
     void this.refresh();
   }
 
@@ -292,7 +280,6 @@ export class RouterTab {
     this.stopEvents = this.stopPage = null;
     if (this.shell?.routerTab === this) this.shell.routerTab = null;
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.originTimer]) if (timer) clearTimeout(timer);
     this.refreshTimer = this.loadingTimer = this.loadTimer = this.originTimer = null;
     this.typing.cancel();
@@ -397,7 +384,7 @@ export class RouterTab {
   }
 
   get selectInComponentsTitle(): string {
-    return this.canSelectInComponents ? selectTitle(this.selected?.component, 'Alt+C') : 'Route is not active';
+    return this.canSelectInComponents ? selectTitle(this.selected?.component) : 'Route is not active';
   }
 
   get selectedNavigation(): HistoryItem | null {

@@ -474,20 +474,14 @@ export class InspectorView {
   private readonly highlighter = resolve(IHighlightService);
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
-  // A window capture listener: the Components tab stays attached while another tab is shown, and a handled key never reaches the DevTools keyboard forwarder on document
+  // Only the keys whose buttons stand in the closed More actions menu; button-keys.ts presses the others. A window capture listener: the Components tab stays attached while another tab is shown, and a handled key never reaches the DevTools keyboard forwarder on document
   private readonly onShortcut = (event: KeyboardEvent) => {
-    if (this.graphOpen || this.host.closest('[hidden]')) return;
+    if (event.defaultPrevented || this.graphOpen || this.host.closest('[hidden]')) return;
     if (!event.altKey || event.ctrlKey || event.metaKey || !this.component || isEditable(document.activeElement)) return;
-    if (event.shiftKey) {
-      if (event.code !== 'KeyO') return;
-      void this.openInEditor();
-    } else if (isLogShortcut(event)) {
-      const active = document.activeElement;
-      if (event.defaultPrevented || active?.closest('.property-row')) return;
+    if (isLogShortcut(event)) {
+      if (document.activeElement?.closest('.property-row')) return;
       void this.logComponent();
-    } else if (event.code === 'KeyE' && this.showReveal) void this.revealInElements();
-    else if (event.code === 'KeyO' && this.showSourcesAction) void this.openInSources();
-    else if (event.code === 'KeyS' && this.canShowContainer) this.showOwnContainer();
+    } else if (event.code === 'KeyS' && !event.shiftKey && this.canShowContainer) this.showOwnContainer();
     else return;
     event.preventDefault();
     event.stopPropagation();

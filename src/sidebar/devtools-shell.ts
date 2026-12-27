@@ -34,6 +34,7 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue, type SettingsPage } from './components/settings-page';
 import { DetectionState, DetectionStatus } from './detection-status';
 import { isTyping } from '../shared/shortcuts';
+import { pressKeyButton } from './button-keys';
 import { IAnnouncer } from './announcer';
 import { IEditorOpener } from './editor-opener';
 import type { EditorPrefs } from '../shared/editor-link';
@@ -185,7 +186,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.cancelPicker();
       return;
     }
-    if (this.shortcutsOff) return;
+    if (pressKeyButton(event) || this.shortcutsOff) return;
     // By key, not code, so Shift+ß on de-DE works too
     if (event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey && !this.settingsOpen && !isTyping(event.target)) {
       event.preventDefault();

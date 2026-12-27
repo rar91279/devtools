@@ -61,8 +61,8 @@
         <template else>
           <detail-head heading.bind="selected.name" state.bind="summary">
             <span class="open-actions">
-              <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" disabled.bind="!selected.className" action.bind="() => openSource()"></nav-action>
-              <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="!selected.className" action.bind="() => openInEditor()"></nav-action>
+              <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" shortcut="Alt+O" disabled.bind="!selected.className" action.bind="() => openSource()"></nav-action>
+              <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" shortcut="Alt+Shift+O" disabled.bind="!selected.className" action.bind="() => openInEditor()"></nav-action>
             </span>
           </detail-head>
           <dl class="facts">

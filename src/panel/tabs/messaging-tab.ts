@@ -1,5 +1,4 @@
 import { hideInJson } from '../../shared/hide-secrets';
-import { isClearShortcut } from '../../shared/shortcuts';
 import { detailKeydown, focusRow, listKeydown, treeKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
@@ -190,7 +189,6 @@ export class MessagingTab {
   messageViewHeight = 0;
   messageRowHeight = MESSAGE_ROW_PX;
 
-  root: HTMLElement | null = null;
   publishInput: HTMLTextAreaElement | null = null;
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
@@ -232,22 +230,6 @@ export class MessagingTab {
     void this.select(id).then(() => this.focusFirstListener());
   };
 
-  // Window capture so the keys work with focus anywhere in the visible tab and never reach the DevTools keyboard forwarder on document
-  private readonly onShortcut = (event: KeyboardEvent) => {
-    if (this.root?.closest('[hidden]') || !this.isVisible) return;
-    const mod = event.ctrlKey || event.metaKey;
-    const alt = event.altKey && !mod && !event.shiftKey;
-    const subscribers = this.subTab === 'subscribers';
-    if (subscribers && alt && event.code === 'KeyO' && this.canOpenSource) void this.openSource();
-    else if (subscribers && alt && event.code === 'KeyC' && this.canSelectComponent) void this.selectOwner();
-    else if (subscribers && alt && event.code === 'KeyL' && this.canLog) void this.log();
-    else if (!subscribers && alt && event.code === 'KeyL' && this.selectedMessage && !document.activeElement?.closest('.property-row')) void this.logPayload();
-    else if (!subscribers && isClearShortcut(event)) void this.clearMessages();
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
   activate(shell: MessagingShell): void {
     this.shell = shell;
     shell.messagingTab = this;
@@ -263,7 +245,6 @@ export class MessagingTab {
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.addEventListener('keydown', this.onShortcut, true);
     this.live = true;
     void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
@@ -284,7 +265,6 @@ export class MessagingTab {
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
-    window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
     this.loadingTimer = this.navigationTimer = this.retryTimer = null;
     this.typing.cancel();
@@ -1034,7 +1014,7 @@ export class MessagingTab {
 
   get selectTitle(): string {
     if (this.rowReason) return this.rowReason;
-    return this.canSelectComponent ? selectTitle(this.selectedRow?.listener.ownerName, 'Alt+C') : 'This subscriber has no component';
+    return this.canSelectComponent ? selectTitle(this.selectedRow?.listener.ownerName) : 'This subscriber has no component';
   }
 
   get selectLabel(): string {

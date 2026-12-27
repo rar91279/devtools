@@ -1,4 +1,3 @@
-import { isClearShortcut } from '../../shared/shortcuts';
 import { computed, resolve, watch } from 'aurelia';
 import { detailKeydown, focusLater, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { IDebugHost } from '../../sidebar/di';
@@ -262,7 +261,6 @@ export class ProfilerTab {
   }
 
   attaching(): void {
-    window.addEventListener('keydown', this.onWindowKeydown, true);
     this.stopNavigated = this.shell?.onPageNavigated?.(() => (this.pageProfile = null)) ?? null;
     if (!this.fileOnly) void this.readRecordingState();
   }
@@ -270,7 +268,6 @@ export class ProfilerTab {
   detaching(): void {
     this.detached = true;
     this.stopNavigated?.();
-    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopPolling();
     if (this.recording) this.shell?.setRecording?.('profiler', false);
     if (this.shell?.profilerTab === this) this.shell.profilerTab = null;
@@ -626,11 +623,11 @@ export class ProfilerTab {
   get scriptTitle(): string {
     const script = this.detail?.script;
     if (this.loaded) return LOADED_TITLE;
-    return `Open ${script?.name} in Sources${script?.url ? ` (${fileOf(script.url)})` : ''}`;
+    return `Open ${script?.name} in Sources${script?.url ? ` (${fileOf(script.url)})` : ''} (Alt+O)`;
   }
 
   get scriptEditorTitle(): string {
-    return this.loaded ? LOADED_TITLE : this.editor.titleOf(`Open ${this.detail?.script?.name}`);
+    return this.loaded ? LOADED_TITLE : this.editor.titleOf(`Open ${this.detail?.script?.name}`, 'Alt+Shift+O');
   }
 
   get codeTarget(): string {
@@ -643,11 +640,11 @@ export class ProfilerTab {
   }
 
   get openInSourcesTitle(): string {
-    return this.liveUnavailable ?? (this.detail?.hook ? `Open ${this.codeTarget} in Sources` : `Open the ${this.codeTarget} class in Sources`);
+    return this.liveUnavailable ?? `Open ${this.detail?.hook ? this.codeTarget : `the ${this.codeTarget} class`} in Sources (Alt+O)`;
   }
 
   get openInEditorTitle(): string {
-    return this.liveUnavailable ?? this.editor.titleOf(this.detail?.hook ? `Open ${this.codeTarget}` : `Open the ${this.codeTarget} class`);
+    return this.liveUnavailable ?? this.editor.titleOf(this.detail?.hook ? `Open ${this.codeTarget}` : `Open the ${this.codeTarget} class`, 'Alt+Shift+O');
   }
 
   // Actions
@@ -1259,14 +1256,4 @@ export class ProfilerTab {
     if (this.reloadWaitTimer) clearTimeout(this.reloadWaitTimer);
     this.pollTimer = this.reloadWaitTimer = null;
   }
-
-  // Window capture so a handled key never reaches the DevTools keyboard forwarder on document
-  private readonly onWindowKeydown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    if (isClearShortcut(event) && !this.recording && !this.fileOnly) this.clear();
-    else if (!this.fileOnly && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'e') void (event.shiftKey ? this.reloadAndProfile() : this.toggleRecording());
-    else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
 }

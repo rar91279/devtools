@@ -532,7 +532,7 @@ describe('ResourcesTab rendering', () => {
     await settle();
     const buttons = (name: string) => ['Sources', 'editor'].map((where) => root.querySelector<HTMLButtonElement>(`.detail-bar button[aria-label="Open ${name} in ${where}"]`)!);
     const [sources, editor] = buttons('user-card');
-    expect([sources.title, editor.getAttribute('aria-disabled')]).toEqual(['Open the user-card class in Sources', null]);
+    expect([sources.title, editor.getAttribute('aria-disabled')]).toEqual(['Open the user-card class in Sources (Alt+O)', null]);
     editor.click();
     await settle();
     expect(host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'resource', key: 'element:user-card@root:0', name: 'user-card' });

@@ -33,17 +33,25 @@
 |Panel, pane
 |Toggle Track updates
 
-|kbd:[Alt+E]
-|Inspector (panel, Sources)
-|Reveal in Elements
-
 |kbd:[Alt+O]
-|Inspector (panel, Elements pane)
+|Any details with the button
 |Open in Sources
 
 |kbd:[Alt+Shift+O]
-|Inspector
-|Open in editor (not while typing in a text field)
+|Any details with the button
+|Open in editor
+
+|kbd:[Alt+C]
+|Any details with the button
+|Select in Components
+
+|kbd:[Alt+E]
+|Any details with the button
+|Reveal in Elements
+
+|kbd:[Alt+L]
+|Any details with the button
+|Log to console; with the focus on a value it logs that value
 
 |kbd:[Ctrl+Space]
 |Evaluate
@@ -52,10 +60,6 @@
 |kbd:[Alt+S]
 |Inspector (panel)
 |Show the component's container in Services
-
-|kbd:[Alt+L]
-|Inspector, Services, Store, and payload rows in Messaging and Timeline
-|Log the focused value, or the component, to the console
 
 |kbd:[Alt+Enter]
 |Any tree (Components, ...)
@@ -69,6 +73,14 @@
 |Focused property row
 |Open or close the value; go to its first row / back to its parent
 
+|kbd:[F2]
+|Focused property row
+|Edit the value
+
+|kbd:[Shift+F10]
+|Focused property row
+|Open the menu of the row
+
 |kbd:[W] / kbd:[B]
 |Focused property row
 |Log changes to console / Pause when it changes
@@ -77,17 +89,17 @@
 |Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, inspector
 |Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)
 
-|kbd:[Ctrl+E] / kbd:[Cmd+E]
-|Timeline
-|Start or stop recording
+|kbd:[Shift+click]
+|A stack frame
+|Open the frame in your editor
+
+|kbd:[{plus}] / kbd:[-] / kbd:[0]
+|Profiler Waterfall, reactivity graph
+|Zoom in / zoom out / show everything
 
 |kbd:[Ctrl+E] / kbd:[Cmd+E]
-|Profiler
+|Timeline, Profiler, Memory, i18n (Missing)
 |Start or stop recording
-
-|kbd:[Ctrl+E] / kbd:[Cmd+E]
-|Memory
-|Start or stop recording creations
 
 |kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
 |Timeline
@@ -98,7 +110,7 @@
 |Reload the page and profile from the start
 
 |kbd:[Ctrl+L] / kbd:[Cmd+L]
-|Timeline, Store, Messaging (Messages), Profiler, Memory
+|Timeline, Store, Messaging (Messages), Router (History), Profiler, Memory, i18n (Missing), Problems
 |Clear the recording (not while typing in a text field)
 
 |kbd:[1] to kbd:[6]
@@ -113,14 +125,6 @@
 |Timeline list
 |Copy the row
 
-|kbd:[Alt+C]
-|Router
-|Select in Components
-
-|kbd:[Alt+O]
-|Router
-|Open the selected route's component in Sources
-
 |kbd:[Alt+Enter]
 |Router routes
 |Use in Navigate for the focused route
@@ -133,10 +137,6 @@
 |Router Navigate field
 |Check which route matches without navigating
 
-|kbd:[Alt+O] / kbd:[Alt+C] / kbd:[Alt+L]
-|Messaging
-|Subscribers: open the selected subscriber in Sources / select the subscriber's component / log it to the console. Messages: kbd:[Alt+L] logs the selected payload
-
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor
 |Dispatch the action, or apply the imported state
@@ -144,12 +144,15 @@
 
 The Settings page lists the same table: press kbd:[?], or open Settings with the gear and choose *Keyboard shortcuts*.
 
-The Alt shortcuts of the shell and the inspector (kbd:[Alt+P], kbd:[Alt+H], kbd:[Alt+U], kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+S]) do nothing while focus is in a text field, so a character typed with Option on a Mac reaches the field.
+A key presses the button of that name in the shown tab, so it does the same as a click: without the button, or while the button is off, nothing happens.
+The Alt keys go by their place on the keyboard.
+
+The Alt shortcuts do nothing while focus is in a text field, so a character typed with Option on a Mac reaches the field.
 
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown (not while Settings covers it).
-The Router and Messaging tabs' kbd:[Ctrl+F], kbd:[/], kbd:[Alt+O], kbd:[Alt+C] (and kbd:[Alt+L] in Messaging) work with focus anywhere in the panel, including the tab bar.
+They work with focus anywhere in the panel, including the tab bar.
 The tabs keep their shortcuts from DevTools, so kbd:[Ctrl+F] focuses the tab's search or filter instead of opening the DevTools Find bar.
-The inspector's kbd:[Alt+E], kbd:[Alt+O], kbd:[Alt+Shift+O] and kbd:[Alt+S] do nothing while the Components tab is hidden.
+In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Alt+S]) stand in *More actions*; their keys work while the menu is closed.
 
 == Double-click
 
@@ -177,7 +180,7 @@ Every double-click is a shortcut for a visible control and a key:
 
 |A row in the Timeline list
 |The component link in Details
-|kbd:[Alt+Enter] on the row
+|kbd:[Alt+Enter] on the row, kbd:[Alt+C]
 
 |A property value
 |Edit value in the row's ⋯ menu

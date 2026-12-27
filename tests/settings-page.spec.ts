@@ -93,10 +93,10 @@ describe('settings-page', () => {
     expect(groupNames(appHost)).toEqual([]);
     const tables = [...page(appHost)!.querySelectorAll('table')];
     expect(tables.length).toBe(new Set(SHORTCUTS.map((s) => s.where)).size);
-    const inspector = tables.find((t) => t.querySelector('caption')!.textContent!.trim() === 'Inspector')!;
+    const inspector = tables.find((t) => t.querySelector('caption')!.textContent!.trim() === 'Any details with the button')!;
     expect([...inspector.querySelectorAll('th')].map((th) => th.textContent!.trim())).toEqual(['Keys', 'Action']);
     const row = [...inspector.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('kbd')!.textContent === 'Alt+Shift+O')!;
-    expect(row.querySelectorAll('td')[1].textContent!.trim()).toBe('Open in editor (not while typing in a text field)');
+    expect(row.querySelectorAll('td')[1].textContent!.trim()).toBe('Open in editor');
     const back = page(appHost)!.querySelector<HTMLButtonElement>('button[aria-label="Back to Settings"]')!;
     back.click();
     await tasksSettled();

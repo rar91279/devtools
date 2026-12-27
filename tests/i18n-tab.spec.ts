@@ -11,7 +11,9 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nSnapshot } from '@/shared/types';
-import { defineElement, typeAndPress, enterAndLeave } from './helpers';
+import { defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 const TabElement = await defineElement('i18n-tab', I18nTab, 'src/panel/tabs/i18n-tab.html');
 const deps = [
@@ -134,6 +136,27 @@ describe('i18n tab Missing view', () => {
   it('says "at least" once the overflow count is capped', async () => {
     const { appHost, stop } = await render(makeHost(answer(true, [row('a')], 1000, true)));
     expect(appHost.querySelector('.i18n-more')!.textContent).toBe('and at least 1,000 more');
+    await stop(true);
+  });
+
+  it('records with Ctrl+E and clears with Ctrl+L while Missing is shown', async () => {
+    const { host, appHost, stop } = await render(makeHost(answer(false, [row('a')])));
+    document.body.appendChild(appHost);
+    const press = async (key: string) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const missing = appHost.querySelector<HTMLElement>('#panel-missing')!;
+    const shown = missing.hidden;
+    missing.hidden = true;
+    await press('e');
+    await press('l');
+    expect([host.i18nRecord.mock.calls.length, host.i18nClear.mock.calls.length]).toEqual([0, 0]);
+    missing.hidden = shown;
+    expect([button(appHost, 'Record')!.title, button(appHost, 'Clear')!.title].map((title) => title.slice(-9))).toEqual([' (Ctrl+E)', ' (Ctrl+L)']);
+    await press('l');
+    await press('e');
+    expect([host.i18nRecord.mock.calls.length, host.i18nClear.mock.calls.length]).toEqual([1, 1]);
     await stop(true);
   });
 

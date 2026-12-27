@@ -10,7 +10,9 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { ValidationControllerRow, ValidationSnapshot } from '@/shared/types';
-import { defineElement, enterAndLeave } from './helpers';
+import { defineElement, enterAndLeave, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 const TabElement = await defineElement('validation-tab', ValidationTab, 'src/panel/tabs/validation-tab.html');
 const deps = [
@@ -164,7 +166,7 @@ describe('Validation tab', () => {
     const head = appHost.querySelector('.detail-bar')!;
     expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select in Components', 'Validate', 'Reset']);
     const select = button(head, 'Select in Components')!;
-    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select in Components: forms-page', 'Select forms-page in Components']);
+    expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select in Components: forms-page', 'Select forms-page in Components (Alt+C)']);
     select.click();
     expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
     await stop(true);

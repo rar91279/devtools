@@ -144,7 +144,7 @@ export class ProblemsTab {
   }
 
   get selectTitle(): string {
-    return this.gone ? `${this.selected?.componentName} is detached` : selectTitle(this.selected?.componentName, 'Alt+Enter');
+    return this.gone ? `${this.selected?.componentName} is detached` : selectTitle(this.selected?.componentName);
   }
 
   /** The Timeline row the newest of the selected problem was recorded as */

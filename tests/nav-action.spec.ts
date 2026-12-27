@@ -63,6 +63,24 @@ describe('nav-action', () => {
     expect([button().title, button().getAttribute('aria-keyshortcuts')]).toEqual(['Open in Sources (Alt+O)', 'Alt+O']);
   });
 
+  it('names the shortcut in a title made from the subject, not in the name', async () => {
+    const titles: string[] = [];
+    for (const markup of ['<nav-action kind="sources" subject="user-card" shortcut="Alt+O"></nav-action>', '<nav-action kind="elements" shortcut="Alt+E"></nav-action>']) {
+      const { button, stop } = await render(markup);
+      titles.push(`${button().getAttribute('aria-label')} | ${button().title}`);
+      await stop(true);
+    }
+    const editor = await render('<nav-action kind="editor" subject="user-card" shortcut="Alt+Shift+O"></nav-action>');
+    editor.container.get(IEditorOpener).detectedRoot = 'C:/dev/app';
+    await tasksSettled();
+    titles.push(editor.button().title);
+    expect(titles).toEqual([
+      'Open user-card in Sources | Open user-card in Sources (Alt+O)',
+      'Reveal in Elements | Reveal in Elements (Alt+E)',
+      'Open user-card in JetBrains IDEs (Alt+Shift+O). Change it in Settings > Editor.',
+    ]);
+  });
+
   it('names the program an Editor button opens, and follows a new choice', async () => {
     const { button, container } = await render('<nav-action kind="editor" subject="AuthService"></nav-action>');
     const opener = container.get(IEditorOpener);

@@ -16,10 +16,12 @@ import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
-import { controlNames, defineElement, typeAndPress } from './helpers';
+import { controlNames, defineElement, typeAndPress, useButtonKeys } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 import { saveTimelineFile } from '@/panel/timeline-file';
+
+useButtonKeys();
 
 const TabElement = await defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html');
 const PropertyListElement = await defineElement('property-list', PropertyList, 'src/sidebar/components/property-list.html');
@@ -945,7 +947,7 @@ describe('timeline-tab detail', () => {
     expect(detail.textContent).toContain('button.increment');
     expect(detail.textContent).toContain('clientX');
     const select = q(detail, '.detail-actions .timeline-component-link')!;
-    expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select counter in Components (Alt+Enter)', 'false']);
+    expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select counter in Components (Alt+C)', 'false']);
     expect(q(detail, '.detail-actions button')!.className).toContain('timeline-component-link');
     shell.push(row(), row());
     tab.filterText = 'nothing';

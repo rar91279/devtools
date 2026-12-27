@@ -11,9 +11,11 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { Activity, ProfileSnapshotV3, ProfilingStatus, RequestInfo, WaterfallKind, WaterfallSpan } from '@/shared/types';
-import { controlNames, defineElement, enterAndLeave } from './helpers';
+import { controlNames, defineElement, enterAndLeave, useButtonKeys } from './helpers';
 import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
 import { IEditorOpener } from '@/sidebar/editor-opener';
+
+useButtonKeys();
 
 const TabElement = await defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html');
 const WaterfallElement = await defineElement('profiler-waterfall', ProfilerWaterfall, 'src/panel/tabs/profiler-waterfall.html');
@@ -870,8 +872,8 @@ describe('profiler-tab detail', () => {
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in editor"]')!.click();
     await settle();
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'lifecycle', id: 'aui-2', hook: 'loading', componentName: 'user-detail' });
-    expect(button(f.appHost, 'Select in Components').title).toBe('Select user-detail in Components');
-    button(f.appHost, 'Select in Components').click();
+    expect(button(f.appHost, 'Select in Components').title).toBe('Select user-detail in Components (Alt+C)');
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC', key: 'c', altKey: true, bubbles: true, cancelable: true }));
     expect(f.shell.selectComponent).toHaveBeenCalledWith('aui-2');
     await f.stop(true);
   });
@@ -1862,13 +1864,13 @@ describe('profiler-tab slow interactions', () => {
     const f = await shown(WITH);
     Object.assign(f.host, { openScriptAt: mock(async () => ({ ok: true, message: 'Opened app.ts:3 in Sources' })) });
     await click(last(f.appHost));
-    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources (app.ts)');
+    expect(button(f.appHost, 'Open in Sources').title).toBe('Open slowClick in Sources (app.ts) (Alt+O)');
     await click(button(f.appHost, 'Open in Sources'));
     expect((f.host as any).openScriptAt.mock.calls[0]).toEqual(['http://localhost:4173/src/app.ts?t=1', 40]);
     expect(f.announcer.message).toBe('Opened app.ts:3 in Sources');
     Object.assign(f.host, { scriptSiteAt: mock(async () => ({ url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 })) });
     await settle();
-    expect(button(f.appHost, 'Open in editor').title).toBe('Open slowClick in JetBrains IDEs');
+    expect(button(f.appHost, 'Open in editor').title).toBe('Open slowClick in JetBrains IDEs (Alt+Shift+O)');
     await click(button(f.appHost, 'Open in editor'));
     await settle();
     expect((f.host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'site', site: { url: 'http://localhost:4173/src/app.ts', line: 3, column: 5 } });
@@ -1961,7 +1963,7 @@ describe('profiler-tab long frames', () => {
     await recordAndStop(f);
     for (const place of ['frame', 'interaction']) {
       if (place === 'interaction') await click(activities(f.appHost).at(-1)!);
-      expect([place, openButtons(f.appHost).map((b) => b.title)]).toEqual([place, ['Open slowClick() of app in Sources', 'Open slowClick() of app in JetBrains IDEs']]);
+      expect([place, openButtons(f.appHost).map((b) => b.title)]).toEqual([place, ['Open slowClick() of app in Sources (Alt+O)', 'Open slowClick() of app in JetBrains IDEs (Alt+Shift+O)']]);
     }
     expect(host.hasMethod.mock.calls as unknown[]).toEqual([['aui-1', 'slowClick']]);
     const [sources, editor] = openButtons(f.appHost);

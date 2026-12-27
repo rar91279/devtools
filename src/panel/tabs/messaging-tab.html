@@ -1,5 +1,5 @@
 <template>
-  <div class="messaging-tab" ref="root" data-find="tab">
+  <div class="messaging-tab" data-find="tab">
     <split-pane storage-key="messaging" min-start="220" label="Resize message list">
       <div au-slot="start" class="messaging-start">
         <div class="pane-toolbar messaging-subtabs">
@@ -242,7 +242,7 @@
                       click.trigger="openPublish()">Publish…</button>
               <span if.bind="!isSignal" class="open-actions">
                 <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
-                <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="noEditorReason" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
+                <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="noEditorReason" shortcut="Alt+Shift+O" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
               </span>
               </template>
             </detail-head>

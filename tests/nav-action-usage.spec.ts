@@ -115,7 +115,30 @@ describe('Select in Components', () => {
     const files = templates(SRC).filter((file) => /Select in Components(<\/span>\s*)?<\/button>/.test(readFileSync(file, 'utf8')));
     expect(files.length).toBeGreaterThanOrEqual(7);
     const literal = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/<button\b([^>]*)>Select in Components<\/button>/g)].map(([, tag]) => attr(tag, 'title')).filter(Boolean));
-    for (const title of literal) expect(title).toMatch(/^Select \$\{[^}]+\} in Components$/);
+    for (const title of literal) expect(title).toMatch(/^Select \$\{[^}]+\} in Components \(Alt\+C\)$/);
+  });
+});
+
+/** Not in details: it reveals a field no controller shows */
+const NO_KEY = 'the first of these fields';
+const KEYS: Record<string, string> = { sources: 'Alt+O', editor: 'Alt+Shift+O', elements: 'Alt+E' };
+
+describe('One key per button', () => {
+  const files = templates(SRC).filter((file) => relative(SRC, file) !== OWN);
+
+  it('gives every Sources, Editor and Elements button with words its key, and no icon on a row', () => {
+    const found = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/<nav-action\b((?:[^>"]|"[^"]*")*)>/g)]
+      .filter(([, tag]) => attr(tag, 'subject') !== NO_KEY && attr(tag, 'shortcut') !== (attr(tag, 'compact.bind') === 'true' ? '' : KEYS[attr(tag, 'kind')]))
+      .map(([, tag]) => `${relative(SRC, file)}:${tag}`));
+    expect(found).toEqual([]);
+  });
+
+  it('gives every Select in Components button its key', () => {
+    const found = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/<button\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/button>/g)].flatMap(([, tag, body]) => {
+      const select = body.replace(/<[^>]+>/g, ' ').trim() === 'Select in Components';
+      return select && attr(tag, 'aria-keyshortcuts') !== 'Alt+C' ? [`${relative(SRC, file)}:${tag}`] : [];
+    }));
+    expect(found).toEqual([]);
   });
 });
 

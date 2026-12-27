@@ -1,7 +1,6 @@
 import { resolve } from 'aurelia';
 import { COUNT_ROWS } from '../../shared/leak-text';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
-import { isClearShortcut } from '../../shared/shortcuts';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
@@ -155,7 +154,6 @@ export class MemoryTab {
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
-  root: HTMLElement | null = null;
   private shell: { searchComponents(text: string): void } | null = null;
 
   activate(shell: { searchComponents(text: string): void }): void {
@@ -173,26 +171,12 @@ export class MemoryTab {
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
     void this.resumeCreations();
-    window.addEventListener('keydown', this.onWindowKeydown, true);
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopPolling();
     this.stopCreationsPolling();
   }
-
-  // Window capture so a handled key never reaches the DevTools keyboard forwarder on document
-  private readonly onWindowKeydown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    if (isClearShortcut(event)) {
-      if (this.canClear) this.clear();
-    } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'e') {
-      if (!this.leakOpen) void this.toggleCreations();
-    } else return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
 
   get canClear(): boolean {
     return (!!this.snapshots.length || this.creationsShown) && !this.taking && !this.leakOpen;

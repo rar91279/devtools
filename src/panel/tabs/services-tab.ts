@@ -538,11 +538,11 @@ export class ServicesTab {
   }
 
   get sourcesTitle(): string {
-    return this.noClassReason ?? `Open the ${this.selectedName} class in Sources`;
+    return this.noClassReason ?? `Open the ${this.selectedName} class in Sources (Alt+O)`;
   }
 
   get editorTitle(): string {
-    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selectedName} class`);
+    return this.noClassReason ?? this.editor.titleOf(`Open the ${this.selectedName} class`, 'Alt+Shift+O');
   }
 
   async openSource(): Promise<void> {

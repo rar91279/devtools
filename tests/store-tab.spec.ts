@@ -16,7 +16,9 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 const rec = (index: number, type: string, state: unknown, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({
   store: 'default',
@@ -1252,26 +1254,6 @@ describe('StoreTab view model', () => {
       await flush();
       expect([tab.selectedIndex, host.storeJumpTo.mock.calls.length]).toEqual([1, 0]);
     });
-
-    it('does nothing on Shift+R and no longer clears on Ctrl+K', async () => {
-      await start();
-      expect(tab.onKeydown(key('R', { shiftKey: true }))).toBe(true);
-      await flush();
-      expect(host.storeReset).not.toHaveBeenCalled();
-      const before = options().map((row) => row.label);
-      tab.onKeydown(key('k', { ctrlKey: true }));
-      tab.onKeydown(key('k', { metaKey: true }));
-      expect(options().map((row) => row.label)).toEqual(before);
-    });
-
-    it('clears on Ctrl+L and Cmd+L inside the tab', async () => {
-      await start();
-      const ctrl = key('l', { ctrlKey: true });
-      expect(tab.onKeydown(ctrl)).toBe(false);
-      expect(options().map((row) => row.label)).toEqual(['@cleared']);
-      expect(tab.onKeydown(key('L', { metaKey: true }))).toBe(false);
-      expect(tab.onKeydown(key('l', { ctrlKey: true, shiftKey: true }))).toBe(true);
-    });
   });
 });
 
@@ -1305,6 +1287,28 @@ async function render(host = makeHost(), shell = makeShell()) {
 }
 
 describe('StoreTab rendered', () => {
+  it('clears on Ctrl+L and Cmd+L with the focus anywhere, not in a text field, on Ctrl+K or while hidden', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {})], currentIndex: 1 }));
+    const { root, stop } = await render(host);
+    document.body.appendChild(root);
+    const labels = () => [...root.querySelectorAll('.store-log [role="option"] .store-label')].map((l) => l.textContent);
+    const press = async (init: KeyboardEventInit, target: Element = document.body) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+      await settle();
+    };
+    await press({ key: 'k', ctrlKey: true });
+    await press({ key: 'l', ctrlKey: true, shiftKey: true });
+    await press({ key: 'l', ctrlKey: true }, root.querySelector('input[aria-label="Filter actions"]')!);
+    root.hidden = true;
+    await press({ key: 'l', ctrlKey: true });
+    root.hidden = false;
+    expect(labels()).toHaveLength(2);
+    await press({ key: 'L', metaKey: true });
+    expect(labels()).toEqual(['@cleared']);
+    await stop(true);
+  });
+
   it('shows a no-match line for the action filter and clears it with focus', async () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {})], currentIndex: 1 }));

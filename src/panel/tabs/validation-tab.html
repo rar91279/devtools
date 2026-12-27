@@ -38,7 +38,7 @@
         <p if.bind="!selected" class="empty">Select a controller to see its fields, rules and errors.</p>
         <template else>
           <detail-head heading="${selected.component} › ${selected.property}">
-            <button type="button" class="text-btn" data-icon="select" aria-label="Select in Components: ${selected.component}" title="Select ${selected.component} in Components" click.trigger="selectComponent()">Select in Components</button>
+            <button type="button" class="text-btn" data-icon="select" aria-label="Select in Components: ${selected.component}" aria-keyshortcuts="Alt+C" title="Select ${selected.component} in Components (Alt+C)" click.trigger="selectComponent()">Select in Components</button>
             <button type="button" class="text-btn" data-icon="run" title="Validate every field and object of this controller" click.trigger="run('validate')">Validate</button>
             <button type="button" class="text-btn" data-icon="clear" title="Clear this controller's results" click.trigger="run('reset')">Reset</button>
           </detail-head>

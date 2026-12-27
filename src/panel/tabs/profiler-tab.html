@@ -238,6 +238,7 @@
                         type="button"
                         class="text-btn"
                         data-icon="select"
+                        aria-keyshortcuts="Alt+C"
                         aria-disabled="${liveDisabled}"
                         title.bind="showInComponentsTitle"
                         click.trigger="showInComponents()">Select in Components</button>
@@ -246,16 +247,16 @@
                 <button if.bind="timelineTarget" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" data-icon="copy" click.trigger="copyUrl()">Copy URL</button>
                 <span if.bind="method" class="open-actions">
-                  <nav-action kind="sources" subject.bind="method.text" tip.bind="methodTitle" disabled.bind="!!loaded" action.bind="() => openMethodInSources()"></nav-action>
-                  <nav-action kind="editor" subject.bind="method.text" tip.bind="methodTitle" disabled.bind="!!loaded" action.bind="() => openMethodInEditor()"></nav-action>
+                  <nav-action kind="sources" subject.bind="method.text" tip.bind="methodTitle" shortcut="Alt+O" disabled.bind="!!loaded" action.bind="() => openMethodInSources()"></nav-action>
+                  <nav-action kind="editor" subject.bind="method.text" tip.bind="methodTitle" shortcut="Alt+Shift+O" disabled.bind="!!loaded" action.bind="() => openMethodInEditor()"></nav-action>
                 </span>
                 <span if.bind="canOpenScript && !method" class="open-actions">
-                  <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" disabled.bind="!!loaded" action.bind="() => openScript(detail.script)"></nav-action>
-                  <nav-action kind="editor" subject.bind="detail.script.name" tip.bind="scriptEditorTitle" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(detail.script)"></nav-action>
+                  <nav-action kind="sources" subject.bind="detail.script.name" tip.bind="scriptTitle" shortcut="Alt+O" disabled.bind="!!loaded" action.bind="() => openScript(detail.script)"></nav-action>
+                  <nav-action kind="editor" subject.bind="detail.script.name" tip.bind="scriptEditorTitle" shortcut="Alt+Shift+O" disabled.bind="!!loaded" action.bind="() => openScriptInEditor(detail.script)"></nav-action>
                 </span>
                 <span if.bind="detail.code && detail.componentId" class="open-actions">
-                  <nav-action kind="sources" subject.bind="codeTarget" tip.bind="openInSourcesTitle" disabled.bind="liveDisabled" action.bind="() => openInSources()"></nav-action>
-                  <nav-action kind="editor" subject.bind="codeTarget" tip.bind="openInEditorTitle" disabled.bind="liveDisabled" action.bind="() => openInEditor()"></nav-action>
+                  <nav-action kind="sources" subject.bind="codeTarget" tip.bind="openInSourcesTitle" shortcut="Alt+O" disabled.bind="liveDisabled" action.bind="() => openInSources()"></nav-action>
+                  <nav-action kind="editor" subject.bind="codeTarget" tip.bind="openInEditorTitle" shortcut="Alt+Shift+O" disabled.bind="liveDisabled" action.bind="() => openInEditor()"></nav-action>
                 </span>
               </detail-head>
               <div if.bind="detailBodyShown" class="profiler-detail-body">

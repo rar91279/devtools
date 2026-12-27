@@ -1,4 +1,3 @@
-import { isClearShortcut } from '../../shared/shortcuts';
 import { detailKeydown, listKeydown, LoadAtRest } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
@@ -347,7 +346,6 @@ export class TimelineTab {
     this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
     this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording, agent) => this.onRecordingEvent(recording, agent)) ?? null;
-    window.addEventListener('keydown', this.onWindowKeydown, true);
     void this.syncAndCatchUp();
   }
 
@@ -362,7 +360,6 @@ export class TimelineTab {
   }
 
   detaching(): void {
-    window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.stopRows?.();
     this.stopPage?.();
     this.stopRecordingEvents?.();
@@ -692,7 +689,7 @@ export class TimelineTab {
   }
 
   get selectComponentTitle(): string {
-    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : selectTitle(this.selected?.row.componentName, 'Alt+Enter');
+    return this.componentDetached ? `${this.selected?.row.componentName} is detached` : selectTitle(this.selected?.row.componentName);
   }
 
   get hasOpenActions(): boolean {
@@ -1315,27 +1312,10 @@ export class TimelineTab {
     this.filter = '';
   }
 
-  // Keyboard: the tab root handles list and detail keys; Record and Clear run in window capture so they never reach the DevTools keyboard forwarder on document
-
-  // Focus outside the tab root (tab bar, body) would hand Ctrl+E to Chrome's address bar
-  private readonly onWindowKeydown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !this.root?.isConnected || this.root.closest('[hidden]')) return;
-    const mod = event.ctrlKey || event.metaKey;
-    const keyName = event.key.toLowerCase();
-    if (!mod || (keyName !== 'e' && keyName !== 'l')) return;
-    if (!this.onKeydown(event)) event.stopPropagation();
-  };
-
   onKeydown(event: KeyboardEvent): boolean {
-    const mod = event.ctrlKey || event.metaKey;
-    const keyName = event.key.toLowerCase();
-    if (mod && keyName === 'e') void (event.shiftKey ? this.reloadAndRecord() : this.toggleRecording());
-    else if (isClearShortcut(event)) void this.clear();
-    else if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.row.id));
-    else if (this.list?.contains(event.target as Node) && !this.header?.contains(event.target as Node)) return this.onListKey(event, mod);
-    else return true;
-    event.preventDefault();
-    return false;
+    if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.row.id));
+    if (this.list?.contains(event.target as Node) && !this.header?.contains(event.target as Node)) return this.onListKey(event, event.ctrlKey || event.metaKey);
+    return true;
   }
 
   focusList(first: boolean): void {

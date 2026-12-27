@@ -115,6 +115,7 @@
                 class="text-btn record-btn ${recording ? 'recording' : ''}"
                 data-icon.bind="recording ? 'stop' : 'record'"
                 aria-pressed="${recording}"
+                aria-keyshortcuts="Control+E"
                 title.bind="recordTitle"
                 disabled.bind="!missing"
                 click.trigger="toggleRecord()"><span class="btn-text">${recording ? 'Stop' : 'Record'}</span></button>
@@ -128,7 +129,8 @@
                 class="text-btn i18n-clear"
                 data-icon="clear"
                 aria-label="Clear the recorded keys"
-                title="Clear the recorded keys"
+                aria-keyshortcuts="Control+L"
+                title="Clear the recorded keys (Ctrl+L)"
                 disabled.bind="!hasRows"
                 click.trigger="clear()"><span class="btn-text">Clear</span></button>
       </div>

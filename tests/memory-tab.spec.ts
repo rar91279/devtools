@@ -8,7 +8,9 @@ import { CreationFlame } from '@/panel/tabs/creation-flame';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import type { CreationRecording, MemoryCounts } from '@/shared/types';
-import { controlNames, defineElement } from './helpers';
+import { controlNames, defineElement, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 const TabElement = await defineElement('memory-tab', MemoryTab, 'src/panel/tabs/memory-tab.html');
 const FlameElement = await defineElement('creation-flame', CreationFlame, 'src/panel/tabs/creation-flame.html');

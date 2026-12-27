@@ -17,10 +17,12 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave } from './helpers';
+import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { IEditorOpener } from '@/sidebar/editor-opener';
+
+useButtonKeys();
 
 const app = (extra: Partial<MessagingApp> = {}, appIndex = 0): MessagingApp => ({
   appIndex,

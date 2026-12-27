@@ -152,7 +152,7 @@ export class I18nTab implements StatusSource {
   }
 
   get recordTitle(): string {
-    return this.recording ? 'Stop recording and leave the translations as they were' : 'Record keys the page asks for that are missing or answered by a fallback locale';
+    return this.recording ? 'Stop recording and leave the translations as they were (Ctrl+E)' : 'Record keys the page asks for that are missing or answered by a fallback locale (Ctrl+E)';
   }
 
   get emptyText(): string {

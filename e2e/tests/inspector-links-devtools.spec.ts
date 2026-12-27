@@ -111,7 +111,7 @@ test.describe('Inspector links in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${option}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${option}.click(), true)`);
     const open = `document.querySelector('#panel-services button[aria-label="Open ${name} in Sources"]')`;
-    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe(`Open the ${name} class in Sources`);
+    await expect.poll(() => panel.eval<string>(`${open}?.title`)).toBe(`Open the ${name} class in Sources (Alt+O)`);
     await panel.eval(`(${open}.click(), true)`);
 
     const devtools = await frontend(port);

@@ -1,4 +1,4 @@
-import { mock } from 'bun:test';
+import { afterAll, beforeAll, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 export const nextTick = () => new Promise(res => setTimeout(res, 0));
@@ -69,6 +69,16 @@ async function sharedElement(tag: string): Promise<any> {
   const element = await defineElement(tag, (await import(`../${path}`))[type], `${path}.html`);
   shared.set(tag, element);
   return element;
+}
+
+/** The shell's part of the keyboard, for views a spec file renders without it: the keys press the shown buttons. */
+export function useButtonKeys(): void {
+  let onKeydown: (event: KeyboardEvent) => void;
+  beforeAll(async () => {
+    onKeydown = (await import('../src/sidebar/button-keys')).pressKeyButton;
+    window.addEventListener('keydown', onKeydown, true);
+  });
+  afterAll(() => window.removeEventListener('keydown', onKeydown, true));
 }
 
 export const controlNames = (root: ParentNode, selector: string): string[] =>

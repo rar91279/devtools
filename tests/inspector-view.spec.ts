@@ -11,7 +11,9 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
-import { defineElement } from './helpers';
+import { defineElement, useButtonKeys } from './helpers';
+
+useButtonKeys();
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
@@ -1981,7 +1983,7 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await tasksSettled();
   };
-  const altShiftO = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'O', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+  const altShiftO = () => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'O', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
 
   beforeEach(() => localStorage.clear());
 

@@ -18,8 +18,10 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
 import { InspectorView } from '@/sidebar/components/inspector-view';
-import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress, enterAndLeave } from './helpers';
+import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
 import { IEditorOpener, type EditorOpener } from '@/sidebar/editor-opener';
+
+useButtonKeys();
 
 const DEFAULT_CONFIG = { viewport: 'default', transitionPlan: 'replace', caseSensitive: false, nav: true };
 
@@ -859,7 +861,11 @@ describe('RouterTab rendered', () => {
     await settle();
     expect(controlNames(root, '.router-subtabs')).toEqual(['Routes', 'History', 'Clear history']);
     expect((shell as any).routerTab.statusItems).toEqual(['1 navigation']);
-    expect(clear().disabled).toBe(false);
+    expect([clear().disabled, clear().title]).toEqual([false, 'Clear the navigation history (Ctrl+L)']);
+    document.body.appendChild(root);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect((shell as any).routerTab.history).toHaveLength(0);
     await stop(true);
   });
 
@@ -1159,7 +1165,7 @@ describe('RouterTab rendered', () => {
     await settle();
     expect(input().value).toBe('/users/2');
     expect(document.activeElement).toBe(input());
-    key(current, 'c', { altKey: true });
+    key(current, 'ç', { code: 'KeyC', altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-17']]);
     await stop(true);
   });
@@ -1862,6 +1868,14 @@ describe('RouterTab window shortcuts', () => {
     expect(events.map((e) => e.defaultPrevented)).toEqual([false, false, false, false]);
     expect(document.activeElement).not.toBe(search());
     expect(host.openRouteSource).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('leaves Alt+C to the Navigate field while the user types there', async () => {
+    const { shell, root, stop } = await renderDetail();
+    const event = new KeyboardEvent('keydown', { key: 'ç', code: 'KeyC', altKey: true, bubbles: true, cancelable: true });
+    root.querySelector('input[aria-label="Navigate to path"]')!.dispatchEvent(event);
+    expect([event.defaultPrevented, shell.selectComponent.mock.calls.length]).toEqual([false, 0]);
     await stop(true);
   });
 
