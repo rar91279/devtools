@@ -205,7 +205,7 @@ test.describe('Components inspector in real DevTools', () => {
     devtools.close();
 
     await select(panel, 'nav-bar');
-    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`${INSPECTOR} [data-section="lifecycle"] .section-count`)})?.textContent.trim()`)).toBeTruthy();
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(INSPECTOR)})?.textContent ?? ''`)).toContain('This component implements no lifecycle hooks.');
     await expect.poll(() => panel.eval<string[][]>(classRows)).toEqual([]);
     panel.close();
   });

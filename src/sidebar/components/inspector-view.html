@@ -167,7 +167,7 @@
           <span class="disclosure ${expandedSections.computed ? 'open' : ''}"></span>
           <span class="section-title">Computed</span>
           <span if.bind="computedWatched" class="watched-count" title="${computedWatched} watched">${computedWatched} watched</span>
-          <span class="section-count">${filtered.computed.count}</span>
+          <span if.bind="filtered.computed.rows.length" class="section-count">${filtered.computed.count}</span>
         </button>
         <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
         <div if.bind="expandedSections.computed" class="section-body">

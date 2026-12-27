@@ -1244,6 +1244,8 @@ describe('InspectorView (rendered)', () => {
     const { appHost, stop } = await render(host, ci('my-comp'));
     expect(appHost.textContent).toContain('Could not read computed properties.');
     expect(appHost.querySelectorAll('.computed-row')).toHaveLength(0);
+    expect(appHost.querySelectorAll('[data-section="computed"]').length).toBe(1);
+    expect(appHost.querySelectorAll('[data-section="computed"] .section-count').length).toBe(0);
     await stop(true);
   });
 
