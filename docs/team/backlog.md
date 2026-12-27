@@ -2643,3 +2643,68 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Nine requirements stood in two or three open changes with different words | fixed in the QA | the newest text is in all of them now, so the order of archiving does not matter |
 
 Cost of the read every second in Chrome, both versions: 40 properties 0.6 ms, an open object with 200 keys 0.8 ms, an open array of 100,000 rows 0.5 ms, an open object with 20,000 keys 35 to 41 ms every 4 to 6 seconds. That is at most 1.1 % of the page's time.
+
+## Round 99
+
+Planned on 2026-12-28 by the Project Owner with the Architect, on HEAD `6a50a4c4`.
+
+Context:
+- The scope comes from the user in nine groups (roadmap, "Next: round 99"): the five faults and the other groups of the second audit (`ui-consistency-audit-2026-12-27b.md`), the twelve points of the third review (`framework-users-review-2026-12-27b.md`, section 5), Find in the reactivity graph, watches for services and for fields that are not observed.
+- Nothing to archive: round 98 is archived. Twenty-four changes, `openspec validate --all --strict`: 84 of 84.
+- The points were checked by reading the code. Nothing was dropped. Points the audit marks as "reported", and measured looks, are checked again by the first task of their item.
+
+Bytes at HEAD (real build, equal to a scratch build): `hook.js` 258,936 of 260,000, `hook-plugins.js` 19,918 of 20,000, `hook-agents.js` 29,941 of 30,000, `prehook.js` 3,714 of 4,096.
+
+Measured in scratch builds; the code was only built, never run or type-checked, and the repo was not changed. Real code will cost more:
+
+| Step | `hook.js` | Total |
+|---|---|---|
+| Watches for services, the plain way | +816 | 259,752 |
+| and the observer on a click | +398 | 260,150, **over the bar** |
+| One shared own write for all edits | +72 | 259,008 |
+| and watches kept by the object, services included | -197 | 258,811 |
+| and the observer on a click | +352 | 259,163 |
+| and review points 9 and 10 | +127 | 259,290 |
+| and review point 12 | +17 | 259,307 |
+| Review point 11, measured alone on HEAD | +77 | about 259,390 |
+
+So group 8 fits only after the watcher is restructured, which is the first task of 99/20. About 600 bytes stay as a reserve for groups 8 and 9.
+
+Checked against HEAD:
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Review 1 Ranked | true: `rankComponents` adds the whole time of an update row | 99/1 `ranked-own-time` |
+| Review 2 Line numbers | true: `siteLabel` prints the line of the generated file | 99/2 `line-of-your-file` |
+| Review 3 Slow component to its code | true | 99/3 `slow-component-to-code` |
+| Review 4 Activity after Stop | true; the end of an unfinished row equals the time of Stop, so no hook byte is expected | 99/4 `activity-that-froze` |
+| Audit 1 and 2 Waterfall, two selected rows | true; Router History is only reported | 99/5 `marked-rows-readable` |
+| Audit 3 Enter, Esc, arrows | true | 99/6 `list-keys-everywhere` |
+| Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys` |
+| Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, 99/9 `missing-shortcuts` |
+| Audit 6 Names | true | 99/10 `one-name` |
+| Audit 7 Words | true; "Origin res" is only reported | 99/11 `true-words` |
+| Audit 9 Looks, and the small differences of the QA of round 98 | not measured again | 99/12 `small-words-on-the-line`, 99/13 `alignment-and-air` |
+| Review 5 Router | true | 99/14 `router-says-redirect` |
+| Review 6 Timeline to the handler | true | 99/15 `timeline-click-to-handler` |
+| Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search` |
+| Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things` |
+| Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, 99/19 `find-in-reactivity-graph` |
+| Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values` |
+| Watches for fields that are not observed | not there | 99/21 `watch-unobserved-fields` |
+| Review 9 and 10 The cause by name | true | 99/22 `cause-by-name` |
+| Review 11 Last writer on the row | true | 99/23 `row-names-last-writer` |
+| Review 12 Shift+click in the picker | true | 99/24 `shift-click-opens-editor` |
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Names of unnamed subscribers in Messaging hold the line of the generated file | open | review point 2 leaves it over; the hook builds the name |
+| Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
+| A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
+| Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
+| A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |
+| A thrown error names its component; the leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
+| The open rows of rounds 96 to 98 | open | other code, or hook bytes |
+| Section 6 of the third review, section 5 of the second audit | ruled out | rejected or left out there |
