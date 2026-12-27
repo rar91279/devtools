@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Shown values follow the page
-While the inspector is shown, the values of the selected component SHALL follow the page within a second, also without an observer: bindables, properties, attributes, one-line previews, the rows of open objects and lists, and Computed values that Aurelia reads itself. Open rows SHALL stay open. A field being edited SHALL be left alone. A getter shown as "(…)" SHALL NOT run; the open value of one that ran on request SHALL follow the page without running it again. A shown row SHALL stay openable however often the component was read, also one that shows the same object elsewhere, as in the Scope chain. No read SHALL run while the inspector is hidden or the last one is open. Aurelia 1 and 2, on every surface.
+While the inspector is shown, the values of the selected component SHALL follow the page within a second, also without an observer: bindables, properties, attributes, one-line previews, the rows of open objects and lists, and Computed values that Aurelia reads itself. Open rows SHALL stay open. A field being edited SHALL be left alone. A getter shown as "(…)" SHALL NOT run. No read SHALL run while the inspector is hidden or the last one is open. Aurelia 1 and 2, on every surface.
 
 #### Scenario: Field without an observer [unit]
 - **WHEN** the page changes a plain field from 3 to 1 and a second passes
@@ -19,14 +19,6 @@ While the inspector is shown, the values of the selected component SHALL follow 
 - **WHEN** a Computed row shows "(…)" and ten seconds pass
 - **THEN** its getter did not run
 
-#### Scenario: Value read on request [unit]
-- **WHEN** a getter with a setter ran on request, its object is open and the page changes a field of that object after more than a minute
-- **THEN** the row and its preview show the new value, and the getter ran once
-
-#### Scenario: Same object in the Scope chain [unit]
-- **WHEN** `order` is open in the Scope chain, was opened and closed in Properties, and the component was read 150 times
-- **THEN** its rows in the Scope chain still open
-
 #### Scenario: Hidden inspector [unit]
 - **WHEN** another tab is shown
 - **THEN** the page is not asked
@@ -38,6 +30,17 @@ While the inspector is shown, the values of the selected component SHALL follow 
 #### Scenario: Computed beside its source [e2e]
 - **WHEN** the page sets `value` to 1 on either fixture
 - **THEN** `doubled` reads 2 within 2 s
+
+### Requirement: Shown rows stay openable
+A shown row SHALL stay openable however often the component was read, also one that shows the same object elsewhere, as in the Scope chain. The open value of a getter that ran on request SHALL follow the page without running the getter again. Aurelia 1 and 2.
+
+#### Scenario: Value read on request [unit]
+- **WHEN** a getter with a setter ran on request, its object is open and the page changes a field of that object after more than a minute
+- **THEN** the row and its preview show the new value, and the getter ran once
+
+#### Scenario: Same object in the Scope chain [unit]
+- **WHEN** `order` is open in the Scope chain, was opened and closed in Properties, and the component was read 150 times
+- **THEN** its rows in the Scope chain still open
 
 ### Requirement: Reads of the shown values wait
 After a read that took the page more than 8 ms the next one SHALL wait 100 times as long, at least two seconds. While the page stands at a breakpoint only Refresh and an edit SHALL read. A row with an open menu, an open add form or a text selection SHALL stay as it is until that ends.
