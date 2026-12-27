@@ -308,7 +308,12 @@
           <template else>
             <p if.bind="!recentUpdates.length" class="empty small">No updates yet. They appear here when a binding of this component writes to the page.</p>
             <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
-              <li repeat.for="update of recentUpdateRows" class="recent-update"><time class="mono">${update.time}</time> <span class="recent-update-target">${update.target}</span> ← <code>${update.expression}</code><span if.bind="update.values" class="recent-update-value"> ${update.values}</span><span if.bind="update.cause" class="recent-update-cause"> after <button if.bind="showTimelineRow && update.cause.rowId" type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showUpdateCause(update)">${update.cause.label}</button><template else>${update.cause.label}</template></span></li>
+              <li repeat.for="group of recentUpdateGroups" class="recent-update-group">
+                <div class="recent-update-head"><time class="mono">${group.time}</time><span if.bind="group.event" class="recent-update-cause" title.bind="group.element"> <button if.bind="group.linked" type="button" class="link-btn" title.bind="group.linkTitle" click.trigger="showUpdateCause(group.newest)">${group.event}</button><template else>${group.event}</template></span></div>
+                <ul class="recent-update-list" role="list">
+                  <li repeat.for="row of group.rows" class="recent-update" title.bind="row.title"><code if.bind="row.expression">${row.expression}</code><span if.bind="row.expression"> → </span><span class="recent-update-target">${row.target}</span><span if.bind="row.value" class="recent-update-value"> ${row.value}</span></li>
+                </ul>
+              </li>
             </ol>
           </template>
         </div>

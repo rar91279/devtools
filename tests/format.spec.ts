@@ -10,6 +10,8 @@ import {
   serializeProperties,
   toProperties,
   typeClass,
+  updateLine,
+  updateText,
 } from '@/sidebar/format';
 import { writtenBinding } from '@/shared/written-binding';
 
@@ -26,6 +28,24 @@ describe('format helpers', () => {
     it('summarises arrays and objects instead of dumping them', () => {
       expect(formatValue([1, 2, 3])).toBe('Array(3) [1, 2, 3]');
       expect(formatValue({ a: 1, b: { c: 2 } })).toBe('{a: 1, b: {…}}');
+    });
+  });
+
+  describe('updateLine', () => {
+    it('reads expression, target, value, with the value written before in the title', () => {
+      const count = { target: 'text', expression: 'count', value: '4', previous: '3' };
+      expect(updateLine(count)).toEqual({ expression: 'count', target: 'text:', value: '4', title: 'Before: 3' });
+      expect(updateText(count)).toBe('count → text: 4');
+      expect(updateText({ target: 'text', expression: 'label', value: '"Hi"' })).toBe('label → text: "Hi"');
+      expect(updateText({ target: 'input.value', expression: 'user.name' })).toBe('user.name → input.value');
+    });
+
+    it('starts with the target when the expression is template text, which goes into the title', () => {
+      const title = { target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 4"', previous: '"Doubled: 2"' };
+      expect(updateText(title)).toBe('span.title: "Doubled: 4"');
+      expect(updateLine(title).title).toBe('Doubled: ${doubled}\nBefore: "Doubled: 2"');
+      expect(updateText({ target: 'span.title', expression: 'Doubled: ${doubled}' })).toBe('Doubled: ${doubled} → span.title');
+      expect(updateText({ target: 'span.title', expression: 'name(`a ${b}`)', value: '"x"' })).toBe('name(`a ${b}`) → span.title: "x"');
     });
   });
 

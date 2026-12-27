@@ -279,7 +279,7 @@ test.describe('Agent tools in real DevTools', () => {
       const increment = app.locator('counter .increment').first();
       await increment.scrollIntoViewIfNeeded();
       await increment.click();
-      await expect.poll(async () => (await updates()).updates.some((update: { value?: string; cause?: { label: string } }) => update.value === '1' && update.cause?.label.startsWith('click'))).toBe(true);
+      await expect.poll(async () => (await updates()).updates.some((update: { value?: string; cause?: { label: string; event?: string } }) => update.value === '1' && update.cause?.label.startsWith('click') && update.cause.event === 'click → increment()')).toBe(true);
     });
 
     test(`agent tools set a counter value the inspector shows on Aurelia ${version}`, async () => {

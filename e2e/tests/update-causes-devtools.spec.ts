@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
 // Track updates alone names the click as plain text. With the Timeline recording too, a publish names the click that caused it, Caused by and
-// Recent updates link back to that click row, and two clicks in one task are two causes
+// Updates link back to that click row, and two clicks in one task are two causes
 
 const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -12,7 +12,7 @@ const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui
 const UPDATES_HEADER = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
 const INSPECTOR_VM = `document.querySelector('${INSPECTOR}').$au['au:resource:custom-element'].viewModel`;
 const CAUSE_LINK =
- `document.querySelector('${INSPECTOR} .recent-update .recent-update-cause button')`;
+ `document.querySelector('${INSPECTOR} .recent-update-head .recent-update-cause button')`;
 
 type Row = { id: string; layer: string; title: string; cause?: { rowId: string; label: string } };
 const hookRows = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows as Row[]);
@@ -58,8 +58,9 @@ test.describe('Update causes in real DevTools', () => {
       // the first click may land before the page turned tracking on
       await expect.poll(async () => {
         await app.locator('counter .increment').first().click();
-        return panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update .recent-update-cause')?.textContent.trim() ?? ''`);
-      }, { timeout: 10000 }).toMatch(/^after click button\.increment/);
+        return panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update-head .recent-update-cause')?.textContent.trim() ?? ''`);
+      }, { timeout: 10000 }).toBe('click → increment()');
+      expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update-head .recent-update-cause').title`)).toMatch(/^click button\.increment/);
       expect(await panel.eval<boolean>(`!!${CAUSE_LINK}`)).toBe(false);
       expect(await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-updates').textContent`)).not.toContain('Record the Timeline');
       expect(await isRecording(app)).toBe(false);
@@ -94,7 +95,8 @@ test.describe('Update causes in real DevTools', () => {
       const newestClick = (await hookRows(app)).filter((row) => row.layer === 'events' && row.title === 'click').at(-1)!;
       expect(newestClick.id).not.toBe(inc.id);
       await expect.poll(() => panel.eval<string>(`${INSPECTOR_VM}.recentUpdates[0]?.cause?.rowId ?? ''`), { timeout: 10000 }).toBe(newestClick.id);
-      expect(await panel.eval<string>(`${CAUSE_LINK}.textContent.trim()`)).toBe(publish.cause!.label);
+      expect(await panel.eval<string>(`${CAUSE_LINK}.textContent.trim()`)).toBe('click → increment()');
+      expect(await panel.eval<string>(`${CAUSE_LINK}.title`)).toBe(`${publish.cause!.label}\nShow this event in the Timeline`);
       await panel.eval(`(${CAUSE_LINK}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(newestClick.id);
@@ -104,7 +106,7 @@ test.describe('Update causes in real DevTools', () => {
       panel.close();
     });
 
-    test(`Recent updates show the old and the new value on Aurelia ${version}`, async () => {
+    test(`Updates list one click under one head line, with the new value and the old one in the title, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
@@ -112,12 +114,15 @@ test.describe('Update causes in real DevTools', () => {
       await selectCounter(panel);
       await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
       const increment = app.locator('counter .increment').first();
-      const valueRow = `[...document.querySelectorAll('${INSPECTOR} .recent-update')].find((row) => row.textContent.includes('← value'))?.querySelector('.recent-update-value')?.textContent.trim() ?? ''`;
+      const rows = `[...(document.querySelector('${INSPECTOR} .recent-update-group')?.querySelectorAll('.recent-update') ?? [])].map((row) => [row.textContent.replace(/\\s+/g, ' ').trim(), row.title])`;
+      const valueRow = `${rows}.find(([text]) => text.startsWith('value → text: ')) ?? []`;
       // the first click may land before the page turned tracking on, so it only waits for a recorded write
-      await expect.poll(async () => (await increment.click(), panel.eval<string>(valueRow)), { timeout: 10000 }).not.toBe('');
+      await expect.poll(async () => (await increment.click(), panel.eval<string[]>(valueRow)), { timeout: 10000 }).toHaveLength(2);
       await increment.click();
       const count = Number(await app.locator('counter .counter-value').first().textContent());
-      await expect.poll(() => panel.eval<string>(valueRow), { timeout: 10000 }).toBe(`${count - 1} → ${count}`);
+      await expect.poll(() => panel.eval<string[]>(valueRow), { timeout: 10000 }).toEqual([`value → text: ${count}`, `Before: ${count - 1}`]);
+      if (version === 2) expect(await panel.eval<string[][]>(rows)).toContainEqual([`span.title: "Doubled: ${count * 2}"`, `Doubled: \${doubled}\nBefore: "Doubled: ${(count - 1) * 2}"`]);
+      else expect(await panel.eval<string[][]>(rows)).toContainEqual([`doubled → span.title: ${count * 2}`, `Before: ${(count - 1) * 2}`]);
       panel.close();
     });
 

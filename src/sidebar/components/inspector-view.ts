@@ -10,7 +10,7 @@ import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, valuesText, propertyMatches, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
@@ -114,6 +114,17 @@ const BARE_WORD = /(^|[^\w$.])([\w$]*)$/;
 const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number', 'function']);
 // The hook's error log keeps 200 as well
 const ERROR_CAP = 200;
+
+/** The updates of one cause: "event" is the head line behind the time, "element" what the event ran on when "event" names its handler */
+interface UpdateGroup {
+  newest: RecentUpdate;
+  time: string;
+  event: string;
+  element: string;
+  linked: boolean;
+  linkTitle: string;
+  rows: UpdateLine[];
+}
 
 interface ErrorItem {
   entry: ErrorEntry;
@@ -906,8 +917,26 @@ export class InspectorView {
 
   // Updates: offering Turn on while tracking is off and Turn off while it is on; pulled only while expanded, refreshed when the selected component's update count changes
 
-  get recentUpdateRows(): Array<RecentUpdate & { time: string; values: string }> {
-    return this.recentUpdates.map((update) => ({ ...update, time: formatTimestamp(update.t), values: valuesText(update) }));
+  get recentUpdateGroups(): UpdateGroup[] {
+    const groups = new Map<string, UpdateGroup>();
+    for (const update of this.recentUpdates) {
+      const time = formatTimestamp(update.t);
+      const { cause } = update;
+      const element = cause?.event ? cause.label : '';
+      const key = JSON.stringify([time, cause]);
+      const group = groups.get(key) ?? {
+        newest: update,
+        time,
+        event: cause?.event ?? cause?.label ?? '',
+        element,
+        linked: !!(this.showTimelineRow && cause?.rowId),
+        linkTitle: `${element && `${element}\n`}Show this event in the Timeline`,
+        rows: [],
+      };
+      groups.set(key, group);
+      group.rows.push(updateLine(update));
+    }
+    return [...groups.values()];
   }
 
   private async loadRecentUpdates(): Promise<void> {

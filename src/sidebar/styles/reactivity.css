@@ -225,6 +225,7 @@ li > flow-steps {
   list-style: none;
 }
 
+.recent-update-head,
 .recent-update {
   display: flex;
   align-items: baseline;
@@ -234,7 +235,11 @@ li > flow-steps {
   white-space: nowrap;
 }
 
-.recent-update time {
+.recent-update {
+  padding-left: var(--space-5);
+}
+
+.recent-update-head time {
   flex: none;
   color: var(--text-muted);
   font-family: var(--font-code);
@@ -247,6 +252,10 @@ li > flow-steps {
   font-family: var(--font-code);
   color: var(--syntax-attr);
   text-overflow: ellipsis;
+}
+
+.recent-update-target {
+  flex: none;
 }
 
 .recent-update-value {

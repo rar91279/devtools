@@ -860,7 +860,7 @@ plainTest.describe('docs screenshots (real DevTools)', () => {
       await panel.eval(`(${vm}.activeTab = 'components', true)`);
       await app.locator('counter .increment').first().click();
       await app.locator('counter .increment').first().click();
-      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${inspector} .recent-update-cause').length`), { timeout: 10000 }).toBeGreaterThan(0);
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${inspector} .recent-update-cause button').length`), { timeout: 10000 }).toBeGreaterThan(0);
       await panel.eval(`(document.querySelector('${inspector} .recent-updates').scrollIntoView({ block: 'center' }), true)`);
       panel.close();
       const devtools = await frontend(port);

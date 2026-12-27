@@ -954,6 +954,8 @@ describe('InspectorView (rendered)', () => {
       { t: at(1), target: 'input.value', expression: 'user.name' },
     ];
 
+    const heads = (root: Element) => [...root.querySelectorAll('.recent-update-head')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+
     async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number; showRow?: ((rowId: string, t: number) => void) | null } = {}) {
       localStorage.clear();
       const App = class {
@@ -991,7 +993,8 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       const rows = [...appHost.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
-      expect(rows).toEqual(['09:05:02.042 text ← value', '09:05:01.042 input.value ← user.name']);
+      expect(rows).toEqual(['value → text', 'user.name → input.value']);
+      expect(heads(appHost)).toEqual(['09:05:02.042', '09:05:01.042']);
       expect(header().querySelector('.section-count')!.textContent).toBe('2');
       expect(appHost.querySelector('.recent-updates [role="list"]')).not.toBeNull();
       await stop(true);
@@ -1065,13 +1068,39 @@ describe('InspectorView (rendered)', () => {
       const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(caused) }), { showRow });
       header().click();
       await settle();
-      expect(rowTexts(appHost)).toEqual(['09:05:02.042 text ← value after click button.save', '09:05:01.042 input.value ← user.name']);
+      expect(heads(appHost)).toEqual(['09:05:02.042 click button.save', '09:05:01.042']);
+      expect(rowTexts(appHost)).toEqual(['value → text', 'user.name → input.value']);
       appHost.querySelector<HTMLButtonElement>('.recent-update-cause button')!.click();
       expect(showRow.mock.calls).toEqual([['tl-4', updates[0].t]]);
       await stop(true);
     });
 
-    it('shows the previous and the new value after the expression, and nothing for an entry without values', async () => {
+    it('lists the updates of one click under one head line, newest first, with the element in its title', async () => {
+      const cause = { rowId: 'tl-4', label: 'click button.increment', event: 'click → increment()' };
+      const at926 = new Date(2026, 0, 1, 12, 8, 1, 926).getTime();
+      const click = [
+        { t: at926, target: 'text', expression: 'value', value: '1', previous: '0', cause },
+        { t: at926 + 0.4, target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 2"', cause: { ...cause } },
+        { t: at926, target: 'counter-badge.count', expression: 'value', value: '1', cause },
+      ];
+      const later = { ...click[0], t: at926 + 60, cause: { ...cause, rowId: 'tl-9' } };
+      const showRow = mock();
+      const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue([later, ...click]) }), { showRow });
+      header().click();
+      await settle();
+      expect(heads(appHost)).toEqual(['12:08:01.986 click → increment()', '12:08:01.926 click → increment()']);
+      const groups = [...appHost.querySelectorAll('.recent-update-group')];
+      expect(groups.map(rowTexts)).toEqual([['value → text: 1'], ['value → text: 1', 'span.title: "Doubled: 2"', 'value → counter-badge.count: 1']]);
+      expect([...groups[1].querySelectorAll('.recent-update')].map((row) => row.getAttribute('title') ?? '')).toEqual(['Before: 0', 'Doubled: ${doubled}', '']);
+      expect(header().querySelector('.section-count')!.textContent).toBe('4');
+      const link = groups[1].querySelector<HTMLButtonElement>('.recent-update-cause button')!;
+      expect(link.title).toBe('click button.increment\nShow this event in the Timeline');
+      link.click();
+      expect(showRow.mock.calls).toEqual([['tl-4', at926]]);
+      await stop(true);
+    });
+
+    it('shows the new value after the target, the previous one in the title, and nothing for an entry without values', async () => {
       const valued = [
         { ...updates[0], expression: 'count', value: '4', previous: '3' },
         { ...updates[1], target: 'text', expression: 'label', value: '"Hi"' },
@@ -1080,7 +1109,8 @@ describe('InspectorView (rendered)', () => {
       const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(valued) }));
       header().click();
       await settle();
-      expect(rowTexts(appHost)).toEqual(['09:05:02.042 text ← count 3 → 4', '09:05:01.042 text ← label "Hi"', '09:05:01.042 input.value ← user.name']);
+      expect(rowTexts(appHost)).toEqual(['count → text: 4', 'label → text: "Hi"', 'user.name → input.value']);
+      expect(appHost.querySelector('.recent-update')!.getAttribute('title')).toBe('Before: 3');
       expect(appHost.querySelectorAll('.recent-update-value').length).toBe(2);
       await stop(true);
     });
@@ -1089,7 +1119,7 @@ describe('InspectorView (rendered)', () => {
       const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(caused) }));
       header().click();
       await settle();
-      expect(rowTexts(appHost)[0]).toBe('09:05:02.042 text ← value after click button.save');
+      expect(heads(appHost)[0]).toBe('09:05:02.042 click button.save');
       expect(appHost.querySelector('.recent-update-cause button')).toBeNull();
       await stop(true);
     });
@@ -1101,7 +1131,7 @@ describe('InspectorView (rendered)', () => {
       const { header, appHost, stop } = await renderUpdates(host, { showRow });
       header().click();
       await settle();
-      expect(rowTexts(appHost)).toEqual(['09:05:02.042 text ← value after click button.save', '09:05:01.042 input.value ← user.name']);
+      expect(heads(appHost)).toEqual(['09:05:02.042 click button.save', '09:05:01.042']);
       expect(appHost.querySelectorAll('.recent-update-cause button').length).toBe(0);
       expect(host.getRecentUpdates).toHaveBeenCalledTimes(1);
       expect(host.configureTimeline).not.toHaveBeenCalled();

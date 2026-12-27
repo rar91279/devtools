@@ -44,19 +44,19 @@ describe('toTreeItems with update counts', () => {
 
   it('names the last update in the title, with singular time', () => {
     const last = { a2: { target: 'text', expression: 'value' } };
-    expect(find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 4 times. Last: text ← value');
+    expect(find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 4 times. Last: value → text');
     expect(find(toTreeItems(tree().apps, { counts: { a2: 1 }, recent: {} }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 1 time.');
   });
 
   it('names the values of the last update in the title', () => {
     const title = (last: Record<string, object>) => find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last } as any), 'a2')!.badges!.at(-1)!.title;
-    expect(title({ a2: { target: 'text', expression: 'value', value: '4', previous: '3' } })).toBe('Updated 4 times. Last: text ← value (3 → 4)');
-    expect(title({ a2: { target: 'text', expression: 'value', value: '4' } })).toBe('Updated 4 times. Last: text ← value (4)');
+    expect(title({ a2: { target: 'text', expression: 'value', value: '4', previous: '3' } })).toBe('Updated 4 times. Last: value → text: 4');
+    expect(title({ a2: { target: 'span.title', expression: 'No. ${value}', value: '"No. 4"' } })).toBe('Updated 4 times. Last: span.title: "No. 4"');
   });
 
   it('names the cause of the last update in the title', () => {
     const last = { a2: { target: 'text', expression: 'value', cause: { rowId: 'tl-4', label: 'click button.save' } } };
-    expect(find(toTreeItems(tree().apps, { counts: { a2: 2 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 2 times. Last: text ← value after click button.save');
+    expect(find(toTreeItems(tree().apps, { counts: { a2: 2 }, recent: {}, last }), 'a2')!.badges!.at(-1)!.title).toBe('Updated 2 times. Last: value → text after click button.save');
   });
 
 });
@@ -146,7 +146,7 @@ describe('ComponentsTab update counts', () => {
     push({ a2: 1 }, false, { a2: { target: 'text', expression: 'count' } });
     push({ a2: 2 }, false, { a2: { target: 'text', expression: 'value' } });
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
-    expect(counter()?.title).toBe('Updated 2 times. Last: text ← value');
+    expect(counter()?.title).toBe('Updated 2 times. Last: value → text');
     push({}, true);
     push({ a2: 1 }, false);
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);

@@ -527,7 +527,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Track updates flashes counter, counts it, lists text ← value in Updates, and Alt+U turns it off', async () => {
+  test('Track updates flashes counter, counts it, lists value → text in Updates, and Alt+U turns it off', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -556,9 +556,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^\d+ updates?$/);
     await expect.poll(async () => {
       await increment();
-      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().split(' ').slice(1, 4).join(' '))`);
-    }, { timeout: 10000 }).toContain('text ← value');
-    expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('after click button.increment');
+      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().replace(/\\d+$/, ''))`);
+    }, { timeout: 10000 }).toContain('value → text: ');
+    expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('click → increment()');
 
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
     await realKey(panel, 'KeyU', 'u');

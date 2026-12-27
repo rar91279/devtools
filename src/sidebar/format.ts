@@ -1,4 +1,4 @@
-import { ConsolePathSegment, Property, SourceSite } from '../shared/types';
+import { ConsolePathSegment, Property, RecentUpdate, SourceSite } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
 import { previewValue } from '../shared/value-preview';
 import type { SourcePath } from '../shared/editor-link';
@@ -79,10 +79,25 @@ export function typeClass(type: string | undefined): string {
   return TYPE_CLASSES[normalized] ?? 'type-default';
 }
 
-// '' for an entry without values (an older hook, or a write without an argument)
-export function valuesText({ value, previous }: { value?: string; previous?: string }, before = '', after = ''): string {
-  if (value === undefined) return '';
-  return `${before}${previous === undefined ? value : `${previous} → ${value}`}${after}`;
+const CODE_TEMPLATE = /`[^`]*`/g;
+
+export interface UpdateLine { expression: string; target: string; value: string; title: string }
+
+/** "count → text: 4"; template text around a value is not an expression to read, so it goes into the title. value is '' for an entry without one (an older hook, or a write without an argument) */
+export function updateLine({ expression, target, value, previous }: Pick<RecentUpdate, 'expression' | 'target' | 'value' | 'previous'>): UpdateLine {
+  if (value === undefined) return { expression, target, value: '', title: '' };
+  const isTemplate = expression.replace(CODE_TEMPLATE, '').includes('${');
+  return {
+    expression: isTemplate ? '' : expression,
+    target: `${target}:`,
+    value,
+    title: [isTemplate && expression, previous !== undefined && `Before: ${previous}`].filter(Boolean).join('\n'),
+  };
+}
+
+export function updateText(update: Parameters<typeof updateLine>[0]): string {
+  const { expression, target, value } = updateLine(update);
+  return `${expression && `${expression} → `}${target}${value && ` ${value}`}`;
 }
 
 export function formatTimestamp(timestamp: number): string {
