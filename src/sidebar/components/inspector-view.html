@@ -326,7 +326,7 @@
           <button type="button" class="section-header" data-section="reactivity" title="Where each value comes from and what it updates, as of the last change" aria-expanded="${expandedSections.reactivity}" click.trigger="toggleSection('reactivity')">
             <span class="disclosure ${expandedSections.reactivity ? 'open' : ''}"></span>
             <span class="section-title">Reactivity</span>
-            <span if.bind="reactivityCount !== null" class="section-count">${reactivityCount}</span>
+            <span if.bind="reactivityCount" class="section-count">${reactivityCount}</span>
           </button>
           <button if.bind="canExpandFlow" type="button" class="icon-btn tree-expand" data-icon.bind="flowCollapsed ? 'expand' : 'collapse'" aria-label="${flowCollapsed ? 'Expand' : 'Collapse'} all Reactivity rows" title="${flowCollapsed ? 'Expand' : 'Collapse'} all" click.trigger="toggleAllFlow()"></button>
           <button if.bind="canShowGraph" type="button" class="text-btn" data-icon="branch" title="Show the reactivity of the whole component as a graph" click.trigger="showGraph('')">Show graph</button>
@@ -417,7 +417,7 @@
           <button type="button" class="section-header" data-section="lifecycle" aria-expanded="${expandedSections.lifecycle}" click.trigger="toggleSection('lifecycle')">
             <span class="disclosure ${expandedSections.lifecycle ? 'open' : ''}"></span>
             <span class="section-title">Lifecycle hooks</span>
-            <span class="section-count">${hookRows.length}</span>
+            <span if.bind="hookRows.length" class="section-count">${hookRows.length}</span>
           </button>
           <state-notice if.bind="sectionErrors.lifecycle" state="error" retry-label="Lifecycle hooks" message.bind="sectionErrors.lifecycle" retry.bind="() => retry('lifecycle')"></state-notice>
           <div if.bind="expandedSections.lifecycle" class="section-body">
@@ -449,7 +449,7 @@
           <button type="button" class="section-header" data-section="scope" aria-expanded="${expandedSections.scope}" click.trigger="toggleSection('scope')">
             <span class="disclosure ${expandedSections.scope ? 'open' : ''}"></span>
             <span class="section-title">Scope chain</span>
-            <span if.bind="scopeChain" class="section-count">${scopeFrames.length}</span>
+            <span if.bind="scopeFrames.length" class="section-count">${scopeFrames.length}</span>
           </button>
           <state-notice if.bind="sectionErrors.scope" state="error" retry-label="Scope chain" message.bind="sectionErrors.scope" retry.bind="() => retry('scope')"></state-notice>
           <div if.bind="expandedSections.scope && scopeChain" class="section-body">
@@ -512,7 +512,7 @@
           <button type="button" class="section-header" data-section="template" aria-expanded="${expandedSections.template}" click.trigger="toggleSection('template')">
             <span class="disclosure ${expandedSections.template ? 'open' : ''}"></span>
             <span class="section-title">Template</span>
-            <span class="section-count">${formatNumber(templateBindingsCount + templateControllersCount)}</span>
+            <span if.bind="templateCount" class="section-count">${formatNumber(templateCount)}</span>
           </button>
           <state-notice if.bind="sectionErrors.template" state="error" retry-label="Template" message.bind="sectionErrors.template" retry.bind="() => retry('template')"></state-notice>
           <div if.bind="expandedSections.template" class="section-body">

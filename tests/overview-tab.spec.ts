@@ -98,13 +98,13 @@ describe('appCards', () => {
 
   it('names each section by its root and leaves out tiles that would show 0', () => {
     const [first, second] = appCards(APPS, ROOTS, ROUTER);
-    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['Dialogs'], ['Components, 3', 'Routes, 3, at /users', 'Store, 1']]);
+    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['Dialogs'], ['Components, 3', 'Routes, 3, at /users', 'Stores, 1']]);
     expect([second.name, second.plugins, names(second)]).toEqual(['second-app', [], ['Components, 1']]);
   });
 
   it('counts and names the stores', () => {
     const [card] = appCards([{ ...APPS[0], stores: ['default', 'cart'] }], ROOTS);
-    expect([card.stores, names(card).at(-1)]).toEqual(['2 stores · default, cart', 'Store, 2, default, cart']);
+    expect([card.stores, names(card).at(-1)]).toEqual(['2 stores · default, cart', 'Stores, 2, default, cart']);
   });
 
   it('keeps what a tile leaves out in its title: a single store and the home route', () => {
@@ -164,7 +164,7 @@ describe('OverviewTab', () => {
     const { appHost, stop } = await render();
     expect(cards(appHost).map((card) => text(card.querySelector('.overview-header')!))).toEqual(['app', 'second-app']);
     expect(cards(appHost).map((card) => card.getAttribute('aria-label'))).toEqual(['app app', 'second-app app']);
-    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Store, 1'], ['Components, 1']]);
+    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Stores, 1'], ['Components, 1']]);
     expect(text(appHost)).not.toMatch(/App 1|None|Version|No router|Libraries|activating|Vite|localhost/);
     await stop(true);
   });
@@ -311,7 +311,7 @@ describe('OverviewTab', () => {
     const { appHost, shell, stop } = await render();
     shell.problems.rows = [problem('a', 'error', 'aui-2'), problem('b', 'warning', 'aui-5')];
     await settle();
-    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Store, 1', 'Problems, 2, 1 error, 1 warning'], ['Components, 1']]);
+    expect(cards(appHost).map(tiles)).toEqual([['Components, 3', 'Routes, 3, at /users', 'Stores, 1', 'Problems, 2, 1 error, 1 warning'], ['Components, 1']]);
     for (const el of cards(appHost)[0].querySelectorAll<HTMLButtonElement>('.overview-tile')) el.click();
     expect(shell.showTab.mock.calls.map(([id]) => id)).toEqual(['components', 'router', 'store', 'problems']);
     await stop(true);
@@ -436,10 +436,10 @@ describe('OverviewTab', () => {
     expect(appHost.querySelector('.pane-toolbar')).toBeNull();
     expect(tab.statusItems).toEqual([]);
     shell.frames = [{ url: 'http://x/child.html', label: 'child.html', title: '', apps: 1, version: 2, inspectable: true }];
-    expect(tab.statusItems).toEqual(['1 in iframes']);
+    expect(tab.statusItems).toEqual(['1 app in iframes']);
     shell.frames = [{ url: null, label: 'top', title: '', apps: 3, version: 2, inspectable: true }, ...shell.frames];
     shell.selectedFrame = 'http://x/child.html';
-    expect(tab.statusItems).toEqual(['3 in other frames']);
+    expect(tab.statusItems).toEqual(['3 apps in other frames']);
     shell.selectedFrame = null;
     expect(tab.statusRefresh.things).toBe('apps');
     await tab.statusRefresh.run();
@@ -466,7 +466,7 @@ describe('OverviewTab', () => {
     shell.activeTab = 'overview';
     shell.overviewTab!.onTabActive();
     await settle();
-    expect(tiles(appHost)).toContain('Store, 2, default, cart');
+    expect(tiles(appHost)).toContain('Stores, 2, default, cart');
     await stop(true);
   });
 

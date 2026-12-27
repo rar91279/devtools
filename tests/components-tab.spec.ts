@@ -38,6 +38,7 @@ describe('toTreeItems', () => {
     expect(items.map((i) => i.badges!.map((b) => b.text))).toEqual([['2 items'], ['no host element'], ['shadow DOM'], ['attribute']]);
     expect(items[0].badges!.map((b) => b.word)).toEqual(['2 items']);
     expect(items[0].children.map((c) => c.id)).toEqual(['b', 'c']);
+    expect(badgesOf(node('r', 'repeat', [node('s', 'x')], { kind: 'template-controller' })).map((b) => [b.text, b.word])).toEqual([['1 item', '1 item']]);
   });
 
   it('explains each word badge in its title', () => {

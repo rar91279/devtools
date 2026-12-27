@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { afterEach, describe, it, expect, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import './setup';
 import { createFixture } from '@aurelia/testing';
@@ -138,6 +138,8 @@ describe('layoutFlame', () => {
   });
 });
 
+let running: { stop(dispose?: boolean): unknown } | null = null;
+
 async function render(stacks: CreationStack[], unavailable: string[] = [], totals: Record<string, number> | null = null) {
   const open = mock((_site: unknown) => {});
   const openInEditor = mock((_site: unknown) => {});
@@ -146,6 +148,7 @@ async function render(stacks: CreationStack[], unavailable: string[] = [], total
     class { flame!: CreationFlame; stacks = stacks; unavailable = unavailable; totals = totals; open = open; openInEditor = openInEditor; },
     [FlameElement, Registration.instance(IPlatform, PLATFORM)],
   );
+  running = fixture;
   await fixture.startPromise;
   await tasksSettled();
   const el = fixture.appHost;
@@ -164,6 +167,11 @@ async function render(stacks: CreationStack[], unavailable: string[] = [], total
 }
 
 describe('creation-flame', () => {
+  afterEach(async () => {
+    await running?.stop(true);
+    running = null;
+  });
+
   it('filters by kind so the top row is as wide as the sampled views', async () => {
     const t = await render(STACKS);
     expect(t.kindButton('All').getAttribute('aria-pressed')).toBe('true');
@@ -248,7 +256,8 @@ describe('creation-flame', () => {
   it('shows the created count on each kind chip, and kept of created where stacks stopped at the limit', async () => {
     const t = await render([{ kind: 'view', count: 1, stack: STACKS[2].stack }], [], { component: 2, view: 4, binding: 0, subscription: 0 });
     const chips = [...t.el.querySelectorAll('.flame-kinds button')];
-    expect(chips.map((b) => b.textContent!.trim())).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings 0', 'Subscriptions 0']);
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings', 'Subscriptions']);
+    expect(chips.map((b) => b.querySelector('.chip-count')?.textContent ?? null)).toEqual(['1 of 6', '0 of 2', '1 of 4', null, null]);
     expect(chips.map((b) => b.classList.contains('chip-empty'))).toEqual([false, false, false, true, true]);
     expect(chips.map((b) => [b.className.includes('text-btn'), b.className.includes('layer-chip')])).toEqual(Array(5).fill([true, false]));
   });

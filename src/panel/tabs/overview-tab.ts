@@ -162,7 +162,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       tiles: [
         tile('components', 'Components', sum.elements, '', 'Show the tree in the Components tab'),
         tile('router', 'Routes', routes?.routes ?? 0, path && path !== '/' ? `at ${path}` : '', `Show the routes in the Router tab${path === null ? '' : `, now at ${path}`}`),
-        tile('store', 'Store', stores.length, stores.length > 1 ? stores.join(', ') : '', `Show the state in the Store tab: ${stores.join(', ')}`),
+        tile('store', 'Stores', stores.length, stores.length > 1 ? stores.join(', ') : '', `Show the state in the Store tab: ${stores.join(', ')}`),
       ].filter(({ count }) => count),
       activating: sum.activating ? { count: sum.activating, since: sum.since } : null,
     };
@@ -217,7 +217,7 @@ export class OverviewTab {
   get statusItems(): string[] {
     const selected = this.shell?.selectedFrame ?? null;
     const others = otherFrameApps(this.shell?.frames ?? [], selected);
-    return others ? [`${others} in ${selected === null ? 'iframes' : 'other frames'}`] : [];
+    return others ? [`${plural(others, 'app')} in ${selected === null ? 'iframes' : 'other frames'}`] : [];
   }
 
   activate(shell: OverviewShell): void {

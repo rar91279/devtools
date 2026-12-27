@@ -182,6 +182,7 @@
               <button type="button" class="section-header" aria-expanded="${detailOpen.received}" click.trigger="toggleDetail('received')">
                 <span class="disclosure ${detailOpen.received ? 'open' : ''}"></span>
                 <span class="section-title">Received by</span>
+                <span if.bind="deliveredRows.length" class="section-count">${formatNumber(deliveredRows.length)}</span>
               </button>
               <div if.bind="detailOpen.received" class="section-body">
                 <p if.bind="noDelivery" class="empty small">No subscribers received it.</p>

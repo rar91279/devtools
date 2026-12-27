@@ -260,7 +260,7 @@ describe('Reactivity section (rendered)', () => {
   it('shows the empty text, an error notice with Retry, and does not load for a stale component', async () => {
     const empty = await render({ expanded: true, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }) });
     expect(text(section(empty.appHost).querySelector('.empty.small'))).toBe('This component has no bound or observed properties.');
-    expect(text(header(empty.appHost).querySelector('.section-count'))).toBe('0');
+    expect(header(empty.appHost).querySelector('.section-count')).toBeNull();
     await empty.stop(true);
 
     const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue({ error: 'boom' }) });
@@ -326,7 +326,7 @@ describe('Reactivity section (rendered)', () => {
       await settle();
       expect(lines(appHost)).toEqual([]);
       expect(text(section(appHost).querySelector('.empty.small'))).toBe(EMPTY);
-      expect(text(header(appHost).querySelector('.section-count'))).toBe('0');
+      expect(header(appHost).querySelector('.section-count')).toBeNull();
       await stop(true);
     });
 

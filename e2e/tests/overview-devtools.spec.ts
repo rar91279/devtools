@@ -50,7 +50,7 @@ test.describe('Overview tab in real DevTools', () => {
       expect(first).toMatch(/^app( <[a-z-]+>)? Components/);
       expect(second).toMatch(/^second-app( <[a-z-]+>)? Components/);
       const [firstTiles, secondTiles] = await panel.eval<string[][]>(TILES);
-      expect(firstTiles).toEqual([expect.stringMatching(/^Components, \d+$/), expect.stringMatching(/^Routes, \d+(, at \/.+)?$/), 'Store, 1']);
+      expect(firstTiles).toEqual([expect.stringMatching(/^Components, \d+$/), expect.stringMatching(/^Routes, \d+(, at \/.+)?$/), 'Stores, 1']);
       expect(secondTiles).toEqual([expect.stringMatching(/^Components, [1-9]\d*$/)]);
       expect(second).not.toContain('No router');
       expect(`${first} ${second}`).not.toMatch(/App 1|None|Version|Show root|Libraries/);
@@ -63,7 +63,7 @@ test.describe('Overview tab in real DevTools', () => {
       ]);
       expect(await panel.eval<string>(`document.querySelector('#panel-overview h1').textContent.trim()`)).toBe(label);
       expect(await panel.eval<string>(`document.querySelector('#panel-overview .overview-hero').textContent`)).not.toContain(new URL(base).host);
-      expect(await panel.eval<string>(`${TILE('Store')}.title`)).toBe('Show the state in the Store tab: default');
+      expect(await panel.eval<string>(`${TILE('Stores')}.title`)).toBe('Show the state in the Store tab: default');
       expect(await panel.eval<boolean>(`document.querySelector('#panel-overview .overview-logo').naturalWidth > 0`)).toBe(true);
       await expect.poll(() => page(panel)).toBe('');
       expect(await panel.eval<string[]>(STATUS)).toEqual([]);
@@ -143,6 +143,7 @@ test.describe('Overview tab in real DevTools', () => {
     const { app, panel } = await openOverview('http://localhost:4192/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     await expect.poll(() => page(panel), { timeout: 15000 }).toMatch(/^This page (.*, )?1 app in localhost:4192\/(, .*)?$/);
+    await expect.poll(async () => (await panel.eval<string[]>(STATUS)).join()).toMatch(/^(1 app|\d+ apps) in iframes$/);
     panel.close();
   });
 });

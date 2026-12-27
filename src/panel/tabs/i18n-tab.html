@@ -91,7 +91,7 @@
               <button type="button" class="section-header" aria-expanded="${usesOpen}" click.trigger="usesOpen = !usesOpen">
                 <span class="disclosure ${usesOpen ? 'open' : ''}"></span>
                 <span class="section-title">Used on page</span>
-                <span if.bind="uses" class="section-count">${formatNumber(uses.length)}</span>
+                <span if.bind="uses.length" class="section-count">${formatNumber(uses.length)}</span>
               </button>
               <div if.bind="usesOpen" class="section-body">
                 <p if.bind="uses && !uses.length" class="empty small">No element on the page uses this key with a key the panel can read.</p>

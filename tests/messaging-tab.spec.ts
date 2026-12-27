@@ -234,6 +234,7 @@ describe('MessagingTab rendered: tree and states', () => {
     await vm.refresh();
     await settle();
     expect(row('user:saved').getAttribute('aria-label')).toBe('user:saved, 1 subscriber');
+    expect(row('user:saved').querySelector('.messaging-count')!.textContent!.trim()).toBe('1 subscriber');
     await stop(true);
   });
 
@@ -1019,6 +1020,7 @@ describe('MessagingTab messages', () => {
     const detail = root.querySelector('.messaging-message-detail')!;
     expect(detail.textContent).toContain('Received by');
     expect(detail.textContent).toContain('No subscribers received it.');
+    expect(detail.querySelector('[aria-label="Received by"] .section-count')).toBeNull();
     expect(detail.textContent).not.toContain('Delivered to');
     await stop(true);
   });
@@ -1125,6 +1127,7 @@ describe('MessagingTab messages', () => {
     const detail = root.querySelector('.messaging-message-detail')!;
     expect(detail.querySelector('.detail-name')!.textContent).toBe('user:saved');
     expect(detail.querySelector('.detail-state')!.textContent).toContain('2 subscribers');
+    expect(detail.querySelector('[aria-label="Received by"] .section-count')!.textContent).toBe('2');
     expect(detail.textContent).not.toContain('No subscribers received it.');
     expect(detail.querySelector('property-list')).not.toBeNull();
     expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app', 'app.ts:41 subscribeOnce']);

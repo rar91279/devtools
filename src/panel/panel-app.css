@@ -285,7 +285,7 @@ button.crumb:hover {
   .toolbar-frame { max-width: 120px; }
 }
 
-/* Exclude rules of the Timeline and Messaging tabs, under their toolbars */
+/* An on/off filter: the colours of a pressed button while on, an outline while off */
 .layer-chip {
   height: 20px;
   padding: 0 var(--space-3);
@@ -295,20 +295,31 @@ button.crumb:hover {
   border-bottom-width: 2px;
 }
 
+.layer-chip:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
 .layer-chip[aria-pressed="true"] {
   color: var(--text);
-  background: var(--bg-active);
+  background: var(--bg-selected);
   border-color: transparent;
 }
 
-.layer-chip.chip-empty {
+.chip-empty:not(:hover) {
   color: var(--text-faint);
+}
+
+/* Faint text on the pink of a pressed chip is below 4.5:1 */
+.chip-empty[aria-pressed="true"]:not(:hover) {
+  color: color-mix(in srgb, var(--text) 30%, var(--text-muted));
 }
 
 /* As behind section titles: the empty alt text keeps the brackets out of the accessible name */
 .chip-count::before { content: "(" / ""; }
 .chip-count::after { content: ")" / ""; }
 
+/* Exclude rules of the Timeline and Messaging tabs, under their toolbars */
 .exclude-chips {
   display: flex;
   flex: 0 0 auto;

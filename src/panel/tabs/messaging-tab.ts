@@ -193,6 +193,7 @@ export class MessagingTab {
   treeView: TreeView | null = null;
   filterInput: HTMLInputElement | null = null;
   messageFilterInput: HTMLInputElement | null = null;
+  readonly formatNumber = formatNumber;
   readonly typing = new TypingPause((text) => (this.messageFilter = text));
   list: HTMLElement | null = null;
   messageDetail: HTMLElement | null = null;
@@ -811,7 +812,7 @@ export class MessagingTab {
       const id = nameId(appIndex, group, item.name, containerId);
       const unheard = group !== 'signal' && item.count === 0 && !!item.published;
       const disposed = group !== 'signal' && item.count === 0 && !unheard;
-      const badges: TreeBadge[] = [{ text: formatNumber(item.count), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
+      const badges: TreeBadge[] = [{ text: plural(item.count, 'subscriber'), word: plural(item.count, 'subscriber') + (disposed ? ', disposed' : ''), count: true, className: 'messaging-count' }];
       if (growth[id]) badges.push({ text: `+${formatNumber(growth[id])}`, word: `${formatNumber(growth[id])} more than the previous snapshot`, count: true, className: 'messaging-growth', title: GROWTH_TITLE });
       if (item.published) {
         const last = item.lastT ? `, last ${formatTimestamp(item.lastT)}` : '';

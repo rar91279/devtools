@@ -9,7 +9,7 @@
                 aria-pressed="${option.pressed}"
                 disabled.bind="option.disabled"
                 title.bind="option.title"
-                click.trigger="setKind(option.kind)">${option.label}</button>
+                click.trigger="setKind(option.kind)">${option.label}<template if.bind="option.count"> <span class="chip-count">${option.count}</span></template></button>
       </span>
       <label class="toolbar-check flame-hide-framework">
         <input type="checkbox" checked.bind="hideFramework" change.trigger="rebuild()">

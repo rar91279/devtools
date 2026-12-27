@@ -418,7 +418,7 @@ export class StoreTab {
   get statusItems(): StatusItem[] {
     const items: StatusItem[] = [plural(Math.max(0, this.records.length - 1), 'action')];
     const before = this.earlier.reduce((n, page) => n + Math.max(0, page.records.length - 1), 0);
-    if (before) items.push(`${formatNumber(before)} before reload`);
+    if (before) items.push(`${plural(before, 'action')} before reload`);
     const size = this.stateSize;
     if (size && size.bytes >= LARGE_STATE) items.push({ text: `State ${formatSize(size.bytes)}`, title: size.largest && `Largest: ${size.largest}` });
     return items;

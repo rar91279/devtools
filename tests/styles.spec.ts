@@ -64,6 +64,42 @@ describe('Text links', () => {
   });
 });
 
+describe('Switched-on buttons', () => {
+  const stylesheets = readdirSync(src, { recursive: true }).map(String).filter((file) => file.endsWith('.css')).map((file) => readFileSync(resolve(src, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+  const look = (css: string, classes: string) => {
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    document.body.innerHTML = `<button class="${classes}" aria-pressed="true"></button>`;
+    const { backgroundColor, color } = getComputedStyle(document.body.firstElementChild!);
+    style.remove();
+    document.body.innerHTML = '';
+    return [backgroundColor, color];
+  };
+
+  it('give a chip the colours of a pressed button', () => {
+    const base = readFileSync(resolve(src, 'sidebar/styles/base.css'), 'utf8');
+    const panel = readFileSync(resolve(src, 'panel/panel-app.css'), 'utf8').replace(/@import '[^']+';/g, '');
+    const tokens = ':root { --bg-selected: rgb(1, 2, 3); --text: rgb(4, 5, 6); --bg-active: rgb(7, 8, 9); }';
+    const button = look(`${tokens}${base}`, 'text-btn');
+    expect(button[0]).toMatch(/1, 2, 3/);
+    expect(look(`${tokens}${base}${panel}`, 'layer-chip')).toEqual(button);
+  });
+
+  it('are never grey', () => {
+    const pressed = stylesheets.flatMap((css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]).filter((m) => m[1].includes('aria-pressed'));
+    expect(pressed.length).toBeGreaterThan(5);
+    expect(pressed.filter((m) => m[2].includes('--bg-active')).map((m) => m[1].trim())).toEqual([]);
+  });
+
+  it('stay pink under the mouse, and a chip that is off has the hover colour of a button', () => {
+    const rules = stylesheets.flatMap((css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]);
+    const hover = (name: string) => rules.find((m) => m[1].trim().startsWith(`${name}:hover`))!;
+    expect(hover('.text-btn')[1]).toContain(':not([aria-pressed="true"])');
+    expect(hover('.layer-chip')[2].replace(/\s+/g, ' ')).toBe(hover('.text-btn')[2].replace(/\s+/g, ' '));
+  });
+});
+
 describe('Styles of a tab', () => {
   const files = readdirSync(resolve(src, 'panel'), { recursive: true }).map(String);
   const read = (extension: string) => files.filter((file) => file.endsWith(extension)).map((file) => [file, readFileSync(resolve(src, 'panel', file), 'utf8')] as const);

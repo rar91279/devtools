@@ -2185,9 +2185,10 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
 
   it('says when the component implements no hooks', async () => {
     const { appHost, stop } = await render({ getLifecycleHooks: mock().mockResolvedValue({ version: 2, hooks: [{ name: 'attached', implemented: false, isAsync: false }] }) });
-    expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks 0');
+    expect(appHost.querySelector('[data-section="lifecycle"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Lifecycle hooks');
     expect(appHost.querySelectorAll('.hook-row')).toHaveLength(0);
     expect(appHost.textContent).toContain('This component implements no lifecycle hooks.');
+    expect(appHost.querySelector('[data-section="lifecycle"] .section-count')).toBeNull();
     await stop(true);
   });
 

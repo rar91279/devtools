@@ -150,7 +150,7 @@ export function badgesOf(node: ComponentNode, updates: UpdateCounts | null = nul
   if (node.dialog) badges.push(BADGE_WORDS.dialog);
   if (node.containerless) badges.push(BADGE_WORDS.containerless);
   if (node.inShadowRoot) badges.push(BADGE_WORDS.shadow);
-  if (node.name === 'repeat') badges.push({ text: `${formatNumber(node.children.length)} items`, word: `${formatNumber(node.children.length)} items` });
+  if (node.name === 'repeat') badges.push({ text: plural(node.children.length, 'item'), word: plural(node.children.length, 'item') });
   const since = pending?.starts[node.componentId];
   if (since !== undefined) badges.push(pendingBadge(since, pending!.now));
   if (node.forced) badges.push(FORCED_BADGE);

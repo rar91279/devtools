@@ -125,7 +125,7 @@
             <button type="button" class="section-header" data-section="state" aria-expanded="${expandedSections.state}" click.trigger="toggleSection('state')">
               <span class="disclosure ${expandedSections.state ? 'open' : ''}"></span>
               <span class="section-title">State</span>
-              <span class="section-count">${formatNumber(stateCount)}</span>
+              <span if.bind="stateCount" class="section-count">${formatNumber(stateCount)}</span>
             </button>
             <div if.bind="expandedSections.state" class="section-body">
               <state-notice if.bind="errors.state" state="error" message.bind="errors.state" retry-label="service state" retry.bind="() => loadState()"></state-notice>

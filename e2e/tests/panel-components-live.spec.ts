@@ -69,7 +69,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(panel.locator(`#tree-${ids['shadow-child'][0]}`)).toHaveAttribute('aria-label', /shadow DOM/);
     expect(Object.values(ids).flat().every((id) => /^aui-\d+$/.test(id))).toBe(true);
     await expect(panel.locator(`#tree-${ids.if[0]} .node-kind`)).toHaveCount(0);
-    await expect(panel.locator(`#tree-${ids.repeat[0]} .node-kind`).first()).toHaveText(/^\d+ items$/);
+    await expect(panel.locator(`#tree-${ids.repeat[0]} .node-kind`).first()).toHaveText(/^(1 item|\d+ items)$/);
     const kinds = await app.evaluate(() => {
       const counts = { elements: 0, attributes: 0 };
       const visit = (nodes: any[]) => nodes.forEach((n) => (n.kind === 'custom-element' ? counts.elements++ : n.kind === 'custom-attribute' && !['href', 'load'].includes(n.name) && counts.attributes++, visit(n.children)));

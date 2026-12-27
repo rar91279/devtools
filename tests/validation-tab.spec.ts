@@ -94,6 +94,7 @@ describe('Validation tab', () => {
     expect(rows(appHost, '.validation-rules')).toEqual([['name', '1. required', '', '']]);
     expect(appHost.querySelector('.validation-objects')).toBeNull();
     expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe('No errors.');
+    expect([...appHost.querySelectorAll('.validation-detail .section')].map((el) => [el.getAttribute('aria-label'), el.querySelector('.section-count')?.textContent ?? null])).toEqual([['Errors', null], ['Fields', '1'], ['Rules', '1']]);
     expect(tab().statusItems).toEqual([]);
     await stop(true);
   });

@@ -1125,7 +1125,7 @@ export class InspectorView {
     const open = this.expandedSections.reactivity;
     if (this.unobserved.length) return open ? null : `${formatNumber(this.unobserved.length)} not observed`;
     const count = this.dataFlow?.chains.length;
-    return count || (open && count === 0) ? formatNumber(count) : null;
+    return count ? formatNumber(count) : null;
   }
 
   get reactivityEmpty(): boolean {
@@ -1616,6 +1616,10 @@ export class InspectorView {
 
   get templateControllers(): TemplateControllerInfo[] {
     return this.templateSnapshot?.controllers ?? [];
+  }
+
+  get templateCount(): number {
+    return this.templateBindingsCount + this.templateControllersCount;
   }
 
   get templateBindingsCount(): number {

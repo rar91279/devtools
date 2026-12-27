@@ -127,6 +127,19 @@ describe('design tokens', () => {
     });
   }
 
+  const panelCss = readFileSync(resolvePath(__dirname, '../src/panel/panel-app.css'), 'utf8');
+  const emptyShare = Number(panelCss.match(/\.chip-empty\[aria-pressed="true"\][^{]*\{\s*color: color-mix\(in srgb, var\(--text\) (\d+)%, var\(--text-muted\)\)/)?.[1]) / 100;
+  for (const [name, tokens] of Object.entries(themes)) {
+    it.each(['--bg', '--bg-toolbar'])(`${name}: a chip on %s is readable while pressed, empty or under the mouse`, (bar) => {
+      const color = (token: string) => parse(tokens[token]);
+      const pressed = over(color('--bg-selected'), color(bar));
+      const [r, g, b] = color('--text');
+      expect(contrast(color('--text'), pressed)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(over([r, g, b, emptyShare], color('--text-muted')), pressed)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color('--text'), over(color('--bg-hover'), color(bar)))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
   const graph = readFileSync(resolvePath(__dirname, '../src/panel/reactivity-graph/reactivity-graph.css'), 'utf8');
   const arrowShare = Number(graph.match(/\.graph-edge path \{[^}]*color-mix\(in srgb, var\(--text-faint\) (\d+)%, var\(--bg\)\)/)?.[1]) / 100;
   for (const [name, tokens] of Object.entries(themes)) {

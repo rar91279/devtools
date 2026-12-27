@@ -101,7 +101,3 @@ creation-flame {
 @container (max-width: 31.98px) {
   .flame-label { visibility: hidden; }
 }
-
-.flame-kinds .chip-empty {
-  color: var(--text-faint);
-}

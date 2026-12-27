@@ -301,7 +301,7 @@ code,
   font-size: var(--size-ui);
 }
 
-.text-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+.text-btn:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]) {
   background: var(--bg-hover);
   color: var(--text);
 }
