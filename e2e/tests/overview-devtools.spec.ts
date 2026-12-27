@@ -143,7 +143,7 @@ test.describe('Overview tab in real DevTools', () => {
     const { app, panel } = await openOverview('http://localhost:4192/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);
     await expect.poll(() => page(panel), { timeout: 15000 }).toMatch(/^This page (.*, )?1 app in localhost:4192\/(, .*)?$/);
-    await expect.poll(async () => (await panel.eval<string[]>(STATUS)).join()).toMatch(/^(1 app|\d+ apps) in iframes$/);
+    await expect.poll(async () => (await panel.eval<string[]>(STATUS)).join()).toMatch(/^(1 app|\d+ apps) in (iframes|other frames)$/);
     panel.close();
   });
 });

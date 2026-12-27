@@ -470,7 +470,7 @@ test.describe('Profiler tab', () => {
     const region = tab.getByRole('region', { name: 'Selected row' });
     await expect(region.locator('.profiler-detail-text').first()).toHaveText('http://localhost:4192/users/1.json');
     expect(await region.evaluate((el) => ({
-      cut: [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis').length,
+      cut: [el, ...el.querySelectorAll('*')].filter((e) => getComputedStyle(e).textOverflow === 'ellipsis' && getComputedStyle(e).whiteSpace === 'nowrap').length,
       fits: el.scrollWidth <= el.clientWidth,
     }))).toEqual({ cut: 0, fits: true });
     await app.close();

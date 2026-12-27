@@ -126,7 +126,7 @@ test.describe('Profiler tab in real DevTools', () => {
       const time = `${options}.find((o) => o.getAttribute('aria-label').startsWith('click → slowClick()'))?.querySelector('.profiler-activity-ms')?.title ?? ''`;
       await expect.poll(() => panel.eval<string>(time), { timeout: 10000 }).toMatch(/^[\d.,]+ ms from the first event to the last update\. The rows on the right show each part\. [\d,]+ ms frame\.$/);
       const titles = `[...document.querySelectorAll('#panel-profiler .profiler-detail .open-actions button')].map((b) => b.title)`;
-      const toMethod = ['Open slowClick() of app in Sources', expect.any(String)];
+      const toMethod = ['Open slowClick() of app in Sources (Alt+O)', expect.any(String)];
       await expect.poll(() => panel.eval<string[]>(titles)).toEqual(toMethod);
 
       await panel.eval(`(${button('Ranked')}.click(), true)`);
@@ -195,7 +195,7 @@ test.describe('Profiler tab in real DevTools', () => {
       const row = `[...document.querySelectorAll('#panel-profiler [role=tree][aria-label=Waterfall] [role=treeitem]')].find((r) => r.getAttribute('aria-label').startsWith('profile-card ${word}'))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`)).toBe(true);
       await panel.eval(`(${row}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^profile-card(?: · |\\n)${word} ·.+ · updates inside \\d+(\\.\\d)? ms`, 'm'));
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^profile-card\\n[\\s\\S]*^${word} ·.+ · updates inside \\d+(\\.\\d)? ms`, 'm'));
       panel.close();
     });
   }
@@ -244,7 +244,7 @@ test.describe('Profiler tab in real DevTools', () => {
       );
       expect(span.end).toBeGreaterThanOrEqual(span.read.end);
       await panel.eval(`(${row}.click(), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^GET ${path}\\n200 · .+ · read \\d+(\\.\\d)? ms`, 'm'));
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(new RegExp(`^GET ${path}\\n[\\s\\S]*^200 · .+ · read \\d+(\\.\\d)? ms`, 'm'));
       panel.close();
     });
   }

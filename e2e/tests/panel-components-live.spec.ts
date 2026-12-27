@@ -136,13 +136,13 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await panel.locator(`#tree-${ids['toggled-panel'][0]}`).click();
 
     await app.click('.toggle-panel-btn');
-    await expect(panel.getByText('This component is no longer on the page.', { exact: true })).toBeVisible();
+    await expect(panel.locator('.notice-title', { hasText: 'This component is no longer on the page.' })).toBeVisible();
     await app.click('.toggle-panel-btn');
     await expect(panel.locator(`#tree-${ids['toggled-panel'][0]}`)).toHaveAttribute('aria-selected', 'true');
-    await expect(panel.getByText('This component is no longer on the page.', { exact: true })).toHaveCount(0);
+    await expect(panel.locator('.notice-title', { hasText: 'This component is no longer on the page.' })).toHaveCount(0);
 
     await app.click('.toggle-panel-btn');
-    await expect(panel.getByText('This component is no longer on the page.', { exact: true })).toBeVisible();
+    await expect(panel.locator('.notice-title', { hasText: 'This component is no longer on the page.' })).toBeVisible();
     await panel.getByRole('button', { name: 'Select parent' }).click();
     await expect(panel.locator(`#tree-${ids.if[0]}`)).toHaveAttribute('aria-selected', 'true');
     await expect.poll(() => panel.evaluate(() => document.activeElement?.id)).toBe(`tree-${ids.if[0]}`);

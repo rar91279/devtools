@@ -26,7 +26,7 @@ const SELECTED_NODE = `(async () => {
 })()`;
 const ownTr = (app: Page) => app.evaluate(() => Object.hasOwn((window as any).__fixtureI18n, 'tr'));
 const choose = (panel: Cdp, label: string) =>
-  panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
+  expect.poll(() => panel.eval<boolean>(`(() => { const option = [...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}); option?.click(); return !!option; })()`)).toBe(true);
 
 const CHIPS = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
 const PLUGIN_ROWS = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;

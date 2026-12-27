@@ -48,7 +48,7 @@ test.describe('Row and detail actions in real DevTools', () => {
 
       const opacity = () => panel.eval<string>(`getComputedStyle(${SOURCES}).opacity`);
       const places = () => panel.eval<number[]>(`[...${ROW}.children].map((el) => Math.round(el.getBoundingClientRect().left))`);
-      const point = (element: string) => panel.eval<{ x: number; y: number }>(`(() => { const r = ${element}.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; })()`);
+      const point = (element: string) => panel.eval<{ x: number; y: number }>(`(() => { const e = ${element}; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; })()`);
       const move = async (element: string) => panel.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...(await point(element)) });
       await move('document.querySelector("#tab-messaging")');
       await expect.poll(opacity).toBe('0');

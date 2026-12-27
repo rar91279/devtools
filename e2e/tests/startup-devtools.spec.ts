@@ -25,7 +25,7 @@ const openHooks = async (panel: Cdp) => {
 };
 const steps = (panel: Cdp) => panel.eval<string[]>(`[...document.querySelectorAll('${PANE} .startup-row')].map((r) => (r.querySelector('.startup-label') ?? r.querySelector('.startup-name')).textContent.trim())`);
 const progress = (panel: Cdp) => panel.eval<string | null>(`document.querySelector('${PANE} .startup-progress [role=status]')?.textContent.trim() ?? null`);
-const time = (panel: Cdp, step: string) => panel.eval<number>(`parseFloat([...document.querySelectorAll('${PANE} .startup-row')].find((r) => r.textContent.includes(${js(step)})).querySelector('.startup-time').textContent)`);
+const time = (panel: Cdp, step: string) => panel.eval<number>(`parseFloat([...document.querySelectorAll('${PANE} .startup-row')].find((r) => r.textContent.includes(${js(step)})).querySelector('.startup-time').textContent.replace(',', ''))`);
 const loads = (app: Page) => {
   let count = 0;
   app.on('load', () => count++);

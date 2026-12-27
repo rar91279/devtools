@@ -39,10 +39,12 @@ test.describe('Detail heads in real DevTools', () => {
       for (const tab of TABS) {
         await panel.eval(`(${VM}.activeTab = '${tab}'${tab === 'messaging' ? `, ${VM}.messagingTab.subTab = 'subscribers'` : ''}, true)`);
         const bar = `#panel-${tab} .detail-bar`;
+        // a container of the Services tree changes the list, so only its services are tried
+        const rows = tab === 'services' ? '.services-row' : ':is([role="option"], [role="treeitem"])';
         const shown = `!!document.querySelector('${bar}')?.checkVisibility()`;
         // tree rows can be groups without a detail, so rows are tried until one has it
         await expect.poll(() => panel.eval<boolean>(`(async () => {
-          for (const row of document.querySelectorAll('#panel-${tab} :is([role="option"], [role="treeitem"])')) {
+          for (const row of document.querySelectorAll('#panel-${tab} ${rows}')) {
             if (${shown}) break;
             row.click();
             await new Promise((done) => setTimeout(done, 100));

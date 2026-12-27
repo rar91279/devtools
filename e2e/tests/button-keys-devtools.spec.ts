@@ -21,7 +21,7 @@ test.describe('Keys that press a button in real DevTools', () => {
   });
 
   for (const v of [
-    { version: 2, url: 'http://localhost:4192/', add: '.store-add-btn', i18n: 'http://localhost:4192/' },
+    { version: 2, url: 'http://localhost:4192/', add: '.store-add-btn', i18n: 'http://localhost:4192/?plugins' },
     { version: 1, url: 'http://localhost:4175/', add: '.add-todo-btn', i18n: 'http://localhost:4175/plugin-demo?plugin' },
   ]) {
     test(`Ctrl+E, Alt+C and Ctrl+L work from the tab bar on Aurelia ${v.version}, Alt+C not while typing`, async () => {

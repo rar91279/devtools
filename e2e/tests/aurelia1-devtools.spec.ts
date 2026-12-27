@@ -31,7 +31,7 @@ const editValue = (cdp: Cdp, scope: string, name: string, value: string) =>
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)} || t.id === ${js(`tab-${tab.toLowerCase()}`)}).click(), true)`);
 const PLUGIN_OPTIONS = `[...document.querySelectorAll('#panel-plugins [role=option] .timeline-title')].map((o) => o.textContent.trim())`;
 const choosePlugin = (panel: Cdp, label: string) =>
-  panel.eval(`([...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}).click(), true)`);
+  expect.poll(() => panel.eval<boolean>(`(() => { const option = [...document.querySelectorAll('#panel-plugins [role=option]')].find((o) => o.querySelector('.timeline-title').textContent.trim() === ${js(label)}); option?.click(); return !!option; })()`)).toBe(true);
 const visiblePanelText = (panel: Cdp, id: string) => panel.eval<string>(`document.getElementById(${js(id)})?.innerText ?? ''`);
 
 const PROFILER_ROWS = `[...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].map((el) => el.getAttribute('aria-label'))`;
