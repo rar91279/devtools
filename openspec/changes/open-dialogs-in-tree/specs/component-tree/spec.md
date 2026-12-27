@@ -23,11 +23,15 @@ Opening and closing a dialog SHALL push a tree change like any other component. 
 - **THEN** a tree change with its component follows
 
 ### Requirement: Hidden services around a repeat
-When hidden values for item texts are looked for in a component around the repeat, an instance of a class under a hidden name SHALL be passed over, because it is often a service.
+When hidden values for item texts are looked for in a component around the repeat, an instance of a class under a hidden name SHALL NOT leave the texts out by itself, because it is often a service. The hidden values in it, also those in an object under a hidden name in it, SHALL be compared like any other.
 
 #### Scenario: Service with a hidden name around the repeat [unit]
 - **WHEN** the component whose template has the repeat holds an instance of a class in `sessionService`, and Hide values holds `session`
 - **THEN** the repeated components keep their item texts
+
+#### Scenario: Hidden value in such an instance [unit]
+- **WHEN** that component passes `session.token` to a repeated component as `label.bind="session.token"`, `session` is an instance of a class, and Hide values holds `session` and `token`
+- **THEN** the component that shows the token has no item text, and one that shows `session.user` keeps its text
 
 ## MODIFIED Requirements
 

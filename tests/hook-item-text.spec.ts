@@ -7,6 +7,8 @@ import { readItemTexts } from '@/hook/item-text';
 
 let getterRuns = 0;
 class Service { session = {}; }
+class Session { token = 'abc-123'; user = 'Ada'; }
+class SessionService { session = { token: 'abc-123', user: 'Ada' }; current = { password: 'hunter22' }; }
 class Login { password = 'hunter22'; }
 const element = (name: string, template: string, bindables: string[] = [], Type: any = class {}, more = {}) => CustomElement.define({ name, template, bindables, ...more }, Type);
 const elements = () => [
@@ -161,6 +163,16 @@ describe('item text and Hide values', () => {
   it('keeps the text next to a service of the parent with a hidden name', async () => {
     expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Ada'], api: new Service(), sessionService: new Service() })).toEqual([['name-card', 'Ada']]);
     expect(await texts('<name-card repeat.for="n of names" name.bind="n"></name-card>', { names: ['Ada'], session: { id: 1 } })).toEqual([]);
+  });
+
+  it('shows nothing when a parent passes a hidden value out of a class instance with a hidden name, and keeps the other texts', async () => {
+    const around = { items: [1], session: new Session(), sessionService: new SessionService() };
+    const show = (path: string, hide?: string) => texts(`<name-card repeat.for="i of items" name.bind="${path}"></name-card>`, around, hide);
+    expect(await show('session.token')).toEqual([]);
+    expect(await show('session.token', '^other$')).toEqual([['name-card', 'abc-123']]);
+    expect(await show('sessionService.session.token')).toEqual([]);
+    expect(await show('sessionService.current.password')).toEqual([]);
+    expect(await show('session.user')).toEqual([['name-card', 'Ada']]);
   });
 
   it('runs no getter of the app', async () => {

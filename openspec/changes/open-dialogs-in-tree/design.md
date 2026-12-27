@@ -27,7 +27,7 @@ Bytes (production build):
 
 | File | Before | After | Left |
 |---|---|---|---|
-| hook.js | 256,519 | 257,265 | 2,735 |
+| hook.js | 256,519 | 257,301 | 2,699 |
 | hook-plugins.js | 19,760 | 19,776 | 224 |
 | hook-agents.js | 29,902 | 29,902 | 98 |
 | prehook.js | 3,714 | 3,714 | 382 |
@@ -41,7 +41,7 @@ Verify first. Both real dialog plugins of the fixtures ran in a throwaway script
 
 Findings:
 - The service lists a dialog only after it has loaded and its transition is over, which changes no node. After a change of the body's children the ids are therefore read again after 0.3, 0.9, 2.7 and 8.1 s, only in an app with a dialog service.
-- "Hidden values of every scope around the repeat" would leave out every text of an app whose root holds a `sessionService`. An instance of a class under a hidden name is passed over around the repeat, like any other service. A plain object under a hidden name, and more than 100 hidden values, still leave the texts out.
+- "Hidden values of every scope around the repeat" would leave out every text of an app whose root holds a `sessionService`. An instance of a class under a hidden name does not leave the texts out around the repeat; the hidden values in it are compared. A plain object under a hidden name, and more than 100 hidden values, still leave the texts out.
 
 `TREE_BENCH` without a dialog service, 5,000 components: 37.9 ms before, 37.9 and 43.1 ms after (two runs); 1,000 components 4.1 ms after.
 

@@ -32,10 +32,11 @@ const DEPTH = 5;
 const MAX_HIDDEN = 100;
 
 // Where hidden values are looked for: data goes into class instances too; those of a component are often services, with hidden names of their own.
-// Around the repeat a service with a hidden name is passed over as well: an app's sessionService would leave every text out
+// Around the repeat a class instance with a hidden name is searched for hidden values: taken as one itself, an app's sessionService would leave every text out
 const COMPONENT = 0;
 const DATA = 1;
 const AROUND = 2;
+const SERVICE = 3;
 
 /** Whether a text holds a hidden value below the owners, or a part of one. '' stands for a value that is not read, which every text holds */
 function createHides(secret: RegExp) {
@@ -47,8 +48,10 @@ function createHides(secret: RegExp) {
     let found = [...new Set<string>(Object.keys(owner).concat(Object.keys(observersIn(owner) ?? {})).flatMap((name) => {
       const value = peek(owner, name);
       if (!value || isFunction(value)) return [];
-      if (secret.test(name)) return !isObject(value) ? `${value}`.trim() : place === AROUND && value !== owner && !isPlain(value) ? [] : '';
-      return isObject(value) && value !== owner && depth > 1 && (place === DATA || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, place, depth - 1) : [];
+      const hidden = secret.test(name);
+      if (!isObject(value)) return hidden ? `${value}`.trim() : [];
+      if (value === owner || (hidden && place !== SERVICE && (place !== AROUND || isPlain(value)))) return hidden ? '' : [];
+      return depth > 1 && (hidden || place === DATA || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, hidden ? SERVICE : place, depth - 1) : [];
     }))];
     // comparing every item with a long shared list would block the page
     if (found.length > MAX_HIDDEN) found = [''];
