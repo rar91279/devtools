@@ -1,5 +1,6 @@
 import { TROUBLESHOOTING_URL } from './state-notice';
 import { bindable, INode, queueTask, resolve } from 'aurelia';
+import { tasksSettled } from '@aurelia/runtime';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
@@ -15,7 +16,7 @@ import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, 
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
-import { isCodeField, modeTitle, unobservedText } from '../../shared/observe-text';
+import { explainText, isCodeField, METHOD_READS, modeTitle } from '../../shared/observe-text';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -142,10 +143,10 @@ const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
   updates: false,
   errors: true,
   lifecycle: false,
-  computed: false,
+  computed: true,
   reactivity: false,
   scope: false,
-  dependencies: true,
+  dependencies: false,
   route: false,
   slots: false,
   template: false,
@@ -440,6 +441,9 @@ export class InspectorView {
   scopeChain: ScopeChain | null = null;
   scopeExpanded: Record<number, boolean> = {};
   flowExpanded: Record<string, boolean> = {};
+  /** The dotted name clicked last, with the custom attribute it belongs to */
+  explained: { name: string; attribute: string | null } | null = null;
+  readonly methodReads = METHOD_READS;
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
@@ -513,6 +517,8 @@ export class InspectorView {
       this.resultExpression = '';
       this.expressionInput = '';
       this.completionOpen = false;
+      this.explained = null;
+      if (this.pendingFlowFocus?.componentId !== this.componentKey) this.pendingFlowFocus = null;
     }
     this.filterOwnerKey = this.componentKey;
     this.setNavNotice(null);
@@ -538,6 +544,7 @@ export class InspectorView {
   private loadSections(): void {
     this.loadEnhancedInfo();
     void this.loadReactivity();
+    void this.loadUnobservedMark();
     void this.loadErrors();
     void this.loadTemplateFile();
     void this.loadRecentUpdates();
@@ -857,6 +864,20 @@ export class InspectorView {
     }
   }
 
+  /** The mark on the closed header. The rows say that Aurelia may observe nothing here; the data flow decides, since it also knows one-time and fromView bindings */
+  private async loadUnobservedMark(): Promise<void> {
+    const componentKey = this.componentKey;
+    if (!componentKey || this.readonly || this.canLoadReactivity || !this.nothingObserved) return;
+    const flow = await LOADERS.reactivity(this.debugHost, componentKey, this.component);
+    if (componentKey !== this.componentKey || this.dataFlow || isHookCallError(flow)) return;
+    if ((flow as DataFlowSnapshot | null)?.chains.length === 0) this.apply('reactivity', flow);
+  }
+
+  private get nothingObserved(): boolean {
+    const { bindables = [], properties = [] } = this.component ?? {};
+    return !bindables.length && this.unobservedFields.length > 0 && properties.every(({ name, observe }) => observe === 'none' || observe === 'unread' || /^[$_]/.test(name));
+  }
+
   // Plugin sections: listed without calling the plugin, pulled only while expanded
 
   private async loadPlugins(): Promise<void> {
@@ -1097,8 +1118,11 @@ export class InspectorView {
     return !!this.component;
   }
 
-  get reactivityCount(): number | null {
-    return this.unobserved.length ? null : this.dataFlow?.chains.length ?? null;
+  get reactivityCount(): string | null {
+    const open = this.expandedSections.reactivity;
+    if (this.unobserved.length) return open ? null : `${formatNumber(this.unobserved.length)} not observed`;
+    const count = this.dataFlow?.chains.length;
+    return count || (open && count === 0) ? formatNumber(count) : null;
   }
 
   get reactivityEmpty(): boolean {
@@ -1107,21 +1131,64 @@ export class InspectorView {
 
   /** State Aurelia does not observe, while the section has no row. A field that a binding writes always has a row */
   get unobserved(): string[] {
-    if (!this.reactivityEmpty || this.isBuiltInController) return [];
+    return this.reactivityEmpty ? this.unobservedFields : [];
+  }
+
+  private get unobservedFields(): string[] {
+    if (this.isBuiltInController) return [];
     return (this.component?.properties ?? []).filter((property) => property.observe === 'none' && !isCodeField(property, this.injectedFields)).map(({ name }) => name);
   }
 
-  get shownUnobserved(): string[] {
-    return this.unobserved.slice(0, MAX_UNOBSERVED);
+  /** Below the rows, one line per name: the unobserved state of a component without rows, then the clicked name that no row explains */
+  get explanations(): Array<{ name: string; text: string }> {
+    const text = this.notObservedText;
+    const lines = this.unobserved.slice(0, MAX_UNOBSERVED).map((name) => ({ name, text }));
+    const clicked = this.clickedExplanation;
+    return clicked && !lines.some(({ name }) => name === clicked.name) ? [...lines, clicked] : lines;
   }
 
   get moreUnobserved(): number {
-    return this.unobserved.length - this.shownUnobserved.length;
+    return this.unobserved.filter((name) => !this.explanations.some((line) => line.name === name)).length;
   }
 
-  get unobservedText(): ReturnType<typeof unobservedText> {
-    return unobservedText(this.aureliaVersion);
+  get explainsNotObserved(): boolean {
+    return this.explanations.some(({ text }) => text === this.notObservedText);
   }
+
+  private get notObservedText(): string {
+    return explainText('none', this.aureliaVersion)!;
+  }
+
+  private get clickedExplanation(): { name: string; text: string } | null {
+    if (!this.explained || !this.flowKnown) return null;
+    const { name, attribute } = this.explained;
+    if (!attribute && this.rowExplains(name)) return null;
+    const rows = attribute
+      ? this.attributes.find((attr) => attr.name === attribute)?.bindables
+      : [...(this.component?.bindables ?? []), ...(this.component?.properties ?? []), ...this.computedProperties.map(({ row }) => row)];
+    const text = explainText(rows?.find((row) => row.name === name)?.observe, this.aureliaVersion);
+    return text ? { name: attribute ? `${attribute}.${name}` : name, text } : null;
+  }
+
+  /** The section shows all it can: its rows, an error, or the last state of a component that is gone */
+  private get flowKnown(): boolean {
+    return !!this.dataFlow || !this.canLoadReactivity || !!this.sectionErrors.reactivity;
+  }
+
+  private rowExplains(property: string): boolean {
+    return this.flow.rows.some((row) => row.property === property && !!row.observeTitle);
+  }
+
+  /** Opens Reactivity at the reason why the view does not follow a property */
+  readonly explain = (property: Property, attribute: string | null = null): void => {
+    const componentId = this.componentKey;
+    if (!componentId) return;
+    this.propertyFilter = '';
+    this.explained = { name: property.name, attribute };
+    this.pendingFlowFocus = { componentId, property: attribute ? `${attribute}.${property.name}` : property.name };
+    if (!this.expandedSections.reactivity) this.toggleSection('reactivity');
+    if (this.flowKnown) this.focusPendingFlow();
+  };
 
   get canShowGraph(): boolean {
     return !!this.showGraph && this.expandedSections.reactivity && this.flow.rows.length > 0;
@@ -1154,23 +1221,35 @@ export class InspectorView {
     const chains = this.dataFlow?.chains ?? [];
     const open = chains.length <= FLOW_COLLAPSE_ABOVE;
     for (const chain of chains) this.flowExpanded[chain.property] ??= open;
+    this.focusPendingFlow();
+  }
+
+  private focusPendingFlow(): void {
     const pending = this.pendingFlowFocus;
     if (!pending || pending.componentId !== this.componentKey) return;
     this.pendingFlowFocus = null;
-    if (!chains.some((chain) => chain.property === pending.property)) return;
-    this.showFlowRow(pending.property, `Showing ${pending.property} of ${this.component?.name ?? 'the component'}`);
+    const message = `Showing ${pending.property} of ${this.component?.name ?? 'the component'}`;
+    if (this.explanations.some(({ name }) => name === pending.property)) this.focusFlow(`[data-explains="${CSS.escape(pending.property)}"]`, message);
+    else if (this.flow.rows.some((row) => row.property === pending.property)) this.showFlowRow(pending.property, message);
   }
 
   /** Opens and focuses a row of this section */
   showFlowRow(property: string, message = `Showing ${property}`): void {
     if (!this.expandedSections.reactivity) this.toggleSection('reactivity');
     this.flowExpanded[property] = true;
-    queueTask(() => {
-      const head = this.host.querySelector<HTMLElement>(`[data-flow-property="${CSS.escape(property)}"] .flow-head`);
-      head?.scrollIntoView?.({ block: 'nearest' });
-      head?.focus();
+    this.focusFlow(`[data-flow-property="${CSS.escape(property)}"] .flow-head`, message);
+  }
+
+  private focusFlow(selector: string, message: string): void {
+    const show = () => {
+      const target = this.host.querySelector<HTMLElement>(selector);
+      // The reason stands below the head it belongs to
+      for (const element of [target?.closest('.flow-row')?.querySelector('.flow-reason'), target]) element?.scrollIntoView?.({ block: 'nearest' });
+      target?.focus();
       this.announcer.announce(message);
-    });
+    };
+    // A sentence follows from getters of getters, which render several tasks later
+    void tasksSettled().then(show, show);
   }
 
   activateFlowStep = (step: FlowStep): void => {

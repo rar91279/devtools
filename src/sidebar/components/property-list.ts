@@ -147,6 +147,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable injectedFields: readonly string[] = [];
   /** Fields whose only bindings are fromView: titled as written by the view instead of not observed */
   @bindable fromViewFields: readonly string[] = [];
+  /** Shows why the view does not follow a property; its marked name is then a button */
+  @bindable explain: ((property: Property) => void) | null = null;
   /** Lower-cased filter text: hides loaded children that do not match and marks matches */
   @bindable filter = '';
 
@@ -315,7 +317,8 @@ ${this.readOnlyTitle}` : value;
 
   onNameClick(row: PropertyListRow): void {
     if (window.getSelection()?.isCollapsed === false) return;
-    this.toggleExpand(row.property);
+    if (this.explain && row.observeTitle) this.explain(row.property);
+    else this.toggleExpand(row.property);
   }
 
   cancelEdit(property: Property, event?: Event): void {

@@ -145,7 +145,7 @@
           <span class="section-count">${filtered.bindables.count}</span>
         </button>
         <div if.bind="expandedSections.bindables" class="section-body">
-          <property-list properties.bind="filtered.bindables.rows" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" from-view-fields.bind="fromViewFields"></property-list>
+          <property-list properties.bind="filtered.bindables.rows" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="component" explain.bind="explain" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" from-view-fields.bind="fromViewFields"></property-list>
         </div>
       </section>
 
@@ -157,7 +157,7 @@
           <span class="section-count">${filtered.properties.count}</span>
         </button>
         <div if.bind="propertiesOpen" class="section-body">
-          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" injected-fields.bind="injectedFields" from-view-fields.bind="fromViewFields"></property-list>
+          <property-list properties.bind="filtered.properties.rows" filter.bind="filtered.query" owner.bind="component" explain.bind="explain" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion" injected-fields.bind="injectedFields" from-view-fields.bind="fromViewFields"></property-list>
         </div>
       </section>
 
@@ -172,7 +172,7 @@
         <div if.bind="expandedSections.computed" class="section-body">
           <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
           <div repeat.for="computed of filtered.computed.rows" class="computed-row">
-            <property-list properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" read.bind="readComputed" loggable.bind="canLog" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
+            <property-list properties.bind="[computed.row]" owner.bind="component" explain.bind="explain" editable.bind="canEdit" set-value.bind="writeComputed" read.bind="readComputed" loggable.bind="canLog" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
             <span class="open-actions">
               <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
               <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
@@ -242,7 +242,7 @@
         <div if.bind="expandedSections.attributes" class="section-body">
           <div repeat.for="attr of filtered.attributes.rows" class="attribute-group">
             <div class="attribute-name">${attr.name}</div>
-            <property-list properties.bind="attr.bindables" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="attr" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
+            <property-list properties.bind="attr.bindables" show-unbound.bind="true" filter.bind="filtered.query" owner.bind="attr" explain.bind="(property) => explain(property, attr.name)" editable.bind="canEdit" loggable.bind="true" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
           </div>
         </div>
       </section>
@@ -332,16 +332,7 @@
         <state-notice if.bind="sectionErrors.reactivity" state="error" retry-label="Reactivity" message.bind="sectionErrors.reactivity" retry.bind="() => retry('reactivity')"></state-notice>
         <div if.bind="expandedSections.reactivity" class="section-body reactivity-body ${isReactivityLoading ? 'busy' : ''}">
           <div if.bind="isReactivityLoading" class="loading-bar" aria-hidden="true"></div>
-          <template if.bind="reactivityEmpty">
-            <template if.bind="unobserved.length">
-              <ul class="unobserved" aria-label="Not observed">
-                <li repeat.for="name of shownUnobserved"><code class="flow-name">${name}</code>: ${unobservedText.each}</li>
-                <li if.bind="moreUnobserved">and ${moreUnobserved} more</li>
-              </ul>
-              <div class="empty small">${unobservedText.below}</div>
-            </template>
-            <div else class="empty small">This component has no bound or observed properties.</div>
-          </template>
+          <div if.bind="reactivityEmpty && !explanations.length" class="empty small">This component has no bound or observed properties.</div>
           <ul if.bind="flow.rows.length" class="flow-list" aria-label="Data flow">
             <li repeat.for="row of flow.rows; key: key" class="flow-row" data-flow-property="${row.property}">
               <div class="flow-line">
@@ -375,6 +366,13 @@
               </div>
             </li>
           </ul>
+          <template if.bind="explanations.length">
+            <ul class="unobserved" aria-label="Not observed">
+              <li repeat.for="line of explanations; key: name" tabindex="-1" data-explains="${line.name}"><code class="flow-name">${line.name}</code>: ${line.text}</li>
+              <li if.bind="moreUnobserved">and ${moreUnobserved} more</li>
+            </ul>
+            <div if.bind="explainsNotObserved" class="empty small">${methodReads}</div>
+          </template>
           <div if.bind="flowV1Note" class="empty small flow-note">@watch and getter dependencies need Aurelia 2.</div>
         </div>
       </section>

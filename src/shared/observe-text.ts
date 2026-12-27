@@ -25,11 +25,8 @@ export function isCodeField({ name, type, value, observe }: Property, injected: 
 
 const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
 
-const METHOD_READS = 'Reads inside a method called from the template are not tracked.';
+export const METHOD_READS = 'Reads inside a method called from the template are not tracked.';
 const fixOf = (version: number | null) => (version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.');
-
-/** What follows the name of a property that the view does not follow, and the sentence that stands once below all of them */
-export const unobservedText = (version: number | null) => ({ each: `not observed. Changing it does not update the view. ${fixOf(version)}`, below: METHOD_READS });
 
 /** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */
 export function observeTitle(name: string, observe: Property['observe'], version: number | null, fromView = false): string | null {
@@ -40,3 +37,9 @@ export function observeTitle(name: string, observe: Property['observe'], version
     ? `Dirty-checked: Aurelia re-reads ${name} every 120 ms. Add @computedFrom('a', 'b') so it updates only when they change.`
     : `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
 }
+
+/** The same reason as what follows the name of the property; METHOD_READS stands once below all of them */
+export const explainText = (observe: Property['observe'], version: number | null): string | null =>
+  observeTitle('it', observe, version)
+    ?.replace(` ${METHOD_READS}`, '')
+    .replace(/^(.)([^:]*): (.)/, (_, first: string, rest: string, next: string) => `${first.toLowerCase()}${rest}. ${next.toUpperCase()}`) ?? null;

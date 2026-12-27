@@ -2080,6 +2080,38 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
+    it('makes a marked name a button that explains it, also on a row that can open; other names and lists stay text', async () => {
+      const rows = [value(), { ...note(), observe: 'none' as const }, prop({ name: 'settings', value: '{a: 1}', type: 'object', observe: 'none', canExpand: true, debugId: 7 })];
+      const host = watchHost();
+      const plain = render(host, rows);
+      await plain.startPromise;
+      expect([...plain.appHost.querySelectorAll('.property-name')].map((n) => n.tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
+      await plain.stop(true);
+
+      const { appHost, component, startPromise, stop } = render(host, rows, 'editable.bind="true" watchable.bind="true" explain.bind="explain"');
+      const asked: string[] = [];
+      Object.assign(component, { explain: (property: Property) => asked.push(property.name) });
+      await startPromise;
+      await tasksSettled();
+      expect([...appHost.querySelectorAll('.property-name')].map((n) => n.tagName)).toEqual(['SPAN', 'BUTTON', 'BUTTON']);
+      expect(name(appHost, 1).getAttribute('title')).toBe(NOT_OBSERVED);
+      name(appHost).click();
+      name(appHost, 1).click();
+      name(appHost, 2).click();
+      expect(asked).toEqual(['note', 'settings']);
+      expect(rows[2].isExpanded).toBeFalsy();
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      name(appHost, 1).dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(false);
+      row(appHost, 1).focus();
+      await tasksSettled();
+      expect([...appHost.querySelectorAll('button.property-name')].map((n) => n.getAttribute('tabindex'))).toEqual(['0', '-1']);
+      await press(row(appHost, 1), 'Enter');
+      expect(appHost.querySelectorAll('.property-editor')).toHaveLength(1);
+      expect(asked).toHaveLength(2);
+      await stop(true);
+    });
+
     it('names the fix for a dirty-checked getter by Aurelia version', async () => {
       const total = () => prop({ name: 'total', value: 3, observe: 'dirty' });
       const v1 = render(watchHost(), [total()], 'watchable.bind="true" aurelia-version.bind="1"');

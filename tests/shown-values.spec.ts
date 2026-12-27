@@ -322,6 +322,7 @@ describe('Shown values follow the page', () => {
       const vm = new Cart();
       const view = await inspect(vm);
       const [doubled] = view.computedProperties;
+      view.expandedSections.computed = false;
       vm.value = 4;
       await seconds(1);
       expect(values(view)[0][1]).toBe('2');

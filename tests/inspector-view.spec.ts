@@ -323,10 +323,10 @@ describe('InspectorView', () => {
     it('starts open, also after a component that injects nothing, and keeps what the user set', async () => {
       await loadDI(v2Snapshot());
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }), 'other');
-      expect([view.showDISection, view.expandedSections.dependencies]).toEqual([true, true]);
+      expect([view.showDISection, view.expandedSections.dependencies]).toEqual([true, false]);
       view.toggleSection('dependencies');
       await loadDI(v2Snapshot({ dependencies: [{ name: 'A' }] }), 'third');
-      expect(view.expandedSections.dependencies).toBe(false);
+      expect(view.expandedSections.dependencies).toBe(true);
     });
 
     it('records a section error and retries into data', async () => {
@@ -1352,10 +1352,17 @@ describe('InspectorView (rendered)', () => {
     it('starts with Errors, ends with Evaluate and keeps Internals collapsed by default', async () => {
       const { appHost, internals, stop } = await renderFull(null);
       expect(headers(appHost)).toEqual(['Errors', 'Bindables', 'Properties', 'Computed', 'Dependency injection', 'Custom attributes', 'Repeat context', 'Route', 'Slots', 'Updates', 'Reactivity', 'Internals', 'Evaluate']);
-      expect(appHost.querySelector('[data-section="dependencies"]')!.getAttribute('aria-expanded')).toBe('true');
+      expect(['computed', 'dependencies'].map((id) => appHost.querySelector(`[data-section="${id}"]`)!.getAttribute('aria-expanded'))).toEqual(['true', 'false']);
+      expect(appHost.querySelector('[data-section="dependencies"] .section-count')!.textContent).toBe('1');
       expect(internals().getAttribute('aria-expanded')).toBe('false');
       expect(internals().querySelector('.section-subtitle')).toBeNull();
       expect(internals().getAttribute('title')).toBe('Controller, lifecycle hooks, scope chain, definition, template');
+      await stop(true);
+    });
+
+    it('keeps the stored state of Computed and Dependency injection', async () => {
+      const { appHost, stop } = await renderFull({ computed: false, dependencies: true });
+      expect(['computed', 'dependencies'].map((id) => appHost.querySelector(`[data-section="${id}"]`)!.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
       await stop(true);
     });
 

@@ -352,6 +352,7 @@ test.describe('Components inspector in real DevTools', () => {
     await select(panel, 'counter');
     expect(await panel.eval<string>(`${internals}.getAttribute('aria-expanded')`)).toBe('true');
     await expect.poll(async () => (await panel.eval<string[]>(titles)).slice(0, 4)).toEqual(['Bindables', 'Properties', 'Computed', 'Dependency injection']);
+    expect(await panel.eval<string[]>(`['computed', 'dependencies'].map((id) => document.querySelector('${INSPECTOR} [data-section="' + id + '"]').getAttribute('aria-expanded'))`)).toEqual(['true', 'false']);
     panel.close();
   });
 
@@ -503,17 +504,18 @@ test.describe('Components inspector in real DevTools', () => {
       await app.goto(url);
       await expect(app.locator('.plain-note')).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
-      await select(panel, 'plain-note');
+      // The template reads users, so its name is not dotted: a dotted one opens Reactivity instead
+      await select(panel, 'app');
 
-      const toggle = `${rows('bigList')}[0].querySelector('.disclosure')`;
+      const toggle = `${rows('users')}[0].querySelector('.disclosure')`;
       await expect.poll(() => panel.eval<string>(`${toggle}?.getAttribute('aria-expanded')`)).toBe('false');
-      await panel.eval(`(${rows('bigList')}[0].querySelector('.property-name').click(), true)`);
+      await panel.eval(`(${rows('users')}[0].querySelector('.property-name').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${toggle}.getAttribute('aria-expanded')`)).toBe('true');
-      await expect.poll(() => panel.eval<number>(`${rows('[200 … 249]')}.length`)).toBe(1);
+      await expect.poll(() => panel.eval<number>(`${rows('1')}.length`)).toBe(1);
       expect(await panel.eval<number>(`document.querySelectorAll(${js(`${INSPECTOR} .property-editor`)}).length`)).toBe(0);
 
-      await panel.eval(`(${rows('bigList')}[0].querySelector('.property-name').click(), true)`);
-      await expect.poll(() => panel.eval<number>(`${rows('[200 … 249]')}.length`)).toBe(0);
+      await panel.eval(`(${rows('users')}[0].querySelector('.property-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(`${rows('1')}.length`)).toBe(0);
       panel.close();
     });
 

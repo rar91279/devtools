@@ -97,6 +97,9 @@ test.describe('Two apps in one document in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} [data-section="definition"]') && !document.querySelector('${INSPECTOR} [data-section="dependencies"]')`), { timeout: 10000 }).toBe(true);
 
       await selectComponent(panel, 'second-app');
+      const di = `document.querySelector('${INSPECTOR} [data-section="dependencies"]')`;
+      await expect.poll(() => panel.eval<string | null>(`${di}?.getAttribute('aria-expanded') ?? null`), { timeout: 10000 }).toBe('false');
+      await panel.eval(`(${di}.click(), true)`);
       if (label === 'Aurelia 2') {
         await expect.poll(() => panel.eval<string>(DI_TEXT), { timeout: 10000 }).toContain('Container hierarchy Root container second-app');
         const tree = `document.querySelector('${INSPECTOR} .container-tree')`;

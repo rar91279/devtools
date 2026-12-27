@@ -93,12 +93,47 @@ test.describe('Not observed marks in real DevTools', () => {
       await expect(app.locator('.delivery')).toHaveText('Delivery: Standard, 3 days');
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await select(panel, 'delivery-picker');
+      const mark = `document.querySelector('${INSPECTOR} [data-section="reactivity"][aria-expanded="false"] .section-count')?.textContent.trim()`;
+      await expect.poll(() => panel.eval<string>(mark), { timeout: 10000 }).toBe('1 not observed');
       await expect.poll(() => panel.eval<string>(expandSection('reactivity'))).toBe('true');
       const body = `document.querySelector('${INSPECTOR} .reactivity-body')`;
       await expect.poll(() => panel.eval<string[]>(`[...${body}.querySelectorAll('.unobserved li')].map((li) => li.textContent.trim())`), { timeout: 10000 })
         .toEqual([`method: not observed. Changing it does not update the view. ${fix}`]);
       expect(await panel.eval<string>(`${body}.querySelector('.empty').textContent.trim()`)).toBe('Reads inside a method called from the template are not tracked.');
       expect(await panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} [data-section="reactivity"] .section-count')`)).toBe(false);
+      panel.close();
+    });
+  }
+
+  for (const [version, url, fix] of [
+    ['2', 'http://localhost:4174/', 'Bind it directly, make it @observable, or @watch it.'],
+    ['1', 'http://localhost:4175/', 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).'],
+  ]) {
+    test(`the dotted name note of counter opens its sentence in Reactivity by mouse and by Enter on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'counter');
+      const header = `document.querySelector('${INSPECTOR} [data-section="reactivity"]')`;
+      const open = () => panel.eval<string>(`${header}.getAttribute('aria-expanded')`);
+      const focused = `document.activeElement?.textContent.trim() ?? ''`;
+      const sentence = `note: not observed. Changing it does not update the view. ${fix}`;
+      const note = NAME('button.property-name', 'note');
+      await expect.poll(() => panel.eval<boolean>(`!!${note}`), { timeout: 10000 }).toBe(true);
+      expect([await open(), await panel.eval<boolean>(`!!${header}.querySelector('.section-count')`)]).toEqual(['false', false]);
+
+      await panel.eval(`(${note}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(focused), { timeout: 10000 }).toBe(sentence);
+      expect(await open()).toBe('true');
+      expect(await panel.eval<number>(`document.querySelectorAll('${INSPECTOR} .flow-row').length`)).toBeGreaterThan(1);
+
+      await panel.eval(`(${header}.click(), true)`);
+      await expect.poll(open).toBe('false');
+      await panel.eval(`(${note}.closest('.property-row').focus(), ${note}.focus(), true)`);
+      for (const type of ['keyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' && { text: '\r' }) });
+      await expect.poll(() => panel.eval<string>(focused), { timeout: 10000 }).toBe(sentence);
+      expect(await open()).toBe('true');
       panel.close();
     });
   }

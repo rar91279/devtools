@@ -337,6 +337,117 @@ describe('Reactivity section (rendered)', () => {
     });
   });
 
+  describe('the way from a dotted name', () => {
+    const field = (name: string, observe: string | null = 'none', extra: object = {}) => ({ name, value: 'x', type: 'string', observe: observe ?? undefined, ...extra }) as IControllerInfo['properties'][number];
+    const dotted = (root: Element, name: string) => [...root.querySelectorAll<HTMLButtonElement>('button.property-name')].find((button) => text(button) === name)!;
+    const NONE = 'not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it.';
+    const explained = (root: Element) => [...section(root).querySelectorAll('.unobserved li')].map(text);
+    const empty = () => stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) });
+    const count = (root: Element) => section(root).querySelector('.section-count') && text(section(root).querySelector('.section-count'));
+
+    it('opens the section below its rows at the sentence for the name, which takes the focus', async () => {
+      const { appHost, app, announcer, stop } = await render({ component: { properties: [field('value', null), field('memo'), field('step', 'unread')] } });
+      const said: string[] = [];
+      announcer.announce = (message: string) => void said.push(message);
+      expect(count(appHost)).toBeNull();
+      dotted(appHost, 'memo').click();
+      await settle();
+      expect(header(appHost).getAttribute('aria-expanded')).toBe('true');
+      expect(section(appHost).querySelectorAll('.flow-row')).toHaveLength(3);
+      expect(explained(appHost)).toEqual([`memo: ${NONE}`]);
+      expect(text(document.activeElement)).toBe(`memo: ${NONE}`);
+      expect(said).toEqual(['Showing memo of counter']);
+      expect(text(section(appHost).querySelector('.unobserved + .empty.small'))).toBe('Reads inside a method called from the template are not tracked.');
+
+      dotted(appHost, 'step').click();
+      await settle();
+      expect(explained(appHost)).toEqual(["step: not read by this component's view. Changing it runs its change callback, if it has one, but updates nothing here."]);
+      expect(section(appHost).querySelectorAll('.unobserved + .empty.small')).toHaveLength(0);
+      expect(document.activeElement?.getAttribute('data-explains')).toBe('step');
+
+      app.component = card('aui-9', 'other');
+      await settle();
+      expect(explained(appHost)).toEqual([]);
+      await stop(true);
+    });
+
+    it('goes to the row of the name when that row gives the reason', async () => {
+      const flow = counterFlow();
+      flow.chains[2].observe = 'dirty';
+      const host = stubDebugHost({ getDataFlow: mock().mockResolvedValue(flow), getComputedProperties: mock().mockResolvedValue([{ name: 'note', type: 'number', value: 1, hasGetter: true, hasSetter: false, observe: 'dirty' }]) });
+      const { appHost, stop } = await render({ host });
+      dotted(appHost, 'note').click();
+      await settle();
+      expect(explained(appHost)).toEqual([]);
+      expect(document.activeElement === head(appHost, 'note')).toBe(true);
+      expect(ownReasons(appHost, 'note')[0]).toStartWith('Dirty-checked:');
+      await stop(true);
+    });
+
+    it('shows the eighth of eight names as well, and counts the rest', async () => {
+      const { appHost, stop } = await render({ host: empty(), component: { properties: Array.from({ length: 8 }, (_, i) => field(`f${i}`)) } });
+      dotted(appHost, 'f7').click();
+      await settle();
+      expect(explained(appHost).map((line) => line.split(':')[0])).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'f7', 'and 2 more']);
+      expect(document.activeElement?.getAttribute('data-explains')).toBe('f7');
+      await stop(true);
+    });
+
+    it('names the custom attribute of a name, not the row of the component with that name', async () => {
+      const { appHost, app, stop } = await render();
+      app.inspector.attributes = [{ ...card('aui-20', 'tooltip'), bindables: [field('value', 'unread')] }];
+      await settle();
+      dotted(appHost, 'value').click();
+      await settle();
+      expect(document.activeElement?.getAttribute('data-explains')).toBe('tooltip.value');
+      expect(explained(appHost)[0]).toStartWith("tooltip.value: not read by this component's view.");
+      await stop(true);
+    });
+
+    it('explains a name when the data flow cannot be read, when the component is gone and while a filter hides the section', async () => {
+      const failed = await render({ host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ error: 'boom' }) }), component: { properties: [field('memo'), field('seen', null)] } });
+      failed.app.inspector.propertyFilter = 'memo';
+      await settle();
+      dotted(failed.appHost, 'memo').click();
+      await settle();
+      expect(failed.app.inspector.propertyFilter).toBe('');
+      expect(document.activeElement?.getAttribute('data-explains')).toBe('memo');
+      await failed.stop(true);
+
+      const gone = await render({ readonly: true, component: { properties: [field('memo')] } });
+      dotted(gone.appHost, 'memo').click();
+      await settle();
+      expect(gone.host.getDataFlow).not.toHaveBeenCalled();
+      expect(document.activeElement?.getAttribute('data-explains')).toBe('memo');
+      await gone.stop(true);
+    });
+
+    it('marks the closed header only when nothing is observed, and shows no count once open', async () => {
+      const picker = await render({ host: empty(), component: { name: 'delivery-picker', properties: [field('method'), field('label', 'none', { type: 'function' })] } });
+      expect(header(picker.appHost).getAttribute('aria-expanded')).toBe('false');
+      expect(count(picker.appHost)).toBe('1 not observed');
+      header(picker.appHost).click();
+      await settle();
+      expect(count(picker.appHost)).toBeNull();
+      await picker.stop(true);
+
+      const healthy = await render({ host: empty(), component: { properties: [field('value', null), field('note'), field('memo')] } });
+      expect(healthy.host.getDataFlow).not.toHaveBeenCalled();
+      expect(count(healthy.appHost)).toBeNull();
+      await healthy.stop(true);
+    });
+
+    it('leaves the mark out when the data flow knows a binding the rows do not show, and when it cannot be read', async () => {
+      const flow: DataFlowSnapshot = { chains: [{ property: 'title', bindable: false, mode: null, expression: null, from: [], reacts: [], to: [], observe: 'none' }] };
+      for (const answer of [flow, { error: 'boom' }]) {
+        const { appHost, stop } = await render({ host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(answer) }), component: { properties: [field('title')] } });
+        expect(count(appHost)).toBeNull();
+        expect(section(appHost).querySelectorAll('.notice')).toHaveLength(0);
+        await stop(true);
+      }
+    });
+  });
+
   it('marks a row whose property is not observed or polled, with the reason as title and description', async () => {
     const flow = counterFlow();
     flow.chains[2].observe = 'none';
