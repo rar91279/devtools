@@ -340,5 +340,29 @@ describe('Shown values follow the page', () => {
       expect(values(view)).toEqual([['doubled', '2', false], ['total', '1', false]]);
       expect(runs).toBe(1);
     });
+
+    it('follows the open value of a getter that ran on request without running it again', async () => {
+      const order = { status: 'new', customer: { name: 'Ann' } };
+      class Picker {
+        get picked() {
+          runs++;
+          return order;
+        }
+        set picked(_order) {}
+      }
+      const view = await inspect(new Picker());
+      view.expandedSections.computed = true;
+      await view.readComputed('picked');
+      const { row: picked } = view.computedProperties[0];
+      await open(picked);
+      await open(child(picked, 'customer'));
+      await seconds(70);
+      order.status = 'paid';
+      order.customer.name = 'Ben';
+      await seconds(1);
+      expect([child(picked, 'status').value, child(child(picked, 'customer'), 'name').value]).toEqual(['paid', 'Ben']);
+      expect([picked.value, view.currentComputed[0].value]).toEqual(Array(2).fill('{status: "paid", customer: {…}}'));
+      expect([view.computedProperties[0].row === picked, runs]).toEqual([true, 1]);
+    });
   });
 });

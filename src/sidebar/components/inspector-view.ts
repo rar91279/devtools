@@ -758,7 +758,7 @@ export class InspectorView {
     return this.computedProperties.length > 0 && (this.expandedSections.computed || this.graphOpen);
   }
 
-  /** Lays a later read of the getters over the shown rows. A getter that ran on request does not run again, so its row keeps the value */
+  /** Lays a later read of the getters over the shown rows. A getter that ran on request does not run again: its row keeps the value, and an open one follows what is inside */
   followComputed(next: ComputedPropertyInfo[], held: ReadonlySet<Property>): void {
     if (this.sectionErrors.computed) return;
     let changed = false;
@@ -773,7 +773,11 @@ export class InspectorView {
         return read;
       }
       if (read.pending) {
-        fresh.push(current.get(read.name) ?? read);
+        const shown = current.get(read.name) ?? read;
+        const inside = read.row.expandedValue;
+        const value = inside?.preview ?? old.row?.value;
+        if (inside && old.row) keepProperties([old.row], [{ ...old.row, value, expandedValue: inside }], held, () => (changed = true));
+        fresh.push(inside ? { ...shown, value } : shown);
         return old;
       }
       const { row, ...values } = read;

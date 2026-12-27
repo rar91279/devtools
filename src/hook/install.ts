@@ -894,9 +894,9 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
     },
 
-    getExpandedDebugValueForId(id) {
+    getExpandedDebugValueForId(id: number, again?: boolean) {
       const value = debugValueLookup[id]?.expandableValue;
-      const expanded: ExpandedValue | null = expandId(id);
+      const expanded: ExpandedValue | null = expandId(id, again);
       if (expanded && value && typeof value === 'object' && !(value instanceof Node) && !(value instanceof ValueRange)) {
         expanded.preview = previewValue(value);
         propertyWatch.annotateNested(value, expanded.properties);

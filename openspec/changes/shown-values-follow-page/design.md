@@ -20,8 +20,8 @@ Read in code: the hook gives a value the same debug id at every read (`stableIds
 
 ## Results
 **Verify first**
-- A second read kept the ids of fields and of the children of plain objects, but array items and the key and value of a Map entry got new ids at every read, and the old ones were never dropped. Fixed in the hook; children no read asked for during 60 reads are forgotten.
-- `getPropertySnapshot`, `getComponentByKey` and `getComputedProperties` run no getter shown as "(…)" (unit test over ten reads). A getter that ran on request keeps its value and does not run again.
+- A second read kept the ids of fields and of the children of plain objects, but array items and the key and value of a Map entry got new ids at every read, and the old ones were never dropped. Fixed in the hook; children no read asked for during 60 reads are forgotten. The value of a getter that ran on request is kept, and children another root still shows, such as the Scope chain, go over to that root. A click adds children to every root that shows the row; a repeated read only to its own, so a replaced object leaves nothing behind.
+- `getPropertySnapshot`, `getComponentByKey` and `getComputedProperties` run no getter shown as "(…)" (unit test over ten reads). A getter that ran on request keeps its value and does not run again; the rows inside its open object and the preview follow the page.
 - An accessor whose value is shown without "(…)", such as one inside an open object, is read as before, now once a second while its row is open.
 
 **Measured** in Node (V8) with the built hook, median of 15, ms in the page; Chrome itself is for QA.
@@ -43,6 +43,6 @@ Only huge plain objects pass 8 ms, so reading the rows in view only was not need
 
 **How it reads**: one eval per read composed of calls the hook had, so its API is unchanged. `collectionStamps` and `getPropertySnapshot` stay for a published panel. The page sends itself a message at each read; until it arrives the page has not run, as at a breakpoint, and the next read ends at once.
 
-**Bytes**: hook.js 258,427 (was 258,245), hook-plugins.js 19,806, hook-agents.js 29,941, prehook.js 3,714.
+**Bytes**: hook.js 258,744 (was 258,245), hook-plugins.js 19,806, hook-agents.js 29,941, prehook.js 3,714.
 
 **Left out**: the sections that are read once when opened (Reactivity, Template, Dependency injection and the like) and the Scope chain are not part of the read.

@@ -526,10 +526,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     const always = this.readAlways;
     this.readAlways = false;
     this.pushedNames.clear();
+    const computed = this.inspector?.followsComputed ? this.inspector.computedProperties.flatMap(({ row }) => row ?? []) : null;
     const answer = await this.debugHost.readShownValues(key, {
       element: openLists(this.selectedElement!),
       attributes: this.selectedElementAttributes.filter((attr) => attr.instanceId).map((attr) => ({ id: attr.instanceId!, open: openLists(attr) })),
-      computed: this.inspector?.followsComputed ? openRows(this.inspector.computedProperties.map(({ row }) => row)) : null,
+      computed: computed && openRows(computed),
+      computedIds: Object.fromEntries((computed ?? []).filter((row) => row.isExpanded && row.debugId !== undefined).map((row) => [row.name, row.debugId!])),
       always,
     });
     if (cycle !== this.valuesCycle || key !== this.selectedComponentKey) return null;

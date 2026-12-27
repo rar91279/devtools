@@ -284,6 +284,8 @@ export interface ShownValuesAsk {
   attributes: Array<{ id: string; open: RowLists<OpenRows> }>;
   /** null leaves the getters alone */
   computed: OpenRows | null;
+  /** Debug ids of the open getters by name: the value of one that ran on request is followed without running it */
+  computedIds?: Record<string, number>;
   /** Read also when the page has not run since the last read */
   always?: boolean;
 }
@@ -753,7 +755,7 @@ export class SidebarDebugHost {
             const inner = new Map(open);
             for (const row of inner.size && rows || []) {
               if (!inner.has(row.name) || row.debugId === undefined) continue;
-              row.expandedValue = hook.getExpandedDebugValueForId(row.debugId) || undefined;
+              row.expandedValue = hook.getExpandedDebugValueForId(row.debugId, true) || undefined;
               follow(row.expandedValue?.properties, inner.get(row.name));
             }
             return rows || [];
@@ -772,6 +774,10 @@ export class SidebarDebugHost {
           if (!element) return null;
           const attributes = ask.attributes.map(({ id, open }) => read(id, open)).filter(Boolean);
           const computed = ask.computed && hook.getComputedProperties(element.instanceId);
+          for (const entry of Array.isArray(computed) ? computed : []) {
+            const debugId = entry.pending && ask.computedIds?.[entry.name];
+            if (debugId) entry.row = { name: entry.name, debugId };
+          }
           if (Array.isArray(computed)) follow(computed.map((entry) => entry.row).filter(Boolean), ask.computed);
           return { element, attributes, computed, ms: performance.now() - start };
         } catch (e) { return { error: String(e) }; }

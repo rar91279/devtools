@@ -39,7 +39,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   let nextDebugId = 0;
   const stableIds = new WeakMap<object, Map<string, number>>();
   const roots = new Map<string, RootEntries>();
-  let reading: { root: string; seen: Set<number> | null } | null = null;
+  let reading: { root: string; seen: Set<number> | null; pinned?: boolean } | null = null;
 
   function idFor(owner: unknown, name: unknown, overridden: boolean) {
     if (!isObject(owner) || name === undefined) return getNextDebugId();
@@ -52,8 +52,19 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return id;
   }
 
+  const holds = ({ top, expanded }: RootEntries, id: number) => top.has(id) || expanded.has(id);
+
+  /** Takes a value from a root; one that another root still holds, such as an object shown in two places, goes over to it */
   function forget(id: number, root: string) {
-    if (debugValueLookup[id]?.root === root) delete debugValueLookup[id];
+    const entry = debugValueLookup[id];
+    if (entry?.root !== root) return;
+    for (const [other, entries] of roots) {
+      if (holds(entries, id)) {
+        entry.root = other;
+        return;
+      }
+    }
+    delete debugValueLookup[id];
   }
 
   function dropRoot(root: string) {
@@ -70,24 +81,25 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return entries;
   }
 
-  function inRoot<T>(root: string | undefined, top: boolean, read: () => T): T {
+  function inRoot<T>(root: string | undefined, top: boolean, read: () => T, pinned = false): T {
     if (!root || reading?.root === root) return read();
     const outer = reading;
     const entries = touch(root);
-    const current = { root, seen: top ? new Set<number>() : null };
+    const current = { root, seen: top ? new Set<number>() : null, pinned };
     reading = current;
     try {
       return read();
     } finally {
       reading = outer;
       if (current.seen) {
-        for (const id of entries.top) if (!current.seen.has(id)) forget(id, root);
+        const before = entries.top;
         entries.top = current.seen;
+        for (const id of before) forget(id, root);
         entries.reads++;
         for (const [id, at] of entries.expanded) {
           if (at + READS_KEPT > entries.reads) continue;
           entries.expanded.delete(id);
-          if (!current.seen.has(id)) forget(id, root);
+          forget(id, root);
         }
       }
     }
@@ -98,16 +110,23 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     return inRoot(root, true, read);
   }
 
-  /** Adds rows to a root without replacing its earlier rows */
+  /** Adds rows to a root without replacing its earlier rows; no later read brings them, so they stay as long as the root */
   function readInRoot<T>(root: string, read: () => T): T {
-    return inRoot(root, false, read);
+    return inRoot(root, false, read, true);
   }
 
-  /** Expands a stored value inside the root it was read in, so its children live as long as that root */
-  function expandId(id: number) {
+  /** Expands a stored value inside every root that shows it, so its children live as long as those. `again`: a repeated read of the root that read it last */
+  function expandId(id: number, again?: boolean) {
     const entry = debugValueLookup[id];
     if (!entry) return null;
-    return inRoot(entry.root, false, () => expandDebugValue(entry.expandableValue));
+    const { root } = entry;
+    const expanded = inRoot(root, false, () => expandDebugValue(entry.expandableValue));
+    if (!again) {
+      for (const [other, entries] of roots) {
+        if (other !== root && holds(entries, id)) for (const { debugId } of expanded.properties) if (debugId) entries.expanded.set(debugId, entries.reads);
+      }
+    }
+    return expanded;
   }
 
   const stamps = new Map<number, string[]>();
@@ -406,7 +425,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       if (reading?.seen) reading.seen.add(debugInfo.debugId);
       else if (reading) {
         const { expanded, reads } = roots.get(reading.root)!;
-        expanded.set(debugInfo.debugId, reads);
+        expanded.set(debugInfo.debugId, reading.pinned ? Infinity : reads);
       }
 
       return debugInfo;
