@@ -5,7 +5,6 @@ export interface TabDefinition {
   label: string;
   title?: string;
   recording?: boolean;
-  recordingTitle?: string;
   group?: string;
   /** Shown instead of the label, which stays for screen readers */
   icon?: string;

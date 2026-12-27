@@ -356,7 +356,7 @@ describe('PanelApp', () => {
 
 
   it('shows a Timeline moment in the Profiler tab', () => {
-    const tab = { profile: null, showMoment: mock() };
+    const tab = { profile: null, showMoment: mock(), readRecordingEnd: mock() };
     app.profilerTab = tab;
     app.showProfilerAt(1234.5, true);
     expect(app.activeTab).toBe('profiler');
@@ -1054,7 +1054,7 @@ describe('PanelApp saved profile without an app', () => {
     expect(tabNames(appHost)).toEqual(['Profiler']);
     expect([...appHost.querySelectorAll('.panel-tabs > [role="tabpanel"]')].map((panel) => panel.id)).toEqual(['panel-profiler']);
     expect(appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from p.json');
-    for (const name of ['Record', 'Reload and profile', 'Save', 'Clear']) expect([name, buttonNamed(appHost, name)]).toEqual([name, undefined]);
+    for (const name of ['Record', 'Reload and record', 'Save', 'Clear']) expect([name, buttonNamed(appHost, name)]).toEqual([name, undefined]);
     expect(appHost.querySelector('button[aria-keyshortcuts="Alt+P"]')).toBeNull();
 
     buttonNamed(appHost, 'Close profile')!.click();
@@ -1121,7 +1121,7 @@ describe('PanelApp saved profile without an app', () => {
   });
 });
 
-describe('PanelApp timeline buffer size', () => {
+describe('PanelApp timeline limit', () => {
   let app: any;
 
   beforeEach(() => {
@@ -1193,16 +1193,31 @@ describe('PanelApp timeline hooks', () => {
     expect(PANEL_TABS.find((tab) => tab.id === 'timeline')!.recording).toBeUndefined();
   });
 
-  it('marks the Profiler and the Timeline tab each with its own dot title', () => {
-    app.setRecording('timeline', true);
-    app.setRecording('profiler', true);
-    const recording = app.tabs.filter((tab: any) => tab.recording).map((tab: any) => tab.recordingTitle);
-    expect(recording).toEqual(['Timeline is recording', 'Profiler is recording']);
+  it('marks every tab that records', () => {
+    for (const id of ['timeline', 'profiler', 'memory', 'i18n']) app.setRecording(id, true);
+    expect(app.tabs.filter((tab: any) => tab.recording).map((tab: any) => tab.id)).toEqual(['timeline', 'profiler', 'memory', 'i18n']);
     app.setRecording('profiler', false);
     expect(app.tabs.find((tab: any) => tab.id === 'profiler').recording).toBe(false);
   });
 
-  it('opens the settings on a field and forwards buffer size changes to the timeline tab', () => {
+  it("asks the Profiler whether it still records when an agent stopped its recording, the page was reloaded or another tab opens", async () => {
+    app.debugHost.getDetectionState = mock().mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true });
+    await app.refreshDetectionState();
+    const readRecordingEnd = mock(async () => {});
+    app.profilerTab = { readRecordingEnd };
+    app.onHookEvents([{ kind: 'tree-changed', seq: 1, t: 0, payload: { added: [], removed: [] } }]);
+    expect(readRecordingEnd).not.toHaveBeenCalled();
+    app.onHookEvents([{ kind: 'agents-recorded', seq: 0, t: 0, payload: null }]);
+    expect(readRecordingEnd).toHaveBeenCalledTimes(1);
+    app.optionalTabsStale = true;
+    await app.refreshDetectionState();
+    await app.refreshDetectionState();
+    expect(readRecordingEnd).toHaveBeenCalledTimes(2);
+    app.activeTab = 'overview';
+    expect(readRecordingEnd).toHaveBeenCalledTimes(3);
+  });
+
+  it('opens the settings on a field and forwards limit changes to the timeline tab', () => {
     app.timelineTab = { onBufferSizeChanged: mock(), onTabActive: mock() };
     app.openSettings('timeline-buffer-size');
     app.applySetting('bufferSize', 250);

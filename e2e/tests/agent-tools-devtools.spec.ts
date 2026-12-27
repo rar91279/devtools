@@ -333,6 +333,7 @@ test.describe('Agent tools in real DevTools', () => {
       await waitForHook(app);
       await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
 
+      const dot = () => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`);
       expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).note).toBe('Already recording');
       const increment = app.locator('counter .increment').first();
@@ -346,10 +347,25 @@ test.describe('Agent tools in real DevTools', () => {
       expect(profile.activities.some((activity: { components?: Array<{ name: string; ms: number }> }) => activity.components?.some((c) => c.name === 'counter' && c.ms >= 0))).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
       expect(await runTool(app, 'aurelia_profiler', { action: 'end' })).toEqual({ error: 'action must be start, stop or status' });
-      // a tab that mounted after the agent's start shows the recording until its next status poll, and only the shown tab polls; a slow panel may have gone back to its first tab
-      await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
-      await expect.poll(() => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`), { timeout: 10000 }).toBeNull();
+      await expect.poll(dot, { timeout: 10000 }).toBeNull();
       expect((await runTool(app, 'aurelia_profiler', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
+    });
+
+    test(`the Profiler's dot goes when an agent stops its recording while Components is shown on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      await waitForHook(app);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await panel.eval(`(${VM}.activeTab = 'components', true)`);
+      expect((await runTool(app, 'aurelia_profiler', { action: 'start' })).recording).toBe(true);
+      // the panel does not hear of an agent's start, so the hidden tab reads the state as it does when it mounts
+      await panel.eval(`(${VM}.profilerTab.readRecordingState(), true)`);
+      const dot = () => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`);
+      await expect.poll(dot).toBe('Profiler is recording');
+      await runTool(app, 'aurelia_profiler', { action: 'stop' });
+      await expect.poll(dot, { timeout: 10000 }).toBeNull();
+      expect(await panel.eval<string>(`${VM}.activeTab`)).toBe('components');
     });
 
     test(`agent tools record the Timeline the panel follows on Aurelia ${version}`, async () => {

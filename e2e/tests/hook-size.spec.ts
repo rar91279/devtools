@@ -5,9 +5,9 @@ import { test, expect } from '../helpers/extension-fixture';
 import { waitForAureliaDetection } from '../helpers/extension-utils';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// HOOK_MEASURE=1 prints hook.js, hook-plugins.js and hook-agents.js bytes, install time, page heap, Data flow time, tree read, size and Components first rows at ?many=5000, recording cost (Track updates with the outline on and off, Record creations) and Reload and profile time on both fixtures; HOOK_FILE measures another hook.js build.
-// RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and profile step n times, logging the panel state on every poll.
-// PROFILE_REPEAT=n runs the click loops and Reload and profile n times per fixture, logging the panel state after every step.
+// HOOK_MEASURE=1 prints hook.js, hook-plugins.js and hook-agents.js bytes, install time, page heap, Data flow time, tree read, size and Components first rows at ?many=5000, recording cost (Track updates with the outline on and off, Record creations) and Reload and record time on both fixtures; HOOK_FILE measures another hook.js build.
+// RELOAD_REPEAT=n runs only Aurelia 1 and repeats its Reload and record step n times, logging the panel state on every poll.
+// PROFILE_REPEAT=n runs the click loops and Reload and record n times per fixture, logging the panel state after every step.
 
 const HOOK_PATH = process.env.HOOK_FILE ?? path.join(__dirname, '..', '..', 'dist', 'build', 'hook.js');
 const HOOK_BYTE_BAR = 260000;
@@ -198,7 +198,7 @@ test('measure Data flow on 1000 components', async ({ context }) => {
 });
 
 test.describe('Built page hook in real DevTools', () => {
-  test('measure recording cost and Reload and profile', async () => {
+  test('measure recording cost and Reload and record', async () => {
     test.skip(!process.env.HOOK_MEASURE, 'measurement only');
     test.setTimeout(600000);
     const { context, port } = await launchWithDevTools();
@@ -280,7 +280,7 @@ test.describe('Built page hook in real DevTools', () => {
         await showTab('Profiler');
         const reloads: number[] = [];
         for (let i = 0; i < (RELOAD_REPEAT || 5); i++) reloads.push(await reloadAndProfile(panel, `${fixture.name} run ${run} reload ${i}`));
-        console.log(`${fixture.name} Reload and profile to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
+        console.log(`${fixture.name} Reload and record to first activity median ${median(reloads).toFixed(0)} ms ${round(reloads)}`);
         panel.close();
       }
     } finally {
@@ -343,7 +343,7 @@ async function reloadAndProfile(panel: Cdp, index: string): Promise<number> {
     return JSON.parse(state).text;
   }, { message: `reload ${index}: the record button never showed Record` }).toBe('Record');
   const start = Date.now();
-  await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+  await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and record"]').click(), true)`);
   await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000, intervals: [20] }).toMatch(/Recording… \d+ s, [1-9]\d* activit/)
     .catch(async (error) => {
       console.log(`${index} never recorded ${Date.now()} ${await panel.eval<string>(PANEL_STATE)}`);

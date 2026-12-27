@@ -578,7 +578,7 @@ export class StoreTab {
     this.originOpen = !this.originOpen;
   }
 
-  /** Turns the Record origins setting on from the section that lacked a stack */
+  /** Turns the recording of origins on from the section that lacked a stack */
   recordOrigins(): void {
     this.originsTurnedOn = true;
     this.shell?.applySetting?.('recordOrigins', true);

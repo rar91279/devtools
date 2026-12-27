@@ -44,7 +44,7 @@ Skipped unless the switch is set. They print their numbers; "bar" is what the sp
 
 | Switch | Spec | Measures | Bar | Time |
 |---|---|---|---|---|
-| `HOOK_MEASURE=1` | `hook-size` | hook install time and page heap, tree read and inspect on 1,000 and 5,000 components, `tr` cost, Data flow, recording cost and Reload and profile | prints only (the byte bars in the same spec always run) | up to 10 min per test |
+| `HOOK_MEASURE=1` | `hook-size` | hook install time and page heap, tree read and inspect on 1,000 and 5,000 components, `tr` cost, Data flow, recording cost and Reload and record | prints only (the byte bars in the same spec always run) | up to 10 min per test |
 | `RELOAD_REPEAT=<n>`, `PROFILE_REPEAT=<n>`, `EXCLUDE_RULES=<n>` | `hook-size` | repeat counts and exclude rules for the `HOOK_MEASURE` runs | | |
 | `HOOK_FILE=<path>` | `hook-size` | the hook.js checked against the byte bar (default `dist/build/hook.js`) | 260,000 bytes | seconds |
 | `MEASURE=1` | `child-event-aggregators`, `dev-server-editor`, `open-in-editor`, `profiler-own-update-time`, `profiler-requests-on-track`, `update-highlighting` | snapshot read and recording cost, editor locator steps, Open in editor, Profiler recording cost, update flash cost | prints only | 30 s to 1 min each |
@@ -65,7 +65,7 @@ Skipped unless the switch is set. They print their numbers; "bar" is what the sp
 | `STORE_KEEP_MEASURE=1` | `store-keep` | panel heap after 20 reloads of 50 dispatches (Aurelia 1) | prints only | up to 10 min |
 | `STORE_KEEP=on` | `store-keep` | runs `STORE_KEEP_MEASURE` with Keep on reload on | | |
 | `LOG_COST=1` | `log-cost` | panel cost of full Store and Messages logs | prints only | up to 5 min |
-| `ORIGINS_BENCH=1` | `origins-cost` | cost of Record origins per publish and dispatch, stack characters and heap of full logs, for `docs/team/record-origins-cost.md` | prints only | up to 10 min per fixture |
+| `ORIGINS_BENCH=1` | `origins-cost` | cost of the stacks per publish and dispatch, stack characters and heap of full logs, for `docs/team/record-origins-cost.md` | prints only | up to 10 min per fixture |
 | `DEPS_MEASURE=1` | `dev-deps-area` | prints stack, origin and framework-cell counts (the test runs anyway) | | |
 | `LEAK_THROTTLE=<rate>` | `leak-check` | slows the page CPU like a loaded full run | | |
 | `SERVICES_LOOP=<n>`, `SERVICES_THROTTLE=<rate>` | `services-first-visit` | repeats the first-visit scenarios, with CPU throttling | | |

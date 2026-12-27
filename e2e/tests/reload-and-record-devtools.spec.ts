@@ -64,12 +64,12 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Reload and profile records the app start in the first activity', async ({ baseURL }) => {
+  test('Aurelia 2: Reload and record records the app start in the first activity', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
-    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and record"]').click(), true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
@@ -91,7 +91,7 @@ test.describe('Reload and record in real DevTools', () => {
     await app.goto(`${baseURL}/`);
     const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
-    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and record"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
     await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);
@@ -112,12 +112,12 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: Reload and profile records the app start in the first activity', async () => {
+  test('Aurelia 1: Reload and record records the app start in the first activity', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(V1_URL);
     const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
-    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and record"]').click(), true)`);
     const record = `document.querySelector('#panel-profiler .record-btn')`;
     await expect.poll(() => panel.eval<string>(`${record}.textContent.trim()`)).toBe('Stop');
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
@@ -146,12 +146,12 @@ test.describe('Reload and record in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: Reload and profile shows the start page router hook', async () => {
+  test('Aurelia 1: Reload and record shows the start page router hook', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${V1_URL}?starthook`);
     const panel = await openPanelReady(port, app);
     await showTab(panel, 'Profiler');
-    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and profile"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-profiler button[aria-label="Reload and record"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler [role=status]').textContent`), { timeout: 15000 }).toMatch(/Recording… \d+ s, [1-9]\d* activit/);
     await expect(app.locator('p.home-page')).toBeVisible();
     await panel.eval(`(document.querySelector('#panel-profiler .record-btn').click(), true)`);

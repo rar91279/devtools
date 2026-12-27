@@ -1785,11 +1785,11 @@ describe('StoreTab Dispatched from', () => {
     await stop(true);
   });
 
-  it('shows only Record origins while the setting is off', async () => {
+  it('shows only Record where they come from while the setting is off', async () => {
     const { root, shell, stop } = await renderWith({});
-    expect(note(root)).toBe('Record origins');
+    expect(note(root)).toBe('Record where they come from');
     expect([region(root)!.querySelectorAll('button').length, region(root)!.querySelectorAll('.section-body').length]).toEqual([1, 0]);
-    const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record origins')!;
+    const button = [...region(root)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Record where they come from')!;
     expect(button.getAttribute('title')).toBe('Record where actions and messages come from. Makes dispatch and publish slightly slower.');
     expect([...region(root)!.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Open Settings')).toBe(false);
     button.click();

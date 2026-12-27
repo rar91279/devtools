@@ -234,7 +234,7 @@
               <span class="${origin.hasBody ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
               <span class="section-title">${origin.header}</span>
             </button>
-            <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
+            <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record where they come from</button>
           </div>
           <div if.bind="originExpanded" class="section-body">
             <stack-trace if.bind="origin.stack" stack.bind="origin.stack" no-app-text.bind="frameworkText" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>

@@ -417,7 +417,7 @@ test.describe('Store spec scenarios on the production fixture', () => {
     return page;
   }
 
-  test('the log is capped at the timeline buffer size and keeps row 0', async ({ context }) => {
+  test('the log is capped at the timeline limit and keeps row 0', async ({ context }) => {
     const page = await openWithHook(context);
     await hookCall(page, 'configureTimeline', { bufferSize: 50 });
     await snapshot(page);

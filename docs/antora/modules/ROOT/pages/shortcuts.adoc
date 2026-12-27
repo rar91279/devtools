@@ -107,7 +107,7 @@
 
 |kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
 |Profiler
-|Reload the page and profile from the start
+|Reload the page and record from the start
 
 |kbd:[Ctrl+L] / kbd:[Cmd+L]
 |Timeline, Store, Messaging (Messages), Router (History), Profiler, Memory, i18n (Missing), Problems

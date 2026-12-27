@@ -924,7 +924,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.announcer.announce(`Aurelia performance track ${result.enabled ? 'on' : 'off'}`);
   }
 
-  /** Opens the Settings page with focus on one field, for links such as "Change buffer size" or an unset editor. */
+  /** Opens the Settings page with focus on one field, for links such as "Change limit" or an unset editor. */
   openSettings(fieldId: string | null): void {
     this.settingsFocus = fieldId;
     if (this.settingsOpen) {

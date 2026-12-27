@@ -31,13 +31,13 @@ export interface OriginView {
   stack: string;
   /** The section header: its title with a stack, else one line on where the record came from, or '' while the section is only its button */
   header: string;
-  /** The setting is off, so the note offers Record origins */
+  /** The setting is off, so the note offers to turn it on */
   offerRecord: boolean;
   /** There is a stack or a cause below the header */
   hasBody: boolean;
 }
 
-/** turnedOnHere: the user pressed Record origins in this tab */
+/** turnedOnHere: the user turned the setting on in this tab */
 export function originView(record: { stack?: string; origin?: RecordOrigin; cause?: unknown }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
   const { title, again, tab } = WORDS[kind];
   const hasBody = !!(record.stack || record.cause);

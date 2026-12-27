@@ -50,7 +50,7 @@ afterEach(async () => {
   for (const fixture of live.splice(0)) if (fixture.appHost.isConnected) await fixture.stop(true);
 });
 
-async function render(host: ReturnType<typeof makeHost>) {
+async function render(host: ReturnType<typeof makeHost>, setRecording = mock()) {
   const announcer = new Announcer();
   const fixture = createFixture('<memory-tab component.ref="tab"></memory-tab>', class { tab!: MemoryTab; }, [
     TabElement,
@@ -61,6 +61,7 @@ async function render(host: ReturnType<typeof makeHost>) {
   ]);
   live.push(fixture);
   await fixture.startPromise;
+  fixture.component.tab.activate({ searchComponents: mock(), setRecording });
   await settle();
   const el = fixture.appHost;
   const text = (selector: string) => el.querySelector(selector)?.textContent?.trim() ?? null;
@@ -474,6 +475,34 @@ describe('MemoryTab creations', () => {
     await settle();
     expect(leakButton.disabled).toBe(false);
     expect(leakButton.hasAttribute('title')).toBe(false);
+  });
+
+  it('marks its tab while creations are recorded: from Record to Stop, over a reload and when it goes', async () => {
+    jest.useFakeTimers();
+    const setRecording = mock();
+    const host = Object.assign(makeHost([]), { originsOf: mock(async () => new Map()) });
+    const on = { on: true, rate: 1, totals: { component: 0, view: 0, binding: 0, subscription: 0 }, sampled: 0, stacks: [], capped: false, unavailable: [] } as CreationRecording;
+    host.startCreations.mockImplementation(async () => on);
+    host.getCreations.mockImplementation(async () => ({ on: false }) as CreationRecording);
+    host.stopCreations.mockImplementation(async () => ({ ...on, on: false }));
+    const t = await render(host, setRecording);
+    const toggle = async () => {
+      t.tab.toggleCreations();
+      await settle();
+    };
+    await toggle();
+    await toggle();
+    await toggle();
+    jest.advanceTimersByTime(CREATIONS_POLL_MS);
+    await settle();
+    expect(setRecording.mock.calls).toEqual([['memory', true], ['memory', false], ['memory', true], ['memory', false]]);
+    await toggle();
+    await t.stop(true);
+    expect(setRecording).toHaveBeenLastCalledWith('memory', false);
+    setRecording.mockClear();
+    await toggle();
+    expect(setRecording).not.toHaveBeenCalled();
+    jest.useRealTimers();
   });
 
   it('stops and says so when the page reloaded during the recording', async () => {

@@ -787,7 +787,7 @@ describe('RouterTab view model', () => {
     });
   });
 
-  it('drops the oldest navigations over the buffer size', async () => {
+  it('drops the oldest navigations over the limit', async () => {
     shell.timelineBufferSize = 2;
     await start();
     shell.push(nav('end', 1, 0), nav('end', 2, 1), nav('end', 3, 2));

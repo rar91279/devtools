@@ -151,20 +151,20 @@ afterEach(() => {
 });
 
 describe('profiler-tab states', () => {
-  it('orders the toolbar as Record, Reload and profile, Clear, More actions, views once there is a profile', async () => {
+  it('orders the toolbar as Record, Reload and record, Clear, More actions, views once there is a profile', async () => {
     const f = await shown();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and record', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
     await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and record', 'Clear', 'More actions']);
     expect(button(f.appHost, 'Clear').disabled).toBe(true);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
-    expect(['Reload and profile', 'Clear'].map((name) => button(f.appHost, name).getAttribute('aria-keyshortcuts'))).toEqual(['Control+Shift+E', 'Control+L']);
+    expect(['Reload and record', 'Clear'].map((name) => button(f.appHost, name).getAttribute('aria-keyshortcuts'))).toEqual(['Control+Shift+E', 'Control+L']);
     expect(recordBtn(f.appHost).getAttribute('aria-keyshortcuts')).toBe('Control+E');
     await f.stop(true);
   });
@@ -217,6 +217,25 @@ describe('profiler-tab states', () => {
     await f.stop(true);
   });
 
+  it('sees the end of a recording while its tab is hidden, without a poll of its own', async () => {
+    jest.useFakeTimers();
+    const setRecording = mock();
+    const f = await render({ shell: makeShell({ setRecording }) });
+    recordBtn(f.appHost).click();
+    await settle();
+    f.appHost.querySelector<HTMLElement>('.tab-panel')!.hidden = true;
+    const reads = f.host.getProfilingStatus.mock.calls.length;
+    jest.advanceTimersByTime(STATUS_POLL_MS * 3);
+    await settle();
+    expect(f.host.getProfilingStatus.mock.calls.length).toBe(reads);
+    await f.tab.readRecordingEnd();
+    expect(setRecording).toHaveBeenLastCalledWith('profiler', true);
+    f.host.getProfilingStatus.mockImplementation(async () => status({ recording: false }));
+    await f.tab.readRecordingEnd();
+    expect(setRecording).toHaveBeenLastCalledWith('profiler', false);
+    await f.stop(true);
+  });
+
   it('clears the tab dot when torn down while recording', async () => {
     const setRecording = mock();
     const f = await render({ shell: makeShell({ setRecording }) });
@@ -240,7 +259,7 @@ describe('profiler-tab states', () => {
     await f.stop(true);
   });
 
-  it('ignores a second Record click, Ctrl+E or Reload and profile while a start is pending', async () => {
+  it('ignores a second Record click, Ctrl+E or Reload and record while a start is pending', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const started = Promise.withResolvers<ProfilingStatus>();
     host.startProfiling.mockImplementationOnce(() => started.promise);
@@ -261,7 +280,7 @@ describe('profiler-tab states', () => {
     await f.stop(true);
   });
 
-  it('ignores Record while Reload and profile is pending', async () => {
+  it('ignores Record while Reload and record is pending', async () => {
     const reloaded = Promise.withResolvers<boolean>();
     const host = Object.assign(makeHost(), { reloadAndRecord: mock((_cfg: unknown) => reloaded.promise) });
     const f = await render({ host });
@@ -1259,7 +1278,7 @@ describe('profiler-tab all activities and sorting', () => {
 });
 
 describe('profiler-tab reload and profile', () => {
-  it('runs Reload and profile on Ctrl+Shift+E', async () => {
+  it('runs Reload and record on Ctrl+Shift+E', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const f = await render({ host });
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'E', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
@@ -1272,7 +1291,7 @@ describe('profiler-tab reload and profile', () => {
   it('reloads with the profile flag and shows the recording state until Stop', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const f = await render({ host });
-    const reload = button(f.appHost, 'Reload and profile');
+    const reload = button(f.appHost, 'Reload and record');
     expect(reload.getAttribute('title')).toBe('Reload the page and record from the start (Ctrl+Shift+E)');
     await click(reload);
     expect(host.reloadAndRecord.mock.calls).toEqual([[{ profile: true }]]);
@@ -1289,7 +1308,7 @@ describe('profiler-tab reload and profile', () => {
   it('says so with Retry when the page cannot be reloaded', async () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => false) });
     const f = await render({ host });
-    await click(button(f.appHost, 'Reload and profile'));
+    await click(button(f.appHost, 'Reload and record'));
     expect(recordBtn(f.appHost).textContent!.trim()).toBe('Record');
     expect(text(f.appHost)).toContain('Could not reload the page');
     await f.stop(true);
@@ -1300,7 +1319,7 @@ describe('profiler-tab reload and profile', () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     host.getProfilingStatus.mockImplementation(async () => status({ recording: false }));
     const f = await render({ host });
-    await click(button(f.appHost, 'Reload and profile'));
+    await click(button(f.appHost, 'Reload and record'));
     jest.advanceTimersByTime(STATUS_POLL_MS);
     await settle();
     expect(host.stopProfiling).not.toHaveBeenCalled();
@@ -1324,7 +1343,7 @@ describe('profiler-tab reload and profile', () => {
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     host.getProfilingStatus.mockImplementation(async () => status({ recording: false }));
     const f = await render({ host });
-    await click(button(f.appHost, 'Reload and profile'));
+    await click(button(f.appHost, 'Reload and record'));
     for (let t = STATUS_POLL_MS; t < RELOAD_WAIT_MS; t += STATUS_POLL_MS) {
       jest.advanceTimersByTime(STATUS_POLL_MS);
       await settle();
@@ -1341,7 +1360,7 @@ describe('profiler-tab reload and profile', () => {
     jest.useFakeTimers();
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const f = await render({ host });
-    await click(button(f.appHost, 'Reload and profile'));
+    await click(button(f.appHost, 'Reload and record'));
     host.getProfilingStatus.mockImplementation(async () => status({ activities: 1 }));
     for (let t = 0; t < RELOAD_WAIT_MS * 2; t += STATUS_POLL_MS) {
       jest.advanceTimersByTime(STATUS_POLL_MS);
@@ -1554,7 +1573,7 @@ describe('profiler-tab saved page', () => {
     await f.stop(true);
   });
 
-  it('saves the URL read before Reload and profile, and Close of a loaded file restores it', async () => {
+  it('saves the URL read before Reload and record, and Close of a loaded file restores it', async () => {
     const page = captureSaves();
     const host = Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => true) });
     const f = await render({ host });
@@ -1790,7 +1809,7 @@ describe('profiler-tab save and load', () => {
     const f = await render({ shell });
     shell.fileOnly = false;
     await settle();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and profile', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and record', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toStartWith('Loaded from');
     await click(button(f.appHost, 'Close'));
     expect(text(f.appHost)).toContain(EMPTY_TEXT);

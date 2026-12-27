@@ -1,4 +1,4 @@
-import { resolve } from 'aurelia';
+import { observable, resolve } from 'aurelia';
 import { COUNT_ROWS } from '../../shared/leak-text';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { IDebugHost } from '../../sidebar/di';
@@ -124,6 +124,11 @@ function pageMemoryText(memory: PageMemory): string {
   }
 }
 
+export interface MemoryShell {
+  searchComponents(text: string): void;
+  setRecording?(tabId: string, recording: boolean): void;
+}
+
 export class MemoryTab {
   readonly tableColumns = new TableColumns('memory', 'measure', [
     { id: 'measure', label: 'Measure' },
@@ -137,7 +142,7 @@ export class MemoryTab {
   creations: CreationRecording | null = null;
   creationOrigins: Map<string, string> | null = null;
   finishingCreations = false;
-  recordingCreations = false;
+  @observable recordingCreations = false;
   creationsMessage = '';
   creationsOpen = true;
 
@@ -155,9 +160,10 @@ export class MemoryTab {
   readonly openSite = async (site: SourceSite): Promise<void> => this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   readonly openSiteInEditor = async (site: SourceSite): Promise<void> => void (await this.editor.open({ kind: 'site', site }));
 
-  private shell: { searchComponents(text: string): void } | null = null;
+  private shell: MemoryShell | null = null;
+  private detached = false;
 
-  activate(shell: { searchComponents(text: string): void }): void {
+  activate(shell: MemoryShell): void {
     this.shell = shell;
   }
 
@@ -175,8 +181,14 @@ export class MemoryTab {
   }
 
   detaching(): void {
+    this.detached = true;
     this.stopPolling();
     this.stopCreationsPolling();
+    this.recordingCreations = false;
+  }
+
+  recordingCreationsChanged(on: boolean): void {
+    this.shell?.setRecording?.('memory', on);
   }
 
   get canClear(): boolean {
@@ -221,6 +233,7 @@ export class MemoryTab {
   }
 
   private startCreationsState(result: CreationRecording): void {
+    if (this.detached) return;
     this.creations = result;
     this.recordingCreations = true;
     this.stopCreationsPolling();

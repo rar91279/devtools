@@ -48,7 +48,7 @@ async function render(host = makeHost(), active = true) {
   const shell = {
     activeTab: active ? 'overview' : 'components',
     overviewTab: null as OverviewTab | null,
-    tabs: [{ id: 'timeline', recording: false }, { id: 'profiler', recording: false }],
+    tabs: [{ id: 'timeline', label: 'Timeline', recording: false }, { id: 'memory', label: 'Memory', recording: false }],
     barTabs: [{ id: 'plugins' }] as { id: string }[],
     frames: [] as InspectedFrame[],
     selectedFrame: null,
@@ -145,8 +145,8 @@ describe('pageStatus', () => {
   });
 
   it('links recording tabs', () => {
-    const items = pageStatus([{ id: 'timeline', recording: true }, { id: 'profiler', recording: true }], []);
-    expect(items.map((item) => [item.text, item.tab])).toEqual([['Timeline is recording', 'timeline'], ['Profiler is recording', 'profiler']]);
+    const items = pageStatus([{ id: 'components', label: 'Components' }, { id: 'timeline', label: 'Timeline', recording: true }, { id: 'profiler', label: 'Profiler', recording: true }, { id: 'memory', label: 'Memory', recording: true }, { id: 'i18n', label: 'i18n', recording: true }], []);
+    expect(items.map((item) => [item.text, item.tab, item.link])).toEqual([['Timeline is recording', 'timeline', 'Timeline'], ['Profiler is recording', 'profiler', 'Profiler'], ['Memory is recording', 'memory', 'Memory'], ['i18n is recording', 'i18n', 'i18n']]);
   });
 
   it('names the iframe apps', () => {
@@ -391,6 +391,12 @@ describe('OverviewTab', () => {
     expect(page()).toBe('This page Timeline is recording Timeline');
     button(appHost.querySelector('[aria-label="This page"]')!, 'Timeline').click();
     expect(shell.showTab).toHaveBeenCalledWith('timeline');
+    shell.tabs[0].recording = false;
+    shell.tabs[1].recording = true;
+    await settle();
+    expect(page()).toBe('This page Memory is recording Memory');
+    button(appHost.querySelector('[aria-label="This page"]')!, 'Memory').click();
+    expect(shell.showTab).toHaveBeenLastCalledWith('memory');
     await stop(true);
   });
 

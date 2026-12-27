@@ -1087,7 +1087,7 @@ export class TimelineTab {
     this.bufferSize = size;
     this.evict();
     this.reportWarnings();
-    void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, couldNot('change the buffer size'), () => this.onBufferSizeChanged(size)));
+    void this.debugHost.configureTimeline({ bufferSize: size }).then((result) => this.ok(result, couldNot('change the limit'), () => this.onBufferSizeChanged(size)));
   }
 
   openBufferSettings(): void {

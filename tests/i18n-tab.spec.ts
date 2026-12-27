@@ -73,7 +73,7 @@ async function settle() {
 }
 
 async function render(host = makeHost(), activeTab = 'i18n', view = 'missing') {
-  const shell = { activeTab, settingsOpen: false, i18nTab: null as I18nTab | null, onPageNavigated: () => () => {} };
+  const shell = { activeTab, settingsOpen: false, i18nTab: null as I18nTab | null, setRecording: mock(), navigated: () => {}, onPageNavigated: (listener: () => void) => ((shell.navigated = listener), () => {}) };
   const fixture = createFixture(
     '<au-compose component.bind="tab" model.bind="shell"></au-compose>',
     class { tab = TabElement; shell = shell; },
@@ -119,6 +119,27 @@ describe('i18n tab Missing view', () => {
     expect(host.i18nRetranslate).toHaveBeenCalledTimes(1);
     tab().onTabActive(false);
     await stop(true);
+  });
+
+  it('marks its tab while keys are recorded, also hidden, until Stop, a reload or its end', async () => {
+    const { host, shell, tab, stop } = await render();
+    await tab().toggleRecord();
+    tab().onTabActive(false);
+    expect(shell.setRecording.mock.calls).toEqual([['i18n', true]]);
+    host.state.missing = answer(false);
+    shell.navigated();
+    expect(shell.setRecording).toHaveBeenLastCalledWith('i18n', false);
+    expect(host.i18nMissing).toHaveBeenCalledTimes(1);
+    await tab().toggleRecord();
+    await tab().toggleRecord();
+    expect(shell.setRecording.mock.calls.slice(2)).toEqual([['i18n', true], ['i18n', false]]);
+    const late = tab();
+    await late.toggleRecord();
+    await stop(true);
+    expect(shell.setRecording).toHaveBeenLastCalledWith('i18n', false);
+    host.state.missing = answer(true);
+    await late.load();
+    expect(shell.setRecording).toHaveBeenLastCalledWith('i18n', false);
   });
 
   it('lists the rows with their kind, the overflow and the footer totals', async () => {

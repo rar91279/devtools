@@ -173,12 +173,12 @@ describe('tab-bar More tabs menu', () => {
 });
 
 describe('tab-bar recording dot', () => {
-  it('shows a hidden-from-AT dot on a recording tab and keeps its name', async () => {
+  it('shows a dot on a recording tab that screen readers call recording, and keeps its text', async () => {
     const { appHost, component, stop } = await render();
-    (component as any).tabs = TABS.map((tab) => ({ ...tab, recording: tab.id === 'timeline', recordingTitle: `${tab.label} is recording` }));
+    (component as any).tabs = TABS.map((tab) => ({ ...tab, recording: tab.id === 'timeline' }));
     await tasksSettled();
     const dot = tabs(appHost)[1].querySelector('.recording-dot')!;
-    expect(dot.getAttribute('aria-hidden')).toBe('true');
+    expect([dot.getAttribute('role'), dot.getAttribute('aria-label'), dot.getAttribute('aria-hidden')]).toEqual(['img', 'recording', null]);
     expect(dot.getAttribute('title')).toBe('Timeline is recording');
     expect(tabs(appHost)[1].textContent!.trim()).toBe('Timeline');
     expect(tabs(appHost)[0].querySelector('.recording-dot')).toBeNull();

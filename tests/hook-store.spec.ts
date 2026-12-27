@@ -345,7 +345,7 @@ describe('bounded store log', () => {
     expect(timelineBufferSize(realTimeline())()).toBe(500);
   });
 
-  it('keeps @init and the newest actions within the timeline buffer size', () => {
+  it('keeps @init and the newest actions within the timeline limit', () => {
     const timeline = realTimeline();
     timeline.configure({ bufferSize: 50 });
     const { snapshot, store, inspector } = setup({ bufferSize: timelineBufferSize(timeline) });

@@ -7,6 +7,7 @@ import { SHORTCUTS } from '../../shared/shortcuts';
 import { AURELIA_1_DOCS_URL, AURELIA_1_REPO_URL, AURELIA_COMMUNITY_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL, AURELIA_REPO_URL } from '../../shared/docs-url';
 import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
 import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
+import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import type { ProblemLog } from '../problem-log';
 import type { Problem } from '../../shared/problems';
 import { isRouterAttribute } from './components-tab';
@@ -15,11 +16,13 @@ import { rootedPath } from '../../shared/route-path';
 export const TREE_COALESCE_MS = 250;
 export const ACTIVATING_TICK_MS = 1000;
 
+type RecordingTab = Pick<TabDefinition, 'id' | 'label' | 'recording'>;
+
 export interface OverviewShell {
   activeTab: string;
   settingsOpen?: boolean;
   overviewTab?: OverviewTab | null;
-  tabs?: { id: string; recording?: boolean }[];
+  tabs?: RecordingTab[];
   barTabs?: { id: string }[];
   frames?: InspectedFrame[];
   selectedFrame?: string | null;
@@ -170,12 +173,9 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
 }
 
 /** Only what is going on: recording tabs and apps in iframes; empty on a quiet page */
-export function pageStatus(tabs: { id: string; recording?: boolean }[], frames: InspectedFrame[]): PageItem[] {
-  const recording = (id: string) => !!tabs.find((tab) => tab.id === id)?.recording;
+export function pageStatus(tabs: RecordingTab[], frames: InspectedFrame[]): PageItem[] {
   const iframes = frames.filter((frame) => frame.url !== null && frame.apps > 0).map((frame) => `${plural(frame.apps, 'app')} in ${frame.label}`);
-  const items: PageItem[] = [];
-  if (recording('timeline')) items.push({ text: 'Timeline is recording', dot: 'accent', tab: 'timeline', link: 'Timeline' });
-  if (recording('profiler')) items.push({ text: 'Profiler is recording', dot: 'accent', tab: 'profiler', link: 'Profiler' });
+  const items: PageItem[] = tabs.filter((tab) => tab.recording).map(({ id, label }) => ({ text: `${label} is recording`, dot: 'accent', tab: id, link: label }));
   if (iframes.length) items.push({ text: iframes.join(', '), dot: 'faint' });
   return items;
 }

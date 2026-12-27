@@ -44,7 +44,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: '+ / - / 0', where: 'Profiler Waterfall, reactivity graph', action: 'Zoom in / zoom out / show everything' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline, Profiler, Memory, i18n (Missing)', action: 'Start or stop recording' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },
-  { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Profiler', action: 'Reload the page and profile from the start' },
+  { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Profiler', action: 'Reload the page and record from the start' },
   { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Router (History), Profiler, Memory, i18n (Missing), Problems', action: 'Clear the recording (not while typing in a text field)' },
   { keys: '1 to 6', where: 'Timeline list', action: 'Toggle a layer (6: Plugins, when shown)' },
   { keys: 'Alt+Enter', where: 'Timeline list', action: "Select the row's component" },

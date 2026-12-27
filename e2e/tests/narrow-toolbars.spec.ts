@@ -10,7 +10,7 @@ const FIXTURES = [
 ];
 const TABS = [
   { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'] },
-  { tab: 'profiler', record: 'Record', reload: 'Reload and profile', clear: 'Clear', files: ['Save', 'Load', 'Compare…'] },
+  { tab: 'profiler', record: 'Record', reload: 'Reload and record', clear: 'Clear', files: ['Save', 'Load', 'Compare…'] },
 ];
 
 const shownButtons = (toolbar: Locator) =>

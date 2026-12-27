@@ -488,7 +488,7 @@ describe('timeline-tab page reload', () => {
 describe('timeline-tab reload and record', () => {
   const withReload = (result: boolean) => Object.assign(makeHost(), { reloadAndRecord: mock(async (_cfg: unknown) => result) });
 
-  it('reloads with the active layers and buffer size, clears the list and shows recording', async () => {
+  it('reloads with the active layers and limit, clears the list and shows recording', async () => {
     const host = withReload(true);
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ layers: ['errors', 'navigation'] }) });
     const { appHost, shell, tab, announcer, stop } = await render({ host: host as any });
@@ -772,7 +772,7 @@ describe('timeline-tab buffer and catch-up', () => {
     await stop(true);
   });
 
-  it('sends a changed buffer size to the hook', async () => {
+  it('sends a changed limit to the hook', async () => {
     const { host, tab, stop } = await render();
     tab.onBufferSizeChanged(1000);
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ bufferSize: 1000 });

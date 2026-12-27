@@ -442,7 +442,7 @@ describe('settings-page hide values field', () => {
   });
 });
 
-describe('settings-page timeline buffer size', () => {
+describe('settings-page timeline limit', () => {
   async function renderWithBuffer(onChange = mock()) {
     const App = class {
       bufferSize = 500;
@@ -460,7 +460,7 @@ describe('settings-page timeline buffer size', () => {
 
   const field = (root: Element) => root.querySelector('input[type="number"]') as HTMLInputElement | null;
 
-  it('is absent unless a buffer size is bound', async () => {
+  it('is absent unless a limit is bound', async () => {
     const { appHost, stop } = await render();
     expect(field(appHost)).toBeNull();
     await stop(true);

@@ -241,7 +241,7 @@ export class ProfilerTab {
   private stopNavigated: (() => void) | null = null;
   private recordingPage: Promise<SavedProfile['page']> | null = null;
   private detached = false;
-  // After Reload and profile the old page answers until it unloads; its "not recording" must not stop the new recording
+  // After Reload and record the old page answers until it unloads; its "not recording" must not stop the new recording
   private awaitingReload = false;
   private reloadWaitTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -685,7 +685,7 @@ export class ProfilerTab {
     this.pollTimer = setInterval(() => void this.poll(), STATUS_POLL_MS);
   }
 
-  // A tab that mounts while the page records (after Reload and profile or a remount) shows Stop; the seconds count from mount
+  // A tab that mounts while the page records (after Reload and record or a remount) shows Stop; the seconds count from mount
   private async readRecordingState(): Promise<void> {
     const status = await this.debugHost.getProfilingStatus();
     if (this.detached || this.recording || this.shell?.measuringStartup || isHookCallError(status) || !status.recording) return;
@@ -1234,7 +1234,12 @@ export class ProfilerTab {
   }
 
   private async poll(): Promise<void> {
-    if (!this.recording || !this.visible) return;
+    if (this.visible) await this.readRecordingEnd();
+  }
+
+  /** Reads the status once, also while the tab is hidden, and stops with the page */
+  async readRecordingEnd(): Promise<void> {
+    if (!this.recording) return;
     const status = await this.debugHost.getProfilingStatus();
     if (!this.recording || isHookCallError(status)) return;
     if (status.recording) {

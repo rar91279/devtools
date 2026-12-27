@@ -22,6 +22,7 @@ export interface I18nShell {
   settingsOpen?: boolean;
   i18nTab: I18nTab | null;
   onPageNavigated(listener: () => void): () => void;
+  setRecording?(tabId: string, recording: boolean): void;
 }
 
 export type I18nView = 'keys' | 'missing' | 'config';
@@ -51,7 +52,7 @@ export class I18nTab implements StatusSource {
   readonly formatNumber = formatNumber;
   locale = '';
   locales: string[] = [];
-  missing: I18nMissingAnswer | null = null;
+  @observable missing: I18nMissingAnswer | null = null;
   error: string | null = null;
   readonly views = VIEWS;
   view: I18nView = 'keys';
@@ -111,6 +112,8 @@ export class I18nTab implements StatusSource {
 
   attaching(): void {
     this.stopNavigation = this.shell?.onPageNavigated(() => {
+      // the new page has no recorder, and a hidden tab reads nothing
+      if (this.missing?.recording) this.missing = { ...this.missing, recording: false };
       if (this.active) void this.load();
     }) ?? null;
     if (this.shell?.activeTab === 'i18n' && !this.shell.settingsOpen) this.onTabActive(true);
@@ -122,7 +125,10 @@ export class I18nTab implements StatusSource {
     this.active = false;
     this.poll(false);
     if (this.localeTimer) clearTimeout(this.localeTimer);
+    if (this.recording) this.shell?.setRecording?.('i18n', false);
     if (this.shell?.i18nTab === this) this.shell.i18nTab = null;
+    // an answer that comes later marks nothing in the panel
+    this.shell = null;
   }
 
   onTabActive(active: boolean): void {
@@ -130,6 +136,10 @@ export class I18nTab implements StatusSource {
     this.active = active;
     if (active) void this.load();
     else this.poll(false);
+  }
+
+  missingChanged(now: I18nMissingAnswer | null, before: I18nMissingAnswer | null): void {
+    if (!!now?.recording !== !!before?.recording) this.shell?.setRecording?.('i18n', !!now?.recording);
   }
 
   get recording(): boolean {

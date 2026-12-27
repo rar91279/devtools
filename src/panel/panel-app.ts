@@ -15,7 +15,7 @@ import {
 import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/components/settings-page';
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
-import { type AppSummary, ContainerLookup, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
+import { type AppSummary, ContainerLookup, HookEvent, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
 import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from '../sidebar/components/property-list';
@@ -43,7 +43,6 @@ export interface PanelTab {
   component: unknown;
   title: string;
   recording?: boolean;
-  recordingTitle?: string;
   group?: string;
   icon?: string;
 }
@@ -53,9 +52,9 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'components', group: 'inspect', label: 'Components', title: "Components: the component tree and the selected component's state", component: ComponentsTab },
   { id: 'services', group: 'inspect', label: 'Services', title: 'Services: DI registrations per container, with their lifetime and state', component: ServicesTab },
   { id: 'resources', group: 'inspect', label: 'Resources', title: 'Resources: the custom elements, attributes, value converters and binding behaviors the app registered', component: ResourcesTab },
-  { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, messages, navigations, errors and warnings over time', component: TimelineTab, recordingTitle: 'Timeline is recording' },
+  { id: 'timeline', group: 'performance', label: 'Timeline', title: 'Timeline: DOM events, messages, navigations, errors and warnings over time', component: TimelineTab },
   { id: 'messaging', group: 'performance', label: 'Messaging', title: 'Messaging: event aggregator messages and their subscribers', component: MessagingTab },
-  { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording', component: ProfilerTab, recordingTitle: 'Profiler is recording' },
+  { id: 'profiler', group: 'performance', label: 'Profiler', title: 'Profiler: how long components take to activate, deactivate and update while recording', component: ProfilerTab },
   { id: 'memory', group: 'performance', label: 'Memory', title: 'Memory: exact counts of components, bindings, DOM nodes and listeners, snapshot by snapshot', component: MemoryTab },
   { id: 'router', group: 'app', label: 'Router', title: 'Router: the current route, the route table and the navigation history', component: RouterTab },
   { id: 'store', group: 'app', label: 'Store', title: 'Store: state and dispatched actions of @aurelia/state and aurelia-store stores, with time travel', component: StoreTab },
@@ -112,7 +111,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
   timelineTab: Pick<TimelineTab, 'recording' | 'setRecording' | 'onBufferSizeChanged' | 'showMoment' | 'hasRowNear' | 'showRow' | 'errorRowId' | 'onTabActive' | 'syncPluginRows'> | null = null;
-  profilerTab: { profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
+  profilerTab: { readRecordingEnd(): Promise<void>; profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;
   private dialogsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -433,6 +432,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.componentsTab?.followShell();
   }
 
+  // The hook tells no panel that a profile ended, and a hidden Profiler does not poll
+  override onHookEvents(events: HookEvent[], dropped = 0): void {
+    super.onHookEvents(events, dropped);
+    if (events.some((event) => event.kind === 'agents-recorded')) void this.profilerTab?.readRecordingEnd();
+  }
+
   override onInspectedPageNavigated(): void {
     super.onInspectedPageNavigated();
     this.resetScope();
@@ -475,7 +480,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override async refreshDetectionState(): Promise<void> {
     await super.refreshDetectionState();
-    if (this.optionalTabsStale && this.status.state === 'detected') await this.refreshOptionalTabs();
+    if (!this.optionalTabsStale || this.status.state !== 'detected') return;
+    void this.profilerTab?.readRecordingEnd();
+    await this.refreshOptionalTabs();
   }
 
   /** Plugins, Router, Store, i18n and Validation are listed only when the page has them */
@@ -625,6 +632,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.validationTab?.onTabActive(shown && this.activeTab === 'validation');
     this.pluginsTab?.onTabShown(shown && this.activeTab === 'plugins');
     if (this.problems.found !== null && this.problemsShown) void (this.activeTab === 'problems' ? this.problems.read() : this.problems.readUnknown());
+    // A recording that reached its limit ends without a message
+    void this.profilerTab?.readRecordingEnd();
     void this.readValues();
   }
 
@@ -798,7 +807,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     }
     this.timelineBufferSize = clampBufferSize(Number(value), this.timelineBufferSize);
     writePref(PREF_TIMELINE_BUFFER, String(this.timelineBufferSize));
-    this.announcer.announce(`Timeline buffer size set to ${this.timelineBufferSize}`);
+    this.announcer.announce(`Timeline limit set to ${this.timelineBufferSize}`);
     this.timelineTab?.onBufferSizeChanged(this.timelineBufferSize);
   }
 

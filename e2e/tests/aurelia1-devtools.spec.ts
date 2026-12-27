@@ -1453,7 +1453,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('with nothing chosen in Settings, an addTodo and a counter publish list their app frames; with the setting off there is only Record origins', async () => {
+  test('with nothing chosen in Settings, an addTodo and a counter publish list their app frames; with the setting off the only thing there is Record where they come from', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Store');
@@ -1486,7 +1486,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', 'addTodo', '@init']);
     await panel.eval(`(document.querySelector('#panel-store [role="option"]').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .origin-note')?.textContent.trim() ?? ''`)).toBe('Record origins');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .origin-note')?.textContent.trim() ?? ''`)).toBe('Record where they come from');
     panel.close();
   });
 });

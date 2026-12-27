@@ -9,7 +9,7 @@ import { HomePage } from './pages/home-page';
 import { startShop } from './shop/start';
 
 const params = new URLSearchParams(location.search);
-// ?starthook gives the start page a router hook, for Reload and profile's router hook row
+// ?starthook gives the start page a router hook, for Reload and record's router hook row
 if (params.has('starthook')) HomePage.prototype.canActivate = function canActivate() {
   return true;
 };
