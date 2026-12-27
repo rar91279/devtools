@@ -18,21 +18,42 @@ chrome-devtools-mcp 1.17.0 shows at most 10,000 characters of a response body. `
 
 The rules and the prompt of "Runs with a model" below apply, so that the numbers compare: Aurelia 2, one run per job and side, 5 minutes and 30 turns each, at most 20 runs with failed ones included. Without new credentials or settings only; else no runs, and this part says so. Tokens are new input plus output. One run each proves nothing, also when one side looks better.
 
-QA fills the table.
-
 | Job | With our tools: right | calls | tokens | errors | Plain client: right | calls | tokens | errors |
 |---|---|---|---|---|---|---|---|---|
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
-| 4 | | | | | | | | |
-| 5 | | | | | | | | |
-| 6 | | | | | | | | |
-| 7 | | | | | | | | |
-| 8 | | | | | | | | |
-| 9 | | | | | | | | |
-| 10 | | | | | | | | |
-| Sum | | | | | | | | |
+| 1 | yes | 15 | 28.1k | 0 | yes | 8 | 54.2k | 0 |
+| 2 | yes | 23 | 23.4k | 2 | yes | 6 | 49.2k | 0 |
+| 3 | yes | 11 | 15.4k | 0 | yes | 6 | 42.4k | 0 |
+| 4 | yes | 15 | 35.2k | 0 | yes | 9 | 42.9k | 1 |
+| 5 | yes | 17 | 15.6k | 0 | yes | 7 | 19.6k | 0 |
+| 6 | yes | 14 | 21.3k | 0 | yes | 8 | 28.1k | 0 |
+| 7 | yes | 14 | 14.5k | 0 | yes | 10 | 42.2k | 1 |
+| 8 | yes | 13 | 20.2k | 1 | yes | 11 | 52.3k | 0 |
+| 9 | yes | 13 | 11.7k | 0 | yes | 5 | 7.5k | 0 |
+| 10 | yes | 15 | 16.2k | 0 | yes | 11 | 15.8k | 0 |
+| Sum | 10 of 10 | 150 | 201.7k | 3 | 10 of 10 | 81 | 354.1k | 2 |
+
+20 runs on 2026-12-27, none stopped by a limit. Both sides find every place and reason. With our tools the model makes almost twice the calls (150 against 81) and needs 26 to 40 s instead of 15 to 25 s, but reads less than half the characters (253,000 against 578,000), so it uses 43 % fewer tokens (201.7k against 354.1k) and costs less (1.17 against 1.71 dollars). In round 96, with a small script per fault, it was the other way round: 169.7k against 102.4k.
+
+What the runs show:
+
+- The plain client reads the script or its source map with `evaluate_script` and searches it for the fault. That works here because the fixture is one script of 300,000 characters and serves its source map. A real app has many more.
+- Jobs 9 and 10 stay cheaper or equal without our tools. There the fault is one short class, and one search finds it.
+- With our tools the model still reads the code in nine of ten jobs, to see the line behind the answer.
+- The errors: in job 2 two answers "Argument should belong to the same JavaScript world" of the client itself; in job 8 the reload that the user has not allowed. The plain client asked once for a tool that does not exist, and one script of its own failed.
+
+One run per job and side shows a direction and proves nothing.
+
+### Shortest way and the real client in round 97
+
+Aurelia 2 solves 10 of 10, Aurelia 1 9 of 10 (job 6: the guard of the closed route is not named). Characters of the answers, `agent-jobs` and then the same calls through chrome-devtools-mcp 1.17.0. No call failed; in job 4 one answers an error on purpose. The list of our tools has 6,009 characters.
+
+| Job | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Calls, Aurelia 2 / 1 | 2 / 2 | 3 / 3 | 2 / 3 | 4 / 4 | 1 / 2 | 3 / 3 | 3 / 3 | 2 / 2 | 3 / 3 | 1 / 1 |
+| Aurelia 2 | 669 | 1,880 | 844 | 819 | 1,037 | 3,919 | 959 | 909 | 585 | 615 |
+| Aurelia 2, client | 1,147 | 2,597 | 1,465 | 1,358 | 1,382 | 6,994 | 1,541 | 1,860 | 661 | 1,088 |
+| Aurelia 1 | 697 | 1,385 | 633 | 873 | 340 | 2,213 | 1,231 | 808 | 585 | 603 |
+| Aurelia 1, client | 1,175 | 2,091 | 1,155 | 1,416 | 544 | 3,475 | 2,177 | 1,728 | 661 | 1,076 |
 
 ## After the QA fixes
 
