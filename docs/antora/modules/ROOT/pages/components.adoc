@@ -688,6 +688,7 @@ Nested rows have them too, for example `name` under an open `selectedUser`, when
 Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
 Old and new values are separate arguments, so objects stay expandable.
 Below it stands the line of your code that wrote the value, `at App.increment (app.ts:101:7)`, as a link to the original file; see <<writer,when it is known>>.
+When the value came through a binding, the line reads `counter.value: 3 → 4 through a binding`, and the place is the code that changed the source, in the parent for example.
 The prefix is the same as Log to console, so the Console filter `[Aurelia DevTools]` finds both.
 Pause when it changes (kbd:[B]):: Pauses the page debugger right after the property changes.
 The Console shows the same line followed by "(paused by Aurelia DevTools, step out (Shift+F11) to see the write)".
@@ -703,8 +704,8 @@ A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`
 To put a value back, select its Change row in the Timeline and pick *Restore old value* in the *More actions* menu of its Details.
 
 [#writer]
-The writer is known on Aurelia 2, when your code sets the property.
-The line is without it when the change is reported after the writer has finished (Aurelia 1, getters, a write inside `batch`), when a binding sets the value, and for an edit in the inspector.
+The writer is known on Aurelia 2, when your code sets the property or the source of the binding that sets it, also over several components.
+The line is without it, and without "through a binding", when the change is reported after the writer has finished (Aurelia 1, getters, a property bound to a getter, a write inside `batch`), when the source is a list that changed in place, and for an edit in the inspector.
 In a production bundle that holds Aurelia too, a value that a template sets, for example with `value.two-way`, can name Aurelia's own function.
 
 A Computed row has the same menu and shortcuts. It offers these two only when Aurelia already observes the getter, and *Edit value* only when the property has a setter.

@@ -32,6 +32,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Changed
 
+- **Log changes to console** and **Pause when it changes** also name the writer behind a binding: "counter.value: 3 → 4 through a binding" and below it "at App.increment (app.ts:101:5)", the line that changed the source. The Change row in the **Timeline** says "Set from" for it too. Aurelia 2.
 - **Components** lists the component of an open dialog under its app, with the word "dialog" beside its name, so the picker, the search and Ctrl+K find it; before, a pick inside a dialog selected nothing. In **Plugins**, the name in the Dialogs table selects it. Agents see it too. Aurelia 1 and 2.
 - **Hide values**: the text behind a repeated component is also left out when it shows a hidden value that a component around the `repeat` passes down under another name. Aurelia 1 and 2.
 - **Components**: a Computed row has the same *More actions* menu and shortcuts as a property row, instead of three icons of its own in the middle of the row. Aurelia 1 and 2.
