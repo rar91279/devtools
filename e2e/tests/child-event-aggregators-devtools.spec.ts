@@ -12,7 +12,7 @@ const ROW = (name: string) =>
   `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => { const l = el.getAttribute('aria-label'); return l === ${JSON.stringify(name)} || l.startsWith(${JSON.stringify(name + ',')}); })`;
 const ROWS = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].filter((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name + ',')})).length`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
-const ACTION = (shortcut: string) => `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="${shortcut}"]')`;
+const ACTION = (shortcut: string) => `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions button[aria-keyshortcuts="${shortcut}"]')`;
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 const MESSAGE = (text: string) => `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === ${JSON.stringify(text)})`;
 
@@ -92,7 +92,7 @@ for (const fixture of FIXTURES) {
       const panel = await openSubscribers(port, app);
       const counterBefore = await label(panel, 'counter:changed');
       await panel.eval(`(${ROW('scope:ping')}.click(), true)`);
-      await panel.eval(`([...document.querySelectorAll('#panel-messaging .messaging-actions button')].find((b) => b.textContent.trim() === 'Publish…').click(), true)`);
+      await panel.eval(`([...document.querySelectorAll('#panel-messaging .messaging-subscriber-detail .detail-actions button')].find((b) => b.textContent.trim() === 'Publish…').click(), true)`);
       await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#messaging-publish-on option')].map((o) => o.textContent.trim())`)).toEqual(['Root event aggregator', 'service-scope event aggregator']);
       expect(await panel.eval<number>(`document.querySelector('#messaging-publish-on').selectedIndex`)).toBe(0);
       await panel.eval(`(() => { const s = document.querySelector('#messaging-publish-on'); s.selectedIndex = 1; s.dispatchEvent(new Event('change')); return true; })()`);

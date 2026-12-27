@@ -33,7 +33,7 @@ test.describe('Router tab in real DevTools', () => {
     await expect(app.locator('p.user-detail')).toHaveText('User 1');
     const panel = await openRouterTab(port, app);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const open = `document.querySelector('#panel-router .router-detail-toolbar .nav-sources')`;
+    const open = `document.querySelector('#panel-router .detail-bar .nav-sources')`;
     await expect.poll(() => panel.eval<string>(`${open}?.getAttribute('aria-label')`)).toBe('Open user-detail in Sources');
     await panel.eval(`(${open}.click(), true)`);
 

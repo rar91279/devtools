@@ -139,24 +139,9 @@ i18n-tab {
   }
 }
 
-.i18n-detail {
-  padding: var(--space-2) var(--space-3);
-}
-
 .i18n-answered {
-  margin: var(--space-3) 0;
-}
-
-.i18n-detail-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.i18n-detail-key {
-  font-family: var(--font-code);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  margin: 0 0 var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .i18n-uses {

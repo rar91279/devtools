@@ -117,7 +117,7 @@ const row = (root: Element, prefix: string) => rows(root).find((r) => r.getAttri
 const ranked = (root: Element) => [...root.querySelectorAll('[role="listbox"][aria-label="Ranked components"] [role="option"]')] as HTMLElement[];
 // the heading and its muted line joined back into one line, so expectations read like the old first line
 const detail = (root: Element) => {
-  const head = [root.querySelector('.profiler-detail-heading'), root.querySelector('.profiler-detail-meta')].filter(Boolean).map((e) => e!.textContent);
+  const head = [root.querySelector('.detail-name'), root.querySelector('.detail-meta')].filter(Boolean).map((e) => e!.textContent);
   return [...(head.length ? [head.join(' · ')] : []), ...[...root.querySelectorAll('.profiler-detail-text')].map((l) => l.textContent)];
 };
 const numbers = (root: Element) => [...root.querySelectorAll('.profiler-numbers > div')].map((n) => `${n.querySelector('dt')!.textContent} ${n.querySelector('dd')!.textContent}`);
@@ -746,7 +746,7 @@ describe('profiler-tab detail', () => {
     f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 7, null, { componentId: 'aui-4', name: 'counter', count: 121, bindings, moreBindings: 2 })])]));
     await click(rows(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120 times · 4.2 ms', 'count · 1 time · 0.1 ms', 'and 2 more']);
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
     await f.stop(true);
     f = await shown(snapshot([nav('cancelled')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · cancelled']);
@@ -808,14 +808,14 @@ describe('profiler-tab detail', () => {
     await f.stop(true);
   });
 
-  it('opens the detail with the row name as its heading, then the muted line, then the actions', async () => {
+  it('opens the detail with the row name as its heading and the actions beside it, then the muted line', async () => {
     const f = await shown();
     await click(row(f.appHost, 'user-detail loading()'));
     const region = f.appHost.querySelector('[role="region"][aria-label="Selected row"]')!;
-    const order = [...region.querySelectorAll('h3, .profiler-detail-meta, .profiler-detail-actions, .profiler-detail-text')].map((e) => e.className || e.tagName);
-    expect(order[0]).toBe('profiler-detail-heading');
-    expect(order.slice(1, 3)).toEqual(['profiler-detail-meta', 'profiler-detail-actions']);
-    expect([region.querySelector('h3')!.textContent, region.querySelector('.profiler-detail-meta')!.textContent]).toEqual(['user-detail', 'loading() · 212 ms · own 4.0 ms · waiting 208 ms']);
+    const order = [...region.querySelectorAll('h3, .detail-meta, .detail-actions, .profiler-detail-text')].map((e) => e.className || e.tagName);
+    expect(order[0]).toBe('detail-name');
+    expect(order.slice(1, 3)).toEqual(['detail-actions', 'detail-meta']);
+    expect([region.querySelector('h3')!.textContent, region.querySelector('.detail-meta')!.textContent]).toEqual(['user-detail', 'loading() · 212 ms · own 4.0 ms · waiting 208 ms']);
     await f.stop(true);
   });
 
@@ -824,7 +824,7 @@ describe('profiler-tab detail', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const f = await shown();
     await click(row(f.appHost, 'GET /users/1.json'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Show Navigation to /users/1 in Timeline', 'Copy URL']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show Navigation to /users/1 in Timeline', 'Copy URL']);
     button(f.appHost, 'Copy URL').click();
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
@@ -836,7 +836,7 @@ describe('profiler-tab detail', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
     await click(row(f.appHost, 'user-detail loading()'));
-    expect(controlNames(f.appHost, '.profiler-detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
     await settle();
     expect(f.host.openLifecycleHook).toHaveBeenCalledWith('aui-2', 'loading');

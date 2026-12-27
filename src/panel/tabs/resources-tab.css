@@ -18,10 +18,6 @@ resources-tab {
   min-height: 0;
 }
 
-.resources-detail-toolbar {
-  min-width: 0;
-}
-
 .resources-tree {
   flex: 1 1 auto;
   /* rows scrolled into view stay clear of the sticky column header */
@@ -79,23 +75,6 @@ resources-tab {
 .resources-detail {
   height: 100%;
   overflow: auto;
-}
-
-.resources-detail-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-code);
-}
-
-.resources-summary {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
 }
 
 .resources-services-link {

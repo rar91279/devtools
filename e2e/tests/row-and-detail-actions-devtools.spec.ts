@@ -7,7 +7,7 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const MESSAGE = `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === 'counter:changed')`;
 const ROW = `document.querySelector('#panel-messaging .messaging-delivered-row')`;
 const SOURCES = `${ROW}.querySelector('.nav-sources')`;
-const ACTIONS = `[...document.querySelectorAll('#panel-messaging .messaging-message-actions button')].map((b) => b.textContent.trim() || b.title)`;
+const ACTIONS = `[...document.querySelectorAll('#panel-messaging .messaging-message-detail .detail-actions button')].map((b) => b.textContent.trim() || b.title)`;
 
 test.describe('Row and detail actions in real DevTools', () => {
   let context: BrowserContext;
@@ -40,9 +40,9 @@ test.describe('Row and detail actions in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('.nav-sources')`), { timeout: 10000 }).toBe(true);
 
       expect(await panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions']);
-      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-actions button[title="More actions"]').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
       await expect.poll(() => panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions', 'Copy as JSON', 'Exclude this message']);
-      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-actions button[title="More actions"]').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
 
       const opacity = () => panel.eval<string>(`getComputedStyle(${SOURCES}).opacity`);
       const places = () => panel.eval<number[]>(`[...${ROW}.children].map((el) => Math.round(el.getBoundingClientRect().left))`);

@@ -90,7 +90,7 @@ async function profilerScene(context: BrowserContext, extensionId: string) {
   await app.waitForTimeout(300);
   await record.click();
   await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^user-detail loading\(\)/ }).click();
-  await expect(profiler.locator('.profiler-detail-heading')).toHaveText('user-detail');
+  await expect(profiler.locator('.detail-name')).toHaveText('user-detail');
   await expect(profiler.locator('.profiler-detail-text').first()).toContainText('waits for GET /users/1.json');
   return panel;
 }
@@ -389,7 +389,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const panel = await profilerScene(context, extensionId);
     const profiler = tab(panel, 'profiler');
     await profiler.getByRole('tree', { name: 'Waterfall' }).getByRole('treeitem', { name: /^GET \/users\/1\.json, / }).click();
-    await expect(profiler.locator('.profiler-detail-meta')).toContainText('read');
+    await expect(profiler.locator('.detail-meta')).toContainText('read');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-request-read');
   });
@@ -425,7 +425,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.bringToFront();
     await record.click();
     await profiler.getByRole('option', { name: 'Slow interactions (1)' }).click();
-    await expect(profiler.locator('.profiler-detail-heading')).toHaveText('click on button "Slow click" in app');
+    await expect(profiler.locator('.detail-name')).toHaveText('click on button "Slow click" in app');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-interactions');
   });
@@ -443,7 +443,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await panel.bringToFront();
     await record.click();
     await expect.poll(() => panel.evaluate(() => (document.querySelector('#panel-profiler profiler-tab') as any).$au['au:resource:custom-element'].viewModel.profile?.activities.some((a: any) => a.frames?.some((f: any) => f.script?.url)) ?? false)).toBe(true);
-    await expect(profiler.locator('.profiler-detail-heading')).toHaveText('Long frame');
+    await expect(profiler.locator('.detail-name')).toHaveText('Long frame');
     await expect(profiler.locator('.profiler-detail-text').first()).toContainText('Longest script: busyScript');
     await panel.waitForTimeout(500);
     await shot(panel, 'profiler-long-frames');
@@ -572,7 +572,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     await expect(app.locator('.forms-page')).toBeVisible();
     const i18n = tab(panel, 'i18n');
     await i18n.locator('.i18n-key', { hasText: /^forms\.subtitle$/ }).click();
-    await expect(i18n.locator('.i18n-detail-key')).toHaveText('forms.subtitle');
+    await expect(i18n.locator('.detail-name')).toHaveText('forms.subtitle');
     await panel.waitForTimeout(500);
     await shot(panel, 'i18n');
   });

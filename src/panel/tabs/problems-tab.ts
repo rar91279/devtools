@@ -142,11 +142,6 @@ export class ProblemsTab {
     return this.selected?.code ? `${this.selected.code} docs` : 'Docs';
   }
 
-  get hasActions(): boolean {
-    const problem = this.selected;
-    return !!problem && !!(problem.docsUrl || this.timelineRow || problem.componentId || problem.site);
-  }
-
   get selectTitle(): string {
     return this.gone ? `${this.selected?.componentName} is detached` : selectTitle(this.selected?.componentName, 'Alt+Enter');
   }

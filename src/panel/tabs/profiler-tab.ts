@@ -579,6 +579,11 @@ export class ProfilerTab {
     return { title, meta: meta.join(' · '), lines: lines.slice(1) };
   }
 
+  get detailBodyShown(): boolean {
+    const detail = this.detail;
+    return !!detail && (!!detail.numbers?.length || !!detail.share || detail.lines.length > 1);
+  }
+
   get componentGone(): boolean {
     const id = this.detail?.componentId;
     return !!id && !(id in this.presentNames);

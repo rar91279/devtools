@@ -530,7 +530,7 @@ describe('ResourcesTab rendering', () => {
     fixture.container.get(IEditorOpener).claimOldRoot();
     view.select('element:user-card@root:0');
     await settle();
-    const buttons = (name: string) => ['Sources', 'editor'].map((where) => root.querySelector<HTMLButtonElement>(`.resources-detail-toolbar button[aria-label="Open ${name} in ${where}"]`)!);
+    const buttons = (name: string) => ['Sources', 'editor'].map((where) => root.querySelector<HTMLButtonElement>(`.detail-bar button[aria-label="Open ${name} in ${where}"]`)!);
     const [sources, editor] = buttons('user-card');
     expect([sources.title, editor.getAttribute('aria-disabled')]).toEqual(['Open the user-card class in Sources', null]);
     editor.click();
@@ -698,7 +698,7 @@ describe('ResourcesTab rendering', () => {
       ['link-btn resources-used-link', false, 'user-card', 'Select the first user-card in Components'],
     ]);
     expect([...root.querySelectorAll('.resources-used-list li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['app · 1 instance · 2 rendered', 'user-card · 2 instances · 2 rendered']);
-    expect([...root.querySelectorAll('.resources-detail-toolbar > span:not(.open-actions)')].map((e) => e.textContent!.trim())).toEqual(['user-card', 'custom element · 2 rendered']);
+    expect([...root.querySelectorAll('.detail-text > *')].map((e) => e.textContent!.trim())).toEqual(['user-card', 'custom element · 2 rendered']);
     const container = root.querySelector<HTMLButtonElement>('.facts .resources-services-link')!;
     expect([container.className, container.textContent!.trim(), container.title]).toEqual(['link-btn resources-services-link', 'Root container', 'Show Root container in Services']);
     expect([...root.querySelectorAll('.resources-detail button')].some((b) => b.textContent!.trim() === 'Show in Services')).toBe(false);

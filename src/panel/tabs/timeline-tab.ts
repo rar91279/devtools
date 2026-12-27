@@ -690,10 +690,6 @@ export class TimelineTab {
     return row && !this.loaded && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
   }
 
-  get hasDetailLinks(): boolean {
-    return !!this.docsUrl || this.isBusRow || !!this.navigationTarget || !!this.profilerTitle || this.hasComponent || this.hasOpenActions || this.hasMoreMenu;
-  }
-
   get selectComponentTitle(): string {
     return this.componentDetached ? `${this.selected?.row.componentName} is detached` : selectTitle(this.selected?.row.componentName, 'Alt+Enter');
   }

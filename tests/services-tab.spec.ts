@@ -773,7 +773,7 @@ describe('ServicesTab rendering', () => {
     expect([lifetime.textContent, lifetime.title]).toEqual(['alias → IAppConfig', 'alias → IAppConfig']);
     option('aa').click();
     await settle();
-    expect(root.querySelector('.services-detail-name')!.textContent).toBe('aa (minified)');
+    expect(root.querySelector('.detail-name')!.textContent).toBe('aa (minified)');
     await stop(true);
   });
 
@@ -1061,7 +1061,7 @@ describe('ServicesTab columns', () => {
     await settle();
     root.querySelector<HTMLElement>('[role="option"][aria-label^="IEventAggregator"]')!.click();
     await settle();
-    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created · in Root container');
+    expect(root.querySelector('.detail-bar .detail-state')!.textContent!.trim()).toBe('singleton · created · in Root container');
     const facts = [...root.querySelectorAll('section[aria-label="Registration"] dt, section[aria-label="Registration"] dd')].map((e) => e.textContent!.trim());
     expect(facts).toEqual(['Origin', 'Aurelia', 'Key kind', 'interface']);
     await stop(true);
@@ -1073,13 +1073,12 @@ describe('ServicesTab columns', () => {
     const { root, stop } = await render(host);
     root.querySelector<HTMLElement>('[role="option"][aria-label^="AuthService"]')!.click();
     await settle();
-    expect(root.querySelector('.services-detail-toolbar .services-lifetime-state')!.textContent!.trim()).toBe('singleton · created · class · in Root container');
+    expect(root.querySelector('.detail-bar .detail-state')!.textContent!.trim()).toBe('singleton · created · class · in Root container');
     expect(root.querySelector('section[aria-label="Registration"]')).toBeNull();
     const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
-    const rule = css.match(/\.services-lifetime-state \{[^}]*\}/)![0];
+    const rule = readFileSync(resolvePath('src/panel/detail-head.css'), 'utf8').match(/\.detail-state \{[^}]*\}/)![0];
     expect(rule).toContain('color: var(--text-muted)');
     expect(rule).not.toContain('border');
-    expect(css).not.toMatch(/\.services-lifetime-state \{ display: none/);
     expect(css).toMatch(/\.services-spread \{[^}]*color: var\(--text-muted\)/);
     await stop(true);
   });

@@ -88,11 +88,11 @@ test.describe('Exclude rules in real DevTools', () => {
       await increment(page);
       await expect.poll(() => panel.eval<number>(`${MESSAGES('counter:changed')}.length`), { timeout: 10000 }).toBe(1);
       await panel.eval(`(${MESSAGES('counter:changed')}[0].click(), true)`);
-      const more = `document.querySelector('#panel-messaging .messaging-message-actions button[aria-label="More actions"]')`;
+      const more = `document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[aria-label="More actions"]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${more}`)).toBe(true);
       await panel.eval(`(${more}.click(), true)`);
-      await expect.poll(() => panel.eval<boolean>(`!!${BUTTON('#panel-messaging .messaging-message-actions', 'Exclude this message')}`)).toBe(true);
-      await panel.eval(`(${BUTTON('#panel-messaging .messaging-message-actions', 'Exclude this message')}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${BUTTON('#panel-messaging .messaging-message-detail .detail-actions', 'Exclude this message')}`)).toBe(true);
+      await panel.eval(`(${BUTTON('#panel-messaging .messaging-message-detail .detail-actions', 'Exclude this message')}.click(), true)`);
       await expect.poll(() => panel.eval<string[]>(CHIPS('#panel-messages'))).toEqual(['counter:changed']);
 
       await expect.poll(async () => {

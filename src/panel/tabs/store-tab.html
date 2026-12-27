@@ -142,9 +142,7 @@
       </div>
 
       <div au-slot="end" class="store-pane ${dimClass}" data-find ref="statePane">
-        <div class="pane-toolbar store-toolbar">
-          <span class="store-title">${paneTitle}</span>
-          <span class="store-spacer"></span>
+        <detail-head heading.bind="paneTitle">
           <button if.bind="showJump"
                   type="button"
                   class="text-btn store-jump"
@@ -181,7 +179,7 @@
                     title.bind="importTitle"
                     click.trigger="openImport()">Import…</button>
           </more-menu>
-        </div>
+        </detail-head>
         <div if.bind="importOpen" id="store-import" class="messaging-publish">
           <label for="store-import-input" class="messaging-section-title">State (JSON)</label>
           <textarea id="store-import-input"
@@ -233,16 +231,16 @@
         <section if.bind="showOrigin" class="section" role="region" aria-label="Dispatched from">
           <div class="section-header-row origin-note">
             <button if.bind="origin.header" type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleOrigin()">
-              <span class="${origin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
+              <span class="${origin.hasBody ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
               <span class="section-title">${origin.header}</span>
             </button>
             <button if.bind="origin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
           </div>
           <div if.bind="originExpanded" class="section-body">
-            <stack-trace stack.bind="origin.stack" no-app-text.bind="frameworkText" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+            <stack-trace if.bind="origin.stack" stack.bind="origin.stack" no-app-text.bind="frameworkText" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+            <p if.bind="selected.cause" class="cause-line">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
           </div>
         </section>
-        <p if.bind="selected.cause" class="store-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selected.cause.label}</button>${causeParentText}</p>
         <div if.bind="showFind" class="store-find">
           <search-row class="list-search"
                       placeholder="Filter state"

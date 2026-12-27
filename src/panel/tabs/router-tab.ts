@@ -384,6 +384,10 @@ export class RouterTab {
     return node ? routeLabel(node.path, node.id === this.snapshot?.tree?.id) : '';
   }
 
+  get staleText(): string {
+    return this.isStale ? 'Route is no longer active' : '';
+  }
+
   get canSelectInComponents(): boolean {
     const node = this.selected;
     return !!node?.componentId && node.active && !this.isStale;

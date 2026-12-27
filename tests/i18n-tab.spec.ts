@@ -406,15 +406,15 @@ describe('i18n tab Keys and Config views', () => {
     await settle();
     expect(host.i18nUses).toHaveBeenCalledWith('forms.subtitle', 'translation');
     expect(appHost.querySelector('.i18n-answered')!.textContent).toBe('de falls back to en');
-    expect(appHost.querySelector('.i18n-detail-key')!.textContent).toBe('forms.subtitle');
+    expect(appHost.querySelector('.detail-name')!.textContent).toBe('forms.subtitle');
     expect([...appHost.querySelectorAll('.i18n-detail .facts dt')].map((dt) => dt.textContent)).toEqual(['en', 'de']);
-    expect(appHost.querySelector('.i18n-detail h3')).toBeNull();
+    expect(appHost.querySelector('.i18n-detail .section h3')).toBeNull();
     const usesHeader = appHost.querySelector('.i18n-detail .section-header')!;
     expect(usesHeader.querySelector('.section-title')!.textContent).toBe('Used on page');
     expect(usesHeader.querySelector('.section-count')!.textContent).toBe('1');
     expect(usesHeader.getAttribute('aria-expanded')).toBe('true');
     expect(appHost.querySelector('.i18n-use')!.textContent).toBe('input.forms-name [title]');
-    expect(appHost.querySelector('.i18n-detail-head .nav-elements')).toBeNull();
+    expect(appHost.querySelector('.detail-bar .nav-elements')).toBeNull();
     const reveal = appHost.querySelector('.i18n-uses .nav-elements') as HTMLButtonElement;
     expect(reveal.getAttribute('aria-label')).toBe('Reveal input.forms-name [title] in Elements');
     reveal.click();

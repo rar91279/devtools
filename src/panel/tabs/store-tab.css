@@ -58,16 +58,6 @@ store-tab {
   text-overflow: ellipsis;
 }
 
-.store-spacer {
-  flex: 1 1 auto;
-}
-
-.store-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .store-row,
 .store-columns {
   display: flex;
@@ -284,10 +274,4 @@ store-tab {
 @container (max-width: 400px) {
   .store-index,
   .store-col-index { display: none; }
-}
-
-.store-cause {
-  margin: var(--space-2) 0 0;
-  padding: 0 var(--space-4);
-  color: var(--text-muted);
 }

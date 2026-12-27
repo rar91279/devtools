@@ -143,10 +143,7 @@
         <div class="messaging-message-detail" hidden.bind="!messagesShown">
           <p if.bind="!selectedMessage" class="empty">Select a message to see its payload and who received it.</p>
           <template else>
-            <div class="pane-toolbar toolbar-wrap messaging-detail-toolbar">
-              <span class="messaging-detail-name" title.bind="messageTitle">${messageTitle}</span>
-              <span class="messaging-summary">${messageSummary}</span>
-              <span class="messaging-actions messaging-message-actions" role="toolbar" aria-label="Message actions">
+            <detail-head heading.bind="messageTitle" state.bind="messageSummary">
               <button type="button"
                       class="text-btn"
                       data-icon="console"
@@ -157,8 +154,7 @@
                 <button type="button" role="menuitem" class="more-item" title="Copy the payload as JSON" click.trigger="copyPayload()">Copy as JSON</button>
                 <button if.bind="canExcludeMessage" type="button" role="menuitem" class="more-item" title="Stop recording ${selectedMessage.name} messages" click.trigger="excludeMessage()">Exclude this message</button>
               </more-menu>
-              </span>
-            </div>
+            </detail-head>
             <section class="section" role="region" aria-label="Payload">
               <button type="button" class="section-header" aria-expanded="${detailOpen.payload}" click.trigger="toggleDetail('payload')">
                 <span class="disclosure ${detailOpen.payload ? 'open' : ''}"></span>
@@ -172,16 +168,16 @@
             <section class="section" role="region" aria-label="Published from">
               <div class="section-header-row origin-note">
                 <button if.bind="messageOrigin.header" type="button" class="section-header" aria-expanded="${originExpanded}" click.trigger="toggleDetail('origin')">
-                  <span class="${messageOrigin.stack ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
+                  <span class="${messageOrigin.hasBody ? 'disclosure' : 'disclosure-spacer'} ${originExpanded ? 'open' : ''}"></span>
                   <span class="section-title">${messageOrigin.header}</span>
                 </button>
                 <button if.bind="messageOrigin.offerRecord" type="button" class="text-btn" data-icon="record" title="Record where actions and messages come from. Makes dispatch and publish slightly slower." click.trigger="recordOrigins()">Record origins</button>
               </div>
               <div if.bind="originExpanded" class="section-body">
-                <stack-trace stack.bind="messageOrigin.stack" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+                <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
+                <p if.bind="selectedMessage.cause" class="cause-line">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selectedMessage.cause.label}</button>${causeParentText}</p>
               </div>
             </section>
-            <p if.bind="selectedMessage.cause" class="messaging-cause">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selectedMessage.cause.label}</button>${causeParentText}</p>
             <section class="section" role="region" aria-label="Received by">
               <button type="button" class="section-header" aria-expanded="${detailOpen.received}" click.trigger="toggleDetail('received')">
                 <span class="disclosure ${detailOpen.received ? 'open' : ''}"></span>
@@ -210,10 +206,8 @@
           <p if.bind="selectedGone" class="empty">${goneText}</p>
           <p if.bind="!selectedKey" class="empty">Select a channel or signal to see who is listening.</p>
           <template if.bind="showDetail">
-            <div class="pane-toolbar toolbar-wrap messaging-detail-toolbar">
-              <span class="messaging-detail-name" title.bind="selectedTitle">${selectedTitle}</span>
-              <span class="messaging-summary">${selectedSummary}</span>
-              <span if.bind="!isOpaque" class="messaging-actions" role="toolbar" aria-label="Subscriber actions">
+            <detail-head heading.bind="selectedTitle" state.bind="selectedSummary">
+              <template if.bind="!isOpaque">
               <button if.bind="isSignal"
                       type="button"
                       class="text-btn"
@@ -250,8 +244,8 @@
                 <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
                 <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="noEditorReason" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
               </span>
-              </span>
-            </div>
+              </template>
+            </detail-head>
             <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
             <template else>
               <div if.bind="publishOpen" class="messaging-publish">

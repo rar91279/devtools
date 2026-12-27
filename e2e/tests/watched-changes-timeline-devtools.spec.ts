@@ -91,7 +91,7 @@ test.describe('Watched changes in the Timeline in real DevTools', () => {
         await app.waitForTimeout(500);
         expect(await panel.eval<string>(setFrom)).toBe('');
       }
-      await panel.eval(`(document.querySelector('#panel-timeline .timeline-actions more-menu button[aria-haspopup="menu"]').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-timeline .detail-actions more-menu button[aria-haspopup="menu"]').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-restore')`)).toBe(true);
       expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-restore').title`)).toBe(`Set value back to ${start}`);
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-restore').click(), true)`);

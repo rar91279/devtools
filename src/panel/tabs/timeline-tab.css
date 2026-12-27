@@ -239,7 +239,7 @@ timeline-tab {
 
 .stack-trace {
   margin: var(--space-2) 0 0;
-  padding: 0 var(--space-4) var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
   list-style: none;
   overflow-x: auto;
   font-family: var(--font-code);
@@ -290,13 +290,6 @@ timeline-tab {
   font-family: inherit;
 }
 
-.timeline-cause,
-.timeline-set-from {
-  margin: var(--space-2) 0 0;
-  padding: 0 var(--space-4);
-  color: var(--text-muted);
-}
-
 .timeline-loaded {
   display: flex;
   flex-wrap: wrap;
@@ -310,7 +303,7 @@ timeline-tab {
 
 .timeline-loaded-site,
 .timeline-loaded-stack {
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
 }
 
 .timeline-loaded-stack {
@@ -319,22 +312,4 @@ timeline-tab {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--text-muted);
-}
-
-.timeline-detail-head {
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  border-bottom: 1px solid var(--divider);
-}
-
-.timeline-detail-title {
-  margin: 0;
-  font-size: inherit;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.timeline-detail-meta {
-  margin: var(--space-1) 0 0;
-  color: var(--text-muted);
-  font-size: var(--size-small);
 }

@@ -235,31 +235,16 @@ profiler-tab {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   max-height: 40%;
   overflow-y: auto;
-  padding: var(--space-2) var(--space-3) var(--space-3);
   border-top: 1px solid var(--divider);
-  background: var(--bg-toolbar);
 }
 
-.profiler-detail-heading {
-  margin: 0;
-  font-size: inherit;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.profiler-detail-meta {
-  margin-top: calc(-1 * var(--space-1));
-  color: var(--text-muted);
-  font-size: var(--size-small);
-  overflow-wrap: anywhere;
-}
-
-.profiler-detail-empty {
-  margin: 0;
-  color: var(--text-muted);
+.profiler-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .profiler-detail-lines {
@@ -297,12 +282,6 @@ profiler-tab {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-ui);
-}
-
-.profiler-detail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 @container (max-width: 480px) {

@@ -3,7 +3,7 @@ import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { causeParent, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
+import { causeParent, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
@@ -567,7 +567,7 @@ export class StoreTab {
   }
 
   get originExpanded(): boolean {
-    return this.originOpen && !!this.origin.stack;
+    return originBodyShown(this.origin, this.originOpen);
   }
 
   toggleOrigin(): void {

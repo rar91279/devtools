@@ -133,11 +133,7 @@
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">
-          <header class="timeline-detail-head">
-            <h3 class="timeline-detail-title" title.bind="selected.fullTitle">${selected.title}</h3>
-            <p class="timeline-detail-meta">${selected.time} · ${selected.tag}</p>
-          </header>
-          <div if.bind="hasDetailLinks" class="pane-toolbar toolbar-wrap timeline-actions">
+          <detail-head heading.bind="selected.title" tip.bind="selected.fullTitle" meta="${selected.time} · ${selected.tag}">
             <button if.bind="hasComponent" type="button" class="text-btn timeline-component-link" data-icon="select" aria-disabled.bind="componentDetached" title.bind="selectComponentTitle" click.trigger="goToComponent()">Select in Components</button>
             <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
             <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" title="Show the subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show in Messaging</button>
@@ -153,7 +149,7 @@
               <button if.bind="canExclude" type="button" role="menuitem" class="more-item" aria-label="Exclude this event" title.bind="excludeEventTitle" click.trigger="excludeEvent()">Exclude this event</button>
               <button if.bind="canExclude && excludeComponentName" type="button" role="menuitem" class="more-item" aria-label="Exclude ${excludeComponentName}" title="Stop recording rows of ${excludeComponentName}" click.trigger="excludeComponent()">Exclude ${excludeComponentName}</button>
             </more-menu>
-          </div>
+          </detail-head>
           <section class="section">
             <button type="button" class="section-header" aria-expanded="${expanded.event}" click.trigger="toggleSection('event')">
               <span class="disclosure ${expanded.event ? 'open' : ''}"></span>
@@ -162,7 +158,7 @@
             <div if.bind="expanded.event" class="section-body">
               <entry-detail facts.bind="eventFacts" causes.bind="errorCauses" stack.bind="loaded ? '' : stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)">
                 <p if.bind="setFrom" class="timeline-set-from">Set from ${setFrom}</p>
-                <p if.bind="cause" class="timeline-cause">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
+                <p if.bind="cause" class="cause-line">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
                 <p if.bind="loaded && site" class="empty small timeline-loaded-site">Recorded at ${siteName}</p>
                 <p if.bind="revealNoteText" class="empty small timeline-reveal-note">${revealNoteText}</p>
                 <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>

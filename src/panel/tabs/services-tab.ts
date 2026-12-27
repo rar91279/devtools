@@ -508,6 +508,11 @@ export class ServicesTab {
     return this.registrations.find((r) => r.name === this.selectedName) ?? null;
   }
 
+  get selectedHeading(): string {
+    const selected = this.selected;
+    return selected ? `${selected.name}${selected.minified ? ' (minified)' : ''}` : '';
+  }
+
   get selectedLifetime(): string {
     const selected = this.selected;
     if (!selected) return '';

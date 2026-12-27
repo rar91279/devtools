@@ -35,10 +35,6 @@ services-tab {
   opacity: 0.6;
 }
 
-.services-detail-toolbar {
-  min-width: 0;
-}
-
 /* the header keeps the same room for a scrollbar, so labels stand above their columns */
 .services-options,
 .services-columns { scrollbar-gutter: stable; }
@@ -126,24 +122,6 @@ services-tab {
 .services-detail {
   height: 100%;
   overflow: auto;
-}
-
-.services-detail-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-code);
-}
-
-.services-lifetime-state {
-  flex: 0 1 auto;
-  padding-right: var(--space-2);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
 }
 
 .services-spread {

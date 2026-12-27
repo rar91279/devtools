@@ -129,7 +129,7 @@ async function render(host = makeHost(), shell = makeShell()) {
   const root = fixture.appHost;
   const row = (name: string) => [...root.querySelectorAll<HTMLElement>('[role="treeitem"]')].find((r) => r.getAttribute('aria-label')?.split(', ')[0] === name)!;
   const nav: Record<string, string> = { 'Open in Sources': '.nav-sources', 'Open in editor': '.nav-editor' };
-  const button = (text: string) => (nav[text] ? root.querySelector<HTMLButtonElement>(`.messaging-actions ${nav[text]}`) : [...root.querySelectorAll<HTMLButtonElement>('.messaging-actions button')].find((b) => b.textContent?.trim() === text))!;
+  const button = (text: string) => (nav[text] ? root.querySelector<HTMLButtonElement>(`.detail-actions ${nav[text]}`) : [...root.querySelectorAll<HTMLButtonElement>('.detail-actions button')].find((b) => b.textContent?.trim() === text))!;
   const options = () => [...root.querySelectorAll<HTMLElement>('.messaging-listeners [role="option"]')];
   const messages = () => [...root.querySelectorAll<HTMLElement>('.messaging-log [role="option"]')];
   const subTab = (name: string) => root.querySelector<HTMLElement>(`#tab-${name}`)!;
@@ -384,7 +384,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     expect(host.getMessagingListeners.mock.calls).toEqual([[0, 'channel', 'user:saved']]);
     expect(root.querySelector('.messaging-listeners')!.getAttribute('aria-label')).toBe('Subscribers of user:saved');
     expect(options().map((o) => o.getAttribute('aria-label'))).toEqual(['onUserSaved', 'handleSave, bound']);
-    expect(root.querySelector('.messaging-summary')!.textContent).toBe('channel · 2 subscribers');
+    expect(root.querySelector('.detail-state')!.textContent).toBe('channel · 2 subscribers');
     expect(host.dispatchSignal).not.toHaveBeenCalled();
     expect(host.openMessagingSource).not.toHaveBeenCalled();
     await stop(true);
@@ -409,14 +409,14 @@ describe('MessagingTab rendered: selection and actions', () => {
     await click(row('Framework channels').querySelector('.disclosure')!);
     await click(row('au:router:navigation-end'));
     expect(root.textContent).toContain("6 subscribers through the router's event wrapper. They cannot be named, and Open in Sources would show router code.");
-    expect(root.querySelector('.messaging-actions')).toBeNull();
+    expect(root.querySelectorAll('.messaging-subscriber-detail .detail-actions button')).toHaveLength(0);
     await stop(true);
   });
 
   it('disables actions without a selected subscriber and labels them with their target', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('user:saved'));
-    expect([...button('Open in Sources').closest('.messaging-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
+    expect([...button('Open in Sources').closest('.detail-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
     expect(button('Open in editor').parentElement!.className).toBe('open-actions');
     expect(options()[0].getAttribute('aria-selected')).toBe('true');
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
@@ -1121,14 +1121,14 @@ describe('MessagingTab messages', () => {
     const { root, messages, click, announcer, stop } = await render(host);
     await click(messages()[0]);
     const detail = root.querySelector('.messaging-message-detail')!;
-    expect(detail.querySelector('.messaging-detail-name')!.textContent).toBe('user:saved');
-    expect(detail.querySelector('.messaging-summary')!.textContent).toContain('2 subscribers');
+    expect(detail.querySelector('.detail-name')!.textContent).toBe('user:saved');
+    expect(detail.querySelector('.detail-state')!.textContent).toContain('2 subscribers');
     expect(detail.textContent).not.toContain('No subscribers received it.');
     expect(detail.querySelector('property-list')).not.toBeNull();
     expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app', 'app.ts:41 subscribeOnce']);
     expect(detail.querySelector<HTMLButtonElement>('.messaging-delivered-row button.nav-sources')!.title).toBe('Open onUserSaved in Sources (app.ts:39)');
     expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor']);
-    const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.messaging-message-actions button')];
+    const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.detail-actions button')];
     const action = (text: string) => actions().find((b) => (b.textContent!.trim() || b.title) === text)!;
     expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to the console (Alt+L)'], ['', 'More actions']]);
     await click(action('Log to console'));
@@ -1331,7 +1331,7 @@ describe('MessagingTab Published from', () => {
     const detail = root.querySelector('.messaging-message-detail')!;
     const titles = [...detail.querySelectorAll('.section .section-title')].map((el) => el.textContent!.trim());
     expect(titles).toEqual(['Payload', 'Published from', 'Received by']);
-    expect([detail.querySelectorAll('.messaging-detail-toolbar').length, detail.querySelectorAll('h3').length]).toEqual([1, 0]);
+    expect([detail.querySelectorAll('.detail-bar').length, detail.querySelectorAll('.section h3').length]).toEqual([1, 0]);
     expect([...region(root)!.querySelectorAll('.stack-fn')].map((el) => el.textContent)).toEqual(['Counter.increment']);
     region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
     await settle();
@@ -1465,7 +1465,7 @@ describe('MessagingTab cached lists', () => {
 
   it('updates the selected message for each input: messages and selection', async () => {
     const { vm, root, stop } = await render(withLog([entry(1, 'a'), entry(2, 'b')]));
-    const title = () => root.querySelector('.messaging-detail-name')?.textContent ?? null;
+    const title = () => root.querySelector('.detail-name')?.textContent ?? null;
     vm.selectedMessageKey = '0-1';
     await settle();
     expect(title()).toBe('a');
@@ -1723,7 +1723,7 @@ describe('MessagingTab exclude rules', () => {
     const { root, shell, click, messages, button, stop } = await renderRules();
     await click(messages()[0]);
     expect(button('Exclude this message')).toBeUndefined();
-    await click(root.querySelector('.messaging-message-actions button[title="More actions"]')!);
+    await click(root.querySelector('.messaging-message-detail .detail-actions button[title="More actions"]')!);
     expect(button('Exclude this message').title).toBe('Stop recording tick messages');
     await click(button('Exclude this message'));
     expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'message', name: 'tick' }]]);
@@ -1764,7 +1764,7 @@ describe('MessagingTab Received by owner', () => {
 });
 
 describe('MessagingTab Caused by', () => {
-  const causeLine = (root: Element) => root.querySelector('.messaging-cause');
+  const causeLine = (root: Element) => root.querySelector('.cause-line');
 
   async function renderWith(extra: Partial<MessageLogEntry>) {
     const shell = Object.assign(makeShell(), { showTimelineRow: mock((_rowId: string, _t: number) => undefined) });
@@ -1776,8 +1776,18 @@ describe('MessagingTab Caused by', () => {
   it('links the cause to its Timeline row', async () => {
     const { root, shell, stop } = await renderWith({ cause: { rowId: 'tl-4', label: 'click button.save' } });
     expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.save');
+    expect(causeLine(root)!.closest('section')!.getAttribute('aria-label')).toBe('Published from');
     causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
     expect(shell.showTimelineRow.mock.calls).toEqual([['tl-4', entry(1, 'counter:changed').t]]);
+    await stop(true);
+  });
+
+  it('closes with its section when the origin has a header', async () => {
+    const { root, click, stop } = await renderWith({ origin: 'messaging-tab', cause: { rowId: 'tl-4', label: 'click button.save' } });
+    const header = root.querySelector('[aria-label="Published from"] .section-header')!;
+    expect([header.getAttribute('aria-expanded'), causeLine(root) !== null]).toEqual(['true', true]);
+    await click(header);
+    expect([header.getAttribute('aria-expanded'), causeLine(root) !== null]).toEqual(['false', false]);
     await stop(true);
   });
 

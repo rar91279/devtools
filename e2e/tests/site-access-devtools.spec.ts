@@ -16,7 +16,7 @@ const COMPONENT_ID = (name: string) =>
 const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} [role="menuitem"]`)})].find((el) => el.textContent.trim() === ${js(text)})`;
 const CHANNEL = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(name + ',')}))`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
-const OPEN_IN_SOURCES = `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="Alt+O"]')`;
+const OPEN_IN_SOURCES = `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions button[aria-keyshortcuts="Alt+O"]')`;
 const GRANTED = `chrome.permissions.contains({ origins: ['http://${HOST}/*'] })`;
 
 let server: http.Server;

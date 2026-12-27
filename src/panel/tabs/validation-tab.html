@@ -37,12 +37,11 @@
       <div au-slot="end" class="validation-body validation-detail" role="region" aria-label="Controller detail">
         <p if.bind="!selected" class="empty">Select a controller to see its fields, rules and errors.</p>
         <template else>
-          <div class="validation-detail-head">
-            <span class="validation-title">${selected.component} › ${selected.property}</span>
+          <detail-head heading="${selected.component} › ${selected.property}">
             <button type="button" class="text-btn" data-icon="select" aria-label="Select in Components: ${selected.component}" title="Select ${selected.component} in Components" click.trigger="selectComponent()">Select in Components</button>
             <button type="button" class="text-btn" data-icon="run" title="Validate every field and object of this controller" click.trigger="run('validate')">Validate</button>
             <button type="button" class="text-btn" data-icon="clear" title="Clear this controller's results" click.trigger="run('reset')">Reset</button>
-          </div>
+          </detail-head>
           <dl class="facts">
             <dt>Default trigger</dt><dd>${selected.trigger || 'not known'}</dd>
             <dt>Renderers</dt><dd validation-warn.class="renderersWarning">${renderers}</dd>

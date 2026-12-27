@@ -100,23 +100,14 @@ problems-tab {
   min-width: 12ch;
 }
 
-.problem-text {
+.problems-tab .detail-wraps .detail-name {
   white-space: pre-wrap;
 }
 
-/* The room goes before Sources and Editor, not into their line, so they start on the left once they wrap */
-.problems-tab .toolbar-wrap > :has(+ .open-actions) { margin-inline-end: auto; }
-.problems-tab .toolbar-wrap > .open-actions { margin-inline-start: 0; }
-
 .problem-advice {
   margin: 0;
-  padding: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3) var(--space-3) 0;
   max-width: 60ch;
-}
-
-/* On the line of the title above them */
-.problems-tab entry-detail > :is(.facts, .timeline-error-cause) {
-  padding-inline: var(--space-4);
 }
 
 /* What leaves a narrow list still stands in the detail */

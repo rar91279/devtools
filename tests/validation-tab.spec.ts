@@ -149,13 +149,13 @@ describe('Validation tab', () => {
     await settle();
     expect(tab().selectedId).toBe('aui-7:rules');
     expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['-1', '0']);
-    expect(appHost.querySelector('.validation-title')!.textContent).toBe('sign-up › rules');
+    expect(appHost.querySelector('.detail-name')!.textContent).toBe('sign-up › rules');
     await stop(true);
   });
 
   it('leads the detail with a way back to the component in Components', async () => {
     const { appHost, shell, stop } = await render();
-    const head = appHost.querySelector('.validation-detail-head')!;
+    const head = appHost.querySelector('.detail-bar')!;
     expect([...head.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Select in Components', 'Validate', 'Reset']);
     const select = button(head, 'Select in Components')!;
     expect([select.getAttribute('aria-label'), select.title]).toEqual(['Select in Components: forms-page', 'Select forms-page in Components']);
@@ -168,7 +168,7 @@ describe('Validation tab', () => {
     const host = makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'other', message: 'Bad.', rule: 'x' }] })]));
     const { appHost, stop } = await render(host);
     const detail = appHost.querySelector('.validation-detail')!;
-    expect(detail.querySelector('h3')).toBeNull();
+    expect(detail.querySelector('.section h3')).toBeNull();
     const fieldHeads = [...detail.querySelectorAll('.validation-fields thead th')];
     expect(fieldHeads.map((th) => th.textContent)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
     const headers = [...detail.querySelectorAll('.section-header')];

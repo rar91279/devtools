@@ -237,15 +237,6 @@ router-tab {
 #panel-history.col-hidden-time .timeline-time,
 #panel-history.col-hidden-extra .history-extra { display: none; }
 
-/* The text stands left, all buttons right */
-.router-detail-toolbar > :is(.router-path, .router-stale-note):has(+ button) { margin-inline-end: auto; }
-.router-detail-toolbar > .open-actions { margin-inline-start: 0; }
-
-.router-stale-note {
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
 .select-in-components[aria-disabled="true"] {
   color: var(--text-muted);
   cursor: default;

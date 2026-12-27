@@ -51,7 +51,7 @@ async function recordProfile(panel: Cdp, app: Page, act: () => Promise<void>) {
 
 async function profilerRowDetail(panel: Cdp, rowName: string, shown = rowName): Promise<string> {
   await panel.eval(`([...document.querySelectorAll('#panel-profiler [role="tree"] [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(`${rowName}, `)})).click(), true)`);
-  const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
+  const detail = `[...document.querySelectorAll('#panel-profiler .detail-name, #panel-profiler .detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
   await expect.poll(() => panel.eval<string>(detail)).toContain(shown);
   return panel.eval<string>(detail);
 }
@@ -974,7 +974,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(lastTab), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Plugins');
     await expect.poll(() => visiblePanelText(panel, 'panel-plugins')).toContain('V1 Cart');
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugins-detail > .pane-toolbar')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('V1 Cart 1.2.0, reported by the plugin');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-plugins .plugins-detail .detail-bar')?.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('V1 Cart 1.2.0, reported by the plugin');
     expect(await propertyValue(panel, '#panel-plugins', 'Items')).toBe('1');
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('2');
@@ -1188,7 +1188,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll(${js(`${section} button`)})].find((b) => b.textContent.trim() === 'Show in Validation').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('.panel-bar [role=tab][aria-selected=true]')?.textContent.trim()`)).toBe('Validation');
     const validationRows = (table: string) => panel.eval<string[][]>(`[...document.querySelectorAll('#panel-validation ${table} tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent.trim()))`);
-    const validationButton = (label: string) => panel.eval(`([...document.querySelectorAll('#panel-validation .validation-detail-head button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
+    const validationButton = (label: string) => panel.eval(`([...document.querySelectorAll('#panel-validation .detail-bar button')].find((b) => b.textContent.trim() === ${js(label)}).click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-validation .validation-list tr.selected .validation-name')?.textContent.trim()`)).toBe('plugin-demo › controller');
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo › controller', '1', '1']]);
     expect((await validationRows('.validation-fields')).map((row) => row.slice(0, 4))).toEqual([['name', 'input.name-input', 'blur', 'required']]);

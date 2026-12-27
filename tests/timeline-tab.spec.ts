@@ -670,7 +670,7 @@ describe('timeline-tab names of DOM event rows', () => {
     expect(options(appHost)[0].getAttribute('aria-label')).toBe(`${formatTimestamp(T0)}, DOM events, click → addFromCode(), counter`);
     options(appHost)[0].click();
     await settle();
-    expect(q(appHost, '.timeline-detail-title')!.textContent).toBe('click → addFromCode()');
+    expect(q(appHost, '.detail-name')!.textContent).toBe('click → addFromCode()');
     expect([...appHost.querySelectorAll('.timeline-detail dl.facts dt')].map((dt) => dt.textContent!.trim())).toEqual(['Target']);
     await stop(true);
   });
@@ -690,7 +690,7 @@ describe('timeline-tab names of DOM event rows', () => {
     ]);
     options(appHost)[5].click();
     await settle();
-    const head = q(appHost, '.timeline-detail-title')!;
+    const head = q(appHost, '.detail-name')!;
     expect([head.textContent, head.title]).toEqual(['click → dispatch increment', "click → {'type':'increment'}"]);
     tab.filter = "'text':'item'";
     await settle();
@@ -932,9 +932,9 @@ describe('timeline-tab detail', () => {
     expect(titles).toEqual(['Details', 'Payload']);
     expect(detail.textContent).toContain('button.increment');
     expect(detail.textContent).toContain('clientX');
-    const select = q(detail, '.timeline-actions .timeline-component-link')!;
+    const select = q(detail, '.detail-actions .timeline-component-link')!;
     expect([select.textContent!.trim(), select.getAttribute('title'), select.getAttribute('aria-disabled')]).toEqual(['Select in Components', 'Select counter in Components (Alt+Enter)', 'false']);
-    expect(q(detail, '.timeline-actions button')!.className).toContain('timeline-component-link');
+    expect(q(detail, '.detail-actions button')!.className).toContain('timeline-component-link');
     shell.push(row(), row());
     tab.filterText = 'nothing';
     await settle();
@@ -998,7 +998,7 @@ describe('timeline-tab detail', () => {
     await settle();
     const link = q(appHost, '.timeline-show-listeners')!;
     expect(link.title).toBe('Show the subscribers of counter:changed in Messaging');
-    const first = q(appHost, '.timeline-actions')!.firstElementChild!;
+    const first = q(appHost, '.detail-actions')!.firstElementChild!;
     expect([first.className, first.textContent!.trim()]).toEqual(['text-btn timeline-show-listeners', 'Show in Messaging']);
     link.click();
     expect(showMessagingChannel.mock.calls).toEqual([['counter:changed']]);
@@ -1418,8 +1418,8 @@ describe('timeline-tab errors layer', () => {
     await settle();
     const detail = q(appHost, '[aria-label="Details"]')!;
     const head = detail.firstElementChild!;
-    expect(head.querySelector('.timeline-detail-title')!.textContent!.trim()).toBe(title);
-    expect(head.querySelector('.timeline-detail-meta')!.textContent!.trim()).toBe(`${options(appHost)[0].querySelector('.timeline-time-full')!.textContent!.trim()} · Error`);
+    expect(head.querySelector('.detail-name')!.textContent!.trim()).toBe(title);
+    expect(head.querySelector('.detail-meta')!.textContent!.trim()).toBe(`${options(appHost)[0].querySelector('.timeline-time-full')!.textContent!.trim()} · Error`);
     await stop(true);
   });
 
@@ -1510,7 +1510,7 @@ describe('timeline-tab errors layer', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    const actions = [...q(appHost, '.timeline-actions')!.querySelectorAll('a, button')].map((el) => el.textContent!.trim());
+    const actions = [...q(appHost, '.detail-actions')!.querySelectorAll('a, button')].map((el) => el.textContent!.trim());
     expect(actions.slice(0, 2)).toEqual(['Select in Components', 'AUR0507 docs']);
     await stop(true);
   });
@@ -2086,7 +2086,7 @@ describe('timeline-tab long list', () => {
 describe('timeline-tab causes', () => {
   const clickRow = () => row({ detail: { target: 'button.save' } });
   const caused = (cause: TimelineRow['cause']) => row({ layer: 'event-bus', title: 'users:added', detail: { channel: 'users:added', subscribers: 1 }, cause });
-  const causeLine = (root: Element) => q(root, '[aria-label="Details"] .timeline-cause');
+  const causeLine = (root: Element) => q(root, '[aria-label="Details"] .cause-line');
 
   it('links Caused by to the causing row, which it selects', async () => {
     const { appHost, shell, tab, stop } = await render();
@@ -2241,7 +2241,7 @@ describe('timeline-tab watched changes', () => {
 
   const restoreItem = (root: Element) => q(root, '.timeline-restore');
   const openMore = async (root: Element) => {
-    (root.querySelector('.timeline-actions more-menu button[aria-haspopup="menu"]') as HTMLElement | null)?.click();
+    (root.querySelector('.detail-actions more-menu button[aria-haspopup="menu"]') as HTMLElement | null)?.click();
     await settle();
   };
   const selectFirst = async (f: Awaited<ReturnType<typeof render>>, added: TimelineRow) => {
@@ -2631,7 +2631,7 @@ describe('timeline-tab save and load', () => {
     options(appHost)[0].click();
     await settle();
     expect(q(appHost, '.timeline-show-listeners')).toBeNull();
-    q(appHost, '.timeline-cause button')!.click();
+    q(appHost, '.cause-line button')!.click();
     await settle();
     expect(tab.selectedId).toBe(click.id);
     expect(q(appHost, '.open-actions')).toBeNull();
@@ -2682,12 +2682,12 @@ describe('timeline-tab exclude rules', () => {
     return shell as ReturnType<typeof makeShell>;
   };
   const openMore = async (root: Element) => {
-    (root.querySelector('.timeline-actions more-menu button[aria-haspopup="menu"]') as HTMLElement).click();
+    (root.querySelector('.detail-actions more-menu button[aria-haspopup="menu"]') as HTMLElement).click();
     await settle();
   };
   const exclusions = async (root: Element) => {
     await openMore(root);
-    const names = [...root.querySelectorAll('.timeline-actions [role="menuitem"]')].map((b) => b.textContent!.trim());
+    const names = [...root.querySelectorAll('.detail-actions [role="menuitem"]')].map((b) => b.textContent!.trim());
     await openMore(root);
     return names;
   };
@@ -2808,7 +2808,7 @@ describe('timeline-tab one row per navigation', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    q(appHost, '[aria-label="Details"] .timeline-cause button')!.click();
+    q(appHost, '[aria-label="Details"] .cause-line button')!.click();
     await settle();
     expect(tab.selectedId).toBe('tl-1');
     await stop(true);

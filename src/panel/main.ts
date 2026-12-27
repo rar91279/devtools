@@ -34,6 +34,7 @@ import { ValidationTab } from './tabs/validation-tab';
 import { OverviewTab } from './tabs/overview-tab';
 import { ProblemsTab } from './tabs/problems-tab';
 import { EntryDetail } from './entry-detail';
+import { DetailHead } from './detail-head';
 import { ColumnHandle } from './column-handle';
 import { ColumnMenu } from './column-menu';
 import { CommandPalette } from './command-palette';
@@ -42,6 +43,6 @@ import { StartupLine } from './startup-line';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph, StartupLine)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, DetailHead, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph, StartupLine)
   .app(PanelApp)
   .start();

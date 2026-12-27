@@ -36,7 +36,7 @@ test.describe('Router tab', () => {
     await expect(routerTab(panel).locator('.router-history-columns')).not.toContainText(/Kind|Id/);
     await expect(routerTab(panel).locator('.router-header')).toHaveCount(0);
     await historyRows(panel).filter({ hasText: 'Page loaded' }).click();
-    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).toHaveText('users/:id');
+    await expect(routerTab(panel).locator('.detail-bar .detail-name')).toHaveText('users/:id');
 
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/users/fail'));
     const error = historyRows(panel).filter({ hasText: 'failed:' });
@@ -73,7 +73,7 @@ test.describe('Router tab', () => {
 
     await historyRows(panel).nth(1).click();
     await expect(line).toHaveText('/users/fail failed: User fail could not be loaded');
-    await expect(detail.locator('.router-path')).toHaveText('users/:id');
+    await expect(detail.locator('.detail-name')).toHaveText('users/:id');
     await expect(detail).not.toContainText('users/1');
     await expect(detail.getByRole('region', { name: 'Params' })).toHaveCount(0);
     await expect(detail.getByRole('region', { name: 'Hooks' })).toHaveCount(1);
@@ -384,7 +384,7 @@ test.describe('Router tab', () => {
     await expect(routerTab(panel)).toContainText('No routes match "xyz".');
     await expect(routerTab(panel).getByRole('button', { name: 'Next match' })).toHaveAttribute('aria-disabled', 'true');
     await expect(routerTab(panel).getByRole('button', { name: 'Previous match' })).toHaveAttribute('aria-disabled', 'true');
-    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).toHaveText('users/:id');
+    await expect(routerTab(panel).locator('.detail-bar .detail-name')).toHaveText('users/:id');
     await routerTab(panel).getByRole('button', { name: 'Clear search' }).click();
     await expect(search).toHaveValue('');
     await expect(route(panel, 'about')).toBeVisible();
@@ -478,7 +478,7 @@ test.describe('Router tab', () => {
       (window as any).__opened = 0;
       (window as any).__vm.debugHost.openRouteSource = async () => ((window as any).__opened++, true);
     });
-    const open = routerTab(panel).locator('.router-detail-toolbar .nav-sources');
+    const open = routerTab(panel).locator('.detail-bar .nav-sources');
     await expect(open).toHaveAttribute('aria-disabled', 'true');
     await expect(open).toHaveAttribute('title', 'Redirect routes have no component');
     await open.click({ force: true });
@@ -574,7 +574,7 @@ test.describe('Router tab', () => {
     await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location', { timeout: 1000 });
     await routerTab(panel).getByRole('tab', { name: /^History/ }).click();
     await historyRows(panel).filter({ hasText: 'Page loaded' }).click();
-    await expect(routerTab(panel).locator('.router-detail-toolbar .router-path')).not.toHaveText('about');
+    await expect(routerTab(panel).locator('.detail-bar .detail-name')).not.toHaveText('about');
     await expect(panel.getByText('No route matches this navigation now.')).toHaveCount(0);
     await app.close();
     await panel.close();

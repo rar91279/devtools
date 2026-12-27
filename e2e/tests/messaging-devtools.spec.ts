@@ -8,7 +8,7 @@ const PROD_URL = 'http://localhost:4174';
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
 const ROW = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name + ',')}))`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
-const OPEN = `document.querySelector('#panel-messaging .messaging-actions button[aria-keyshortcuts="Alt+O"]')`;
+const OPEN = `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions button[aria-keyshortcuts="Alt+O"]')`;
 
 async function openApp(context: BrowserContext, path: string): Promise<Page> {
   const app = context.pages()[0] ?? (await context.newPage());
@@ -74,12 +74,12 @@ test.describe('Messaging tab in real DevTools', () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port, app);
     await selectFirstSubscriber(panel, 'counter:changed');
-    const look = `[...document.querySelectorAll('#panel-messaging .messaging-actions .open-actions button')].map((b) => [b.className, b.textContent.trim(), getComputedStyle(b).borderTopWidth, b.getAttribute('aria-label')])`;
+    const look = `[...document.querySelectorAll('#panel-messaging .messaging-subscriber-detail .detail-actions .open-actions button')].map((b) => [b.className, b.textContent.trim(), getComputedStyle(b).borderTopWidth, b.getAttribute('aria-label')])`;
     expect(await panel.eval<string[][]>(look)).toEqual([
       ['icon-btn nav-action nav-sources', 'Sources', '0px', expect.stringMatching(/^Open .+ in Sources$/)],
       ['icon-btn nav-action nav-editor', 'Editor', '0px', expect.stringMatching(/^Open .+ in editor$/)],
     ]);
-    const gap = `(() => { const bar = document.querySelector('#panel-messaging .messaging-subscriber-detail .messaging-detail-toolbar'); return Math.round(bar.getBoundingClientRect().right - bar.querySelector('.messaging-actions').getBoundingClientRect().right); })()`;
+    const gap = `(() => { const bar = document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-bar'); return Math.round(bar.getBoundingClientRect().right - bar.querySelector('.detail-actions').getBoundingClientRect().right); })()`;
     expect(await panel.eval<number>(gap)).toBeLessThanOrEqual(12);
     panel.close();
   });

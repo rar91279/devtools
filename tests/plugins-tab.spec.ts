@@ -132,7 +132,7 @@ describe('PluginsTab', () => {
 
   it('gives the status bar no count and a Refresh that pulls again, and keeps none in the toolbar', async () => {
     const { appHost, host, shell, stop } = await render();
-    expect(appHost.querySelectorAll('.plugins-detail > .pane-toolbar button')).toHaveLength(0);
+    expect(appHost.querySelectorAll('.plugins-detail .detail-bar button')).toHaveLength(0);
     expect(shell.pluginsTab!.statusItems).toEqual([]);
     expect(shell.pluginsTab!.statusRefresh.things).toBe('plugin data');
     void shell.pluginsTab!.statusRefresh.run();
@@ -239,21 +239,21 @@ describe('PluginsTab versions', () => {
   it('shows the proven package version of Dialogs after its title, with the URL in the title', async () => {
     const url = 'https://unpkg.com/@aurelia/dialog@2.0.0-rc.2/dist/esm/index.mjs';
     const { appHost, stop } = await render(makeHost(undefined, { '@aurelia/dialog': { version: '2.0.0-rc.2', url } }));
-    const header = appHost.querySelector('.plugins-detail > .pane-toolbar')!;
+    const header = appHost.querySelector('.plugins-detail .detail-bar')!;
     expect(text(header)).toBe('Dialogs @aurelia/dialog 2.0.0-rc.2');
-    expect(header.querySelector('.plugins-version')!.getAttribute('title')).toBe(`From ${url}`);
+    expect(header.querySelector('.detail-state')!.getAttribute('title')).toBe(`From ${url}`);
     options(appHost)[1].click();
     await settle();
     expect(text(header)).toBe('Cart');
-    expect(header.querySelector('.plugins-version')).toBeNull();
+    expect(header.querySelector('.detail-state')).toBeNull();
     await stop(true);
   });
 
   it('shows the version a plugin reports after its title', async () => {
     const { appHost, stop } = await render(makeHost([{ ...panel('cart', 'Cart'), version: '1.2.0' }]));
-    const header = appHost.querySelector('.plugins-detail > .pane-toolbar')!;
+    const header = appHost.querySelector('.plugins-detail .detail-bar')!;
     expect(text(header)).toBe('Cart 1.2.0, reported by the plugin');
-    expect(header.querySelector('.plugins-version')!.hasAttribute('title')).toBe(false);
+    expect(header.querySelector('.detail-state')!.getAttribute('title')).toBe('1.2.0, reported by the plugin');
     expect(options(appHost).map(text)).toEqual(['Cart']);
     await stop(true);
   });

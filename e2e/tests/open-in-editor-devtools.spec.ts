@@ -17,7 +17,7 @@ const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPE
 const ROUTE = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(label + ',')}))`;
 const CHANNEL = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith(${js(name + ',')}))`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
-const MESSAGING_EDITOR = `document.querySelector('#panel-messaging .messaging-actions .nav-editor')`;
+const MESSAGING_EDITOR = `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions .nav-editor')`;
 const FIXTURE_V2 = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
 const FIXTURE_V1 = path.join(__dirname, '..', 'fixtures', 'aurelia1-app');
 const FROM_DEV_SERVER = '(project folder from your dev server)';
@@ -470,7 +470,7 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(${VM}.activeTab = 'router', true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('users/:id')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${ROUTE('users/:id')}.click(), true)`);
-    const button = `document.querySelector('#panel-router .router-detail-toolbar .nav-editor')`;
+    const button = `document.querySelector('#panel-router .detail-bar .nav-editor')`;
     await expect.poll(() => panel.eval<string>(`${button}?.getAttribute('aria-label')`)).toBe('Open user-detail in editor');
     await panel.eval(`(${button}.click(), true)`);
     await expectOpened('src/pages/user-detail.ts');
@@ -483,7 +483,7 @@ test.describe('Open in editor in real DevTools', () => {
     await panel.eval(`(${VM}.activeTab = 'resources', true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${VM}.resourcesTab?.rows.some((r) => r.name === 'user-card')`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${VM}.resourcesTab.select(${VM}.resourcesTab.rows.find((r) => r.name === 'user-card').key), true)`);
-    const button = `document.querySelector('#panel-resources .resources-detail-toolbar .nav-editor')`;
+    const button = `document.querySelector('#panel-resources .detail-bar .nav-editor')`;
     await expect.poll(() => panel.eval<string>(`${button}?.getAttribute('aria-label')`)).toBe('Open user-card in editor');
     await panel.eval(`(${button}.click(), true)`);
     await expectOpened('src/components/user-card.ts');

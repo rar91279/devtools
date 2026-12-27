@@ -133,7 +133,7 @@ test.describe('Reload and record in real DevTools', () => {
     const rows = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].map((r) => r.getAttribute('aria-label'))`);
     await expect.poll(async () => (await rows()).join('\n')).toMatch(/^app attach, /m);
     const compiles = (await rows()).filter((row) => row.includes('template compiled, ')).length;
-    const detail = `[...document.querySelectorAll('#panel-profiler .profiler-detail-heading, #panel-profiler .profiler-detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
+    const detail = `[...document.querySelectorAll('#panel-profiler .detail-name, #panel-profiler .detail-meta')].map((e) => e.textContent.trim()).join(' · ')`;
     const details: string[] = [];
     for (let i = 0; i < compiles; i++) {
       await panel.eval(`([...document.querySelectorAll('#panel-profiler [role=tree] [role=treeitem]')].filter((el) => el.getAttribute('aria-label').includes('template compiled, '))[${i}].click(), true)`);

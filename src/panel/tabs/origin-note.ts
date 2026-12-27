@@ -21,6 +21,9 @@ export function timelineStarter(timeline: TimelineRecorder | null | undefined, r
   return !timeline || timeline.recording || record?.cause ? null : () => timeline.setRecording(true);
 }
 
+/** The body is open; without a header there is no toggle, so what is known always shows */
+export const originBodyShown = (view: OriginView, open: boolean): boolean => view.hasBody && (open || !view.header);
+
 export type OriginKind = keyof typeof WORDS;
 
 export interface OriginView {
@@ -30,13 +33,16 @@ export interface OriginView {
   header: string;
   /** The setting is off, so the note offers Record origins */
   offerRecord: boolean;
+  /** There is a stack or a cause below the header */
+  hasBody: boolean;
 }
 
 /** turnedOnHere: the user pressed Record origins in this tab */
-export function originView(record: { stack?: string; origin?: RecordOrigin }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
+export function originView(record: { stack?: string; origin?: RecordOrigin; cause?: unknown }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
   const { title, again, tab } = WORDS[kind];
-  if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false };
-  if (record.origin) return { stack: '', header: `${title} ${record.origin === 'agent' ? 'an AI agent' : `the ${tab} tab`}`, offerRecord: false };
-  if (!recording) return { stack: '', header: '', offerRecord: true };
-  return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : NOT_RECORDED, offerRecord: false };
+  const hasBody = !!(record.stack || record.cause);
+  if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false, hasBody };
+  if (record.origin) return { stack: '', header: `${title} ${record.origin === 'agent' ? 'an AI agent' : `the ${tab} tab`}`, offerRecord: false, hasBody };
+  if (!recording) return { stack: '', header: '', offerRecord: true, hasBody };
+  return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : NOT_RECORDED, offerRecord: false, hasBody };
 }

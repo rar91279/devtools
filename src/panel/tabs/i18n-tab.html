@@ -78,9 +78,7 @@
         <div au-slot="end" class="i18n-body i18n-detail" role="region" aria-label="Key detail">
           <p if.bind="!selected" class="empty">Select a key to see its values and where the page uses it.</p>
           <template else>
-            <div class="i18n-detail-head">
-              <span class="i18n-detail-key">${selected.key}</span>
-            </div>
+            <detail-head heading.bind="selected.key"></detail-head>
             <dl class="facts">
               <template repeat.for="cell of selected.cells"><dt>${cell.lng}</dt><dd class="${cell.untranslated ? 'i18n-untranslated' : ''}">${cell.text}</dd></template>
             </dl>

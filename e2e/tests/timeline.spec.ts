@@ -175,7 +175,7 @@ test.describe('Timeline tab', () => {
     const detail = tab.getByRole('region', { name: 'Details' });
     await expect(detail).toContainText('type');
     await expect(detail).toContainText('button.increment');
-    await expect(detail.locator('.timeline-detail-title')).toHaveText('click → increment()');
+    await expect(detail.locator('.detail-name')).toHaveText('click → increment()');
     await expect(detail.locator('dl.facts dt').filter({ hasText: 'Handler' })).toHaveCount(0);
     await expect(detail).toContainText('isTrusted');
     expect(misplaced(await panel.evaluate(sectionIndents('#panel-timeline')))).toEqual([]);

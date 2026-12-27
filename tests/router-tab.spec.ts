@@ -903,7 +903,7 @@ describe('RouterTab rendered', () => {
     await settle();
     (root.querySelector('.router-history-row') as HTMLElement).click();
     await settle();
-    const line = root.querySelector('.router-detail-toolbar')!.nextElementSibling!;
+    const line = root.querySelector('.router-detail detail-head')!.nextElementSibling!;
     expect(root.querySelector('.router-history-row')!.classList.contains('failed')).toBe(true);
     expect(line.textContent).toBe('/users/fail failed: User fail could not be loaded');
     expect(root.querySelector('.router-detail')!.textContent).not.toContain('users/2');
@@ -1077,7 +1077,7 @@ describe('RouterTab rendered', () => {
 
   it('leads the route actions with Select in Components, which names the component', async () => {
     const { root, stop } = await render();
-    const button = root.querySelector('.router-detail-toolbar button')!;
+    const button = root.querySelector('.detail-bar button')!;
     expect([button.textContent!.trim(), button.getAttribute('title')]).toEqual(['Select in Components', 'Select user-detail in Components (Alt+C)']);
     await stop(true);
   });
@@ -1637,7 +1637,7 @@ describe('RouterTab Config and Hooks', () => {
     const { host, root, item, container, stop } = await renderDetail(routeHost({ getRouterSnapshot: mock(async () => snap) }));
     item('users/:id').click();
     await settle();
-    const toolbar = [...root.querySelectorAll('.router-detail-toolbar button.nav-action')].map((b) => b.textContent!.trim());
+    const toolbar = [...root.querySelectorAll('.detail-bar button.nav-action')].map((b) => b.textContent!.trim());
     expect(toolbar).toEqual(['Sources', 'Editor']);
     const fallback = root.querySelector('button[aria-label="Open fallback in Sources"]') as HTMLButtonElement;
     expect([fallback.className, fallback.textContent!.trim()]).toEqual(['icon-btn nav-action nav-sources compact', '']);
@@ -1694,7 +1694,7 @@ describe('RouterTab Config and Hooks', () => {
 
   it('disables Open in Sources with a reason for lazy and redirect routes', async () => {
     const { host, item, root, stop } = await renderDetail();
-    const toolbarOpen = () => root.querySelector('.router-detail-toolbar .nav-sources') as HTMLButtonElement;
+    const toolbarOpen = () => root.querySelector('.detail-bar .nav-sources') as HTMLButtonElement;
     item('reports').click();
     await settle();
     expect(toolbarOpen().getAttribute('aria-disabled')).toBe('true');

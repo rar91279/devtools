@@ -84,7 +84,7 @@ test.describe('Problems tab in real DevTools', () => {
       const sources = `document.querySelector('#panel-problems .open-actions button')`;
       await expect.poll(() => panel.eval<string>(`${sources}?.getAttribute('aria-label') ?? ''`)).toMatch(/^Open .+:\d+ in Sources$/);
       const place = (width: string) => panel.eval<{ wrapped: boolean; left: number; right: number }>(`(() => {
-        const bar = document.querySelector('#panel-problems .timeline-detail .toolbar-wrap');
+        const bar = document.querySelector('#panel-problems .detail-bar');
         bar.style.width = '${width}';
         const [box, first, actions] = [bar, bar.firstElementChild, bar.querySelector('.open-actions')].map((el) => el.getBoundingClientRect());
         bar.style.width = '';

@@ -81,14 +81,12 @@
       <div au-slot="end" class="services-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
         <p if.bind="!selected" class="empty">Select a service to see its registration and state.</p>
         <template else>
-          <div class="pane-toolbar toolbar-wrap services-detail-toolbar">
-            <span class="services-detail-name" title.bind="selected.name">${selected.name}<span if.bind="selected.minified" class="services-minified"> (minified)</span></span>
-            <span class="services-lifetime-state" title.bind="selectedLifetime">${selectedLifetime}</span>
+          <detail-head heading.bind="selectedHeading" state.bind="selectedLifetime">
             <span class="open-actions">
               <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" disabled.bind="selected.noClass" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="selected.noClass" action.bind="() => openInEditor()"></nav-action>
             </span>
-          </div>
+          </detail-head>
           <section if.bind="!keyKindOnly" class="section" role="region" aria-label="Registration">
             <button type="button" class="section-header" data-section="registration" aria-expanded="${expandedSections.registration}" click.trigger="toggleSection('registration')">
               <span class="disclosure ${expandedSections.registration ? 'open' : ''}"></span>

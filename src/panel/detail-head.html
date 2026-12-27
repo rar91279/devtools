@@ -1,0 +1,10 @@
+<template>
+  <div class="pane-toolbar toolbar-wrap detail-bar ${meta ? 'detail-wraps' : ''}">
+    <div class="detail-text">
+      <h3 class="detail-name" title.bind="tip || heading">${heading}</h3>
+      <span if.bind="state" class="detail-state" title.bind="stateTip || state">${state}</span>
+    </div>
+    <div class="detail-actions"><au-slot></au-slot></div>
+  </div>
+  <p if.bind="meta" class="detail-meta">${meta}</p>
+</template>

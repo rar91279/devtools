@@ -48,7 +48,7 @@ test.describe('Profiler tab', () => {
     const rows = tab.getByRole('tree', { name: 'Slow interactions' }).getByRole('treeitem');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toHaveAttribute('aria-label', /^click on button "Slow click", [\d,]+ ms$/);
-    await expect(tab.locator('.profiler-detail-heading')).toHaveText('click on button "Slow click" in app');
+    await expect(tab.locator('.detail-name')).toHaveText('click on button "Slow click" in app');
     await expect(tab.locator('.profiler-detail-text').first()).toHaveText(/^[\d,]+ ms: input delay [\d,]+ ms, processing [\d,]+ ms, presentation [\d,]+ ms$/);
     await tab.getByRole('button', { name: 'Show activity' }).click();
     await expect(tab.getByRole('listbox', { name: 'Activities' }).locator('[aria-selected="true"]')).toHaveAttribute('aria-label', /^click → slowClick\(\)/);
@@ -115,8 +115,8 @@ test.describe('Profiler tab', () => {
 
     await tab.getByRole('button', { name: 'Waterfall' }).click();
     await counterRow.click();
-    await expect(tab.locator('.profiler-detail-heading')).toHaveText('counter');
-    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^3 binding updates · <?[\d.,]+ ms$/);
+    await expect(tab.locator('.detail-name')).toHaveText('counter');
+    await expect(tab.locator('.detail-meta')).toHaveText(/^3 binding updates · <?[\d.,]+ ms$/);
     await tab.getByRole('button', { name: 'Select in Components' }).click();
     await expect(panel.locator('#tab-components')).toHaveAttribute('aria-selected', 'true');
     await expect(panel.locator('#panel-components [role="treeitem"][aria-selected="true"]')).toHaveAttribute('aria-label', /^counter/);
@@ -145,8 +145,8 @@ test.describe('Profiler tab', () => {
 
     await request.click();
     const lines = tab.locator('.profiler-detail-text');
-    const heading = tab.locator('.profiler-detail-heading');
-    const meta = tab.locator('.profiler-detail-meta');
+    const heading = tab.locator('.detail-name');
+    const meta = tab.locator('.detail-meta');
     await expect(heading).toHaveText('GET /users/1.json');
     await expect(meta).toHaveText(/^200 · <?[\d.,]+ ms · started in user-detail loading\(\) · read <?[\d.,]+ ms$/);
     await expect(lines.nth(0)).toHaveText('http://localhost:4192/users/1.json');
@@ -309,8 +309,8 @@ test.describe('Profiler tab', () => {
     const row = waterfall(panel).getByRole('treeitem', { name: /^toggled-panel activate, <?[\d.,]+ ms, waiting (\d{2,}|[6-9]\.\d) ms$/ });
     await expect(row.locator('.wf-wait')).toHaveCount(1);
     await row.click();
-    await expect(tab.locator('.profiler-detail-heading')).toHaveText('toggled-panel');
-    await expect(tab.locator('.profiler-detail-meta')).toHaveText(/^activate · <?[\d.,]+ ms( · own <?[\d.,]+ ms)?( · Aurelia <?[\d.,]+ ms)?( · updates inside <?[\d.,]+ ms)? · waiting <?[\d.,]+ ms( · parent \S+)?$/);
+    await expect(tab.locator('.detail-name')).toHaveText('toggled-panel');
+    await expect(tab.locator('.detail-meta')).toHaveText(/^activate · <?[\d.,]+ ms( · own <?[\d.,]+ ms)?( · Aurelia <?[\d.,]+ ms)?( · updates inside <?[\d.,]+ ms)? · waiting <?[\d.,]+ ms( · parent \S+)?$/);
 
     await tab.getByRole('button', { name: 'Ranked' }).click();
     await expect(tab.getByRole('button', { name: 'By component' })).toHaveAttribute('aria-pressed', 'true');

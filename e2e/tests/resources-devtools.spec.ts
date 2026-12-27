@@ -90,7 +90,7 @@ test.describe('Resources tab in real DevTools', () => {
     expect(await panel.eval<string>(`${ITEM('user-card,')}.querySelector('.resources-count').textContent.trim()`)).toBe('2');
     expect(await panel.eval<string>(`document.querySelector('#panel-resources .resources-start search-row input').getAttribute('aria-controls')`)).toBe('resource-tree');
     await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-resources .resources-summary')?.textContent.trim()`)).toBe('value converter · used 1 time');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-resources .detail-state')?.textContent.trim()`)).toBe('value converter · used 1 time');
     panel.close();
   });
 

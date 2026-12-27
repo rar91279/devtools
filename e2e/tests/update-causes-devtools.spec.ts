@@ -86,7 +86,7 @@ test.describe('Update causes in real DevTools', () => {
 
       await expect.poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.id === ${js(publish.id)})`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.items.find((item) => item.row.id === ${js(publish.id)})), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-cause')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause!.label}`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .cause-line')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause!.label}`);
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(inc.id);
 
@@ -150,18 +150,18 @@ test.describe('Update causes in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => panel.eval<number>(`${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause)?.seq ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
       await panel.eval(`(${MESSAGING}.selectMessage(((m) => m.page + '-' + m.seq)(${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause))), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .messaging-cause')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.increment/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .cause-line')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.increment/);
       await expect.poll(() => listed(panel, incClick.id), { timeout: 10000 }).toBe(true);
-      await panel.eval(`(document.querySelector('#panel-messaging .messaging-cause button').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-messaging .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(incClick.id);
 
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => panel.eval<boolean>(`${STORE}.records.some((r) => r.cause)`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${STORE}.select(${STORE}.records.find((r) => r.cause).index), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .store-cause')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.(add-todo-btn|store-add-btn)/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .cause-line')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.(add-todo-btn|store-add-btn)/);
       await expect.poll(() => listed(panel, storeClick.id), { timeout: 10000 }).toBe(true);
-      await panel.eval(`(document.querySelector('#panel-store .store-cause button').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-store .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(storeClick.id);
       panel.close();

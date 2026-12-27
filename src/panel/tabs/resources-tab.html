@@ -59,14 +59,12 @@
       <div au-slot="end" class="resources-detail" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)">
         <p if.bind="!selected" class="empty">Select a resource to see its class and where it is registered.</p>
         <template else>
-          <div class="pane-toolbar toolbar-wrap resources-detail-toolbar">
-            <span class="resources-detail-name" title.bind="selected.name">${selected.name}</span>
-            <span class="resources-summary" title.bind="summary">${summary}</span>
+          <detail-head heading.bind="selected.name" state.bind="summary">
             <span class="open-actions">
               <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" disabled.bind="!selected.className" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" disabled.bind="!selected.className" action.bind="() => openInEditor()"></nav-action>
             </span>
-          </div>
+          </detail-head>
           <dl class="facts">
             <template if.bind="selected.className"><dt>Class</dt><dd>${selected.className}</dd></template>
             <dt>Registered in</dt>

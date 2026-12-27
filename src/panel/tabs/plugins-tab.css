@@ -19,18 +19,3 @@
 .plugins-row .timeline-title {
   flex: 1 1 auto;
 }
-
-.plugins-title {
-  padding-left: var(--space-2);
-  font-weight: 600;
-}
-
-.plugins-version {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-left: var(--space-2);
-  overflow: hidden;
-  color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

@@ -1453,9 +1453,9 @@ describe('StoreTab rendered', () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { a: 1 }), rec(1, 'gone', undefined, { prev: 0, stateDropped: true }), rec(2, 'next', { a: 2 }, { prev: 1 })], currentIndex: 2 }));
     const { root, stop } = await render(host);
-    const toolbar = () => root.querySelector('.store-title')!.parentElement!;
+    const toolbar = () => root.querySelector('.detail-bar')!;
     const more = () => toolbar().querySelector<HTMLElement>('more-menu button[aria-haspopup="menu"]')!;
-    expect([...toolbar().querySelectorAll(':scope > button')].map((b) => b.textContent!.trim())).toEqual([]);
+    expect([...toolbar().querySelectorAll('.detail-actions > button')].map((b) => b.textContent!.trim())).toEqual([]);
     more().click();
     await settle();
     expect([...toolbar().querySelectorAll('[role="menuitem"]')].map((b) => b.textContent!.trim())).toEqual(['Export', 'Copy as test', 'Import…']);
@@ -1957,7 +1957,7 @@ describe('StoreTab cached lists', () => {
   it('updates the selected action for each input: selection, pushed records and a new list', async () => {
     const { root, stop } = await render();
     const vm = (await import('aurelia')).CustomElement.for(root.querySelector('store-tab')!).viewModel as StoreTab;
-    const title = () => root.querySelector('.store-title')!.textContent;
+    const title = () => root.querySelector('.detail-name')!.textContent;
     vm.selectedIndex = 1;
     await settle();
     expect(title()).toBe('State after #1 increment');
@@ -2202,7 +2202,7 @@ describe('StoreTab columns', () => {
 });
 
 describe('StoreTab Caused by', () => {
-  const causeLine = (root: Element) => root.querySelector('.store-cause');
+  const causeLine = (root: Element) => root.querySelector('.cause-line');
 
   async function renderWith(extra: Partial<StoreActionRecord>) {
     const host = makeHost();
@@ -2214,6 +2214,7 @@ describe('StoreTab Caused by', () => {
   it('links the cause to its Timeline row', async () => {
     const { root, shell, stop } = await renderWith({ cause: { rowId: 'tl-7', label: 'click button.add', parent: 'click li' } });
     expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.add ← click li');
+    expect(causeLine(root)!.closest('section')!.getAttribute('aria-label')).toBe('Dispatched from');
     causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
     expect(shell.showTimelineRow.mock.calls).toEqual([['tl-7', rec(1, 'increment', undefined).t]]);
     await stop(true);

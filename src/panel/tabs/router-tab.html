@@ -104,10 +104,8 @@
         </div>
 
         <div au-slot="end" class="router-detail">
-          <div class="pane-toolbar toolbar-wrap router-detail-toolbar">
-            <span class="router-path">${selectedLabel}</span>
-            <span if.bind="isStale" class="router-stale-note">Route is no longer active</span>
-            <button if.bind="selected"
+          <detail-head if.bind="selected" heading.bind="selectedLabel" state.bind="staleText">
+            <button
                     type="button"
                     class="text-btn select-in-components"
                     data-icon="select"
@@ -119,12 +117,12 @@
               <span class="btn-text">Select in Components</span>
             </button>
             <button if.bind="isStale" type="button" class="text-btn" data-icon="select" click.trigger="selectCurrentRoute()">Select current route</button>
-            <button if.bind="selected" type="button" class="text-btn use-in-navigate" data-icon="go-to" title="Put this route in Navigate, then press Enter" click.trigger="prefill()">Use in Navigate</button>
-            <span if.bind="selected" class="open-actions">
+            <button type="button" class="text-btn use-in-navigate" data-icon="go-to" title="Put this route in Navigate, then press Enter" click.trigger="prefill()">Use in Navigate</button>
+            <span class="open-actions">
               <nav-action kind="sources" subject.bind="sourceName" tip.bind="openSourceTitle" shortcut="Alt+O" disabled.bind="openSourceDisabled" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="sourceName" tip.bind="openSourceReason" disabled.bind="openEditorDisabled" action.bind="() => openInEditor()"></nav-action>
             </span>
-          </div>
+          </detail-head>
           <p if.bind="outcome" class="navigation-outcome extra-${selectedNavigation.kind}">${outcome}</p>
           <p if.bind="openError" class="notice-error route-open-error" role="alert">${openError}</p>
           <p if.bind="!selected" class="empty">Select a route to see its config, params and hooks.</p>
