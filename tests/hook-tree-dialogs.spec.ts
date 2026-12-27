@@ -185,12 +185,38 @@ describe('tree observer and open dialogs', () => {
     expect(watched(anchor)).toEqual([true]);
   });
 
-  it('looks once per change of the body in an app without a dialog service, and stops with the observer', () => {
+  it('reads the components for a change of the body only when other dialogs are open, and keeps one timer', () => {
+    const first = v2('first-dialog');
+    const service: Fake = { controllers: [{ controller: first }] };
+    const root = v2('app', { container: v2Container(service) });
+    document.body.append(root.host, first.host);
+    const { emit, timers } = observe([root]);
+    for (let i = 0; i < 3; i++) fire(document.body);
+    expect(timers).toEqual([300, 300, 300]);
+    expect(jest.getTimerCount()).toBe(1);
+    jest.advanceTimersByTime(20_000);
+    expect(timers).toEqual([300, 300, 300, 900, 2700, 8100]);
+    expect(emit).not.toHaveBeenCalled();
+
+    const second = v2('second-dialog');
+    service.controllers = [{ controller: second }];
+    fire(document.body);
+    jest.advanceTimersByTime(100);
+    expect(emit.mock.calls.map(([, payload]) => payload)).toEqual([{ added: [getId(second)], removed: [getId(first)] }]);
+  });
+
+  it('reads the components for every change of the body when the body is the app host', () => {
+    const { timers } = observe([v2('app', { host: document.body, container: v2Container() })]);
+    fire(document.body);
+    expect(timers).toEqual([100]);
+  });
+
+  it('leaves a change of the body alone in an app without a dialog service, and stops with the observer', () => {
     const root = v2('app', { container: v2Container() });
     document.body.append(root.host);
     const { timers, observer } = observe([root]);
     fire(document.body);
-    expect(timers).toEqual([100]);
+    expect(timers).toEqual([]);
     observer.setActive(false);
     expect(watched(document.body)).toEqual([]);
   });

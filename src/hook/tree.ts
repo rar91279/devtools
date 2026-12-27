@@ -430,23 +430,39 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
   let branches = '';
   let timer: unknown = null;
   let active = false;
+  // Of the last read: looking for apps searches the whole page
+  let appRoots: Controller[] = [];
+  let shownDialogs: string | undefined;
+  let dialogTimer: unknown = null;
 
   const later = () => {
     if (timer === null) timer = setTimeout(recollect, DEBOUNCE);
   };
 
-  const onMutation = (records: MutationRecord[]) => {
-    later();
-    // A dialog puts its host into the body first; its service lists it once it has loaded and its transition is over, and that changes no node
-    if (records.some(({ target }) => target === document.body) && [...getRoots(), ...(getV1Roots?.()?.roots ?? [])].some(dialogsOf)) {
-      for (let ms = 300; ms < 9000; ms *= 3) setTimeout(later, ms);
-    }
+  // Undefined without a dialog service
+  const openDialogs = () => {
+    const lists = appRoots.map(dialogsOf).filter((list) => list);
+    return lists.length ? lists.flat().filter((c) => c && isActive(c)).map(getId).join() : undefined;
   };
 
-  const sync = (targets: Node[]) => {
+  // The body also changes for toasts and tooltips, so the components are read only when other dialogs are open.
+  // A dialog puts its host into the body first; its service lists it once it has loaded and its transition is over, and that changes no node
+  const checkDialogs = (ms: number) => {
+    const open = openDialogs();
+    if (open === undefined) return;
+    if (open !== shownDialogs) later();
+    if (dialogTimer !== null) clearTimeout(dialogTimer);
+    dialogTimer = ms < 9000 ? setTimeout(() => checkDialogs(ms * 3), ms) : null;
+  };
+
+  const sync = (targets: Node[], roots: Controller[]) => {
+    appRoots = roots;
     const wanted = new Set(targets);
     // only its direct children, where dialogs put their hosts
-    if (targets.length) wanted.add(document.body);
+    if (targets.length) {
+      wanted.add(document.body);
+      shownDialogs = openDialogs();
+    }
     for (const [target, observer] of observed) {
       if (!wanted.has(target)) {
         observer.disconnect();
@@ -455,8 +471,12 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     }
     for (const target of wanted) {
       if (observed.has(target)) continue;
-      const observer = new Observer(onMutation);
-      observer.observe(target, { childList: true, subtree: targets.includes(target) });
+      const subtree = targets.includes(target);
+      const observer = new Observer(() => {
+        if (subtree) later();
+        if (target === document.body) checkDialogs(300);
+      });
+      observer.observe(target, { childList: true, subtree });
       observed.set(target, observer);
     }
   };
@@ -469,7 +489,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
       const rootNode = dialog ? controller.view?.firstChild?.parentNode : controller.container?.element?.getRootNode?.();
       if (dialog ? rootNode : rootNode instanceof ShadowRoot) outside.add(rootNode);
     }
-    sync([...hosts, ...outside]);
+    sync([...hosts, ...outside], roots);
     return { ids, controllers: undefined };
   };
 
@@ -480,7 +500,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
     if (v1) return collectV1(v1);
     const collected = collectIds(roots, getId);
     branches = collected.branches;
-    sync([...roots.map((root) => root?.host).filter(Boolean), ...collected.outside]);
+    sync([...roots.map((root) => root?.host).filter(Boolean), ...collected.outside], roots);
     return collected;
   };
 
@@ -515,6 +535,8 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
       active = on;
       if (timer !== null) clearTimeout(timer);
       timer = null;
+      if (dialogTimer !== null) clearTimeout(dialogTimer);
+      dialogTimer = null;
       if (on) {
         try {
           lastIds = collect().ids;
@@ -522,7 +544,7 @@ export function createTreeObserver({ getRoots, getV1Roots, getId, emit, setTimeo
           lastIds = [];
         }
       } else {
-        sync([]);
+        sync([], []);
       }
     },
   };
