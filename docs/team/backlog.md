@@ -2629,3 +2629,17 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
 | The outline label on the page and the Performance track write durations with one decimal; section counts of the inspector and Validation and the "<n> more" lines with a small limit are not grouped | open | 98/4: no hook bytes planned; such counts rarely reach 1,000 |
 | Section 6 of the review and section 3 of the audit | ruled out | rejected or left out there |
+
+### Found by the QA of round 98
+
+| Finding | State | Evidence |
+|---|---|---|
+| The value editor opens again with the text typed the last time, and only leaving the field writes it to the app. Type 77 over the 0 of `counter.value`, press Esc, click the value again: the field shows 77, and Tab writes 77. Date fields do the same | open | Both versions. The old build (`066b070d`) does this after Esc too. New since 98/5: a value that the app sets back to what it was, or to null, brings the old text back as well, because the rows are kept now. Two tests of `editing-gaps-devtools` fail for it. `cache: false` on the `if` around the editor in `property-list.html` fixes all of it; tried and taken back |
+| The recording dot of the Profiler can stay after a reload on a slow page, until another tab is shown | open | With `SLOW=4` in 6 of 6 runs of `recording-marks-devtools`, never at normal speed. When the new page reports its plugins first, `refreshOptionalTabs` clears `optionalTabsStale` and `readRecordingEnd` is not called |
+| A page that adds or removes children of its body often makes the hook read all component ids up to ten times a second | open | 98/1: 5,000 components and a toast every 100 ms cost 15 % of the page's time on Aurelia 2 (0 % before) and 23 % on Aurelia 1 (12 % before) |
+| `NOTE_VALUE_READ` in `sidebar-debug-host.ts` reads `location` when the module loads, so nothing can import the module outside a page | open | the whole Playwright suite could not load; a test helper sets `location` now |
+| Small differences that are left: the mode words (`twoWay`, `get`) stand 1.3 px above their row; list text starts at 10 px in five tabs and at 8 px in Profiler, Memory and i18n; the toolbar of Problems has gaps of 4 px, the others 2 px; the name is in the code font in the inspector and in the normal font in the other heads; the record button is called "Start recording" in the Timeline and "Record" in the Profiler for screen readers; in high contrast the lists of Timeline and Plugins have a white left edge | open | measured in all tabs on both fixtures; the audit's other values are the same everywhere |
+| Two tests clicked before the panel had drawn the control | fixed in the QA | `csp-devtools`, `inspector-devtools` with `SLOW=4` |
+| Nine requirements stood in two or three open changes with different words | fixed in the QA | the newest text is in all of them now, so the order of archiving does not matter |
+
+Cost of the read every second in Chrome, both versions: 40 properties 0.6 ms, an open object with 200 keys 0.8 ms, an open array of 100,000 rows 0.5 ms, an open object with 20,000 keys 35 to 41 ms every 4 to 6 seconds. That is at most 1.1 % of the page's time.
