@@ -2609,7 +2609,8 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Name of the source in "Log changes", `from app.counter (two-way)`; the writer on Aurelia 1 | open | extra beyond point 6; Aurelia 1 has no frame of the writer |
 | The cause of a store action or message without a Timeline recording | open, next in line | needs hook bytes; point 9 says how to see it |
 | An item text that changes alone stays old until the next tree read | open | needs an observer on the page's texts and hook bytes |
-| `aurelia_profiler` answers the longest long frame of an activity | open | only if 98/0 frees more than planned in hook-agents.js |
+| `aurelia_profiler` answers the longest long frame of an activity, and with it the handler's method and what Ranked leaves out | open | hook-agents.js has 59 bytes left; the panel has both since 98/9 |
+| A slow handler of a parent component has no buttons in the Profiler, and opens the child's method when both have one of that name | open | 98/9: a recorded handler has no owner, which needs hook bytes |
 | A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
 | "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 checks it and claims nothing without a sure sign |
 | Dialogs in a `settings.host` that is neither the body nor inside the app come with the next tree read, not at once | open | 98/1: the body is observed for its direct children only |
