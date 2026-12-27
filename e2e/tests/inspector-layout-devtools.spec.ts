@@ -92,14 +92,17 @@ test.describe('Inspector layout in real DevTools', () => {
       await select(panel, 'user-card');
       await panel.eval(openInternals(PANEL));
       await panel.eval(`(() => { const h = document.querySelector(${js(`${PANEL} [data-section="computed"]`)}); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
-      const gap = (name: string) => panel.eval<number>(`(() => { const row = [...document.querySelectorAll(${js(`${PANEL} .computed-row`)})].find((r) => [...r.querySelectorAll('.property-name')].some((n) => n.textContent.trim() === ${js(name)})); const value = [...row.querySelectorAll('.property-value')].pop(); const kind = row.querySelector('.row-tag') ?? row.querySelector('.computed-kind'); return kind.getBoundingClientRect().left - value.getBoundingClientRect().right; })()`);
-      await expect.poll(() => panel.eval<number>(`document.querySelectorAll(${js(`${PANEL} .computed-row .computed-kind`)}).length`)).toBeGreaterThan(1);
+      const gap = (name: string) => panel.eval<number>(`(() => { const row = [...document.querySelectorAll(${js(`${PANEL} .computed-row`)})].find((r) => [...r.querySelectorAll('.property-name')].some((n) => n.textContent.trim() === ${js(name)})); const value = [...row.querySelectorAll('.property-value')].pop(); const kind = row.querySelector('.row-tag'); return kind.getBoundingClientRect().left - value.getBoundingClientRect().right; })()`);
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll(${js(`${PANEL} .computed-row .row-tag`)}).length`)).toBeGreaterThan(1);
       await panel.eval(`document.querySelector(${js(`${PANEL} .computed-read[aria-label="Read displayName"]`)}).click()`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll(${js(`${PANEL} .computed-read[aria-label="Read displayName"]`)}).length`)).toBe(0);
       for (const name of ['initials', 'displayName']) {
         const px = await gap(name);        expect(px).toBeGreaterThanOrEqual(0);
         expect(px).toBeLessThanOrEqual(16);
       }
+      // the row's buttons stand together at its right end
+      const ends = await panel.eval<number[]>(`(() => { const row = document.querySelector(${js(`${PANEL} button[aria-label="More actions for initials"]`)}).closest('.computed-row'); const more = row.querySelector('.row-more').getBoundingClientRect(); const open = row.querySelector('.open-actions').getBoundingClientRect(); return [open.left - more.right, row.getBoundingClientRect().right - open.right]; })()`);
+      expect(Math.max(...ends)).toBeLessThanOrEqual(16);
       panel.close();
     });
   }

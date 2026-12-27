@@ -134,6 +134,8 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable setValue: ((name: string, value: unknown) => Promise<SetPropertyResult>) | null = null;
   @bindable setPath: ((path: ConsolePathSegment[], value: unknown) => Promise<SetPropertyResult>) | null = null;
   @bindable readOnlyTitle = '';
+  /** Runs the getter of an unread row */
+  @bindable read: ((name: string) => void) | null = null;
   @bindable loggable = false;
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
@@ -218,7 +220,7 @@ export class PropertyList implements ICustomElementViewModel {
     const canReveal = row.property.type === 'node' && row.property.debugId !== undefined;
     const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);
     const value = row.property.value;
-    const markedValue = this.marked(this.displayValue(value, row.property.type), value === null || typeof value !== 'object');
+    const markedValue = this.marked(this.rowText(row.property), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
@@ -250,6 +252,10 @@ export class PropertyList implements ICustomElementViewModel {
     }
   }
 
+  private rowText(property: Property): string {
+    return property.preview ? String(property.value) : this.displayValue(property.value, property.type);
+  }
+
   displayValue(value: unknown, type: string): string {
     return shownValue(value, type);
   }
@@ -271,7 +277,7 @@ export class PropertyList implements ICustomElementViewModel {
   }
 
   private readOnlyRowTitle(property: Property): string {
-    const value = this.displayValue(property.value, property.type);
+    const value = this.rowText(property);
     if (property.title) return `${value}
 ${property.title}`;
     return this.readOnlyTitle && isEditableType(property) ? `${value}

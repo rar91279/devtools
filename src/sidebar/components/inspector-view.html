@@ -171,32 +171,10 @@
         <state-notice if.bind="sectionErrors.computed" state="error" retry-label="Computed properties" message.bind="sectionErrors.computed" retry.bind="() => retry('computed')"></state-notice>
         <div if.bind="expandedSections.computed" class="section-body">
           <p if.bind="memberErrors.computed" class="hook-error" role="alert">${memberErrors.computed}</p>
-          <div repeat.for="computed of filtered.computed.rows" class="computed-row ${computed.row ? 'setter' : ''}">
-            <property-list if.bind="computed.row" properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" aurelia-version.bind="aureliaVersion"></property-list>
-            <template else><span class="disclosure-spacer"></span><span class="property-name ${computed.observe ? 'not-observed' : ''}" title.bind="observeTitle(computed.name, computed.observe, aureliaVersion)">${computed.name}</span><template if.bind="computed.pending && !readonly"><span class="property-colon">:</span><button type="button" class="computed-read" aria-label="Read ${computed.name}" aria-description.bind="observeTitle(computed.name, computed.observe, aureliaVersion)" title="Read ${computed.name} (runs its getter)" disabled.bind="computed.reading" click.trigger="readComputed(computed)">(…)</button></template><template if.bind="computed.type"><span class="property-colon">:</span> <span class="property-value ${typeClass(computed.type)}">${computed.value}</span></template></template>
-            <span class="computed-kind"><template if.bind="!computed.row">${computed.hasGetter ? 'get' : ''}${computed.hasSetter ? ' set' : ''}</template></span>
-            <span if.bind="computedWatchBadge(computed.watch, readonly)" class="watch-badge">${computedWatchBadge(computed.watch, readonly)}</span>
-            <template if.bind="computed.watchable && !readonly">
-              <button type="button" class="row-action watch-action" aria-label="Log changes of ${computed.name} to console" title="Log changes of ${computed.name} to the console" aria-pressed="${computed.watch.log ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'log')">
-                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1 6s1.8-3.5 5-3.5S11 6 11 6s-1.8 3.5-5 3.5S1 6 1 6z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>
-              </button>
-              <button type="button" class="row-action watch-action" aria-label="Pause when ${computed.name} changes" title="Pause when ${computed.name} changes" aria-pressed="${computed.watch.break ? 'true' : 'false'}" click.trigger="toggleComputedWatch(computed, 'break')">
-                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2.5v7M8 2.5v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              </button>
-            </template>
-            <button if.bind="canLog"
-                    type="button"
-                    tabindex="-1"
-                    class="row-action log-action"
-                    title="Log ${computed.name} to the console"
-                    aria-label="Log ${computed.name} to console"
-                    click.trigger="logComputed(computed)">
-              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-                <path d="M2 3l3 3-3 3M6.5 9.5h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
+          <div repeat.for="computed of filtered.computed.rows" class="computed-row">
+            <property-list properties.bind="[computed.row]" owner.bind="component" editable.bind="canEdit" set-value.bind="writeComputed" read.bind="readComputed" loggable.bind="canLog" watchable.bind="true" detached.bind="readonly" aurelia-version.bind="aureliaVersion"></property-list>
             <span class="open-actions">
-              <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" description.bind="computedSourcesDescription(computed, readonly, aureliaVersion)" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
+              <nav-action kind="sources" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInSources('computed', computed.name)"></nav-action>
               <nav-action kind="editor" compact.bind="true" subject.bind="computed.name" action.bind="() => openMemberInEditor('computed', computed.name)"></nav-action>
             </span>
           </div>

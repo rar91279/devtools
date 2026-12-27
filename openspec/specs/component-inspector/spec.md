@@ -1452,7 +1452,11 @@ Each error in the inspector's Errors section that has `causes` SHALL show one mu
 - **THEN** the error shows the line "Cause: network down" under its message
 
 ### Requirement: Computed kind in one place
-Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions at the right end, on both surfaces and Aurelia 1 and 2.
+Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions together at the right end, on both surfaces and Aurelia 1 and 2. The actions SHALL be the row menu of a property row ("More actions", with the same words and shortcuts), then Sources and Editor; a row with a setter also has Copy.
+
+#### Scenario: Computed row menu [unit]
+- **WHEN** the user opens "More actions" on an observed getter without a setter
+- **THEN** the menu lists "Log to console", "Log changes to console" and "Pause when it changes", and the row has no eye, pause or console icon
 
 #### Scenario: Getter and setter rows align [e2e]
 - **WHEN** the inspector shows `user-card`'s Computed rows `initials` (getter only) and `displayName` (getter and setter) on the v2 fixture

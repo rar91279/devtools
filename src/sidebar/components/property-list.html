@@ -59,16 +59,19 @@
            blur.trigger="onEditorBlur($event, row.property, row.path)">
     </template>
     </template>
+    <template else>
+    <button if.bind="row.property.unread" type="button" class="computed-read" aria-label="Read ${row.property.name}" title="Read ${row.property.name} (runs its getter)" disabled.bind="detached" click.trigger="read(row.property.name)">(…)</button>
     <span else
           class="property-value ${typeClass(row.property.type)} ${row.editable ? 'editable' : ''}"
           title.bind="row.title"
           click.trigger="onValueClick(row)"
           dblclick.trigger="editRow(row)">${row.markedValue.before}<mark if.bind="row.markedValue.match">${row.markedValue.match}</mark>${row.markedValue.after}</span>
     </template>
+    </template>
 
     <span if.bind="row.property.tag" class="row-tag" title.bind="row.property.tag.title">${row.property.tag.text}</span>
     <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
-    <button if.bind="copyable && !row.isGroup"
+    <button if.bind="copyable && !row.isGroup && !row.property.preview"
             type="button"
             tabindex="${$index === focusIndex ? 0 : -1}"
             class="row-action ${copiedProperty === row.property ? 'copied' : ''}"

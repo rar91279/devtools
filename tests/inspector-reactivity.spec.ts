@@ -785,7 +785,7 @@ describe('What the graph takes from the inspector', () => {
     section.release([doubled]);
     await retried;
     expect(app.inspector.currentComputed.length).toBe(0);
-    const read = app.inspector.readComputed(app.inspector.computedProperties[0]);
+    const read = app.inspector.readComputed('doubled');
     app.inspector.notifyPropertyChanged('aui-4');
     single.release({ ...doubled, value: '6' });
     await read;

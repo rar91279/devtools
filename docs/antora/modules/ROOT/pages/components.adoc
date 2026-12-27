@@ -706,7 +706,8 @@ The writer is known on Aurelia 2, when your code sets the property.
 The line is without it when the change is reported after the writer has finished (Aurelia 1, getters, a write inside `batch`), when a binding sets the value, and for an edit in the inspector.
 In a production bundle that holds Aurelia too, a value that a template sets, for example with `value.two-way`, can name Aurelia's own function.
 
-A Computed row whose getter Aurelia already observes has two buttons for the same switches, *Log changes of <name> to console* and *Pause when <name> changes*, and its own "N watched" count in the Computed header.
+A Computed row has the same menu and shortcuts. It offers these two only when Aurelia already observes the getter, and *Edit value* only when the property has a setter.
+The Computed header has its own "N watched" count.
 
 A nested watch stays on the object it was set on.
 When a parent on its path is replaced, for example `selectedUser` is set to another user, the watch stops, the row loses its badge, and DevTools says "Stopped the watch on selectedUser.name: selectedUser was replaced."

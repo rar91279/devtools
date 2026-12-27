@@ -2494,11 +2494,7 @@ describe('InspectorView console references (rendered)', () => {
   it('logs a Computed row by its name', async () => {
     const host = logHost();
     const { appHost, stop } = await render(host);
-    const button = appHost.querySelector<HTMLButtonElement>('.computed-row .log-action')!;
-    expect(button.getAttribute('aria-label')).toBe('Log total to console');
-    expect(button.getAttribute('tabindex')).toBe('-1');
-    button.click();
-    await settle();
+    await logRowViaMenu(appHost, 'total');
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'component', componentId: 'aui-4' }, ['total'], '<counter>.total']]);
     await stop(true);
   });
@@ -2777,13 +2773,9 @@ describe('InspectorView watch and break (rendered)', () => {
     expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['total', true], ['label', false], ['doubled', false], ['lazy', true]]);
     expect(names[0].getAttribute('title')).toBe(DIRTY('total'));
     expect(names[1].getAttribute('title')).toBe('label');
-    expect(names[2].hasAttribute('title')).toBe(false);
-    const rows = [...appHost.querySelectorAll<HTMLElement>('.computed-row')];
-    const sources = (i: number) => rows[i].querySelector<HTMLButtonElement>('.open-actions button')!;
-    expect(sources(0).getAttribute('aria-description')).toBe(DIRTY('total'));
-    expect(sources(2).hasAttribute('aria-description')).toBe(false);
-    expect(rows[3].querySelector('.computed-read')!.getAttribute('aria-description')).toBe(DIRTY('lazy'));
-    expect(sources(3).hasAttribute('aria-description')).toBe(false);
+    expect(names[2].getAttribute('title')).toBe('doubled');
+    const described = [...appHost.querySelectorAll('.computed-row .property-row')].map((row) => row.getAttribute('aria-description'));
+    expect(described).toEqual([DIRTY('total'), null, null, DIRTY('lazy')]);
     await stop(true);
   });
 
@@ -2792,20 +2784,23 @@ describe('InspectorView watch and break (rendered)', () => {
     const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };
     const { appHost, host, announcer, stop } = await render([doubled, plain]);
     await settle();
-    const button = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="${name}"]`);
-    expect(button('Log changes of label to console')).toBeNull();
-    const log = button('Log changes of doubled to console')!;
-    expect(log.getAttribute('aria-pressed')).toBe('false');
-    expect(log.getAttribute('aria-keyshortcuts')).toBeNull();
-    log.click();
+    const more = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="More actions for ${name}"]`)!;
+    const items = () => [...appHost.querySelectorAll('.row-menu [role^="menuitem"]')].map((item) => item.textContent!.trim());
+    more('label').click();
+    await settle();
+    expect(items()).toEqual(['Log to console']);
+    more('label').click();
+    more('doubled').click();
+    await settle();
+    expect(items()).toEqual(['Log to console', 'Log changes to console', 'Pause when it changes']);
+    menuItemNamed(appHost, 'Log changes to console')!.click();
     await settle();
     await settle();
     expect((host as any).setPropertyWatch.mock.calls).toEqual([['aui-3', 'doubled', { log: true, break: false }]]);
-    expect(button('Log changes of doubled to console')!.getAttribute('aria-pressed')).toBe('true');
     expect(appHost.querySelector('.computed-row .watch-badge')!.textContent!.trim()).toBe('logs changes');
     expect(sectionHeader(appHost, 'Computed').querySelector('.watched-count')!.getAttribute('title')).toBe('1 watched');
     expect(announcer.message).toBe('Watching counter.doubled. Changes are logged in the page console.');
-    button('Pause when doubled changes')!.click();
+    more('doubled').closest('.property-row')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
     await settle();
     await settle();
     expect((host as any).setPropertyWatch.mock.calls[1]).toEqual(['aui-3', 'doubled', { log: true, break: true }]);
@@ -2851,7 +2846,8 @@ describe('InspectorView watch and break (rendered)', () => {
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-row .property-value')!.textContent!.trim()).toContain('Ann Lee');
       expect(row.querySelector('.property-value')!.classList.contains('editable')).toBe(true);
-      expect(computedRow(appHost, 'initials').querySelector('.property-row')).toBeNull();
+      expect(computedRow(appHost, 'initials').querySelector('button[aria-label^="Copy"]')).toBeNull();
+      expect(computedRow(appHost, 'initials').querySelector('.editable')).toBeNull();
       const value = computedRow(appHost, 'initials').querySelector('.property-value')!;
       expect([value.textContent!.trim(), value.className.includes('type-string'), !!computedRow(appHost, 'initials').querySelector('.computed-read')]).toEqual(['A', true, false]);
       await stop(true);
@@ -2874,8 +2870,7 @@ describe('InspectorView watch and break (rendered)', () => {
       const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const row = computedRow(appHost, 'displayName');
       expect(row.querySelector('.property-value')!.nextElementSibling!.textContent!.trim()).toBe('get set');
-      expect(row.querySelector('.computed-kind')!.textContent!.trim()).toBe('');
-      expect(computedRow(appHost, 'initials').querySelector('.computed-kind')!.textContent!.trim()).toBe('get');
+      expect(computedRow(appHost, 'initials').querySelector('.property-value')!.nextElementSibling!.textContent!.trim()).toBe('get');
       await stop(true);
     });
 
@@ -2891,7 +2886,10 @@ describe('InspectorView watch and break (rendered)', () => {
       const { appHost, stop } = await render([setter('Ann Lee')]);
       const row = computedRow(appHost, 'displayName');
       const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
-      for (const label of ['Log changes of displayName to console', 'Pause when displayName changes', 'Log displayName to console', 'Open displayName in Sources', 'Open displayName in editor']) expect(labels).toContain(label);
+      expect(labels).toEqual(['Copy displayName', 'More actions for displayName', 'Open displayName in Sources', 'Open displayName in editor']);
+      row.querySelector<HTMLButtonElement>('.row-more')!.click();
+      await settle();
+      expect([...row.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
       expect(row.querySelector('.open-actions')).not.toBeNull();
       await stop(true);
     });

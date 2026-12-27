@@ -176,7 +176,7 @@ Alt+L SHALL log the focused property row when focus is on a loggable row. Anywhe
 - **THEN** nothing is logged
 
 ### Requirement: Accessible references and actions
-Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, and the visual hint SHALL be `aria-hidden`. Each row log action SHALL have an `aria-label` ("Log <name> to console") and `aria-keyshortcuts="Alt+L"`, and so SHALL the More actions item "Log to console". Row actions SHALL NOT add tab stops.
+Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, and the visual hint SHALL be `aria-hidden`. The More actions item "Log to console" of a row SHALL have `aria-keyshortcuts="Alt+L"`. Row actions SHALL NOT add tab stops.
 
 #### Scenario: Screen reader gets the slot
 - **WHEN** `counter` is selected
@@ -184,7 +184,7 @@ Each tree row that holds a slot SHALL carry `aria-description="Console: $auN"`, 
 
 #### Scenario: Action names and shortcut
 - **WHEN** a loggable row renders
-- **THEN** its log button has `aria-label="Log count to console"`, `aria-keyshortcuts="Alt+L"` and `tabindex="-1"`
+- **THEN** its More actions menu has "Log to console" with `aria-keyshortcuts="Alt+L"`
 
 ### Requirement: Narrow layouts
 The tree hint SHALL hide before the row name ellipsizes, using a container query on the tree pane. "Log to console" SHALL stay in the More actions menu at every width.

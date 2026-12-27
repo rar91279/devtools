@@ -4,17 +4,17 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { focusLeavesMenu, isLogShortcut, menuKeydown, watchAnnouncement, type WatchKind } from './property-list';
+import { focusLeavesMenu, isLogShortcut, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, valuesText, propertyMatches, serializeProperties, siteLabel, typeClass } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, valuesText, propertyMatches, serializeProperties, siteLabel } from '../format';
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
-import { isCodeField, modeTitle, observeTitle, unobservedText } from '../../shared/observe-text';
+import { isCodeField, modeTitle, unobservedText } from '../../shared/observe-text';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -224,11 +224,13 @@ const KEY_KINDS: Record<EnhancedDependencyInfo['type'], string> = { interface: '
 const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent container';
 
 // One line: kind, lifetime (Aurelia 1 NewInstance.of keys make a new instance whatever the registration says) and owner, or the head of the resolver text when no container answers; the rest goes to the title
-/** A setter row shows "get set" as its property list tag, so it sits right after the value instead of after the hidden row actions; a getter nothing reads is not marked, since no view expects it to update */
-export function kindTagged({ observe: raw, ...computed }: ComputedPropertyInfo): ComputedPropertyInfo {
+/** Every accessor as a property row, its kind as the tag right after the value; a getter nothing reads is not marked, since no view expects it to update */
+export function kindTagged({ observe: raw, ...computed }: ComputedPropertyInfo): ComputedPropertyInfo & { row: Property } {
   const observe = raw === 'none' ? undefined : raw;
-  const row = computed.row && { ...computed.row, tag: { text: 'get set', title: 'Getter and setter' }, observe };
-  return { ...computed, ...(observe && { observe }), ...(row && { row }) };
+  const { name, value, type = 'unknown', hasSetter, pending, watchable, watch } = computed;
+  const tag = hasSetter ? { text: 'get set', title: 'Getter and setter' } : { text: 'get', title: 'Getter' };
+  const row = { ...(computed.row ?? { name, value, type, canEdit: false, preview: true, unread: pending }), tag, observe, watchable, watch };
+  return { ...computed, ...(observe && { observe }), row };
 }
 
 function describeInjected(row: InjectedService): InjectedService {
@@ -406,7 +408,7 @@ export class InspectorView {
   moreButton: HTMLButtonElement | null = null;
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
-  computedProperties: ComputedPropertyInfo[] = [];
+  computedProperties: ReturnType<typeof kindTagged>[] = [];
   /** The rows read since the last change of the component. The section keeps showing older values; the graph does not */
   currentComputed: ComputedPropertyInfo[] = [];
   /** Counts the changes of the selected component, so that a getter read before a change is not taken as current after it */
@@ -716,14 +718,15 @@ export class InspectorView {
     const result = await this.debugHost.setPropertyById(instanceId, name, value);
     if (isHookCallError(result) || !(await this.reload('computed'))) return result;
     const written = this.computedProperties.find((row) => row.name === name);
-    if (written?.pending) await this.readComputed(written);
+    if (written?.pending) await this.readComputed(name);
     return result;
   };
 
   /** Runs one getter the page has not run for the section, and swaps its row for the value row */
-  async readComputed(computed: ComputedPropertyInfo): Promise<void> {
+  readonly readComputed = async (name: string): Promise<void> => {
     const instanceId = this.component?.instanceId;
-    if (!instanceId || computed.reading) return;
+    const computed = this.computedProperties.find((row) => row.name === name);
+    if (!instanceId || !computed || computed.reading) return;
     computed.reading = true;
     const changes = this.changes;
     const result = await withinTimeout(this.debugHost.readComputed(instanceId, computed.name));
@@ -735,7 +738,7 @@ export class InspectorView {
     }
     this.computedProperties = this.computedProperties.map((row) => (row === computed ? kindTagged(result) : row));
     if (changes === this.changes) this.currentComputed = [...this.currentComputed.filter((row) => row.name !== result.name), result];
-  }
+  };
 
   private apply(section: LoadedSection, result: unknown, changes = this.changes): void {
     const error = isHookCallError(result) ? result.error : null;
@@ -1219,34 +1222,17 @@ export class InspectorView {
     return this.readonly ? 0 : this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
   }
 
+  private get computedWatchCount(): number {
+    return countWatched(this.computedProperties.map(({ row }) => row));
+  }
+
   get computedWatched(): number {
-    return this.readonly ? 0 : countWatched(this.computedProperties);
-  }
-
-  async toggleComputedWatch(computed: ComputedPropertyInfo, kind: WatchKind): Promise<void> {
-    const instanceId = this.component?.instanceId;
-    if (!instanceId || this.readonly || computed.watchPending || !computed.watchable) return;
-    const previous = computed.watch ?? { log: false, break: false };
-    computed.watchPending = true;
-    const result = await withinTimeout(this.debugHost.setPropertyWatch(instanceId, computed.name, { ...previous, [kind]: !previous[kind] }));
-    computed.watchPending = false;
-    if (isHookCallError(result)) {
-      this.memberErrors = { computed: `Could not watch ${computed.name}: ${result.error}` };
-      return;
-    }
-    computed.watch = result.log || result.break ? result : null;
-    const message = watchAnnouncement(`${this.component?.name ?? ''}.${computed.name}`, previous, result);
-    if (message) this.announcer.announce(message);
-  }
-
-  computedWatchBadge(watch: ComputedPropertyInfo['watch'], readonly: boolean): string {
-    if (readonly) return '';
-    return [watch?.log && 'logs changes', watch?.break && 'pauses on change'].filter(Boolean).join(', ');
+    return this.readonly ? 0 : this.computedWatchCount;
   }
 
   readonlyChanged(readonly: boolean): void {
     if (!readonly) return;
-    const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + countWatched(this.computedProperties) + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
+    const count = countWatched(this.component?.bindables) + countWatched(this.component?.properties) + this.computedWatchCount + this.attributes.reduce((total, attr) => total + countWatched(attr.bindables), 0);
     if (!count) return;
     const text = `Stopped ${count} watches on ${this.component?.name ?? 'component'}: component was detached.`;
     // Both bindables follow the same change; the queued task runs after both are set
@@ -1681,15 +1667,7 @@ export class InspectorView {
     return this.consoleSlot === null || this.consoleSlot === undefined ? null : `$au${this.consoleSlot}`;
   }
 
-  readonly typeClass = typeClass;
-  readonly observeTitle = observeTitle;
   readonly notBoundText = NOT_BOUND;
-
-  /** A getter-only Computed row's mark title goes on its first focusable control: Read when it has one, else Sources */
-  computedSourcesDescription(computed: ComputedPropertyInfo, readonly: boolean, version: number | null): string | null {
-    if (computed.row || (computed.pending && !readonly)) return null;
-    return observeTitle(computed.name, computed.observe, version);
-  }
 
   /** Properties whose only bindings are fromView, once Reactivity has loaded */
   get fromViewFields(): string[] {
@@ -1722,10 +1700,6 @@ export class InspectorView {
   logComponent(): Promise<void> {
     this.isMoreOpen = false;
     return this.log([], this.component?.name ?? '');
-  }
-
-  logComputed(computed: ComputedPropertyInfo): Promise<void> {
-    return this.log([computed.name], computed.name);
   }
 
   onConsoleDetached(): void {

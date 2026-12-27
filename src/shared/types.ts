@@ -20,6 +20,10 @@ export interface Property {
   /** Set on a typed array row and its group rows: items can be edited but not added or deleted */
   fixedSize?: boolean;
   watchable?: boolean;
+  /** A Computed row: the value is the text the page made of it, so it is shown as it is and not copied */
+  preview?: boolean;
+  /** The getter has not run; the row offers to run it */
+  unread?: boolean;
   /** A short word after the name, such as `hidden` on a shadowed scope row */
   tag?: { text: string; title: string };
   /** Why a value lists nothing, such as a WeakMap's entries; shown under the value on hover */

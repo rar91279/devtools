@@ -565,7 +565,7 @@ test.describe('Components inspector in real DevTools', () => {
 
       const read = (name: string) => `document.querySelector(${js(`${INSPECTOR} .computed-row button[aria-label="Read ${name}"]`)})`;
       await expect.poll(() => panel.eval<string>(`${read('displayName')}?.textContent.trim() ?? ''`)).toBe('(…)');
-      expect(await panel.eval<number>(`${rows('displayName')}.length`)).toBe(0);
+      expect(await panel.eval<number>(`${rows('displayName')}[0].querySelectorAll('.property-value').length`)).toBe(0);
       await panel.eval(`(${read('displayName')}.click(), true)`);
       const value = () => panel.eval<string>(`${rows('displayName')}[0]?.querySelector('.property-value').textContent.trim()`);
       await expect.poll(value).toBe('"John Doe"');
