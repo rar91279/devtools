@@ -478,7 +478,7 @@ describe('hook overlay', () => {
       const c = ce('a-card');
       overlay.highlight({ componentId: getInstanceId(c) });
       const css = overlay.root()!.querySelector('style')!.textContent!;
-      expect(css).toContain('@media (forced-colors: active)');
+      expect(css).toContain('@media (forced-colors:active)');
       for (const word of ['Highlight', 'Canvas', 'CanvasText']) expect(css).toContain(word);
     });
 

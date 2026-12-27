@@ -31,22 +31,19 @@ const ARROWS = { top: '↑', bottom: '↓', left: '←', right: '→' } as const
 
 // Fixed palette: the page cannot read extension tokens (tokens.css --accent is the same magenta)
 export const ACCENT = '#b6307f';
-export const LABEL_BG = '#202124';
-export const LABEL_TEXT = '#e8eaed';
-export const LABEL_NAME = '#f09ac9';
 
-const CSS = `
-.box { position: absolute; inset: -${BOX_PADDING}px; box-sizing: border-box; border: 1px solid ${ACCENT}; background: rgba(182, 48, 127, 0.15); }
-.box[hidden], .label[hidden] { display: none; }
-.label { position: fixed; box-sizing: border-box; max-width: 100vw; padding: 2px 6px; border-radius: 2px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
-  font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.name { color: ${LABEL_NAME}; }
-.tag { color: #9aa0a6; }
-.catcher { position: fixed; inset: 0; pointer-events: auto; cursor: crosshair; background: transparent; }
-@media (forced-colors: active) {
-  .box { border-color: Highlight; background: transparent; }
-  .label, .name, .tag { background: Canvas; color: CanvasText; }
-}`;
+// What the picker and the updates share. It stands behind the own rules of each, so forced colours win; without spaces, because the build does not minify it
+export const LABEL_CSS = `.box{position:absolute;box-sizing:border-box}
+.label{background:#202124;color:#e8eaed;font:11px/16px system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{color:#f09ac9}
+@media (forced-colors:active){.box{border-color:Highlight;background:none}.label,.name,.tag{background:Canvas;color:CanvasText}}`;
+
+export const PICKER_CSS = `.box{inset:-${BOX_PADDING}px;border:1px solid ${ACCENT};background:rgba(182,48,127,0.15)}
+[hidden]{display:none}
+.label{position:fixed;box-sizing:border-box;max-width:100vw;padding:2px 6px;border-radius:2px}
+.tag{color:#9aa0a6}
+.catcher{position:fixed;inset:0;pointer-events:auto;cursor:crosshair}
+${LABEL_CSS}`;
 
 const isElement = (node: unknown): node is Element => !!node && (node as Node).nodeType === 1;
 const elementLabel = (el: Element) => {
@@ -188,7 +185,7 @@ export function createOverlay({ getController, getStoredController = getControll
     host.setAttribute('aria-hidden', 'true');
     root = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = PICKER_CSS;
     box = document.createElement('div');
     box.className = 'box';
     label = document.createElement('div');

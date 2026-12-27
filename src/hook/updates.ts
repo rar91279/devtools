@@ -1,6 +1,6 @@
 import type { HookCallError, RecentUpdate, UpdateCause, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
 import type { BindingOwners } from './binding-owners';
-import { ACCENT, LABEL_BG, LABEL_NAME, LABEL_TEXT, controllerRect, openModals, raise } from './overlay';
+import { ACCENT, LABEL_CSS, controllerRect, openModals, raise } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
@@ -70,19 +70,13 @@ const preview = (held: Held): string => {
 const valuesOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
   value === NONE ? {} : previous === NONE ? { value: preview(value) } : { value: preview(value), previous: preview(previous) };
 
-const CSS = `
-.box { position: absolute; box-sizing: border-box; border: 2px solid ${ACCENT}; animation: au-fade ${LIFETIME}ms linear forwards; }
-.label { position: absolute; left: 0; top: 0; max-width: 100%; padding: 0 4px; background: ${LABEL_BG}; color: ${LABEL_TEXT};
-  font: 11px/16px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.name { color: ${LABEL_NAME}; }
-.hot { border-width: 3px; }
-.hotter { border-width: 4px; background: ${ACCENT}1f; }
-@keyframes au-fade { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .box { animation: none; } }
-@media (forced-colors: active) {
-  .box { border-color: Highlight; background: none; }
-  .label, .name { background: Canvas; color: CanvasText; }
-}`;
+export const UPDATES_CSS = `.box{border:2px solid ${ACCENT};animation:au-fade ${LIFETIME}ms linear forwards}
+.label{position:absolute;left:0;top:0;max-width:100%;padding:0 4px}
+.hot{border-width:3px}
+.hotter{border-width:4px;background:${ACCENT}1f}
+@keyframes au-fade{0%,50%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.box{animation:none}}
+${LABEL_CSS}`;
 
 interface Box extends Omit<UpdateFlash, 'className'> {
   el: HTMLElement;
@@ -239,7 +233,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     host.setAttribute('style', 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646');
     root = host.attachShadow({ mode: 'closed' });
     const style = doc().createElement('style');
-    style.textContent = CSS;
+    style.textContent = UPDATES_CSS;
     root.append(style);
     doc().documentElement.appendChild(host);
     return root;
