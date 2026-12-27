@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Page status in the overview
-After the app sections the Overview tab SHALL show a "This page" list of only the states that are active: "Timeline is recording", "Profiler is recording", "Memory is recording" and "i18n is recording" (each with a link to its tab), the apps in iframes (with the iframe labels), and "N problems not tied to an app" (with a link to Problems) when several apps or none are listed. When none is active the "This page" section SHALL NOT be rendered. Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
+After the app sections the Overview tab SHALL show a "This page" list of only the active states: "<tab> is recording" for Timeline, Profiler, Memory and i18n (with a link to the tab), the apps in iframes (with the iframe labels), and "N problems not tied to an app" (with a link to Problems) when several apps or none are listed. When none is active the "This page" section SHALL NOT be rendered. Each item SHALL carry its meaning in text; a coloured dot SHALL be decoration only.
 
 #### Scenario: Quiet page [unit]
 - **WHEN** no component has errors, no tab records and the only frame is the top frame with 2 apps

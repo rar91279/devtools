@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Every recording is visible from outside its tab
-While Timeline, Profiler, Memory (creations) or i18n (missing keys) records, its tab SHALL have the recording dot and the Overview SHALL have a line for it that leads to the tab. Both SHALL go when the recording ends, also when an agent, a reload or another surface ended it while the tab was hidden; a profile that stopped at its limit is seen at the latest when another tab is opened. The dot's title SHALL read "<tab> is recording" and its accessible name "recording". No tab SHALL poll the page more often for this.
+While Timeline, Profiler, Memory (creations) or i18n (missing keys) records, its tab SHALL have the recording dot and the Overview SHALL have a line for it that leads to the tab. Both SHALL go when the recording ends, also when an agent or a reload ended it while the tab was hidden, without a new poll of the page. The dot's title SHALL read "<tab> is recording" and its accessible name "recording".
 
 #### Scenario: Creations [unit]
 - **WHEN** Record creations runs and the user opens the Overview
@@ -10,6 +10,10 @@ While Timeline, Profiler, Memory (creations) or i18n (missing keys) records, its
 #### Scenario: Stopped by an agent [unit]
 - **WHEN** an agent stops its profile while Components is shown
 - **THEN** the Profiler's dot goes without a visit to the tab
+
+#### Scenario: Stopped at its limit [unit]
+- **WHEN** a profile reached its limit while Components is shown and the user opens another tab
+- **THEN** the panel reads the status once and the Profiler's dot goes
 
 #### Scenario: Reload while hidden [unit]
 - **WHEN** missing keys are recorded, Components is shown and the page reloads
