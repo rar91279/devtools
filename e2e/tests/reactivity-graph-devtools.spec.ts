@@ -162,8 +162,11 @@ for (const fixture of FIXTURES) {
 
     test('the details do not cover the chain of the clicked box when it fits beside them', async () => {
       const { panel } = await openCounter();
-      await activate(panel, `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`);
-      await expect.poll(() => panel.eval<boolean>(`!!${BOX('value')}`)).toBe(true);
+      await expect(async () => {
+        await activate(panel, `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`);
+        expect(await panel.eval<boolean>(`!!${DIALOG}`)).toBe(true);
+      }).toPass({ timeout: 10000 });
+      await expect.poll(() => panel.eval<boolean>(`!!${BOX('value')}`), { timeout: 15000 }).toBe(true);
       const zoom = await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`);
       // The chain ends at the right edge of the canvas, where the details open
       await panel.eval(`(() => { const canvas = document.querySelector('.graph-canvas'); ${BOX('value')}.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const right = Math.max(...[...document.querySelectorAll('.graph-box.on')].map((b) => b.getBoundingClientRect().right)); canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: right - canvas.getBoundingClientRect().right + 24, bubbles: true, cancelable: true })); return true; })()`);

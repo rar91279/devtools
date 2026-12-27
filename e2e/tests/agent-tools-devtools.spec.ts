@@ -346,8 +346,9 @@ test.describe('Agent tools in real DevTools', () => {
       expect(profile.activities.some((activity: { components?: Array<{ name: string; ms: number }> }) => activity.components?.some((c) => c.name === 'counter' && c.ms >= 0))).toBe(true);
       expect((await runTool(app, 'aurelia_profiler', { action: 'status' })).recording).toBe(false);
       expect(await runTool(app, 'aurelia_profiler', { action: 'end' })).toEqual({ error: 'action must be start, stop or status' });
-      // a tab that mounted after the agent's start shows the recording until its next status poll
-      await expect.poll(() => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`), { timeout: 5000 }).toBeNull();
+      // a tab that mounted after the agent's start shows the recording until its next status poll, and only the shown tab polls; a slow panel may have gone back to its first tab
+      await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+      await expect.poll(() => panel.eval<string | null>(`document.querySelector('#tab-profiler .recording-dot')?.title ?? null`), { timeout: 10000 }).toBeNull();
       expect((await runTool(app, 'aurelia_profiler', { action: 'stop' })).error).toBe('An agent did not start this recording. Stop it in the Aurelia panel.');
     });
 

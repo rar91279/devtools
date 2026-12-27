@@ -700,6 +700,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     // the field exists once the tab has read the router; eval swallows a throw, so a missing field would skip Go silently
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-router .navigate-input')`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/1'; input.dispatchEvent(new Event('input')); return true; })()`);
+    await expect.poll(() => panel.eval<boolean>(`[...document.querySelectorAll('#panel-router button')].some((b) => b.textContent.trim() === 'Go' && !b.disabled)`)).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/users\/1$/);
     const route = (label: string) => `[...document.querySelectorAll('#panel-router [role="treeitem"]')].find((el) => el.getAttribute('aria-label').split(',')[0] === ${js(label)})`;
