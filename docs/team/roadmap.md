@@ -351,3 +351,29 @@ The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a
 - The place in the Console line of "Log changes" in an app of your own, on a dev server and in a production build.
 - The tools with an agent and an app of your own, set up only by the page of the docs.
 - `CLAUDE.md` lists the build output; `hook-agents.js` is missing there until the user adds it (the round does not touch the file).
+
+## Next: round 98 (scope)
+
+Scope from the user on 2026-12-27; all questions are decided. Two halves, one QA at the end.
+
+Details and exact words: `docs/team/framework-users-review-2026-12-27.md` (section 5, "review point") and `docs/team/ui-consistency-audit-2026-12-27.md` (section 2, "audit group"). What their "Rejected" and "Left out" tables hold stays out.
+
+**First half**
+
+- Room in `hook.js` and `hook-agents.js`.
+- Review points 1 to 12, together with audit group 4 (buttons on rows, with point 10) and audit group 9 (same notation, with point 11).
+- Hide values: a secret that is passed to a repeated component under a harmless name can show as its item text in the tree.
+- The two decisions below: Dependency injection, right-click.
+
+**Second half**
+
+- Audit group 7 first (style rules that never take effect), then 3 and 5, then 1 and 2, then the words (6, 8, 10, 12) in one go, and 11.
+
+### Decided by the user on 2026-12-27
+
+- Dependency injection starts closed. Its header keeps the count, and a stored choice stays. This replaces the decision of 2026-12-18.
+- A right-click on a value row opens the row menu that already exists behind "…". Every other context menu stays ruled out, also entries in Chrome's own menu and the `contextMenus` permission.
+- An update reads `value → text` everywhere. Review point 11 therefore writes `value → text: 1`, not `text ← value 1`.
+- The same action uses the same control, words and shortcut in every kind of row and tab.
+- One QA for both halves. Browser tests run two at a time; measurements and the soak run alone.
+- Nothing is pushed.
