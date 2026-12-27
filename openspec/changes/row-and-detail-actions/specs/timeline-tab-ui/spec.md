@@ -24,7 +24,7 @@ Selecting a row SHALL show the detail region "Details" with one action row (Sele
 - **THEN** "Select in Components" is disabled with the title "<counter> is detached"
 
 ### Requirement: Error row detail
-Selecting an error row SHALL show, in the Details section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a docs link opening in a new tab only when the row's `detail.docs` is set, after "Select in Components" in the action row and reading "<code> docs" ("AUR0507 docs") when the row has a code, else "Docs", and the stack as a list of frame links (see "Stack frames are links").
+Selecting an error row SHALL show, in the Details section, the message, source and code as properties, an "Open in Sources" button (`aria-label` "Open <file>:<line> in Sources") for the row's `site` that calls `openSourceSite(site)`, a docs link (new tab) when the row's `detail.docs` is set, after "Select in Components" in the action row and reading "<code> docs" ("AUR0507 docs") when the row has a code, else "Docs", and the stack as a list of frame links (see "Stack frames are links").
 
 #### Scenario: Error row detail
 - **GIVEN** an error row with a stack and a site in `broken-widget.ts` line 5
