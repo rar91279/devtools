@@ -190,12 +190,13 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await expect.poll(() => propertyValue(panel, I, 'label')).toBe('"Main Counter"');
     expect(await propertyValue(panel, I, 'value')).toBe('0');
-    // The observers aurelia-binding created are watched, so the inspector does not fall back to the 500 ms poll
-    await expect.poll(() => panel.eval<boolean>(`document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.debugHost.propertyWatchInterval === null`)).toBe(true);
+    // The observers aurelia-binding created push the change, so it does not wait for the next read of the values
+    await panel.eval(`(() => { const vm = document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel; const push = vm.applyPropertyPush.bind(vm); window.__pushed = []; vm.applyPropertyPush = (payload, ...rest) => (window.__pushed.push(payload.propertyName), push(payload, ...rest)); return true; })()`);
     expect(await inspectorText(panel, I)).not.toContain('live updates are not available');
 
     await app.locator('counter button.increment').first().click();
     await expect.poll(() => propertyValue(panel, I, 'value'), { timeout: 1500 }).toBe('1');
+    await expect.poll(() => panel.eval<string[]>('window.__pushed')).toContain('value');
 
     await panel.eval(`(${propertyRow(I, 'value')}.querySelector('.property-value').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${I} .property-editor')`)).toBe(true);
