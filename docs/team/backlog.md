@@ -2539,3 +2539,78 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 | Computed rows had three hover icons in the middle of the row where property rows have the row menu (found by the user) | Fixed after QA. | every accessor is a property row now, with its menu, W, B and Alt+L |
 | An item text that changes alone stays old in the tree until the next tree read (97/12) | open | following it needs an observer on the page's texts, and hook.js is nearly full |
 | Everything in section 6 of the review | ruled out | rejected there |
+
+## Round 98
+
+Planned on 2026-12-27 by the Project Owner with the Architect, on HEAD `c9ec6d83`.
+
+Context:
+- The user put the twelve points of the second review (`framework-users-review-2026-12-27.md`, section 5), the twelve groups of the UI audit (`ui-consistency-audit-2026-12-27.md`, section 2), the Hide values gap and two decisions into this round (roadmap, "Next: round 98").
+- Nothing to archive: round 97 is archived. Twenty-two changes, `openspec validate --all --strict`: 82 of 82.
+- Every point of the review was checked in code and is still true; nothing was dropped. The groups of the audit were checked by samples; its keyboard and word findings are driven by a test before they are changed.
+
+Bytes at HEAD (real build): `hook.js` 259,976 of 260,000, `hook-plugins.js` 19,027 of 20,000, `hook-agents.js` 29,980 of 30,000, `prehook.js` 3,714 of 4,096.
+
+Measured in scratch builds with esbuild; the repo was not changed:
+
+| Step | `hook.js` | `hook-plugins.js` |
+|---|---|---|
+| Agent's recording and property watch out | -922 | +989, 16 over the bar |
+| `namesSecret`, `previewHolds`, `elementLabel` through `pluginKit()` | +166 | -226 |
+| Both | -756 | +763, 210 left |
+| One style sheet for the two labels on the page | -430 | 0 |
+| Merging code that stands twice | -250 to -350 (estimate) | 0 |
+| `valueAt` out (reserve) | -532 | +625, does not fit beside the recording |
+| Point 2, open dialogs, both versions | +550 | 0 |
+| Hide values gap | +124 | 0 |
+| Point 6, writer behind a binding | +209 | 0 |
+| Point 11, handler and result | +350 | 0 |
+
+So about 1,450 bytes become free and about 1,240 are needed. The other points need none in `hook.js`, apart from a few for the row `Errors` of the Validation section.
+
+### Checked against HEAD
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Room in the hook | true, 24 bytes left | 98/0 `hook-headroom-round-98` |
+| Review 1 Old values | true. Debug ids stay the same at a second read, and a read every second exists for open Maps and Sets | 98/5 `shown-values-follow-page` |
+| Review 2 Open dialogs | true on both versions: the dialog is a root of its own outside the app's host | 98/1 `open-dialogs-in-tree` |
+| Review 3 Slow method | true; `getMemberSource` opens a method already | 98/9 `profiler-way-to-code` |
+| Review 4 Router History | true | 98/10 `router-history-first-sight` |
+| Review 5 Dotted name | true; the sentence is built only when Reactivity has no rows | 98/6 `dotted-name-explains` |
+| Review 6 Writer behind a binding | true, left out on purpose until now; Aurelia 2 only | 98/2 `log-writer-behind-binding` |
+| Review 7 False all-clear | true, all three | 98/12 `honest-empty-texts`, Ranked 98/9 |
+| Review 8 Enter in the Store | true, also double-click | 98/11 `store-reads-only` |
+| Review 9 Dead ends in Store and Messaging | true | 98/11 `store-reads-only` |
+| Review 10 Same buttons | true | rows 98/7 `value-row-buttons`, the rest 98/8 `row-and-detail-actions` |
+| Review 11 Updates | true; Aurelia 2 writes an attribute with text around its value without passing a value | 98/3 `updates-method-and-result` |
+| Review 12 Less to read past | true | sections 98/6, Profiler 98/9, i18n, Resources and plugin guide 98/12 |
+| Hide values gap | true, only the item and the component itself are compared | 98/1 `open-dialogs-in-tree` |
+| Dependency injection closed | open today | 98/6 `dotted-name-explains` |
+| Right-click on value rows | no handler today; the menu exists | 98/7 `value-row-buttons` |
+| Audit 1 Keyboard | seen in code: every tab has a handler of its own | 98/16 `one-list-keys` |
+| Audit 2 Shortcuts | seen in code; Alt+C in the Router compares the character | 98/17 `one-shortcut-per-button` |
+| Audit 3 Detail head | true | 98/14 `one-detail-head` |
+| Audit 4 Buttons on rows | true | 98/7, 98/8 |
+| Audit 5 Tables | taken from the measurement of the audit | 98/15 `one-list-look` |
+| Audit 6 Switches and counts | taken from the audit | 98/18 `switches-and-counts` |
+| Audit 7 Dead style rules | taken from the audit; the winner of each rule is looked up first | 98/13 `dead-style-rules` |
+| Audit 8, 12 Sentences and words | true: "Couldn't" 11 times, "DevTools hook not available" in two files | 98/19 `one-sentence-per-state` |
+| Audit 9 Notation | true | direction 98/3, the rest 98/4 `one-notation` |
+| Audit 10 Recording | true | 98/20 `recording-looks-the-same` |
+| Audit 11 Single spots | taken from the audit; some may go with 98/13 to 98/15 | 98/21 `single-spots-round-98` |
+
+Taken along because it is the same code: the recording dot of the Profiler that stays when an agent stops elsewhere (98/20).
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Name of the source in "Log changes", `from app.counter (two-way)`; the writer on Aurelia 1 | open | extra beyond point 6; Aurelia 1 has no frame of the writer |
+| The cause of a store action or message without a Timeline recording | open, next in line | needs hook bytes; point 9 says how to see it |
+| An item text that changes alone stays old until the next tree read | open | needs an observer on the page's texts and hook bytes |
+| `aurelia_profiler` answers the longest long frame of an activity | open | only if 98/0 frees more than planned in hook-agents.js |
+| A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
+| "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 checks it and claims nothing without a sure sign |
+| The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
+| Section 6 of the review and section 3 of the audit | ruled out | rejected or left out there |
