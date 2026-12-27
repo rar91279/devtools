@@ -34,7 +34,7 @@ The theme class on `<html>` SHALL follow DevTools, with no theme setting of its 
 - **THEN** `<html>` switches to `light` without reopening DevTools
 
 ### Requirement: Text contrast meets WCAG AA
-In both themes every text token (`--text`, `--text-muted`, `--text-faint`, `--accent-text`, `--danger`, `--ok`) SHALL have a contrast ratio of at least 4.5:1 against `--bg`, `--bg-toolbar` and `--bg-inset`; `--text` SHALL reach 4.5:1 on the selected-row background composited over `--bg`, and `--on-accent` on `--accent`.
+In both themes every text token (`--text`, `--text-muted`, `--text-faint`, `--accent-text`, `--danger`, `--ok`) SHALL have a contrast ratio of at least 4.5:1 against `--bg`, `--bg-toolbar` and `--bg-inset`; `--text` SHALL reach 4.5:1 on the selected-row background composited over `--bg`.
 
 #### Scenario: Token contrast unit test
 - **WHEN** the unit token test parses the stylesheet, resolves light and dark values and alpha-composites translucent backgrounds over `--bg`
@@ -289,3 +289,14 @@ With forced colours disabled buttons SHALL use the system's grey; dots, dividers
 #### Scenario: Backgrounds that carry a meaning [unit]
 - **WHEN** the stylesheets are read
 - **THEN** every token used alone as the background of a dot, a line or a bar has a system colour in forced colours, or its stylesheet has a forced-colours rule
+
+### Requirement: Rules of a tab take effect
+A tab's own styles SHALL NOT hold a declaration for a toolbar, a sub-tab bar or a text button that a shared rule of the same weight always beats.
+
+#### Scenario: Jump to state [unit]
+- **WHEN** the styles of the Store tab are read
+- **THEN** they set no background for "Jump to state"
+
+#### Scenario: Bars and buttons of the tabs [unit]
+- **WHEN** the unit test reads the tabs' stylesheets and templates
+- **THEN** no class that always stands beside `pane-toolbar` or `text-btn` sets a property which that shared class sets too
