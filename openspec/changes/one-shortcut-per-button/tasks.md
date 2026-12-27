@@ -1,6 +1,6 @@
 ## 1. Build
 - [x] 1.1 Verify first, answers into the design
-- [x] 1.2 Red tests for the scenarios marked [unit]
+- [x] 1.2 Red tests for the scenarios marked [unit] (written next to the code, not seen red first)
 - [x] 1.3 The listener and the attribute on every button
 - [x] 1.4 Clear and Record
 - [x] 1.5 The guide and the table
