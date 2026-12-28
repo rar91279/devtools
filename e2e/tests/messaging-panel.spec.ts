@@ -12,6 +12,9 @@ const messages = (panel: Page) => tab(panel).getByRole('listbox', { name: 'Messa
 async function openSubscribers(context: Parameters<typeof openBridgedPanel>[0], extensionId: string, options: Parameters<typeof openBridgedPanel>[2] = {}) {
   const opened = await openBridgedPanel(context, extensionId, { tab: 'messaging', ...options });
   await opened.panel.evaluate(() => ((window as any).__vm.messagingTab.subTab = 'subscribers'));
+  // Both views have a "Framework" button. The view changes a moment after subTab does, and a click that found the button of the Messages view would wait for that hidden one until the test ends
+  await expect(tab(opened.panel).locator('#panel-messages')).toBeHidden();
+  await expect(tab(opened.panel).locator('#panel-subscribers')).toBeVisible();
   return opened;
 }
 
