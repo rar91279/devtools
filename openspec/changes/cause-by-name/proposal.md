@@ -7,7 +7,7 @@ Updates says `click → apply()` below a component that has no `apply()`. Store 
 ## What Changes
 
 - Updates: `click → voucher-box.apply()`. When it is the selected component itself, `click → increment()` as today. The name selects the component; Sources and Editor show on hover as on a getter.
-- Store and Messaging: `click → dispatch removeLine in basket`, without a recording. It replaces both sentences.
+- Store and Messaging: `click → dispatch removeLine in basket` for a dispatch in a template, else `click → voucher-box.apply()`, also without a recording. It replaces both sentences.
 - The same words in all three tabs.
 
 **Aurelia 1:** same.
@@ -22,7 +22,8 @@ None.
 
 - `component-inspector`: Updates by cause
 - `component-update-highlighting`: Event and time of a cause; Causes without a recording
-- `store-tab`: The click behind an action without a recording
+- `store-tab`: Action causes, Dispatched by framework code, The click behind an action without a recording
+- `messaging-tab`: Message causes
 
 ## Impact
 

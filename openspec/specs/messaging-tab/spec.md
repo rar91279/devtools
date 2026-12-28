@@ -461,11 +461,15 @@ The message detail SHALL offer "Exclude this message" in "More actions", which a
 - **THEN** no new message of that channel appears and its chip shows
 
 ### Requirement: Message causes
-While the Timeline records, a Messaging log entry SHALL carry the Timeline cause held when the message is published (`cause: { rowId, label, parent? }`), never its own publish row. The section "Published from" of the message detail SHALL then end with "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
+A log entry SHALL carry the cause held then, with `rowId` only when the Timeline recorded it, never its own publish. "Published from" SHALL end with "<event> → <component>.<method>()", or "<event> → dispatch <action> in <component>" for a dispatch in a template, else with "Caused by <label>"; then " ← <parent label>", if any. The event or label SHALL link to its Timeline row, if any. With no cause the line SHALL be absent.
 
 #### Scenario: Publish keeps the click [unit]
 - **WHEN** a recorded click on `button.save` publishes `users:added`
-- **THEN** the log entry's cause is `{ rowId: <click row id>, label: 'click button.save' }`
+- **THEN** the log entry's cause has the click row's id, the label 'click button.save', the event with its handler and the component
+
+#### Scenario: Publish without a recording [unit]
+- **WHEN** nothing records and a click runs `increment()` of `counter`, which publishes
+- **THEN** the section ends with "click → counter.increment()", with `counter` as a link, Sources and Editor
 
 #### Scenario: Link to the Timeline [unit]
 - **WHEN** the selected message has the cause `{ rowId: 'tl-4', label: 'click button.save' }` and the user activates "Caused by click button.save"
@@ -477,7 +481,7 @@ While the Timeline records, a Messaging log entry SHALL carry the Timeline cause
 
 #### Scenario: Caused by in Chrome [e2e]
 - **WHEN** the Timeline records and the user clicks a publishing button, on the Aurelia 2 and the Aurelia 1 fixture, and selects the message in Messaging
-- **THEN** "Caused by click …" shows and activating it shows the Timeline tab with the click row selected
+- **THEN** the line names the click with its component, and its first link shows the Timeline tab with the click row selected
 
 ### Requirement: Messaging detail toolbar
 The message and subscriber details SHALL each start with the shared head (see `devtools-panel` "One detail head") and show Payload, Published from and Received by as collapsible `.section` blocks like the Inspector's, without `h3` titles in them.

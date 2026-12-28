@@ -20,6 +20,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Log changes to console** and **Pause when it changes** also work on a field that Aurelia does not observe, in components and services. Your click asks Aurelia for the observer; the field keeps its *Not observed* mark, and the watch ends with a reload. Where it is not possible, such as in a frozen object, the tooltip of the name says why. Aurelia 1 and 2.
 
+- **Store** and **Messaging** name the click behind an action or message without a recording: `click → dispatch removeLine in basket`. **Updates** uses the same words and says whose handler ran, `click → voucher-box.apply()`. The component is a link, and the method has *Sources* and *Editor*. Aurelia 1 and 2.
+
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
 - **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.

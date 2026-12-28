@@ -56,13 +56,16 @@ The button shows only while the Timeline has a row within one second of the acti
 `@init` has no moment, so it never has the button.
 * *Dispatched from* (above Filter state) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link with the line of your source file and an *Editor* button.
-Without an app frame it reads "a template binding or other framework code", with the frames behind it: the action came from a template (`click.dispatch`), for example.
-While no cause is known, "Record the Timeline and repeat to see the event." stands below it: *Record the Timeline* starts the recording of the xref:timeline.adoc[Timeline] and you stay in the Store, so do the same in the page again and *Caused by* names the event.
+An action dispatched in a template (`click.dispatch`) has no frame of your app; the line below then names the event: `click → dispatch removeLine in basket`.
+Without an app frame and without an event it reads "a template binding or other framework code", with the frames behind it.
+While no cause is known, "Record the Timeline and repeat to see the event." stands below it: *Record the Timeline* starts the recording of the xref:timeline.adoc[Timeline] and you stay in the Store, so do the same in the page again and the line names the event.
 When the app's bundle has Aurelia inside, its frames fold once the source map is read; without a source map they cannot be told apart from yours and are listed like them.
 An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record where they come from*, which turns it on ("Origin not recorded · Dispatch again to record it").
-* *Caused by* (at the end of Dispatched from) appears while the Timeline records: "Caused by click button.add" names the event that led to the action, with " ← click …" when that event ran inside another handler.
-The label shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
+* [[cause]]*The event* that led to the action stands at the end of Dispatched from, also when nothing records: `click → voucher-box.apply()`, or `click → dispatch removeLine in basket`. The tooltip names the element.
+The component's name selects it in Components, and a method has *Sources* and *Editor* on hover or focus. After a reload both are gone, because the component is.
+Without a readable handler, and for a message or navigation, the line reads "Caused by click button.add". " ← publish saved" behind it is what the event ran inside.
+When the Timeline recorded the event, it is a link that shows the causing row in the Timeline tab, or the moment of the action when the buffer has dropped the row; see xref:timeline.adoc#caused-by[Caused by].
 Actions the tab writes itself (`@init`, `@attached`, Import, edits) have no cause.
 * *Clear* (Clear action log, kbd:[Ctrl+L] or kbd:[Cmd+L]) only clears the tab.
 It is disabled while the log holds only the initial state.

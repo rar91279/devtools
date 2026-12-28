@@ -301,10 +301,10 @@ Values are short previews (objects show their first entries, "(gone)" once the p
 On Aurelia 1 such an attribute with one expression reads `doubled in span.title: 2 → 4`.
 A `let` shows no value, nor does text around a value on Aurelia 2 when it goes to a getter of a component or to a property of a web component, because reading it would run code of the page.
 Refreshed when the component's count changes.
-The line above the updates names the event with its handler, `click → save()`, and the element in its tooltip; without a readable handler it names the element, `click button.save`. A message or navigation is named too, and without a known cause the line is the time alone. The Timeline does not need to record; see xref:timeline.adoc#caused-by[Caused by] for how far a cause reaches.
+The line above the updates names the event with its handler, `click → save()`, and the element in its tooltip. When the handler belongs to another component, the line names it, `click → voucher-box.apply()`, and the name selects that component; an action dispatched in a template reads `click → dispatch removeLine in basket`. On hover or focus the line has *Sources* and *Editor* for the method; without a readable handler it names the element, `click button.save`. A message or navigation is named too, and without a known cause the line is the time alone. The Timeline does not need to record; see xref:timeline.adoc#caused-by[Caused by] for how far a cause reaches.
 Events, messages and components excluded from the Timeline are not named.
-When the Timeline recorded the event, the name in the Aurelia panel is a link that opens the Timeline with that row selected (or the row nearest to the update's time when the buffer dropped it).
-Without a recording, and in the Elements and Sources panes, it is plain text.
+When the Timeline recorded the event, the event in the Aurelia panel is a link that opens the Timeline with that row selected (or the row nearest to the update's time when the buffer dropped it).
+Without a recording, and in the Elements and Sources panes, it is plain text; in the two panes the component is too.
 
 
 |Internals › Controller

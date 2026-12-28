@@ -673,11 +673,11 @@ When Record where they come from is turned on and the Store tab is opened right 
 - **THEN** the Store list reads `@init` within 10 s every time, and after "Add todo" it reads `addTodo`, `@init`
 
 ### Requirement: Action causes
-While the Timeline records, a store action dispatched by the app SHALL carry the Timeline cause held when it is recorded (`cause: { rowId, label, parent? }`); the hook's own rows (`@init`, `@attached`, `@import`, `@edit`) SHALL carry none. "Dispatched from" in the action detail SHALL then end with "Caused by <label>" (with " ← <parent label>" when it has a parent) as a link that shows the causing row in the Timeline tab; with no cause the line SHALL be absent. Aurelia 1 and Aurelia 2.
+An action of the app SHALL carry the cause held then, with `rowId` only when the Timeline recorded it; the rows of the hook (`@init`, `@edit`, …) none. "Dispatched from" SHALL end with "<event> → <component>.<method>()", or "<event> → dispatch <action> in <component>" for a dispatch in a template, else with "Caused by <label>"; then " ← <parent label>", if any. The event or label SHALL link to its Timeline row, if any. With no cause the line SHALL be absent.
 
 #### Scenario: Dispatch keeps the click [unit]
 - **WHEN** a recorded click on `button.add` dispatches `addItem`
-- **THEN** the recorded action's cause is `{ rowId: <click row id>, label: 'click button.add' }`
+- **THEN** the recorded action's cause has the click row's id, the label 'click button.add', the event with its handler and the component
 
 #### Scenario: Own rows have no cause [unit]
 - **WHEN** the user edits a state value while a cause is held
@@ -689,7 +689,26 @@ While the Timeline records, a store action dispatched by the app SHALL carry the
 
 #### Scenario: Caused by in Chrome [e2e]
 - **WHEN** the Timeline records and the user clicks the fixture's store button, on the Aurelia 2 and the Aurelia 1 fixture, and selects the new action in Store
-- **THEN** "Caused by click …" shows and activating it shows the Timeline tab with the click row selected
+- **THEN** the line names the click with its component, and its first link shows the Timeline tab with the click row selected
+
+### Requirement: The click behind an action without a recording
+While the Timeline does not record, an action SHALL carry the event that ran when it was dispatched, and "Dispatched from" SHALL name it in the words of "Action causes". The component SHALL be a link and a method SHALL have Sources and Editor, except after a reload. With an event the sentence about framework code and the one that asks to record SHALL NOT show; frames of Aurelia fold as in other tabs. Messaging SHALL do the same under "Published from". Aurelia 1 and Aurelia 2.
+
+#### Scenario: Dispatch in a template [unit]
+- **WHEN** nothing records and a click in `basket` dispatches `removeLine` from its template
+- **THEN** the section reads "click → dispatch removeLine in basket" and neither other sentence shows
+
+#### Scenario: No event [unit]
+- **WHEN** an action is dispatched from a timer
+- **THEN** the section reads as before
+
+#### Scenario: After a reload [unit]
+- **WHEN** the action was kept from the page before a reload
+- **THEN** the line names the component as text, without links and buttons
+
+#### Scenario: In Chrome [e2e]
+- **WHEN** nothing records and the user clicks a button that dispatches or publishes, on both fixtures
+- **THEN** Store and Messaging name the click and the component
 
 ### Requirement: Action payload under Changes
 The state pane SHALL show, in this order, Changes, Payload (open by default), Dispatched from and the state. The Payload SHALL leave out the `type` (or, without one, the `name`) whose value is the row label, and SHALL be hidden when nothing else is left. Aurelia 1 and Aurelia 2.
@@ -714,7 +733,7 @@ The selected action's origin section ("Dispatched from", or the "Origin not reco
 - **THEN** the origin section precedes the "Filter state" field in document order
 
 ### Requirement: Dispatched by framework code
-When the stack of an action has no app frame, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. When no cause is known and the Timeline does not record, the text SHALL be followed by "Record the Timeline and repeat to see the event.", in which "Record the Timeline" is a link that starts the recording and leaves the tab shown. Other tabs keep "N framework frames".
+When the stack of an action has no app frame and no event is known, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. When no cause is known and the Timeline does not record, the text SHALL be followed by "Record the Timeline and repeat to see the event.", in which "Record the Timeline" is a link that starts the recording and leaves the tab shown. Other tabs keep "N framework frames".
 
 #### Scenario: Dispatch from a template [unit]
 - **WHEN** a stack has two framework frames and no app frame
