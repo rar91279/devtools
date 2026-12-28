@@ -396,6 +396,7 @@ On Aurelia 2 it is a getter that is not configurable.
 Getters and setters, functions, DOM nodes, class instances (such as a `LruCache`) and injected services (the fields Internals › Dependencies lists) are never marked Not observed: nobody expects them to update the view.
 The Reactivity rows mark their names the same way.
 The marks come from the observers Aurelia already made; selecting a component creates none and runs no getter.
+A watch of DevTools does not count: a field you <<_log_changes_and_pause_on_change,log or pause on>> stays Not observed, because the view still does not follow it.
 Names that start with `$` or `_`, and the rows inside an expanded value, are never marked. Aurelia 1 and 2.
 
 [#scope-chain]
@@ -711,7 +712,7 @@ On Aurelia 1 only `if` can be forced.
 == Log changes and pause on change
 
 Rows in Bindables, Properties and Custom attributes have two more items in their *More actions* menu.
-Nested rows have them too, for example `name` under an open `selectedUser`, when the object holding them already has an observer for that key; rows under an array index or a Map or Set entry do not.
+Nested rows have them too, for example `name` under an open `selectedUser`; rows under an array index or a Map or Set entry do not.
 
 Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
 Old and new values are separate arguments, so objects stay expandable.
@@ -750,13 +751,22 @@ A parent that no binding reads cannot report the change, so the watch then stays
 The row switches at once and then takes the state the page reports.
 If the page refuses or does not answer within 2 seconds, it switches back and the row shows "Could not watch <name>: <reason>" with *Retry*.
 
-NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable; the tooltip of its name says so.
-The extension never creates observers.
+[#unobserved]
+Both also work on a field that Aurelia does not observe, for example one that only your code uses.
+Your click or key then asks Aurelia for an observer, as a binding would; DevTools never does that by itself.
+It turns the field into a getter and setter, which stay after the watch ends, so code that compares property descriptors can notice it.
+The value stays the same, no view starts to update, and the name still says Not observed.
+
+Two kinds of values have no watch, and the menu leaves the items out:
+
+* a getter that nothing observes. The tooltip of a name says so, as in "total is a getter that nothing observes. Its changes can be logged once a binding reads it.", unless it already says Not observed.
+* a value that cannot get an observer: "Changes of maxTotal cannot be logged: it is read-only, not enumerable or in a frozen object."
 
 Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: it is no longer on the page.") and come back after a page reload.
 Both work on Aurelia 1 and 2.
 
-After a reload on the same origin DevTools turns each watch on again as soon as the component with the same path of names is there and a binding reads the property.
+After a reload on the same origin DevTools turns each watch on again as soon as the component with the same path of names is there and Aurelia observes the property.
+A watch of a <<unobserved,field that Aurelia does not observe>> does not come back, because DevTools creates an observer only when you ask for it.
 The row shows it as before.
 It looks at once and then after longer and longer waits, up to one second.
 What is not found within 5 seconds is dropped without a message.

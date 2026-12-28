@@ -131,6 +131,7 @@ While it is on, an agent can also:
 * set one property of a component with `aurelia_set_property`
 * force a branch, publish a message, dispatch a store action, run a validation and switch the locale with `aurelia_act`
 * reload the page to record its start with `aurelia_profiler`
+* watch a field that Aurelia does not observe with `aurelia_timeline`, which creates an observer for it
 
 It applies at once, without a reload, and to the page itself, not to iframes.
 

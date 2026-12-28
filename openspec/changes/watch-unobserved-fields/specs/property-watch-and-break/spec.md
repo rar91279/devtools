@@ -17,7 +17,7 @@ A watch that comes back after a reload SHALL NOT create an observer. When the fi
 ## MODIFIED Requirements
 
 ### Requirement: Unobserved and unsupported properties
-The hook SHALL create an observer only when the user switches on Log changes or Pause for an own data field that Aurelia does not observe, with the app's ObserverLocator, never by reading or selecting. Where none is possible (frozen object, unobserved getter) `setPropertyWatch` SHALL return `{ error }` and leave the object untouched. For an unknown instance id it SHALL return `{ error }`.
+The hook SHALL create an observer only for a `setPropertyWatch` call with `create`, which a click or a key sends, for an own data field that Aurelia does not observe, with the app's ObserverLocator, never by reading or selecting. Without `create`, or where none is possible (frozen object, unobserved getter), `setPropertyWatch` SHALL return `{ error }` and leave the object untouched. For an unknown instance id it SHALL return `{ error }`.
 
 #### Scenario: Property not observed
 - **WHEN** a component with a plain field that no binding reads is selected, read and shown, and then Log changes is switched on for the field
@@ -51,7 +51,7 @@ The hook SHALL expose `setPropertyWatch(instanceId, prop, { log, break })`. For 
 - **THEN** the observer still holds exactly one subscriber from the hook and later changes follow the break behaviour
 
 ### Requirement: Snapshot watch fields
-Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: string` and `watch: { log; break } | null` on each entry of `bindables` and `properties`, of the bindables of custom attributes, on nested rows and on Computed rows. `watchable` is true when the property has a subscribable observer or one can be created for it; otherwise `watchReason` says why not.
+Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: string` and `watch: { log; break } | null` on each entry of `bindables` and `properties`, of the bindables of custom attributes, on nested rows and on Computed rows. `watchable` is true when the property has a subscribable observer or one can be created for it; otherwise `watchReason` is `getter` or `fixed`, which the panel puts into words.
 
 #### Scenario: Observed and unobserved rows
 - **WHEN** the inspector reads `counter`, where `value` is bound in its template and `note` is a plain field that no binding reads (added to the fixture by this change)
@@ -59,7 +59,7 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 
 #### Scenario: Aurelia 1 rows
 - **WHEN** the inspected component belongs to an Aurelia 1 app and `value` has an entry in `__observers__`
-- **THEN** `value` has `watchable: true`, and an unobserved getter has `watchable: false` with a reason
+- **THEN** `value` has `watchable: true`, and an unobserved getter has `watchable: false` and `watchReason: 'getter'`
 
 #### Scenario: State survives reselection
 - **WHEN** Watch is on for `value`, the user selects another component and then reselects `counter`
@@ -67,18 +67,18 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 
 #### Scenario: Nested row with an observer [unit]
 - **WHEN** `selectedUser` of `toggled-panel` is expanded and its `name` is bound in the template
-- **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` with a reason
+- **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` and `watchReason: 'fixed'`
 
 ### Requirement: Unavailable watch
-A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing. The `title` of its name SHALL be the `watchReason`, unless the name already says how Aurelia observes the property.
+A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing. The `title` of its name SHALL say why, unless the name already says how Aurelia observes the property.
 
 #### Scenario: Unobserved property
 - **WHEN** the inspector shows a getter that is not observed, with `watchable: false`
 - **THEN** its menu has no watch items, and pressing W on the row calls no host method
 
 #### Scenario: Value of a service [unit]
-- **WHEN** State shows a getter that nothing observes
-- **THEN** its name has the reason as its title
+- **WHEN** State shows `total`, a getter that nothing observes
+- **THEN** its name has the title "total is a getter that nothing observes. Its changes can be logged once a binding reads it.", and the name `maxTotal` of an expanded frozen object "Changes of maxTotal cannot be logged: it is read-only, not enumerable or in a frozen object."
 
 ### Requirement: Nested and getter watches
 `setPropertyWatch(instanceId, path, state)` SHALL accept a path of property names (a single name as before), resolve it once to the object holding the last name and subscribe to that object's observer as "Unobserved and unsupported properties" says. Logs SHALL be labelled `<component>.<path>:`, and the inspector's watched count SHALL include nested and Computed watches.
@@ -89,7 +89,7 @@ A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause
 
 #### Scenario: Nested key not observed [unit]
 - **WHEN** the path's last key has no observer on its holder and the holder is an ordinary object
-- **THEN** the call creates one and returns the state; on a frozen holder it returns `{ error }`
+- **THEN** the call with `create` creates one and returns the state; without it, or on a frozen holder, it returns `{ error: 'selectedUser.age is not observed yet' }`
 
 #### Scenario: Both fixtures [e2e]
 - **WHEN** Log changes is turned on for `selectedUser.name` of `toggled-panel` on the v2 and the Aurelia 1 fixture and the name changes in the page

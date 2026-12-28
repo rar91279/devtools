@@ -18,6 +18,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Log changes to console** and **Pause when it changes** also work on the values of a service, in *State* of the **Services** tab: `SessionStore.user: Ana → null`. A value has one watch, whichever row switched it on, so two components that show it no longer log it twice. An edit in the panel never pauses, also of a nested value and on Aurelia 1. Aurelia 1 and 2.
 
+- **Log changes to console** and **Pause when it changes** also work on a field that Aurelia does not observe, in components and services. Your click asks Aurelia for the observer; the field keeps its *Not observed* mark, and the watch ends with a reload. Where it is not possible, such as in a frozen object, the tooltip of the name says why. Aurelia 1 and 2.
+
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
 - **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.

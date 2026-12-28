@@ -2695,7 +2695,7 @@ Checked against HEAD:
 | Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things`, built; Cursor and Windsurf are not tried in the editors |
 | Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, built: `/order` in both test apps, 88 boxes on Aurelia 2 and 84 on Aurelia 1; 99/19 `find-in-reactivity-graph`, built |
 | Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values`, built: `hook.js` 258,982, 47 bytes more than before; an edit on Aurelia 1 paused too, fixed with it |
-| Watches for fields that are not observed | not there | 99/21 `watch-unobserved-fields` |
+| Watches for fields that are not observed | not there; our own listeners also hid the "not observed" mark, fixed with it | 99/21 `watch-unobserved-fields`, built: `hook.js` 259,527, 545 bytes more than before |
 | Review 9 and 10 The cause by name | true | 99/22 `cause-by-name` |
 | Review 11 Last writer on the row | true | 99/23 `row-names-last-writer` |
 | Review 12 Shift+click in the picker | true | 99/24 `shift-click-opens-editor` |

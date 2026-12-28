@@ -137,7 +137,7 @@ Why is the form invalid, or a text not translated?::
 
 * *Read* what the panel shows, except the values you hide.
 * *Record* with the Timeline and the Profiler. An agent stops only what an agent started; your own recording goes on.
-* *Change the app* only when xref:settings.adoc#agent-actions[Let AI agents change the app] is on; it is off by default. This covers `aurelia_set_property`, `aurelia_act` and the reload that records the start of the page. Setting a property does not trigger *Break on change*. The Store and Messaging tabs mark what came from an agent, and closing DevTools restores forced branches.
+* *Change the app* only when xref:settings.adoc#agent-actions[Let AI agents change the app] is on; it is off by default. This covers `aurelia_set_property`, `aurelia_act`, the reload that records the start of the page, and `watch` in `aurelia_timeline` on a field that Aurelia does not observe, which needs a new observer in the page. Setting a property does not trigger *Break on change*. The Store and Messaging tabs mark what came from an agent, and closing DevTools restores forced branches.
 
 Limits you should know:
 
@@ -226,6 +226,7 @@ Things to know when an answer looks incomplete:
 * A change of a property that you watch in the panel has the place that wrote it as `site`; the agent's own watch gives the `stack`.
 * Places in answers (`site`, `subscribedAt`, stacks) have the line of the file as the page runs it, which can differ from your source file: the page cannot read source maps. The panel shows the line of your source file.
 * An agent watches a value of a service through a component that holds the service, like `aui-3.session.user`; it cannot name the service itself.
+* While that setting is off, `watch` on a field that Aurelia does not observe answers with an error that names the setting.
 * The writer of a value is not known on Aurelia 1 and for a getter, which report a change later. Watch what the getter reads, which `reactivity` lists.
 * Messages are recorded only while an agent's Timeline recording runs, or while the Aurelia panel is open and its Messaging tab is not paused.
 * `definition` has no file without a source map; search your sources for its `className`.
