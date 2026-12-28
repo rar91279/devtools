@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { EventAggregator } from '@aurelia/kernel';
+import { ListenerBinding } from '@aurelia/runtime-html';
 import { NO_SOURCE_MAP, type Located } from '../src/sidebar/source-locator';
 import { SourceSites } from '../src/sidebar/source-sites';
 import type { SourceSite } from '../src/shared/types';
@@ -47,17 +49,23 @@ export const stubSites = (located: (site: SourceSite) => Located | Promise<Locat
 /** A site as it shows once `line` of the original `file` is known */
 export const original = (file: string, line: number): Located => ({ file: { relative: file }, url: `http://localhost/${file}`, line, column: 1 });
 
+/** A page has one hook, but every install of a test run shares Aurelia's classes: ends the hooks before, so the next one gets the events */
+export function endEarlierHooks(): void {
+  window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window as any }));
+  for (const { prototype } of [ListenerBinding, EventAggregator]) (prototype as any)[Symbol.for('au-devtools:timeline')]?.clear();
+}
+
 let freshSeq = 0;
 /** Stand-in for jest.resetModules(): a unique query makes bun evaluate the module (not its deps) again. */
 export const importFresh = <T = any>(path: string): Promise<T> => import(`${path}?fresh=${++freshSeq}`);
 
-/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action, more-menu, column-handle, column-menu, flow-steps, search-row, entry-detail, detail-head or marked-text get them as dependencies, as main.ts registers them globally. */
+/** Pairs a view model with its template the way the Vite conventions plugin does at build time; templates using nav-action, cause-text, more-menu, column-handle, column-menu, flow-steps, search-row, entry-detail, detail-head or marked-text get them as dependencies, as main.ts registers them globally. */
 export async function defineElement<T extends new (...args: any[]) => any>(name: string, type: T, templatePath: string) {
   const { CustomElement } = await import('aurelia');
   const { readFileSync } = await import('node:fs');
   const { resolve } = await import('node:path');
   const template = readFileSync(resolve(__dirname, '..', templatePath), 'utf8');
-  const dependencies = ['nav-action', 'more-menu', 'column-handle', 'column-menu', 'flow-steps', 'search-row', 'entry-detail', 'detail-head'].filter((tag) => tag !== name && template.includes(`<${tag}`));
+  const dependencies = ['nav-action', 'cause-text', 'more-menu', 'column-handle', 'column-menu', 'flow-steps', 'search-row', 'entry-detail', 'detail-head'].filter((tag) => tag !== name && template.includes(`<${tag}`));
   const elements = await Promise.all(dependencies.map(sharedElement));
   if (template.includes('marked-text=')) elements.push((await import('../src/sidebar/components/marked-text')).MarkedText);
   return CustomElement.define({ name, template, dependencies: elements }, type);
@@ -68,6 +76,7 @@ async function sharedElement(tag: string): Promise<any> {
   if (shared.has(tag)) return shared.get(tag);
   const [path, type] = {
     'nav-action': ['src/sidebar/components/nav-action', 'NavAction'],
+    'cause-text': ['src/sidebar/components/cause-text', 'CauseText'],
     'more-menu': ['src/sidebar/components/more-menu', 'MoreMenu'],
     'column-handle': ['src/panel/column-handle', 'ColumnHandle'],
     'column-menu': ['src/panel/column-menu', 'ColumnMenu'],

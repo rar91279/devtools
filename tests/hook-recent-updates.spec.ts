@@ -2,16 +2,18 @@ import { describe, it, expect, spyOn } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
+import { endEarlierHooks } from './helpers';
 
 const UserCard = CustomElement.define({ name: 'user-card', template: '', bindables: ['label'] }, class {});
 
 async function setup(more = '') {
+  endEarlierHooks();
   document.body.innerHTML = '';
   const log = spyOn(console, 'log').mockImplementation(() => {});
   const hooks: any = install({}).hooks;
-  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>' + more, class { count = 0; save() { this.count++; } }, [UserCard, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>' + more, class { count = 0; onSave = () => {}; save() { this.count++; this.onSave(); } }, [UserCard, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
   const appId = hooks.getComponentTreeV2().apps[0].componentId;
@@ -25,7 +27,17 @@ async function setup(more = '') {
     log.mockRestore();
     await fixture.stop(true);
   };
-  return { hooks, appId, button: fixture.appHost.querySelector('.save')!, save, stop };
+  // the hook finds only what the container already holds
+  const bus = fixture.container.get(IEventAggregator);
+  const publishing = async (act: () => void) => {
+    const vm = fixture.component as any;
+    vm.onSave = () => bus.publish('saved');
+    act();
+    vm.onSave = () => {};
+    // a cause ends with its task
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  };
+  return { hooks, appId, publishing, button: fixture.appHost.querySelector('.save')!, save, stop };
 }
 
 describe('hook getRecentUpdates', () => {
@@ -38,14 +50,14 @@ describe('hook getRecentUpdates', () => {
 
   it('names the click behind an update without a Timeline recording, stores no row, and follows none after DevTools closed', async () => {
     // one hook: the first one to wrap a binding class keeps it
-    const { hooks, button, save, stop } = await setup();
+    const { hooks, appId, button, save, stop } = await setup();
     hooks.enableUpdateHighlight(true, false);
-    expect(await save()).toMatchObject({ target: 'text', expression: 'count', cause: { label: 'click button.save', event: 'click → save()' } });
+    expect(await save()).toMatchObject({ target: 'text', expression: 'count', cause: { label: 'click button.save', event: 'click → save()', componentId: appId, componentName: 'app' } });
     expect(hooks.getTimeline().rows).toEqual([]);
 
     hooks.configureTimeline({ recording: true });
     const recorded = await save();
-    expect(recorded.cause).toEqual({ rowId: hooks.getTimeline().rows.at(-1).id, label: 'click button.save', event: 'click → save()' });
+    expect(recorded.cause).toEqual({ rowId: hooks.getTimeline().rows.at(-1).id, label: 'click button.save', event: 'click → save()', componentId: appId, componentName: 'app' });
     hooks.configureTimeline({ recording: false });
 
     // naming a cause reads the element's id
@@ -57,6 +69,25 @@ describe('hook getRecentUpdates', () => {
     reads = 0;
     await save();
     expect(reads).toBe(0);
+    await stop();
+  });
+});
+
+describe('the cause of a message while nothing records and Track updates is off', () => {
+  it('names the click, its handler and its component, and nothing after DevTools closed', async () => {
+    const { hooks, appId, publishing, button, stop } = await setup();
+    hooks.configureMessageLog({ recording: true });
+    await publishing(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(hooks.getMessageLog().entries.map((entry: any) => [entry.name, entry.cause])).toEqual([['saved', { label: 'click button.save', event: 'click → save()', componentId: appId, componentName: 'app' }]]);
+    expect(hooks.getTimeline().rows).toEqual([]);
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window as any }));
+    hooks.configureMessageLog({ recording: true });
+    await publishing(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(hooks.getMessageLog().entries.map((entry: any) => !!entry.cause)).toEqual([true, false]);
+    hooks.setStreaming(true);
+    await publishing(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(hooks.getMessageLog().entries.map((entry: any) => !!entry.cause)).toEqual([true, false, true]);
+    hooks.configureMessageLog({ recording: false });
     await stop();
   });
 });

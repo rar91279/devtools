@@ -4,6 +4,7 @@ import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IEventAggregator, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
+import { endEarlierHooks } from './helpers';
 import { installAgents } from '@/hook-agents/index';
 import { installPlugins } from '@/hook-plugins/index';
 import { methodOwner } from '@/hook/patch';
@@ -31,6 +32,7 @@ describe('an agent recording on the installed hook', () => {
   beforeAll(async () => {
     document.body.innerHTML = '';
     log = spyOn(console, 'log').mockImplementation(() => {});
+    endEarlierHooks();
     hooks = install({}).hooks;
     (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = hooks;
     installPlugins(window);

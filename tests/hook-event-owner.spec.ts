@@ -3,6 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
+import { endEarlierHooks } from './helpers';
 import { methodOwner } from '@/hook/patch';
 
 const SaveBox = CustomElement.define({ name: 'save-box', template: '<button class="own" click.trigger="save()"></button><au-slot></au-slot>' }, class { save() {} });
@@ -25,6 +26,7 @@ const TEMPLATE = `
 /** The panel opens a handler in the component of its row, so a row may only name the component whose template holds the binding */
 describe('component of an event row', () => {
   it('is the one whose template holds the binding, and never a component that only shows projected content', async () => {
+    endEarlierHooks();
     const { hooks } = install({});
     const { appHost, stop, startPromise } = createFixture(TEMPLATE, App, [SaveBox, Registration.instance(IPlatform, PLATFORM)]);
     await startPromise;

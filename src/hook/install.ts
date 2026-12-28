@@ -260,11 +260,14 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     }
     return result;
   };
+  // store actions and messages name their event while DevTools is open; the hook is only installed then
+  let devtoolsOpen = true;
+  timeline.causes(true);
   // the user's setting and an agent's recording each want updates tracked; only the user's draws and counts
   const tracks = { user: false, outline: true, agent: false };
   const applyTracking = () => {
     const on = tracks.user || tracks.agent;
-    timeline.causes(on);
+    timeline.causes(on || devtoolsOpen);
     return updates.enable(on, tracks.user && tracks.outline);
   };
   const updates = createUpdateHighlighter({
@@ -354,7 +357,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pre,
     track,
     origins,
-    cause: () => timeline.cause(),
+    cause: timeline.actionCause,
   });
   const messageLog = createMessageLog({
     getAppRecords: () => appRecords(),
@@ -369,7 +372,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     isStreaming: stream.isStreaming,
     childAggregators: () => services.ownInstances(isEventAggregator),
     exclude,
-    cause: () => timeline.cause(),
+    cause: timeline.actionCause,
     owner: timeline.owner,
   });
   const messagingDeps: messaging.MessagingDeps = {
@@ -538,7 +541,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         tracks.user = tracks.agent = false;
         updates.onDevtoolsClosed();
       },
-      () => timeline.causes(false),
+      () => timeline.causes((devtoolsOpen = false)),
       () => origins.set(false),
       () => profiler.drop(),
       () => leakCheck.cancel(true),
@@ -616,6 +619,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (started) stream.emit('tree-changed', { added: [], removed: [] });
       pending.setOn(!!on || agentCalled);
       if (on) {
+        timeline.causes((devtoolsOpen = true));
         timeline.onTreeChanged();
         messageLog.treeChanged();
       }

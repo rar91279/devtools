@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, jest, spyOn } from 'bun:test';
 import { install } from '@/hook/install';
+import { endEarlierHooks } from './helpers';
 
 type Hooks = ReturnType<typeof install>['hooks'];
 
@@ -198,6 +199,7 @@ describe('hook timeline surface', () => {
   });
 
   it('installs the v1 router patch when an Aurelia 1 app composes after the track was turned on', () => {
+    endEarlierHooks();
     const hooks = install(undefined as any).hooks as any;
     const measure = spyOn(performance, 'measure').mockImplementation(() => undefined as any);
     try {

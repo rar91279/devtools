@@ -34,7 +34,7 @@ describe.skipIf(!process.env.CAUSES_BENCH)('update causes bench (CAUSES_BENCH=1)
     hooks.configureTimeline({ recording: true });
     hooks.configureTimeline({ recording: false });
     hooks.enableUpdateHighlight(false);
-    report('all off');
+    report('nothing records');
     hooks.enableUpdateHighlight(true, false);
     report('Track updates on');
     hooks.configureTimeline({ recording: true });
@@ -42,6 +42,8 @@ describe.skipIf(!process.env.CAUSES_BENCH)('update causes bench (CAUSES_BENCH=1)
     hooks.enableUpdateHighlight(false);
     report('Timeline on');
     hooks.configureTimeline({ recording: false });
+    window.dispatchEvent(new MessageEvent('message', { data: { source: 'aurelia-devtools-content', type: 'devtools-closed' }, source: window as any }));
+    report('DevTools closed');
     expect(hooks.getUpdateCounts()).toEqual({});
     await fixture.stop(true);
   }, 120000);

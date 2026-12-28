@@ -856,8 +856,8 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(s.deps.sanitize).not.toHaveBeenCalled();
   });
 
-  // only updates name the handler
-  const CLICKED = { label: 'click button.increment', event: 'click → increment($event)' };
+  // only these name the handler and its component
+  const CLICKED = { label: 'click button.increment', event: 'click → increment($event)', componentId: 'aui-2', componentName: 'counter' };
 
   // what a binding write made by the handler, and one after it, would keep
   const held = (s: ReturnType<typeof setup>, during: () => void = () => {}) => {
@@ -915,7 +915,7 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(s.timeline.updateCause()).toBeUndefined();
   });
 
-  it('gives Profiler, Store and Messaging only causes with a row', () => {
+  it('gives the Profiler and the rows only causes with a row', () => {
     const s = setup();
     s.timeline.causes(true);
     const others: unknown[] = [];
@@ -958,6 +958,24 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(after(true, 'events')).toEqual([clicked, clicked]);
     expect(after(false, 'event-bus')).toEqual([published, published]);
     expect(after(true, 'event-bus')).toEqual([published, published]);
+  });
+
+  it('actionCause: the event with its handler also while the Timeline records, and the recorded one before what the recording leaves out', () => {
+    const s = setup();
+    s.timeline.causes(true);
+    const seen: unknown[] = [];
+    s.ea.subscribe('saved', () => seen.push(s.timeline.actionCause()));
+    s.binding.handler = () => {
+      seen.push(s.timeline.actionCause());
+      s.ea.publish('saved');
+    };
+    s.binding.handleEvent(click(s.button));
+    s.run();
+    s.record(['events']);
+    s.binding.handleEvent(click(s.button));
+    expect(seen).toEqual([CLICKED, { label: 'publish saved', parent: 'click button.increment' }, { rowId: 'tl-1', ...CLICKED }, { rowId: 'tl-1', label: 'click button.increment' }]);
+    s.run();
+    expect(s.timeline.actionCause()).toBeUndefined();
   });
 
   it('an excluded event, message or component is no cause', () => {
@@ -2042,7 +2060,7 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     let inside: unknown;
     s.trigger.handler = () => (inside = s.timeline.updateCause());
     s.trigger.handleEvent(click(s.plus));
-    expect(inside).toEqual({ label: 'click button.plus', event: 'click → increment()' });
+    expect(inside).toEqual({ label: 'click button.plus', event: 'click → increment()', componentId: 'aui-5', componentName: 'counter' });
     expect(s.rows()).toEqual([]);
   });
 
