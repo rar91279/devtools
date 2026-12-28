@@ -208,6 +208,7 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Reveal in Elements, Open in Sources, Open in editor, Log to console | other variants |
 | Log to console as the first entry of `⋯` (only the result of Evaluate has a button) | a button in one tab and a menu entry in another |
 | Jump to state: the button, or Alt+Enter on a row of the Store log. The one key of a list that changes the page; a click, Enter and a double-click never do | a jump on Enter or a double-click |
+| Navigate, title "Go to /about in the page", for a route without a parameter or wildcard in its whole path: goes at once. Use in Navigate for the others: fills the field | Go in the route detail; a double-click or Alt+Enter that navigates |
 | Loading … (the `…` character, U+2026), e.g. "Loading routes…" | `...` |
 | Filter <things> for list filters ("Filter events"), Find <thing> for tree search ("Find component") | a bare "Filter" |
 | Clear the recording: Ctrl+L (Cmd+L on macOS) | Ctrl+K |

@@ -173,7 +173,7 @@ The tooltip of the row's name says where it leads, for example "Double-click or 
 |kbd:[Alt+Enter] on the row, kbd:[Alt+C] / kbd:[Alt+O]
 
 |A route in Router
-|Use in Navigate in the route detail
+|Use in Navigate in the route detail. A route without parameters has *Navigate* there, which goes at once; the double-click only fills the field
 |kbd:[Alt+Enter] on the route
 
 |A row in the Timeline list

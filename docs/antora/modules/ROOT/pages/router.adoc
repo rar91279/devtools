@@ -17,8 +17,11 @@ When a guard's redirect led to a route that failed too, the line tells of that r
 A path into a child route names every level, on Aurelia 1 and Aurelia 2: "Matches reports/:quarter · quarter = q1".
 Child routes can only be asked while their parent route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes" on Aurelia 1, and "Matches about · no route in about matches x" on Aurelia 2, whose router fails that navigation.
 If a child route cannot check its part of the path, the line says why.
-* *Use in Navigate* in the route detail (or kbd:[Alt+Enter] or a double-click on a route) copies the selected route's path into the field without navigating.
+* *Navigate* in the route detail goes to the selected route at once, like *Go*, when neither the route nor a parent has a parameter or a wildcard.
+* Otherwise the button is *Use in Navigate*: it copies the route's path into the field without navigating.
 A route that is not open gives its pattern with the first parameter selected: for `/users/:id` type `2` and press kbd:[Enter].
+The root row and a lazy route whose path is not known yet have this button too.
+* kbd:[Alt+Enter] or a double-click on any route only fills the field.
 
 == Routes
 

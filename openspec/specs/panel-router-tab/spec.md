@@ -272,7 +272,7 @@ A tree row SHALL show a `lazy` badge for a lazy route, before the component badg
 - **THEN** the `old-users` treeitem's accessible name contains `redirects to users/1`
 
 ### Requirement: Single click only selects a route
-A single click on a route row SHALL only select it. A double click SHALL keep its existing job of prefilling the Navigate input, the same as "Use in Navigate". Neither SHALL navigate the page or open Sources.
+A single click on a route row SHALL only select it. A double click SHALL keep its existing job of prefilling the Navigate input, also where the button reads "Navigate". Neither SHALL navigate the page or open Sources.
 
 #### Scenario: Click does not navigate
 - **WHEN** the user clicks the `about` treeitem once while the page is on `/users/1` (bridged panel e2e)
@@ -421,15 +421,34 @@ On the Routes view the status bar SHALL hold the shared Refresh button ("Refresh
 - **THEN** "Routes reloaded" is announced once, for the second read, and the first read's late answer announces nothing
 
 ### Requirement: Use in Navigate
-The route detail toolbar SHALL offer "Use in Navigate" after "Select in Components", which puts the selected route's path into "Navigate to path" (the active route's resolved path, otherwise its pattern) and focuses it, without navigating. Shift+Enter in the route tree SHALL do nothing; double-click SHALL keep doing the same as the button. It works on the Aurelia 1 and 2 routers.
+Where "Navigate goes at once" does not apply, the route detail toolbar SHALL offer "Use in Navigate" after "Select in Components", which puts the selected route's path into "Navigate to path" (the active route's resolved path, otherwise its pattern) and focuses it, without navigating. Shift+Enter in the route tree SHALL do nothing. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Use a route [unit]
 - **WHEN** the active `users/:id` route (at `/users/2`) is selected and the user activates "Use in Navigate"
 - **THEN** "Navigate to path" contains `/users/2` and has focus
 
 #### Scenario: Aurelia 1 [e2e]
-- **WHEN** the `about` route is selected on the Aurelia 1 fixture and the user activates "Use in Navigate"
+- **WHEN** the user double-clicks the `about` route on the Aurelia 1 fixture
 - **THEN** "Navigate to path" contains `/about` and the page does not navigate
+
+### Requirement: Navigate goes at once
+A route whose pattern and parents have no parameter and no wildcard SHALL have the button "Navigate" in the place of "Use in Navigate", with the title "Go to <path> in the page". It SHALL show the path in the field and go there like Go, with the same result line. The root row and a lazy route whose path is not known yet SHALL keep "Use in Navigate". A double-click and Alt+Enter SHALL still only fill the field. Aurelia 1 and Aurelia 2.
+
+#### Scenario: No parameter [unit]
+- **WHEN** `about` is selected and the user presses "Navigate"
+- **THEN** `routerLoad` is called once with `/about`
+
+#### Scenario: Parameter in a parent [unit]
+- **WHEN** the child `posts` of `users/:id` is selected
+- **THEN** the button reads "Use in Navigate"
+
+#### Scenario: Path not known yet [unit]
+- **WHEN** the root row or a "(lazy)" route is selected and the user activates the button
+- **THEN** it reads "Use in Navigate" and `routerLoad` is not called
+
+#### Scenario: In Chrome [e2e]
+- **WHEN** `about` is selected and "Navigate" pressed, on both fixtures
+- **THEN** the page is at `/about`
 
 ### Requirement: Check match
 While the user types in the Navigate field, a check SHALL call the hook's `testRoute` with the trimmed value and show the existing result lines ("Matches …", "Redirects to …", "No route matches …", "Could not check …") under the field. An empty field SHALL show nothing. There SHALL be no button and no key for it. Checking SHALL NOT navigate and SHALL NOT change the selection of the tree.
