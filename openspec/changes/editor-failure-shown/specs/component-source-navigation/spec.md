@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A failed Editor click is visible in every tab
-When Open in editor fails in the panel, the left of the status bar SHALL read "Could not open <file> in your editor: <reason>" until the next click, key or change of tab. A hand-over whose result is unknown SHALL stand there for 6 seconds. An "Opened …" result SHALL show nothing. A tab that shows the failure in a line of its own SHALL NOT show it twice. Aurelia 1 and Aurelia 2.
+When Open in editor fails in the panel, the left of the status bar SHALL read "Could not open <file> in your editor: <reason>" until the next click, key or change of tab. A hand-over whose result is unknown SHALL stand there for 6 seconds. An "Opened …" result SHALL show nothing. A tab that shows the failure in a line of its own SHALL NOT show it twice. Below a 600 px panel width the message SHALL stand without the totals. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Wrong port [unit]
 - **WHEN** no IDE answers and the user presses Editor for `counter.ts` in Problems

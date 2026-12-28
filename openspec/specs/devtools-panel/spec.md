@@ -543,7 +543,7 @@ The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cm
 - **THEN** it has the row "Ctrl+K / Cmd+K" for "Panel" after the Alt+[ / Alt+] row
 
 ### Requirement: Status bar
-The panel SHALL show one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its totals, separated by a 1 px divider, in muted text, ellipsized with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; a tab with neither a total nor a Refresh SHALL have no bar. A tab SHALL NOT count what its list just shows.
+The panel SHALL have one status bar (`<footer>` named "Status") under the tab panels, fed by the active tab: its totals, separated by a 1 px divider, muted, cut with the full text in the title. It SHALL NOT be an `aria-live` region and SHALL NOT be rendered while Settings is open or without a tab bar; without a total, a Refresh and an editor message there SHALL be no bar. A tab SHALL NOT count what its list just shows.
 
 #### Scenario: Totals of the active tab [unit]
 - **WHEN** the Timeline tab is active with 12 events kept and no filter
