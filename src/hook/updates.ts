@@ -55,27 +55,45 @@ const VALUE_MAX = 60;
 const TRACK_WRITES = 10;
 // no value: a write without an argument (let, or an attribute interpolation whose result cannot be read), or no earlier write of the binding
 const NONE = Symbol();
-// primitives as they are, objects and functions weakly, so a write copies nothing
+// primitives as they are, objects and functions weakly, so a write copies nothing; { text } is a text that shows without quotes
 type Held = unknown;
 
 const hold = (value: unknown): Held =>
   isString(value) ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
 
-/** What an object or element holds under a key, without running a getter of the app */
-const resultOf = (target: any, key: string): unknown => {
+/** What an object or element holds under a key, or what a text node says, without running a getter of the app. Of an element the attribute comes first, or the property */
+const resultOf = (target: any, key: string, property?: boolean): unknown => {
   const own = ownDesc(target, key);
   if (own) {
     // Aurelia's accessor on an observed property; a ComputedObserver ($get) would run the app's getter
     const observer = (own.get as any)?.getObserver?.();
     return own.get ? (observer && !observer.$get ? observer.getValue() : NONE) : own.value;
   }
+  if (target.nodeType === 3) return target.data;
+  if (target.nodeType !== 1) {
+    // an Aurelia 1 bindable is a getter on the prototype; an observer that would run a getter of the app has no currentValue
+    const observer = target.__observers__?.[key];
+    return observer && 'currentValue' in observer ? observer.currentValue : NONE;
+  }
   // a web component's properties are the app's
-  return target.nodeType === 1 ? target.getAttribute(key) ?? (target.localName.includes('-') ? NONE : target[key]) : NONE;
+  return (property && key in target ? null : target.getAttribute(key)) ?? (target.localName.includes('-') ? NONE : target[key]);
+};
+
+/** What the target holds before the first write of a binding; NONE where that is not sure */
+const heldBefore = ({ target = {}, targetProperty, targetAttribute, sourceExpression, value }: any, written: unknown): Held => {
+  const valued = written !== NONE;
+  // an Aurelia 1 interpolation keeps the text of its part, without the text around it; a binding of one class or style names no property
+  const held = sourceExpression && isString(value) ? value : targetAttribute ? NONE : resultOf(target, targetProperty, valued);
+  // a part of an Aurelia 1 interpolation has neither target nor property
+  const inPage = target.nodeType || !targetProperty;
+  // the page holds a text for every value, so the old text reads like the new value
+  if (inPage && isString(held) && valued && !isString(written)) return held ? { text: hold(held) } : NONE;
+  return !inPage || isString(held) || (typeof held === typeof written && typeof held !== 'object') ? hold(held) : NONE;
 };
 
 const preview = (held: Held): string => {
-  const value = held && typeof held === 'object' ? (held as { ref: WeakRef<object> }).ref.deref() : held;
-  const text = value === undefined && held !== undefined ? '(gone)' : previewValue(value);
+  const value = held && typeof held === 'object' ? (held as { ref?: WeakRef<object> }).ref?.deref() : held;
+  const text = (held as any)?.text ?? (value === undefined && held !== undefined ? '(gone)' : previewValue(value));
   return text.length > VALUE_MAX ? `${text.slice(0, VALUE_MAX - 1)}…` : text;
 };
 
@@ -220,7 +238,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     // one time per cause, so the inspector shows its updates as one group
     if (!cause || cause !== lastCause) causedAt = stamp();
     lastCause = cause;
-    const added = keepValue(binding, written, { id, t: causedAt, ref: refOf(binding), cause, value: NONE, previous: NONE });
+    const added = keepValue(binding, written, { id, t: causedAt, ref: refOf(binding), cause, value: NONE, previous: lastValues.has(binding) ? NONE : heldBefore(binding, written) });
     ring.push(added);
     if (ring.length > RECENT_MAX) ring.shift();
     dirty.set(id, component);
@@ -361,7 +379,9 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     const source = binding.target ? binding : (binding.parent ?? binding);
     const target = source.target;
     if (target?.nodeType === 3) return 'text';
-    if (target?.$controller) return `${target.$controller.definition?.name}.${source.targetProperty}`;
+    // the view-model of an Aurelia 1 child does not name its controller
+    const child = target?.$controller ?? v1Owners.holderOf(binding)?.child;
+    if (child) return `${componentName(child)}.${source.targetProperty}`;
     if (target?.nodeType === 1) return `${String(target.tagName).toLowerCase()}.${source.targetProperty ?? source.targetAttribute ?? 'attribute'}`;
     return source.targetProperty ?? '?';
   }

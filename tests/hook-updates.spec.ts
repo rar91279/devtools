@@ -602,6 +602,73 @@ describe('recent updates', () => {
     expect('value' in none || 'previous' in none).toBe(false);
   });
 
+  describe('the first write', () => {
+    const first = (target: unknown, targetProperty: string | undefined, written: unknown, more: object = {}) => {
+      const s = setup();
+      s.hl.enable(true);
+      const b: any = Object.assign(new s.B(s.counter), { target, targetProperty, ast: { text: 'x' } }, more);
+      b.updateTarget(written);
+      return (s.hl.recent(s.getInstanceId(s.counter)) as any[])[0];
+    };
+    const element = (tag: string, props: object = {}) => Object.assign(document.createElement(tag), props);
+
+    it('reads the old value from a text node, alike for a text and a number', () => {
+      expect(first(document.createTextNode('3'), undefined, 1)).toMatchObject({ value: '1', previous: '3' });
+      expect(first(document.createTextNode('3'), undefined, '1')).toMatchObject({ value: '"1"', previous: '"3"' });
+      expect(first(document.createTextNode('x'.repeat(500)), undefined, 1).previous).toBe(`${'x'.repeat(59)}…`);
+    });
+
+    it('reads a property of an element, not its older attribute', () => {
+      const input = element('input') as HTMLInputElement;
+      input.setAttribute('value', 'from the template');
+      input.value = 'typed';
+      expect(first(input, 'value', 'new')).toMatchObject({ value: '"new"', previous: '"typed"' });
+      const button = element('button', { disabled: true });
+      expect(first(button, 'disabled', false)).toMatchObject({ value: 'false', previous: 'true' });
+      expect(first(element('input', { type: 'checkbox', checked: true }), 'checked', false)).toMatchObject({ value: 'false', previous: 'true' });
+    });
+
+    it('reads an attribute that is no property', () => {
+      const div = element('div');
+      div.setAttribute('aria-label', 'Old');
+      expect(first(div, 'aria-label', 'New')).toMatchObject({ value: '"New"', previous: '"Old"' });
+    });
+
+    it('has none where it is not sure', () => {
+      const none = (entry: any) => expect([entry.value !== undefined, 'previous' in entry]).toEqual([true, false]);
+      none(first(document.createTextNode(''), undefined, 1));
+      none(first(element('input', { type: 'radio', checked: true }), 'checked', 'red'));
+      none(first(element('div'), 'data-id', 'a'));
+      none(first(element('div'), 'style', { color: 'red' }));
+      none(first(element('div'), 'hidden', true, { targetAttribute: 'class' }));
+      none(first(undefined, undefined, 1));
+      const run = mock(() => 'old');
+      const card = document.createElement('x-card');
+      Object.setPrototypeOf(card, Object.create(Object.getPrototypeOf(card), { label: { get: run } }));
+      none(first(card, 'label', 'new'));
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('reads a bindable without a getter of the app', () => {
+      const $controller = { definition: { name: 'user-card' } };
+      expect(first({ $controller, count: 3 }, 'count', 1)).toMatchObject({ target: 'user-card.count', value: '1', previous: '3' });
+      expect(first({ $controller, count: undefined }, 'count', 1)).toMatchObject({ value: '1', previous: 'undefined' });
+      expect(first({ $controller, label: '3' }, 'label', 1)).toMatchObject({ previous: '"3"' });
+      const run = mock(() => 3);
+      expect('previous' in first(Object.defineProperty({ $controller }, 'count', { get: run }), 'count', 1)).toBe(false);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('reads what an attribute interpolation left before', () => {
+      const span = element('span', { title: 'Doubled: 2' });
+      const s = setup();
+      s.hl.enable(true);
+      const b: any = Object.assign(new s.B(s.counter), { target: span, targetProperty: 'title', partBindings: [{}], ast: { text: 'x' }, writes: { push: () => (span.title = 'Doubled: 4') } });
+      b.updateTarget();
+      expect((s.hl.recent(s.getInstanceId(s.counter)) as any[])[0]).toMatchObject({ value: '"Doubled: 4"', previous: '"Doubled: 2"' });
+    });
+  });
+
   describe('a write without an argument', () => {
     const interpolation = (s: ReturnType<typeof setup>, target: object, name: string, write: (count: number) => void) => {
       const b: any = new s.B(s.counter);
@@ -614,9 +681,10 @@ describe('recent updates', () => {
     it('keeps what the attribute interpolation left on the element, with the one before', () => {
       const s = setup();
       const span = document.createElement('span');
+      span.title = 'Doubled: 0';
       const b = interpolation(s, span, 'title', (n) => (span.title = `Doubled: ${n}`));
       b.write();
-      expect(b.newest()).toEqual({ t: 1000, target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 2"' });
+      expect(b.newest()).toEqual({ t: 1000, target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 2"', previous: '"Doubled: 0"' });
       b.write();
       expect(b.newest()).toMatchObject({ value: '"Doubled: 4"', previous: '"Doubled: 2"' });
       expect(s.hl.counts()).toEqual({ [s.getInstanceId(s.counter)]: 2 });

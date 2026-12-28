@@ -104,6 +104,21 @@ describe('the cause of a message published from a timer', () => {
   });
 });
 
+describe('the first update after tracking started', () => {
+  it('has the old value the real bindings of Aurelia 2 left in the page', async () => {
+    const { hooks, appId, save, stop } = await setup('<b title="Doubled: ${count}"></b><input value.bind="count"><i id="hidden" hidden.bind="count % 2"></i><u disabled.class="count"></u><user-card label.bind="count"></user-card>');
+    hooks.enableUpdateHighlight(true, false);
+    await save();
+    const shown = hooks.getRecentUpdates(appId).updates.map(({ target, previous, value }: any) => [target, previous, value]);
+    expect(shown).toContainEqual(['text', '0', '1']);
+    expect(shown).toContainEqual(['b.title', '"Doubled: 0"', '"Doubled: 1"']);
+    expect(shown).toContainEqual(['input.value', '0', '1']);
+    expect(shown).toContainEqual(['user-card.label', '0', '1']);
+    expect(shown).toContainEqual(['u.disabled', undefined, '1']);
+    await stop();
+  });
+});
+
 describe('the result of an attribute with text around its value', () => {
   it('is what the real binding of Aurelia 2 left on the element', async () => {
     const { hooks, appId, save, stop } = await setup('<b title="Doubled: ${count}"></b><input value="No. ${count}"><i class="row r${count}"></i><user-card label="Hi ${count}"></user-card>');

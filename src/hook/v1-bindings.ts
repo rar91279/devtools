@@ -11,6 +11,8 @@ export interface V1BindingHolder {
   owner: Controller;
   /** The view the binding sits in; a cached if view binds again before it is attached */
   view: any;
+  /** The component or custom attribute whose bindable the binding writes */
+  child?: Controller;
 }
 
 // aurelia-templating: binding -> the custom element whose template holds it (own view, template-controller views, or a child's attribute bindings)
@@ -30,7 +32,7 @@ export function createV1BindingOwners() {
       if (!controller?.behavior || seen.has(controller)) return;
       seen.add(controller);
       // if.bind and repeat.for feed a template controller, which renders views rather than updating the DOM
-      if (owner && !controller.behavior.liftsContent) for (const property of controller.boundProperties ?? []) add(property?.binding, { owner, view: hostView });
+      if (owner && !controller.behavior.liftsContent) for (const property of controller.boundProperties ?? []) add(property?.binding, { owner, view: hostView, child: controller });
       const own = ownsTemplate(controller) ? controller : owner;
       for (const view of v1Views(controller)) {
         if (view.controller && view.controller !== controller) {

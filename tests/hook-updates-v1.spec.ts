@@ -222,6 +222,62 @@ describe('update highlighter on Aurelia 1', () => {
     expect(s.hl.recent(s.getInstanceId(s.counter))).toEqual([{ t: 1000, target: 'text', expression: 'count', value: '2' }]);
   });
 
+  it('names the child component for its bindable, plain or interpolated, and an attribute by its name', () => {
+    const s = fakes();
+    const parent: any = { parts: ['No. ', 'value', '!'], target: s.badge.viewModel, targetProperty: 'label' };
+    const part: any = Object.assign(new s.r(undefined, undefined as any, s.expr('value')), { parent });
+    parent.childBinding1 = part;
+    s.badge.boundProperties.push({ observer: {}, binding: parent });
+    const tooltip = new s.q({ attributeName: 'tooltip' });
+    const tooltipBinding = new s.r(tooltip.viewModel, 'value', s.expr('hint'));
+    tooltip.boundProperties = [{ observer: {}, binding: tooltipBinding }];
+    s.counter.view.controllers.push(tooltip);
+    s.hl.enable(true);
+    s.badgeBinding.updateTarget(1);
+    part.updateTarget('2');
+    tooltipBinding.updateTarget('x');
+    expect((s.hl.recent(s.getInstanceId(s.counter)) as any[]).map(({ target }) => target)).toEqual(['tooltip.value', 'counter-badge.label', 'counter-badge.count']);
+    expect(s.hl.describeBinding(s.badgeBinding)).toEqual({ expression: 'value', target: 'counter-badge.count' });
+  });
+
+  describe('the first write', () => {
+    const newest = (s: ReturnType<typeof fakes>) => (s.hl.recent(s.getInstanceId(s.counter)) as any[])[0];
+
+    it('takes the old value of an interpolation without the text around it', () => {
+      const s = fakes();
+      s.countBinding.target.data = 'Count: 3';
+      Object.assign(s.countBinding, { value: '3' });
+      s.hl.enable(true);
+      s.countBinding.updateTarget(1);
+      expect(newest(s)).toMatchObject({ target: 'text', value: '1', previous: '3' });
+    });
+
+    it('takes the old value of one part of an interpolation', () => {
+      const s = fakes();
+      const parent: any = { parts: ['', 'a', '-', 'b', ''], target: document.createTextNode('x-y'), targetProperty: 'textContent' };
+      const part: any = Object.assign(new s.r(undefined, undefined as any, s.expr('b')), { parent, value: 'y' });
+      parent.childBinding3 = part;
+      s.counter.view.bindings.push(parent);
+      s.hl.enable(true);
+      part.updateTarget('z');
+      expect(newest(s)).toMatchObject({ target: 'text', value: '"z"', previous: '"y"' });
+    });
+
+    it('reads a bindable from the observer of Aurelia, not through a getter', () => {
+      const s = fakes();
+      const run = mock(() => 3);
+      Object.setPrototypeOf(s.badge.viewModel, Object.defineProperty({}, 'count', { get: run }));
+      s.hl.enable(true);
+      s.badgeBinding.updateTarget(1);
+      expect('previous' in newest(s)).toBe(false);
+      s.hl.clear();
+      s.badge.viewModel.__observers__ = { count: { currentValue: 3 } };
+      s.badgeBinding.updateTarget(1);
+      expect(newest(s)).toMatchObject({ value: '1', previous: '3' });
+      expect(run).not.toHaveBeenCalled();
+    });
+  });
+
   it('counts and lists updates with the outline off', () => {
     const s = fakes();
     s.hl.enable(true, false);
