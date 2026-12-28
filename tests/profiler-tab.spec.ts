@@ -994,10 +994,10 @@ describe('profiler-tab ranked', () => {
     const f = await shown();
     button(f.appHost, 'Ranked').click();
     await settle();
-    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Instances Start Updates Average Total Own time Waiting Requests');
+    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Instances Start Updates Average Time Own time Waiting Requests');
     await click(button(f.appHost, 'By instance'));
-    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Start Updates Average Total Own time Waiting Requests');
-    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-detail, total 178 ms, own 178 ms, waiting 208 ms, 1 request, waits for 1 request', 'user-card, total 4.0 ms, own 4.0 ms']);
+    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Start Updates Average Time Own time Waiting Requests');
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['user-detail, time 178 ms, own 178 ms, waiting 208 ms, 1 request, waits for 1 request', 'user-card, time 4.0 ms, own 4.0 ms']);
     expect([...ranked(f.appHost)[1].querySelectorAll('.ranked-num')].map((c) => c.textContent)).toEqual(['240 ms', '–', '–', '4.0 ms', '4.0 ms', '–', '–']);
     key(ranked(f.appHost)[0], 'ArrowDown');
     await settle();
@@ -1014,7 +1014,7 @@ describe('profiler-tab ranked waits for', () => {
     const req = span(2, 'request', 5, 100, 1, { label: 'GET /p', request: request({ by: { spanId: 1, how: 'in' } }) });
     const f = await shown(snapshot([activity(0, 0, 100, 'poller attached', [hook, req])]));
     await click(button(f.appHost, 'Ranked'));
-    expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, 1 instance, total 10 ms, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
+    expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, 1 instance, time 10 ms, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
     await click(button(f.appHost, 'By instance'));
     await click(ranked(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['poller · waits for 1 request', 'Slowest step: attached(), 10 ms in 1 call']);
@@ -1050,7 +1050,7 @@ describe('profiler-tab ranked counts each component once', () => {
   const joined = (start: number, end: number, count: number) => span(1, 'update', start, end, null, { componentId: 'aui-1', name: 'app', count, label: 'updates' });
   const tag = span(2, 'activate', 4, 153, null, { componentId: 'aui-2', name: 'price-tag' });
 
-  it('ranks the slow child first and says on Total when updates were joined', async () => {
+  it('ranks the slow child first and says on Time when updates were joined', async () => {
     const f = await shownRanked(joined(0, 157, 3), tag);
     expect(ranked(f.appHost).map((o) => [o.querySelector('.ranked-name')!.textContent, total(o).textContent!.trim(), total(o).title])).toEqual([
       ['price-tag', '149 ms', ''],
@@ -1061,7 +1061,7 @@ describe('profiler-tab ranked counts each component once', () => {
     await f.stop(true);
   });
 
-  it('has no title on Total for a single update', async () => {
+  it('has no title on Time for a single update', async () => {
     const f = await shownRanked(joined(0, 157, 1), tag);
     expect(ranked(f.appHost).map((o) => total(o).title)).toEqual(['', '']);
     await f.stop(true);
@@ -1090,11 +1090,11 @@ describe('profiler-tab from the slow component to its code', () => {
   const line = (root: Element) => root.querySelector('.profiler-most-time');
   const lineText = (root: Element) => line(root)?.textContent!.replace(/\s+/g, ' ').trim();
   const openLabels = (root: Element) => controlNames(root, '.detail-actions').filter((name) => name!.startsWith('Open '));
-  const selectedRow = (root: Element) => ranked(root).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label')!.split(', total')[0]);
+  const selectedRow = (root: Element) => ranked(root).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label')!.split(', time')[0]);
 
   it('names the component behind a long frame and opens its row in Ranked', async () => {
     const f = await shown(sale(30, 5));
-    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances');
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances, 147 ms of it in binding()');
     f.tab.filterText = 'long';
     await settle();
     await click(line(f.appHost)!.querySelector('button')!);
@@ -1106,7 +1106,7 @@ describe('profiler-tab from the slow component to its code', () => {
 
   it('says one instance in the singular, and has no line below half of the frame', async () => {
     const f = await shown(sale(1, 80));
-    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 80 ms in 1 instance');
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 80 ms in 1 instance, 78 ms of it in binding()');
     await f.stop(true);
     const g = await shown(sale(1, 78.5));
     expect(line(g.appHost) === null).toBe(true);
@@ -1116,12 +1116,12 @@ describe('profiler-tab from the slow component to its code', () => {
   it('With By instance names the one instance without a count, and many together as a component', async () => {
     localStorage.setItem('au-devtools.profiler.group', 'false');
     const f = await shown(sale(1, 150));
-    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms');
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms, 147 ms of it in binding()');
     await click(line(f.appHost)!.querySelector('button')!);
     expect([f.tab.grouped, selectedRow(f.appHost)]).toEqual([false, ['price-tag']]);
     await f.stop(true);
     const g = await shown(sale(30, 5));
-    expect(lineText(g.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances');
+    expect(lineText(g.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances, 147 ms of it in binding()');
     await click(line(g.appHost)!.querySelector('button')!);
     expect([g.tab.grouped, selectedRow(g.appHost)]).toEqual([true, ['price-tag, 30 instances']]);
     await g.stop(true);
@@ -1213,7 +1213,7 @@ describe('profiler-tab ranked by component', () => {
     expect([pressed(toggle), pressed(button(f.appHost, 'By instance'))]).toEqual(['false', 'true']);
     expect(f.appHost.querySelector('input[type="checkbox"].profiler-group, .profiler-ranked-tools') === null).toBe(true);
     expect(filter(f.appHost).placeholder).toBe('Filter components');
-    expect(labels(f.appHost)).toEqual(['app, total 10 ms, own 10 ms', 'user-card, total 5.0 ms, own 5.0 ms, 2 requests', 'user-card, total 3.0 ms, own 3.0 ms, 1 request', 'user-list, total 2.0 ms, own 2.0 ms']);
+    expect(labels(f.appHost)).toEqual(['app, time 10 ms, own 10 ms', 'user-card, time 5.0 ms, own 5.0 ms, 2 requests', 'user-card, time 3.0 ms, own 3.0 ms, 1 request', 'user-list, time 2.0 ms, own 2.0 ms']);
     await f.stop(true);
   });
 
@@ -1242,8 +1242,8 @@ describe('profiler-tab ranked by component', () => {
 
   it('adds up the instances of each component with an Instances column', async () => {
     const f = await grouped();
-    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Instances Start Updates Average Total Own time Waiting Requests');
-    expect(labels(f.appHost)).toEqual(['app, 1 instance, total 10 ms, own 10 ms', 'user-card, 2 instances, total 8.0 ms, own 8.0 ms, 3 requests', 'user-list, 1 instance, total 2.0 ms, own 2.0 ms']);
+    expect(text(f.appHost.querySelector('.ranked-head')!).trim()).toBe('Component Instances Start Updates Average Time Own time Waiting Requests');
+    expect(labels(f.appHost)).toEqual(['app, 1 instance, time 10 ms, own 10 ms', 'user-card, 2 instances, time 8.0 ms, own 8.0 ms, 3 requests', 'user-list, 1 instance, time 2.0 ms, own 2.0 ms']);
     expect([...ranked(f.appHost)[1].querySelectorAll('.ranked-num')].map((c) => c.textContent)).toEqual(['2', '2.0 ms', '–', '–', '8.0 ms', '8.0 ms', '–', '3']);
     await f.stop(true);
   });
@@ -1271,7 +1271,7 @@ describe('profiler-tab ranked by component', () => {
     await click(show);
     expect(pressed(button(f.appHost, 'By instance'))).toBe('true');
     expect(filter(f.appHost).value).toBe('user-card');
-    expect(labels(f.appHost)).toEqual(['user-card, total 5.0 ms, own 5.0 ms, 2 requests', 'user-card, total 3.0 ms, own 3.0 ms, 1 request']);
+    expect(labels(f.appHost)).toEqual(['user-card, time 5.0 ms, own 5.0 ms, 2 requests', 'user-card, time 3.0 ms, own 3.0 ms, 1 request']);
     expect(localStorage.getItem('au-devtools.profiler.group')).toBe('false');
     await f.stop(true);
   });
@@ -1282,15 +1282,65 @@ describe('profiler-tab ranked by component', () => {
         span(1, 'activate', 0, 20, null, { componentId: 'aui-1', name: 'app' }),
         span(2, 'activate', 1, 11, 1, { componentId: 'aui-2', name: 'user-card-list' }),
         span(3, 'activate', 2, 5, 2, { componentId: 'aui-3', name: 'user-card' }),
+        span(4, 'activate', 5, 6, 2, { componentId: 'aui-4', name: 'user-card' }),
       ]),
     ]));
     await click(button(f.appHost, 'Ranked'));
     await click(ranked(f.appHost).find((o) => o.getAttribute('aria-label')!.startsWith('user-card,'))!);
     await click(button(f.appHost, 'Show instances'));
-    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card']);
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card', 'user-card']);
     await type(filter(f.appHost), 'user-card-');
     await type(filter(f.appHost), 'user-card');
-    expect(labels(f.appHost).map((l) => l!.split(',')[0]).sort()).toEqual(['user-card', 'user-card-list']);
+    expect(labels(f.appHost).map((l) => l!.split(',')[0]).sort()).toEqual(['user-card', 'user-card', 'user-card-list']);
+    await f.stop(true);
+  });
+
+  it('offers Select in Components for one instance on the page, neither button once it is gone, and the disabled one in a loaded profile', async () => {
+    const gone = await grouped();
+    await click(ranked(gone.appHost)[0]);
+    expect(button(gone.appHost, 'Select in Components').getAttribute('aria-disabled')).toBe('false');
+    gone.tab.presentNames = {};
+    await settle();
+    expect(controlNames(gone.appHost, '.detail-actions').slice(0, 1)).toEqual(['Show in Timeline: app activate']);
+    await gone.tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-profile', version: 1, savedAt: new Date().toISOString(), page: { url: 'http://other.test/', aureliaVersion: 2 }, profile: CARDS })], 'one.json'));
+    await settle();
+    await click(ranked(gone.appHost)[0]);
+    const off = button(gone.appHost, 'Select in Components');
+    expect([off.getAttribute('aria-disabled'), off.title]).toEqual(['true', LOADED_TITLE]);
+    await gone.stop(true);
+
+    const selectComponent = mock();
+    const f = await render({ host: makeHost(CARDS), shell: { ...makeShell(), selectComponent } });
+    await recordAndStop(f);
+    await click(button(f.appHost, 'Ranked'));
+    await click(ranked(f.appHost)[0]);
+    const select = button(f.appHost, 'Select in Components');
+    expect([select.getAttribute('aria-keyshortcuts'), select.getAttribute('aria-disabled'), button(f.appHost, 'Show instances') === undefined]).toEqual(['Alt+C', 'false', true]);
+    await click(select);
+    expect(selectComponent.mock.calls).toEqual([['aui-1']]);
+    await f.stop(true);
+  });
+
+  it('reads a duration in the filter: the length of Waterfall rows, long frames included, and the Time of Ranked', async () => {
+    const profile = structuredClone(CARDS);
+    profile.activities[0].frames = [{ start: 0, duration: 60, blocking: 10 }];
+    const f = await shown(profile);
+    const waterfall = () => rows(f.appHost).map((r) => r.getAttribute('aria-label')!.split(',')[0]);
+    expect(filter(f.appHost).title).toBe('Name, or >1 for rows longer than 1 ms');
+    await type(filter(f.appHost), '>=5 card');
+    expect(waterfall()).toEqual(['app activate', 'user-list activate', 'user-card activate']);
+    expect(f.tab.matchText).toBe('1 match');
+    await type(filter(f.appHost), '>50');
+    expect(waterfall()).toEqual(['Long frame']);
+    await type(filter(f.appHost), '>x');
+    expect(waterfall()).toEqual([]);
+    await click(button(f.appHost, 'Ranked'));
+    await type(filter(f.appHost), '>5');
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['app', 'user-card']);
+    await type(filter(f.appHost), '>5 card');
+    expect(labels(f.appHost).map((l) => l!.split(',')[0])).toEqual(['user-card']);
+    await type(filter(f.appHost), '>50');
+    expect(f.tab.rankedEmptyText).toBe('No components match ">50".');
     await f.stop(true);
   });
 
@@ -1340,7 +1390,7 @@ describe('profiler-tab ranked by component', () => {
     await type(filter(f.appHost), 'counter');
     expect(ranked(f.appHost)).toHaveLength(0);
     await click(activities(f.appHost)[1]);
-    expect(labels(f.appHost)).toEqual(['counter, total 1.0 ms, 1 update']);
+    expect(labels(f.appHost)).toEqual(['counter, time 1.0 ms, 1 update']);
     await click(button(f.appHost, 'Clear'));
     await recordAndStop(f);
     await click(button(f.appHost, 'Ranked'));
@@ -1366,7 +1416,7 @@ describe('profiler-tab all activities and sorting', () => {
   it('starts the list with All activities and shows them in Ranked, each instance once', async () => {
     const f = await all();
     expect(activityOptions(f.appHost)[0].textContent!.trim()).toBe('All activities');
-    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['page, 1 instance, total 15 ms, own 15 ms', 'counter, 1 instance, total 7.0 ms, 6 updates', 'user-card, 1 instance, total 3.0 ms, 1 update']);
+    expect(ranked(f.appHost).map((o) => o.getAttribute('aria-label'))).toEqual(['page, 1 instance, time 15 ms, own 15 ms', 'counter, 1 instance, time 7.0 ms, 6 updates', 'user-card, 1 instance, time 3.0 ms, 1 update']);
     await click(ranked(f.appHost)[2]);
     expect(detail(f.appHost)).toEqual(['1 instance of user-card in this recording.']);
     expect([numbers(f.appHost), share(f.appHost)]).toEqual([['Updates 1', 'Average update 3.0 ms'], '12 % of all component time in this recording']);
@@ -1421,15 +1471,15 @@ describe('profiler-tab all activities and sorting', () => {
     await f.stop(true);
   });
 
-  it('opens by Total, turns the order on a second press and says it', async () => {
+  it('opens by Time, turns the order on a second press and says it', async () => {
     const f = await all();
     expect(ranked(f.appHost).map((o) => o.querySelector('.ranked-total')!.textContent!.trim())).toEqual(['15 ms', '7.0 ms', '3.0 ms']);
     expect(ranked(f.appHost).map((o) => o.querySelector<HTMLElement>('.ranked-bar > span')!.style.width)).toEqual(['100%', `${(7 / 15) * 100}%`, '20%']);
-    expect(head(f.appHost, 'Total').getAttribute('aria-label')).toBe('Total, sorted descending');
+    expect(head(f.appHost, 'Time').getAttribute('aria-label')).toBe('Time, sorted descending');
     const updates = head(f.appHost, 'Updates');
     updates.focus();
     await click(updates);
-    expect([names(f.appHost), updates.getAttribute('aria-label'), head(f.appHost, 'Total').getAttribute('aria-label')]).toEqual([['counter', 'user-card', 'page'], 'Updates, sorted descending', 'Total']);
+    expect([names(f.appHost), updates.getAttribute('aria-label'), head(f.appHost, 'Time').getAttribute('aria-label')]).toEqual([['counter', 'user-card', 'page'], 'Updates, sorted descending', 'Time']);
     await click(updates);
     expect([names(f.appHost), updates.getAttribute('aria-label')]).toEqual([['page', 'user-card', 'counter'], 'Updates, sorted ascending']);
     expect(document.activeElement!.textContent!.trim()).toBe('Updates');
@@ -1442,15 +1492,22 @@ describe('profiler-tab all activities and sorting', () => {
     await f.stop(true);
   });
 
-  it('sorts by Total again when the sorted column is hidden or gone', async () => {
+  it('sorts by Time again when the sorted column is hidden or gone', async () => {
     const f = await all();
     await click(head(f.appHost, 'Updates'));
     f.tab.rankedColumns.toggle('updates');
     await settle();
-    expect([names(f.appHost)[0], head(f.appHost, 'Total').getAttribute('aria-label')]).toEqual(['page', 'Total, sorted descending']);
+    expect([names(f.appHost)[0], head(f.appHost, 'Time').getAttribute('aria-label')]).toEqual(['page', 'Time, sorted descending']);
     await click(head(f.appHost, 'Instances'));
     await click(button(f.appHost, 'By instance'));
-    expect(head(f.appHost, 'Total').getAttribute('aria-label')).toBe('Total, sorted descending');
+    expect(head(f.appHost, 'Time').getAttribute('aria-label')).toBe('Time, sorted descending');
+    await f.stop(true);
+  });
+
+  it('keeps the stored width of the Time column', async () => {
+    localStorage.setItem('au-devtools.columns.profiler-ranked', JSON.stringify({ w: { total: 150 }, h: [] }));
+    const f = await all();
+    expect(f.tab.rankedColumns.style).toBe('--col-total: 150px');
     await f.stop(true);
   });
 
@@ -2263,7 +2320,7 @@ describe('profiler-tab long frames', () => {
     await click(button(f.appHost, 'Ranked'));
     expect(ranked(f.appHost).length).toBe(1);
     expect(f.appHost.querySelector('.profiler-unranked')).toBeNull();
-    expect(button(f.appHost, 'Total, sorted descending').title).toBe('Hooks and updates. Event handlers are not included.');
+    expect(button(f.appHost, 'Time, sorted descending').title).toBe('Hooks and updates of this component. Without child components and event handlers.');
     await f.stop(true);
   });
 
@@ -2548,13 +2605,13 @@ describe('profiler-tab compare', () => {
       await settle();
       const head = f.appHost.querySelector(".ranked-head")!;
       expect(head.hasAttribute("aria-hidden")).toBe(false);
-      expect(labels(head)).toEqual(["Instances", "Start", "Updates", "Average", "Total", "Own time", "Waiting", "Requests"].map((c) => `${c} column width`));
+      expect(labels(head)).toEqual(["Instances", "Start", "Updates", "Average", "Time", "Own time", "Waiting", "Requests"].map((c) => `${c} column width`));
       const view = f.appHost.querySelector<HTMLElement>(".profiler-ranked-view")!;
       head.querySelector("[aria-label=\"Own time column width\"]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
       await settle();
       expect(view.style.getPropertyValue("--col-own")).toBe("32px");
       const items = await menu(f.appHost, head);
-      expect(items.map((i) => i.textContent!.trim())).toEqual(["Component", "Instances", "Start", "Updates", "Average", "Total", "Own time", "Waiting", "Requests", "Reset columns"]);
+      expect(items.map((i) => i.textContent!.trim())).toEqual(["Component", "Instances", "Start", "Updates", "Average", "Time", "Own time", "Waiting", "Requests", "Reset columns"]);
       expect(items.filter((i) => i.getAttribute("aria-checked") === "false").map((i) => i.textContent!.trim())).toEqual(["Start", "Average"]);
       items[7].click();
       await settle();

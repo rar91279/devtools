@@ -315,7 +315,7 @@ test.describe('Profiler tab', () => {
     await tab.getByRole('button', { name: 'Ranked' }).click();
     await expect(tab.getByRole('button', { name: 'By component' })).toHaveAttribute('aria-pressed', 'true');
     await expect(tab.getByRole('button', { name: 'By instance' })).toHaveAttribute('aria-pressed', 'false');
-    await expect(tab.locator('.ranked-head .ranked-sort:visible')).toHaveText(['Component', 'Instances', 'Updates', 'Total', 'Own time', 'Waiting', 'Requests']);
+    await expect(tab.locator('.ranked-head .ranked-sort:visible')).toHaveText(['Component', 'Instances', 'Updates', 'Time', 'Own time', 'Waiting', 'Requests']);
     const option = tab.getByRole('listbox', { name: 'Ranked components' }).getByRole('option', { name: /^toggled-panel,/ });
     await expect(option).toHaveAttribute('aria-label', /, waiting (\d{2,}|[6-9]\.\d) ms/);
     await app.close();
@@ -349,7 +349,7 @@ test.describe('Profiler tab', () => {
   });
 
   for (const fixture of [{ version: 2, url: '/' }, { version: 1, url: 'http://localhost:4175/' }]) {
-    test(`Aurelia ${fixture.version}: All activities adds up the recording, sorts by a header and keeps Component and Total at 280 px`, async ({ context, extensionId }) => {
+    test(`Aurelia ${fixture.version}: All activities adds up the recording, sorts by a header and keeps Component and Time at 280 px`, async ({ context, extensionId }) => {
       const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'profiler', url: fixture.url, version: fixture.version, width: 1280 });
       const tab = profilerTab(panel);
       const record = tab.locator('button.record-btn');
@@ -375,7 +375,7 @@ test.describe('Profiler tab', () => {
       const total = await updates();
 
       const head = tab.locator('.ranked-head');
-      await expect(head.getByRole('button', { name: 'Total, sorted descending' })).toBeVisible();
+      await expect(head.getByRole('button', { name: 'Time, sorted descending' })).toBeVisible();
       await head.getByRole('button', { name: 'Updates' }).click();
       const column = async () => (await rows.locator('.ranked-updates').allTextContents()).map((t) => Number(t) || 0);
       expect(await column()).toEqual([...(await column())].sort((a, b) => b - a));
@@ -386,7 +386,7 @@ test.describe('Profiler tab', () => {
       await counter.click();
       await expect(tab.locator('.profiler-share')).toHaveText(/ % of all component time in this recording$/);
       await panel.setViewportSize({ width: 280, height: 600 });
-      await expect(head.locator('.ranked-sort:visible')).toHaveText(['Component', 'Total']);
+      await expect(head.locator('.ranked-sort:visible')).toHaveText(['Component', 'Time']);
       expect(await tab.locator('.profiler-ranked-view').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
       await activities.getByRole('option', { name: /increment/ }).first().click();

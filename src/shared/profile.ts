@@ -302,16 +302,19 @@ export function waterfallRows(spans: WaterfallSpan[], hidden: Partial<Record<Row
   return rows;
 }
 
-let lastMatch: { spans: WaterfallSpan[]; test: (text: string) => boolean; result: { kept: WaterfallSpan[]; matches: number } } | null = null;
+/** Tells by a row's name and length whether a filter keeps it */
+export type RowTest = (name: string, ms: number) => boolean;
 
-/** The spans whose row name matches, with their ancestors so each keeps its place in the tree; the last result is reused for the same list and test, so the status line and the Waterfall share one pass */
-export function spansMatching(spans: WaterfallSpan[], test: (text: string) => boolean, v1 = false): { kept: WaterfallSpan[]; matches: number } {
+let lastMatch: { spans: WaterfallSpan[]; test: RowTest; result: { kept: WaterfallSpan[]; matches: number } } | null = null;
+
+/** The spans whose row matches, with their ancestors so each keeps its place in the tree; the last result is reused for the same list and test, so the status line and the Waterfall share one pass */
+export function spansMatching(spans: WaterfallSpan[], test: RowTest, v1 = false): { kept: WaterfallSpan[]; matches: number } {
   if (lastMatch?.spans === spans && lastMatch.test === test) return lastMatch.result;
   const byId = new Map(spans.map((span) => [span.id, span]));
   const keep = new Set<number>();
   let matches = 0;
   for (const span of spans) {
-    if (!test(rowName(span, v1))) continue;
+    if (!test(rowName(span, v1), duration(span))) continue;
     matches++;
     for (let s: WaterfallSpan | undefined = span; s && !keep.has(s.id); s = byId.get(s.parent!)) keep.add(s.id);
   }
@@ -385,11 +388,22 @@ function keysOf(spans: WaterfallSpan[], known?: Map<string, string>): (span: Wat
   return ({ kind, componentId, name }) => (kind === 'navigation' || kind === 'request' ? '' : (componentId ?? (name ? (local.get(name) ?? known?.get(name) ?? `name:${name}`) : '')));
 }
 
-/** The method that took at least half of the own time; compile, render and the rest of an activation are no method */
-function slowestStep(steps: Map<string, { ms: number; calls: number }>, own: number): Pick<RankedComponent, 'step'> {
+type Steps = Map<string, { ms: number; calls: number }>;
+
+/** Adds the time and calls of each lifecycle method among the rows */
+function addSteps(steps: Steps, rows: WorkRow[], children: Map<number, WaterfallSpan[]>, timeIn: (row: WorkRow) => number): void {
+  for (const row of rows) {
+    if (!isHookRow(row.span)) continue;
+    const step = steps.get(row.span.label) ?? { ms: 0, calls: 0 };
+    steps.set(row.span.label, { ms: step.ms + Math.min(timeIn(row), ownTime(row.span, children)), calls: step.calls + 1 });
+  }
+}
+
+/** The method that took at least half of the time; compile, render and the rest of an activation are no method */
+function slowestStep(steps: Steps, time: number): Pick<RankedComponent, 'step'> {
   const [method, step] = [...steps].reduce((a, b) => (b[1].ms > a[1].ms ? b : a), ['', { ms: 0, calls: 0 }]);
-  const ms = Math.min(step.ms, own);
-  return ms > 0 && ms >= own / 2 ? { step: { method, ms, calls: step.calls } } : {};
+  const ms = Math.min(step.ms, time);
+  return ms > 0 && ms >= time / 2 ? { step: { method, ms, calls: step.calls } } : {};
 }
 
 const byTotal = (a: Pick<ComponentTime, 'total' | 'name'>, b: Pick<ComponentTime, 'total' | 'name'>) => b.total - a.total || compareNames(a, b);
@@ -421,6 +435,8 @@ export function rankInstances({ spans, start, end }: Worked, keyOf = keysOf(span
     .sort(byTotal);
 }
 
+/** Whether the recording says how much of the joined updates ran in the component's own rows */
+const hasOwnUpdates = (rows: WorkRow[]): boolean => rows.some(({ span }) => span.ownUpdates);
 const isJoined = (row: WorkRow): boolean => isUpdate(row) && row.span.count !== 1;
 
 /** The time of each row when joined updates take none from the rows of their own component they began in: most of them ran later. Those of other components keep their place. */
@@ -432,7 +448,7 @@ function timesWithoutJoined(ranked: ComponentTime[], from: number, to: number): 
 
 /** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
 export function rankComponents(activities: Worked[], byName: boolean): RankedComponent[] {
-  const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string>; steps: Map<string, { ms: number; calls: number }> }>();
+  const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string>; steps: Steps }>();
   const known = idsByName(activities.flatMap(({ spans }) => spans));
   for (const activity of activities) {
     const { spans } = activity;
@@ -451,13 +467,9 @@ export function rankComponents(activities: Worked[], byName: boolean): RankedCom
       item.own += own;
       item.update += update;
       for (const wait of waitsOf(rows)) item.waits.push(wait);
-      const corrected = rows.some(({ span }) => span.ownUpdates);
+      addSteps(item.steps, rows, children, hasOwnUpdates(rows) ? (row) => times.get(row.span)! : timeOf);
       for (const { span, time } of rows) {
         item.start = Math.min(item.start, span.start);
-        if (isHookRow(span)) {
-          const step = item.steps.get(span.label) ?? { ms: 0, calls: 0 };
-          item.steps.set(span.label, { ms: step.ms + Math.min(corrected ? times.get(span)! : time, ownTime(span, children)), calls: step.calls + 1 });
-        }
         if (span.kind !== 'update') continue;
         item.updates += span.count ?? 0;
         if ((span.count ?? 0) > 1 && duration(span) - time > CLOCK_MS / 2) item.approximate = true;
@@ -486,6 +498,8 @@ export interface MostTime {
   ms: number;
   /** Its instances that worked in the frame */
   count: number;
+  /** The lifecycle method that took at least half of that time */
+  step?: { method: string; ms: number };
 }
 
 /** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when all events of the activity ran in the frame, and else take no time from their component either. */
@@ -494,17 +508,23 @@ export function mostTimeIn({ start, duration }: LongFrame, activity: Worked, byN
   const from = Math.max(start, activity.start);
   const to = Math.min(end, activity.end);
   const whole = activity.start >= start - CLOCK_MS && lastEvent(activity) <= end + CLOCK_MS;
-  const items = new Map<string, MostTime>();
+  const items = new Map<string, MostTime & { steps: Steps }>();
+  const children = childrenOf(activity.spans);
   const ranked = rankInstances({ spans: activity.spans, start: from, end: to });
   const times = timesWithoutJoined(ranked, from, to);
   for (const { key: instance, name, total, rows } of ranked) {
     const ms = whole ? total : sum(rows.filter((row) => !isJoined(row)), ({ span }) => times.get(span)!);
     if (ms <= 0) continue;
     const key = byName ? `name:${name}` : instance;
-    const item = items.get(key) ?? { key, name, ms: 0, count: 0 };
+    const item = items.get(key) ?? { key, name, ms: 0, count: 0, steps: new Map() };
+    addSteps(item.steps, rows, children, !whole || hasOwnUpdates(rows) ? (row) => times.get(row.span)! : timeOf);
     items.set(key, { ...item, ms: item.ms + ms, count: item.count + 1 });
   }
-  return [...items.values()].find(({ ms }) => ms >= duration / 2) ?? null;
+  const most = [...items.values()].find(({ ms }) => ms >= duration / 2);
+  if (!most) return null;
+  const { steps, ...named } = most;
+  const { step } = slowestStep(steps, most.ms);
+  return step ? { ...named, step: { method: step.method, ms: step.ms } } : named;
 }
 
 /** The part of a time range that no component's hook, render or update covers */

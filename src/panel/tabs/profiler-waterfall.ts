@@ -4,7 +4,7 @@ import { movedTo } from '../../sidebar/list-keys';
 import { formatMs } from '../../shared/notation';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { FrameSpan, ROW_TYPES, RowType, STILL_WAITING, WaterfallRow, duration, rowName, rowType, rulerTicks, spansMatching, stillWaiting, waterfallRows } from '../../shared/profile';
+import { FrameSpan, ROW_TYPES, RowTest, RowType, STILL_WAITING, WaterfallRow, duration, rowName, rowType, rulerTicks, spansMatching, stillWaiting, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
 export const ROW_STEP = 500;
@@ -42,7 +42,7 @@ export class ProfilerWaterfall {
   @bindable start = 0;
   @bindable end = 0;
   @bindable selectedId: number | null = null;
-  @bindable filter: ((text: string) => boolean) | null = null;
+  @bindable filter: RowTest | null = null;
   @bindable v1 = false;
   /** Enter on a row, once it is selected */
   @bindable enterDetail: (() => void) | null = null;
@@ -124,7 +124,7 @@ export class ProfilerWaterfall {
 
   get rows(): Row[] {
     const filter = this.filter;
-    const frames = filter ? this.frames.filter((frame) => filter(frame.label)) : this.frames;
+    const frames = filter ? this.frames.filter((frame) => filter(frame.label, duration(frame))) : this.frames;
     return [...frames.map((span) => ({ span, level: 1, parent: null, children: 0 })), ...waterfallRows(filter ? spansMatching(this.spans, filter, this.v1).kept : this.spans, this.hidden)];
   }
 

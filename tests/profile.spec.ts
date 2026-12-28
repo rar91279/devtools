@@ -652,6 +652,33 @@ describe('the step and the component that took the time', () => {
     }
   });
 
+  it('names the method that took at least half of the time in the frame', () => {
+    const tag = (hook: number, label = 'binding', kind: WaterfallSpan['kind'] = 'hook') => {
+      const act = s('activate', 0, 100, null, TAG);
+      return { start: 0, end: 100, spans: [act, s(kind, 0, hook, act.id, { ...TAG, label })] };
+    };
+    const stepIn = (activity: ReturnType<typeof tag>, duration = 120) => mostTimeIn(frame(0, duration), activity, true)?.step;
+    expect(stepIn(tag(50))).toEqual({ method: 'binding', ms: 50 });
+    expect(stepIn(tag(49.9))).toBeUndefined();
+    expect(stepIn(tag(90, 'template', 'compile'))).toBeUndefined();
+    expect(stepIn(tag(100), 60)).toEqual({ method: 'binding', ms: 60 });
+  });
+
+  it('adds up a method over the instances of a component', () => {
+    const spans = [0, 50].flatMap((start, i) => {
+      const act = s('activate', start, start + 50, null, at(`aui-${i + 2}`, 'price-tag'));
+      return [act, s('hook', start, start + 40, act.id, { ...at(`aui-${i + 2}`, 'price-tag'), label: 'binding' })];
+    });
+    expect(mostTimeIn(frame(0, 100), { start: 0, end: 100, spans }, true)).toEqual({ key: 'name:price-tag', name: 'price-tag', ms: 100, count: 2, step: { method: 'binding', ms: 80 } });
+  });
+
+  it('names a slow method in a frame however long joined updates of its component took', () => {
+    for (const updates of [5, 40, 60]) {
+      expect([updates, mostTimeIn(frame(0, 120), { start: 0, end: 300, spans: slowBinding(updates) }, true)?.step]).toEqual([updates, { method: 'binding', ms: 99.5 }]);
+      expect([updates, mostTimeIn(frame(0, 120), { start: 0, end: 102, spans: slowBinding(updates) }, true)?.step]).toEqual([updates, { method: 'binding', ms: 99.5 }]);
+    }
+  });
+
   it('gives a component no time of another whose joined updates began in its method', () => {
     const other = s('update', 1, 41, null, { ...at('aui-3', 'other'), count: 4 });
     const [act, hook] = slowBinding(0);

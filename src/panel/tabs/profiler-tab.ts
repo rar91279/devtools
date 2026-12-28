@@ -12,8 +12,8 @@ import { ProfileComparisonRow, compareActivities, matchActivity } from '../../sh
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { FrameSpan, MostTime, STILL_WAITING, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, CalledMethod, calledMethodOf, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, stillWaiting, updatedIn, waitedFor, waterfallRows, workingTime } from '../../shared/profile';
-import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
+import { FrameSpan, MostTime, RowTest, STILL_WAITING, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, CalledMethod, calledMethodOf, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, stillWaiting, updatedIn, waitedFor, waterfallRows, workingTime } from '../../shared/profile';
+import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
 import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
@@ -29,6 +29,7 @@ export const NOTHING_RECORDED = 'Nothing was recorded. Use the app while recordi
 export const HIDDEN_TIMING = 'The server hides timing details (no Timing-Allow-Origin header).';
 export const LOADED_TITLE = 'Not available for a loaded profile';
 export const MEASURING = 'Components is measuring a startup. Wait for it or stop it there first.';
+const FILTER_HINT = 'Name, or >1 for rows longer than 1 ms';
 export const NO_WATERFALL_TITLE = 'Select one activity to see its Waterfall';
 
 export interface OpenedProfile {
@@ -73,7 +74,7 @@ export interface RankedItem extends RankedComponent {
   averageText: string;
   totalText: string;
   totalTitle: string;
-  /** The total as a part of the largest row's, for the bar */
+  /** The time as a part of the largest row's, for the bar */
   bar: string;
   ownText: string;
   waitingText: string;
@@ -100,6 +101,8 @@ export interface Detail {
   url?: string;
   /** A grouped Ranked row: the component name whose instances Show instances lists. */
   instancesOf?: string;
+  /** A grouped Ranked row whose one instance is gone */
+  noSelect?: true;
   /** A long frame: the component that took most of it, a link to Ranked, and the words after its name */
   mostTime?: MostTime & { text: string };
   /** A Ranked row: its key numbers and its part of the component time. */
@@ -187,7 +190,7 @@ export class ProfilerTab {
     { id: 'start', label: 'Start', off: true },
     { id: 'updates', label: 'Updates' },
     { id: 'average', label: 'Average', off: true },
-    { id: 'total', label: 'Total' },
+    { id: 'total', label: 'Time' },
     { id: 'own', label: 'Own time' },
     { id: 'waiting', label: 'Waiting' },
     { id: 'requests', label: 'Requests' },
@@ -445,11 +448,11 @@ export class ProfilerTab {
   }
 
   get matcher(): TextMatcher {
-    return textMatcher(this.filterText.trim(), this.regex);
+    return textMatcher(parseDurationFilter(this.filterText).rest, this.regex);
   }
 
   get filterTitle(): string {
-    return this.matcher.invalid ? INVALID_REGEX : '';
+    return this.matcher.invalid ? INVALID_REGEX : FILTER_HINT;
   }
 
   get filterShown(): boolean {
@@ -458,9 +461,10 @@ export class ProfilerTab {
 
   /** Null without filter text, so the Waterfall shows every row; computed so the status line and the Waterfall pass the same test to spansMatching's cache */
   @computed({ deps: ['filterText', 'regex'], flush: 'sync' })
-  get spanFilter(): ((text: string) => boolean) | null {
+  get spanFilter(): RowTest | null {
     const matcher = this.matcher;
-    return this.filterText.trim() ? (text) => matcher.test(text) : null;
+    const least = parseDurationFilter(this.filterText).min ?? 0;
+    return this.filterText.trim() ? (name, ms) => ms >= least && matcher.test(name) : null;
   }
 
   get scope(): string {
@@ -486,7 +490,7 @@ export class ProfilerTab {
     if (!activity || !frame) return undefined;
     const instance = this.grouped ? null : mostTimeIn(frame, activity, false);
     const most = instance ?? mostTimeIn(frame, activity, true);
-    return most ? { ...most, text: `, ${formatMs(most.ms)}${instance ? '' : ` in ${plural(most.count, 'instance')}`}` } : undefined;
+    return most ? { ...most, text: `, ${formatMs(most.ms)}${instance ? '' : ` in ${plural(most.count, 'instance')}`}${most.step ? `, ${formatMs(most.step.ms)} of it in ${most.step.method}()` : ''}` } : undefined;
   }
 
   /** A handler or long frame of the ranked activities that took longer than the first component */
@@ -496,7 +500,7 @@ export class ProfilerTab {
     return longest && { ...longest, ms: formatWholeMs(longest.ms), activity: this.showingAll ? longest.activity : this.selectedActivity };
   }
 
-  /** The chosen order while its column shows, else by Total, so the rows never follow a number that is not there */
+  /** The chosen order while its column shows, else by Time, so the rows never follow a number that is not there */
   get rankedSort(): { column: RankedColumn; descending: boolean } {
     const { column } = this.sort;
     return this.rankedColumns.hidden[column] || (column === 'count' && !this.grouped) ? TOTAL_FIRST : this.sort;
@@ -507,7 +511,7 @@ export class ProfilerTab {
     const titles: Partial<Record<RankedColumn, string>> = {
       start: `When the component first worked, from the start of the ${this.scope}`,
       average: 'Update time divided by the number of updates',
-      total: 'Hooks and updates. Event handlers are not included.',
+      total: 'Hooks and updates of this component. Without child components and event handlers.',
       waiting: "Time the component's hooks waited for promises; not part of Own time",
     };
     return this.rankedColumns.columns
@@ -524,10 +528,10 @@ export class ProfilerTab {
   @computed({ deps: ['ranking', 'filterText', 'regex', 'instancesOf', 'rankedSort'], flush: 'sync' })
   get rankedMatches(): RankedComponent[] {
     const query = this.filterText.trim().toLowerCase();
-    const matcher = this.matcher;
+    const matches = this.spanFilter;
     const exact = query === this.instancesOf?.toLowerCase();
     const { column, descending } = this.rankedSort;
-    return sortRanked(this.ranking.items.filter((item) => (exact ? item.name.toLowerCase() === query : matcher.test(item.name))), column, descending);
+    return sortRanked(this.ranking.items.filter((item) => (exact ? item.name.toLowerCase() === query : !matches || matches(item.name, item.total))), column, descending);
   }
 
   @computed({ deps: ['rankedMatches'], flush: 'sync' })
@@ -547,7 +551,7 @@ export class ProfilerTab {
       ownText: orDash(item.own, formatMs),
       waitingText: orDash(item.waiting, formatMs),
       requestsText: orDash(item.requests, formatNumber),
-      ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.total, (n) => `total ${formatMs(n)}`), ...part(item.own, (n) => `own ${formatMs(n)}`), ...part(item.updates, (n) => plural(n, 'update')), ...part(item.waiting, (n) => `waiting ${formatMs(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
+      ariaLabel: [item.name, ...(grouped ? [plural(item.count, 'instance')] : []), ...part(item.total, (n) => `time ${formatMs(n)}`), ...part(item.own, (n) => `own ${formatMs(n)}`), ...part(item.updates, (n) => plural(n, 'update')), ...part(item.waiting, (n) => `waiting ${formatMs(n)}`), ...part(item.requests, (n) => plural(n, 'request')), ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(', '),
     }));
   }
 
@@ -559,7 +563,7 @@ export class ProfilerTab {
   get matchText(): string {
     const filter = this.spanFilter;
     if (!filter || !this.filterShown) return '';
-    return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches + this.currentFrames.filter((f) => filter(f.label)).length : this.rankedMatches.length);
+    return matchesText(this.shownView === 'waterfall' ? spansMatching(this.currentSpans, filter, this.v1).matches + this.currentFrames.filter((f) => filter(f.label, duration(f))).length : this.rankedMatches.length);
   }
 
   get rankedEmptyText(): string | null {
@@ -581,7 +585,7 @@ export class ProfilerTab {
       const { step } = item;
       const stepLines = step ? [`Slowest step: ${step.method}(), ${formatMs(step.ms)} in ${plural(step.calls, 'call')}`] : [];
       const key = { ...this.keyNumbers(item), ...hookSource(step?.method), name: item.name, code: true };
-      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this ${this.scope}.`, ...stepLines], instancesOf: item.name, componentId: item.ids.find((id) => id in this.presentNames) ?? item.ids[0], ...key };
+      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this ${this.scope}.`, ...stepLines], ...this.instancesTarget(item), componentId: item.ids.find((id) => id in this.presentNames) ?? item.ids[0], ...key };
       const head = [item.name, ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ');
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
       if (!activation) return { lines: [head, ...stepLines], componentId: item.componentId, ...key };
@@ -619,9 +623,9 @@ export class ProfilerTab {
     return this.liveUnavailable !== null;
   }
 
-  /** A grouped row has Show instances instead */
+  /** A grouped row of several instances has Show instances instead */
   get canSelectComponent(): boolean {
-    return !!this.detail?.componentId && !this.detail.instancesOf;
+    return !!this.detail?.componentId && !this.detail.instancesOf && !this.detail.noSelect;
   }
 
   get showInTimelineTitle(): string {
@@ -1180,6 +1184,12 @@ export class ProfilerTab {
       mostTime: this.mostTime,
       scriptFacts: [`blocking ${formatWholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
     };
+  }
+
+  /** A row by component leads to its instances; of a single one there is no list, and Select in Components stands there */
+  private instancesTarget({ name, count, ids }: RankedComponent): Pick<Detail, 'instancesOf' | 'noSelect'> {
+    if (count > 1) return { instancesOf: name };
+    return this.loaded || ids.some((id) => id in this.presentNames) ? {} : { noSelect: true };
   }
 
   private keyNumbers(item: RankedComponent): Pick<Detail, 'numbers' | 'share'> {
