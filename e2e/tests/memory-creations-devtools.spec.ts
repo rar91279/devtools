@@ -12,9 +12,9 @@ const TOTALS = `document.querySelector('footer[aria-label="Status"] .status-item
 const CELLS = `[...document.querySelectorAll('${TAB} creation-flame [role=treeitem]')]`;
 const showTab = (panel: Cdp, tab: string) => panel.eval(`([...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.trim() === ${js(tab)}).click(), true)`);
 
-const HIDE_FRAMEWORK = `document.querySelector('${TAB} .flame-hide-framework input')`;
+const FRAMEWORK = `document.querySelector('${TAB} .flame-framework-chip')`;
 
-// Aurelia 2 renders the new row inside addUser; Aurelia 1 repeats it from a microtask, so its stacks hold only framework frames, shown once Hide framework frames is off
+// Aurelia 2 renders the new row inside addUser; Aurelia 1 repeats it from a microtask, so its stacks hold only framework frames, shown once the chip Framework is on
 const FIXTURES = [
   ['Aurelia 2', 'http://localhost:4192/', /addUser$/, /\/src\/app\.ts .*(this\.users\.push|addUser)/, true],
   ['Aurelia 1', 'http://localhost:4175/', /^Repeat\.insertView$/, /aurelia-templating-resources\.js .*viewFactory\.create/, false],
@@ -47,7 +47,9 @@ test.describe('Memory tab Record creations in real DevTools', () => {
   async function record(panel: Cdp, act: () => Promise<void>): Promise<string> {
     await panel.eval(`(${RECORD}.click(), true)`);
     await expect.poll(() => panel.eval<string | null>(`${RECORD}.getAttribute('aria-pressed')`)).toBe('true');
-    expect(await panel.eval<string>(`${RECORD}.textContent.trim()`)).toBe('Stop');
+    expect(await panel.eval<string[]>(`[${RECORD}.textContent.trim(), ${RECORD}.title]`)).toEqual(['Stop', 'Stop recording creations (Ctrl+E)']);
+    const leak = `document.querySelector('${TAB} .memory-leak-btn')`;
+    expect(await panel.eval(`(${leak}.focus(), ${leak}.click(), [document.activeElement === ${leak}, ${leak}.getAttribute('aria-disabled'), ${leak}.title, !!document.querySelector('${TAB} leak-check')])`)).toEqual([true, 'true', 'Stop recording creations first', false]);
     await act();
     await expect.poll(() => panel.eval<string>(TOTALS)).toMatch(/^Recording… /);
     await panel.eval(`(${RECORD}.click(), true)`);
@@ -69,10 +71,16 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       expect(views).toBeGreaterThan(0);
       expect(bindings).toBeGreaterThan(0);
       expect(await panel.eval<number>(`${CELLS}.length`)).toBeGreaterThan(0);
-      expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[disabled]')].map((b) => b.textContent.trim())`)).toEqual([]);
+      expect(await panel.eval<string[]>(`[...document.querySelectorAll('${TAB} .flame-kinds button[aria-disabled="true"]')].map((b) => b.textContent.trim())`)).toEqual([]);
       expect(await panel.eval<number>(`Math.round(${SECTION}.getBoundingClientRect().top - document.querySelector('${TAB} .memory-toolbar').getBoundingClientRect().bottom)`)).toBe(0);
       expect(misplaced(await panel.eval<SectionIndent[]>(sectionIndents(TAB)))).toEqual([]);
-      await panel.eval(`(document.querySelector('${TAB} .memory-clear').click(), true)`);
+      const kinds = `[...document.querySelectorAll('${TAB} .flame-kinds .layer-chip')]`;
+      await panel.eval(`(${kinds}[2].click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(`${kinds}.map((chip) => chip.getAttribute('aria-pressed'))`)).toEqual(['false', 'false', 'true', 'false', 'false']);
+      const clear = `document.querySelector('${TAB} .memory-clear')`;
+      expect(await panel.eval<string>(`${clear}.title`)).toBe('Clear snapshots and creations (Ctrl+L)');
+      await panel.eval(`(${clear}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${clear}.title`)).toBe('Nothing to clear (Ctrl+L)');
       await expect.poll(() => panel.eval<boolean>(`!!${SECTION}`)).toBe(false);
       panel.close();
     });
@@ -92,7 +100,7 @@ test.describe('Memory tab Record creations in real DevTools', () => {
     test(`${name}: a selected frame opens in Sources at its line`, async () => {
       const { app, panel } = await openMemory(url);
       await recordAddUser(app, panel);
-      if (!appFrame) await panel.eval(`(${HIDE_FRAMEWORK}.click(), true)`);
+      if (!appFrame) await panel.eval(`(${FRAMEWORK}.click(), true)`);
       const cell = `${CELLS}.find((c) => ${frame}.test(c.dataset.name))`;
       await expect.poll(() => panel.eval<boolean>(`!!${cell}`), { message: await panel.eval<string>(`${CELLS}.map((c) => c.dataset.name).join(', ')`) }).toBe(true);
       await panel.eval(`(${cell}.click(), true)`);
@@ -120,13 +128,14 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       panel.close();
     });
 
-    test(`${name}: with Hide framework frames on, every cell is an app frame or a Framework cell`, async () => {
+    test(`${name}: with the chip Framework off, every cell is an app frame or a Framework cell`, async () => {
       const { app, panel } = await openMemory(`${url}?profile`);
       await record(panel, async () => {
         await app.click('.add-user-btn');
         await app.locator('.profile-card-btn').scrollIntoViewIfNeeded();
         await app.click('.profile-card-btn');
       });
+      expect(await panel.eval<string[]>(`[${FRAMEWORK}.textContent.trim(), ${FRAMEWORK}.getAttribute('aria-pressed')]`)).toEqual(['Framework', 'false']);
       const cells = await panel.eval<Array<{ name: string; framework: boolean }>>(`${CELLS}.map((c) => ({ name: c.dataset.name, framework: c.classList.contains('flame-framework') }))`);
       const frameworkCells = cells.filter((c) => c.framework).map((c) => c.name);
       expect(frameworkCells.length).toBeGreaterThan(0);

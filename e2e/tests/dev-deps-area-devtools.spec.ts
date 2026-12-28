@@ -91,7 +91,7 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
         }
       }
 
-      await panel.eval(`(document.querySelector('${TAB} .flame-hide-framework input').checked || document.querySelector('${TAB} .flame-hide-framework input').click(), true)`);
+      await panel.eval(`(document.querySelector('${TAB} .flame-framework-chip').getAttribute('aria-pressed') === 'false' || document.querySelector('${TAB} .flame-framework-chip').click(), true)`);
       const cells = await panel.eval<string[]>(`${CELLS}.filter((c) => c.classList.contains('flame-framework')).map((c) => c.dataset.name)`);
       const everyStackHasArea = frameworkOnly.every(({ frames }) => frames.some((frame) => frame.area));
       if (process.env.DEPS_MEASURE) console.log(`  framework cells: ${js(cells)}`);
