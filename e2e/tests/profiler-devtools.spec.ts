@@ -116,6 +116,32 @@ test.describe('Profiler tab in real DevTools', () => {
       panel.close();
     });
 
+    test(`keeps the name of a marked row readable over the bars of a scrolled Waterfall on ${name}`, async () => {
+      const { panel } = await record(url, async (app) => {
+        const slow = app.locator('.slow-click-btn');
+        await slow.scrollIntoViewIfNeeded();
+        await slow.click();
+        await expect.poll(() => clickTimed(app)).toBe(true);
+      });
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${ROWS}[aria-selected="true"]').length`), { timeout: 10000 }).toBe(1);
+      for (let i = 0; i < 3; i++) await panel.eval(`(${button('Zoom in')}.click(), true)`);
+      const scroller = `document.querySelector('#panel-profiler .wf-scroll')`;
+      await expect.poll(() => panel.eval<boolean>(`${scroller}.scrollWidth > ${scroller}.clientWidth * 2`)).toBe(true);
+      await panel.eval(`(${scroller}.scrollLeft = ${scroller}.clientWidth, true)`);
+      await expect.poll(() => panel.eval<number>(`${scroller}.scrollLeft`)).toBeGreaterThan(0);
+      const nameStyle = `(() => {
+        const el = document.querySelector('${ROWS}[aria-selected="true"] .wf-name');
+        const { backgroundColor, backgroundImage, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+        const at = el.getBoundingClientRect();
+        const top = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+        return { opaque: /^rgb\\(/.test(backgroundColor), tinted: backgroundImage !== 'none', onTop: el.contains(top), outline: [outlineStyle, outlineWidth, outlineOffset].join(' ') };
+      })()`;
+      expect(await panel.eval(nameStyle)).toMatchObject({ opaque: true, tinted: true, onTop: true });
+      await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      await expect.poll(() => panel.eval(nameStyle)).toEqual({ opaque: true, tinted: false, onTop: true, outline: 'solid 1px -1px' });
+      panel.close();
+    });
+
     test(`leads from a slow click to slowClick and names it above Ranked on ${name}`, async () => {
       const { panel } = await record(url, async (app) => {
         const slow = app.locator('.slow-click-btn');

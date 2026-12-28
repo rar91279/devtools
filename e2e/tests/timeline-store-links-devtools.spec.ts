@@ -125,13 +125,40 @@ test.describe('Timeline and Store links in real DevTools', () => {
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
     const selected = `${VM}.timelineTab.selected?.row`;
-    await expect.poll(() => panel.eval<boolean>(`!!${selected} && document.querySelector('#panel-timeline [role=option][aria-selected="true"]')?.id === 'timeline-row-' + ${selected}.id`)).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`!!${selected} && document.querySelector('#panel-timeline [role=option][aria-selected="true"]')?.id === ${VM}.timelineTab.selected.domId`)).toBe(true);
     expect(Math.abs((await panel.eval<number>(`${selected}.t`)) - actionTime)).toBeLessThanOrEqual(1000);
-    await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`'timeline-row-' + ${selected}.id`));
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`${VM}.timelineTab.selected.domId`));
     const names = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => [el.textContent.trim(), el.title])`;
     expect(await panel.eval<string[][]>(names)).toContainEqual(['click → dispatch increment', "click → {'type':'increment'}"]);
     panel.close();
   });
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4174/'], ['Aurelia 1', V1_URL]])
+    test(`keeps one row selected when the page reloads and numbers its rows again on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      const increment = app.locator('counter button.increment').first();
+      await expect(increment).toBeVisible();
+      const panel = await openPanel(port);
+      await record(panel, app);
+      const clicks = `[...document.querySelectorAll('#panel-timeline [role=option]')].filter((o) => o.querySelector('.timeline-title').textContent.trim() === 'click → increment()').length`;
+      await increment.click();
+      await expect.poll(() => panel.eval<number>(clicks), { timeout: 10000 }).toBe(1);
+      const ids = `${VM}.timelineTab.items.map((item) => item.row.id)`;
+      await panel.eval(`(${OPTION('^click → increment\\(\\)$')}.click(), true)`);
+      const selected = await panel.eval<string>(`${VM}.timelineTab.selected.domId`);
+
+      await app.reload();
+      await expect(increment).toBeVisible();
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.configureTimeline().recording ?? false), { timeout: 15000 }).toBe(true);
+      await increment.click();
+      await increment.click();
+      await expect.poll(() => panel.eval<number>(clicks), { timeout: 10000 }).toBe(3);
+      const hookIds = await panel.eval<string[]>(ids);
+      expect(new Set(hookIds).size).toBeLessThan(hookIds.length);
+      expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline [role=option][aria-selected="true"]')].map((o) => o.id)`)).toEqual([selected]);
+      panel.close();
+    });
 
   test('Aurelia 1: Show in Router on a navigation row selects the same navigation in History', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
