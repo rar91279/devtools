@@ -1586,7 +1586,7 @@ On Aurelia 2, the Template controllers rows of `if`, `switch` and `case` SHALL s
 - **THEN** the else row reads "else", "isEditing", "active"
 
 ### Requirement: Not observed mark
-A Bindables or Properties row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenarios below. A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below, without the `@observable` advice, because its change callback still runs. An observed property SHALL look as before. Aurelia 1 and Aurelia 2.
+A Bindables or Properties row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenarios below, except a field that `reactivity-section` "Written by the view title" covers. A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Not observed field [unit]
 - **GIVEN** a v2 field that is neither a bindable nor `@observable`, holds a plain value, and has no subscribed observer

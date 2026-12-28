@@ -12,13 +12,12 @@ Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
 
 ## Decisions
 
-- `loadUnobservedMark()` reads the flow once per selection when a shown row is marked. It keeps only the names that the view writes, not the flow, so the closed title gets no number.
-- When that read takes more than 5 ms on the large component, the underline goes only once the section or graph has loaded; write the choice into Results.
-- The line lists all names, separated by commas, and wraps. Each is a button; pressing it shows the sentence below, as a click on the dotted name does.
+- The underline goes once the section or graph has loaded. The read for a closed section takes more than 5 ms on a component with 200 bindings (numbers in Results of `tasks.md`), so `loadUnobservedMark()` stays as it is.
+- The line lists all names, separated by commas, and wraps. Each is a button; pressing it shows the sentence below, as a click on the dotted name does. When a row gives the reason, that row opens instead.
 - A component without rows keeps its list of sentences.
 - The mark in a Reactivity row follows the same rule as in Properties.
 
 ## Risks
 
 - Fields read inside a template method must stay marked: only there can they be found.
-- One more eval per selection. It joins the read that a component without observed state makes today.
+- While the section is closed, a field that only the view writes still has the underline and the Not observed title, as before.

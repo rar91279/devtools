@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Not observed mark
-A Bindables or Properties row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenarios below, except a field only the view writes (`reactivity-section` "Written by the view title"). A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below. Aurelia 1 and Aurelia 2.
+A Bindables or Properties row whose property Aurelia does not observe SHALL show a dotted underline on its name and the not-observed title of the scenarios below, except a field that `reactivity-section` "Written by the view title" covers. A bindable or `@observable` field without a subscribed observer SHALL instead get `observe: 'unread'` and the unread title of the scenario below. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Not observed field [unit]
 - **GIVEN** a v2 field that is neither a bindable nor `@observable`, holds a plain value, and has no subscribed observer

@@ -384,7 +384,8 @@ Bind it directly, make it `@observable`, or `@watch` it.
 On Aurelia 1, which has no `@watch`: bind it directly or make it `@observable` (or use `BindingEngine.propertyObserver`).
 Written by the view:: Its only bindings are `fromView`, such as counter's `parity` with `<counter-badge parity.from-view="parity">`.
 The child writes it; changing it in code updates nothing.
-The Properties or Bindables row says so once Reactivity has loaded; until then it reads Not observed.
+That is as it should be, so its name has no underline, only this tooltip.
+The Properties or Bindables row knows it once Reactivity has loaded; until then it is underlined and reads Not observed.
 Not read by this component's view:: The view does not follow it either.
 A bindable or `@observable` field nothing in the view reads.
 Changing it still runs its change callback, such as `configChanged()`, but updates nothing in this component.
@@ -475,9 +476,12 @@ With more than 8 rows, rows start closed and show only name, kind and mode; the 
 A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
+Below the rows one line names the fields that Aurelia does not observe, for example "Not observed: note, stressOn, profileCardOn".
+Click a name to read why and what to do; when the field has a row that says so, that row opens.
+Without such fields there is no line.
 A component without rows lists the state that Aurelia does not observe, with the fix: "method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it."
 It shows at most five names and then, for example, "and 3 more"; below them stands once "Reads inside a method called from the template are not observed."
-Injected services, functions, DOM nodes and class instances are left out.
+Injected services, functions, DOM nodes, class instances and fields only the view writes are left out.
 While the section is closed, its header reads, for example, "Reactivity (1 not observed)"; a component with anything observed never has this mark.
 With no such state it says "This component has no bound or observed properties."
 A click on a dotted name in the sections above adds the sentence for that name below the rows, also when the section has rows; a name of a custom attribute reads, for example, "tooltip.text".
