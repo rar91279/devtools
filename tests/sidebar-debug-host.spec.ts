@@ -1306,6 +1306,30 @@ describe('SidebarDebugHost', () => {
       expect(fetchMock).toHaveBeenCalledWith('http://localhost:63342/api/file/C:/dev/app/src/components/user-card.ts:12:3', expect.objectContaining({ referrerPolicy: 'no-referrer', credentials: 'omit' }));
     });
 
+    it('finds the component around a template controller or a framework element, and none for a component itself', async () => {
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      const node = (componentId: string, kind: string, name: string, children: unknown[] = []) => ({ componentId, kind, name, children });
+      const getComponentTreeV2 = mock((): unknown => ({
+        apps: [node('aui-1', 'custom-element', 'app', [
+          node('aui-2', 'template-controller', 'if', [node('aui-3', 'template-controller', 'repeat', [node('aui-4', 'custom-element', 'user-card')])]),
+          node('aui-5', 'custom-element', 'frame-box', [node('aui-6', 'custom-element', 'au-slot', [node('aui-7', 'template-controller', 'if')])]),
+          node('aui-8', 'custom-attribute', 'tooltip'),
+        ])],
+      }));
+      (globalThis as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getComponentTreeV2 };
+      try {
+        const app = { id: 'aui-1', name: 'app' };
+        const frameBox = { id: 'aui-5', name: 'frame-box' };
+        const found: Record<string, unknown> = {};
+        for (const id of ['aui-1', 'aui-2', 'aui-3', 'aui-4', 'aui-6', 'aui-7', 'aui-8', 'aui-9']) found[id] = await host.componentAround(id);
+        expect(found).toEqual({ 'aui-1': null, 'aui-2': app, 'aui-3': app, 'aui-4': null, 'aui-6': frameBox, 'aui-7': frameBox, 'aui-8': null, 'aui-9': null });
+        getComponentTreeV2.mockReturnValue({ error: 'boom' });
+        expect(await host.componentAround('aui-2')).toBeNull();
+      } finally {
+        delete (globalThis as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      }
+    });
+
     it('maps a stack site without asking the page', async () => {
       expect((await host.openInEditor(SITE, JETBRAINS)).ok).toBe(true);
       expect(devtools().inspectedWindow.eval).not.toHaveBeenCalled();

@@ -10,6 +10,7 @@ The page does not receive the click or the mouse press, so a menu that closes on
 It also works inside an open modal dialog, whose component stands in the tree with the word `dialog`, and kbd:[Esc] then stops the picker, not the dialog.
 The picked component is selected in the tree (or in the Elements pane).
 kbd:[Shift+click] selects it and also opens its class in your editor, as the *Editor* button does (see xref:open-in-editor.adoc[Open in editor]).
+Inside an `if`, a `repeat` or another template controller it opens the class of the component around it, because the template controller itself belongs to Aurelia.
 Press kbd:[Esc] or *Cancel* to stop.
 The wheel scrolls the list or panel under the pointer, or else the page, while picking.
 In the panel, the tree row of the component under the pointer gets the hover background and is scrolled into view.

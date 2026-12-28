@@ -2049,7 +2049,7 @@ export class InspectorView {
     return this.navigate('editor');
   }
 
-  /** Right after a pick the sections still belong to the component before, so they cannot say that there is nothing to open */
+  /** Right after a pick the sections still belong to the component before, so they cannot say that there is nothing to open. A pick inside an if or repeat opens the component around it, not the class of Aurelia */
   openPickedInEditor(): Promise<void> {
     return this.navigate('editor', true);
   }
@@ -2138,7 +2138,9 @@ export class InspectorView {
     this.setNavNotice(null);
     this.highlighter.clear();
     if (action === 'editor') {
-      const opened = await this.editor.open({ kind: 'component', id, componentName: this.component?.name });
+      const componentName = this.component?.name;
+      const around = picked ? await this.debugHost.componentAround(id) : null;
+      const opened = await this.editor.open({ kind: 'component', id: around?.id ?? id, componentName: around?.name ?? componentName });
       this.navBusy = null;
       if (!opened.ok && id === this.componentKey) this.setNavNotice(opened.choices ? opened.message : `${NAV_FAILED.editor}: ${opened.message}`, { choices: opened.choices });
       else if (id === this.componentKey) this.showHandOver(opened.message);

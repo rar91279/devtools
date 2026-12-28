@@ -27,6 +27,7 @@ Decided while building:
 - Right after a pick the inspector still has the definition of the component before. On Aurelia 1 that one may have no class, which switches the button off, so the pick does not ask it. A picked component without a class gives the message instead of nothing.
 - A reload before the selection drops the request, because the page counts ids from 1 again.
 - A pick with an iframe selected took the component of the top page with the same id, so Shift would have opened a wrong file. The panel adds the frame now, also for the row under the pointer.
+- On Aurelia 2 a pick on markup inside an `if` or `repeat` selects that template controller, whose class is Aurelia's own. For the pick only, the panel side looks up the nearest component around it in the tree and opens that one. The Editor button itself is unchanged. No bytes in the hook.
 - `Shift+click` has a row in the list of keyboard shortcuts.
 - Agents get nothing new.
 

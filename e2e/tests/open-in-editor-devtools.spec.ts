@@ -427,6 +427,24 @@ test.describe('Open in editor in real DevTools', () => {
     });
   }
 
+  test('Shift+click on markup inside an if selects the if and opens the component around it', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('.pending h2')).toBeVisible());
+    await useCustomEditor(panel);
+    await waitForRow(panel, 'counter', 10000);
+    const app = context.pages()[0];
+    await app.locator('.pending h2').scrollIntoViewIfNeeded();
+    await panel.eval(`(${PICK}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${PICK}.getAttribute('aria-pressed')`)).toBe('true');
+    const at = (await app.locator('.pending h2').boundingBox())!;
+    await app.keyboard.down('Shift');
+    await app.mouse.click(at.x + 5, at.y + at.height / 2);
+    await app.keyboard.up('Shift');
+    await expectOpened('src/app.ts');
+    await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('if');
+    expect(opened).toHaveLength(1);
+    panel.close();
+  });
+
   test('Shift+click in the picker of the Elements pane opens the editor once, although the panel hears the pick too', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('counter').first()).toBeVisible());
     await useCustomEditor(panel);

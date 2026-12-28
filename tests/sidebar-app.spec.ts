@@ -27,6 +27,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     stopPicker: mock(),
     highlight: mock().mockResolvedValue(true),
     openInSources: mock().mockResolvedValue(true),
+    componentAround: mock().mockResolvedValue(null),
     watchComponent: mock().mockResolvedValue(true),
     unwatchComponent: mock().mockResolvedValue(true),
     selectConsoleReference: mock().mockResolvedValue([null, null, null, null, null]),
@@ -1146,6 +1147,19 @@ describe('SidebarApp picker (rendered)', () => {
     selected('aui-11');
     await tasksSettled();
     expect(openInEditor).toHaveBeenCalledTimes(1);
+
+    openInEditor.mockClear();
+    host.componentAround = mock().mockResolvedValue({ id: 'aui-1', name: 'app' });
+    vm.onComponentPicked('aui-12', true);
+    vm.onElementPicked({ customElementInfo: null, customAttributesInfo: [{ name: 'if', key: 'aui-12', instanceId: 'aui-12', bindables: [], properties: [] }] });
+    await tasksSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(host.componentAround.mock.calls).toEqual([['aui-12']]);
+    expect(openInEditor.mock.calls).toEqual([[{ kind: 'component', id: 'aui-1', componentName: 'app' }]]);
+    expect(vm.selectedElement.name).toBe('if');
+    await vm.inspector.openInEditor();
+    expect(openInEditor).toHaveBeenLastCalledWith({ kind: 'component', id: 'aui-12', componentName: 'if' });
+    expect(host.componentAround).toHaveBeenCalledTimes(1);
 
     pick.click();
     await tasksSettled();

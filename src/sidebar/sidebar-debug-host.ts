@@ -84,6 +84,7 @@ import { pageLogHead } from '../shared/page-log';
 import { fileOf, siteKey, siteText, type ShownSite } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { splitFrameKey } from '../shared/frame-key';
+import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { MAP_NOT_LOADED, NOT_FOUND, SourceLocator, hasNoSourceMap, type Located, type LocatedFile } from './source-locator';
 import { pathLabel } from './format';
@@ -197,6 +198,21 @@ const inspectSource = (lookup: 'getConnectedAncestor' | 'getValueNode' | 'getRou
 // Same lookups as Open in Sources, but the page returns the function's text (or a known site) instead of calling inspect()
 const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessagingSource' | 'getLifecycleHookSource' | 'getServiceSource' | 'getResourceSource' | 'getLeakSource' | 'getMemberSource' | 'getWatchSource', ...args: unknown[]) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; const n = h && h.${lookup} && h.${lookup}(${args.map((arg) => String(JSON.stringify(arg))).join(', ')}); if (!n) return false; if (typeof n === 'function') return { text: Function.prototype.toString.call(n).slice(0, 200000) }; return n.url ? { site: { url: String(n.url), line: Number(n.line), column: Number(n.column) } } : n.error ? { error: String(n.error) } : false; } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
+
+// A template controller or a framework element has a class of Aurelia; the markup in it belongs to the component around it
+const COMPONENT_AROUND = (componentId: string) =>
+  `(() => { try {
+    const framework = ${JSON.stringify([...FRAMEWORK_ELEMENTS])};
+    const find = (nodes, around) => {
+      for (const node of nodes) {
+        const own = node.kind === 'custom-element' && !framework.includes(node.name);
+        if (node.componentId === ${JSON.stringify(componentId)}) return { around: own || node.kind === 'custom-attribute' ? null : around };
+        const found = find(node.children, own ? { id: node.componentId, name: node.name } : around);
+        if (found) return found;
+      }
+    };
+    return find(globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getComponentTreeV2().apps, null)?.around ?? null;
+  } catch { return null; } })()`;
 
 const HAS_METHOD = (componentId: string, member: string) =>
   `(() => { try { return typeof globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMemberSource(${JSON.stringify(componentId)}, ${JSON.stringify(member)}) === 'function'; } catch { return false; } })()`;
@@ -1337,6 +1353,12 @@ export class SidebarDebugHost {
   /** The project folder a local dev server publishes for Chrome's automatic workspace folders, read once per origin and page load. */
   detectWorkspaceRoot(origin: string): Promise<string | null> {
     return this.workspaceRoots.detect(origin);
+  }
+
+  /** The component whose markup a template controller or a framework element stands in; null for a component itself */
+  async componentAround(componentId: string): Promise<{ id: string; name: string } | null> {
+    const around = await this.evalPage<{ id: string; name: string } | null>(COMPONENT_AROUND(componentId));
+    return around && !isHookCallError(around) ? around : null;
   }
 
   openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {

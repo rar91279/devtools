@@ -91,11 +91,15 @@ While picking, a one-row strip with `role=status` SHALL show "Click a component 
 - **THEN** the overlay pushes a `picker-hover` event with that id, only its tree row has the `picker-hover` class (the hover background) and it is scrolled into view with `block: 'nearest'`; the mark clears on pick, Escape, Cancel, page reload and navigation
 
 ### Requirement: Shift and click opens the editor
-A click with Shift held while picking SHALL select the component and open it in the editor once, as the Editor button does, from the surface that started the picker. Without Shift nothing SHALL open.
+A click with Shift held while picking SHALL select the component and open it in the editor once, as the Editor button does, from the surface that started the picker. When a template controller or a framework element is picked, it SHALL stay selected and the nearest component around it SHALL open. Without Shift nothing SHALL open.
 
 #### Scenario: With Shift [unit]
 - **WHEN** the picker was started in the panel and the page reports a pick with Shift
 - **THEN** the component is selected and Open in editor ran once for it
+
+#### Scenario: Inside an if [unit, e2e]
+- **WHEN** the user clicks plain markup inside an `if.bind` section of `app` with Shift on Aurelia 2
+- **THEN** `if` is selected and the class of `app` opens, not the `If` class of Aurelia
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the user starts the picker and clicks `counter` with Shift on both fixtures, the launch stubbed
