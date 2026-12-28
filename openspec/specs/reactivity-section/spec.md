@@ -100,7 +100,7 @@ A `fromView` binding in the component's own template SHALL be listed first under
 - **THEN** Comes from lists "counter-badge.parity"
 
 ### Requirement: Hops select components
-A hop that starts with a template controller, or whose expression is no path (`[role, n] of roles`), SHALL keep " · ". Each "<component>.<property>" hop SHALL be a button that selects that component and expands and focuses that property's row in its Reactivity section, announcing "Showing <property> of <component>". Callback and getter names SHALL be buttons named "Open <name> in Sources", except a getter with its own row (see "Reacts here goes to the getter row").
+A hop that starts with a template controller, or whose expression is no path (`true`, `5`, `users|sort`), SHALL keep " · ". Each "<component>.<property>" hop SHALL be a button that selects that component and expands and focuses that property's row in its Reactivity section, announcing "Showing <property> of <component>". Callback and getter names SHALL be buttons named "Open <name> in Sources", except a getter with its own row (see "Reacts here goes to the getter row").
 
 #### Scenario: Up the chain [e2e]
 - **WHEN** the user activates "app.counter" in `counter`'s `value` row

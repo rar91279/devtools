@@ -37,4 +37,4 @@ None.
 
 - `messaging-tab.ts`, `state-notice.html`, `timeline-tab.html`, `profiler-tab.html`, `flow-chains.ts`, `validation-tab.html`, `resources-tab.html`, `store-tab.html`
 - `src/shared/notation.ts`: `joined`, which makes room for the dot in `hook-agents.js`
-- Bytes: 1 less in `hook-agents.js`, 0 in the others.
+- Bytes: 25 less in `hook-agents.js`, 0 in the others.

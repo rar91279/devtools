@@ -1,3 +1,4 @@
+import { moreThan } from './answer';
 import type { AgentToolDeps, AreaAnswer } from '../hook/agent-tools';
 import { HIDDEN } from '../shared/hide-secrets';
 import type { StoreActionRecord, StoreSnapshot } from '../shared/types';
@@ -47,7 +48,7 @@ export const store: AreaAnswer = (deps, id, hide) => {
     state: value,
     ...rest,
     actions: actions.slice(-MAX_ACTIONS).map(({ index, action, changes, cause }) => ({ index, action: short(action, hide, MAX_SHORT), changes, cause })),
-    more: Math.max(0, actions.length - MAX_ACTIONS) || undefined,
+    more: moreThan(MAX_ACTIONS, actions),
     note: paused && 'Actions are not recorded now. Start aurelia_timeline, unless the user paused the log in the Store tab.',
   };
 };

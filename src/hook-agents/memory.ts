@@ -1,5 +1,6 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
 import { filled } from './answer';
+import { joined } from '../shared/notation';
 import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../shared/leak-text';
 import type { HookCallError, LeakCheckStatus, LeakReport } from '../shared/types';
 
@@ -20,16 +21,15 @@ const devtools = (deps: AgentToolDeps, step: 'next' | 'finish') => new Promise<a
 
 function found({ gc, leaked, kept, before, after }: LeakReport) {
   const growth = growthLines(before, after, leaked);
-  const notes = [
-    !leaked.length && noLeaksText(growth),
-    kept.length && `kept: ${KEPT_TEXT}`,
-    gc === 'none' && 'Chrome ran no full garbage collection, so a listed component may still go.',
-  ].filter(Boolean);
   return {
     leaked: leaked.map(({ name, className, count, reasons }) => ({ name, className, count, reasons: reasons.length ? reasons.map(reasonText) : [noReasonText()] })),
     growth: filled(growth),
     kept: filled(kept),
-    note: notes.join(' ') || undefined,
+    note: joined([
+      !leaked.length && noLeaksText(growth),
+      kept.length && `kept: ${KEPT_TEXT}`,
+      gc === 'none' && 'Chrome ran no full garbage collection, so a listed component may still go.',
+    ], ' ') || undefined,
   };
 }
 

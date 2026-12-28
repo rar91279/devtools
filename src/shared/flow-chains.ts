@@ -126,10 +126,13 @@ function tagText({ componentName, mark }: DataFlowHop, max = Infinity): string {
   return `<${componentName} ${isId ? 'id' : 'class'}="${name.length > max ? `${name.slice(0, max - 1)}…` : name}">`;
 }
 
+/** Literals, calls, converters and texts with `${}` name no property of the component */
+const NO_PATH = /^([\W\d]|(true|false|null|undefined)$)|[\s|&({`]/;
+
 export function hopText(hop: SourceHop): string {
   if (isPagePart(hop)) return `${tagText(hop, MARK_LENGTH)} ${hop.property}`;
   const what = hop.path ?? (hop.property || hop.expression);
-  return joined([hop.componentName, what], hop.componentId && !/^\W|\s/.test(what) ? '.' : ' · ');
+  return joined([hop.componentName, what], hop.componentId && !NO_PATH.test(what) ? '.' : ' · ');
 }
 
 /** What a page part does with the value, in a sentence; its whole tag first when the line shortens it */
@@ -350,7 +353,7 @@ function hopStep(hop: SourceHop, downstream: boolean, rowMode: string | null): F
     reason: oneTime(hop.mode),
     mode: sameMode ? '' : hop.mode,
     modeTitle: mode,
-    label: hop.repeats ? [text, ...hop.repeats].join(', ') : null,
+    label: hop.repeats ? joined([text, ...hop.repeats], ', ') : null,
     lineTitle: joined([...(hop.repeats ?? []), isPagePart(hop) && partTitle(hop), sameMode && mode], '\n') || null,
     reacts: downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : null,
   };

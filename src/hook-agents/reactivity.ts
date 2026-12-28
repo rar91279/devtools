@@ -1,5 +1,5 @@
 import type { AgentToolDeps, Judgement } from '../hook/agent-tools';
-import { answer, filled, first } from './answer';
+import { answer, filled, first, moreThan } from './answer';
 import { firstSentence, FlowChains, NOT_BOUND, type FlowRow, type FlowStep, type FlowStepList } from '../shared/flow-chains';
 import { HIDDEN } from '../shared/hide-secrets';
 import { isCodeField, observeTitle } from '../shared/observe-text';
@@ -63,7 +63,7 @@ function othersOf(deps: AgentToolDeps, id: string, flow: FlowChains, version: nu
     const title = listed.has(property.name) || isCodeField(property, injected) ? null : observeTitle('it', property.observe, version);
     if (title) byTitle.set(title, [...(byTitle.get(title) ?? []), property.name]);
   }
-  return [...byTitle].map(([title, names]) => ({ names: names.slice(0, MAX_NAMES), more: Math.max(0, names.length - MAX_NAMES) || undefined, ...split(title) }));
+  return [...byTitle].map(([title, names]) => ({ names: names.slice(0, MAX_NAMES), more: moreThan(MAX_NAMES, names), ...split(title) }));
 }
 
 /** The rows of the Reactivity section with their steps as text, those with a reason first, so a cut answer keeps them */

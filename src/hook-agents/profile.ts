@@ -3,6 +3,7 @@ import type { Activity, ProfileSnapshotV3 } from '../shared/types';
 import { activityText, duration, limitText, rankInstances, untilLastRow, waitedFor } from '../shared/profile';
 import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/profile-compare';
 import { filled } from './answer';
+import { joined } from '../shared/notation';
 import { notStarted, startupOf } from '../shared/startup';
 
 const MAX_COMPONENTS = 5;
@@ -83,11 +84,10 @@ export const profile: Judgement['profile'] = (deps, recorded, { component, compa
   const nameOf = (activity: Activity) => activityText(activity, v1, interactions);
   const startup = component ? startupSteps(recorded, component, v1) : undefined;
   const kept = JSON.stringify(activities.map(summed));
-  const notes = [limitText(truncated), component && !startup && notStarted(component), compare && !previous && NO_PREVIOUS].filter(Boolean);
   return {
     answer: {
       truncated,
-      note: notes.join(' ') || undefined,
+      note: joined([limitText(truncated), component && !startup && notStarted(component), compare && !previous && NO_PREVIOUS], ' ') || undefined,
       startup,
       changes: compare && previous ? changesSince(JSON.parse(previous), activities, nameOf) : undefined,
       activities: activities.map((activity) => ({ ...report(activity), trigger: { kind: activity.trigger.kind, text: nameOf(activity) } })),

@@ -1,3 +1,4 @@
+import { moreThan } from './answer';
 import type { AreaAnswer } from '../hook/agent-tools';
 import { HIDDEN } from '../shared/hide-secrets';
 import type { MessageLogSnapshot } from '../shared/types';
@@ -29,7 +30,7 @@ export const messages: AreaAnswer = (deps, id, hide) => {
       preview: hidden ? HIDDEN : preview,
       payload: !id ? undefined : hidden ? HIDDEN : payloadOf(payload),
       receivers: delivered.slice(0, MAX_RECEIVERS).map(({ ownerName, ownerId, label, site }) => ({ name: ownerName, componentId: ownerId, callback: label, subscribedAt: site })),
-      moreReceivers: Math.max(0, delivered.length - MAX_RECEIVERS) || undefined,
+      moreReceivers: moreThan(MAX_RECEIVERS, delivered),
       // the event aggregator of a component reaches only its own subscribers
       aggregator: owner,
       from: fromOf(deps, entry),

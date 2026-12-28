@@ -171,6 +171,12 @@ describe('Reactivity steps', () => {
     });
   });
 
+  it('writes a dot before a path only', () => {
+    const textOf = (expression: string) => tree(open([chain('max', { bindable: true, mode: 'toView', from: [{ ...cartHop, property: '', expression }] })], 'max').from)[0];
+    for (const path of ['users[0].name', 'state?.users', "user['name']", 'größe.cm', 'trueNorth', 'nullable.value']) expect(textOf(path)).toBe(`app.${path}`);
+    for (const other of ['true', 'false', 'null', 'undefined', '5', '1.5', "'dark'", 'getUsers()|sort', 'users|sort', 'load()', 'item${i}', '(a+b)', '$parent.users', 'tag`x`']) expect(textOf(other)).toBe(`app · ${other}`);
+  });
+
   it('names a bindable that nothing binds', () => {
     const { from } = open([chain('label', { bindable: true, reacts: get('title') }), getter('title', ['label'])], 'title');
     expect(from!.steps[0].note).toBe('not bound');
