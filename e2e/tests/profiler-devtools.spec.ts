@@ -251,7 +251,7 @@ test.describe('Profiler tab in real DevTools', () => {
         await show.scrollIntoViewIfNeeded();
         await show.click();
         await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
-        await app.evaluate(() => new Promise<void>((resolve) => new PerformanceObserver((_list, observer) => (observer.disconnect(), resolve())).observe({ type: 'long-animation-frame', buffered: true })));
+        await app.evaluate(() => new Promise<void>((resolve) => new PerformanceObserver((list, observer) => list.getEntries().some((entry: any) => entry.scripts?.some((s: any) => s.duration >= 180)) && (observer.disconnect(), resolve())).observe({ type: 'long-animation-frame', buffered: true })));
       });
       const detail = `document.querySelector('#panel-profiler .profiler-detail')`;
       const line = `${detail}?.querySelector('.profiler-most-time')`;

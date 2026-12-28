@@ -351,7 +351,13 @@ export const WRITERS = {
 /** The Console names the line that wrote the counter's value as the source has it, and its link opens that line */
 export async function expectConsoleOpensWriter(port: string, { line, source } = WRITERS.counter): Promise<void> {
   const devtools = await frontend(port);
-  for (const type of ['rawKeyDown', 'keyUp']) await devtools.send('Input.dispatchKeyEvent', { type, code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
+  // the first Esc leads from the inspector back to the tree, the next one opens the Console drawer
+  await expect.poll(async () => {
+    if (await devtools.eval<boolean>(DRAWER_VISIBLE)) return true;
+    for (const type of ['rawKeyDown', 'keyUp']) await devtools.send('Input.dispatchKeyEvent', { type, code: 'Escape', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return devtools.eval<boolean>(DRAWER_VISIBLE);
+  }).toBe(true);
   type Line = { text: string; links: string[] } | null;
   // Chrome leaves out the last bracket of an inline source map frame
   await expect.poll(async () => (await devtools.eval<Line>(consoleWatchLine()))?.text, { timeout: 10000 }).toMatch(line);

@@ -28,7 +28,6 @@ const BRIDGED = [
   'storeReset',
   'storeDispatch',
   'storeImport',
-  'setPropertyWatch',
   'setPropertyById',
   'setPropertyPath',
   'addPropertyEntry',
@@ -110,6 +109,8 @@ export async function openBridgedPanel(context: BrowserContext, extensionId: str
     const call = (method: string) => (...args: unknown[]) => w.__hookCall(method, args);
     w.__vm = vm;
     Object.assign(vm.debugHost, Object.fromEntries(methods.map((m: string) => [m, call(m)])), {
+      // the panel asks on a click or a key only, so the hook may create the observer
+      setPropertyWatch: (id: string, prop: unknown, state: unknown) => w.__hookCall('setPropertyWatch', [id, prop, state, true]),
       watchComponent: async () => false,
       unwatchComponent: async () => true,
       revealInElements: async () => true,

@@ -503,7 +503,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.store-state')).toHaveText('1 todos, filter all');
     await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
     const changes = `[...document.querySelectorAll('#panel-store .store-change')].map((c) => c.innerText.replace(/\\s+/g, ' ').trim())`;
-    await expect.poll(() => panel.eval<string[]>(changes)).toEqual(['+ todos[0]: {id: 1, text: "Todo 1"}']);
+    await expect.poll(() => panel.eval<string[]>(changes)).toEqual(['+ todos[0] : {id: 1, text: "Todo 1"}']);
     await panel.eval(`(document.querySelector('#panel-store button[aria-label="Dispatch an action"]').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#store-dispatch-action option')].map((o) => o.value)`)).toEqual(['addTodo', 'toggleFilter']);
     await panel.eval(`(() => { const f = document.getElementById('store-dispatch-input'); f.value = '["From DevTools"]'; f.dispatchEvent(new Event('input')); document.querySelector('#store-dispatch .messaging-publish-send').click(); return true; })()`);
@@ -746,7 +746,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await selectRow(panel, 'user-detail');
     // one click right after the selection was lost once in three runs, so expand until the section reads
     await expect.poll(async () => (await expand(panel, PANEL_INSPECTOR, 'Route'), sectionText(panel, PANEL_INSPECTOR, 'Route')), { timeout: 10000 }).toContain('/users/1');
-    expect(await sectionText(panel, PANEL_INSPECTOR, 'Route')).toContain('id: 1');
+    expect(await sectionText(panel, PANEL_INSPECTOR, 'Route')).toMatch(/^id\s*:\s*1$/m);
 
     const show = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Show in Router: /users/1"]`)})`;
     await panel.eval(`(${show}.click(), true)`);

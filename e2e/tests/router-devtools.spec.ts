@@ -215,9 +215,9 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
-  for (const { version, url, asked, by } of [
-    { version: 2, url: '/?fault=6', asked: '/invoices?fault=6', by: 'canLoad of invoice-list' },
-    { version: 1, url: 'http://localhost:4175/?fault=6', asked: '/invoices', by: 'a guard' },
+  for (const { version, url, by } of [
+    { version: 2, url: '/?fault=6', by: 'canLoad of invoice-list' },
+    { version: 1, url: 'http://localhost:4175/?fault=6', by: 'a guard' },
   ]) {
     test(`Aurelia ${version}: Routes says that a guard redirected and leads to its History row`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
@@ -228,7 +228,7 @@ test.describe('Router tab in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('invoices')}`), { timeout: 10000 }).toBe(true);
       const line = `document.querySelector('#panel-router .last-navigation')?.textContent ?? ''`;
       expect(await panel.eval<string>(line)).toBe('');
-      const sentence = `${asked} redirected to orders by ${by}`;
+      const sentence = `/invoices redirected to orders by ${by}`;
       await app.locator('a.invoices').click();
       await expect.poll(() => panel.eval<string>(line), { timeout: 10000 }).toBe(sentence);
 

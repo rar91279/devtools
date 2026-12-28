@@ -49,11 +49,13 @@ test.describe('Profiler own update time (hook)', () => {
       await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
       const snap = await hook<ProfileSnapshotV3>(app, 'stopProfiling');
       const activity = snap.activities.find((a) => a.spans.some((s) => s.kind === 'activate' && s.name === 'profile-card'))!;
-      const update = activity.spans.find((s) => s.kind === 'update' && s.name === 'app')!;
+      const update = activity.spans.find((s) => s.kind === 'update' && s.name === 'app');
       const ranked = rankComponents([activity], true);
       console.log(`${fixture.name}: activity ${duration(activity).toFixed(2)} ms, ${ranked.map((r) => `${r.name} ${r.total.toFixed(2)}`).join(', ')}`);
       expect(ranked[0].name).toBe('profile-card');
-      expect(ranked.find((r) => r.name === 'app')!.total).toBeLessThan(duration(update));
+      // Aurelia 1 records no update of app here: the if attaches the card in the click itself
+      expect(!!update).toBe(fixture.version === 2);
+      if (update) expect(ranked.find((r) => r.name === 'app')!.total).toBeLessThan(duration(update));
       expect(ranked.reduce((sum, r) => sum + r.total, 0)).toBeLessThanOrEqual(duration(activity) + 0.01);
     });
 

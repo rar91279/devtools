@@ -191,7 +191,7 @@ test.describe('Services tab', () => {
     const edges = await toolbar.evaluate((bar) => {
       const style = getComputedStyle(bar);
       return {
-        actionsRight: bar.querySelector('.open-actions')!.getBoundingClientRect().right,
+        actionsRight: bar.querySelector('.detail-actions')!.getBoundingClientRect().right,
         contentRight: bar.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth),
       };
     });

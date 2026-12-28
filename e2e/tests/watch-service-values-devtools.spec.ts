@@ -2,10 +2,12 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { lineIn } from '../helpers/fixture-line';
 import { chooseRowAction, connect, launchWithDevTools, realKey, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
-// Log changes and Pause on a value of a service: ScopedCounter.count in the container of service-scope, which "Ping scope" counts up.
+// Log changes and Pause on a value of a service: ScopedCounter.count of service-scope, which "Ping scope" counts up.
+// Aurelia 2 registers the dependencies after the constructor ran, so there the instance is the one of the root container.
 // The console and the pause are read from the page target over CDP, the rows are driven in the real Aurelia panel
 
 const js = JSON.stringify;
+const V1_URL = 'http://localhost:4175/';
 const WRITTEN_AT = lineIn('aurelia-app/src/components/service-scope.ts', 'this.counter.count++');
 const S = '#panel-services section[aria-label="State"]';
 const row = (name: string) => `[...document.querySelectorAll(${js(`${S} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
@@ -15,6 +17,7 @@ const HINT = '(paused by Aurelia DevTools, step out (Shift+F11) to see the write
 const item = (role: string, label: string) => `[...document.querySelectorAll('#panel-services [role=${role}]')].find((t) => t.getAttribute('aria-label').startsWith(${js(`${label},`)}))`;
 
 async function openCount(context: BrowserContext, port: string, url: string) {
+  const container = url === V1_URL ? 'service-scope' : 'Root container';
   const app: Page = context.pages()[0] ?? (await context.newPage());
   await app.goto(url);
   await expect(app.locator('service-scope .scope-ping')).toBeVisible();
@@ -36,7 +39,7 @@ async function openCount(context: BrowserContext, port: string, url: string) {
     await panel.eval(`(${item(role, label)}.click(), true)`);
   };
   const show = async () => {
-    await select('treeitem', 'service-scope');
+    await select('treeitem', container);
     await select('option', name);
     await expect.poll(() => panel.eval<boolean>(`!!${row('count')}`), { timeout: 10000 }).toBe(true);
   };
@@ -44,7 +47,7 @@ async function openCount(context: BrowserContext, port: string, url: string) {
   return { app, page, lines, panel, name, select, show };
 }
 
-for (const [version, url] of [[2, 'http://localhost:4192/'], [1, 'http://localhost:4175/']] as const) {
+for (const [version, url] of [[2, 'http://localhost:4192/'], [1, V1_URL]] as const) {
   test.describe(`Watches on values of a service in real DevTools, Aurelia ${version}`, () => {
     let context: BrowserContext;
     let port: string;
@@ -64,7 +67,7 @@ for (const [version, url] of [[2, 'http://localhost:4192/'], [1, 'http://localho
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('logs changes');
       expect(await panel.eval<string>(WATCHED)).toBe('1 watched');
 
-      await select('treeitem', 'Root container');
+      await select('treeitem', 'di-modes');
       await app.locator('service-scope .scope-ping').click();
       await expect.poll(() => lines.length).toBe(1);
       expect(lines[0].slice(0, 3)).toEqual(['0', '→', '1']);

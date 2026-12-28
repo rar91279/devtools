@@ -74,7 +74,7 @@ test.describe('Framework area of creation stacks in real DevTools', () => {
       await panel.eval(`(${RECORD}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('${TAB} creation-flame')`), { timeout: 20000 }).toBe(true);
 
-      const recorded = await panel.eval<Recorded>(`({ stacks: ${MEMORY_VM}.creations.stacks, origins: ${MEMORY_VM}.creationOrigins && [...${MEMORY_VM}.creationOrigins] })`);
+      const recorded = await panel.eval<Recorded>(`({ stacks: ${MEMORY_VM}.creations.stacks, origins: ${MEMORY_VM}.creationOrigins && [...${MEMORY_VM}.creationOrigins].map(([key, { url }]) => [key, url]) })`);
       const origins = new Map(recorded.origins ?? []);
       const frameworkOnly = recorded.stacks.map(({ stack, count }) => ({
         count,

@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, openPanelReady, PANEL_VM as VM } from '../helpers/devtools-cdp';
+import { launchWithDevTools, openPanelReady, PANEL_VM as VM, realKey } from '../helpers/devtools-cdp';
 
 // Lists start on one edge, a narrow detail head keeps its name, fields share one look, and Memory's table fills its pane
 
@@ -109,7 +109,7 @@ test.describe('Alignment in real DevTools', () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
     const panel = await openPanelReady(port, app);
-    for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'KeyK', key: 'k', windowsVirtualKeyCode: 75 });
+    await realKey(panel, 'KeyK', 'k', 2, { target: `document.querySelector('[role=tab][aria-selected=true]')` });
     const field = `document.querySelector('command-palette [role=combobox]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${field} && document.activeElement === ${field}`)).toBe(true);
     const line = await panel.eval<string[]>(`(() => {
