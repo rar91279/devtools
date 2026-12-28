@@ -127,7 +127,7 @@ The text after the colon names the reason.
 When the message ends with "The path is copied.", you can paste the path into the editor's open-file dialog.
 
 Open in editor opens the settings instead of the file::
-No project root is saved and the dev server publishes none.
+No project root is saved, the dev server publishes none, and the editor is not *Dev server (Vite)*, which needs none.
 Type the folder in *Project root*, or let your dev server serve `/.well-known/appspecific/com.chrome.devtools.json` (Vite with `vite-plugin-devtools-json`, Angular CLI 19 or later); the extension reads it on `localhost`, `*.localhost`, `127.0.0.1` and `[::1]`.
 
 "Could not open the component class in Sources"::

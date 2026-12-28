@@ -61,7 +61,7 @@ If the code is in no script, a component is matched by file name (`user-card.ts`
 A script without the comment is requested once for its `SourceMap` (or older `X-SourceMap`) response header.
 Index maps, which join several maps in `sections`, work too.
 Code in an inline `<script>` of the page is found at its line in the HTML and opened through a `sourceMappingURL` comment inside that block.
-* Open in editor without a project root, or with an invalid custom URL template, opens Settings at the missing field.
+* Open in editor without a project root (*Dev server (Vite)* needs none), or with an invalid custom URL template, opens Settings at the missing field.
 * Files outside the project root are never opened ("The file <path> is outside the project folder <root>. Check the project root in Settings.").
 * In the Aurelia panel a failed *Editor* click says so at the left of the status bar, for example "Could not open counter.ts in your editor: No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied."
 The message stays until the next click, key or change of tab, and its tooltip has the whole text.
@@ -105,7 +105,7 @@ This is a DevTools setting, so the extension's Settings do not show it.
 * A click on such a link opens the file in the editor from the *Editor* group, with the same project folder (saved, else the one your dev server publishes) and the same preset, also the default for a Vite dev server.
 A bundle position is followed through its source map; an original file of the page (`/src/app.ts`, `+webpack:///./src/app.js+`) opens at its own path.
 Aurelia 1 and 2, and pages without Aurelia.
-* A link the editor cannot open is revealed in Sources, as DevTools would have done, without a message: no project folder or URL template, compiled code without a source map, files of another site, files outside the project folder.
+* A link the editor cannot open is revealed in Sources, as DevTools would have done, without a message: no project folder (*Dev server (Vite)* needs none) or URL template, a dev server that did not take the file, compiled code without a source map, files of another site, files outside the project folder.
 * Every link's context menu keeps *Reveal in Sources panel*, and lists *Open using AureliaDevTools* even while another choice is active.
 To go back to plain Sources links, set *Link handling* to *Auto*.
 * The choice is a DevTools setting, so it applies to every DevTools window.
