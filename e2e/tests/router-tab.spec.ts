@@ -181,48 +181,46 @@ test.describe('Router tab', () => {
     await expect(routerTab(panel).getByRole('alert')).toContainText('Navigation to /users/fail failed');
     await input.press('End');
     await input.type('x');
-    await expect(routerTab(panel).locator('.navigate-result')).toHaveCount(0);
+    await expect(routerTab(panel).getByRole('alert')).toHaveCount(0);
+    await expect(routerTab(panel).locator('.navigate-result')).toHaveText('Matches users/:id · id = failx');
     await app.close();
     await panel.close();
   });
 
-  test('4b: Check match shows the matching route without navigating', async ({ context, extensionId }) => {
+  test('4b: typing a path shows the matching route without navigating', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/about', tab: 'router' });
     const historyLength = await app.evaluate(() => history.length);
     const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
     await input.fill('/users/2?tab=info');
-    await routerTab(panel).getByRole('button', { name: 'Check match without navigating' }).click();
     const result = routerTab(panel).locator('#router-navigate-result');
     await expect(result).toHaveText('Matches users/:id · id = 2 · query tab = info');
-    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-selected', 'true');
+    await expect(route(panel, 'about')).toHaveAttribute('aria-selected', 'true');
     await input.fill('/old-users');
-    await input.press('Shift+Enter');
     await expect(result).toHaveText('Redirects to /users/1');
     await input.fill('/foo');
-    await input.press('Shift+Enter');
     await expect(result).toHaveText('No route matches /foo');
+    await input.fill('');
+    await expect(result).toHaveCount(0);
     await expect(app).toHaveURL(/\/about$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
     await app.close();
     await panel.close();
   });
 
-  test('4c: Check match names the child route of an open parent and asks to open a closed one', async ({ context, extensionId }) => {
+  test('4c: the check names the child route of an open parent and asks to open a closed one', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/reports/q1', tab: 'router' });
     await expect(app.locator('p.report-quarter')).toHaveText('Quarter q1');
     await expect(route(panel, 'reports/:quarter')).toHaveAttribute('aria-current', 'location');
     const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
     const result = routerTab(panel).locator('#router-navigate-result');
     await input.fill('/reports/q2');
-    await input.press('Shift+Enter');
     await expect(result).toHaveText('Matches reports/:quarter · quarter = q2');
-    await expect(route(panel, 'reports/:quarter')).toHaveAttribute('aria-selected', 'true');
     await expect(app).toHaveURL(/\/reports\/q1$/);
     await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad('/about'));
     await expect(app.locator('.about-page')).toBeVisible();
     await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+    await input.fill('');
     await input.fill('/reports/q2');
-    await input.press('Shift+Enter');
     await expect(result).toHaveText('Matches reports · open reports to check q2');
     await app.close();
     await panel.close();
@@ -544,7 +542,7 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
-  test('18b: at 300px the search row and Navigate with Check match fit', async ({ context, extensionId }) => {
+  test('18b: at 300px the search row and the Navigate row fit', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', width: 300, tab: 'router' });
     await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
     await routerTab(panel).getByRole('searchbox', { name: 'Find route' }).fill('user');
@@ -553,7 +551,7 @@ test.describe('Router tab', () => {
       const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     }
-    await expect(routerTab(panel).getByRole('button', { name: 'Check match without navigating' })).toBeVisible();
+    await expect(routerTab(panel).getByRole('button', { name: 'Go', exact: true })).toBeVisible();
     await app.close();
     await panel.close();
   });

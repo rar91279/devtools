@@ -215,6 +215,30 @@ test.describe('Router tab in real DevTools', () => {
     panel.close();
   });
 
+  for (const { version, url, asked, by } of [
+    { version: 2, url: '/?fault=6', asked: '/invoices?fault=6', by: 'canLoad of invoice-list' },
+    { version: 1, url: 'http://localhost:4175/?fault=6', asked: '/invoices', by: 'a guard' },
+  ]) {
+    test(`Aurelia ${version}: Routes says that a guard redirected and leads to its History row`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(new URL(url, baseURL).href);
+      await expect(app.locator('body')).toContainText('No open orders');
+      const panel = await openPanelReady(port, app, ['getRouterSnapshot']);
+      await panel.eval(`(${VM}.activeTab = 'router', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ROUTE('invoices')}`), { timeout: 10000 }).toBe(true);
+      const line = `document.querySelector('#panel-router .last-navigation')?.textContent ?? ''`;
+      expect(await panel.eval<string>(line)).toBe('');
+      const sentence = `${asked} redirected to orders by ${by}`;
+      await app.locator('a.invoices').click();
+      await expect.poll(() => panel.eval<string>(line), { timeout: 10000 }).toBe(sentence);
+
+      await panel.eval(`(document.querySelector('#panel-router .last-navigation button').click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement?.matches('.router-history-row[aria-selected="true"]') ?? false`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('#panel-router .navigation-outcome').textContent`)).toBe(sentence);
+      panel.close();
+    });
+  }
+
   test('an in-app navigation to a redirecting route is marked in Timeline and Router History', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);

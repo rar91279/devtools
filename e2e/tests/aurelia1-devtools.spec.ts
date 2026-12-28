@@ -684,7 +684,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);
-    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check match without navigating"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
     await expect(app).toHaveURL(/\/old-users$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
@@ -798,7 +797,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Router keeps reports active under /reports/q1 with its child route, and Check match names the nested match', async () => {
+  test('Router keeps reports active under /reports/q1 with its child route, and the check while typing names the nested match', async () => {
     const app = await openV1(context);
     const panel = await openPanel(port);
     await showTab(panel, 'Router');
@@ -807,7 +806,6 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const type = (path: string) => panel.eval(`(() => { const input = ${input}; input.value = ${js(path)}; input.dispatchEvent(new Event('input')); return true; })()`);
     const check = async (path: string) => {
       await type(path);
-      await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check match without navigating"]').click(), true)`);
       return expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`));
     };
     const rows = `[...document.querySelectorAll('#panel-router [role="treeitem"]')]`;
@@ -830,7 +828,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(params).toBe('');
 
     await (await check('/reports/q2')).toBe('Matches reports/:quarter · quarter = q2');
-    await expect.poll(() => panel.eval<string>(`${row('reports/:quarter')}.getAttribute('aria-selected')`)).toBe('true');
+    expect(await panel.eval<string>(`${row('reports')}.getAttribute('aria-selected')`)).toBe('true');
 
     await type('/about');
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
