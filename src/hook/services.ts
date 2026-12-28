@@ -38,6 +38,7 @@ export interface ServicesDeps {
 export interface ServiceTarget {
   service: true;
   viewModel: any;
+  container: any;
   definition?: { name: string };
   behavior?: { elementName: string };
   /** Of the component that owns the container */
@@ -302,6 +303,7 @@ export function createServices(deps: ServicesDeps) {
       return {
         service: true,
         viewModel: deps.di.resolverInstance(found.resolver),
+        container: owner.container,
         ...(owner.version === 1 || owner.behavior ? { behavior: { elementName: name } } : { definition: { name } }),
         get isActive() {
           return owner.isActive;

@@ -8,7 +8,7 @@ import { builtInPlugins } from './plugins/builtins';
 import { i18nService } from './plugins/i18n';
 import { isValidationController } from './plugins/validation';
 import type { PluginKit } from '../hook-plugins/kit';
-import { componentName, eventAggregatorOf, isEventAggregator, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
+import { componentName, eventAggregatorOf, isEventAggregator, observerLocatorOf, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
 import { getAppRecords, getApps } from './apps';
 import { readItemTexts } from './item-text';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, viewsOf, walkControllers, walkRendered, walkV1Controllers } from './tree';
@@ -320,6 +320,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return kind === 'service' ? services.target(container, name.join('#')) : getControllerByInstanceId(id);
     },
     isSelfWrite: isOwnWrite,
+    locatorOf: (controller) => observerLocatorOf(controller, getByName),
     pageLog,
     writer,
     onChange: timeline.recordChange,
@@ -1115,7 +1116,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       return messageLog.follow(on);
     },
     watching: propertyWatch.following,
-    watch: (id, path) => {
+    watch: (id, path, off) => {
       if (!id || !path) return void propertyWatch.unfollow();
       const name = componentName(getControllerByInstanceId(id));
       if (exclude.timeline({ layer: 'events', title: `${name}.${path}`, componentName: name })) return { error: `The user excluded ${path} or its component from the Timeline, so it cannot be watched.` };
@@ -1123,7 +1124,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         const gone = writerGone(controller, prop, newValue, observer, dataFlowDeps);
         const stack = callerStack(10);
         timeline.recordChange(controller, prop, oldValue, newValue, gone ? null : writer(controller, prop)?.site, { stack: gone ? '' : stack || undefined });
-      });
+      }, off);
     },
   });
   // The devtools page proves versions only for a started app

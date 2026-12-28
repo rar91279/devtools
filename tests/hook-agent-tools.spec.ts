@@ -1088,7 +1088,7 @@ describe('aurelia_timeline', () => {
   it('watches one property and says when the watch is over', async () => {
     const { live, watch, run } = timeline();
     expect((await run('start', { watch: 'aui-3.order.status' })).watch).toBe('aui-3.order.status');
-    expect(watch).toHaveBeenCalledWith('aui-3', 'order.status');
+    expect(watch).toHaveBeenCalledWith('aui-3', 'order.status', false);
     expect((await run('status')).watch).toBe('aui-3.order.status');
     expect((await run('rows')).note).not.toContain('watched');
     live.watching = false;

@@ -7,7 +7,7 @@ import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
-import { isCodeField, modeTitle, observeTitle } from '../../shared/observe-text';
+import { isCodeField, modeTitle, observeTitle, watchTitle } from '../../shared/observe-text';
 import { couldNot } from '../../shared/sentences';
 import { writeClipboard } from '../clipboard';
 
@@ -247,7 +247,7 @@ export class PropertyList implements ICustomElementViewModel {
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin in log: ${statePath(row.path as Array<string | number>)}` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
-    const nameTitle = observed ?? ((showWatch && !this.detached && row.property.watchReason) || row.property.name);
+    const nameTitle = observed ?? ((showWatch && !this.detached && watchTitle(row.property)) || row.property.name);
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 

@@ -62,9 +62,18 @@ export const observersOn = (controller: any, obj: any): Record<string, any> | nu
   return controller?.behavior ? (obj?.__observers__ ?? null) : null;
 };
 
-/** 'none' when no binding or watcher subscribes (v1 hasSubscribers(), v2 subs.count; an observer with neither counts as read), 'dirty' for a subscribed dirty-check property, which is what the dirty checker tracks */
+// How many of our own listeners an observer has; the view does not follow a property because DevTools does
+const ours = new WeakMap<object, number>();
+
+/** Bindings and watchers on an observer (v1 hasSubscribers() and its contexts, v2 subs.count), without our own */
+function readers(o: any): number {
+  const all = o.subs ? o.subs.count : o.hasSubscribers() && ([0, 1, 2].filter((i) => o['_context' + i]).length + (o._contextsRest?.length ?? 0) || 1);
+  return all - (ours.get(o) ?? 0);
+}
+
+/** 'none' when no binding or watcher subscribes (an observer without subscribers to count is read), 'dirty' for a subscribed dirty-check property, which is what the dirty checker tracks */
 export const observeState = (o: any): 'none' | 'dirty' | undefined =>
-  !o || (isFunction(o.hasSubscribers) ? !o.hasSubscribers() : o.subs ? !o.subs.count : false) ? 'none' : isFunction(o.isDirty) ? 'dirty' : undefined;
+  !o || ((o.subs || isFunction(o.hasSubscribers)) && readers(o) <= 0) ? 'none' : isFunction(o.isDirty) ? 'dirty' : undefined;
 
 export const observersOf = (controller: any): Record<string, any> | null => observersOn(controller, controller?.viewModel);
 
@@ -101,15 +110,22 @@ const CONTEXT = 'aurelia-devtools';
 
 /** Subscribes to one observer; v1 calls callable.call(context, newValue, oldValue), v2 subscriber.handleChange(newValue, oldValue). */
 export function listen(controller: any, observer: any, listener: (newValue: unknown, oldValue: unknown) => void): () => void {
-  if (controller?.definition) {
-    const subscriber = { handleChange: listener };
-    observer.subscribe(subscriber);
-    return () => observer.unsubscribe(subscriber);
-  }
-  const callable = { call: (_context: unknown, newValue: unknown, oldValue: unknown) => listener(newValue, oldValue) };
-  observer.subscribe(CONTEXT, callable);
-  return () => observer.unsubscribe(CONTEXT, callable);
+  const args = controller?.definition
+    ? [{ handleChange: listener }]
+    : [CONTEXT, { call: (_context: unknown, newValue: unknown, oldValue: unknown) => listener(newValue, oldValue) }];
+  const count = (by: number) => ours.set(observer, (ours.get(observer) ?? 0) + by);
+  observer.subscribe(...args);
+  count(1);
+  return () => {
+    count(-1);
+    observer.unsubscribe(...args);
+  };
 }
+
+export const observerLocatorOf = (controller: any, getByName: GetByName): any =>
+  controller.definition
+    ? getByName(controller.container, 'IObserverLocator')
+    : v1Instance(controller.container, (value) => isFunction(value.getArrayObserver));
 
 export function v1ComponentType(controller: any): Function | null {
   const target = controller?.behavior?.target;

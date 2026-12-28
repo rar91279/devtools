@@ -1842,10 +1842,10 @@ export class SidebarDebugHost {
       });
   }
 
-  /** instanceId: a component, or service#<container>#<name>. The devtools page keeps an accepted watch to set it again after a reload */
+  /** instanceId: a component, or service#<container>#<name>. The devtools page keeps an accepted watch to set it again after a reload. Only a click or a key comes here, so the hook may create an observer */
   async setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): Promise<SetPropertyWatchResult> {
     const frameURL = this.selectedFrame;
-    const result = await this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state).then(orUnavailable);
+    const result = await this.evalHook<SetPropertyWatchResult>('setPropertyWatch', instanceId, prop, state, true).then(orUnavailable);
     if (!isHookCallError(result)) {
       const { setBy, ...watch } = result;
       void this.sendToDevtoolsPage((tabId): PropertyWatchReport => ({ type: 'au-devtools:property-watch', tabId, frameURL, componentId: setBy?.id ?? instanceId, path: setBy?.path ?? prop, state: watch }));

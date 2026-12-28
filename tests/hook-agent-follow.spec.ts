@@ -163,13 +163,27 @@ describe('an agent recording on the installed hook', () => {
     hooks.setPropertyWatch(id, 'count', { log: false, break: false });
   });
 
-  it('refuses a property the user excluded from the Timeline and one that nothing observes', async () => {
+  it('refuses a property the user excluded from the Timeline, and one that nothing observes while an agent may not change the app', async () => {
     hooks.setExcludeRules([{ on: 'component', name: hooks.getComponentTreeV2().apps[0].name }]);
     expect((await timeline('start', { watch: `${id}.count` })).error).toContain('excluded count');
     hooks.setExcludeRules([]);
-    fixture.component.plain = 1;
-    expect((await timeline('start', { watch: `${id}.plain` })).error).toBe('plain is not observed, so its changes cannot be watched. Read the area reactivity.');
+    Object.assign(fixture.component, { plain: 1, limits: Object.freeze({ max: 9 }) });
+    expect((await timeline('start', { watch: `${id}.plain` })).error).toBe('plain is not observed, so a watch would change the app. Not allowed. The user can turn on “Let AI agents change the app” in the Aurelia DevTools settings.');
+    expect('value' in Object.getOwnPropertyDescriptor(fixture.component, 'plain')!).toBe(true);
+    expect((await timeline('start', { watch: `${id}.limits.max` })).error).toBe('limits.max is not observed, so its changes cannot be watched. Read the area reactivity.');
     expect((await timeline('status')).recording).toBe(false);
+  });
+
+  it('watches a property that nothing observes while an agent may change the app', async () => {
+    Object.assign(fixture.component, { plain: 1, limits: Object.freeze({ max: 9 }) });
+    hooks.allowAgentActions(true);
+    expect((await timeline('start', { watch: `${id}.plain` })).error).toBeUndefined();
+    fixture.component.plain = 2;
+    expect((await watched()).map((row: any) => row.payload)).toMatchObject([{ oldValue: 1, newValue: 2 }]);
+    await timeline('stop');
+    expect((await timeline('start', { watch: `${id}.limits.max` })).error).toBe('limits.max is not observed, so its changes cannot be watched. Read the area reactivity.');
+    hooks.allowAgentActions(false);
+    expect(fixture.component.$observers.plain.subs.count).toBe(0);
   });
 
   it('Track updates off: causes are recorded without outline and counts, also when a surface opens, until the stop', async () => {

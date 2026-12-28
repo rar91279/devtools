@@ -28,7 +28,8 @@ export interface Property {
   tag?: { text: string; title: string };
   /** Why a value lists nothing, such as a WeakMap's entries; shown under the value on hover */
   title?: string;
-  watchReason?: string;
+  /** Why Log changes and Pause are not possible: a getter that nothing observes, or a field that cannot become an accessor */
+  watchReason?: 'getter' | 'fixed';
   /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter, 'unread' for an unread bindable or @observable */
   observe?: 'none' | 'dirty' | 'unread';
   watch?: PropertyWatchState | null;
@@ -172,7 +173,7 @@ export interface ComputedPropertyInfo {
   pending?: boolean;
   reading?: boolean;
   watchable?: boolean;
-  watchReason?: string;
+  watchReason?: Property['watchReason'];
   /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter */
   observe?: 'none' | 'dirty' | 'unread';
   watch?: PropertyWatchState | null;

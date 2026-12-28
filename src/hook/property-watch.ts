@@ -3,12 +3,14 @@ import type { HookCallError, Property, PropertyWatchState, SetPropertyWatchResul
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { DETACHED, errorOf } from './error-text';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, ownDesc } from './natives';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
   isSelfWrite: () => boolean;
   pageLog: PageLog;
+  /** The ObserverLocator of the app a component or service belongs to */
+  locatorOf?: (controller: any) => any;
   pause?: () => void;
   /** The app frame that writes the property now, when it can be known; bound: through a binding */
   writer?: (controller: any, prop: string) => (StackFrame & { bound?: true }) | undefined;
@@ -43,12 +45,17 @@ const placeOf = ({ raw }: StackFrame) => Object.assign(new Error(), { name: ' ',
 
 const subscribable = (observer: any) => (isFunction(observer?.subscribe) ? observer : null);
 
-const notObserved = (name: string) => `${name} is not observed yet. Watch works once a binding reads it or it is @observable.`;
-
 const isPlainHolder = (value: unknown): value is Record<string, any> =>
   !!value && typeof value === 'object' && !isArray(value) && !(value instanceof Map) && !(value instanceof Set);
 
-export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause = debuggerPause, writer, onChange, onStop }: PropertyWatchOptions) {
+/** Why Aurelia cannot observe a field that has no observer; undefined when it can. Its observer would make a hidden field enumerable */
+function unwatchable(holder: object, name: string): Property['watchReason'] {
+  const desc = ownDesc(holder, name);
+  if (!desc || desc.get) return 'getter';
+  return desc.writable && desc.configurable && desc.enumerable && Object.isExtensible(holder) ? undefined : 'fixed';
+}
+
+export function createPropertyWatch({ getController, isSelfWrite, pageLog, locatorOf, pause = debuggerPause, writer, onChange, onStop }: PropertyWatchOptions) {
   const watches = new Set<Watch>();
   // One watch per value, whichever row of a component or service shows it
   const byHolder = new WeakMap<object, Map<string, Watch>>();
@@ -116,9 +123,17 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     return watch;
   }
 
-  const observerAt = (controller: any, holders: object[] | null, path: string[]) => holders && subscribable(observersOn(controller, holders.at(-1))?.[path.at(-1)!]);
+  /** create: the user asked for this field, so it may get an observer. It stays when the watch ends, because the page may use it by then */
+  function observerAt(controller: any, holders: object[] | null, path: string[], create?: boolean): any {
+    const holder = holders?.at(-1);
+    const key = path.at(-1)!;
+    const existing = () => subscribable(observersOn(controller, holder)?.[key]);
+    if (create && holder && !existing() && !unwatchable(holder, key)) locatorOf?.(controller)?.getObserver(holder, key);
+    return existing();
+  }
 
-  function setPropertyWatch(id: string, prop: string | string[], state: PropertyWatchState): SetPropertyWatchResult {
+  /** create: only a click or a key in the panel sends it; a restore after a reload does not */
+  function setPropertyWatch(id: string, prop: string | string[], state: PropertyWatchState, create?: boolean): SetPropertyWatchResult {
     try {
       const path = isString(prop) ? [prop] : prop;
       const controller = getController(id);
@@ -133,7 +148,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
         if (watch) release(watch);
       } else {
         if (!watch) {
-          const observer = observerAt(controller, holders, path);
+          const observer = observerAt(controller, holders, path, create);
           if (!observer) return { error: `${path.join('.')} is not observed yet` };
           watch = subscribe(id, path, controller, holders!, observer);
         }
@@ -145,13 +160,13 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
     }
   }
 
-  /** An agent's own watch, one at a time and apart from the user's: no Console, no mark on the row */
-  function follow(id: string, path: string[], agent: OnAgentChange): HookCallError | undefined {
+  /** An agent's own watch, one at a time and apart from the user's: no Console, no mark on the row. off: why it may not change the app */
+  function follow(id: string, path: string[], agent: OnAgentChange, off?: HookCallError | false): HookCallError | undefined {
     unfollow();
     const controller = getController(id);
     const holders = controller?.viewModel && resolve(controller, path);
-    const observer = observerAt(controller, holders, path);
-    if (!observer) return { error: `${path.join('.')} is not observed, so its changes cannot be watched. Read the area reactivity.` };
+    const observer = observerAt(controller, holders, path, !off);
+    if (!observer) return { error: `${path.join('.')} is not observed, so ${off && holders && !unwatchable(holders.at(-1), path.at(-1)!) ? `a watch would change the app. ${off.error}` : 'its changes cannot be watched. Read the area reactivity.'}` };
     followed = subscribe(id, path, controller, holders, observer, agent);
   }
 
@@ -169,8 +184,9 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, pause
 
   function mark(row: WatchRow, holder: object, observer: unknown) {
     row.watch = stateOf(watchOn(holder, row.name));
-    row.watchable = !!subscribable(observer);
-    if (!row.watchable) row.watchReason = notObserved(row.name);
+    const reason = subscribable(observer) ? undefined : unwatchable(holder, row.name);
+    row.watchable = !reason;
+    if (reason) row.watchReason = reason;
   }
 
   /** Depth-0 rows and Computed getters of one component, or the State of a service */

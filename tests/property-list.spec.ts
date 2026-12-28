@@ -1689,7 +1689,7 @@ describe('PropertyList watch and break', () => {
   }
 
   const value = () => prop({ name: 'value', value: 0, watchable: true, watch: null });
-  const note = () => prop({ name: 'note', value: '', type: 'string', watchable: false, watchReason: 'note is not observed yet. Watch works once a binding reads it or it is @observable.', watch: null });
+  const note = () => prop({ name: 'note', value: '', type: 'string', watchable: false, watchReason: 'getter', watch: null });
   const row = (root: Element, i = 0) => root.querySelectorAll<HTMLElement>('.property-row')[i];
   const badge = (root: Element, i = 0) => row(root, i).querySelector('.watch-badge')?.textContent?.trim() ?? null;
   const LOG = 'Log changes to console';
@@ -1934,12 +1934,12 @@ describe('PropertyList watch and break', () => {
     await press(row(appHost, 1), 'w');
     await settle();
     expect(host.setPropertyWatch).toHaveBeenCalledTimes(1);
-    expect(row(appHost, 1).querySelector('.property-name')!.getAttribute('title')).toBe('note is not observed yet. Watch works once a binding reads it or it is @observable.');
+    expect(row(appHost, 1).querySelector('.property-name')!.getAttribute('title')).toBe('note is a getter that nothing observes. Its changes can be logged once a binding reads it.');
     await stop(true);
   });
 
   describe('unavailable and detached', () => {
-    it('ignores the keys on unobserved rows', async () => {
+    it('ignores the keys on rows that cannot be watched', async () => {
       const host = watchHost();
       const { appHost, startPromise, stop } = render(host, [note()]);
       await startPromise;

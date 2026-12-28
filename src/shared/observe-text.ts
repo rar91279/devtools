@@ -38,6 +38,14 @@ export function observeTitle(name: string, observe: Property['observe'], version
     : `Dirty-checked: Aurelia cannot observe ${name} (its getter is not configurable) and re-reads it on a timer.`;
 }
 
+/** Why a value has no Log changes and no Pause */
+export const watchTitle = ({ name, watchReason }: Pick<Property, 'name' | 'watchReason'>): string | null => {
+  if (!watchReason) return null;
+  return watchReason === 'getter'
+    ? `${name} is a getter that nothing observes. Its changes can be logged once a binding reads it.`
+    : `Changes of ${name} cannot be logged: it is read-only, not enumerable or in a frozen object.`;
+};
+
 /** The same reason as what follows the name of the property; METHOD_READS stands once below all of them */
 export const explainText = (observe: Property['observe'], version: number | null): string | null =>
   observeTitle('it', observe, version)

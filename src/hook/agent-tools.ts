@@ -42,7 +42,8 @@ export interface AgentToolDeps {
   /** Records messages for the agent, and store actions from now on; answers whether it recorded messages before */
   follow: (on: boolean) => boolean;
   /** Records the changes of one property for the agent in place of the last one; without an id it ends */
-  watch: (id?: string, path?: string) => HookCallError | undefined;
+  /** off: why an agent may not change the app, so not create an observer either */
+  watch: (id?: string, path?: string, off?: HookCallError | false) => HookCallError | undefined;
   watching: () => boolean;
   /** parts hook.js holds anyway, so build/hook-agents.js needs no second copy */
   parts: { appFrame: typeof appFrame; diffStates: typeof diffStates; lineOf: typeof lineOf; namesSecret: typeof namesSecret; storeRoot: (name: string, index?: number) => any };
@@ -125,7 +126,7 @@ const holds = (value: unknown, secret: RegExp) => !!value && typeof value === 'o
 const rows = (list: PropertySnapshot['bindables'], secret: RegExp | null, vm: any) => list.map(({ name, value }) => ({ name, value: secret && (secret.test(name) || holds(vm?.[name], secret)) ? HIDDEN : mask(value, secret) }));
 
 /** What an agent records. A stop from the panel ends it too, so it stays in build/hook.js */
-export interface Own { on?: boolean; /** both recordings came with a reload, so they end together */ page?: boolean; previous?: string; tl?: boolean; watch?: string; end: () => void; slow?: SlowInteraction[]; stop: () => any }
+export interface Own { on?: boolean; /** both recordings came with a reload, so they end together */ page?: boolean; previous?: string; tl?: boolean; watch?: string; off: () => HookCallError | false; end: () => void; slow?: SlowInteraction[]; stop: () => any }
 const NOT_OWN = { error: 'An agent did not start this recording. Stop it in the Aurelia panel.' };
 const BAD_ACTION = { error: 'action must be start, stop or status' };
 const already = <T extends { recording: boolean }>(status: T) => status.recording && { ...status, note: 'Already recording' };
@@ -239,6 +240,7 @@ export function installAgentTools(target: EventTarget, deps: AgentToolDeps) {
   const { startProfiling: begin, stopProfiling: stop, configureTimeline: configure } = deps.hooks;
   // the panel stops through this hook too, so any stop ends the agent's claim and leaves its slow interactions for aurelia_issues
   const own: Own = {
+    off,
     end() {
       own.tl = own.page = false;
       own.watch = undefined;

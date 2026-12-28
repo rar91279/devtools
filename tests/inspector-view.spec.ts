@@ -2895,7 +2895,7 @@ describe('InspectorView watch and break (rendered)', () => {
 
   it('watches a Computed getter that has an observer, counts it and announces it', async () => {
     const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
-    const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };
+    const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'getter', watch: null };
     const { appHost, host, announcer, stop } = await render([doubled, plain]);
     await settle();
     const more = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="More actions for ${name}"]`)!;

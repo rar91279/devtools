@@ -255,16 +255,14 @@ describe('hook property watch', () => {
   describe('snapshot annotation', () => {
     const row = (name: string, extra: Partial<Property> = {}): Property => ({ name, type: 'number', value: 0, ...extra });
 
-    it('marks observed rows watchable with their current state', () => {
+    it('marks rows watchable with their current state, also a field that nothing observes yet', () => {
       const rows = [row('value'), row('note')];
       pw.annotate(registry.get('aui-3'), rows);
       expect(rows[0]).toMatchObject({ watchable: true, watch: null });
       expect(rows[0].watchReason).toBeUndefined();
-      expect(rows[1]).toMatchObject({
-        watchable: false,
-        watch: null,
-        watchReason: 'note is not observed yet. Watch works once a binding reads it or it is @observable.',
-      });
+      expect(rows[1]).toMatchObject({ watchable: true, watch: null });
+      expect(rows[1].watchReason).toBeUndefined();
+      expect('value' in Object.getOwnPropertyDescriptor(vm, 'note')!).toBe(true);
     });
 
     it('reflects an active watch', () => {
@@ -282,11 +280,11 @@ describe('hook property watch', () => {
       expect(rows[1].watchable).toBeUndefined();
     });
 
-    it('marks Aurelia 1 rows watchable when the property has an observer', () => {
+    it('marks Aurelia 1 rows watchable, except a getter that nothing observes', () => {
       const rows = [row('value'), row('note')];
-      pw.annotate({ isActive: true, behavior: {}, viewModel: { value: 1, note: '', __observers__: { value: v1Observer() } } }, rows);
+      pw.annotate({ isActive: true, behavior: {}, viewModel: { value: 1, get note() { return ''; }, __observers__: { value: v1Observer() } } }, rows);
       expect(rows[0]).toMatchObject({ watchable: true, watch: null });
-      expect(rows[1]).toMatchObject({ watchable: false });
+      expect(rows[1]).toMatchObject({ watchable: false, watchReason: 'getter' });
     });
 
     describe('observe marks', () => {
@@ -479,13 +477,16 @@ describe('hook property watch: nested paths', () => {
     expect(s.selectedUser.subs.count).toBe(0);
   });
 
-  it('marks nested rows watchable by the observers of their holder, with the watch state', () => {
+  it('marks nested rows watchable, with the watch state, but not those of a frozen object', () => {
     const s = nested();
     s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: false, break: true });
     const rows: Property[] = [{ name: 'name', type: 'string', value: 'Ada' }, { name: 'age', type: 'number', value: 3 }];
     s.pw.annotateNested(s.user, rows);
     expect(rows[0]).toMatchObject({ watchable: true, watch: { log: false, break: true } });
-    expect(rows[1]).toMatchObject({ watchable: false, watch: null, watchReason: 'age is not observed yet. Watch works once a binding reads it or it is @observable.' });
+    expect(rows[1]).toMatchObject({ watchable: true, watch: null });
+    const frozen: Property[] = [{ name: 'max', type: 'number', value: 9 }];
+    s.pw.annotateNested(Object.freeze({ max: 9 }), frozen);
+    expect(frozen[0]).toMatchObject({ watchable: false, watch: null, watchReason: 'fixed' });
   });
 
   it('marks Aurelia 1 nested rows by __observers__', () => {

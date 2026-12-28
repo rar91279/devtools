@@ -2377,10 +2377,10 @@ describe('SidebarDebugHost', () => {
       return calls[calls.length - 1][0] as string;
     };
 
-    it('setPropertyWatch passes JSON arguments inside the try wrapper', async () => {
+    it('setPropertyWatch passes JSON arguments, and that the user asked for it, inside the try wrapper', async () => {
       ChromeTest.setEvalToReturn([{ result: { log: true, break: false } }]);
       expect(await host.setPropertyWatch('aui-3', 'va"lue', { log: true, break: false })).toEqual({ log: true, break: false });
-      expect(lastCode()).toContain('hook.setPropertyWatch("aui-3", "va\\"lue", {"log":true,"break":false})');
+      expect(lastCode()).toContain('hook.setPropertyWatch("aui-3", "va\\"lue", {"log":true,"break":false}, true)');
       expect(lastCode()).toContain('try {');
     });
 

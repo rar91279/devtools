@@ -72,7 +72,7 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
         const found = valueAt(id, path);
         if ('error' in found) return found;
         if (JSON.stringify(found.value)?.includes(`"${HIDDEN}"`)) return { error: `${path} is hidden by Hide values.` };
-        const error = deps.watch(id, path);
+        const error = deps.watch(id, path, own.off());
         if (error) return error;
       }
       if (config.recording) return { ...config, note: deps.follow(true) ? 'Already recording' : 'Already recording; messages are recorded now too' };

@@ -79,10 +79,10 @@ describe('watches on values of services', () => {
     await s.fixture.stop(true);
   });
 
-  it('marks the rows of State by what Aurelia observes, without the marks of a component', () => {
+  it('offers a watch on every row of State, without the marks of a component', () => {
     const rows = s.state();
     expect(row(rows, 'user')).toMatchObject({ watchable: true, watch: null });
-    expect(row(rows, 'internal')).toMatchObject({ watchable: false, watch: null, watchReason: expect.stringContaining('internal is not observed yet') });
+    expect(row(rows, 'internal')).toMatchObject({ watchable: true, watch: null });
     expect(rows.map((r) => r.observe)).toEqual([undefined, undefined, undefined]);
     expect('value' in Object.getOwnPropertyDescriptor(s.session, 'internal')!).toBe(true);
   });
