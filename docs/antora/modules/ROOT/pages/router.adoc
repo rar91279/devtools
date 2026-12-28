@@ -11,7 +11,8 @@ image::router.png["Router tab: current path /about, the route tree with old-user
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message with the reason under the field, for example "Navigation to /foo was cancelled: no route matches"; if the page lost its router meanwhile, it says "This page has no router.".
 When the last navigation was redirected, cancelled or failed, one line under the field says so: "/invoices redirected to orders by canLoad of invoice-list".
-Click it to open its row in History; it goes with the next normal navigation.
+Click it to open its row in History; it goes with the next normal navigation, not when the router goes back to the old route by itself after a failure.
+When a guard's redirect led to a route that failed too, the line tells of that route.
 * While you type, a line under the field shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo"; when the page cannot answer it says "Could not check …".
 A path into a child route names every level, on Aurelia 1 and Aurelia 2: "Matches reports/:quarter · quarter = q1".
 Child routes can only be asked while their parent route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes" on Aurelia 1, and "Matches about · no route in about matches x" on Aurelia 2, whose router fails that navigation.
@@ -81,7 +82,7 @@ It says only "cancelled" when the router gives no reason, as on Aurelia 1, or on
 The clear button empties the list.
 
 History opens with the newest navigation selected; kbd:[↑] and kbd:[↓] select another one, kbd:[Enter] goes to its details and kbd:[Esc] comes back.
-When that one is only the target of a guard's redirect just before it, the redirected navigation is selected, so its reason is in sight.
+When that one is only the target of a guard's redirect, or the router's way back after a failure, the redirected or failed navigation just before it is selected, so its reason is in sight.
 A later navigation does not move the selection, and as long as you choose no row, *Routes* keeps its own selection.
 Selecting a row that failed, was cancelled or was redirected says so in full above the route: "/users/fail failed: User fail could not be loaded".
 Final path, params, query params and data stand there only for the navigation that led to the open page; the router no longer has those of the others.

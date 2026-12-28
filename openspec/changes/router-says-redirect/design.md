@@ -19,6 +19,7 @@ Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
 - The line shows on Routes only, it is not shown again after a normal navigation.
 - A guard is named only after the panel has read the component's class: no hook class of its own with `canLoad`, no `canLoad` set on the instance, no child routes and no viewport below it.
 - Aurelia 1 is never named: `canDeactivate` of the page that was left and pipeline steps can redirect too, and the hooks of a closed route are not known.
+- After an error or an unknown route @aurelia/router starts a navigation back by itself, right after the cancel. That start is marked as the way back and belongs to the failed navigation, for the line and for the row History opens on. Without the cancel (`restorePreviousRouteTreeOnError` off, Aurelia 1) or before the first arrival there is no way back.
 - A redirect that the app's routes ask for is no news and has no line. A page load says that it was redirected and names nobody.
 - Agents keep area `route`.
 

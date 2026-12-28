@@ -656,11 +656,15 @@ The path of a navigation SHALL start with a slash, "/" for the home route. Detai
 - **THEN** its row shows the path "/"
 
 ### Requirement: History opens on what happened last
-When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect of the navigation just before it, that redirected navigation SHALL be selected. A new navigation SHALL NOT change the selection. When the user chose no row, the Routes view SHALL have its own selection back.
+When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect that arrived, or the router's own way back after a failure, the redirected or failed navigation just before it SHALL be selected. A new navigation SHALL NOT change the selection. When the user chose no row, the Routes view SHALL have its own selection back.
 
 #### Scenario: After a guard redirect [unit]
 - **WHEN** `/admin` was redirected by a guard to `/orders`, which has its own row, and the user opens History
 - **THEN** the row of `/admin` is selected and the first line of the detail tells the reason
+
+#### Scenario: After a failure [unit]
+- **WHEN** `/users/fail` failed, @aurelia/router went back to `/users/2`, and the user opens History
+- **THEN** the row of `/users/fail` is selected
 
 #### Scenario: Plain navigation [unit]
 - **WHEN** the newest navigation is `/about`
@@ -671,7 +675,7 @@ When History is shown with rows and none is selected, the newest navigation SHAL
 - **THEN** the route selected before is selected again, and without one Routes follows the open page
 
 ### Requirement: Routes says how the last navigation ended
-When the last navigation was redirected, cancelled or failed, Routes SHALL show its sentence in one line under the Navigate field, as a link to its History row, until the next normal navigation. The line SHALL NOT show while the field has a line of its own. A redirect that the app's routes ask for SHALL NOT show it. Aurelia 1 and Aurelia 2.
+When the last navigation was redirected, cancelled or failed, Routes SHALL show its sentence in one line under the Navigate field, as a link to its History row, until the next normal navigation; the router's own way back to the old route SHALL NOT count as one. When a redirect's target did not arrive either, the line SHALL tell that. It SHALL NOT show while the field has a line of its own. A redirect that the app's routes ask for SHALL NOT show it. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Redirect [unit]
 - **WHEN** `/invoices` was redirected to `orders` by the only `canLoad` on the way, of `invoice-list`
@@ -680,6 +684,14 @@ When the last navigation was redirected, cancelled or failed, Routes SHALL show 
 #### Scenario: Next navigation [unit]
 - **WHEN** a normal navigation follows
 - **THEN** the line is gone
+
+#### Scenario: Way back after a failure [e2e]
+- **WHEN** `/users/fail` failed or `/nope` matched no route, and @aurelia/router went back to `/users/1`
+- **THEN** the line still reads "/users/fail failed: User fail could not be loaded" or "/nope cancelled: no route matches"
+
+#### Scenario: Target of a redirect fails [unit]
+- **WHEN** a guard redirected `/invoices` to `orders` and `orders` failed
+- **THEN** the line tells the failure of `/orders`
 
 #### Scenario: Page load [unit]
 - **WHEN** the address `/invoices` was opened and the page went to `/orders` before DevTools could listen, without a redirect route

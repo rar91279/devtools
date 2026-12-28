@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Routes says how the last navigation ended
-When the last navigation was redirected, cancelled or failed, Routes SHALL show its sentence in one line under the Navigate field, as a link to its History row, until the next normal navigation. The line SHALL NOT show while the field has a line of its own. A redirect that the app's routes ask for SHALL NOT show it. Aurelia 1 and Aurelia 2.
+When the last navigation was redirected, cancelled or failed, Routes SHALL show its sentence in one line under the Navigate field, as a link to its History row, until the next normal navigation; the router's own way back to the old route SHALL NOT count as one. When a redirect's target did not arrive either, the line SHALL tell that. It SHALL NOT show while the field has a line of its own. A redirect that the app's routes ask for SHALL NOT show it. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Redirect [unit]
 - **WHEN** `/invoices` was redirected to `orders` by the only `canLoad` on the way, of `invoice-list`
@@ -10,6 +10,14 @@ When the last navigation was redirected, cancelled or failed, Routes SHALL show 
 #### Scenario: Next navigation [unit]
 - **WHEN** a normal navigation follows
 - **THEN** the line is gone
+
+#### Scenario: Way back after a failure [e2e]
+- **WHEN** `/users/fail` failed or `/nope` matched no route, and @aurelia/router went back to `/users/1`
+- **THEN** the line still reads "/users/fail failed: User fail could not be loaded" or "/nope cancelled: no route matches"
+
+#### Scenario: Target of a redirect fails [unit]
+- **WHEN** a guard redirected `/invoices` to `orders` and `orders` failed
+- **THEN** the line tells the failure of `/orders`
 
 #### Scenario: Page load [unit]
 - **WHEN** the address `/invoices` was opened and the page went to `/orders` before DevTools could listen, without a redirect route
@@ -46,6 +54,25 @@ The sentence of a redirect SHALL name `canLoad` and its owner only when one owne
 - **THEN** the line reads "/invoices redirected to orders by a guard"
 
 ## MODIFIED Requirements
+
+### Requirement: History opens on what happened last
+When History is shown with rows and none is selected, the newest navigation SHALL be selected. When the newest one is only the target of a redirect that arrived, or the router's own way back after a failure, the redirected or failed navigation just before it SHALL be selected. A new navigation SHALL NOT change the selection. When the user chose no row, the Routes view SHALL have its own selection back.
+
+#### Scenario: After a guard redirect [unit]
+- **WHEN** `/admin` was redirected by a guard to `/orders`, which has its own row, and the user opens History
+- **THEN** the row of `/admin` is selected and the first line of the detail tells the reason
+
+#### Scenario: After a failure [unit]
+- **WHEN** `/users/fail` failed, @aurelia/router went back to `/users/2`, and the user opens History
+- **THEN** the row of `/users/fail` is selected
+
+#### Scenario: Plain navigation [unit]
+- **WHEN** the newest navigation is `/about`
+- **THEN** its row is selected
+
+#### Scenario: Back to Routes without a choice [unit]
+- **WHEN** the user opens History, chooses no row and goes back to Routes
+- **THEN** the route selected before is selected again, and without one Routes follows the open page
 
 ### Requirement: Why a navigation was cancelled
 On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected to <path> by a guard" (or by its name, see "A guard is named only when it is sure") or "cancelled: no route matches". It SHALL speak of a redirect only when the router's text holds a route, and say "redirected by a guard" when the target cannot be read. When the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.

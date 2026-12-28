@@ -10,6 +10,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [ ] 2.1 [e2e] both fixtures: a redirect by a guard shows the line on Routes and leads to its History row; typing a path shows its match and does not navigate.
+- [ ] 2.2 [e2e] the line of a failed navigation and of an unknown route stays on Routes after the router went back (`router-tab`, test 2e).
 
 ## Results
 
