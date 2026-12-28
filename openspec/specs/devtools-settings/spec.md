@@ -390,7 +390,7 @@ Each time Settings opens, on every surface with Settings, the Editor select SHAL
 - **THEN** both selects show "Zed"
 
 ### Requirement: Outline updates setting
-Directly below "Track updates" Settings SHALL show a checkbox "Outline updates on the page" with the hint "Outlines a component on the page when it re-renders.", unchecked by default, disabled while Track updates is off, stored as `au-devtools.updateOutline` (`parseBoolean`, default false) and synced between surfaces. Toggling SHALL announce "Outline updates on" or "Outline updates off".
+Directly below "Track updates" Settings SHALL show a checkbox "Outline updates on the page" with the hint "Outlines a component on the page when it updates.", unchecked by default, disabled while Track updates is off, stored as `au-devtools.updateOutline` (`parseBoolean`, default false) and synced between surfaces. Toggling SHALL announce "Outline updates on" or "Outline updates off".
 
 #### Scenario: Default and disabled [unit]
 - **WHEN** nothing is stored and Track updates is off

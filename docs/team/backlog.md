@@ -2687,7 +2687,7 @@ Checked against HEAD:
 | Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys`, built |
 | Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, built; 99/9 `missing-shortcuts`, built |
 | Audit 6 Names | true | 99/10 `one-name`, built; "Root container (app 2)" in Services stays |
-| Audit 7 Words | true; "Origin res" is only reported | 99/11 `true-words` |
+| Audit 7 Words | true, "Origin res" too: the row and the detail of a resource shown from Resources | 99/11 `true-words`, built |
 | Audit 9 Looks, and the small differences of the QA of round 98 | not measured again | 99/12 `small-words-on-the-line`, 99/13 `alignment-and-air` |
 | Review 5 Router | true | 99/14 `router-says-redirect` |
 | Review 6 Timeline to the handler | true | 99/15 `timeline-click-to-handler` |
@@ -2708,6 +2708,7 @@ Checked against HEAD:
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | open | seen while building 99/2; moving the row after the source map is read would make it jump |
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
+| Agents still read "layer" in the notes of `aurelia_timeline` and `aurelia_issues` | ruled out | it is the name of the parameter they pass |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
 | Pointing at a Timeline row from before a reload can highlight another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
 | "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | open | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |

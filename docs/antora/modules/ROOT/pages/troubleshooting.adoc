@@ -29,9 +29,9 @@ If you installed the extension after opening the page, reload the page.
 I want to look at a saved profile, but the page has no Aurelia app::
 Use *Load…* on the Aurelia panel's notice (see xref:profiler.adoc#_open_a_profile_without_an_app[Open a profile without an app]).
 
-"The page runs an older inspector. Reload the page."::
+"The page still runs the old version of Aurelia DevTools. Reload the page."::
 The page stayed open while the extension was updated.
-Use *Reload page*; the extension does not replace the old inspector itself.
+Use *Reload page*; the extension does not replace the old version itself.
 
 A component renders nothing and there is no error::
 Open the xref:problems.adoc#unregistered-elements[Problems] tab, the last one.
@@ -98,7 +98,7 @@ Use the Console with `$au0` instead.
 
 Timeline is empty::
 Press Record and use the page.
-Check that the layers you need are on and that the filter is empty.
+Check that the types you need are on and that the filter is empty.
 
 Class names look like `t` or `e` in Services, Messaging or Timeline::
 Production bundles minify class names.

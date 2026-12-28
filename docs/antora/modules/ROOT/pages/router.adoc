@@ -93,7 +93,7 @@ The router finishes this first navigation before DevTools can listen, so it is c
 
 The tab updates itself after every navigation.
 A page without a router has no Router tab.
-Navigations also appear in the xref:timeline.adoc[Timeline] Navigation layer when it is recording.
+Navigations also appear in the xref:timeline.adoc[Timeline] as Navigation when it is recording.
 
 == Aurelia 1
 

@@ -118,7 +118,7 @@ A section titled like the plugin's label shows no title, since the panel already
 Only text, numbers, true/false and null are passed, and the content is pulled again after the edit.
 Throw to refuse a value: the panel shows "Could not set Items: <your message>".
 Rows are matched by label, so two editable rows with the same label in one section edit the first.
-* `timeline(record)` is called with a `record` function while the Timeline records its Plugins layer, and with `null` when that stops (Stop, the chip turned off, Clear, unregistering or DevTools closing; after Clear it is called again with a new `record`).
+* `timeline(record)` is called with a `record` function while the Timeline records Plugins, and with `null` when that stops (Stop, the chip turned off, Clear, unregistering or DevTools closing; after Clear it is called again with a new `record`).
 `record({ title, detail?, duration? })` adds a row tagged with the plugin's label; the title is cut at 200 characters and `duration` is in ms.
 A `record` kept after it ended does nothing, and while the Timeline does not record the plugin is not called.
 * Values are copied like other inspector values and shown as text.
@@ -128,4 +128,4 @@ Limits per pull: 20 sections, 200 rows or table rows per section and 64 KB per p
 * The older `aurelia-devtools-panel-data` events (with `rows`, `sections` or `table`) still work and show as static panels; `aurelia-devtools-panel-remove` and `aurelia-devtools-panel-clear` remove them.
 
 The API is experimental and may change.
-Only plain values can be edited, there is no custom rendering and all plugins share the one Plugins layer.
+Only plain values can be edited, there is no custom rendering and all plugins share the one type Plugins.

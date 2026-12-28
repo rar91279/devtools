@@ -47,7 +47,7 @@ image::timeline.png["Timeline rows for a click, a message and a navigation, with
 == Next
 
 * xref:components.adoc[Components]: the tree, search and everything the inspector shows
-* xref:timeline.adoc[Timeline]: filters, layers and saving a recording
+* xref:timeline.adoc[Timeline]: filters, types and saving a recording
 * xref:profiler.adoc[Profiler]: how long components take to activate and update
 * xref:agent-tools.adoc[Agent tools]: let an AI agent debug the app with the same answers
 

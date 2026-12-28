@@ -18,7 +18,7 @@ An `if`, and on Aurelia 2 a `switch`, shows what it depends on, muted behind its
 The search does not look into it.
 Hover a badge for its explanation.
 A red `2 errors` after a name means the component has two recorded errors (see xref:timeline.adoc#errors[Errors]); it shows even when the Timeline is not recording.
-An amber `2 warnings` after it means the Timeline recorded two Aurelia warnings while that component ran (see xref:timeline.adoc#warnings[Warnings]); warnings are recorded only while the Timeline records the Warnings layer, and Timeline *Clear* removes these badges.
+An amber `2 warnings` after it means the Timeline recorded two Aurelia warnings while that component ran (see xref:timeline.adoc#warnings[Warnings]); warnings are recorded only while the Timeline records Warnings, and Timeline *Clear* removes these badges.
 
 image::warning-badge.png[Components tree after Warn twice while the Timeline recorded: the app row ends with an amber 2 warnings badge]
 
@@ -52,7 +52,7 @@ Words combine, so `is:starred -compose user` finds starred rows named like "user
 When nothing matches, the tree says so and lists these words; the search box tooltip lists them too.
 A left-out row stays visible when a match is inside it.
 An unknown word such as `is:foo` is named under the search box.
-Most updated first:: `sort:updates` lists the rows with an update count as a flat list, the most updated first, so the component that re-renders most is on top.
+Most updated first:: `sort:updates` lists the rows with an update count as a flat list, the most updated first, so the component that updates most is on top.
 The other words narrow the list first, for example `sort:updates user`.
 Rows without a count are left out; with Track updates off the list is empty.
 The list is flat, so Expand all / Collapse all is hidden while `sort:updates` is on.
@@ -259,7 +259,7 @@ image::computed.png["Computed section of user-card: initials and isAdmin show th
 The list has one row per service: what the class declares (see below) and what its fields hold.
 A field that holds an instance a container of the component already holds (a created singleton, an instance registration or one of the instances Aurelia provides, such as `INode`) is listed with the field name first, for example *ea IEventAggregator*; this is how services injected with `resolve()` show, since `resolve()` leaves no other trace.
 A declared service whose instance a field holds is one row with that field name.
-A service known by several keys (an alias, such as `ISettings` for `IAppConfig`) shows one name, the key that matches the field or else the interface key; the other keys are in the row's tooltip as *a.k.a. IAppConfig*.
+A service known by several keys (an alias, such as `ISettings` for `IAppConfig`) shows one name, the key that matches the field or else the interface key; the other keys are in the row's tooltip as *aliases: IAppConfig*.
 Bindables and `$controller` are never listed; a field that got a singleton some other way (assigned from another service, for example) is listed too, because only the instance is compared.
 Transients and resolver results (`lazy`, `factory`, `newInstanceOf`) are never matched in fields; they show only when declared.
 When nothing is injected there is no such section.
@@ -289,7 +289,7 @@ A slot with content has a *Reveal in Elements* icon that selects the first proje
 |Updates
 |Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
 While it is on and the section is open, *Turn off* in the header turns it off again.
-Why the component re-rendered: its last 20 updates, newest first.
+Why the component updated: its last 20 updates, newest first.
 The updates of one cause stand under one line with the time and what caused them, for example `12:08:01.926 click → increment()`.
 Each update reads `value → text: 4`: the expression, what it was written to and the new value. `user.name → input.value` is an element property and `selected → user-card.user` a child's bindable.
 The value the binding wrote before is in the tooltip ("Before: 3"); the first write since tracking started has none.
@@ -472,7 +472,7 @@ A row keeps its open or closed state while the section refreshes.
 
 The section shows the state as of the last change and reloads shortly after a property of the selected component changes.
 A component without rows lists the state that Aurelia does not observe, with the fix: "method: not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it."
-It shows at most five names and then, for example, "and 3 more"; below them stands once "Reads inside a method called from the template are not tracked."
+It shows at most five names and then, for example, "and 3 more"; below them stands once "Reads inside a method called from the template are not observed."
 Injected services, functions, DOM nodes and class instances are left out.
 While the section is closed, its header reads, for example, "Reactivity (1 not observed)"; a component with anything observed never has this mark.
 With no such state it says "This component has no bound or observed properties."
@@ -713,7 +713,7 @@ Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the k
 The keys do nothing while the value editor is open.
 A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched" (cut short with "…" in a narrow pane).
 Edits you make in the inspector are logged but never pause.
-While the Timeline records the DOM events layer, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
+While the Timeline records DOM events, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
 To put a value back, select its Change row in the Timeline and pick *Restore old value* in the *More actions* menu of its Details.
 

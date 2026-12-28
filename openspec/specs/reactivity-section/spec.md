@@ -351,7 +351,7 @@ The Reactivity section header SHALL have the title "Where each value comes from 
 - **THEN** its header button has that title
 
 ### Requirement: Unobserved state without rows
-When Reactivity has no rows but the component has state Aurelia does not observe, the section SHALL list it, one line per name, at most five and the dotted name the user pressed, then "and <n> more" for the rest, and once below: "Reads inside a method called from the template are not tracked." The heading SHALL then follow "Mark of unobserved state". Services, functions, nodes, class instances and fields only the view writes SHALL be left out.
+When Reactivity has no rows but the component has state Aurelia does not observe, the section SHALL list it, one line per name, at most five and the dotted name the user pressed, then "and <n> more" for the rest, and once below: "Reads inside a method called from the template are not observed." The heading SHALL then follow "Mark of unobserved state". Services, functions, nodes, class instances and fields only the view writes SHALL be left out.
 
 #### Scenario: Field read in a method [unit]
 - **WHEN** `delivery-picker` on Aurelia 2 has only `method`, which its template reads through `label()`

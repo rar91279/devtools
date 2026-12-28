@@ -147,8 +147,8 @@ After the tab navigates, detection runs again: a page without Aurelia shows "No 
 |Aurelia DevTools is disabled on this page
 |The app <<opting-out,opted out>>.
 
-|The page runs an older inspector. Reload the page.
-|The page stayed open while the extension was updated and still runs the old inspector, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use *Reload page*.
+|The page still runs the old version of Aurelia DevTools. Reload the page.
+|The page stayed open while the extension was updated and still runs the old version, so parts of the panel may show nothing. Shown above the tabs and in both panes while the app runs. Use *Reload page*.
 
 |Extension was reloaded
 |The extension was reloaded or updated. Close and reopen DevTools.

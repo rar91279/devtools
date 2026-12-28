@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Flash a component on the inspected page, and count it in the Components tree, each time a binding in its template updates the DOM, so developers can see which components re-render and how often.
+Flash a component on the inspected page, and count it in the Components tree, each time a binding in its template updates the DOM, so developers can see which components update and how often.
 
 ## Requirements
 

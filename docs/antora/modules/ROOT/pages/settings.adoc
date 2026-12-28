@@ -49,7 +49,7 @@ image::settings-narrow.png[Settings page at 360 pixels wide: the groups in one c
 
 |Outline updates on the page
 |Off
-|Under Track updates, disabled while it is off. Outlines a component on the page when it re-renders. See <<flash>>.
+|Under Track updates, disabled while it is off. Outlines a component on the page when it updates. See <<flash>>.
 
 3+|*Recording*
 
@@ -139,7 +139,7 @@ It prevents accidents and is no security boundary: an agent that controls Chrome
 [#flash]
 == Track updates
 
-Shows which components re-render.
+Shows which components update.
 While it is on, a component whose template writes to the DOM gets a short magenta outline in the page if Outline updates on the page is on (with its name and count when the box is large enough), and its row in the Components tree shows how many times that happened, for example `3 updates` (above 9999 it shows `9999+ updates`, with the exact number in its tooltip).
 The outline stays 600 ms after the last update.
 A component that keeps updating gets a stronger outline: thicker from 3 updates while its outline shows, thicker still and lightly filled from 10, so the busiest spot stands out.

@@ -69,7 +69,7 @@ cause in the Updates section from step 5 is a link to its row. Press
 
 - [Components](https://rar91279.github.io/devtools/aurelia-devtools/2.0/components.html): the tree, search and everything the inspector
   shows
-- [Timeline](https://rar91279.github.io/devtools/aurelia-devtools/2.0/timeline.html): filters, layers and saving a recording
+- [Timeline](https://rar91279.github.io/devtools/aurelia-devtools/2.0/timeline.html): filters, types and saving a recording
 - [Profiler](https://rar91279.github.io/devtools/aurelia-devtools/2.0/profiler.html): how long components take to activate and update
 
 Aurelia 1 works the same way; [Aurelia 1 support](https://rar91279.github.io/devtools/aurelia-devtools/2.0/aurelia-1.html) lists the

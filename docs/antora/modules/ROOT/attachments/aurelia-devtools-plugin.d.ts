@@ -20,7 +20,7 @@ export interface PluginRegistration {
   onAction?: (actionId: string, value: string | undefined, context: PluginContext | null) => unknown;
   /** Stores an edited value; `context` is null for rows of the panel. Throw to refuse the value. */
   onEdit?: (editId: string, value: string | number | boolean | null, context: PluginContext | null) => unknown;
-  /** Gets a `record` function while the Timeline records its Plugins layer, and null when that stops. */
+  /** Gets a `record` function while the Timeline records Plugins, and null when that stops. */
   timeline?: (record: ((row: PluginTimelineRow) => void) | null) => unknown;
 }
 

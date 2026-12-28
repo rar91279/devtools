@@ -7,7 +7,7 @@ The Timeline tab of the Aurelia panel. It shows the app-wide event timeline reco
 ## Requirements
 
 ### Requirement: Timeline toolbar
-The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "Start recording" or "Stop recording", text "Record" or "Stop", Ctrl+E), "Reload and record" (Ctrl+Shift+E), "Clear" named "Clear timeline" (Ctrl+L), "More actions" with Save and Load…, then a `toolbar` "Layers" of `layer-chip` chips Events, Messages, Navigation, Errors and Warnings, without check glyphs, with their row count above 0 and dimmed at 0. "Filter events" SHALL be the search row above the list.
+The Timeline toolbar SHALL have, in this order, Record (`aria-pressed`, named "Start recording" or "Stop recording", text "Record" or "Stop", Ctrl+E), "Reload and record" (Ctrl+Shift+E), "Clear" named "Clear timeline" (Ctrl+L), "More actions" with Save and Load…, then a `toolbar` "Types" of `layer-chip` chips Events, Messages, Navigation, Errors and Warnings, without check glyphs, with their row count above 0 and dimmed at 0. "Filter events" SHALL be the search row above the list.
 
 #### Scenario: Record label follows the state [unit]
 - **WHEN** the user activates Record
@@ -36,11 +36,11 @@ With no rows, the Timeline SHALL say "Press Record, use the app, then press Stop
 - **THEN** the same text is shown
 
 ### Requirement: Aurelia 1 Events chip
-On Aurelia 1 the Layers toolbar SHALL show the same chips as on Aurelia 2, DOM events included, and no version note.
+On Aurelia 1 the Types toolbar SHALL show the same chips as on Aurelia 2, DOM events included, and no version note.
 
 #### Scenario: v1 chips [e2e]
 - **WHEN** the Timeline opens on the v1 fixture
-- **THEN** the Layers toolbar has the chips Events, Messages, Navigation, Errors and Warnings
+- **THEN** the Types toolbar has the chips Events, Messages, Navigation, Errors and Warnings
 
 ### Requirement: Dropped events notice
 The settings SHALL keep the limit (default 500, 50-5000, step 50) and the UI SHALL keep at most that many rows, dropping the oldest. Only while rows have been dropped, the end of the list SHALL show "Showing the last <B> events. Older ones were dropped." with a "Change limit" button that opens Settings with focus on that field. A dropped selected row SHALL show "This event was dropped from the buffer.".
@@ -64,7 +64,7 @@ Toggling a layer chip SHALL send `configureTimeline` with the new `layers` and h
 
 #### Scenario: All layers off
 - **WHEN** all shown chips are off (five, or six while the Plugins chip is shown)
-- **THEN** the list shows "All layers are off." with a "Show all" button that turns all of them back on
+- **THEN** the list shows "All types are off." with a "Show all" button that turns all of them back on
 
 ### Requirement: Text filter
 The filter SHALL hide the rows whose shown name, title, component name, handler, target and channel do not contain the text (case-insensitive), after a 150 ms debounce. With the `.*` toggle on (see ui-theme "Filter regular expression toggle") the text SHALL be matched as a regular expression instead. It SHALL NOT affect capture.
@@ -76,7 +76,7 @@ The filter SHALL hide the rows whose shown name, title, component name, handler,
 
 #### Scenario: Nothing matches
 - **WHEN** the filter matches no row
-- **THEN** the list shows `No events in the selected layers match "<text>".` with a "Clear filter" button
+- **THEN** the list shows `No events of the selected types match "<text>".` with a "Clear filter" button
 
 #### Scenario: Handler [unit]
 - **WHEN** the filter is "addfrom" and one click row has the handler `addFromCode()`
@@ -395,7 +395,7 @@ The Details section of a navigation row SHALL list "Path", "Trigger" ("back or f
 - **THEN** the Details section shows "Trigger" "back or forward"
 
 ### Requirement: Warnings chip and detail
-The Layers toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, type and title, as Error rows do with `--danger`, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show "Open in Sources" for its site and the stack list, without the repeats "Warning detail without repeats" removes.
+The Types toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for their left border, type and title, as Error rows do with `--danger`, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show "Open in Sources" for its site and the stack list, without the repeats "Warning detail without repeats" removes.
 
 #### Scenario: Row and detail [unit]
 - **GIVEN** a warnings row "Fixture warning: check" with `count: 2` and `detail.message` "[DEV:aurelia] Fixture warning: check"
@@ -548,7 +548,7 @@ An error row's Docs link SHALL be set only from an `https://` URL on an Aurelia 
 - **THEN** the row has no `detail.docs` and the Details section shows no Docs link
 
 ### Requirement: Plugins chip
-The Layers toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`) or the page lists the built-in i18n or Validation plugin. It SHALL be on by default and persist like the other chips; while it is shown, "All layers are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
+The Types toolbar SHALL show a sixth chip "Plugins" (hint "Rows added by Aurelia plugins", key 6) only when a registered plugin has `timeline` (`getPlugins()` lists `hasTimeline`) or the page lists the built-in i18n or Validation plugin. It SHALL be on by default and persist like the other chips; while it is shown, "All types are off." needs all six chips off and Show all turns all six on. Plugin rows SHALL show the plugin label as their tag.
 
 #### Scenario: No timeline plugin [unit]
 - **WHEN** no plugin has `timeline` and the page has neither the built-in i18n nor the Validation plugin
@@ -642,7 +642,7 @@ The Timeline toolbar SHALL offer "Load…", which opens a saved Timeline file in
 - **THEN** the loaded rows match the saved ones, "Caused by" selects a loaded row, and "Close" returns to the live Timeline
 
 ### Requirement: Exclude from Event detail
-The Details section SHALL offer "Exclude this event", which adds an event rule for the row's layer and title, and, when the row names a component, "Exclude <name>", which adds a component rule. Each SHALL announce "<name> rows will not be recorded". The rules SHALL be saved and apply to new rows at once, with or without the panel open, and after a reload. A loaded Timeline file SHALL NOT be filtered.
+The Details section SHALL offer "Exclude this event" (title "Stop recording <title> (<type>)"), which adds an event rule for the row's layer and title, and, when the row names a component, "Exclude <name>", which adds a component rule. Each SHALL announce "<name> rows will not be recorded". The rules SHALL be saved and apply to new rows at once, with or without the panel open, and after a reload. A loaded Timeline file SHALL NOT be filtered.
 
 #### Scenario: Exclude an event [unit]
 - **WHEN** the user selects an `input` row and clicks "Exclude this event"
@@ -651,6 +651,10 @@ The Details section SHALL offer "Exclude this event", which adds an event rule f
 #### Scenario: New rows excluded [e2e]
 - **WHEN** the user excludes the `click` event on the Aurelia 2 and the Aurelia 1 fixture and clicks the counter again
 - **THEN** no new `click` row appears and the rows from before stay
+
+#### Scenario: Title of the button [unit]
+- **WHEN** a `click` row of the DOM events is selected
+- **THEN** the title of "Exclude this event" is "Stop recording click (DOM event)"
 
 ### Requirement: Exclude rule chips
 While Timeline rules exist, a list labelled "Not recorded" under the toolbar SHALL show one chip per Timeline rule, with a × button labelled "Record <name> again" that removes the rule and announces "<name> rows recorded again". The list SHALL be hidden when there is no Timeline rule.
