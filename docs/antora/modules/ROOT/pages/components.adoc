@@ -730,6 +730,9 @@ The Console line names the row that switched it on.
 Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open.
 A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched" (cut short with "…" in a narrow pane).
+After a change whose <<writer,writer is known>>, the row names it within a second or two: "set from voucher.ts:16" stands in place of "logs changes".
+A click opens that line in Sources, and the tooltip says what changed: "3 → 1, Basket.settle. Also in the Console."
+Values that Hide values covers read `[hidden]` there.
 Edits you make in the inspector, also of nested values, are logged but never pause.
 While the Timeline records DOM events, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
@@ -738,6 +741,7 @@ To put a value back, select its Change row in the Timeline and pick *Restore old
 [#writer]
 The writer is known on Aurelia 2, when your code sets the property or the source of the binding that sets it, also over several components.
 The line is without it, and without "through a binding", when the change is reported after the writer has finished (Aurelia 1, getters, a property bound to a getter, a write inside `batch`), when the source is a list that changed in place, and for an edit in the inspector.
+After such a change the row reads "logs changes" again.
 In a production bundle that holds Aurelia too, a value that a template sets, for example with `value.two-way`, can name Aurelia's own function.
 
 A Computed row has the same menu and shortcuts. It offers these two only when Aurelia already observes the getter, and *Edit value* only when the property has a setter.

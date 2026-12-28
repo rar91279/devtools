@@ -22,6 +22,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Store** and **Messaging** name the click behind an action or message without a recording: `click → dispatch removeLine in basket`. **Updates** uses the same words and says whose handler ran, `click → voucher-box.apply()`. The component is a link, and the method has *Sources* and *Editor*. Aurelia 1 and 2.
 
+- A row with **Log changes to console** or **Pause when it changes** names who changed the value last: `set from voucher.ts:16`, a link to that line, with the old and new value in its tooltip. Aurelia 2; on Aurelia 1 the writer is not known.
+
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
 - **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.
