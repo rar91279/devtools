@@ -699,7 +699,18 @@ describe('SidebarDebugHost', () => {
 
       it('routes a picked event from the inspected tab to onComponentPicked once', () => {
         ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch }, { tab: { id: 42 }, frameId: 0 });
-        expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7']]);
+        expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7', false]]);
+      });
+
+      it('hands Shift only to the surface that started the picker, and only once', async () => {
+        replyStart({ started: true, streaming: true });
+        const shifted = { ...batch, events: [{ ...batch.events[0], payload: { componentId: 'aui-7', shift: true } }] };
+        const send = () => ChromeTest.triggerRuntimeMessage({ type: 'au-devtools:events', batch: shifted }, { tab: { id: 42 }, frameId: 0 });
+        send();
+        await host.startPicker();
+        send();
+        send();
+        expect(consumer.onComponentPicked.mock.calls).toEqual([['aui-7', false], ['aui-7', true], ['aui-7', false]]);
       });
 
       it('a picker-cancelled event ends picking and tells the consumer once', async () => {

@@ -783,7 +783,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   protected override selectPicked(componentId: string): void {
-    this.selectComponent(componentId);
+    this.selectComponent(frameKey(componentId, this.selectedFrame));
   }
 
   /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. */

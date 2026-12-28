@@ -21,6 +21,10 @@
 |Panel, Elements pane
 |Start or stop the picker
 
+|kbd:[Shift+click]
+|While picking
+|Select the component and open it in your editor
+
 |kbd:[Esc]
 |While picking
 |Cancel the picker

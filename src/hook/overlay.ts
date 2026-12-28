@@ -380,7 +380,7 @@ export function createOverlay({ getController, getStoredController = getControll
     if (!hit) return;
     picked = hit.id;
     stopPicker();
-    emit('picked', { componentId: hit.id });
+    emit('picked', { componentId: hit.id, shift: event.shiftKey });
   };
 
   const scrolls = (el: Element, vertical: boolean) => {

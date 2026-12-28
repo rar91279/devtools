@@ -2049,6 +2049,11 @@ export class InspectorView {
     return this.navigate('editor');
   }
 
+  /** Right after a pick the sections still belong to the component before, so they cannot say that there is nothing to open */
+  openPickedInEditor(): Promise<void> {
+    return this.navigate('editor', true);
+  }
+
   nodeTypeChanged(): void {
     void this.loadTemplateFile();
   }
@@ -2124,11 +2129,11 @@ export class InspectorView {
     if (focusLeavesMenu(event)) this.isMoreOpen = false;
   }
 
-  private async navigate(action: NavAction): Promise<void> {
+  private async navigate(action: NavAction, picked = false): Promise<void> {
     this.isMoreOpen = false;
     const id = this.componentKey;
     const unavailable = action === 'open' ? this.openUnavailable : action === 'editor' ? !!this.editorDisabled : this.revealUnavailable;
-    if (!id || unavailable || this.navBusy) return;
+    if (!id || (unavailable && !picked) || this.navBusy) return;
     this.navBusy = action;
     this.setNavNotice(null);
     this.highlighter.clear();

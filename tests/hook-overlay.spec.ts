@@ -382,6 +382,22 @@ describe('hook overlay', () => {
       expect(hooks.getComponentHost(id)).toBe(el);
     });
 
+    it('says whether Shift was held on the pick, and keeps the click from the page', () => {
+      const { el, controller } = v1();
+      (document as any).elementsFromPoint = () => [el];
+      const pageClick = mock();
+      document.addEventListener('click', pageClick);
+      for (const shiftKey of [true, false]) {
+        overlay.startPicker();
+        const click = new MouseEvent('click', { clientX: 1, clientY: 1, shiftKey, bubbles: true, cancelable: true, composed: true });
+        overlay.root()!.querySelector('.catcher')!.dispatchEvent(click);
+        expect(click.defaultPrevented).toBe(true);
+        expect(emit).toHaveBeenLastCalledWith('picked', { componentId: getInstanceId(controller), shift: shiftKey });
+      }
+      document.removeEventListener('click', pageClick);
+      expect(pageClick).not.toHaveBeenCalled();
+    });
+
     it('picks the nearest v1 element', () => {
       const { el, controller } = v1();
       const span = document.createElement('span');
@@ -391,7 +407,7 @@ describe('hook overlay', () => {
       const catcher = overlay.root()!.querySelector('.catcher')!;
       catcher.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 }));
       catcher.dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }));
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(controller) });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(controller), shift: false });
     });
   });
 
@@ -643,7 +659,7 @@ describe('hook overlay', () => {
       move();
       catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
       const id = getInstanceId(counter);
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: id });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: id, shift: false });
       expect(catcher()).toBeNull();
       expect(overlay.getPickedComponentId()).toBe(id);
       expect(overlay.getPickedComponentId()).toBeNull();
@@ -704,7 +720,7 @@ describe('hook overlay', () => {
         for (const type of types) document.removeEventListener(type, record);
       }
       expect(heard).toEqual([]);
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter), shift: false });
     });
 
     describe('wheel', () => {
@@ -870,7 +886,7 @@ describe('hook overlay', () => {
       overlay.startPicker();
       expect(parent()).toBe('modal');
       catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter), shift: false });
       expect(parent()).toBe('html');
     });
 
@@ -908,7 +924,7 @@ describe('hook overlay', () => {
       expect(document.querySelectorAll('au-devtools-overlay').length).toBe(1);
       expect(parent()).toBe('html');
       catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter), shift: false });
     });
 
     it('Escape goes back to html and cancels the key so the dialog stays open', () => {
@@ -936,7 +952,7 @@ describe('hook overlay', () => {
       expect(parent()).toBe('html');
       expect(overlayHost()!.hasAttribute('popover')).toBe(false);
       catcher()!.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
-      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter) });
+      expect(emit).toHaveBeenCalledWith('picked', { componentId: getInstanceId(counter), shift: false });
     });
   });
 

@@ -464,7 +464,8 @@ export class ComponentsTab {
   };
 
   get pickerHoverId(): string | null {
-    return this.shell?.pickerHoverId ?? null;
+    const id = this.shell?.pickerHoverId;
+    return id ? frameKey(id, this.shell?.selectedFrame ?? null) : null;
   }
 
   activate(shell: ComponentsShell): void {

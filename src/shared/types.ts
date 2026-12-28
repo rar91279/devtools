@@ -641,7 +641,8 @@ export const WATCH_RESTORED_EVENT = 'au-devtools:watch-restored' as const;
 
 // overlay-highlight-and-reveal
 export interface HighlightRequest { componentId: string | null }
-export interface PickedPayload { componentId: string }
+/** `shift` is absent from a hook of an earlier version */
+export interface PickedPayload { componentId: string; shift?: boolean }
 export interface PickerHoverPayload { componentId: string | null }
 export type SourceNavResult = boolean | HookCallError;
 

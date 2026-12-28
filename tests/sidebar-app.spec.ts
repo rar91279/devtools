@@ -1109,7 +1109,7 @@ describe('SidebarApp picker (rendered)', () => {
     expect(pick.getAttribute('aria-pressed')).toBe('true');
     const strip = appHost.querySelector('.picker-strip')!;
     expect(strip.getAttribute('role')).toBe('status');
-    expect(strip.textContent).toContain('Click a component on the page. Esc to cancel.');
+    expect(strip.textContent).toContain('Click a component on the page. Shift+click opens it in the editor. Esc to cancel.');
     (strip.querySelector('button') as HTMLButtonElement).click();
     await tasksSettled();
     expect(host.stopPicker).toHaveBeenCalledTimes(1);
@@ -1124,6 +1124,28 @@ describe('SidebarApp picker (rendered)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(document.activeElement?.classList.contains('component-header')).toBe(true);
     expect(vm.announcer.message).toBe('Selected counter');
+
+    const openInEditor = (vm.editor.open = mock().mockResolvedValue({ ok: false, message: 'Could not find it.' }));
+    const selected = (id: string) => vm.onElementPicked({ customElementInfo: { name: 'counter', key: id, instanceId: id, bindables: [], properties: [] }, customAttributesInfo: [] });
+    vm.inspector.definition = { hasType: false };
+    vm.onComponentPicked('aui-10', true);
+    selected('aui-9');
+    await tasksSettled();
+    expect(openInEditor).not.toHaveBeenCalled();
+    selected('aui-10');
+    await tasksSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(appHost.querySelector('inspector-view')!.textContent).toContain('Could not find it.');
+    selected('aui-10');
+    await tasksSettled();
+    expect(openInEditor.mock.calls).toEqual([[{ kind: 'component', id: 'aui-10', componentName: 'counter' }]]);
+    vm.onComponentPicked('aui-9');
+    selected('aui-9');
+    vm.onComponentPicked('aui-11', true);
+    vm.onInspectedPageNavigated();
+    selected('aui-11');
+    await tasksSettled();
+    expect(openInEditor).toHaveBeenCalledTimes(1);
 
     pick.click();
     await tasksSettled();

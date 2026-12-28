@@ -107,7 +107,7 @@ test.describe('Panel hover highlight and picker on the real fixture hook', () =>
     const pick = panel.locator('button[aria-keyshortcuts="Alt+P"]');
     await pick.click();
     await expect(pick).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel.locator('.picker-strip[role=status]')).toContainText('Click a component on the page. Esc to cancel.');
+    await expect(panel.locator('.picker-strip[role=status]')).toContainText('Click a component on the page. Shift+click opens it in the editor. Esc to cancel.');
 
     const button = app.locator('counter').first().locator('button.increment');
     const box = (await button.boundingBox())!;

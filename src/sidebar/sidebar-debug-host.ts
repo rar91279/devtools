@@ -101,7 +101,8 @@ export interface DebugHostConsumer {
   followChromeSelection: boolean;
   onElementPicked(info: AureliaInfo | null): void;
   onHookEvents?(events: HookEvent[], dropped: number): void;
-  onComponentPicked?(componentId: string): void;
+  /** `openInEditor`: picked with Shift, in the picker this surface started */
+  onComponentPicked?(componentId: string, openInEditor?: boolean): void;
   onPickerInterrupted?(): void;
   onInspectedPageNavigated?(): void;
   /** A same-document navigation (router pushState, hash change): the page and its hook stay */
@@ -732,11 +733,12 @@ export class SidebarDebugHost {
       this.endPicking();
       this.consumer?.onPickerCancelled?.();
     }
-    const picked = batch.events.find((event) => event.kind === 'picked');
-    const componentId = (picked?.payload as PickedPayload | undefined)?.componentId;
-    if (typeof componentId !== 'string') return;
+    const picked = batch.events.find((event) => event.kind === 'picked')?.payload as PickedPayload | undefined;
+    if (typeof picked?.componentId !== 'string') return;
+    // Every surface hears the pick, but the editor opens once
+    const openInEditor = this.picking && picked.shift === true;
     this.endPicking();
-    this.consumer?.onComponentPicked?.(componentId);
+    this.consumer?.onComponentPicked?.(picked.componentId, openInEditor);
   }
 
   setStreaming(on: boolean): Promise<unknown> {

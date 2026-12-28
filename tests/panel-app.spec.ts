@@ -782,6 +782,33 @@ describe('PanelApp', () => {
       expect(announce).toHaveBeenLastCalledWith('Selected counter');
     });
 
+    it('Shift opens the picked component in the editor once, when it is selected', async () => {
+      const info = { customElementInfo: { name: 'counter', key: 'aui-2', instanceId: 'aui-2', bindables: [], properties: [] }, customAttributesInfo: [] };
+      app.componentsTab = { selectComponent: mock(), followShell: mock() };
+      app.inspector = { openPickedInEditor: mock() };
+      app.onComponentPicked('aui-2', false);
+      app.onElementPicked(info);
+      await tasksSettled();
+      expect(app.inspector.openPickedInEditor).not.toHaveBeenCalled();
+      app.onComponentPicked('aui-2', true);
+      expect(app.inspector.openPickedInEditor).not.toHaveBeenCalled();
+      app.onElementPicked(info);
+      app.onElementPicked(info);
+      await tasksSettled();
+      expect(app.componentsTab.selectComponent).toHaveBeenLastCalledWith('aui-2');
+      expect(app.inspector.openPickedInEditor).toHaveBeenCalledTimes(1);
+    });
+
+    it('a pick in an iframe selects the component of that frame, not the one of the top page with the same id', () => {
+      app.componentsTab = { selectComponent: mock() };
+      app.selectedFrame = 'https://shop.test/frame';
+      app.onComponentPicked('aui-2');
+      expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-2@https://shop.test/frame');
+      const tab: any = DI.createContainer().register(Registration.instance(SidebarDebugHost, debugHost)).get(ComponentsTab);
+      tab.shell = { pickerHoverId: 'aui-2', selectedFrame: app.selectedFrame };
+      expect(tab.pickerHoverId).toBe('aui-2@https://shop.test/frame');
+    });
+
     it('follows the picker hover and clears it on pick, cancel, reload and navigation', async () => {
       const hover = (componentId: string | null) => app.onHookEvents([{ kind: 'picker-hover', seq: 1, t: 0, payload: { componentId } }]);
       hover('aui-2');

@@ -79,7 +79,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'computedProperties' | 'followsComputed' | 'followComputed' | 'openMember' | 'memberEditorReason'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'computedProperties' | 'followsComputed' | 'followComputed' | 'openMember' | 'memberEditorReason' | 'openPickedInEditor'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -118,6 +118,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   private watchedId: string | null = null;
   private announcePick = false;
+  /** The component picked with Shift, until it is selected */
+  private pickedForEditor: string | null = null;
   private readonly treeListeners = new Set<(payload: TreeChangedPayload) => void>();
   private readonly timelineListeners = new Set<(rows: TimelineRow[], dropped: number) => void>();
   private readonly recordingListeners = new Set<(recording: boolean, agent?: boolean) => void>();
@@ -343,10 +345,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.announcer.announce('Picker cancelled');
   }
 
-  onComponentPicked(componentId: string): void {
+  onComponentPicked(componentId: string, openInEditor = false): void {
     this.isElementPickerActive = false;
     this.pickerHoverId = null;
     this.announcePick = true;
+    this.pickedForEditor = openInEditor ? componentId : null;
     this.selectPicked(componentId);
   }
 
@@ -436,6 +439,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.announcePick = false;
       this.announcer.announce(`Selected ${this.selectedElement?.name ?? ''}`);
       this.focusPicked();
+    }
+    if (this.pickedForEditor !== null && this.pickedForEditor === componentKey) {
+      this.pickedForEditor = null;
+      // The inspector has the component after the render
+      queueTask(() => void this.inspector?.openPickedInEditor());
     }
   }
 
@@ -738,6 +746,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.forgetValueReads();
     void this.refreshStars();
     this.pickerHoverId = null;
+    this.pickedForEditor = null;
     this.pageListeners.forEach((listener) => listener());
   }
 

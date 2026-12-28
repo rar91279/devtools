@@ -23,6 +23,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action, record, or select a component or service' },
   { keys: '? (de-DE: Shift+ß)', where: 'Panel, Elements pane', action: 'Show the keyboard shortcuts (not while typing in a text field)' },
   { keys: 'Alt+P', where: 'Panel, Elements pane', action: 'Start or stop the picker' },
+  { keys: 'Shift+click', where: 'While picking', action: 'Select the component and open it in your editor' },
   { keys: 'Esc', where: 'While picking', action: 'Cancel the picker' },
   { keys: 'Alt+H', where: 'Panel, pane', action: 'Toggle hover highlight' },
   { keys: 'Alt+U', where: 'Panel, pane', action: 'Toggle Track updates' },
