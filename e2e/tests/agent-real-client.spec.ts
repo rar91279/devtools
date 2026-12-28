@@ -107,7 +107,9 @@ test.describe('Agent tools through the real chrome-devtools-mcp', () => {
   test('client starts the browser, installs the extension and reads Aurelia 2', async () => {
     test.setTimeout(60_000);
     const client = await startClient(['--isolated', '--categoryExtensions', `--filesystemRoot=${EXTENSION}`, TOOLS,
-      `--executablePath=${chromium.executablePath()}`, ...(process.env.HEADED ? [] : ['--headless'])]);
+      `--executablePath=${chromium.executablePath()}`, ...(process.env.HEADED ? [] : ['--headless']),
+      // Playwright starts its own browser without the sandbox too; Ubuntu 24 and containers allow none
+      ...(process.platform === 'linux' ? ['--chromeArg=--no-sandbox'] : [])]);
     try {
       expect(await client.call('install_extension', { path: EXTENSION })).toContain('Extension installed');
       await openAndRead(client, 'http://localhost:4192/', 2);

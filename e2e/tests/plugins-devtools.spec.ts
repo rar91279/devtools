@@ -266,11 +266,11 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(noErrors).toBe('Not validated yet.');
     expect(await count()).toBeUndefined();
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
-    await app.locator('.forms-name').focus();
-    await app.locator('.forms-name').blur();
+    // dispatched: the page fires no focusout of its own while DevTools has the window focus
+    await app.locator('.forms-name').dispatchEvent('focusout');
     await expect.poll(errors).toEqual(['name | required']);
     await app.locator('.forms-name').fill('Ann');
-    await app.locator('.forms-name').blur();
+    await app.locator('.forms-name').dispatchEvent('focusout');
     await expect.poll(noErrors).toBe('No errors.');
     await clickButton(panel, '#panel-validation', 'Reset');
     await expect.poll(noErrors).toBe('Not validated yet.');

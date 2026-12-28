@@ -281,12 +281,13 @@ test.describe('Store tab in real DevTools', () => {
       await pressPause(panel, '#tab-store', PAUSE, 'Resume');
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim() + ' ' + ${PAUSE}.getAttribute('aria-pressed')`)).toBe('Resume true');
       await pageEvalsDone(panel);
-      await app.locator(button).click();
-      await app.locator(button).click();
+      // dispatched: on Linux a real click gives the window focus to the page, and the panel cannot take it back for the next key
+      await app.locator(button).dispatchEvent('click');
+      await app.locator(button).dispatchEvent('click');
       await pressPause(panel, '#tab-store', PAUSE, 'Pause');
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim()`)).toBe('Pause');
       await pageEvalsDone(panel);
-      await app.locator(button).click();
+      await app.locator(button).dispatchEvent('click');
       await expect.poll(() => labels(panel)).toEqual([action, '@init']);
       await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').click(), true)`);
       expect(await stable(() => labels(panel))).toEqual([action, '@init']);

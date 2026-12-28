@@ -38,7 +38,8 @@ test.describe('Keys that press a button in real DevTools', () => {
       const timelineTab = `document.querySelector('#tab-timeline')`;
       await realKey(panel, 'KeyE', 'e', 2, { target: timelineTab });
       await expect.poll(() => panel.eval<string>(PRESSED('timeline'))).toBe('true');
-      await app.locator('counter button.increment').first().click();
+      // dispatched: on Linux a real click gives the window focus to the page, and the panel cannot take it back for the next key
+      await app.locator('counter button.increment').first().dispatchEvent('click');
       await expect.poll(() => panel.eval<boolean>(`!!${CLICK_ROW}`)).toBe(true);
       await panel.eval(`(${CLICK_ROW}.click(), true)`);
       const select = `document.querySelector('#panel-timeline .detail-actions button[aria-keyshortcuts="Alt+C"]')`;
@@ -59,7 +60,7 @@ test.describe('Keys that press a button in real DevTools', () => {
       await show('store');
       const actions = `[...document.querySelectorAll('#panel-store [role="option"] .store-label')].map((label) => label.textContent.trim())`;
       await expect.poll(() => panel.eval<number>(`${actions}.length`)).toBe(1);
-      await app.locator(v.add).click();
+      await app.locator(v.add).dispatchEvent('click');
       await expect.poll(() => panel.eval<number>(`${actions}.length`)).toBe(2);
       await realKey(panel, 'KeyL', 'l', 2, { target: `document.querySelector('#tab-store')` });
       await expect.poll(() => panel.eval<string[]>(actions)).toEqual(['@cleared']);
