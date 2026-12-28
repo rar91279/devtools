@@ -1079,7 +1079,7 @@ An `if` row, and on Aurelia 2 a `switch` row, SHALL show its condition muted beh
 - **THEN** it is cut and the title holds all of it
 
 ### Requirement: Router attributes stay out of the tree
-The tree SHALL leave out the router's own link attributes (`href` and `load` on Aurelia 2, `route-href` on Aurelia 1, by the version of the frame), except while the search matches one or one is selected. No setting SHALL exist for it, and no note SHALL speak of one. Template controllers and all other custom attributes SHALL stay. The agent tools SHALL still list them, the command palette once something is typed. An app's own attribute with such a name is left out too: the tree knows only the name.
+The tree SHALL leave out the router's own link attributes (`href` and `load` on Aurelia 2, `route-href` on Aurelia 1, by the version of the frame), except while the search matches one or one is selected. No setting SHALL exist for it, and no note SHALL speak of one. Template controllers and all other custom attributes SHALL stay. The agent tools SHALL still list them, the command palette once something is typed. An app's own attribute with such a name is left out too: the tree knows only names.
 
 #### Scenario: First open [e2e]
 - **WHEN** the panel opens on the Aurelia 2 or the Aurelia 1 fixture
