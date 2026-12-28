@@ -2688,7 +2688,7 @@ Checked against HEAD:
 | Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, built; 99/9 `missing-shortcuts`, built |
 | Audit 6 Names | true | 99/10 `one-name`, built; "Root container (app 2)" in Services stays |
 | Audit 7 Words | true, "Origin res" too: the row and the detail of a resource shown from Resources | 99/11 `true-words`, built |
-| Audit 9 Looks, and the small differences of the QA of round 98 | not measured again | 99/12 `small-words-on-the-line`, 99/13 `alignment-and-air` |
+| Audit 9 Looks, and the small differences of the QA of round 98 | the small words and the 24 px rows true by their style rules, the numbers come from the QA | 99/12 `small-words-on-the-line`, built; 99/13 `alignment-and-air` |
 | Review 5 Router | true | 99/14 `router-says-redirect` |
 | Review 6 Timeline to the handler | true | 99/15 `timeline-click-to-handler` |
 | Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search` |
