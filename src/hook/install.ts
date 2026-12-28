@@ -33,6 +33,7 @@ import { createPageLog } from './page-console';
 import { createConsoleRefs, isCspBlock } from './console-refs';
 import { createConsoleFormatter } from './console-formatter';
 import { createPropertyWatch } from './property-watch';
+import { isOwnWrite } from './own-write';
 import { createBindingOwners } from './binding-owners';
 import { createUpdateHighlighter } from './updates';
 import { createProfiler } from './profiler';
@@ -314,8 +315,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   // Aurelia 1 reports a change later, when the writer is off the stack
   const writer = (controller: any, prop: string) => (controller.definition ? writerFrame(callerStack(), prop.split('.').at(-1)!) : undefined);
   const propertyWatch = createPropertyWatch({
-    getController: getControllerByInstanceId,
-    isSelfWrite: watcher.isSelfWrite,
+    getController: (id) => {
+      const [kind, container, ...name] = String(id).split('#');
+      return kind === 'service' ? services.target(container, name.join('#')) : getControllerByInstanceId(id);
+    },
+    isSelfWrite: isOwnWrite,
     pageLog,
     writer,
     onChange: timeline.recordChange,
@@ -331,7 +335,11 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     walkControllers,
     getInstanceId,
     getControllerByInstanceId,
-    toProperties: (value) => convertObjectToDebugInfo(value).properties,
+    toProperties: (target) => {
+      const rows = convertObjectToDebugInfo(target.viewModel).properties;
+      propertyWatch.annotate(target, rows);
+      return rows;
+    },
     di: { listRegistrations, resolverInstance },
   });
   const resources = createResources({ getAppRecords: () => appRecords(), getInstanceId });
@@ -1001,18 +1009,16 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getComputedProperties: (componentKey) => {
       const controller = findControllerByKey(componentKey);
       if (!controller) return [];
-      const id = getInstanceId(controller);
-      const rows = readRoot(`${id}#computed`, () => extractComputedProperties(controller));
-      propertyWatch.annotate(id, controller, rows);
+      const rows = readRoot(`${getInstanceId(controller)}#computed`, () => extractComputedProperties(controller));
+      propertyWatch.annotate(controller, rows);
       return rows;
     },
 
     readComputed: (componentKey: string, name: string) => {
       const controller = findControllerByKey(componentKey);
       if (!controller) return null;
-      const id = getInstanceId(controller);
-      const entry = readInRoot(`${id}#computed`, () => readComputedProperty(controller, String(name)));
-      if (entry) propertyWatch.annotate(id, controller, [entry]);
+      const entry = readInRoot(`${getInstanceId(controller)}#computed`, () => readComputedProperty(controller, String(name)));
+      if (entry) propertyWatch.annotate(controller, [entry]);
       return entry;
     },
 

@@ -17,6 +17,7 @@ import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
 import { errorOf } from './error-text';
+import { writeProperty } from './own-write';
 import { getProto, isArray, isFunction, isObject, isString } from './natives';
 
 type Controller = any;
@@ -26,11 +27,21 @@ export interface ServicesDeps {
   walkControllers: (roots: Controller[]) => Iterable<WalkedController>;
   getInstanceId: (controller: Controller) => string;
   getControllerByInstanceId: (id: string) => Controller | null;
-  toProperties: (value: unknown) => Property[];
+  toProperties: (target: ServiceTarget) => Property[];
   di: {
     listRegistrations: (container: unknown) => Array<{ key: unknown; resolver: any }>;
     resolverInstance: (resolver: unknown) => unknown;
   };
+}
+
+/** A created service as the hook reads a component: an object with a name. id: service#<container>#<name> */
+export interface ServiceTarget {
+  service: true;
+  viewModel: any;
+  definition?: { name: string };
+  behavior?: { elementName: string };
+  /** Of the component that owns the container */
+  readonly isActive?: boolean;
 }
 
 export interface DescribedRegistration {
@@ -282,9 +293,23 @@ export function createServices(deps: ServicesDeps) {
     return api.describeContainer(container).find((entry) => entry.row.name === name) ?? { error: 'service-not-found' };
   }
 
-  function findRegistration(containerId: string, name: string): DescribedRegistration | HookCallError {
-    const found = lookup(containerId, name);
-    return 'error' in found || found.row.instantiated === true ? found : { error: 'not-instantiated' };
+  function target(containerId: string, name: string): ServiceTarget | HookCallError {
+    try {
+      const found = lookup(containerId, name);
+      if ('error' in found) return found;
+      if (!found.row.instantiated) return { error: 'not-instantiated' };
+      const owner = containerOwner(containerId);
+      return {
+        service: true,
+        viewModel: deps.di.resolverInstance(found.resolver),
+        ...(owner.version === 1 || owner.behavior ? { behavior: { elementName: name } } : { definition: { name } }),
+        get isActive() {
+          return owner.isActive;
+        },
+      };
+    } catch (error) {
+      return errorOf(error);
+    }
   }
 
   const api = {
@@ -341,16 +366,17 @@ export function createServices(deps: ServicesDeps) {
 
     getServiceState(containerId: string, name: string): Property[] | HookCallError {
       try {
-        const found = findRegistration(containerId, name);
-        return 'error' in found ? found : deps.toProperties(deps.di.resolverInstance(found.resolver));
+        const found = target(containerId, name);
+        return 'error' in found ? found : deps.toProperties(found);
       } catch (error) {
         return errorOf(error);
       }
     },
+    target,
 
     serviceRoot(containerId: string, name: string): { root: unknown } | HookCallError {
-      const found = findRegistration(containerId, name);
-      return 'error' in found ? { error: 'not-found' } : { root: deps.di.resolverInstance(found.resolver) };
+      const found = target(containerId, name);
+      return 'error' in found ? { error: 'not-found' } : { root: found.viewModel };
     },
 
     /** The class or factory a registration builds from, or the class of its instance; never constructs */
@@ -367,17 +393,8 @@ export function createServices(deps: ServicesDeps) {
     },
 
     setServiceProperty(containerId: string, name: string, property: string, value: unknown): SetPropertyResult {
-      try {
-        const found = findRegistration(containerId, name);
-        if ('error' in found) return found;
-        const instance = deps.di.resolverInstance(found.resolver) as any;
-        const observer = instance?.$observers?.[property];
-        if (observer && isFunction(observer.setValue)) observer.setValue(value);
-        else instance[property] = value;
-        return { ok: true };
-      } catch (error) {
-        return errorOf(error);
-      }
+      const found = target(containerId, name);
+      return 'error' in found ? found : writeProperty(found.viewModel, property, value);
     },
 
     /** Components under the container that declare the key or hold its existing instance in an own field; nothing is resolved */

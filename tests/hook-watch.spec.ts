@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { createWatcher } from '@/hook/watch';
+import { isOwnWrite } from '@/hook/own-write';
 
 function observer() {
   const subscribers = new Set<{ handleChange(n: unknown, o: unknown): void }>();
@@ -204,24 +205,29 @@ describe('hook watch', () => {
       expect(watcher.setPropertyById('aui-1', 'x', 1)).toEqual({ error: 'read-only' });
     });
 
-    it('marks its own write while the observer notifies', () => {
+    it('marks its own write while the observer notifies, now or in the next microtask', async () => {
       const count = observer();
-      let during: boolean | undefined;
-      count.setValue.mockImplementation(() => { during = watcher.isSelfWrite(); });
+      const during: boolean[] = [];
+      count.setValue.mockImplementation(() => {
+        during.push(isOwnWrite());
+        void Promise.resolve().then(() => during.push(isOwnWrite()));
+      });
       registry.set('aui-1', controller({ $observers: { count } }));
 
       watcher.setPropertyById('aui-1', 'count', 1);
-      expect(during).toBe(true);
-      expect(watcher.isSelfWrite()).toBe(false);
+      await new Promise((done) => setTimeout(done, 0));
+      expect(during).toEqual([true, true]);
+      expect(isOwnWrite()).toBe(false);
     });
 
-    it('clears the self-write mark after a throwing setValue', () => {
+    it('clears the self-write mark after a throwing setValue', async () => {
       const count = observer();
       count.setValue.mockImplementation(() => { throw new Error('boom'); });
       registry.set('aui-1', controller({ $observers: { count } }));
 
       expect(watcher.setPropertyById('aui-1', 'count', 1)).toEqual({ error: 'boom' });
-      expect(watcher.isSelfWrite()).toBe(false);
+      await Promise.resolve();
+      expect(isOwnWrite()).toBe(false);
     });
   });
 });

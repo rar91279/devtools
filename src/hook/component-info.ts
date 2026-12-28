@@ -22,7 +22,7 @@ interface ComponentInfoDeps {
   getInstanceId: (controller: any) => string;
   getNextDebugId: () => number;
   hooks: { getNodeBindingInfo?: (node: any) => any };
-  propertyWatch: { annotate: (instanceId: string, controller: any, rows: any) => void };
+  propertyWatch: { annotate: (controller: any, rows: any) => void };
   scopeChain: { itemContextOf: (controller: any) => Record<string, unknown> | null; itemContextOfScope: (scope: any, controller?: any) => Record<string, unknown> | null };
   setValueOnDebugInfo: (debugInfo: any, value: any, parent: any, options?: any) => any;
   v1Refs: (element: any) => any;
@@ -210,7 +210,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
     const info: any = extractControllerInfoCore(controller);
     if (info) {
       info.instanceId = getInstanceId(controller);
-      if (controller.definition || controller.behavior) [info.bindables, info.properties].forEach((rows) => propertyWatch.annotate(info.instanceId, controller, rows));
+      if (controller.definition || controller.behavior) [info.bindables, info.properties].forEach((rows) => propertyWatch.annotate(controller, rows));
       annotateBindingModes(controller, info.bindables);
       const declaring = declaringComponent(controller);
       if (declaring) info.declaredIn = { componentId: getInstanceId(declaring), name: declaring.definition.name };

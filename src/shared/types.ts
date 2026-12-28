@@ -619,7 +619,8 @@ export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
 // property-watch-and-break
 export interface PropertyWatchState { log: boolean; break: boolean }
-export type SetPropertyWatchResult = PropertyWatchState | HookCallError;
+/** setBy: another row of the same value switched its one watch on, so the watch belongs to that component or service */
+export type SetPropertyWatchResult = (PropertyWatchState & { setBy?: { id: string; path: string[] } }) | HookCallError;
 // Panel and Elements pane -> devtools page: a watch the page accepted; both off ends it
 export interface PropertyWatchReport {
   type: 'au-devtools:property-watch';

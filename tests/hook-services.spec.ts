@@ -64,7 +64,7 @@ function setup(records: (ids: Map<any, string>) => AppRecord[]) {
     walkControllers,
     getInstanceId,
     getControllerByInstanceId: (id: string) => [...ids].find(([, v]) => v === id)?.[0] ?? null,
-    toProperties: (value: any) => Object.keys(value).map((name) => ({ name, value: value[name], type: typeof value[name] })),
+    toProperties: ({ viewModel: value }) => Object.keys(value).map((name) => ({ name, value: value[name], type: typeof value[name] })),
     di: { listRegistrations, resolverInstance },
   });
   return { services, getInstanceId, records: recs };

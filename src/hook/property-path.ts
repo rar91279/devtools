@@ -1,7 +1,8 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
-import { DETACHED, errorOf } from './error-text';
+import { DETACHED } from './error-text';
 import { getProto, isArray, isObject, ownDesc } from './natives';
+import { ownWrite } from './own-write';
 
 export interface PropertyPathDeps {
   getController: (componentId: string) => any;
@@ -49,7 +50,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
   }
 
   function run(componentId: string, path: ConsolePathSegment[], depth: number, change: (target: any) => SetPropertyResult, leaf = false): SetPropertyResult {
-    try {
+    return ownWrite(() => {
       const viewModel = getController(componentId)?.viewModel;
       if (!viewModel) return DETACHED;
       let target: unknown = viewModel;
@@ -72,9 +73,7 @@ export function createPropertyPaths({ getController, setPropertyById, resolveEnt
       if (!isObject(target)) return missing(path);
       if (!Object.isExtensible(target instanceof MapEntry ? target.map : target)) return REFUSED;
       return change(target);
-    } catch (error) {
-      return errorOf(error);
-    }
+    });
   }
 
   function setPropertyPath(componentId: string, path: ConsolePathSegment[], value: unknown): SetPropertyResult {

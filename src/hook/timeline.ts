@@ -55,7 +55,7 @@ export interface Timeline {
   /** The hook's one publish patch also feeds the Messaging log; returns whether an event aggregator is patched. */
   tapPublish(listener: PublishTap | null): boolean;
   recordError(entry: ErrorEntry): void;
-  /** A change of a property watched with Log changes, Break on change or by an agent, whose watch records also without the events layer. site: the app line that wrote it, when known. */
+  /** A change of a property watched with Log changes, Break on change or by an agent, whose watch records also without the events layer. A service is no component, so its row offers none. site: the app line that wrote it, when known. */
   recordChange(controller: Controller, prop: string, oldValue: unknown, newValue: unknown, site?: SourceSite | null, agent?: AgentChange): void;
   /** An Aurelia warning printed to the Console; the stack is read only for a new text. */
   recordWarning(text: string, stack: () => string): void;
@@ -766,7 +766,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         layer: 'events',
         t: deps.now(),
         title: `${name}.${prop}`,
-        ...componentOf(controller),
+        ...(!controller.service && componentOf(controller)),
         detail: { change: 'watched', from: changePreview(oldValue), to: changePreview(newValue) },
         payload: deps.sanitize({ oldValue, newValue }),
         ...(site && { site }),

@@ -36,6 +36,13 @@ function v2(vm: Record<string, any>) {
   return { isActive: true, definition: { name: 'counter' }, viewModel: vm };
 }
 
+/** What the row of a value shows */
+const shownWatch = (pw: ReturnType<typeof createPropertyWatch>, holder: object, name: string) => {
+  const rows = [{ name }] as Property[];
+  pw.annotateNested(holder, rows);
+  return rows[0].watch;
+};
+
 describe('hook property watch', () => {
   let registry: Map<string, any>;
   let pageLog: ReturnType<typeof mock>;
@@ -86,7 +93,7 @@ describe('hook property watch', () => {
       pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
       expect(pw.setPropertyWatch('aui-3', 'value', { log: false, break: false })).toEqual({ log: false, break: false });
       expect(value.subs.count).toBe(0);
-      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+      expect(shownWatch(pw, vm, 'value')).toBeNull();
     });
 
     it('keeps one subscriber when switching modes and follows the new mode', () => {
@@ -225,7 +232,7 @@ describe('hook property watch', () => {
       expect(pageLog).not.toHaveBeenCalled();
       expect(pause).not.toHaveBeenCalled();
       expect(value.subs.count).toBe(0);
-      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+      expect(shownWatch(pw, vm, 'value')).toBeNull();
     });
 
     it('dropComponent releases every subscription of the component', () => {
@@ -250,7 +257,7 @@ describe('hook property watch', () => {
 
     it('marks observed rows watchable with their current state', () => {
       const rows = [row('value'), row('note')];
-      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      pw.annotate(registry.get('aui-3'), rows);
       expect(rows[0]).toMatchObject({ watchable: true, watch: null });
       expect(rows[0].watchReason).toBeUndefined();
       expect(rows[1]).toMatchObject({
@@ -263,21 +270,21 @@ describe('hook property watch', () => {
     it('reflects an active watch', () => {
       pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
       const rows = [row('value')];
-      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      pw.annotate(registry.get('aui-3'), rows);
       expect(rows[0].watch).toEqual({ log: true, break: false });
     });
 
     it('leaves nested values and rows that are not view-model fields alone', () => {
       const nested = row('inner');
       const rows = [row('value', { expandedValue: { properties: [nested] } }), row('bindings')];
-      pw.annotate('aui-3', registry.get('aui-3'), rows);
+      pw.annotate(registry.get('aui-3'), rows);
       expect(nested.watchable).toBeUndefined();
       expect(rows[1].watchable).toBeUndefined();
     });
 
     it('marks Aurelia 1 rows watchable when the property has an observer', () => {
       const rows = [row('value'), row('note')];
-      pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: { value: 1, note: '', __observers__: { value: v1Observer() } } }, rows);
+      pw.annotate({ isActive: true, behavior: {}, viewModel: { value: 1, note: '', __observers__: { value: v1Observer() } } }, rows);
       expect(rows[0]).toMatchObject({ watchable: true, watch: null });
       expect(rows[1]).toMatchObject({ watchable: false });
     });
@@ -291,14 +298,14 @@ describe('hook property watch', () => {
         const v = { value: 0, note: '', idle: 1, $observers: { value, idle } };
         value.subscribe({ handleChange() {} });
         const rows = [row('value'), row('note'), row('idle')];
-        pw.annotate('aui-3', v2(v), rows);
+        pw.annotate(v2(v), rows);
         expect(rows.map((r) => r.observe)).toEqual([undefined, 'none', 'none']);
         expect(Object.keys(v.$observers)).toEqual(['value', 'idle']);
       });
 
       it('leaves $- and _-prefixed names unmarked', () => {
         const rows = [row('_cache'), row('$controller')];
-        pw.annotate('aui-3', v2({ _cache: 1, $controller: 2 }), rows);
+        pw.annotate(v2({ _cache: 1, $controller: 2 }), rows);
         expect(rows.map((r) => r.observe)).toEqual([undefined, undefined]);
       });
 
@@ -309,7 +316,7 @@ describe('hook property watch', () => {
         const tracked = [dirtyV2(v, 'total', 1)];
         v.$observers = { total: tracked[0] };
         const rows = [{ name: 'total', hasGetter: true, hasSetter: false } as any];
-        pw.annotate('aui-3', v2(v), rows);
+        pw.annotate(v2(v), rows);
         expect(rows[0].observe).toBe('dirty');
         expect(runs).toBe(0);
         expect(tracked).toHaveLength(1);
@@ -322,7 +329,7 @@ describe('hook property watch', () => {
         Object.defineProperty(v, 'displayName', { get: () => String(++runs), enumerable: true });
         Object.defineProperty(v, '__observers__', { value: { displayName: dirtyV1(v, 'displayName', true) } });
         const rows = [{ name: 'displayName', hasGetter: true, hasSetter: false } as any];
-        pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: v }, rows);
+        pw.annotate({ isActive: true, behavior: {}, viewModel: v }, rows);
         expect(rows[0].observe).toBe('dirty');
         expect(runs).toBe(0);
       });
@@ -332,7 +339,7 @@ describe('hook property watch', () => {
         v.__observers__ = { note: dirtyV1(v, 'note', false), value: { hasSubscribers: () => true, subscribe() {} } };
         v.value = 1;
         const rows = [row('note'), row('value')];
-        pw.annotate('aui-4', { isActive: true, behavior: {}, viewModel: v }, rows);
+        pw.annotate({ isActive: true, behavior: {}, viewModel: v }, rows);
         expect(rows.map((r) => r.observe)).toEqual(['none', undefined]);
       });
 
@@ -341,7 +348,7 @@ describe('hook property watch', () => {
         const v = { config: 1, note: '', $observers: { config: idle } };
         const controller = { ...v2(v), definition: { name: 'counter', bindables: { config: {} } } };
         const rows = [row('config'), row('note')];
-        pw.annotate('aui-3', controller, rows);
+        pw.annotate(controller, rows);
         expect(rows.map((r) => r.observe)).toEqual(['unread', 'none']);
       });
 
@@ -349,7 +356,7 @@ describe('hook property watch', () => {
         const v: Record<string, any> = { config: 1 };
         Object.defineProperty(v, '__observers__', { value: { config: { hasSubscribers: () => false, subscribe() {} } } });
         const rows = [row('config')];
-        pw.annotate('aui-4', { isActive: true, behavior: { properties: [{ name: 'config' }] }, viewModel: v }, rows);
+        pw.annotate({ isActive: true, behavior: { properties: [{ name: 'config' }] }, viewModel: v }, rows);
         expect(rows[0].observe).toBe('unread');
       });
 
@@ -416,7 +423,7 @@ describe('hook property watch: nested paths', () => {
     expect(s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false })).toEqual({ log: true, break: false });
     s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
     expect(s.name.subs.count).toBe(1);
-    expect(s.pw.getWatchState('aui-5', ['selectedUser', 'name'])).toEqual({ log: true, break: false });
+    expect(shownWatch(s.pw, s.user, 'name')).toEqual({ log: true, break: false });
   });
 
   it('answers not observed for a nested key without an observer and creates nothing', () => {
@@ -442,7 +449,18 @@ describe('hook property watch: nested paths', () => {
     expect(s.name.subs.count).toBe(0);
     expect(s.selectedUser.subs.count).toBe(0);
     expect(s.onStop.mock.calls).toEqual([['aui-5', ['selectedUser', 'name'], 'selectedUser']]);
-    expect(s.pw.getWatchState('aui-5', ['selectedUser', 'name'])).toBeNull();
+    expect(shownWatch(s.pw, s.user, 'name')).toBeNull();
+  });
+
+  it('moves to the new object when nothing reported that the parent was replaced', () => {
+    const s = nested();
+    delete (s.vm.$observers as any).selectedUser;
+    s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false });
+    const next = { name: 'Bo', $observers: { name: observer() } };
+    s.vm.selectedUser = next;
+    expect(shownWatch(s.pw, next, 'name')).toBeNull();
+    expect(s.pw.setPropertyWatch('aui-5', ['selectedUser', 'name'], { log: true, break: false })).toEqual({ log: true, break: false });
+    expect([s.name.subs.count, next.$observers.name.subs.count]).toEqual([0, 1]);
   });
 
   it('keeps the watch when the parent observer reports the same object', () => {
@@ -491,11 +509,11 @@ describe('hook property watch: nested paths', () => {
     const s = nested();
     const v2vm = { get doubled() { return 2; }, $observers: { doubled: observer() } };
     const rows = [{ name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false } as any];
-    s.pw.annotate('aui-5', { isActive: true, definition: {}, viewModel: v2vm }, rows);
+    s.pw.annotate({ isActive: true, definition: {}, viewModel: v2vm }, rows);
     expect(rows[0].watchable).toBe(true);
     const v1vm = { get doubled() { return 2; }, __observers__: { doubled: v1Observer() } };
     const v1rows = [{ name: 'doubled', value: 2, type: 'number' } as any];
-    s.pw.annotate('aui-6', { isActive: true, behavior: {}, viewModel: v1vm }, v1rows);
+    s.pw.annotate({ isActive: true, behavior: {}, viewModel: v1vm }, v1rows);
     expect(v1rows[0].watchable).toBe(true);
   });
 });
@@ -514,7 +532,7 @@ describe('hook property watch: an agent', () => {
     it(`reports old and new value beside the user's watch, on Aurelia ${v1 ? 1 : 2}`, () => {
       const { value, controller, pageLog, pw, agent } = setUp(v1);
       expect(pw.follow('aui-3', ['value'], agent)).toBeUndefined();
-      expect(pw.getWatchState('aui-3', 'value')).toBeNull();
+      expect(shownWatch(pw, controller.viewModel, 'value')).toBeNull();
       value.change(1, 0);
       expect(agent.mock.calls.map((call) => call.slice(1, 4))).toEqual([['value', 0, 1]]);
       expect(agent.mock.calls[0][0] === controller).toBe(true);

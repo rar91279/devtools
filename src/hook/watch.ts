@@ -1,7 +1,8 @@
 import type { HookEventKind, PropertyChangedPayload, SetPropertyResult } from '../shared/types';
 import { listen, observersOf } from './v1';
 import { rowType } from './sanitize';
-import { DETACHED, errorOf } from './error-text';
+import { DETACHED } from './error-text';
+import { writeProperty } from './own-write';
 import { isFunction } from './natives';
 
 export interface WatcherOptions {
@@ -15,7 +16,6 @@ export interface WatcherOptions {
 export function createWatcher({ getController, emit, sanitize, now = Date.now }: WatcherOptions) {
   // The panel, Elements pane and Sources pane each own a watch; the subscription ends with the last owner
   const watched = new Map<string, { owners: Set<string>; unsubscribers: Array<() => void> }>();
-  let selfWrite = false;
 
   function watchComponent(componentId: string, owner = 'default'): boolean {
     const entry = watched.get(componentId);
@@ -71,21 +71,9 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
   }
 
   function setPropertyById(componentId: string, name: string, value: unknown): SetPropertyResult {
-    try {
-      const controller = getController(componentId);
-      if (!controller?.viewModel) return DETACHED;
-      const observer = controller.viewModel.$observers?.[name];
-      selfWrite = true;
-      // setValue returns void, so the field assignment must be an explicit else branch
-      if (observer && isFunction(observer.setValue)) observer.setValue(value);
-      else controller.viewModel[name] = value;
-      return { ok: true };
-    } catch (error) {
-      return errorOf(error);
-    } finally {
-      selfWrite = false;
-    }
+    const viewModel = getController(componentId)?.viewModel;
+    return viewModel ? writeProperty(viewModel, name, value) : DETACHED;
   }
 
-  return { watchComponent, unwatchComponent, dropComponent, unwatchAll: () => [...watched.keys()].forEach(dropComponent), setPropertyById, isSelfWrite: () => selfWrite };
+  return { watchComponent, unwatchComponent, dropComponent, unwatchAll: () => [...watched.keys()].forEach(dropComponent), setPropertyById };
 }
