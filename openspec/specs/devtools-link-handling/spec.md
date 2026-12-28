@@ -52,7 +52,7 @@ A page script with a source map SHALL open at the mapped original position. A so
 - **THEN** the editor URL ends in `src/components/message-log.js:8:3`
 
 ### Requirement: Links the editor cannot open go to Sources
-The handler SHALL reveal the link in Sources with `chrome.devtools.panels.openResource(url, line - 1, column - 1)` and read its callback status when Open in editor is not set up (no project folder, which Vite does not need, or no valid URL template), when the URL is compiled code (`.js`, `.mjs`, `.cjs`) without a source map, when the URL belongs to another origin or another scheme, or when the file is outside the project folder. It SHALL NOT log to the page console or show any message for these cases.
+The handler SHALL reveal the link in Sources with `chrome.devtools.panels.openResource(url, line - 1, column - 1)` and read its callback status when Open in editor is not set up (no valid URL template or, except for Vite, no project folder), when the URL is compiled code (`.js`, `.mjs`, `.cjs`) without a source map, when the URL belongs to another origin or another scheme, or when the file is outside the project folder. It SHALL NOT log to the page console or show any message for these cases.
 
 #### Scenario: No project folder [unit]
 - **WHEN** the editor is not "Dev server (Vite)", no root is saved and none is detected

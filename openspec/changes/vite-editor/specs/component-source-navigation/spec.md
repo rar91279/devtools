@@ -37,7 +37,7 @@ The title of every Editor button SHALL name the program it opens, such as "Open 
 - **THEN** the title reads "Open the component class in VS Code (Alt+Shift+O)"
 
 ### Requirement: Open in editor action
-Every place that offers Open in Sources (inspector header and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a saved or detected project root (the Vite dev server needs none) the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
+Every place that offers Open in Sources (inspector header and Errors rows, Router route detail, Messaging subscriber rows, Timeline event detail) SHALL also offer "Open in editor" with the same availability rules. Without a project root (Vite needs none) the action SHALL stay enabled with the title "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json." and activating it SHALL open Settings at the Project root field.
 
 #### Scenario: No project root [unit]
 - **WHEN** the editor is not "Dev server (Vite)" and the inspector menu opens with an empty project root and nothing detected
