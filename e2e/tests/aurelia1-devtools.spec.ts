@@ -23,8 +23,11 @@ const inspectorText = (cdp: Cdp, scope: string) => cdp.eval<string>(`document.qu
 const sectionHeader = (scope: string, title: string) =>
   `[...document.querySelectorAll(${js(`${scope} .section-header`)})].find((h) => h.querySelector('.section-title')?.textContent.trim() === ${js(title)})`;
 const expand = async (cdp: Cdp, scope: string, title: string) => {
-  await cdp.eval(openInternals(scope));
-  await cdp.eval(`(() => { const h = ${sectionHeader(scope, title)}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
+  // again until it is open: the section can come after the name of the component, and eval swallows a click on nothing
+  await expect.poll(async () => {
+    await cdp.eval(openInternals(scope));
+    return cdp.eval<boolean>(`(() => { const h = ${sectionHeader(scope, title)}; if (h?.getAttribute('aria-expanded') === 'false') h.click(); return h?.getAttribute('aria-expanded') === 'true'; })()`);
+  }).toBe(true);
 };
 const sectionText = (cdp: Cdp, scope: string, title: string) => cdp.eval<string>(`${sectionHeader(scope, title)}?.closest('section')?.innerText ?? ''`);
 const editValue = (cdp: Cdp, scope: string, name: string, value: string) =>
@@ -820,6 +823,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await expect.poll(() => panel.eval<boolean>(`!!${row('reports')}`), { timeout: 10000 }).toBe(true);
     await type('/reports/q1');
+    await expect.poll(() => panel.eval<boolean>(`[...document.querySelectorAll('#panel-router button')].some((b) => b.textContent.trim() === 'Go' && !b.disabled)`)).toBe(true);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/reports\/q1$/);
     await expect(app.locator('p.report-quarter')).toHaveText('Quarter q1');
