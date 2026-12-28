@@ -394,6 +394,55 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  const PICK = `document.querySelector('button[aria-keyshortcuts="Alt+P"]')`;
+
+  async function pickCounterWithShift(surface: Cdp, app: Page) {
+    const value = await app.locator('counter .counter-value').first().textContent();
+    await surface.eval(`(${PICK}.click(), true)`);
+    await expect.poll(() => surface.eval<string>(`${PICK}.getAttribute('aria-pressed')`)).toBe('true');
+    expect(await surface.eval<string>(`document.querySelector('.picker-strip .picker-hint').textContent.trim()`)).toBe('Click a component on the page. Shift+click opens it in the editor. Esc to cancel.');
+    const at = (await app.locator('counter .increment').first().boundingBox())!;
+    const pages = context.pages().length;
+    await app.keyboard.down('Shift');
+    await app.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await app.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    await app.keyboard.up('Shift');
+    await expect.poll(() => surface.eval<string>(`${PICK}.getAttribute('aria-pressed')`)).toBe('false');
+    expect(context.pages().length).toBe(pages);
+    await expect(app.locator('counter .counter-value').first()).toHaveText(value!);
+  }
+
+  for (const [version, url, file] of [['Aurelia 2', 'http://localhost:4192/', 'src/components/counter.ts'], ['Aurelia 1', 'http://localhost:4175/', 'src/components/counter.js']] as const) {
+    test(`${version}: Shift+click in the picker selects counter and opens it in the editor once`, async () => {
+      const panel = await openPanel(context, port, url, (app) => expect(app.locator('counter').first()).toBeVisible());
+      await useCustomEditor(panel);
+      await waitForRow(panel, 'counter', 10000);
+      await pickCounterWithShift(panel, context.pages()[0]);
+      await expectOpened(file);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`)).toBe('counter');
+      expect(await panel.eval<string>(`document.getElementById('tree-' + ${COMPONENT_ID('counter')}).getAttribute('aria-selected')`)).toBe('true');
+      await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Opened src\/components\/counter\.[jt]s:\d+ in your editor$/);
+      expect(opened).toHaveLength(1);
+      panel.close();
+    });
+  }
+
+  test('Shift+click in the picker of the Elements pane opens the editor once, although the panel hears the pick too', async () => {
+    const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('counter').first()).toBeVisible());
+    await useCustomEditor(panel);
+    const devtools = await inspectInElements(port, 'user-card');
+    const pane = await connectSidebar(port);
+    await expect.poll(() => pane.eval<string>(`document.querySelector('inspector-view .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
+    await pickCounterWithShift(pane, context.pages()[0]);
+    await expectOpened('src/components/counter.ts');
+    await expect.poll(() => pane.eval<string>(`document.querySelector('inspector-view .component-name')?.textContent.trim()`)).toBe('counter');
+    await expect.poll(() => pane.eval<string>(LIVE)).toMatch(/^Opened src\/components\/counter\.ts:\d+ in your editor$/);
+    expect(opened).toHaveLength(1);
+    pane.close();
+    devtools.close();
+    panel.close();
+  });
+
   test('a lifecycle hook row opens the hook in the editor', async () => {
     const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
     await context.pages()[0].locator('.break-widget input').check();
