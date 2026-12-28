@@ -115,7 +115,7 @@
                    on-change.bind="onSettingChange"></settings-page>
   </div>
   <footer if.bind="statusShown" class="status-bar" aria-label="Status" title.bind="statusTitle">
-    <span repeat.for="entry of statusEntries" class="status-item" title.bind="entry.title">${entry.text}</span>
+    <span repeat.for="entry of statusEntries" class="status-item ${entry.note ? 'status-note' : ''}" title.bind="entry.title">${entry.text}</span>
     <span class="status-spacer"></span>
     <refresh-button if.bind="statusSource.statusRefresh" things.bind="statusSource.statusRefresh.things" refresh.bind="statusSource.statusRefresh.run"></refresh-button>
   </footer>

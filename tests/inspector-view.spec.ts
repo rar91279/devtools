@@ -5,12 +5,12 @@ import { DI, INode, IPlatform, PLATFORM, Registration, CustomElement } from 'aur
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import type { ElementBinding, IControllerInfo } from '@/shared/types';
-import { InspectorView, NAV_INFO_MS, kindTagged } from '@/sidebar/components/inspector-view';
+import { InspectorView, kindTagged } from '@/sidebar/components/inspector-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
-import { IEditorOpener } from '@/sidebar/editor-opener';
+import { HAND_OVER_MS, IEditorOpener } from '@/sidebar/editor-opener';
 import { controlNames, original, stubSites, defineElement, useButtonKeys } from './helpers';
 
 useButtonKeys();
@@ -2088,8 +2088,18 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
     await stop(true);
   });
 
+  it('shows a failure in its own line only', async () => {
+    const { appHost, container, editor, host, stop } = await render();
+    host.openInEditor.mockResolvedValue({ ok: false, file: 'user-card.ts', message: 'Your editor did not answer.' });
+    editor.click();
+    await settle();
+    expect(appHost.querySelector('.notice-error')!.textContent).toContain('Could not open the component class in your editor: Your editor did not answer.');
+    expect(container.get(IEditorOpener).note).toBeNull();
+    await stop(true);
+  });
+
   it('shows a hand-over without an answer under the header for a few seconds', async () => {
-    const { appHost, editor, host, stop } = await render();
+    const { appHost, container, editor, host, stop } = await render();
     const sent = 'Sent src/user-card.ts:2 to your JetBrains IDE. If nothing opens, check that it is installed. The path is copied.';
     host.openInEditor.mockResolvedValue({ ok: true, message: sent });
     jest.useFakeTimers();
@@ -2098,8 +2108,9 @@ describe('InspectorView header editor icon and Alt+Shift+O (rendered)', () => {
       await new Promise((r) => process.nextTick(r));
       await tasksSettled();
       expect(appHost.querySelector('.nav-info')?.textContent?.trim()).toBe(sent);
+      expect(container.get(IEditorOpener).note).toBeNull();
       expect(appHost.querySelector('.notice-error')).toBeNull();
-      jest.advanceTimersByTime(NAV_INFO_MS);
+      jest.advanceTimersByTime(HAND_OVER_MS);
       await tasksSettled();
       expect(appHost.querySelector('.nav-info')).toBeNull();
     } finally {

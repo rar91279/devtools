@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, mock } from 'bun:test';
+import { describe, it, expect, beforeEach, jest, mock } from 'bun:test';
 import './setup';
 import { DI, Registration } from 'aurelia';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { IAnnouncer } from '@/sidebar/announcer';
-import { CHANGE_EDITOR, IEditorOpener, NO_PROJECT_ROOT, NO_TEMPLATE } from '@/sidebar/editor-opener';
+import { CHANGE_EDITOR, HAND_OVER_MS, IEditorOpener, NO_PROJECT_ROOT, NO_TEMPLATE } from '@/sidebar/editor-opener';
 
 const TARGET = { kind: 'component', id: 'aui-4', componentName: 'user-card' } as const;
 
@@ -81,6 +81,76 @@ describe('EditorOpener', () => {
     opener.detectedRoot = '/home/me/app';
     expect(await opener.open(TARGET)).toEqual({ ok: false, message: 'Could not open src/a.ts:3' });
   });
+
+  describe('note', () => {
+    const REFUSED = 'Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.';
+    const noteOf = async (target: any, result: unknown) => {
+      openInEditor.mockImplementation(async () => result);
+      const { opener } = create('C:/dev/app');
+      await opener.open(target);
+      return opener.note;
+    };
+
+    it('names the file and the reason, and says once that it did not open', async () => {
+      expect(await noteOf(TARGET, { ok: false, file: 'counter.ts', message: 'No JetBrains IDE answers on port 63342.' })).toBe('Could not open counter.ts in your editor: No JetBrains IDE answers on port 63342.');
+      expect(await noteOf(TARGET, { ok: false, file: 'counter.ts', message: REFUSED })).toBe('Could not open counter.ts in your editor: In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied.');
+      expect(await noteOf(TARGET, { ok: false, file: 'counter.ts', message: 'Your editor answered 500 and did not open the file. The path is copied.' })).toBe('Could not open counter.ts in your editor: Your editor answered 500. The path is copied.');
+    });
+
+    it('names what was asked for while the file is not known, and turns a code into a sentence', async () => {
+      const gone = { ok: false, message: 'gone' };
+      const site = { kind: 'site', site: { url: 'http://localhost/assets/app.js?v=1', line: 1, column: 1 } };
+      expect(await noteOf(site, gone)).toBe('Could not open app.js in your editor: It is no longer on the page.');
+      expect(await noteOf({ kind: 'member', id: 'aui-4', member: 'increment' }, gone)).toStartWith('Could not open increment in your editor: ');
+      expect(await noteOf({ kind: 'service', containerId: 'root:0', name: 'AuthService' }, gone)).toStartWith('Could not open AuthService in your editor: ');
+      expect(await noteOf(TARGET, gone)).toStartWith('Could not open user-card in your editor: ');
+    });
+
+    it('keeps the question for same-named files as it is', async () => {
+      const message = 'Several files are named user-card. Pick one:';
+      expect(await noteOf(TARGET, { ok: false, message, choices: [] })).toBe(message);
+    });
+
+    it('says nothing for an opened file or a missing project folder', async () => {
+      expect(await noteOf(TARGET, { ok: true, message: 'Opened src/a.ts:3 in VS Code' })).toBeNull();
+      const { opener } = create();
+      await opener.open(TARGET);
+      expect(opener.note).toBeNull();
+    });
+
+    it('drops a failure on the next action and at the next call', async () => {
+      openInEditor.mockImplementation(async () => ({ ok: false, message: 'no' }));
+      const { opener } = create('C:/dev/app');
+      await opener.open(TARGET);
+      expect(opener.note).not.toBeNull();
+      opener.dropFailure();
+      expect(opener.note).toBeNull();
+      await opener.open(TARGET);
+      const next = opener.open(TARGET);
+      expect(opener.note).toBeNull();
+      await next;
+    });
+
+    it('keeps a hand-over for its time, also after a click, and a new call starts over', async () => {
+      jest.useFakeTimers();
+      try {
+        openInEditor.mockImplementation(async () => ({ ok: true, message: 'Sent src/a.ts:3 to VS Code.' }));
+        const { opener } = create('C:/dev/app');
+        await opener.open(TARGET);
+        opener.dropFailure();
+        jest.advanceTimersByTime(HAND_OVER_MS - 1);
+        expect(opener.note).toBe('Sent src/a.ts:3 to VS Code.');
+        await opener.open(TARGET);
+        jest.advanceTimersByTime(HAND_OVER_MS - 1);
+        expect(opener.note).toBe('Sent src/a.ts:3 to VS Code.');
+        jest.advanceTimersByTime(1);
+        expect(opener.note).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
   describe('root per origin', () => {
     const A = 'http://localhost:5173';
     const B = 'http://localhost:4181';

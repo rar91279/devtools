@@ -4,7 +4,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
-import { IEditorOpener } from '../editor-opener';
+import { HAND_OVER_MS, IEditorOpener } from '../editor-opener';
 import { countWatched, focusLeavesMenu, heldRows, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
@@ -49,7 +49,7 @@ import {
   type PendingActivation,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, couldNot, couldNotOpen, couldNotOpenInEditor, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../clipboard';
 
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
@@ -89,7 +89,7 @@ const NAV_FAILED: Record<NavAction, string> = {
   reveal: couldNot('reveal the component in Elements'),
   open: couldNot('open the component class in Sources'),
   scroll: couldNot('scroll the component into view'),
-  editor: couldNot('open the component class in your editor'),
+  editor: couldNotOpenInEditor('the component class'),
 };
 const NAV_ERRORS: Record<Exclude<NavAction, 'editor'>, string> = {
   reveal: COMPONENT_GONE,
@@ -351,7 +351,6 @@ function emptyErrors(): Record<LoadedSection, string | null> {
 
 export const REACTIVITY_DEBOUNCE_MS = 150;
 export const PLUGIN_REFRESH_MS = 500;
-export const NAV_INFO_MS = 6000;
 const FLOW_COLLAPSE_ABOVE = 8;
 const MAX_UNOBSERVED = 5;
 const REPEAT_FLAGS = ['$first', '$last', '$middle', '$even', '$odd'];
@@ -1321,7 +1320,9 @@ export class InspectorView {
     if (!id) return COMPONENT_GONE;
     if (place === 'editor') {
       const opened = await this.editor.open({ kind: 'member', id, member, componentName: this.component?.name });
-      return opened.ok ? null : couldNot(`open ${member} in your editor`, opened.message);
+      if (opened.ok) return null;
+      this.editor.dropNote();
+      return couldNotOpenInEditor(member, opened.message);
     }
     const result = await this.debugHost.openMemberSource(id, member);
     return result === true ? null : couldNotOpen(member, result);
@@ -2040,7 +2041,9 @@ export class InspectorView {
     this.memberErrors = {};
     const componentName = this.component?.name;
     const opened = await this.editor.open(watchIndex === null ? { kind: 'member', id, member: name, componentName } : { kind: 'watch', id, index: watchIndex, componentName });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.memberErrors = { [section]: couldNot(`open ${name} in your editor`, opened.message) };
+    if (opened.ok || id !== this.componentKey || this.editor.unavailableReason) return;
+    this.memberErrors = { [section]: couldNotOpenInEditor(name, opened.message) };
+    this.editor.dropNote();
   }
 
   async openHookInSources(hook: string, hookClass?: HookClassRow): Promise<void> {
@@ -2058,7 +2061,9 @@ export class InspectorView {
     if (!id) return;
     this.hookError = null;
     const opened = await this.editor.open(hookClass ? { kind: 'lifecycle', id, hook, classIndex: hookClass.index } : { kind: 'lifecycle', id, hook, componentName: this.component?.name });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.hookError = couldNot(`open ${hookClass?.method ?? hook} in your editor`, opened.message);
+    if (opened.ok || id !== this.componentKey || this.editor.unavailableReason) return;
+    this.hookError = couldNotOpenInEditor(hookClass?.method ?? hook, opened.message);
+    this.editor.dropNote();
   }
 
   openInEditor(): Promise<void> {
@@ -2117,7 +2122,7 @@ export class InspectorView {
     if (!id || !file) return;
     this.setNavNotice(null);
     const opened = await this.editor.open({ kind: 'template', file });
-    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(couldNot('open the template in your editor', opened.message));
+    if (!opened.ok && id === this.componentKey && !this.editor.unavailableReason) this.setNavNotice(couldNotOpenInEditor('the template', opened.message));
     else if (opened.ok && id === this.componentKey) this.showHandOver(opened.message);
   }
 
@@ -2196,16 +2201,18 @@ export class InspectorView {
   private showHandOver(message: string): void {
     if (message.startsWith('Opened ')) return;
     this.navInfo = message;
+    this.editor.dropNote();
     if (this.navInfoTimer) clearTimeout(this.navInfoTimer);
     this.navInfoTimer = setTimeout(() => {
       this.navInfo = null;
       this.navInfoTimer = null;
-    }, NAV_INFO_MS);
+    }, HAND_OVER_MS);
   }
 
   private setNavNotice(message: string | null, extras: { choices?: EditorFileChoice[]; gone?: boolean } = {}): void {
     this.navInfo = null;
     this.navError = message;
+    if (message) this.editor.dropNote();
     this.navChoices = extras.choices ?? [];
     this.navGone = !!extras.gone;
   }

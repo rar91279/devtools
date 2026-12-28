@@ -504,6 +504,43 @@ test.describe('Open in editor in real DevTools', () => {
     panel.close();
   });
 
+  for (const [version, url, file, fail] of [
+    ['Aurelia 2', 'http://localhost:4192/', 'broken-widget.ts', (app: Page) => app.locator('.break-widget input').check()],
+    ['Aurelia 1', 'http://localhost:4175/', 'failing-panel.js', (app: Page) => app.locator('button.fail-attached-btn').click()],
+  ] as const) {
+    test(`${version}: an editor that does not answer is named in the status bar of Timeline and Problems until the next click`, async () => {
+      const panel = await openPanel(context, port, url, (app) => expect(app.locator('counter').first()).toBeVisible());
+      const closed = http.createServer();
+      const free = await listenAwayFromIdePorts(closed);
+      await new Promise<void>((resolve) => closed.close(() => resolve()));
+      await originKnown(panel);
+      const nobody = `http://127.0.0.1:${free}/open?file={relativePath}`;
+      await panel.eval(`(${VM}.applySetting('editor', { root: 'C:/dev/fixture', preset: 'custom', template: ${js(nobody)} }), true)`);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const record = (pressed: boolean) => `document.querySelector('#panel-timeline .record-btn[aria-pressed="${pressed}"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${record(false)}`)).toBe(true);
+      await panel.eval(`(${record(false)}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${record(true)}`)).toBe(true);
+      await fail(context.pages()[0]);
+      const note = `document.querySelector('footer[aria-label="Status"] .status-note')`;
+      for (const tab of ['timeline', 'problems']) {
+        await panel.eval(`(${VM}.activeTab = ${js(tab)}, true)`);
+        const row = `[...document.querySelectorAll('#panel-${tab} [role="option"]')].find((o) => /AUR0000: fixture failure|Fixture attached failure/.test(o.textContent))`;
+        await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
+        await panel.eval(`(${row}.click(), true)`);
+        const editor = `[...document.querySelectorAll('#panel-${tab} .nav-editor')].find((b) => b.getAttribute('aria-label').includes(${js(file)}))`;
+        await expect.poll(() => panel.eval<boolean>(`!!${editor}`), { timeout: 10000 }).toBe(true);
+        await panel.eval(`(${editor}.click(), true)`);
+        await expect.poll(() => panel.eval<string>(`${note}?.textContent.trim() ?? ''`), { timeout: 10000 }).toMatch(new RegExp(`^Could not open ${file.replace('.', '\\.')} in your editor: Your editor did not answer\\.`));
+        expect(await panel.eval<boolean>(`${note}.checkVisibility()`)).toBe(true);
+        await panel.eval(`(${row}.click(), true)`);
+        await expect.poll(() => panel.eval<boolean>(`!!${note}`)).toBe(false);
+      }
+      expect(opened).toEqual([]);
+      panel.close();
+    });
+  }
+
   // indexed.js carries no sourceMappingURL comment: its two-section index map comes from the SourceMap header,
   // and the second section is loaded from its own url; inlineFailure sits in an inline <script> of index.html
   for (const [label, fn, file] of [

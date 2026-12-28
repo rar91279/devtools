@@ -567,7 +567,9 @@ export class RouterTab {
     this.openError = null;
     const result = await this.editor.open(target === undefined ? { kind: 'route', routeId: node.id, componentName: node.component ?? undefined } : { kind: 'route', routeId: node.id, target });
     this.openPending = false;
-    if (!result.ok) this.openError = result.message;
+    if (result.ok) return;
+    this.openError = result.message;
+    this.editor.dropNote();
   }
 
   get detailSections(): DetailSection[] {

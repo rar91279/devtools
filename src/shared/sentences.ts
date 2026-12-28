@@ -32,6 +32,8 @@ export const clearTitle = (any: boolean, action: string): string => `${any ? act
 /** An action that failed, with the reason when there is one */
 export const couldNot = (action: string, error?: string): string => `Could not ${action}${error ? `: ${errorSentence(error)}` : ''}`;
 
+export const couldNotOpenInEditor = (what: string, reason?: string): string => couldNot(`open ${what} in your editor`, reason);
+
 /** `result` is what the page answered: an error with its reason, or a plain false */
 export const couldNotOpen = (what: string, result?: unknown): string =>
   isHookCallError(result) ? couldNot(`open ${what} in Sources`, result.error) : couldNot(`open ${what} in Sources. Reload the page with DevTools open and try again.`);

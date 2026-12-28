@@ -35,8 +35,8 @@ function noFileService(product: string | null, project: string, handedOver: bool
 function notOpened(outcome: Exclude<EditorOpenOutcome, { kind: 'opened' | 'no-file-service' }>, link: string, copiedNote: string): string {
   const jetbrains = isJetBrainsUrl(link);
   if (outcome.kind === 'refused') {
-    if (!jetbrains) return `Your editor answered ${outcome.status} and did not open the file.${copiedNote}`;
-    return `Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
+    if (!jetbrains) return `Your editor answered ${outcome.status}${NOT_OPENED}.${copiedNote}`;
+    return `${JETBRAINS_REFUSED} In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again.${copiedNote}`;
   }
   if (!jetbrains) return `Your editor did not answer.${copiedNote}`;
   const others = outcome.others.slice(0, 3).map(({ port, product }) => ` ${product} answers on port ${port}.`).join('');
@@ -55,9 +55,17 @@ export interface EditorFileChoice {
 export interface EditorOpenResult {
   ok: boolean;
   message: string;
+  /** The file that did not open, when it was found */
+  file?: string;
   /** Same-named files to pick from when the exact one cannot be found */
   choices?: EditorFileChoice[];
 }
+
+export const JETBRAINS_REFUSED = 'Your JetBrains IDE did not open the file.';
+const NOT_OPENED = ' and did not open the file';
+
+/** The reason alone, for a sentence that already says that the file did not open */
+export const withoutNotOpened = (message: string): string => message.replace(`${JETBRAINS_REFUSED} `, '').replace(NOT_OPENED, '');
 
 export type OpenExternal = (link: string) => Promise<boolean>;
 
@@ -69,7 +77,8 @@ export async function openLocated(located: Located | { error: string; choices: S
 
 export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs, openExternal: OpenExternal): Promise<EditorOpenResult> {
   const file = projectFile(prefs.root, path);
-  if (!file) return { ok: false, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
+  const name = ('relative' in path ? path.relative : path.absolute).split(/[\\/]/).pop();
+  if (!file) return { ok: false, file: name, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
   const label = `${file.relative}:${line}`;
   const link = editorUrl(editorTemplate(prefs), file, line, column);
   const outcome = await openEditorUrl(link, openExternal);
@@ -83,7 +92,8 @@ export async function openEditorAt(path: SourcePath, line: number, column: numbe
   const copiedNote = copied ? ' The path is copied.' : '';
   if (outcome.kind === 'no-file-service') {
     const handedOver = await openExternal(jetbrainsNavigateUrl(outcome.product, prefs.root, file.relative, line, column)).catch(() => false);
-    return { ok: handedOver, message: noFileService(outcome.product, jetbrainsProject(prefs.root), handedOver, copiedNote) };
+    const message = noFileService(outcome.product, jetbrainsProject(prefs.root), handedOver, copiedNote);
+    return handedOver ? { ok: true, message } : { ok: false, file: name, message };
   }
-  return { ok: false, message: notOpened(outcome, link, copiedNote) };
+  return { ok: false, file: name, message: notOpened(outcome, link, copiedNote) };
 }

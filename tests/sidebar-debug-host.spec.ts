@@ -1530,7 +1530,7 @@ describe('SidebarDebugHost', () => {
       globalThis.fetch = fetchMock as any;
       expect(await host.openFileInEditor({ path: 'src/pages/user-card.ts', absolute: 'C:/dev/app/src/pages/user-card.ts' }, JETBRAINS)).toEqual({ ok: true, message: 'Opened src/pages/user-card.ts:1 in your JetBrains IDE' });
       expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('C:/dev/app/src/pages/user-card.ts:1:1'))).toBe(true);
-      expect(await host.openFileInEditor({ path: '../x.ts', absolute: 'C:/dev/x.ts' }, JETBRAINS)).toEqual({ ok: false, message: 'The file C:/dev/x.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
+      expect(await host.openFileInEditor({ path: '../x.ts', absolute: 'C:/dev/x.ts' }, JETBRAINS)).toEqual({ ok: false, file: 'x.ts', message: 'The file C:/dev/x.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
     });
 
     it('opens the single name match at line 1', async () => {
@@ -1542,7 +1542,7 @@ describe('SidebarDebugHost', () => {
     it('never builds a url for a file outside the project root', async () => {
       fetchMock = mock(async () => new Response(JSON.stringify({ version: 3, sources: ['webpack:///../../secret.txt'], mappings: 'AAAA;EAWE' })));
       globalThis.fetch = fetchMock as any;
-      expect(await host.openInEditor(SITE, JETBRAINS)).toEqual({ ok: false, message: 'The file ../../secret.txt is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
+      expect(await host.openInEditor(SITE, JETBRAINS)).toEqual({ ok: false, file: 'secret.txt', message: 'The file ../../secret.txt is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('63342'))).toBe(false);
     });
 
@@ -1574,7 +1574,7 @@ describe('SidebarDebugHost', () => {
     it('copies the path when the inspected tab does not take the editor link', async () => {
       const vscode = { ...JETBRAINS, preset: 'vscode' } as const;
       (global as any).chrome.tabs.update = mock(async () => { throw new Error('No tab with id'); });
-      expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
+      expect(await host.openInEditor(SITE, vscode)).toEqual({ ok: false, file: 'user-card.ts', message: 'Your editor did not answer. The path is copied.' });
       delete (global as any).chrome.tabs.update;
       expect(writeText).toHaveBeenCalledWith('C:/dev/app/src/components/user-card.ts:12:3');
     });

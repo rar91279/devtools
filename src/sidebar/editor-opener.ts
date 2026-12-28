@@ -3,13 +3,31 @@ import { editorName, editorTemplate, isValidTemplate, type EditorPrefs } from '.
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
 import { hasEditorChoice, readEditorPrefs, writeEditorPrefs } from './preferences';
-import type { EditorFileChoice, EditorOpenResult, EditorTarget } from './editor-open';
+import { couldNotOpenInEditor } from '../shared/sentences';
+import { fileOf } from '../shared/stack';
+import { withoutNotOpened, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
 import { ROOT_FIELD_ID, TEMPLATE_FIELD_ID } from './components/settings-page';
 
 export const NO_PROJECT_ROOT = 'Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.';
 export const CHANGE_EDITOR = 'Change it in Settings > Editor.';
 export const FROM_DEV_SERVER = '(project folder from your dev server)';
 export const NO_TEMPLATE = 'Set a URL template in Settings to open files in your editor.';
+
+/** How long a hand-over without an answer stays in sight */
+export const HAND_OVER_MS = 6000;
+
+function subjectOf(target: EditorTarget): string {
+  switch (target.kind) {
+    case 'site': return fileOf(target.site.url);
+    case 'template': return fileOf('relative' in target.file ? target.file.relative : target.file.absolute);
+    case 'member': return target.member;
+    case 'lifecycle': return target.hook;
+    case 'watch': return 'the watch callback';
+    case 'component': return target.componentName ?? 'the component class';
+    case 'route': return target.componentName ?? 'the route';
+    default: return target.name;
+  }
+}
 
 /** The Editor settings of this surface and the one Open in editor path every view uses. */
 export class EditorOpener {
@@ -22,6 +40,10 @@ export class EditorOpener {
   detectedRoot: string | null = null;
   /** Set by the shell: opens Settings at the missing field */
   openSettings: ((fieldId: string) => void) | null = null;
+
+  /** What the last call left to say: a failure until the next action, a hand-over for a while */
+  note: string | null = null;
+  private handOverTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -68,20 +90,40 @@ export class EditorOpener {
   }
 
   open(target: EditorTarget): Promise<EditorOpenResult> {
-    return this.run((prefs) => this.debugHost.openInEditor(target, prefs));
+    return this.run(subjectOf(target), (prefs) => this.debugHost.openInEditor(target, prefs));
   }
 
   /** One of the same-named files an earlier open offered */
   openFile(choice: EditorFileChoice): Promise<EditorOpenResult> {
-    return this.run((prefs) => this.debugHost.openFileInEditor(choice, prefs));
+    return this.run(fileOf(choice.path), (prefs) => this.debugHost.openFileInEditor(choice, prefs));
   }
 
-  private async run(call: (prefs: EditorPrefs) => Promise<EditorOpenResult>): Promise<EditorOpenResult> {
+  /** Also for a caller that shows the result in a line of its own */
+  dropNote(): void {
+    if (this.handOverTimer) clearTimeout(this.handOverTimer);
+    this.handOverTimer = null;
+    this.note = null;
+  }
+
+  dropFailure(): void {
+    if (!this.handOverTimer) this.note = null;
+  }
+
+  private setNote(subject: string, { ok, message, file, choices }: EditorOpenResult): void {
+    this.dropNote();
+    if (ok && message.startsWith('Opened ')) return;
+    this.note = ok || choices ? message : couldNotOpenInEditor(file ?? subject, withoutNotOpened(message));
+    if (ok) this.handOverTimer = setTimeout(() => this.dropNote(), HAND_OVER_MS);
+  }
+
+  private async run(subject: string, call: (prefs: EditorPrefs) => Promise<EditorOpenResult>): Promise<EditorOpenResult> {
+    this.dropNote();
     const reason = this.unavailableReason;
     if (reason) this.openSettings?.(reason === NO_PROJECT_ROOT ? ROOT_FIELD_ID : TEMPLATE_FIELD_ID);
     const detected = !this.prefs.root.trim();
     const result = reason ? { ok: false, message: reason } : await call({ ...this.prefs, root: this.effectiveRoot });
     if (!reason && detected && result.ok && result.message.startsWith('Opened ')) result.message = `${result.message} ${FROM_DEV_SERVER}`;
+    if (!reason) this.setNote(subject, result);
     this.announcer.announce(result.message);
     return result;
   }

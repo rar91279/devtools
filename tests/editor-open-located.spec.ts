@@ -64,7 +64,7 @@ describe('openLocated', () => {
 
   it('copies the path when the editor cannot be reached', async () => {
     external.mockImplementation(async () => false);
-    expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'Your editor did not answer. The path is copied.' });
+    expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, file: 'a.ts', message: 'Your editor did not answer. The path is copied.' });
     expect(writeText.mock.calls).toEqual([['C:/dev/app/src/a.ts:12:3']]);
   });
 
@@ -151,13 +151,13 @@ describe('openLocated', () => {
 
     it('leaves out the copy sentence when copying fails', async () => {
       writeText.mockImplementation(async () => { throw new Error('denied'); });
-      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, message: 'No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings.' });
+      expect(await run(await host.locateForEditor(site), prefs('jetbrains'))).toEqual({ ok: false, file: 'a.ts', message: 'No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings.' });
     });
   });
 
   it('never opens a file outside the project root', async () => {
     locate.mockImplementation(async () => ({ file: { absolute: 'C:/other/b.ts' }, line: 1, column: 1 }));
-    expect(await run(await host.locateForEditor(site), prefs('vscode'))).toEqual({ ok: false, message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
+    expect(await run(await host.locateForEditor(site), prefs('vscode'))).toEqual({ ok: false, file: 'b.ts', message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });
     expect(open).not.toHaveBeenCalled();
   });
 

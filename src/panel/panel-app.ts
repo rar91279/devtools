@@ -88,6 +88,7 @@ const ALL_APPS = 'Components, Services and Messaging show every app.';
 const parseTab = (raw: string): string | undefined => (PANEL_TABS.some((tab) => tab.id === raw) ? raw : undefined);
 // Physical keys, so de-DE (Ü and +) works; Ctrl+[ / Ctrl+] stay with DevTools panel switching
 const CYCLE_CODES: Record<string, number> = { BracketLeft: -1, BracketRight: 1 };
+const MODIFIER_KEYS = new Set(['Alt', 'AltGraph', 'Control', 'Meta', 'Shift']);
 const isTextField = (target: EventTarget | null) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
 const isPaletteKey = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k';
 
@@ -138,6 +139,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   private readonly onVisibility = (event: Event) =>
     this.setVisible((event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false);
+
+  private readonly onAction = (event: Event) => {
+    if (!MODIFIER_KEYS.has((event as KeyboardEvent).key)) this.editor.dropFailure();
+  };
 
   readonly cycleShortcuts = 'Alt+BracketLeft Alt+BracketRight';
 
@@ -356,13 +361,15 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     return source && 'statusItems' in source ? (source as StatusSource) : null;
   }
 
-  /** The active tab's totals */
-  @computed({ deps: ['statusSource', 'statusSource.statusItems'] })
-  get statusEntries(): { text: string; title: string }[] {
-    return (this.statusSource?.statusItems ?? []).map((item: StatusItem) => (typeof item === 'string' ? { text: item, title: item } : item));
+  /** What Open in editor left to say, before the active tab's totals */
+  @computed({ deps: ['hasTabs', 'settingsOpen', 'editor.note', 'statusSource', 'statusSource.statusItems'] })
+  get statusEntries(): { text: string; title: string; note?: boolean }[] {
+    const { note } = this.editor;
+    const totals = (this.statusSource?.statusItems ?? []).map((item: StatusItem) => (typeof item === 'string' ? { text: item, title: item } : item));
+    return note && this.hasTabs && !this.settingsOpen ? [{ text: note, title: note, note: true }, ...totals] : totals;
   }
 
-  /** A tab with neither a total nor a Refresh has no bar */
+  /** Without a total, a Refresh and an editor message there is no bar */
   @computed({ deps: ['statusEntries.length', 'statusSource.statusRefresh'] })
   get statusShown(): boolean {
     return !!this.statusEntries.length || !!this.statusSource?.statusRefresh;
@@ -632,6 +639,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
+    this.editor.dropFailure();
     if (id === 'messaging') this.readAppNames();
     this.syncTabActivity();
   }
@@ -746,6 +754,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     );
     void this.refreshFrames();
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.addEventListener('click', this.onAction, true);
+    window.addEventListener('keydown', this.onAction, true);
     window.addEventListener('keydown', this.onKeydown, true);
     window.addEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);
     this.onOpenRequest();
@@ -768,6 +778,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (this.dialogsTimer) clearTimeout(this.dialogsTimer);
     this.stopUnknownTimer();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.removeEventListener('click', this.onAction, true);
+    window.removeEventListener('keydown', this.onAction, true);
     window.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener(OPEN_REQUEST_EVENT, this.onOpenRequest);
     super.detaching();

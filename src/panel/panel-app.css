@@ -370,7 +370,7 @@ button.crumb:hover {
   color: var(--text);
 }
 
-/* One status bar for the panel, like the Network panel's summary bar: the active tab's totals and Refresh; absent when a tab has neither */
+/* One status bar for the panel, like the Network panel's summary bar: the message of Open in editor, the active tab's totals and Refresh; absent without all three */
 .status-bar {
   flex: 0 0 auto;
   display: flex;
@@ -399,12 +399,22 @@ button.crumb:hover {
   border-left: 1px solid var(--divider);
 }
 
+.status-note {
+  color: var(--text);
+}
+
 .status-spacer {
   flex: 1 1 auto;
 }
 
 .tab-icon {
   display: block;
+}
+
+@container (max-width: 599.98px) {
+  .status-note ~ .status-item {
+    display: none;
+  }
 }
 
 @container (max-width: 359.98px) {

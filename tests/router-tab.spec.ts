@@ -2049,13 +2049,14 @@ describe('RouterTab Config and Hooks', () => {
     expect(openInEditor).not.toHaveBeenCalled();
     await noRoot.stop(true);
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'vscode', template: '' }));
-    const { button, root, stop } = await renderDetail(routeHost({ openInEditor }));
+    const { button, container, root, stop } = await renderDetail(routeHost({ openInEditor }));
     const open = button('Open user-detail in editor');
     expect(open.getAttribute('aria-disabled')).toBeNull();
     open.click();
     await settle();
     expect(openInEditor.mock.calls as unknown[]).toEqual([[{ kind: 'route', routeId: '//users/:id', componentName: 'user-detail' }, { root: 'C:/app', preset: 'vscode', template: '' }]]);
     expect(root.querySelector('.route-open-error')!.textContent).toBe('The file src/pages/user-detail.ts is outside the project folder C:/app. Check the project root in Settings.');
+    expect(container.get(IEditorOpener).note).toBeNull();
     localStorage.clear();
     await stop(true);
   });

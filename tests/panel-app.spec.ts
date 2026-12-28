@@ -22,6 +22,7 @@ import snapshots from './fixtures/data-flow.json';
 import { TabBar } from '@/sidebar/components/tab-bar';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { SettingsPage } from '@/sidebar/components/settings-page';
+import { ProblemsTab } from '@/panel/tabs/problems-tab';
 import { TimelineTab } from '@/panel/tabs/timeline-tab';
 import { ProfilerTab } from '@/panel/tabs/profiler-tab';
 import { ProfilerWaterfall } from '@/panel/tabs/profiler-waterfall';
@@ -2159,6 +2160,7 @@ describe('PanelApp frame label (rendered)', () => {
 describe('PanelApp status bar and logo tab (rendered)', () => {
   const mount = async (detected = true) => {
     const elements = await Promise.all([
+      defineElement('problems-tab', ProblemsTab, 'src/panel/tabs/problems-tab.html'),
       defineElement('panel-app', PanelApp, 'src/panel/panel-app.html'),
       defineElement('profiler-tab', ProfilerTab, 'src/panel/tabs/profiler-tab.html'),
       defineElement('timeline-tab', TimelineTab, 'src/panel/tabs/timeline-tab.html'),
@@ -2270,6 +2272,81 @@ describe('PanelApp status bar and logo tab (rendered)', () => {
     await tasksSettled();
     expect(bar(appHost)).toBeNull();
     await stop(true);
+  });
+
+  describe('Open in editor', () => {
+    const SITE = { url: 'http://localhost/src/counter.ts', line: 5, column: 3 };
+    const FAILED = 'Could not open counter.ts in your editor: Your editor did not answer.';
+    const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+
+    async function mountWith(result: { ok: boolean; message: string }) {
+      const mounted = await mount();
+      const { vm } = mounted;
+      vm.debugHost.openInEditor = mock(async () => result);
+      vm.editor.save({ root: 'C:/app', preset: 'vscode', template: '' });
+      vm.onHookEvents([{ kind: 'error', payload: { id: 1, t: 1, message: 'boom', source: 'lifecycle', componentId: 'aui-3', componentName: 'counter' } }]);
+      const openIn = async (tab: string) => {
+        vm.activeTab = tab;
+        await tasksSettled();
+        await tasksSettled();
+        await vm.compositions[tab].controller.viewModel.openSiteInEditor(SITE);
+        await tasksSettled();
+      };
+      return { ...mounted, openIn };
+    }
+
+    for (const tab of ['timeline', 'problems']) {
+      it(`shows a failure in ${tab} before the totals until the next click or key`, async () => {
+        const { appHost, vm, openIn, stop } = await mountWith({ ok: false, message: 'Your editor did not answer.' });
+        await openIn(tab);
+        const totals = items(appHost).slice(1);
+        expect(items(appHost)[0]).toBe(FAILED);
+        expect(bar(appHost)!.title).toStartWith(FAILED);
+        expect(bar(appHost)!.querySelectorAll('[aria-live], [role="status"], [role="alert"]')).toHaveLength(0);
+        press('Shift');
+        await tasksSettled();
+        expect(items(appHost)[0]).toBe(FAILED);
+        appHost.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await tasksSettled();
+        expect(items(appHost)).toEqual(totals);
+        await openIn(tab);
+        press('a');
+        await tasksSettled();
+        expect(items(appHost)).toEqual(totals);
+        expect(vm.announcer.message).toBe('Your editor did not answer.');
+        await stop(true);
+      });
+    }
+
+    it('shows a failure in a tab without totals and a Refresh, not in Settings and not in the next tab', async () => {
+      const { appHost, vm, stop } = await mountWith({ ok: false, message: 'Your editor did not answer.' });
+      vm.activeTab = 'profiler';
+      await tasksSettled();
+      await vm.editor.open({ kind: 'site', site: SITE });
+      await tasksSettled();
+      expect(items(appHost)).toEqual([FAILED]);
+      vm.toggleSettings();
+      await tasksSettled();
+      expect(bar(appHost)).toBeNull();
+      vm.toggleSettings();
+      vm.activeTab = 'plugins';
+      await tasksSettled();
+      expect(items(appHost)).toEqual([]);
+      await stop(true);
+    });
+
+    it('shows nothing for an opened file, and a hand-over although the user goes on', async () => {
+      const { appHost, openIn, vm, stop } = await mountWith({ ok: true, message: 'Opened src/counter.ts:5 in VS Code' });
+      await openIn('timeline');
+      expect(appHost.querySelectorAll('.status-note')).toHaveLength(0);
+      vm.debugHost.openInEditor.mockResolvedValue({ ok: true, message: 'Sent src/counter.ts:5 to VS Code.' });
+      await openIn('timeline');
+      press('a');
+      await tasksSettled();
+      expect(items(appHost)[0]).toBe('Sent src/counter.ts:5 to VS Code.');
+      vm.editor.dropNote();
+      await stop(true);
+    });
   });
 
   it('announces the match count once a filter the user types in settles', async () => {
