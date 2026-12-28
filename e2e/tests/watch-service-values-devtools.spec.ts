@@ -1,10 +1,12 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { lineIn } from '../helpers/fixture-line';
 import { chooseRowAction, connect, launchWithDevTools, realKey, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Log changes and Pause on a value of a service: ScopedCounter.count in the container of service-scope, which "Ping scope" counts up.
 // The console and the pause are read from the page target over CDP, the rows are driven in the real Aurelia panel
 
 const js = JSON.stringify;
+const WRITTEN_AT = lineIn('aurelia-app/src/components/service-scope.ts', 'this.counter.count++');
 const S = '#panel-services section[aria-label="State"]';
 const row = (name: string) => `[...document.querySelectorAll(${js(`${S} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
 const BADGE = `${row('count')}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`;
@@ -71,7 +73,7 @@ for (const [version, url] of [[2, 'http://localhost:4192/'], [1, 'http://localho
       else expect(lines[0]).toHaveLength(3);
 
       await show();
-      await expect.poll(() => panel.eval<string>(BADGE)).toBe('logs changes');
+      await expect.poll(() => panel.eval<string>(BADGE)).toBe(version === 2 ? `set from service-scope.ts:${WRITTEN_AT}` : 'logs changes');
       await panel.eval(chooseRowAction(row('count'), 'Log changes to console'));
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('');
       await expect.poll(() => panel.eval<string>(WATCHED)).toBe('');

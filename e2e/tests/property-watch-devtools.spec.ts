@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { connect, expectConsoleOpensWriter, WRITERS, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { lineIn } from '../helpers/fixture-line';
+import { connect, expectAppSource, expectConsoleOpensWriter, WRITERS, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path on the production fixture build: the page console and the debugger pause are read
 // from the inspected page target over CDP, the row menu and keys are driven in the real Aurelia panel.
@@ -17,7 +18,9 @@ const row = (name: string) =>
   `[...document.querySelectorAll(${js(`${C} .property-row`)})].find((r) => r.querySelector('.property-name')?.textContent.trim() === ${js(name)})`;
 const moreButton = (name: string) => `${row(name)}?.querySelector(${js(`button[aria-label="More actions for ${name}"]`)})`;
 const menuItem = (label: string) => `[...document.querySelectorAll(${js(`${C} [role=menu] [role^=menuitem]`)})].find((i) => i.textContent.trim() === ${js(label)})`;
-const BADGE: Record<string, string> = { 'Log changes to console': 'logs changes', 'Pause when it changes': 'pauses on change' };
+// after a change whose line is known, "set from <file>:<line>" stands in place of "logs changes"
+const BADGE: Record<string, RegExp> = { 'Log changes to console': /^(logs changes|set from)/, 'Pause when it changes': /pauses on change/ };
+const WRITTEN_AT = lineIn('aurelia-app/src/components/counter.ts', 'this.value++');
 
 async function pageTarget(port: string, url: string): Promise<Cdp> {
   let target: { webSocketDebuggerUrl: string } | undefined;
@@ -48,14 +51,14 @@ async function openCounter(context: BrowserContext, port: string, url = PROD_URL
   await panel.eval(`(document.getElementById('tree-${counterId}').querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<boolean>(`!!${moreButton('value')}`), { timeout: 10000 }).toBe(true);
   const badge = () => panel.eval<string>(`${row('value')}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`);
-  const pressed = async (label: string) => String((await badge()).includes(BADGE[label]));
+  const pressed = async (label: string) => String(BADGE[label].test(await badge()));
   const choose = async (label: string) => {
     await panel.eval(`(${moreButton('value')}.click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${menuItem(label)}`)).toBe(true);
     await panel.eval(`(${menuItem(label)}.click(), true)`);
   };
   const shown = () => panel.eval<string>(`${row('value')}.querySelector('.property-value')?.textContent.trim()`);
-  return { app, page, lines, panel, pressed, shown, choose };
+  return { app, page, lines, panel, badge, pressed, shown, choose };
 }
 
 const KEYS = { Tab: 9, Enter: 13, ArrowDown: 40 } as const;
@@ -128,14 +131,51 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await expectConsoleOpensWriter(port);
   });
 
+  test('the row names the last writer and opens its line; an edit in the panel has none', async () => {
+    const { app, panel, badge, choose } = await openCounter(context, port);
+    await choose('Log changes to console');
+    await expect.poll(badge).toBe('logs changes');
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(badge, { timeout: 10000 }).toBe(`set from counter.ts:${WRITTEN_AT}`);
+    const link = `${row('value')}.querySelector('.watch-badge button')`;
+    expect(await panel.eval<string>(`${link}.title`)).toMatch(/^0 → 1, \S*increment\. Also in the Console\.$/);
+    // the name and the value keep their room beside the longer badge
+    expect(await panel.eval<boolean>(`['.property-name', '.property-value'].every((s) => { const e = ${row('value')}.querySelector(s); return e.scrollWidth <= e.clientWidth; })`)).toBe(true);
+
+    await panel.eval(`(${row('value')}.querySelector('.property-value').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('Edit value');
+    await panel.eval(`(document.activeElement.value = '7', document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })), true)`);
+    await expect.poll(badge, { timeout: 10000 }).toBe('logs changes');
+
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(badge, { timeout: 10000 }).toBe(`set from counter.ts:${WRITTEN_AT}`);
+    await panel.eval(`(${link}.click(), true)`);
+    const devtools = await frontend(port);
+    await expectAppSource(devtools, WRITERS.counter.source);
+    devtools.close();
+  });
+
+  test('the row still reads "logs changes" after a change on Aurelia 1, where no writer is known', async () => {
+    const { app, lines, panel, badge, shown, choose } = await openCounter(context, port, 'http://localhost:4175/');
+    await choose('Log changes to console');
+    await expect.poll(badge).toBe('logs changes');
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(() => lines.length).toBe(1);
+    await expect.poll(shown).toBe('1');
+    // the values are read once a second
+    await panel.eval('new Promise((done) => setTimeout(() => done(true), 1500))');
+    expect(await badge()).toBe('logs changes');
+  });
+
   test('a value that came through a binding says so and names the line of the parent', async () => {
-    const { app, lines, pressed, choose } = await openCounter(context, port);
+    const { app, lines, panel, pressed, choose } = await openCounter(context, port);
     await choose('Log changes to console');
     await expect.poll(() => pressed('Log changes to console')).toBe('true');
     await app.locator('.increment-btn').click();
     await expect.poll(() => lines.length).toBe(1);
     expect(lines[0]).toEqual(['%c[Aurelia DevTools]%c counter.value:', PREFIX_STYLE, '', 0, '→', 1, 'through a binding', PLACE]);
     await expectConsoleOpensWriter(port, WRITERS.app);
+    await expect.poll(() => panel.eval<string>(`${row('value')}.querySelector('.watch-badge button')?.title ?? ''`), { timeout: 10000 }).toMatch(/^0 → 1, \S*increment, through a binding\. Also in the Console\.$/);
   });
 
   test('the row menu works by keyboard alone: Tab, Enter, ArrowDown, Enter runs Log to console', async () => {
