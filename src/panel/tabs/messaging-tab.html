@@ -176,7 +176,7 @@
               </div>
               <div if.bind="originExpanded" class="section-body">
                 <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-                <p if.bind="selectedMessage.cause" class="cause-line">Caused by <button type="button" class="link-btn" title="Show this event in the Timeline" click.trigger="showCause()">${selectedMessage.cause.label}</button>${causeParentText}</p>
+                <p if.bind="selectedMessage.cause" class="cause-line" title.bind="causeElement">${causePrefix}<cause-text cause.bind="selectedMessage.cause" earlier.bind="messageIsEarlier" show-row.bind="() => showCause()" select-component.bind="shell.selectComponent" parent.bind="causeParentText"></cause-text></p>
               </div>
             </section>
             <section class="section" role="region" aria-label="Received by">

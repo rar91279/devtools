@@ -1,4 +1,4 @@
-import type { RecordOrigin } from '../../shared/types';
+import type { RecordOrigin, UpdateCause } from '../../shared/types';
 import { appFrameFirst } from '../../shared/stack';
 
 const WORDS = {
@@ -9,6 +9,12 @@ const WORDS = {
 const NOT_RECORDED = 'Origin not recorded';
 
 export const causeParent = (cause?: { parent?: string }) => (cause?.parent ? ` ← ${cause.parent}` : '');
+
+/** An event with its handler says itself what it led to */
+export const causePrefix = (cause?: UpdateCause) => (cause?.event ? '' : 'Caused by ');
+
+/** The element of the event, for the title of a line that names the handler instead */
+export const causeElement = (cause?: UpdateCause) => (cause?.event ? cause.label : '');
 
 /** What Store and Messaging need of the Timeline tab */
 export interface TimelineRecorder {

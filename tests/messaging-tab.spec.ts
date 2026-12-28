@@ -1836,6 +1836,20 @@ describe('MessagingTab Caused by', () => {
     await stop(true);
   });
 
+  it('names the event and the component without a recording, and links nothing once the page has reloaded', async () => {
+    const { root, shell, stop } = await renderWith({ cause: { label: 'click button.increment', event: 'click → increment()', componentId: 'aui-3', componentName: 'counter' } });
+    const names = () => [...causeLine(root)!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    expect([causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim(), causeLine(root)!.getAttribute('title')]).toEqual(['click → counter.increment()', 'click button.increment']);
+    expect(names()).toEqual(['counter', 'Open increment() of counter in Sources', 'Open increment() of counter in editor']);
+    causeLine(root)!.querySelector('button')!.click();
+    expect(shell.selectComponent.mock.calls as unknown[][]).toEqual([['aui-3']]);
+    (shell.messagingTab as unknown as MessagingTab).preserveLog = true;
+    shell.pageNavigated();
+    await settle();
+    expect(names()).toEqual([]);
+    await stop(true);
+  });
+
   it('names the page of a message kept from before a reload', async () => {
     const { shell, stop } = await renderWith({ cause: { rowId: 'tl-4', label: 'click button.save' } });
     const tab = shell.messagingTab as unknown as MessagingTab;

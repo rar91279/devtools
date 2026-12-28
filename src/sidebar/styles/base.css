@@ -467,7 +467,7 @@ code,
 
 .nav-action.compact { opacity: 0; }
 
-:is(li, tr, dd, .property-row, .hook-row, .hook-class-row, .watch-row, .slot-row, .error-entry, .template-file-row, .row-line):is(:hover, :focus-within) .nav-action.compact {
+:is(li, tr, dd, .property-row, .hook-row, .hook-class-row, .watch-row, .slot-row, .error-entry, .template-file-row, .row-line, .cause-text):is(:hover, :focus-within) .nav-action.compact {
   opacity: 1;
 }
 

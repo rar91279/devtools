@@ -967,13 +967,14 @@ describe('InspectorView (rendered)', () => {
 
     const heads = (root: Element) => [...root.querySelectorAll('.recent-update-head')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
 
-    async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number; showRow?: ((rowId: string, t: number) => void) | null } = {}) {
+    async function renderUpdates(host: ReturnType<typeof stubDebugHost>, opts: { on?: boolean; version?: number; showRow?: ((rowId: string, t: number) => void) | null; selectComponent?: (id: string) => void } = {}) {
       localStorage.clear();
       const App = class {
         component = ci('counter', 'aui-2');
         updateHighlight = opts.on ?? true;
         version = opts.version ?? 2;
         showRow = opts.showRow ?? null;
+        selectComponent = opts.selectComponent ?? null;
         turnOn = mock(() => {
           this.updateHighlight = true;
         });
@@ -982,7 +983,7 @@ describe('InspectorView (rendered)', () => {
         });
       };
       const fixture = createFixture(
-        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn" turn-off-updates.bind="turnOff" show-timeline-row.bind="showRow"></inspector-view>',
+        '<inspector-view component.bind="component" node-type="custom-element" aurelia-version.bind="version" update-highlight.bind="updateHighlight" turn-on-updates.bind="turnOn" turn-off-updates.bind="turnOff" show-timeline-row.bind="showRow" select-component.bind="selectComponent"></inspector-view>',
         App,
         [...(await elements), Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, host)]
       );
@@ -1133,6 +1134,35 @@ describe('InspectorView (rendered)', () => {
       expect(link.title).toBe('click button.increment\nShow this event in the Timeline');
       link.click();
       expect(showRow.mock.calls).toEqual([['tl-4', at926]]);
+      await stop(true);
+    });
+
+    it('names the component of a handler, selects it and opens the method, and leaves the selected component out', async () => {
+      const ran = (event: string, componentId: string, componentName: string, rowId?: string) => ({ label: 'click button.go', event, componentId, componentName, rowId });
+      const read = [
+        { ...updates[0], t: updates[0].t + 40, cause: ran("click → {'type':'removeLine'}", 'aui-9', 'basket') },
+        { ...updates[0], t: updates[0].t + 20, cause: ran('click → apply()', 'aui-7', 'voucher-box', 'tl-4') },
+        { ...updates[0], cause: ran('click → increment()', 'aui-2', 'counter') },
+      ];
+      const showRow = mock();
+      const selectComponent = mock();
+      const openMemberSource = mock().mockResolvedValue({ error: 'gone' });
+      const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue({ updates: read }), openMemberSource }), { showRow, selectComponent });
+      header().click();
+      await settle();
+      expect(heads(appHost).map((head) => head.replace(/^\S+ /, ''))).toEqual(['click → dispatch removeLine in basket', 'click → voucher-box.apply()', 'click → increment()']);
+      const [dispatched, other, own] = [...appHost.querySelectorAll('.recent-update-cause')];
+      const buttons = (cause: Element) => [...cause.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);
+      expect(buttons(dispatched)).toEqual(['basket']);
+      expect(buttons(other)).toEqual(['click', 'voucher-box', 'Open apply() of voucher-box in Sources', 'Open apply() of voucher-box in editor']);
+      expect(buttons(own)).toEqual(['Open increment() of counter in Sources', 'Open increment() of counter in editor']);
+      const [row, component, sources] = [...other.querySelectorAll<HTMLButtonElement>('button')];
+      expect([row.title, component.title]).toEqual(['click button.go\nShow this event in the Timeline', 'Select voucher-box in Components']);
+      row.click();
+      component.click();
+      sources.click();
+      await settle();
+      expect([showRow.mock.calls, selectComponent.mock.calls, openMemberSource.mock.calls]).toEqual([[['tl-4', updates[0].t + 20]], [['aui-7']], [['aui-7', 'apply']]]);
       await stop(true);
     });
 

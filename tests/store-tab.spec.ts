@@ -67,6 +67,7 @@ function makeShell(version: number | null = 2) {
     status: { version, hasPreHook: true },
     timelineBufferSize: 500,
     reloadPage: mock(),
+    selectComponent: mock((_id: string) => undefined),
     onStoreActions: mock((fn: (events: HookEvent<StoreActionRecord>[], dropped: number) => void) => {
       listener = fn;
       return mock();
@@ -2266,6 +2267,34 @@ describe('StoreTab Caused by', () => {
     expect(causeLine(root)!.closest('section')!.getAttribute('aria-label')).toBe('Dispatched from');
     causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
     expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-7', rec(1, 'increment', undefined).t, 0]]);
+    await stop(true);
+  });
+
+  it('names the event, the action and the component without a recording, instead of both sentences', async () => {
+    const framework = '    at dispatch (http://localhost:4173/node_modules/@aurelia/state/dist/index.mjs:2:3)';
+    const cause = { label: 'click button.remove', event: "click → {'type':'removeLine'}", componentId: 'aui-9', componentName: 'basket' };
+    const { root, shell, stop } = await renderWith({ stack: `${framework}\n${framework}`, cause });
+    const line = causeLine(root)!;
+    expect([line.textContent!.replace(/\s+/g, ' ').trim(), line.getAttribute('title')]).toEqual(['click → dispatch removeLine in basket', 'click button.remove']);
+    const section = line.closest('section')!.textContent!;
+    expect([section.includes('framework code'), section.includes('Record the Timeline'), section.includes('2 framework frames')]).toEqual([false, false, true]);
+    const buttons = [...line.querySelectorAll('button')];
+    expect(buttons.map((button) => [button.textContent, button.title])).toEqual([['basket', 'Select basket in Components']]);
+    buttons[0].click();
+    expect(shell.selectComponent.mock.calls as unknown[][]).toEqual([['aui-9']]);
+    await stop(true);
+  });
+
+  it('links nothing in the page before a reload', async () => {
+    const { root, shell, stop } = await renderWith({ cause: { label: 'click button.go', event: 'click → apply()', componentId: 'aui-7', componentName: 'voucher-box', parent: 'publish saved' } });
+    const names = () => [...causeLine(root)!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    expect([causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim(), names()]).toEqual(['click → voucher-box.apply() ← publish saved', ['voucher-box', 'Open apply() of voucher-box in Sources', 'Open apply() of voucher-box in editor']]);
+    const tab = (shell as unknown as { storeTab: StoreTab }).storeTab;
+    tab.keepOnReload = true;
+    shell.navigate();
+    tab.select(1, 0);
+    await settle();
+    expect(names()).toEqual([]);
     await stop(true);
   });
 

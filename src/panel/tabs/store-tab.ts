@@ -2,7 +2,7 @@ import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { causeParent, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
+import { causeElement, causeParent, causePrefix, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
@@ -57,6 +57,7 @@ export interface StoreShell {
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   timelineTab?: (TimelineRecorder & { hasRowNear(t: number): boolean }) | null;
+  selectComponent?(componentId: string): void;
   showTimelineAt?(t: number): void;
   showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   recordOrigins?: boolean;
@@ -167,7 +168,6 @@ export class StoreTab {
   copyAsTestDisabled = true;
   paused = false;
   payloadOpen = true;
-  readonly frameworkText = DISPATCHED_BY_FRAMEWORK;
   originOpen = true;
   originsTurnedOn = false;
   changesOpen = true;
@@ -614,13 +614,26 @@ export class StoreTab {
     if (record && !this.isInitial) this.shell?.showTimelineAt?.(record.t);
   }
 
+  /** Not said once the event is known: its line names the dispatch in the template */
+  get frameworkText(): string {
+    return this.selected?.cause?.event ? '' : DISPATCHED_BY_FRAMEWORK;
+  }
+
+  get causePrefix(): string {
+    return causePrefix(this.selected?.cause);
+  }
+
+  get causeElement(): string {
+    return causeElement(this.selected?.cause);
+  }
+
   get causeParentText(): string {
     return causeParent(this.selected?.cause);
   }
 
   showCause(): void {
     const record = this.selected;
-    if (record?.cause) this.shell?.showTimelineRow?.(record.cause.rowId, record.t, this.page - this.selectedPage);
+    if (record?.cause?.rowId) this.shell?.showTimelineRow?.(record.cause.rowId, record.t, this.page - this.selectedPage);
   }
 
   get showJump(): boolean {

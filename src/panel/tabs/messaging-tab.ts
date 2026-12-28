@@ -10,7 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { causeParent, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
+import { causeElement, causeParent, causePrefix, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -607,13 +607,25 @@ export class MessagingTab {
     this.detailOpen[section] = !this.detailOpen[section];
   }
 
+  get messageIsEarlier(): boolean {
+    return !!this.selectedMessage && this.selectedMessage.page !== this.page;
+  }
+
+  get causePrefix(): string {
+    return causePrefix(this.selectedMessage?.cause);
+  }
+
+  get causeElement(): string {
+    return causeElement(this.selectedMessage?.cause);
+  }
+
   get causeParentText(): string {
     return causeParent(this.selectedMessage?.cause);
   }
 
   showCause(): void {
     const message = this.selectedMessage;
-    if (message?.cause) this.shell?.showTimelineRow?.(message.cause.rowId, message.t, this.page - message.page);
+    if (message?.cause?.rowId) this.shell?.showTimelineRow?.(message.cause.rowId, message.t, this.page - message.page);
   }
 
   /** Turns the recording of origins on from the section that lacked a stack */

@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'bun:test';
+import { causeText } from '@/shared/cause-text';
+
+const clicked = (handler: string, more: object = {}) => ({ label: 'click button.apply', event: `click → ${handler}`, componentId: 'aui-7', componentName: 'voucher-box', ...more });
+const words = (cause: Parameters<typeof causeText>[0], selected?: string) => {
+  const { lead, joint, component, tail } = causeText(cause, selected);
+  return lead + joint + component + tail;
+};
+
+describe('causeText', () => {
+  it('names the component of the handler, and leaves it out when it is the selected one', () => {
+    expect(causeText(clicked('apply()'))).toEqual({ lead: 'click', joint: ' → ', component: 'voucher-box', tail: '.apply()', method: { componentId: 'aui-7', componentName: 'voucher-box', member: 'apply', text: 'apply() of voucher-box' } });
+    expect(causeText(clicked('apply()'), 'aui-7')).toMatchObject({ lead: 'click → apply()', joint: '', component: '', tail: '', method: { member: 'apply' } });
+  });
+
+  it('keeps the arguments, and opens no call that was cut', () => {
+    expect(words(clicked('apply(code, $event)'))).toBe('click → voucher-box.apply(code, $event)');
+    expect(words(clicked('apply(code, amou'))).toBe('click → voucher-box.apply(code, amou');
+    expect(causeText(clicked('apply(code, amou')).method).toBeNull();
+  });
+
+  it('names the action a template dispatches', () => {
+    for (const handler of ["{type: 'removeLine'}", `{ type: "removeLine", id: line.id }`, "{'type':'removeLine','id':l", "'removeLine'"]) {
+      expect(words(clicked(handler))).toBe('click → dispatch removeLine in voucher-box');
+      expect(causeText(clicked(handler)).method).toBeNull();
+    }
+    expect(words(clicked("'a' + kind"))).toBe("click → 'a' + kind in voucher-box");
+    expect(words(clicked('{type: kind}'))).toBe('click → dispatch {type: kind} in voucher-box');
+    expect(words(clicked("{type: 'removeLine'}"), 'aui-7')).toBe('click → dispatch removeLine');
+  });
+
+  it('names a handler that is no call of the component with its component', () => {
+    expect(words(clicked('open = !open'))).toBe('click → open = !open in voucher-box');
+    expect(words(clicked('cart.clear()'))).toBe('click → cart.clear() in voucher-box');
+  });
+
+  it('keeps the words of an older hook, and the element without a readable handler', () => {
+    expect(causeText({ label: 'click button.apply', event: 'click → apply()' })).toEqual({ lead: 'click → apply()', joint: '', component: '', tail: '', method: null });
+    expect(words({ label: 'click button.apply' })).toBe('click button.apply');
+    expect(words({ label: 'publish saved', parent: 'click button.apply' })).toBe('publish saved');
+  });
+});

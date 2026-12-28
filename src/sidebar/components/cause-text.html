@@ -1,0 +1,9 @@
+<template>
+  <span class="cause-text">
+    <span class="cause-words"><button if.bind="linked" type="button" class="link-btn" title.bind="linkTitle" click.trigger="showRow()">${parts.lead}</button><template else>${parts.lead}</template>${parts.joint}<button if.bind="parts.component && selects" type="button" class="link-btn" title="Select ${parts.component} in Components" click.trigger="select()">${parts.component}</button><template else>${parts.component}</template>${parts.tail}${parent}</span>
+    <span if.bind="opens" class="open-actions">
+      <nav-action kind="sources" compact.bind="true" subject.bind="parts.method.text" action.bind="() => openInSources()"></nav-action>
+      <nav-action kind="editor" compact.bind="true" subject.bind="parts.method.text" action.bind="() => openInEditor()"></nav-action>
+    </span>
+  </span>
+</template>

@@ -12,7 +12,7 @@ import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sideba
 import { formatNumber } from '../../shared/notation';
 import { siteText } from '../../shared/stack';
 import { stringifyHidden } from '../../shared/hide-secrets';
-import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
+import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult, UpdateCause } from '../../shared/types';
 import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties } from '../format';
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
@@ -114,14 +114,12 @@ const PREVIEW_TYPES = new Set(['bigint', 'symbol', 'number', 'function']);
 // The hook's error log keeps 200 as well
 const ERROR_CAP = 200;
 
-/** The updates of one cause: "event" is the head line behind the time, "element" what the event ran on when "event" names its handler */
+/** The updates of one cause: "element" is what the event ran on, when the head line names its handler instead */
 interface UpdateGroup {
   newest: RecentUpdate;
   time: string;
-  event: string;
+  cause: UpdateCause | null;
   element: string;
-  linked: boolean;
-  linkTitle: string;
   rows: UpdateLine[];
 }
 
@@ -1004,15 +1002,12 @@ export class InspectorView {
     for (const update of this.recentUpdates) {
       const time = formatTimestamp(update.t);
       const { cause } = update;
-      const element = cause?.event ? cause.label : '';
       const key = JSON.stringify([time, cause]);
       const group = groups.get(key) ?? {
         newest: update,
         time,
-        event: cause?.event ?? cause?.label ?? '',
-        element,
-        linked: !!(this.showTimelineRow && cause?.rowId),
-        linkTitle: `${element && `${element}\n`}Show this event in the Timeline`,
+        cause: cause ?? null,
+        element: cause?.event ? cause.label : '',
         rows: [],
       };
       groups.set(key, group);

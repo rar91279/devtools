@@ -15,6 +15,7 @@ import { HighlightSource } from '../sidebar/components/highlight-source';
 import { StackTrace } from '../sidebar/components/stack-trace';
 import { RefreshButton } from '../sidebar/components/refresh-button';
 import { NavAction } from '../sidebar/components/nav-action';
+import { CauseText } from '../sidebar/components/cause-text';
 import { MoreMenu } from '../sidebar/components/more-menu';
 import { ComponentsTab } from './tabs/components-tab';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -43,6 +44,6 @@ import { StartupLine } from './startup-line';
 import { PanelApp } from './panel-app';
 
 new Aurelia()
-  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, DetailHead, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph, StartupLine)
+  .register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, MarkedText, FlowSteps, TreeView, TabBar, SplitPane, SettingsPage, HighlightSource, StackTrace, RefreshButton, NavAction, CauseText, MoreMenu, ComponentsTab, TimelineTab, ProfilerTab, ProfilerWaterfall, MemoryTab, LeakCheck, CreationFlame, RouterTab, ServicesTab, ResourcesTab, StoreTab, MessagingTab, PluginsTab, I18nTab, ValidationTab, OverviewTab, ProblemsTab, EntryDetail, DetailHead, ColumnHandle, ColumnMenu, CommandPalette, ReactivityGraph, StartupLine)
   .app(PanelApp)
   .start();

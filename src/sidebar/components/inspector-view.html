@@ -311,7 +311,7 @@
             <p if.bind="!recentUpdates.length" class="empty">${noUpdatesText}</p>
             <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
               <li repeat.for="group of recentUpdateGroups" class="recent-update-group">
-                <div class="recent-update-head"><time class="mono">${group.time}</time><span if.bind="group.event" class="recent-update-cause" title.bind="group.element"> <button if.bind="group.linked" type="button" class="link-btn" title.bind="group.linkTitle" click.trigger="showUpdateCause(group.newest)">${group.event}</button><template else>${group.event}</template></span></div>
+                <div class="recent-update-head"><time class="mono">${group.time}</time><span if.bind="group.cause" class="recent-update-cause" title.bind="group.element"> <cause-text cause.bind="group.cause" selected-id.bind="componentKey" show-row.bind="showTimelineRow && (() => showUpdateCause(group.newest))" select-component.bind="selectComponent"></cause-text></span></div>
                 <ul class="recent-update-list" role="list">
                   <li repeat.for="row of group.rows" class="recent-update" title.bind="row.title"><code if.bind="row.expression">${row.expression}</code><span if.bind="row.expression"> in </span><span class="recent-update-target">${row.target}</span><template if.bind="row.previous"><span class="recent-update-value" style="--length: ${row.previous.length}"> ${row.previous}</span><span> →</span></template><span if.bind="row.value" class="recent-update-value" style="--length: ${row.value.length}"> ${row.value}</span></li>
                 </ul>

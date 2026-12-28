@@ -13,6 +13,7 @@ import { SettingsPage } from './components/settings-page';
 import { HighlightSource } from './components/highlight-source';
 import { TreeView } from './components/tree-view';
 import { NavAction } from './components/nav-action';
+import { CauseText } from './components/cause-text';
 import { SidebarApp } from './sidebar-app';
 
-new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, FlowSteps, ComponentSearch, SettingsPage, HighlightSource, TreeView, NavAction).app(SidebarApp).start();
+new Aurelia().register(PropertyList, PluginContent, StateNotice, InspectorView, SearchRow, FlowSteps, ComponentSearch, SettingsPage, HighlightSource, TreeView, NavAction, CauseText).app(SidebarApp).start();
