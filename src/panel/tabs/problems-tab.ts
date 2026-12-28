@@ -124,7 +124,8 @@ export class ProblemsTab {
 
   /** Aurelia warnings are caught only by the Timeline, so without it their absence says nothing */
   get showWarningsNote(): boolean {
-    return this.view === 'warning' && !this.shell?.tabs?.some(({ id, recording }) => id === 'timeline' && recording);
+    if (this.shell?.tabs?.some(({ id, recording }) => id === 'timeline' && recording)) return false;
+    return this.view === 'warning' || (!this.filter && !this.problems.some(({ severity }) => severity === 'warning'));
   }
 
   get noMatchText(): string {

@@ -81,6 +81,8 @@ async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], 
   };
 }
 
+const NOTE = 'Aurelia warnings appear here while the Timeline records. Timeline';
+
 beforeEach(() => localStorage.clear());
 
 describe('ProblemsTab', () => {
@@ -143,7 +145,6 @@ describe('ProblemsTab', () => {
   });
 
   it('Warnings view: says when Aurelia warnings appear and leads to the Timeline, not while it records', async () => {
-    const NOTE = 'Aurelia warnings appear here while the Timeline records. Timeline';
     const { chips, root, text, shell, button, stop } = await render({ errors: [error(1)], unknown: [crad] });
     expect(root.querySelector('.problems-note')).toBeNull();
     chips()[2].click();
@@ -158,6 +159,36 @@ describe('ProblemsTab', () => {
     await settle();
     expect(recording.root.querySelector('.problems-note')).toBeNull();
     await recording.stop(true);
+  });
+
+  it('All view: the line and its button stand below the list only while nothing records, no warning is listed and nothing is filtered', async () => {
+    const { chips, root, text, shell, button, problems, stop } = await render({ errors: [error(1)] });
+    const note = () => text(root.querySelector('.problems-list ~ .problems-note'));
+    expect(note()).toBe(NOTE);
+    button('Timeline')!.click();
+    expect(shell.showTab).toHaveBeenCalledWith('timeline');
+
+    await typeAndPress(root, 'Filter problems', 'boom', 'Enter');
+    expect(note()).toBe('');
+    await typeAndPress(root, 'Filter problems', 'nothing like it', 'Enter');
+    expect(note()).toBe('');
+    await typeAndPress(root, 'Filter problems', '', 'Enter');
+    expect(note()).toBe(NOTE);
+
+    shell.tabs[0].recording = true;
+    await settle();
+    expect(note()).toBe('');
+    shell.tabs[0].recording = false;
+    await settle();
+    expect(note()).toBe(NOTE);
+
+    problems.setWarnings([warning]);
+    await settle();
+    expect(note()).toBe('');
+    chips()[1].click();
+    await settle();
+    expect(note()).toBe('');
+    await stop(true);
   });
 
   it('Unregistered element: says in visible text what to do and selects the component', async () => {
@@ -280,7 +311,7 @@ describe('ProblemsTab', () => {
     expect(shell.onProblemsCleared).toHaveBeenCalledTimes(1);
     expect(button('Clear problems')!.title).toBe('Nothing to clear (Ctrl+L)');
     expect(root.querySelector('[role="alert"]')).toBeNull();
-    expect(text(root.querySelector('.problems-body'))).toBe('No problems. Errors appear here as they happen. Reload the page to catch errors from its start.');
+    expect(text(root.querySelector('.problems-body'))).toBe('No problems. Errors appear here as they happen. Reload the page to catch errors from its start. ' + NOTE);
     expect(announcer.message).toBe('Problems cleared');
     await stop(true);
   });

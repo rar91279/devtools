@@ -76,6 +76,27 @@ test.describe('Problems tab in real DevTools', () => {
       panel.close();
     });
 
+    test(`${label}: below a list without a warning the tab says that Aurelia warnings need the Timeline, until it records`, async () => {
+      const { app, panel } = await open(url);
+      await fail(app);
+      await expect.poll(async () => (await panel.eval<string[]>(TABS)).at(-1), { timeout: 15000 }).toBe('Problems');
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      await expect.poll(async () => (await panel.eval<string[]>(LABELS)).join('\n'), { timeout: 15000 }).toContain(message);
+      const note = `document.querySelector('#panel-problems .problems-list ~ .problems-note')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`;
+      await expect.poll(() => panel.eval<string>(note)).toBe('Aurelia warnings appear here while the Timeline records. Timeline');
+
+      await panel.eval(`(${button('Timeline')}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
+      const record = (pressed: boolean) => `document.querySelector('#panel-timeline .record-btn[aria-pressed="${pressed}"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${record(false)}`)).toBe(true);
+      await panel.eval(`(${record(false)}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${record(true)}`)).toBe(true);
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      await expect.poll(() => panel.eval<string>(note)).toBe('');
+      expect((await panel.eval<string[]>(LABELS)).join('\n')).toContain(message);
+      panel.close();
+    });
+
     test(`${label}: Sources on the row of a hook that throws shows the app's own file, and Clear keeps the tab and drops the badge`, async () => {
       const { app, panel } = await open(url);
       await fail(app);
