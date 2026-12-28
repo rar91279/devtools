@@ -542,6 +542,8 @@ export class StoreTab {
     return this.timeTravel && this.selectedIndex !== this.currentIndex ? 'Jump to this row to edit its state.' : '';
   }
 
+  readonly frameworkText = DISPATCHED_BY_FRAMEWORK;
+
   readonly editState = async (segments: ConsolePathSegment[], value: unknown): Promise<StoreCommandResult> => {
     const path = segments.filter((key): key is string | number => typeof key !== 'object');
     if (path.length !== segments.length) return { error: 'This value cannot be changed here' };
@@ -560,7 +562,9 @@ export class StoreTab {
   get payloadProperties(): Property[] {
     const action = this.selected?.action as Record<string, unknown> | null | undefined;
     const labelKey = ['type', 'name'].find((key) => action?.[key] === this.selectedLabel);
-    return toProperties(action).filter((p) => p.name !== labelKey);
+    const told = ({ name, value }: Property) =>
+      name === labelKey || (name === 'type' && value === undefined) || (name === 'pipedActions' && Array.isArray(value) && value.length === 1);
+    return toProperties(action).filter((property) => !told(property));
   }
 
   get payloadLogLabel(): string {
@@ -568,7 +572,7 @@ export class StoreTab {
   }
 
   get origin(): OriginView {
-    return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
+    return originView(this.selected ?? {}, this.debugHost.sites, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
   }
 
   get originExpanded(): boolean {
@@ -609,11 +613,6 @@ export class StoreTab {
   showInTimeline(): void {
     const record = this.selected;
     if (record && !this.isInitial) this.shell?.showTimelineAt?.(record.t);
-  }
-
-  /** Not said once the event is known: its line names the dispatch in the template */
-  get frameworkText(): string {
-    return this.selected?.cause?.event ? '' : DISPATCHED_BY_FRAMEWORK;
   }
 
   get causePrefix(): string {

@@ -1364,6 +1364,13 @@ describe('MessagingTab Published from', () => {
     await stop(true);
   });
 
+  it('shows only the line of the event when no frame is yours', async () => {
+    const framework = 'at publish (http://localhost:4173/node_modules/@aurelia/kernel/dist/index.mjs:2:3)';
+    const { root, stop } = await renderWith({ stack: framework, cause: { label: 'click button.add', event: 'click → add()', componentId: 'aui-3', componentName: 'counter' } }, true);
+    expect([region(root)!.querySelectorAll('ol.stack-trace').length, region(root)!.querySelectorAll('.cause-line').length]).toEqual([0, 1]);
+    await stop(true);
+  });
+
   it('says the Messaging tab published its own messages', async () => {
     const { root, stop } = await renderWith({ origin: 'messaging-tab' });
     expect(note(root)).toBe('Published from the Messaging tab');

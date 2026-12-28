@@ -1,5 +1,6 @@
 import { bindable, resolve } from 'aurelia';
 import { FRAMEWORK_URL, parseStack, siteText, type StackFrame } from '../../shared/stack';
+import { plural } from '../../shared/notation';
 import type { SourceSite } from '../../shared/types';
 import { IDebugHost } from '../di';
 
@@ -45,25 +46,27 @@ export class StackTrace {
     return { fn: name, site, label: siteText(place), ariaLabel: `Open ${subject} in Sources`, subject };
   }
 
-  private get noAppFrame(): boolean {
-    return !this.allFrames.some((frame) => frame.site && !this.isFramework(frame));
+  private isApp(frame: StackFrame): boolean {
+    return !!frame.site && !this.isFramework(frame);
   }
 
-  /** Runs of two or more framework frames fold into one button, so the app's own frames stand out */
+  /** Runs of two or more framework frames fold into one button, and above the first app frame a single one too, so the app's own frames stand out */
   get rows(): StackRow[] {
     const frames = this.allFrames.slice(0, MAX_FRAMES);
     const rows: StackRow[] = [];
-    const noApp = !!this.noAppText && this.noAppFrame;
+    const noApp = !!this.noAppText && !this.allFrames.some((frame) => this.isApp(frame));
+    const firstApp = frames.findIndex((frame) => this.isApp(frame));
     for (let i = 0; i < frames.length; ) {
       let end = noApp ? frames.length : i;
-      while (end < frames.length && this.isFramework(frames[end])) end++;
-      if (end - i < 2 && !noApp) {
+      // a native frame such as Array.map belongs to the framework frame that called it
+      while (end < frames.length && (this.isFramework(frames[end]) || (end > i && !frames[end].site))) end++;
+      if (end - i < (i < firstApp ? 1 : 2) && !noApp) {
         rows.push({ key: String(i), frame: this.frameRow(frames[i]), at: i, foldText: '', open: false, folded: false });
         i++;
         continue;
       }
       const open = !!this.expanded[i];
-      rows.push({ key: `fold-${i}`, frame: null, at: i, foldText: noApp ? this.noAppText : `${end - i} framework frames`, open, folded: false });
+      rows.push({ key: `fold-${i}`, frame: null, at: i, foldText: noApp ? this.noAppText : plural(end - i, 'framework frame'), open, folded: false });
       if (open) for (let j = i; j < end; j++) rows.push({ key: String(j), frame: this.frameRow(frames[j]), at: j, foldText: '', open: false, folded: true });
       i = end;
     }

@@ -1,5 +1,5 @@
 import { ProxyObservable } from '@aurelia/runtime';
-import { fileOf, siteKey, type ShownSite } from '../shared/stack';
+import { FRAMEWORK_URL, fileOf, parseStack, siteKey, type ShownSite } from '../shared/stack';
 import type { SourceSite } from '../shared/types';
 import { hasNoSourceMap, originalUrlOf, type Located } from './source-locator';
 
@@ -42,6 +42,21 @@ export class SourceSites {
   shown(site: SourceSite): ShownSite {
     this.ask(site);
     return this.known(site) ?? shownSite(site, null);
+  }
+
+  /** The first frame of app code, by its original file: undefined while a frame above it is looked up, null when there is none */
+  firstAppSite(stack: string | undefined): SourceSite | null | undefined {
+    const sites = parseStack(stack).flatMap(({ site }) => (site && !FRAMEWORK_URL.test(site.url) ? [site] : []));
+    for (const site of sites) {
+      const place = this.known(site);
+      if (!place) {
+        // All frames of the file at once: its source map is loaded for the first one anyway
+        for (const other of sites) if (other.url === site.url) this.ask(other);
+        return undefined;
+      }
+      if (!FRAMEWORK_URL.test(place.url)) return site;
+    }
+    return null;
   }
 
   private enqueue(site: SourceSite): void {

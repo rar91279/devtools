@@ -867,8 +867,10 @@ export class TimelineTab {
 
   get site(): SourceSite | null {
     const row = this.selected?.row;
-    if (!row?.site || (row.detail?.change === 'watched' && !this.loaded && !this.setFrom)) return null;
-    return row.site;
+    if (!row?.site) return null;
+    if (this.loaded) return row.site;
+    if (row.layer === 'warnings') return this.debugHost.sites.firstAppSite(row.stack) ?? null;
+    return row.detail?.change === 'watched' && !this.setFrom ? null : row.site;
   }
 
   get siteName(): string {

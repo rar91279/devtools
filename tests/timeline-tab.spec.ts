@@ -17,7 +17,7 @@ import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } 
 import { formatTimestamp } from '@/sidebar/format';
 import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow, SourceSite } from '@/shared/types';
 import type { Located } from '@/sidebar/source-locator';
-import { stubSites, controlNames, defineElement, typeAndPress, useButtonKeys } from './helpers';
+import { stubSites, controlNames, defineElement, nextTick, original, typeAndPress, useButtonKeys } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 import { saveTimelineFile } from '@/panel/timeline-file';
@@ -1635,6 +1635,29 @@ describe('timeline-tab warnings layer', () => {
     expect(q(appHost, '[aria-label="Details"]')!.textContent).not.toContain('Printed');
     expect(q(appHost, 'ol.stack-trace')!.textContent).toContain('App.warnTwice');
     expect(byLabel(appHost, 'Open app.ts:90 in Sources').textContent!.trim()).toBe('Sources');
+    await stop(true);
+  });
+
+  const LOGGER = original('node_modules/aurelia-logging-console/dist/aurelia-logging-console.js', 35);
+  for (const [name, own, expected] of [
+    ['opens the first line that is yours for a warning of a bundle, once it is known', original('src/app.js', 143), ['Open app.js:143 in Sources', 'Open app.js:143 in editor']],
+    ['offers no Sources and no Editor for a warning without a line of yours', LOGGER, []],
+  ] as const) it(name, async () => {
+    let answer!: () => void;
+    const known = new Promise<void>((done) => { answer = done; });
+    const host = Object.assign(makeHost(), { sites: stubSites(async ({ line }) => (await known, line === 1 ? LOGGER : own)) });
+    const { appHost, shell, stop } = await render({ host });
+    const stack = 'at warn (http://localhost/app-bundle.js:1:1)\nat warnTwice (http://localhost/app-bundle.js:2:1)';
+    shell.push(warningRow({ stack, site: { url: 'http://localhost/app-bundle.js', line: 1, column: 1 } }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    const names = () => [...appHost.querySelectorAll('.open-actions .nav-action')].map((button) => button.getAttribute('aria-label'));
+    expect(names()).toEqual([]);
+    answer();
+    await nextTick();
+    await settle();
+    expect(names()).toEqual([...expected]);
     await stop(true);
   });
 

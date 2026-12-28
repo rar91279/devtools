@@ -47,6 +47,35 @@ describe('SourceSites', () => {
     expect([locate.mock.calls.length, content.mock.calls.length, fetchText.mock.calls.length]).toEqual([3, 1, 1]);
   });
 
+  const LIB = 'node_modules/aurelia-logging-console/dist/aurelia-logging-console.js';
+  const bundle = (...lines: number[]) => lines.map((line) => `at f${line} (http://x/app-bundle.js:${line}:1)`).join('\n');
+
+  it('First app site: undefined until the frames above it are known, then the first original outside the framework', async () => {
+    const locate = mock(async ({ line }: SourceSite) => (line < 3 ? original(LIB, 35) : original('src/app.js', 143)));
+    const sites = new SourceSites(locate);
+    const stack = `Error\nat dep (http://x/node_modules/aurelia.js:1:1)\nat Array.map (<anonymous>)\n${bundle(1, 2, 3, 4)}\nat late (http://x/other.js:9:1)`;
+    expect(sites.firstAppSite(stack)).toBeUndefined();
+    await nextTick();
+    expect(sites.firstAppSite(stack)).toEqual({ url: 'http://x/app-bundle.js', line: 3, column: 1 });
+    await nextTick();
+    // one round for the bundle, nothing for the framework URL above or the file below
+    expect(locate.mock.calls.map(([site]) => `${site.url}:${site.line}`)).toEqual([1, 2, 3, 4].map((line) => `http://x/app-bundle.js:${line}`));
+  });
+
+  it('First app site: null without one, and the first frame of a script nobody can map', async () => {
+    const framework = new SourceSites(async () => original(LIB, 35));
+    framework.firstAppSite(bundle(1, 2));
+    await nextTick();
+    expect(framework.firstAppSite(bundle(1, 2))).toBeNull();
+    expect([framework.firstAppSite('at a (http://x/node_modules/a.js:1:1)'), framework.firstAppSite('')]).toEqual([null, null]);
+    for (const error of [`${NO_SOURCE_MAP} it`, `${MAP_NOT_LOADED} it.`]) {
+      const sites = new SourceSites(async () => ({ error }));
+      sites.firstAppSite(bundle(1, 2));
+      await nextTick();
+      expect(sites.firstAppSite(bundle(1, 2))?.line).toBe(1);
+    }
+  });
+
   it('drops the answers of the page before, also those still on their way', async () => {
     const answers: Array<(located: Located) => void> = [];
     const sites = new SourceSites(() => new Promise((done) => answers.push(done)));

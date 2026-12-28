@@ -557,7 +557,7 @@ describe('StoreTab view model', () => {
     });
 
     it('leaves out the type or name the row label already shows and hides a payload with nothing else', async () => {
-      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), { ...rec(1, 'x', {}), action: { type: 'increment' } }, { ...rec(2, 'x', {}), action: { name: 'add', params: [1] } }, { ...rec(3, 'x', {}), action: { type: 'set', name: 'count' } }], currentIndex: 3 }));
+      host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), { ...rec(1, 'x', {}), action: { type: 'increment' } }, { ...rec(2, 'x', {}), action: { name: 'add', params: [1] } }, { ...rec(3, 'x', {}), action: { type: 'set', name: 'count' } }, { ...rec(4, 'x', {}), action: { name: 'add', params: [1], pipedActions: [{ name: 'add', params: [1] }], type: undefined } }, { ...rec(5, 'x', {}), action: { name: 'add->sort', params: [1], pipedActions: [{ name: 'add', params: [1] }, { name: 'sort', params: [] }] } }], currentIndex: 5 }));
       await start();
       tab.select(1);
       expect(tab.showPayload).toBe(false);
@@ -565,6 +565,10 @@ describe('StoreTab view model', () => {
       expect(tab.payloadProperties.map((p) => p.name)).toEqual(['params']);
       tab.select(3);
       expect(tab.payloadProperties.map((p) => p.name)).toEqual(['name']);
+      tab.select(4);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['params']);
+      tab.select(5);
+      expect(tab.payloadProperties.map((p) => p.name)).toEqual(['params', 'pipedActions']);
       expect(tab.showOrigin).toBe(true);
     });
 
@@ -2259,11 +2263,19 @@ describe('StoreTab Caused by', () => {
     const line = causeLine(root)!;
     expect([line.textContent!.replace(/\s+/g, ' ').trim(), line.getAttribute('title')]).toEqual(['click → dispatch removeLine in basket', 'click button.remove']);
     const section = line.closest('section')!.textContent!;
-    expect([section.includes('framework code'), section.includes('Record the Timeline'), section.includes('2 framework frames')]).toEqual([false, false, true]);
+    expect([section.includes('framework code'), section.includes('Record the Timeline'), line.closest('section')!.querySelectorAll('ol.stack-trace').length]).toEqual([false, false, 0]);
     const buttons = [...line.querySelectorAll('button')];
     expect(buttons.map((button) => [button.textContent, button.title])).toEqual([['basket', 'Select basket in Components']]);
     buttons[0].click();
     expect(shell.selectComponent.mock.calls as unknown[][]).toEqual([['aui-9']]);
+    await stop(true);
+  });
+
+  it('keeps the frames next to the event when one of them is yours', async () => {
+    const stack = 'at dispatch (http://localhost:4173/node_modules/@aurelia/state/dist/index.mjs:2:3)\nat StorePanel.add (http://localhost:4173/src/store-panel.ts:9:16)';
+    const { root, stop } = await renderWith({ stack, cause: { label: 'click button.add', event: 'click → add()', componentId: 'aui-9', componentName: 'store-panel' } });
+    await settle();
+    expect([...causeLine(root)!.closest('section')!.querySelectorAll('.stack-fn')].map((el) => el.textContent)).toEqual(['StorePanel.add', 'dispatch']);
     await stop(true);
   });
 

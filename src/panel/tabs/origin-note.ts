@@ -1,5 +1,6 @@
 import type { RecordOrigin, UpdateCause } from '../../shared/types';
 import { appFrameFirst } from '../../shared/stack';
+import type { SourceSites } from '../../sidebar/source-sites';
 
 const WORDS = {
   store: { title: 'Dispatched from', again: 'Dispatch', tab: 'Store' },
@@ -22,7 +23,7 @@ export const originBodyShown = (view: OriginView, open: boolean): boolean => vie
 export type OriginKind = keyof typeof WORDS;
 
 export interface OriginView {
-  /** The stack with the app frame first, or '' when there is none */
+  /** The stack with the app frame first, or '' when there is none or the event says it better */
   stack: string;
   /** The section header: its title with a stack, else one line on where the record came from, or '' while the section is only its button */
   header: string;
@@ -32,11 +33,11 @@ export interface OriginView {
   hasBody: boolean;
 }
 
-/** turnedOnHere: the user turned the setting on in this tab */
-export function originView(record: { stack?: string; origin?: RecordOrigin; cause?: unknown }, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
+/** With an event, a stack counts only once it is known to hold an app frame. turnedOnHere: the user turned the setting on in this tab */
+export function originView(record: { stack?: string; origin?: RecordOrigin; cause?: Partial<UpdateCause> }, sites: Pick<SourceSites, 'firstAppSite'>, recording: boolean, kind: OriginKind, turnedOnHere = false): OriginView {
   const { title, again, tab } = WORDS[kind];
   const hasBody = !!(record.stack || record.cause);
-  if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false, hasBody };
+  if (record.stack) return { stack: record.cause?.event && !sites.firstAppSite(record.stack) ? '' : appFrameFirst(record.stack), header: title, offerRecord: false, hasBody };
   if (record.origin) return { stack: '', header: `${title} ${record.origin === 'agent' ? 'an AI agent' : `the ${tab} tab`}`, offerRecord: false, hasBody };
   if (!recording) return { stack: '', header: '', offerRecord: true, hasBody };
   return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : record.cause ? title : NOT_RECORDED, offerRecord: false, hasBody };

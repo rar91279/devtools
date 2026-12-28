@@ -1475,6 +1475,9 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const storeFrames = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Dispatched from"] ol.stack-trace li .stack-fn')].map((el) => el.textContent)`;
     await expect.poll(() => panel.eval<string[]>(storeFrames)).toEqual(expect.arrayContaining([expect.stringContaining('addTodo')]));
 
+    const payload = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Payload"] .property-name')].map((el) => el.textContent.trim())`;
+    await expect.poll(() => panel.eval<string[]>(payload)).toEqual(['params']);
+
     await showTab(panel, 'Messaging');
     await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.messagingTab.subTab = 'messages', true)`);
     await app.locator('counter button.increment').first().click();

@@ -147,6 +147,39 @@ describe('stack-trace', () => {
     await stop(true);
   });
 
+  const lib = (fn: string) => `    at ${fn} (http://x/node_modules/aurelia-store/dist/aurelia-store.js:1:1)`;
+  const app = (fn: string, line: number) => `    at ${fn} (http://x/src/store-panel.ts:${line}:1)`;
+
+  it('folds what stands above the first app frame, also one frame alone, with the native frames it called', async () => {
+    const above = await render(['Error', lib('dispatch'), '    at Array.map (<anonymous>)', app('add', 9)].join('\n'));
+    expect(items(above.appHost)).toEqual(['2 framework frames', 'add store-panel.ts:9']);
+    await above.stop(true);
+    const alone = await render(['Error', lib('dispatch'), app('add', 9), lib('call'), app('main', 3)].join('\n'));
+    expect(items(alone.appHost)).toEqual(['1 framework frame', 'add store-panel.ts:9', 'call aurelia-store.js:1', 'main store-panel.ts:3']);
+    await alone.stop(true);
+  });
+
+  it('keeps one framework frame without an app frame plain', async () => {
+    const { appHost, stop } = await render(`Error\n${lib('dispatch')}`);
+    expect(items(appHost)).toEqual(['dispatch aurelia-store.js:1']);
+    await stop(true);
+  });
+
+  it('keeps the focus on the app frame when the frame above it folds later', async () => {
+    let answer!: () => void;
+    const known = new Promise<void>((done) => { answer = done; });
+    const locate = async ({ line }: SourceSite) => (await known, line === 1 ? original('node_modules/aurelia-store/dist/aurelia-store.js', 1) : original('src/store-panel.ts', 9));
+    const { appHost, stop } = await render('Error\n    at dispatch (http://x/app.js:1:1)\n    at add (http://x/app.js:2:1)', '', stubSites(locate));
+    document.body.appendChild(appHost);
+    const link = appHost.querySelectorAll<HTMLButtonElement>('ol .link-btn')[1];
+    link.focus();
+    answer();
+    await settle();
+    expect(items(appHost)).toEqual(['1 framework frame', 'add store-panel.ts:9']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Open store-panel.ts line 9 in Sources');
+    await stop(true);
+  });
+
   it('asks nothing for a frame that folds by its URL until it is on the screen', async () => {
     const locate = mock((_site: SourceSite): Located => original('node_modules/@aurelia/state/dist/index.mjs', 8));
     const framework = '    at dispatch (http://x/node_modules/.vite/deps/@aurelia_state.js:1:1)';

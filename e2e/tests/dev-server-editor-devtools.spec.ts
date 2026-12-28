@@ -126,20 +126,20 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     panel.close();
   });
 
-  // in a bundle Aurelia and the app share one file, so only separate files tell them apart
-  test('a store dispatch from a template names the event and the component without a recording, with its frames folded', async () => {
+  test('a store dispatch from a template names only the event and the component without a recording', async () => {
     const { panel, app } = await openPanel(context, port);
     await panel.eval(`(${VM}.activeTab = 'store', true)`);
     await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-store .store-label').length`)).toBe(1);
     await app.locator('.store-increment-btn').click();
     const region = `document.querySelector('#panel-store [role="region"][aria-label="Dispatched from"]')`;
-    await expect.poll(() => panel.eval<string[]>(`[...(${region}?.querySelectorAll('ol.stack-trace li') ?? [])].map((row) => row.textContent.trim())`), { timeout: 10000 }).toContainEqual(expect.stringMatching(/^\d+ framework frames$/));
+    // null: every frame is looked up and none is the app's
+    await expect.poll(() => panel.eval<boolean>(`(({ selected, debugHost }) => !!selected?.stack && debugHost.sites.firstAppSite(selected.stack) === null)(${VM}.storeTab)`), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => panel.eval<number>(`${region}.querySelectorAll('.cause-line').length`)).toBe(1);
+    expect(await panel.eval<number>(`${region}.querySelectorAll('ol.stack-trace').length`)).toBe(0);
     expect(await panel.eval<string>(`${region}.textContent`)).not.toMatch(/framework code|Record the Timeline/);
     const line = `document.querySelector('#panel-store .cause-line')`;
     expect(await panel.eval<[string, string]>(`[${line}.textContent.trim(), ${line}.title]`)).toEqual(['click → dispatch increment in store-panel', expect.stringMatching(/^click button\.store-increment-btn/)]);
     expect(await panel.eval<boolean>(`${VM}.timelineTab?.recording ?? false`)).toBe(false);
-    await panel.eval(`(${region}.querySelector('.stack-fold-btn').click(), true)`);
-    await expect.poll(() => panel.eval<number>(`${region}.querySelectorAll('.stack-fn').length`)).toBeGreaterThan(0);
     panel.close();
   });
 

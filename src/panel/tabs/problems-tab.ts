@@ -74,8 +74,12 @@ export class ProblemsTab {
   get problems(): Problem[] {
     const { sites } = this.debugHost;
     return (this.shell?.problems.rows ?? []).map((problem) => {
-      const place = problem.site && sites.known(problem.site);
-      return place ? placed(problem, place) : problem;
+      // A warning is printed by Aurelia itself, so in a bundle its first frame is not yours
+      const isWarning = problem.rowId !== null;
+      const site = isWarning ? (sites.firstAppSite(problem.stack) ?? null) : problem.site;
+      const place = site && sites.known(site);
+      if (place) return placed({ ...problem, site }, place);
+      return isWarning ? placed({ ...problem, site: null }, { file: '', line: null }) : problem;
     });
   }
 

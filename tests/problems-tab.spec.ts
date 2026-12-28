@@ -114,6 +114,40 @@ describe('ProblemsTab', () => {
     await stop(true);
   });
 
+  const printed = (stack: string): TimelineRow => ({ ...warning, stack, site: { url: 'http://localhost/app-bundle.js', line: 1, column: 1 } });
+  const BUNDLE = 'at warn (http://localhost/app-bundle.js:1:1)\nat warnTwice (http://localhost/app-bundle.js:2:1)';
+  const LOGGER = 'node_modules/aurelia-logging-console/dist/aurelia-logging-console.js';
+
+  it('names the line of your code for a warning of a bundle, and no place until it is known', async () => {
+    let answer!: () => void;
+    const known = new Promise<void>((done) => { answer = done; });
+    const { host, options, text, problems, button, stop } = await render({ located: async ({ line }) => (await known, line === 1 ? original(LOGGER, 35) : original('src/app.js', 143)) });
+    problems.setWarnings([printed(BUNDLE)]);
+    await settle();
+    options()[0].click();
+    await settle();
+    const place = () => text(options()[0].querySelector('.problem-site'));
+    expect([place(), button('Sources')?.textContent ?? null, button('Editor')?.textContent ?? null]).toEqual(['', null, null]);
+    answer();
+    await settle();
+    expect(place()).toBe('app.js:143');
+    expect(options()[0].getAttribute('aria-label')).toContain(', app.js:143, ');
+    button('Open app.js:143 in Sources')!.click();
+    await settle();
+    expect(host.openSourceSite.mock.calls as unknown[][]).toEqual([[{ url: 'http://localhost/app-bundle.js', line: 2, column: 1 }]]);
+    await stop(true);
+  });
+
+  it('gives a warning without a frame of yours no place and no buttons', async () => {
+    const { root, options, text, problems, stop } = await render({ located: () => original(LOGGER, 35) });
+    problems.setWarnings([printed(BUNDLE)]);
+    await settle();
+    options()[0].click();
+    await settle();
+    expect([text(options()[0].querySelector('.problem-site')), root.querySelectorAll('.open-actions').length]).toEqual(['', 0]);
+    await stop(true);
+  });
+
   it('Three times: a pushed repeat counts up in the same row', async () => {
     const { options, text, problems, stop } = await render({ errors: [error(1), error(2)] });
     problems.add([error(3)]);

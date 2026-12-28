@@ -592,7 +592,7 @@ export class MessagingTab {
   }
 
   get messageOrigin(): OriginView {
-    return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
+    return originView(this.selectedMessage ?? {}, this.debugHost.sites, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
   }
 
   get originExpanded(): boolean {
