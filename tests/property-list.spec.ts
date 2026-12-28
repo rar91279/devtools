@@ -1938,6 +1938,15 @@ describe('PropertyList watch and break', () => {
     await stop(true);
   });
 
+  it('says why a value of a frozen object has no watch', async () => {
+    const { appHost, startPromise, stop } = render(watchHost(), [prop({ name: 'max', value: 9, watchable: false, watchReason: 'fixed', watch: null })]);
+    await startPromise;
+    expect(row(appHost).querySelector('.property-name')!.getAttribute('title')).toBe('Changes of max cannot be logged: it is read-only, not enumerable or in a frozen object.');
+    await openMenu(appHost);
+    expect(menuItem(appHost, LOG)).toBeNull();
+    await stop(true);
+  });
+
   describe('unavailable and detached', () => {
     it('ignores the keys on rows that cannot be watched', async () => {
       const host = watchHost();
