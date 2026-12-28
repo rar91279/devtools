@@ -109,6 +109,25 @@ describe('split-pane view model', () => {
     expect(pane.valueNow).toBe(35);
   });
 
+  it('caps the stacked start size, follows its changes and lets a stored size win', () => {
+    const pane = DI.createContainer().register(Registration.instance(INode, document.createElement('div'))).get(SplitPane) as any;
+    pane.storageKey = 'services-start';
+    pane.minStart = 60;
+    pane.stackedMaxRatio = '0.35';
+    pane.binding();
+    pane.resize(400, 600);
+    expect(pane.startSize).toBe(240);
+    pane.stackedStart = 44;
+    expect(pane.startSize).toBe(44);
+    pane.stackedStart = 900;
+    expect(pane.startSize).toBe(210);
+    pane.onKeydown(key('ArrowDown'));
+    pane.stackedStart = 44;
+    expect(pane.startSize).toBe(226);
+    pane.onKeydown(key('Enter'));
+    expect(pane.startSize).toBe(44);
+  });
+
   it('Key step on a stale size: measures the host once, so the first ArrowDown moves 16px', () => {
     const host = document.createElement('div');
     host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 360, height: 603 }) as DOMRect;

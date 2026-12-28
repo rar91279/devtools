@@ -151,6 +151,7 @@ export class TreeView {
   anyExpandable = false;
   range = { start: 0, end: 0 };
   rowHeight = FALLBACK_ROW_PX;
+  private padding = 0;
   body: HTMLElement | null = null;
   rowsWindow: HTMLElement | null = null;
 
@@ -164,6 +165,11 @@ export class TreeView {
   private typedTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly host = resolve(INode) as HTMLElement;
 
+  /** The height that shows every row without scrolling; one row while there is none */
+  get fullHeight(): number {
+    return Math.max(this.visibleRows.length, 1) * this.rowHeight + this.padding;
+  }
+
   binding(): void {
     this.index = indexTree(this.nodes ?? []);
     this.applyInitialCollapse(new Map());
@@ -172,7 +178,9 @@ export class TreeView {
 
   attached(): void {
     if (!this.body) return;
-    this.rowHeight = parseFloat(getComputedStyle(this.body).getPropertyValue('--row')) || FALLBACK_ROW_PX;
+    const style = getComputedStyle(this.body);
+    this.rowHeight = parseFloat(style.getPropertyValue('--row')) || FALLBACK_ROW_PX;
+    this.padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
     this.scroller = scrollerOf(this.body);
     this.scroller.addEventListener('scroll', this.onScroll, { passive: true });
     if (typeof ResizeObserver !== 'undefined') {

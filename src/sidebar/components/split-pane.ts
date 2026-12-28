@@ -26,11 +26,13 @@ export class SplitPane {
   @bindable minEnd = 240;
   @bindable label = 'Resize panes';
   @bindable stackedStart?: number | string;
+  /** The largest share of the height the stacked start size takes */
+  @bindable stackedMaxRatio = 1;
 
   readonly startId = `split-start-${++nextId}`;
   width = 0;
   height = 0;
-  ratios: Record<SplitOrientation, number | undefined> = { vertical: 0.35, horizontal: DEFAULT_STACKED_RATIO };
+  ratios: Record<SplitOrientation, number | undefined> = { vertical: 0.35, horizontal: undefined };
   isDragging = false;
 
   private readonly host = resolve(INode) as HTMLElement;
@@ -39,7 +41,7 @@ export class SplitPane {
   binding(): void {
     this.ratios = {
       vertical: readPref(splitPrefKey(this.storageKey, 'v'), parseRatio, this.defaultRatio),
-      horizontal: readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, this.stackedStart ? undefined : DEFAULT_STACKED_RATIO),
+      horizontal: readPref(splitPrefKey(this.storageKey, 'h'), parseRatio, undefined),
     };
   }
 
@@ -78,7 +80,8 @@ export class SplitPane {
   get startSize(): number {
     if (!this.width) return Number(this.stackedStart) || this.minStart;
     const ratio = this.ratios[this.orientation];
-    return this.clamp(ratio === undefined ? Number(this.stackedStart) : Math.round(ratio * this.size));
+    if (ratio === undefined && this.stackedStart) return this.clamp(Math.min(Number(this.stackedStart), Math.round(this.stackedMaxRatio * this.size)));
+    return this.clamp(Math.round((ratio ?? DEFAULT_STACKED_RATIO) * this.size));
   }
 
   get valueNow(): number {
@@ -109,7 +112,7 @@ export class SplitPane {
   }
 
   reset(): void {
-    this.store(this.orientation === 'vertical' ? this.defaultRatio : this.stackedStart ? undefined : DEFAULT_STACKED_RATIO);
+    this.store(this.orientation === 'vertical' ? this.defaultRatio : undefined);
   }
 
   onPointerDown(event: PointerEvent): void {

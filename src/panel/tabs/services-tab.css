@@ -31,6 +31,11 @@ services-tab {
   overflow-y: auto;
 }
 
+/* the pane scrolls the whole tree, not a 240px box in it */
+.services-tree .tree-body {
+  max-height: none;
+}
+
 .services-busy {
   opacity: 0.6;
 }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { ServicesTab, LOADING_DELAY_MS, POLL_MS, TREE_COALESCE_MS, PREF_SERVICES_FILTERS, parseFilters, lifetimeLabel } from '@/panel/tabs/services-tab';
 import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -863,6 +863,51 @@ describe('ServicesTab rendering', () => {
     await settle();
     expect(host.logToConsole.mock.calls).toEqual([[{ kind: 'service', containerId: 'root:0', name: 'IAppConfig' }, ['loggedIn'], 'Services › IAppConfig.loggedIn']]);
     expect(root.querySelectorAll('button[aria-label^="More actions for "]').length).toBe(state.querySelectorAll('button[aria-label^="More actions for "]').length);
+    await stop(true);
+  });
+
+  it('logs a created service from the menu and with Alt+L, and offers it for no other', async () => {
+    const host = Object.assign(makeHost(), { logToConsole: mock(async (..._args: unknown[]): Promise<unknown> => ({ ok: true, found: true })) });
+    host.listRegistrations = mock(async (id: string): Promise<unknown> => (id === 'root:0' ? ROOT_ROWS(true) : SCOPE_ROWS));
+    const { root, stop } = await render(host);
+    const menuButton = () => root.querySelector<HTMLButtonElement>('.services-detail .detail-head button[aria-label="More actions"], .services-detail detail-head button[aria-label="More actions"]');
+    const altL = async (target: Element = document.body) => key(target, 'l', { code: 'KeyL', altKey: true });
+    const select = async (name: string) => {
+      root.querySelector<HTMLElement>(`[role="option"][aria-label^="${name},"]`)!.click();
+      await settle();
+    };
+    await altL();
+    await select('ApiClient');
+    expect(menuButton() === null).toBe(true);
+    await altL();
+    expect(host.logToConsole).not.toHaveBeenCalled();
+    await select('AuthService');
+    const logged = [{ kind: 'service', containerId: 'root:0', name: 'AuthService' }, [], 'Services › AuthService'];
+    menuButton()!.click();
+    await settle();
+    const item = root.querySelector<HTMLButtonElement>('.services-detail .more-menu [role="menuitem"]')!;
+    expect([item.textContent!.trim(), item.getAttribute('aria-keyshortcuts')]).toEqual(['Log to console', 'Alt+L']);
+    item.click();
+    await settle();
+    expect(host.logToConsole.mock.calls).toEqual([logged]);
+    await altL();
+    expect(host.logToConsole.mock.calls).toEqual([logged, logged]);
+    await altL(root.querySelector('input')!);
+    expect(host.logToConsole).toHaveBeenCalledTimes(2);
+    await stop(true);
+    await altL();
+    expect(host.logToConsole).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes the container tree as high as its open rows until the divider was moved', async () => {
+    const { root, stop } = await render();
+    const pane = CustomElement.for(root.querySelector('.services-start > split-pane')!).viewModel as any;
+    pane.resize(400, 600);
+    expect(pane.startSize).toBe(40);
+    root.querySelector<HTMLButtonElement>('[role="treeitem"] .disclosure')!.click();
+    await settle();
+    expect(pane.startSize).toBe(20);
+    expect(pane.splitStyle).toBe('--split-start: 20px');
     await stop(true);
   });
 

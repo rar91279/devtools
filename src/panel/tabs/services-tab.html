@@ -23,7 +23,7 @@
         </search-row>
         <div if.bind="loadingShown" class="empty" aria-live="polite">Loading services…</div>
 
-        <split-pane storage-key="services-start" default-ratio="0.35" min-start="60" min-end="80" label="Resize container tree">
+        <split-pane storage-key="services-start" default-ratio="0.35" stacked-start.bind="treeHeight" stacked-max-ratio="0.35" min-start="60" min-end="80" label="Resize container tree">
           <div au-slot="start" class="services-tree ${busy ? 'services-busy' : ''}">
             <state-notice if.bind="errors.containers" state="error" message.bind="errors.containers" retry-label="containers" retry.bind="() => loadContainers()"></state-notice>
             <tree-view component.ref="treeView"
@@ -86,6 +86,9 @@
               <nav-action kind="sources" subject.bind="selected.name" tip.bind="sourcesTitle" shortcut="Alt+O" disabled.bind="selected.noClass" action.bind="() => openSource()"></nav-action>
               <nav-action kind="editor" subject.bind="selected.name" tip.bind="editorTitle" shortcut="Alt+Shift+O" disabled.bind="selected.noClass" action.bind="() => openInEditor()"></nav-action>
             </span>
+            <more-menu if.bind="showStateSection">
+              <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logService()">Log to console</button>
+            </more-menu>
           </detail-head>
           <section if.bind="!keyKindOnly" class="section" role="region" aria-label="Registration">
             <button type="button" class="section-header" data-section="registration" aria-expanded="${expandedSections.registration}" click.trigger="toggleSection('registration')">
