@@ -145,7 +145,7 @@ Whenever the component under the picker's pointer changes, the picker SHALL push
 - **THEN** `picker-hover` is emitted once with `componentId: null`
 
 ### Requirement: Picker click and cancel
-On click the picker SHALL record the picked `componentId`, call the injected push `emit('picked', { componentId })`, and stop. Escape (a capture `keydown` listener on `window`, registered only while picking) and `stopPicker()` SHALL stop without recording a pick. Stopping SHALL remove the catcher, the key listener and the box. `getPickedComponentId()` SHALL return the last picked id once and then `null`.
+On click the picker SHALL record the picked `componentId`, call the injected push `emit('picked', { componentId, shift })`, where `shift` says whether Shift was held, and stop. Escape (a capture `keydown` listener on `window`, registered only while picking) and `stopPicker()` SHALL stop without recording a pick. Stopping SHALL remove the catcher, the key listener and the box. `getPickedComponentId()` SHALL return the last picked id once and then `null`.
 
 #### Scenario: Click picks the nearest component
 - **WHEN** a Playwright test calls `startPicker()` and clicks inside the fixture `counter` component

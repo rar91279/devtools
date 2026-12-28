@@ -2698,7 +2698,7 @@ Checked against HEAD:
 | Watches for fields that are not observed | not there; our own listeners also hid the "not observed" mark, fixed with it | 99/21 `watch-unobserved-fields`, built: `hook.js` 259,527, 545 bytes more than before |
 | Review 9 and 10 The cause by name | true | 99/22 `cause-by-name`, built: `hook.js` 259,777, 250 bytes more than before; one event costs 0.6 µs instead of 0.2 µs while DevTools is open, so it is followed always |
 | Review 11 Last writer on the row | true | 99/23 `row-names-last-writer`, built: `hook.js` 259,865, 88 bytes more than before |
-| Review 12 Shift+click in the picker | true | 99/24 `shift-click-opens-editor` |
+| Review 12 Shift+click in the picker | true, but the pull that replaces the push only runs for a hook from before the push, which knows no Shift | 99/24 `shift-click-opens-editor`, built: `hook.js` 259,882, 17 bytes more than before; a pick in an iframe now selects the component of that frame in the panel |
 
 ### Not in this round
 

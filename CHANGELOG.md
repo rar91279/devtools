@@ -38,6 +38,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Plugin API**: a type file for TypeScript and JavaScript that plugin authors copy from the [Plugins](https://rar91279.github.io/devtools/aurelia-devtools/2.0/plugins.html) page, with the registration, its content and the window events.
 
+- **Shift+click** with the picker selects the component and opens its class in your editor, in the panel and the Elements pane. Aurelia 1 and 2.
+
 ### Changed
 
 - **Small spots**: values have no frame in Windows high contrast, only an editable one under the mouse and the open field. The *Changes* of the **Store** read `items[0]: "item"`. In **Settings** the checkboxes keep one distance and every hint of a checkbox is indented; in **i18n** the line under the active view lies on the divider; in **Memory** *Where objects are created* follows without an empty strip. Drop-down lists have the font of the text beside them.
