@@ -25,6 +25,7 @@ Keys kbd:[1] to kbd:[5] toggle them while the list has focus, and kbd:[6] toggle
 The choice is remembered.
 Aurelia 1 has the same chips.
 The sixth chip, *Plugins*, is shown only while a plugin on the page adds Timeline rows (see xref:plugins.adoc#_plugin_api_experimental[Plugin API]) or the page has the built-in i18n or Validation plugin.
+The last chip, *Store*, is shown only while the page has a store or the list holds store actions. It has no key.
 * With no rows, the list says "Press Record, use the app, then press Stop. DOM events, messages and navigations show up here."
 
 == Types
@@ -76,6 +77,11 @@ The built-in Validation plugin adds "Validated forms-page.validation" tagged "Va
 Their page code is loaded and listens only while the Timeline records with Plugins on; Stop removes the listener and puts `validate` back.
 A form that opens while you record is watched too.
 A run that fails with an error (for example a custom rule that throws) adds "Validation failed: <message>" tagged "Validation", with its duration, Object and Property.
+
+|Store
+|Store
+|An action of a xref:store.adoc[store], named as in the Store log, on Aurelia 1 (`aurelia-store`) and 2 (`@aurelia/state`). Its payload is shown, and "Caused by" names the click that dispatched it. An action after a timer or a request has a row without a cause.
+`@init` and the `@…` entries of the extension are no rows, and none are recorded while the Store is paused.
 |===
 
 == Working with rows
@@ -114,8 +120,9 @@ If the element has left the page since, the detail says "This element is no long
 Other handlers have no such buttons, and neither have events of content projected into an `au-slot`, of a component that has left the page, or from before a reload. Aurelia 1 and 2.
 * A Navigation row's Details section has *Show in Router*, which opens the xref:router.adoc#history[Router tab] with the same navigation marked in History.
 When History no longer has it (or the row has no navigation id, as on Aurelia 1), the Router selects the route the row's path matches, else the current route, and says so.
-* The xref:store.adoc[Store tab]'s *Show in Timeline* opens this tab at the row nearest to an action's time (within one second), turning on its type and clearing the filter if they hide it.
-The xref:profiler.adoc[Profiler]'s *Show in Timeline* does the same for an activity or a navigation row.
+* A Store row has *Show in Store*, which selects the action in the xref:store.adoc[Store tab]. A row from before a reload has no such button.
+* The Store tab's *Show in Timeline* opens this tab at the row of the action, turning on its type and clearing the filter if they hide it. Without such a row it selects the one nearest to the action's time (within one second).
+The xref:profiler.adoc[Profiler]'s *Show in Timeline* selects the nearest row for an activity or a navigation row.
 * A row recorded during an activity that the Profiler shows has *Show in Profiler*.
 It opens the Profiler with that activity and the row that was running at that moment selected (for a Navigation row, the navigation).
 Rows outside every shown activity have no such button.
@@ -188,9 +195,10 @@ Save is hidden while the list is empty.
 
 *Load…*, in the same menu, opens such a file read-only: the list, filters, types, Details and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 
-* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show in Messaging, Show in Router and Show in Profiler); the source line shows as text.
+* Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show in Messaging, Show in Router, Show in Store and Show in Profiler); the source line shows as text.
 * *Close* goes back to the live rows, which kept arriving while the file was open.
 A link from another tab to a Timeline row also goes back to live.
+* An older version of the extension cannot open a file that holds Store rows.
 * A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.
 
 [#errors]

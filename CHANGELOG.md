@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+### Added
+
+- **Timeline**: while it records, each store action has a row of the new type *Store*, with its payload and "Caused by click → counter.save()", also an action after a timer or a request. *Show in Store* selects it in the Store tab, and *Show in Timeline* there now selects its row. The chip *Store* stands last while the page has a store. An older version cannot open a saved file that holds such rows. Aurelia 1 and 2.
+
 ### Fixed
 
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.

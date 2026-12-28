@@ -54,7 +54,7 @@ To undo it, select the row before it and use Jump to state.
 Objects and arrays cannot be edited here, and items or properties cannot be added or deleted; use *Import…* for that.
 Past rows are read-only: hovering a string, number, boolean or null value shows it in full with "Jump to this row to edit its state." below.
 Editing needs time travel, and a state over 1 MB is not editable.
-* *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row nearest to the selected action's time, usually the click that dispatched it.
+* *Show in Timeline* opens the xref:timeline.adoc[Timeline tab] at the row of the selected action, whose "Caused by" names the click that dispatched it. Without such a row it selects the one nearest in time.
 The button shows only while the Timeline has a row within one second of the action, so the Timeline must have been recording.
 `@init` has no moment, so it never has the button.
 * *Dispatched from* (above Filter state) lists the code that dispatched the selected action, with the first app frame on top.

@@ -216,6 +216,7 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Track updates (setting), Updates (inspector section) | Flash components on update, update highlight, update counts, Recent updates |
 | Subscribers, Received by | listeners, Delivered to, channels and signals as a list name |
 | Messaging (tab), Messages / `MSG` (Timeline layer) | Event bus, `BUS`, event aggregator (except once in the tab title) |
+| Store (chip and type word of a store action in the Timeline), action, Show in Store | State change, Dispatch row, Open in Store |
 | The sentences of `src/shared/sentences.ts`: "This component is no longer on the page.", "The page did not answer. Reload the page.", "Could not <action>: <reason>", `No <things> match "x".` with a clear button | "detached", "hook", codes such as `not-found`, "Couldn't", a second wording |
 | to console (buttons and what they announce), Esc, app | to the Console, Escape, application |
 | Pause when it changes, Log changes to console | Break on change, Watch |
