@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { afterAll, describe, it, expect } from 'bun:test';
 import './setup';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,6 +9,7 @@ import { install } from '@/hook/install';
 import { buildGraph, neighbours, ownId } from '@/panel/reactivity-graph/graph-model';
 import { FlowChains } from '@/shared/flow-chains';
 import type { DataFlowSnapshot } from '@/shared/types';
+import { endEarlierHooks } from './helpers';
 
 const read = (path: string) => readFileSync(resolve(import.meta.dir, '../e2e/fixtures', path), 'utf8').replaceAll('\r\n', '\n');
 const template = read('aurelia-app/src/pages/order-form.html');
@@ -20,6 +21,9 @@ const readsOf = (getter: string) => [...new Set([...String(Object.getOwnProperty
 
 /** Find in the graph is judged on this component, so its graph has to stay large and still be drawn */
 describe('order-form of the test apps', () => {
+  // else the hook goes on watching the apps of the spec files that follow
+  afterAll(endEarlierHooks);
+
   it('has 40 properties, and a graph of 60 to 300 boxes that leads to canSubmit', async () => {
     const { hooks } = install({});
     const { appHost, stop, startPromise } = createFixture('<order-form></order-form>', class {}, [CustomElement.define({ name: 'order-form', template }, OrderForm), Registration.instance(IPlatform, PLATFORM)]);
