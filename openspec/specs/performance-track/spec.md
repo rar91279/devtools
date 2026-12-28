@@ -254,11 +254,11 @@ While the Performance setting and Track updates are both on, the hook SHALL emit
 
 #### Scenario: Entry format [unit]
 - **WHEN** a component updates in a frame
-- **THEN** its entry's name and tooltip are `<component> ×N`, its properties are `component`, `id`, `cause` (when present), then the writes, newest last, as `<n>. <expression> → <target>` with `old → new`, or the new value alone for a binding's first write
+- **THEN** its entry's name and tooltip are `<component> ×N`, its properties are `component`, `id`, `cause` (when present), then the writes, newest last, as `<n>. <expression> in <target>` with `old → new`, or the new value alone for a binding's first write
 
 #### Scenario: Counter write [unit]
 - **WHEN** both switches are on and the counter's `count` goes from 1 to 2 in one frame
-- **THEN** one Updates measure named `counter ×1` has the property `1. count → <target>` with the value `1 → 2`
+- **THEN** one Updates measure named `counter ×1` has the property `1. count in <target>` with the value `1 → 2`
 
 #### Scenario: Off without Track updates [unit]
 - **WHEN** the Performance setting is on, Track updates is off and the counter is clicked

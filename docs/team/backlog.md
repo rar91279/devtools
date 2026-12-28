@@ -2692,7 +2692,7 @@ Checked against HEAD:
 | Review 5 Router | true; the route tree leaves out hook classes of a closed component, instance hooks and child routes, so the panel reads the component's class before it names a guard; Aurelia 1 is never named | 99/14 `router-says-redirect`, built; agents still read "by a guard" |
 | Review 6 Timeline to the handler | true; the row names the component whose template holds the binding, and events in projected `au-slot` content name none | 99/15 `timeline-click-to-handler`, built; projected content has no buttons |
 | Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search`, built; the only match in a frame that the other tabs do not read waits for Enter |
-| Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things` |
+| Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things`, built; Cursor and Windsurf are not tried in the editors |
 | Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, 99/19 `find-in-reactivity-graph` |
 | Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values` |
 | Watches for fields that are not observed | not there | 99/21 `watch-unobserved-fields` |
@@ -2706,6 +2706,8 @@ Checked against HEAD:
 |---|---|---|
 | Names of unnamed subscribers in Messaging hold the line of the generated file | built in 99/2 | the hook sends the place beside the name, so the panel can write the line; no hook byte |
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | open | seen while building 99/2; moving the row after the source map is read would make it jump |
+| The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | open | needs bytes in hook.js |
+| A component whose only `& validate` binding stands in an `if` or `repeat` and whose view-model holds no controller has no Validation section | open | the template read lists the component's own bindings only; found while building 99/17 |
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents still read "layer" in the notes of `aurelia_timeline` and `aurelia_issues` | ruled out | it is the name of the parameter they pass |

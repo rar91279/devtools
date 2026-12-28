@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Container tree as high as its rows
-Until the user drags the divider, the container tree SHALL be as high as its rows and at most 35 % of the tab when stacked above the list.
+Until the user drags the divider, the container tree SHALL be as high as its rows and at most 35 % of the height it shares with the list below it.
 
 #### Scenario: Two containers [unit]
 - **WHEN** the tree has two rows and no size is stored

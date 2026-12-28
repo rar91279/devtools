@@ -93,7 +93,7 @@ Each "Log to console" action SHALL make exactly one `console.log` call in the in
 - **THEN** the label is `<element>.user.profile.theme`, array indices print as `[i]`, and the value is that nested value
 
 ### Requirement: Log targets per surface
-Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state, and nowhere else. The inspector's More actions menu SHALL offer it (Alt+L) for the whole view-model. Labels SHALL be `<name>.path`, `Services › <registration>.path` or `Store <name> › path`.
+Rows SHALL offer "Log to console" in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state, and nowhere else. The inspector's More actions menu SHALL offer it (Alt+L) for the whole view-model. Services SHALL offer it (Alt+L) for a created service. Labels SHALL be `<name>.path`, `Services › <registration>[.path]` or `Store <name> › path`.
 
 #### Scenario: Component header logs the view-model
 - **WHEN** the user chooses More actions > "Log to console" on `counter`

@@ -34,10 +34,11 @@ What each Log action writes:
 * *More actions* > *Log to console* in the inspector header (kbd:[Alt+L]) logs the whole view-model as `[Aurelia DevTools] <name>`
 * *More actions* > *Log to console* on a row (or kbd:[Alt+L] on a focused row) in Bindables, Properties, Repeat context, Custom attributes, Computed, Services State and Store state logs that value as `[Aurelia DevTools] <name>.path`, `[Aurelia DevTools] Services › Name.path` or `[Aurelia DevTools] Store name › path`; array items print as `[i]`, and a nested row logs its full path, for example `[Aurelia DevTools] user-card.user.profile.theme`
 * in Messaging, *Log to console* logs the selected message's payload, or the selected subscriber
+* in Services, *More actions* > *Log to console* (kbd:[Alt+L]) logs the selected created service as `[Aurelia DevTools] Services › Name`
 * *More actions* > *Log to console* on a payload row (or kbd:[Alt+L] on the focused row) in Messaging, Timeline and Store logs that value as `[Aurelia DevTools] <name> payload.<key>`, for example `counter:changed payload.value`.
 Messaging logs the live value while the page still holds the payload. Otherwise the copy you see is logged: for a payload the page has freed, for the Timeline and store actions, whose payloads are copies, and for a message or a store state from before a reload
 
-kbd:[Alt+L] logs the focused row when a loggable row has focus and the selected component anywhere else in the Components tab or Elements pane.
+kbd:[Alt+L] logs the focused row when a loggable row has focus and the selected component anywhere else in the Components tab or Elements pane, or the selected created service in Services.
 It does nothing while you type in an input, the Evaluate box or the value editor, and kbd:[Ctrl+Alt+L] or kbd:[Alt+Shift+L] are left to Chrome.
 On macOS it is kbd:[Option+L].
 

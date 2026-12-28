@@ -390,11 +390,11 @@ The inspector SHALL show a section "Updates" (collapsed by default) on Aurelia 1
 
 #### Scenario: Rows after an update [e2e]
 - **WHEN** the setting is on, Main Counter is selected and the user clicks the fixture's + button
-- **THEN** the expanded Updates section lists a row that starts with "value → text: "
+- **THEN** the expanded Updates section lists a row that starts with "value in text: "
 
 #### Scenario: Aurelia 1 rows [e2e]
 - **WHEN** the setting is on, `counter` is selected on the v1 fixture and the user clicks Increment
-- **THEN** the expanded Updates section lists a row that starts with "value → text: "
+- **THEN** the expanded Updates section lists a row that starts with "value in text: "
 
 ### Requirement: Evaluate with one button
 Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log to console: the result of the expression") that logs the value to the page console and announces "Logged to console". There SHALL be no hint paragraph.
@@ -1192,7 +1192,7 @@ Evaluate SHALL show a BigInt, Symbol or non-finite number result as its preview 
 - **THEN** the result is `NaN` with the type `number`, not `null`
 
 ### Requirement: Updates notice on one line
-The "Track updates is off." text and its "Turn on" button SHALL share one line, the button's vertical centre within 2 px of the text's, wrapping together in a narrow pane. Pressing "Turn on" SHALL change the section body at once to the empty text or the update rows, on the panel, the Elements pane and the Sources pane.
+The "Track updates is off." text and its "Turn on" button SHALL share one line, the button's vertical centre within 2 px of the text's, wrapping together in a narrow pane. Pressing "Turn on" SHALL at once show the update rows or, until another component is selected or tracking ends, "Repeat the action to see its updates.", on the panel, the Elements pane and the Sources pane.
 
 #### Scenario: Aligned [e2e]
 - **WHEN** the Updates section is expanded with Track updates off in the panel at 600 px and in the Elements pane at 300 px
@@ -1200,7 +1200,11 @@ The "Track updates is off." text and its "Turn on" button SHALL share one line, 
 
 #### Scenario: Turn on shows the result [e2e]
 - **WHEN** the user presses "Turn on" in the panel, in the Elements pane and in the Sources pane at a pause, on the v2 and the v1 fixture
-- **THEN** that section shows "No updates yet. They appear here when a binding of this component writes to the page." or update rows, and Settings shows Track updates on
+- **THEN** that section shows "Repeat the action to see its updates." or update rows, and Settings shows Track updates on
+
+#### Scenario: Another component [unit]
+- **WHEN** the user pressed "Turn on" and then selects a component without updates
+- **THEN** the section says "No updates yet. They appear here when a binding of this component writes to the page."
 
 ### Requirement: Values read again on return keep their type
 When a surface is shown again and the selected component's values are read again, an object, array, Map or Set row SHALL stay expandable with its own type; only its preview may change. Aurelia 1 and Aurelia 2.
@@ -1766,3 +1770,10 @@ In every row of the inspector small words (mode, kind, event, badge) SHALL share
 #### Scenario: Baseline [e2e]
 - **WHEN** the bindings and bindables of `counter` are shown on both fixtures
 - **THEN** the baselines of name and mode differ by less than 0.5px, and rows with and without an event are 20px high
+
+### Requirement: Validation only where something is validated
+The Validation section of the inspector SHALL show only when the view-model holds a validation controller or a binding of its template has a behavior whose name starts with `validate`. When the page cannot say, the section SHALL show.
+
+#### Scenario: Component without validation [unit]
+- **WHEN** `nav-bar` is selected on the page with plugins
+- **THEN** there is no Validation heading

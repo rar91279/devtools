@@ -156,7 +156,7 @@ The Alt shortcuts do nothing while focus is in a text field, so a character type
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown (not while Settings covers it).
 They work with focus anywhere in the panel, including the tab bar.
 The tabs keep their shortcuts from DevTools, so kbd:[Ctrl+F] focuses the tab's search or filter instead of opening the DevTools Find bar.
-In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Alt+S]) stand in *More actions*; their keys work while the menu is closed.
+In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Alt+S]) stand in *More actions*; their keys work while the menu is closed. So does kbd:[Alt+L] for a created service in Services.
 
 == Double-click
 

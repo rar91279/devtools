@@ -158,13 +158,13 @@ At most 50 outlines are drawn per frame; counts stay exact.
 * *Clear counts* in the Components search row resets every count.
 It is there only while tracking is on, disabled while nothing was counted.
 The count badge is not a button: clicking it selects the row.
-* The count badge's tooltip names the last update and its value, for example "Updated 3 times. Last: value → text: 3".
-The inspector's *Updates* section lists the last 20 updates of the selected component (expression, target and the new value, with the old one in the tooltip).
+* The count badge's tooltip names the last update and its value, for example "Updated 3 times. Last: value in text: 2 → 3".
+The inspector's *Updates* section lists the last 20 updates of the selected component (expression, target, the old and the new value).
 Turning the setting off, Clear counts and removing the component discard them.
 * While the xref:profiler.adoc[Profiler] records, an outline label adds how long the component's binding writes took in that frame, for example `counter ×3 · 0.4 ms`. The time shows only when the writes took a measurable amount of time (at least 0.1 ms after rounding).
 It measures the DOM writes of its bindings and the work a write starts, such as a child component's own writes when it sets the child's bindable, so a parent's time can include its child's.
 Layout and paint are not in it; the Performance panel shows those.
-* An update made in the task of an event, publish or navigation stands below it in the *Updates* section, `click → save()`, and the badge tooltip ends with it: "Last: value → text: 3 after click button.save". The xref:timeline.adoc[Timeline] does not need to record.
+* An update made in the task of an event, publish or navigation stands below it in the *Updates* section, `click → save()`, and the badge tooltip ends with it: "Last: value in text: 2 → 3 after click button.save". The xref:timeline.adoc[Timeline] does not need to record.
 
 * Tracking keeps working while you are in another DevTools panel, stops when DevTools closes, and is applied again after a reload.
 Counts reset on navigation.
@@ -221,7 +221,7 @@ Expand the *Aurelia* group.
 
 |Updates
 |`counter ×2` (component and its updates in the frame)
-|A zero-width mark per updated component each frame, only while <<flash,Track updates>> is on too. Properties: component, id, cause, and up to 10 writes, newest last, as `1. count → text` with `1 → 2`.
+|A zero-width mark per updated component each frame, only while <<flash,Track updates>> is on too. Properties: component, id, cause, and up to 10 writes, newest last, as `1. count in text` with `1 → 2`.
 |===
 
 Hook, router-hook and request entries appear while the Profiler records.

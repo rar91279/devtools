@@ -54,8 +54,8 @@ Press Alt+U to turn on **Track updates**, open the inspector's **Updates**
 section and click something in the page that changes the component. The first
 line says what caused the updates below it, such as
 `12:08:01.926 click → increment()`. Each line below is one binding write, such
-as `value → text: 4`: the expression, what it was written to and the new
-value. The tooltip has the value before.
+as `value in text: 3 → 4`: the expression, what it was written to, the old and
+the new value.
 
 ### 6. Record the Timeline
 
@@ -139,7 +139,7 @@ out and what the notices mean is on
 - [Console references](https://rar91279.github.io/devtools/aurelia-devtools/2.0/console.html): `$au0` to `$au4`, Log to console and `inspectAurelia`
 - [Highlight, picker and reveal](https://rar91279.github.io/devtools/aurelia-devtools/2.0/picker.html): finding a component on the page and back
 - [Settings](https://rar91279.github.io/devtools/aurelia-devtools/2.0/settings.html): every setting, Hide values and Track updates
-- [Open in editor](https://rar91279.github.io/devtools/aurelia-devtools/2.0/open-in-editor.html): JetBrains IDEs, VS Code, Zed and links from DevTools
+- [Open in editor](https://rar91279.github.io/devtools/aurelia-devtools/2.0/open-in-editor.html): JetBrains IDEs, VS Code, Cursor, Windsurf, Zed and links from DevTools
 - [Agent tools (experimental)](https://rar91279.github.io/devtools/aurelia-devtools/2.0/agent-tools.html): Aurelia tools for AI agents
 - [Keyboard shortcuts](https://rar91279.github.io/devtools/aurelia-devtools/2.0/shortcuts.html): every key
 - [Aurelia 1 support](https://rar91279.github.io/devtools/aurelia-devtools/2.0/aurelia-1.html): the differences on Aurelia 1 pages

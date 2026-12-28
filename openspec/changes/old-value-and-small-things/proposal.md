@@ -30,6 +30,11 @@ None.
 - `component-inspector`: Validation only where something is validated; Updates section
 - `services-tab`: Container tree as high as its rows; Log a service to the console
 - `devtools-settings`: Editor settings
+- `performance-track`: Updates track
+- `plugin-ui`: Plugin inspector sections
+- `split-pane`: Reset to default
+- `console-references`: Log targets per surface
+- `devtools-panel`: Keys in the graph and in More actions
 
 ## Impact
 

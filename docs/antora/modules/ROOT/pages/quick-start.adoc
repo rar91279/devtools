@@ -31,7 +31,7 @@ The page updates at once; kbd:[Esc] cancels.
 
 Press kbd:[Alt+U] to turn on *Track updates*, open the inspector's *Updates* section and click something in the page that changes the component.
 The first line says what caused the updates below it, such as `12:08:01.926 click → increment()`.
-Each line below is one binding write, such as `value → text: 4`: the expression, what it was written to and the new value. The tooltip has the value before.
+Each line below is one binding write, such as `value in text: 3 → 4`: the expression, what it was written to, the old and the new value.
 
 == 6. Record the Timeline
 

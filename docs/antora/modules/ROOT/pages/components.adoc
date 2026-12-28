@@ -290,15 +290,15 @@ Each slot (`au-slot` and shadow DOM `slot`) and whether it is *filled* or *empty
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "No updates yet." in its place; this works in the Sources pane too.
+|Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "Repeat the action to see its updates." in its place; this works in the Sources pane too.
 While it is on and the section is open, *Turn off* in the header turns it off again.
 Why the component updated: its last 20 updates, newest first.
 The updates of one cause stand under one line with the time and what caused them, for example `12:08:01.926 click → increment()`.
-Each update reads `value → text: 4`: the expression, what it was written to and the new value. `user.name → input.value` is an element property and `selected → user-card.user` a child's bindable.
-The value the binding wrote before is in the tooltip ("Before: 3"); the first write since tracking started has none.
-An attribute with text around its value shows the result, `span.title: "Doubled: 4"`, with the template text in the tooltip.
+Each update reads `value in text: 3 → 4`: the expression, what it was written to, the old and the new value. `user.name in input.value` is an element property and `selected in user-card.user` a child's bindable.
+Without a known old value there is no arrow: `value in text: 4` is the first write since tracking started, or the page dropped the old object. A long line is cut; the tooltip has all of it.
+An attribute with text around its value shows the result, `span.title: "Doubled: 2" → "Doubled: 4"`, with the template text in the tooltip.
 Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
-On Aurelia 1 such an attribute with one expression reads `doubled → span.title: 4`.
+On Aurelia 1 such an attribute with one expression reads `doubled in span.title: 2 → 4`.
 A `let` shows no value, nor does text around a value on Aurelia 2 when it goes to a getter of a component or to a property of a web component, because reading it would run code of the page.
 Refreshed when the component's count changes.
 The line above the updates names the event with its handler, `click → save()`, and the element in its tooltip; without a readable handler it names the element, `click button.save`. A message or navigation is named too, and without a known cause the line is the time alone. The Timeline does not need to record; see xref:timeline.adoc#caused-by[Caused by] for how far a cause reaches.

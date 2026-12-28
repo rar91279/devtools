@@ -53,7 +53,7 @@ The list is read again when you select a resource and when the component tree ch
 
 == Called by
 
-For a value converter, *Called by* follows *Used by components* after you record the Timeline: one row per binding that called the converter, such as "user-card · born|dateFormat → text · 2 calls".
+For a value converter, *Called by* follows *Used by components* after you record the Timeline: one row per binding that called the converter, such as "user-card · born|dateFormat in text · 2 calls".
 Each row names the component (a link to xref:components.adoc[Components], also for a component a route shows), the expression, what the binding writes to, "fromView" for a call that converts an input back, and how many times it called.
 A row whose component is not known starts with the expression.
 The header counts the callers; after 50 the list ends with "and n more".

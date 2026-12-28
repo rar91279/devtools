@@ -183,7 +183,7 @@ A value converter's detail SHALL show the section "Called by" after "Used by com
 
 #### Scenario: Row words [unit]
 - **WHEN** a caller `home-page` called `msg|probeLocale` on `text` three times, and an unknown caller once in `fromView`
-- **THEN** the rows read "home-page · msg|probeLocale → text · 3 calls" and "value | upper · fromView · 1 call", the second without a leading separator
+- **THEN** the rows read "home-page · msg|probeLocale in text · 3 calls" and "value | upper · fromView · 1 call", the second without a leading separator
 
 #### Scenario: Calls in Chrome [e2e]
 - **WHEN** the user records the Timeline, uses the fixture page that renders a converter, stops, and opens that converter in Resources, on each fixture

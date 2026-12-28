@@ -131,7 +131,7 @@ The update highlight setting SHALL be stored in `localStorage` under `au-devtool
 - **THEN** the sidebar shows the setting on without reload
 
 ### Requirement: Editor settings
-The Settings page of both surfaces SHALL show, before the Keyboard shortcuts button, a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and the hint the preset needs (see "Editor hints per preset").
+The Settings page of both surfaces SHALL show, before the Keyboard shortcuts button, a fieldset "Editor" containing a text field "Project root" (placeholder `C:\dev\my-app`), a select "Open with" (JetBrains IDEs, VS Code, Cursor, Windsurf, Zed, Custom URL), a text field "URL template" shown only for Custom URL, and the hint the preset needs (see "Editor hints per preset").
 
 #### Scenario: Custom template field [unit]
 - **WHEN** the user selects "Custom URL"
@@ -140,6 +140,10 @@ The Settings page of both surfaces SHALL show, before the Keyboard shortcuts but
 #### Scenario: Default [unit]
 - **WHEN** nothing is stored
 - **THEN** the project root is empty and "Open with" is JetBrains IDEs
+
+#### Scenario: Cursor [unit]
+- **WHEN** "Cursor" is chosen and Open in editor runs for line 23 of a file
+- **THEN** the link starts with `cursor://file/` and ends with the path, line and column
 
 ### Requirement: Editor settings persistence
 The editor choice SHALL be stored as `au-devtools.editor` (`{ preset, template, port?, product? }`) and the project root per inspected page origin as `au-devtools.editor-root.<origin>`, both applied at once and synced through the `storage` event to surfaces inspecting the same origin. A Custom URL without `{path}` or `{relativePath}` SHALL set `aria-invalid` on the field with the title "The template needs {path} or {relativePath}" and SHALL NOT be stored.

@@ -16,7 +16,7 @@ Set it up once in the *Editor* group of the xref:settings.adoc[settings]:
 
 |Open with
 |JetBrains IDEs
-|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Zed, or Custom URL.
+|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Cursor, Windsurf, Zed, or Custom URL.
 
 |IDE
 |the IDE on port 63342
@@ -41,8 +41,9 @@ Settings remembers the IDE by name, for example "RustRover (port 63343)", and do
 A chosen IDE that is not running stays selected as "Port 63343 (not answering)"; with no IDE running the list shows "Port 63342 (no IDE found)".
 * *VS Code* opens `+vscode://file/{path}:{line}:{column}+`.
 Chrome may ask once whether to open Visual Studio Code.
+* *Cursor* and *Windsurf* open the same link with their own scheme, `+cursor://file/{path}:{line}:{column}+` and `+windsurf://file/{path}:{line}:{column}+`.
 * *Zed* opens `+zed://file/{path}:{line}:{column}+`. Chrome may ask once whether to open Zed.
-* VS Code, Zed and Custom URL links that are not `http(s)` are handed to the inspected tab, so Chrome asks there; no new tab opens and the page stays where it is, the second time as the first.
+* VS Code, Cursor, Windsurf, Zed and Custom URL links that are not `http(s)` are handed to the inspected tab, so Chrome asks there; no new tab opens and the page stays where it is, the second time as the first.
 Chrome does not tell the extension whether an app opened such a link, so the message says "Sent src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS Code is installed." ("your editor" for a Custom URL).
 In the inspector this message, and any other hand-over without an answer (for example "… The path is copied."), shows under the header for six seconds.
 * A page with a "Leave site?" guard (a `beforeunload` handler) shows that question first, because Chrome treats the editor link as leaving the page, also while the page is paused at a breakpoint.
@@ -64,7 +65,7 @@ Code in an inline `<script>` of the page is found at its line in the HTML and op
 ** "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
 ** "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to 63352, the message adds, for example, "RustRover answers on port 63343."
 ** "Your editor answered 500 and did not open the file. The path is copied." (another http editor)
-** "Your editor did not answer. The path is copied." (VS Code, Zed or a custom scheme that Chrome could not hand over)
+** "Your editor did not answer. The path is copied." (VS Code, Cursor, Windsurf, Zed or a custom scheme that Chrome could not hand over)
 * Other messages: "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.", "No source map for <file>. Turn on source maps in your build to open the original file.", "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.", "Several files are named <name>. Pick one:" (with a button per file, see xref:components.adoc#_inspector[Inspector]) and "Unsupported source map (index map)" (a section of an index map whose own file could not be loaded).
 * When two components share the same short method text, such as `detaching() { this.sub.dispose(); }`, Open in editor does not guess between them: it looks the component up by name or says it could not find the code.
 A script whose source map reference is broken gives the source map message for that script only.
@@ -84,7 +85,7 @@ Aurelia 1 and 2, and pages without Aurelia.
 To go back to plain Sources links, set *Link handling* to *Auto*.
 * The choice is a DevTools setting, so it applies to every DevTools window.
 Only one extension handles the links; DevTools warns in its own Console when another extension also registers for all links.
-* VS Code and Zed links are handed to the inspected tab, so Chrome may ask there whether to open the editor; the page stays where it is.
+* VS Code, Cursor, Windsurf and Zed links are handed to the inspected tab, so Chrome may ask there whether to open the editor; the page stays where it is.
 A page with a "Leave site?" guard asks that first, as for Open in editor.
 A handed-over link counts as opened, since Chrome gives no answer for it.
 * With a JetBrains IDE that does not answer, the link is revealed in Sources at once; only Open in editor looks for IDEs on the other ports.

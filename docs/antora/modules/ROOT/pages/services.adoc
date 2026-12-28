@@ -8,6 +8,7 @@ image::services.png["Services tab: container tree with Root container, service-s
 
 == Containers and registrations
 
+* The container tree is as high as its rows, at most 35 % of the pane, until you drag the divider below it. kbd:[Enter] on the divider brings that size back.
 * The container tree lists each app's root container, then the containers of components that have their own registrations (for example through `dependencies`), nested by component ancestry.
 With several apps in one page, the second app's root is "Root container (app 2)", and so on.
 A component that registers only a framework service of its own, such as its own event aggregator, is listed too; turn *Framework* on to see that row.
@@ -47,6 +48,7 @@ A read that gets no answer for 4 seconds is given up, and the next one runs.
 A value field or a row's More actions menu you have open stays open through these reads; a value that changed meanwhile shows once the field closes.
 * Select a created singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
+* *Log to console* (kbd:[Alt+L]) in the *…* menu of the details logs the live instance of a created service in the page console. With the focus on a State value the key logs that value.
 * A singleton nobody used yet says "Not created yet. It is created the first time something resolves it.": the tool never resolves or creates a service.
 When the page creates it, the list says so ("AuthService created").
 * The detail header names the service and, as one muted text, its lifetime, state and container, such as "singleton · created · in Root container", at every width.

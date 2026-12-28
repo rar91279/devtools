@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Validation only where something is validated
-The Validation section of the inspector SHALL show only when the component has a validation controller or a validated binding.
+The Validation section of the inspector SHALL show only when the view-model holds a validation controller or a binding of its template has a behavior whose name starts with `validate`. When the page cannot say, the section SHALL show.
 
 #### Scenario: Component without validation [unit]
 - **WHEN** `nav-bar` is selected on the page with plugins
@@ -32,6 +32,17 @@ The inspector SHALL show a section "Updates" (collapsed by default) on Aurelia 1
 - **WHEN** the setting is on, `counter` is selected on the v1 fixture and the user clicks Increment
 - **THEN** the expanded Updates section lists a row that starts with "value in text: "
 
-#### Scenario: After Turn on [unit]
-- **WHEN** the user pressed "Turn on" and nothing was updated since
-- **THEN** the section says "Repeat the action to see its updates."
+### Requirement: Updates notice on one line
+The "Track updates is off." text and its "Turn on" button SHALL share one line, the button's vertical centre within 2 px of the text's, wrapping together in a narrow pane. Pressing "Turn on" SHALL at once show the update rows or, until another component is selected or tracking ends, "Repeat the action to see its updates.", on the panel, the Elements pane and the Sources pane.
+
+#### Scenario: Aligned [e2e]
+- **WHEN** the Updates section is expanded with Track updates off in the panel at 600 px and in the Elements pane at 300 px
+- **THEN** the centre of the button's box and the centre of the text line differ by at most 2 px
+
+#### Scenario: Turn on shows the result [e2e]
+- **WHEN** the user presses "Turn on" in the panel, in the Elements pane and in the Sources pane at a pause, on the v2 and the v1 fixture
+- **THEN** that section shows "Repeat the action to see its updates." or update rows, and Settings shows Track updates on
+
+#### Scenario: Another component [unit]
+- **WHEN** the user pressed "Turn on" and then selects a component without updates
+- **THEN** the section says "No updates yet. They appear here when a binding of this component writes to the page."
