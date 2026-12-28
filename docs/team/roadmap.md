@@ -520,3 +520,94 @@ One QA at the end runs the full suite once, two browser tests at a time, the tou
 - A pause on a value of a service, and a watch on a field that is not observed, in an app of your own.
 - Shown lines in a production build with and without source maps.
 - Windows high contrast, a German keyboard, a screen reader.
+
+## Next: round 100
+
+Scope decided by the user on 2026-12-28. Not started: the round begins only on the word of the user.
+
+"Review" is `docs/team/framework-users-review-2026-12-28.md`, section 5, with the exact words; what its section 6 rejects stays out.
+
+Built in groups, as in round 99: a checkpoint after each group (unit tests, lint, build, byte bars, `openspec validate`, a review of the group's commits), no browser tests before the end, one QA at the end.
+
+| Group | Content | Source |
+|---|---|---|
+| 1 Say what happened | A failed Editor click says so in every tab; "Not observed" on every component and only where it is true; Problems says what it leaves out | Review 1, 2, 6 |
+| 2 The answer in fewer steps | The Profiler names the method, `Time` instead of `Total`; one name for one click, Updates always names the property; the first line of a stack is yours | Review 3, 4, 5 |
+| 3 Room and missing facts | More room for the value in Messaging and the Sources pane; the app's own plugins in Overview, the page before in a navigation; `Log to console` in the "…" menu everywhere | Review 7, 8, 11 |
+| 4 Store, Timeline, Router | The Store opens the file it saved; the four decisions below without the editor | Review 10, user |
+| 5 Editor without setup | `Dev server (Vite)` in Open with, and the default on a page Vite serves | Review 9, user |
+| 6 Leftovers of round 99 | see below | backlog |
+| 7 Three answers from the hook | Room first, then as far as the bytes reach | Review 12, user |
+
+### Decided by the user on 2026-12-28
+
+- **Store: Alt+Enter jumps to the selected state.** Only this key; selecting and a double-click stay harmless. Tooltip `Jump to state (Alt+Enter in the list)`. Replaces the refusal of the last review.
+- **Timeline: store actions are rows while it records.** Only if it needs no hook bytes, otherwise it is dropped. Replaces the earlier refusals.
+- **Router: `Navigate` instead of `Use in Navigate` for a route without parameters**, and it goes there at once. With parameters the button fills the field as today. A double-click and Alt+Enter keep filling the field.
+- **Validation: the value in the place of the rule**, only if it fits into the room of `hook-plugins.js`; otherwise the wish is closed for good. Hide values applies.
+- **Editor: on a page served by a Vite dev server, Vite is the default until somebody chooses an editor.** Every other page stays with JetBrains. A choice made in Settings always counts.
+- **Hook:** merge repeated code without changing behaviour, then build the three answers in their order until the room ends. The rest goes to the backlog.
+- **The leftovers join.**
+
+### Checked for the plan
+
+- **Vite** (7.3.6, read in its source, never called): `/__open-in-editor?file=` takes an absolute path or one relative to the folder the server runs in. It answers without an error also when no editor opened, so the panel can only say that it was sent. A call from the page itself has the same origin and needs no new permission.
+- **Store actions:** the panel gets each action with the clock of the Timeline and the id of the row that caused it (`onStoreActions` in `devtools-shell.ts`). Not built, so "no hook bytes" is likely and not proven.
+- **An error names its component:** `eventWrapper` in `src/hook/timeline.ts` knows the owner and sees the error pass. Not built.
+- **Room now:** `hook.js` 259,882 of 260,000, `hook-plugins.js` 19,866 of 20,000, `hook-agents.js` 29,972 of 30,000, `prehook.js` 3,714 of 4,096.
+
+### Build order
+
+Commit each finished task and archive in this order. If the round runs short, finished items stay complete and the rest is reported as not started.
+
+**Group 1.** Checkpoint after 3.
+
+- **1. A failed Editor click says so.** `editor-failure-shown`, S.
+- **2. Not observed, everywhere and only where true.** `not-observed-everywhere`, S.
+- **3. Problems says what it leaves out.** `problems-left-out`, S.
+
+**Group 2.** Checkpoint after 6.
+
+- **4. The Profiler names the method.** `profiler-names-method`, M.
+- **5. One name for one click.** `one-name-one-click`, M.
+- **6. The first line is yours.** `first-line-yours`, M. The place appears only once it is known, so no line jumps.
+
+**Group 3.** Checkpoint after 9.
+
+- **7. Room for the value.** `room-for-the-value`, S.
+- **8. Own plugins, page before.** `own-plugins-page-before`, S.
+- **9. Log to console in one place.** `log-in-one-place`, S.
+
+**Group 4.** Checkpoint after 13.
+
+- **10. The Store opens its file, and Alt+Enter jumps.** `store-file-and-jump`, S.
+- **11. Store actions in the Timeline.** `store-rows-in-timeline`, M. After 5. An action that already has its click keeps it as cause; excluding and filtering work as for other rows.
+- **12. Navigate at once.** `route-navigate`, S.
+- **13. The value in Validation.** `validation-value`, S. Measure first.
+
+**Group 5.** Checkpoint after 14.
+
+- **14. The Vite dev server as editor.** `vite-editor`, M. After 1. Tests use a server of their own; no real editor is started.
+
+**Group 6.** Checkpoint after 15.
+
+- **15. Leftovers.** `leftovers-99`, S. No `Edit value` and `Delete` on a frozen value; rows of the Columns menu as high as in other menus (24.2 px); 4 px at the sides of the Router's address bar; in Components, Router and Store the scrollbar stands only beside the rows. Also find out why `messaging-panel.spec.ts:68` was flaky once on GitHub (49ac0618): the Framework button existed for 30 s and was never visible, so it can be a fault of the panel.
+
+**Group 7.** Checkpoint after 17.
+
+- **16. Room in the hook.** `hook-room`, M. Same behaviour, measured before and after.
+- **17. Three answers.** `answers-from-the-hook`, M. After 16. First the component of an error, then the old value of the first update (never run a getter of the app for it), then the child's name on Aurelia 1.
+
+### ASK USER (default built)
+
+1. The review wants one line in the shortcut list, `Alt+Enter, any list row: same as a double-click`. In the Store that is no longer true. Default: the one line, and the Store keeps a line of its own.
+
+### Testing rule
+
+As in round 99.
+
+### Manual checks still worth doing
+
+- The Editor button on a Vite page with your own editor, and with the wrong port in JetBrains.
+- Alt+Enter in the Store and `Navigate` in the Router in an app of your own.
+- The open points of round 99 above.
