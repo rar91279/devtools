@@ -130,7 +130,7 @@
                 data-icon="clear"
                 aria-label="Clear the recorded keys"
                 aria-keyshortcuts="Control+L"
-                title="Clear the recorded keys (Ctrl+L)"
+                title.bind="clearTitle"
                 disabled.bind="!hasRows"
                 click.trigger="clear()"><span class="btn-text">Clear</span></button>
       </div>

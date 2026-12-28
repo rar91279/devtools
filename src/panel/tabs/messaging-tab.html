@@ -19,7 +19,7 @@
                     data-icon="clear"
                     aria-label="Clear the message log"
                     aria-keyshortcuts="Control+L"
-                    title="Clear the message log (Ctrl+L)"
+                    title.bind="clearTitle"
                     disabled.bind="noMessages"
                     click.trigger="clearMessages()"><span class="btn-text">Clear</span></button>
             <label class="toolbar-check" title="Keep the log when the page reloads or navigates. The kept rows are lost when DevTools closes.">

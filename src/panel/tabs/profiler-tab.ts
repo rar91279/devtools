@@ -16,7 +16,7 @@ import { FrameSpan, MostTime, STILL_WAITING, RankedColumn, RankedComponent, acti
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
-import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const STATUS_POLL_MS = 1000;
@@ -290,6 +290,10 @@ export class ProfilerTab {
 
   get canClear(): boolean {
     return !!this.profile && !this.recording;
+  }
+
+  get clearTitle(): string {
+    return clearTitle(!!this.profile, 'Clear the profile');
   }
 
   get hasResults(): boolean {

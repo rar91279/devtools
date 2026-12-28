@@ -4,17 +4,18 @@
       <span class="flame-kinds" role="group" aria-label="Kind">
         <button repeat.for="option of kindButtons"
                 type="button"
-                class="segment-btn text-btn"
+                class="layer-chip"
                 chip-empty.class="option.empty"
                 aria-pressed="${option.pressed}"
-                disabled.bind="option.disabled"
+                aria-disabled.bind="option.disabled ? 'true' : null"
                 title.bind="option.title"
                 click.trigger="setKind(option.kind)">${option.label}<template if.bind="option.count"> <span class="chip-count">${option.count}</span></template></button>
       </span>
-      <label class="toolbar-check flame-hide-framework">
-        <input type="checkbox" checked.bind="hideFramework" change.trigger="rebuild()">
-        Hide framework frames
-      </label>
+      <button type="button"
+              class="layer-chip flame-framework-chip"
+              aria-pressed="${framework}"
+              title="Show frames of Aurelia and node_modules"
+              click.trigger="toggleFramework()">Framework</button>
     </div>
     <div if.bind="cells.length" class="flame-detail">
       <template if.bind="selected">

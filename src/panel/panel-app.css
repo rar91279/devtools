@@ -311,6 +311,13 @@ button.crumb:hover {
   border-color: transparent;
 }
 
+.layer-chip[aria-disabled="true"] {
+  color: var(--text-muted);
+  background: transparent;
+  opacity: 0.45;
+  cursor: default;
+}
+
 .chip-empty:not(:hover) {
   color: var(--text-faint);
 }

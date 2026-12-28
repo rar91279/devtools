@@ -14,7 +14,7 @@ import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import { placed, type Problem, type Severity } from '../../shared/problems';
-import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, noMatch } from '../../shared/sentences';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -65,6 +65,10 @@ export class ProblemsTab {
 
   detaching(): void {
     this.typing.cancel();
+  }
+
+  get clearTitle(): string {
+    return clearTitle(!!this.problems.length, 'Clear problems');
   }
 
   get problems(): Problem[] {

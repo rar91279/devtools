@@ -1077,6 +1077,8 @@ describe('MessagingTab messages', () => {
     expect(cleared.defaultPrevented).toBe(true);
     expect(host.clearMessageLog).toHaveBeenCalledTimes(1);
     expect(messages()).toHaveLength(0);
+    const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear the message log"]')!;
+    expect([clear.disabled, clear.title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     await stop(true);
   });
 

@@ -155,13 +155,14 @@ describe('profiler-tab states', () => {
     const f = await shown();
     expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and record', 'Clear', 'More actions', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Waterfall').getAttribute('aria-pressed')).toBe('true');
+    expect(button(f.appHost, 'Clear').title).toBe('Clear the profile (Ctrl+L)');
     await f.stop(true);
   });
 
   it('has a disabled Clear and no view switch before the first profile', async () => {
     const f = await render();
     expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Record', 'Reload and record', 'Clear', 'More actions']);
-    expect(button(f.appHost, 'Clear').disabled).toBe(true);
+    expect([button(f.appHost, 'Clear').disabled, button(f.appHost, 'Clear').title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe('Press Record, use the app, then press Stop to see where the time went.');
     expect(['Reload and record', 'Clear'].map((name) => button(f.appHost, name).getAttribute('aria-keyshortcuts'))).toEqual(['Control+Shift+E', 'Control+L']);

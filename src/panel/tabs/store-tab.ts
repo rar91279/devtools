@@ -31,7 +31,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { couldNot, noMatch } from '../../shared/sentences';
+import { clearTitle, couldNot, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
@@ -335,6 +335,10 @@ export class StoreTab {
 
   reloadPage(): void {
     this.shell?.reloadPage();
+  }
+
+  get clearTitle(): string {
+    return clearTitle(!this.noActions, 'Clear action log');
   }
 
   get noActions(): boolean {

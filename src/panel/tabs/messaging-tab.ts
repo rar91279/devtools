@@ -38,7 +38,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
@@ -566,6 +566,10 @@ export class MessagingTab {
 
   private get shownEntries(): NameEntry[] {
     return [...this.entries.values()].filter((entry) => (this.showFramework || !this.isFrameworkEntry(entry)) && this.inScope(entry.appIndex));
+  }
+
+  get clearTitle(): string {
+    return clearTitle(!this.noMessages, 'Clear the message log');
   }
 
   get noMessages(): boolean {

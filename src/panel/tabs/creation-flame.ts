@@ -182,7 +182,7 @@ export class CreationFlame {
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
 
   kind: KindFilter = 'all';
-  hideFramework = true;
+  framework = false;
   cells: FlameCell[] = [];
   depth = 0;
   selectedId: string | null = null;
@@ -204,16 +204,26 @@ export class CreationFlame {
   }
 
   setKind(kind: KindFilter): void {
+    if (this.isMissing(kind)) return;
     this.kind = kind;
     this.rebuild();
   }
 
+  toggleFramework(): void {
+    this.framework = !this.framework;
+    this.rebuild();
+  }
+
+  /** Its creation point was not found in this app */
+  private isMissing(kind: KindFilter): boolean {
+    return kind !== 'all' && !!this.unavailable?.includes(kind);
+  }
+
   get kindButtons(): Array<{ kind: KindFilter; label: string; count: string; pressed: boolean; empty: boolean; disabled: boolean; title: string | null }> {
-    const missing = this.unavailable ?? [];
     const totals = this.totals;
     const sampled = this.sampledByKind;
     return this.kinds.map(({ kind, label }) => {
-      const disabled = kind !== 'all' && missing.includes(kind);
+      const disabled = this.isMissing(kind);
       const created = totals ? sumOf(totals, kind) : 0;
       const kept = sumOf(sampled, kind);
       const count = !created ? '' : kept < created ? `${formatNumber(kept)} of ${formatNumber(created)}` : formatNumber(created);
@@ -295,7 +305,7 @@ export class CreationFlame {
   }
 
   rebuild(): void {
-    this.cells = layoutFlame(mergeCreations(this.stacks ?? [], { kind: this.kind, hideFramework: this.hideFramework, origins: this.origins }));
+    this.cells = layoutFlame(mergeCreations(this.stacks ?? [], { kind: this.kind, hideFramework: !this.framework, origins: this.origins }));
     this.depth = this.cells.reduce((max, cell) => Math.max(max, cell.depth + 1), 0);
     this.selectedId = null;
   }

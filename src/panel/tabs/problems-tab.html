@@ -3,7 +3,7 @@
     <split-pane storage-key="problems" default-ratio="0.6" min-start="240" label="Resize problem list">
       <div au-slot="start" class="problems-pane">
         <div class="pane-toolbar toolbar-wrap" role="toolbar" aria-label="Problems">
-          <button type="button" class="text-btn" data-icon="clear" aria-label="Clear problems" aria-keyshortcuts="Control+L" title.bind="problems.length ? 'Clear problems (Ctrl+L)' : 'Nothing to clear'" disabled.bind="!problems.length" click.trigger="clear()">Clear</button>
+          <button type="button" class="text-btn" data-icon="clear" aria-label="Clear problems" aria-keyshortcuts="Control+L" title.bind="clearTitle" disabled.bind="!problems.length" click.trigger="clear()">Clear</button>
           <template if.bind="showViews">
             <button repeat.for="chip of chips; key: view"
                     type="button"

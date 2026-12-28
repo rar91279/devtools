@@ -51,7 +51,7 @@
                     data-icon="clear"
                     aria-label="Clear history"
                     aria-keyshortcuts="Control+L"
-                    title="Clear the navigation history (Ctrl+L)"
+                    title.bind="clearTitle"
                     disabled.bind="!canClearHistory"
                     click.trigger="clearHistory()">
               <span class="btn-text">Clear</span>

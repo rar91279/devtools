@@ -1,15 +1,15 @@
 <template>
   <div class="memory-tab">
     <div if.bind="!leakOpen" class="pane-toolbar toolbar-wrap memory-toolbar">
-      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" disabled.bind="recordingCreations" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
+      <button type="button" class="text-btn memory-leak-btn" data-icon="leak" aria-disabled.bind="recordingCreations ? 'true' : null" title.attr="leakTitle" click.trigger="openLeakCheck()">Check for leaks</button>
       <button type="button"
               class="text-btn record-btn memory-record-btn ${recordingCreations ? 'recording' : ''}"
               data-icon.bind="recordingCreations ? 'stop' : 'record'"
               aria-pressed="${recordingCreations}"
               aria-keyshortcuts="Control+E"
-              title="Record where components, views, bindings and subscriptions are created. Slows the page until Stop. (Ctrl+E)"
+              title.bind="recordTitle"
               click.trigger="toggleCreations()"><span class="btn-text">${recordingCreations ? 'Stop' : 'Record creations'}</span></button>
-      <button type="button" class="text-btn memory-clear" data-icon="clear" aria-keyshortcuts="Control+L" title="Clear snapshots and creations (Ctrl+L)" disabled.bind="!canClear" click.trigger="clear()">
+      <button type="button" class="text-btn memory-clear" data-icon="clear" aria-keyshortcuts="Control+L" title.bind="clearTitle" disabled.bind="!canClear" click.trigger="clear()">
         <span class="btn-text">Clear</span>
       </button>
       <button type="button" class="text-btn" data-icon="snapshot" disabled.bind="taking" click.trigger="takeSnapshot()">Take snapshot</button>

@@ -1421,7 +1421,7 @@ describe('StoreTab rendered', () => {
     expect(clear.querySelector('.btn-text')!.textContent).toBe('Clear');
     expect([...root.querySelectorAll('.filter-regex')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['.*']);
     expect(clear.getAttribute('aria-keyshortcuts')).toBe('Control+L');
-    expect(clear.disabled).toBe(false);
+    expect([clear.disabled, clear.title]).toEqual([false, 'Clear action log (Ctrl+L)']);
     const pause = root.querySelector<HTMLButtonElement>('.store-pause')!;
     expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Pause', 'Pause recording actions', 'false']);
     pause.click();
@@ -1456,7 +1456,7 @@ describe('StoreTab rendered', () => {
     await settle();
     expect(root.querySelector('.store-state-not-kept')!.textContent).toBe('State not kept (page reloaded)');
     const jump = root.querySelector<HTMLButtonElement>('.store-jump')!;
-    expect([jump.disabled, jump.title]).toEqual([true, 'From before the reload']);
+    expect([jump.disabled, jump.getAttribute('aria-disabled'), jump.title]).toEqual([false, 'true', 'From before the reload']);
     expect(opts()[2].getAttribute('aria-label')).toContain('from before the reload');
     localStorage.removeItem('au-devtools.store-keep-on-reload');
     await stop(true);
@@ -1526,10 +1526,24 @@ describe('StoreTab rendered', () => {
     await settle();
     expect(root.querySelector('.property-editor, .property-value.editable')).toBeNull();
     const jump = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Jump to state') as HTMLButtonElement;
-    expect(jump.title).toBe('Set the page store to the state after this action');
+    expect([jump.title, jump.hasAttribute('aria-disabled')]).toEqual(['Set the page store to the state after this action', false]);
     jump.click();
     await settle();
     expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
+    await stop(true);
+  });
+
+  it('keeps Jump to state reachable without time travel, says why, and sends nothing', async () => {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
+    const { root, stop } = await render(host);
+    root.querySelectorAll<HTMLElement>('[role="option"]')[1].click();
+    await settle();
+    const jump = root.querySelector<HTMLButtonElement>('.store-jump')!;
+    expect([jump.disabled, jump.getAttribute('aria-disabled'), jump.title]).toEqual([false, 'true', 'Time travel is off: this store does not keep past states.']);
+    jump.click();
+    await settle();
+    expect(host.storeJumpTo.mock.calls).toEqual([]);
     await stop(true);
   });
 
@@ -1593,7 +1607,8 @@ describe('StoreTab rendered', () => {
     expect(root.querySelectorAll('[role="option"]')).toHaveLength(1);
     expect(root.textContent).toContain('Only the initial state so far. Actions the app dispatches appear here.');
     expect(root.textContent).not.toContain('No actions yet');
-    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!.disabled).toBe(true);
+    const clear = root.querySelector<HTMLButtonElement>('button[aria-label="Clear action log"]')!;
+    expect([clear.disabled, clear.title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     await stop(true);
   });
 

@@ -867,7 +867,7 @@ describe('RouterTab rendered', () => {
     await settle();
     expect(barRefresh(root)).toBeNull();
     const clear = () => root.querySelector<HTMLButtonElement>('button[aria-label="Clear history"]')!;
-    expect(clear().disabled).toBe(true);
+    expect([clear().disabled, clear().title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     expect(clear().querySelector('.btn-text')!.textContent).toBe('Clear');
     shell.push(nav('end', 1, 0));
     await settle();

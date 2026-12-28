@@ -8,7 +8,7 @@ import { creationSites } from './creation-flame';
 import type { ShownSite } from '../../shared/stack';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { couldNot } from '../../shared/sentences';
+import { clearTitle, couldNot } from '../../shared/sentences';
 
 export const EMPTY_TEXT = 'Take a snapshot to count what the app keeps in memory. Use the app, then take another to see what changed. To find what leaks, use Check for leaks.';
 export const NOT_ISOLATED = "Page memory is only reported on cross-origin isolated pages. For heap size, use Chrome's Memory panel.";
@@ -176,6 +176,10 @@ export class MemoryTab {
     return this.recordingCreations ? LEAK_DISABLED_TITLE : null;
   }
 
+  get recordTitle(): string {
+    return this.recordingCreations ? 'Stop recording creations (Ctrl+E)' : 'Record where components, views, bindings and subscriptions are created. Slows the page until Stop. (Ctrl+E)';
+  }
+
   attaching(): void {
     void this.debugHost.hasCommandLineApi().then((available) => (this.canCollectGarbage = available));
     void this.resumeCreations();
@@ -194,6 +198,10 @@ export class MemoryTab {
 
   get canClear(): boolean {
     return (!!this.snapshots.length || this.creationsShown) && !this.taking && !this.leakOpen;
+  }
+
+  get clearTitle(): string {
+    return clearTitle(!!this.snapshots.length || this.creationsShown, 'Clear snapshots and creations');
   }
 
   private get creationsShown(): boolean {
@@ -287,6 +295,7 @@ export class MemoryTab {
   }
 
   openLeakCheck(): void {
+    if (this.recordingCreations) return;
     this.leakOpen = true;
   }
 

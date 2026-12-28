@@ -28,7 +28,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
-import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const QUIET_MS = 2000;
@@ -523,7 +523,7 @@ export class TimelineTab {
   }
 
   get clearTitle(): string {
-    return this.canClear ? 'Clear timeline (Ctrl+L)' : 'Nothing to clear';
+    return clearTitle(this.canClear, 'Clear timeline');
   }
 
   get allLayersOff(): boolean {

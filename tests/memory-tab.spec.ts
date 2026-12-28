@@ -85,7 +85,8 @@ describe('MemoryTab', () => {
   it('starts with the toolbar and the empty text', async () => {
     const t = await render(makeHost([]));
     expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
-    expect(t.el.querySelector<HTMLButtonElement>('.memory-toolbar .memory-clear')!.disabled).toBe(true);
+    const clearButton = t.el.querySelector<HTMLButtonElement>('.memory-toolbar .memory-clear')!;
+    expect([clearButton.disabled, clearButton.title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     expect(['.memory-record-btn', '.memory-clear'].map((sel) => t.el.querySelector(sel)!.getAttribute('aria-keyshortcuts'))).toEqual(['Control+E', 'Control+L']);
     t.el.querySelector<HTMLButtonElement>('.memory-toolbar [aria-label="More actions"]')!.click();
     await settle();
@@ -232,7 +233,7 @@ describe('MemoryTab', () => {
     const taking = t.tab.takeSnapshot();
     await settle();
     const clearButton = t.el.querySelector<HTMLButtonElement>('.memory-clear')!;
-    expect(clearButton.disabled).toBe(true);
+    expect([clearButton.disabled, clearButton.title]).toEqual([true, 'Clear snapshots and creations (Ctrl+L)']);
     answer(counts());
     await taking;
     await settle();
@@ -356,6 +357,7 @@ describe('MemoryTab creations', () => {
     expect(recordButton(t.el).getAttribute('aria-pressed')).toBe('false');
     await t.tab.toggleCreations();
     await settle();
+    expect(recordButton(t.el).title).toBe('Stop recording creations (Ctrl+E)');
     expect(section(t.el)!.querySelector('.section-header')!.getAttribute('aria-expanded')).toBe('true');
     expect(section(t.el)!.querySelector('.section-header .section-title')!.textContent!.trim()).toBe('Where objects are created');
     expect(section(t.el)!.querySelector('p')).toBeNull();
@@ -465,17 +467,21 @@ describe('MemoryTab creations', () => {
     expect(controlNames(t.el, '.memory-toolbar')).toEqual(['Check for leaks', 'Record creations', 'Clear', 'Take snapshot', 'More actions']);
   });
 
-  it('disables Check for leaks while a recording runs', async () => {
+  it('disables Check for leaks while a recording runs, says why, and keeps it in the tab order', async () => {
     const t = await render(creationsHost());
     const leakButton = t.el.querySelector<HTMLButtonElement>('.memory-leak-btn')!;
     await t.tab.toggleCreations();
     await settle();
-    expect(leakButton.disabled).toBe(true);
-    expect(leakButton.getAttribute('title')).toBe('Stop recording creations first');
+    expect([leakButton.disabled, leakButton.getAttribute('aria-disabled'), leakButton.title]).toEqual([false, 'true', 'Stop recording creations first']);
+    leakButton.click();
+    await settle();
+    expect([t.tab.leakOpen, t.tab.recordingCreations]).toEqual([false, true]);
     await t.tab.toggleCreations();
     await settle();
-    expect(leakButton.disabled).toBe(false);
-    expect(leakButton.hasAttribute('title')).toBe(false);
+    expect([leakButton.hasAttribute('aria-disabled'), leakButton.hasAttribute('title')]).toEqual([false, false]);
+    leakButton.click();
+    await settle();
+    expect(t.tab.leakOpen).toBe(true);
   });
 
   it('marks its tab while creations are recorded: from Record to Stop, over a reload and when it goes', async () => {

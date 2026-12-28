@@ -154,7 +154,8 @@ describe('timeline-tab controls', () => {
     const { appHost, stop } = await render();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
     expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Start recording');
-    expect((byLabel(appHost, 'Clear timeline') as HTMLButtonElement).disabled).toBe(true);
+    const clear = byLabel(appHost, 'Clear timeline') as HTMLButtonElement;
+    expect([clear.disabled, clear.title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
     expect(chips(appHost).map((c) => [c.textContent!.trim(), c.getAttribute('aria-pressed')])).toEqual([
       ['DOM events', 'true'], ['Messages', 'true'], ['Navigation', 'true'], ['Errors', 'true'], ['Warnings', 'true'],

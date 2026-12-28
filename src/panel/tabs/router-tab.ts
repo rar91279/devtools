@@ -27,7 +27,7 @@ import {
   RouteTestResult,
   isHookCallError,
 } from '../../shared/types';
-import { couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 
 export const LOADING_DELAY_MS = 300;
 export const REFRESH_COALESCE_MS = 100;
@@ -553,6 +553,10 @@ export class RouterTab {
 
   get canClearHistory(): boolean {
     return this.history.length > 0 || this.dropped > 0;
+  }
+
+  get clearTitle(): string {
+    return clearTitle(this.canClearHistory, 'Clear the navigation history');
   }
 
   readonly subTabs: TabDefinition[] = [

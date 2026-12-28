@@ -24,7 +24,7 @@
                 class="text-btn"
                 data-icon="clear"
                 aria-keyshortcuts="Control+L"
-                title="Clear the profile (Ctrl+L)"
+                title.bind="clearTitle"
                 disabled.bind="!canClear"
                 click.trigger="clear()">
           <span class="btn-text">Clear</span>

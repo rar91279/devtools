@@ -276,6 +276,7 @@ describe('ProblemsTab', () => {
     await settle();
     expect(options()).toHaveLength(0);
     expect(shell.onProblemsCleared).toHaveBeenCalledTimes(1);
+    expect(button('Clear problems')!.title).toBe('Nothing to clear (Ctrl+L)');
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(text(root.querySelector('.problems-body'))).toBe('No problems. Errors appear here as they happen. Reload the page to catch errors from its start.');
     expect(announcer.message).toBe('Problems cleared');

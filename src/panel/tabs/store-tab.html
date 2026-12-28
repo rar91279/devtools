@@ -37,7 +37,7 @@
                     data-icon="clear"
                     aria-label="Clear action log"
                     aria-keyshortcuts="Control+L"
-                    title="Clear action log (Ctrl+L)"
+                    title.bind="clearTitle"
                     disabled.bind="noActions"
                     click.trigger="clear()">
               <span class="btn-text">Clear</span>
@@ -147,7 +147,7 @@
                   type="button"
                   class="text-btn store-jump"
                   data-icon="go-to"
-                  disabled.bind="jumpDisabled"
+                  aria-disabled.bind="jumpDisabled ? 'true' : null"
                   title.bind="jumpTitle"
                   click.trigger="jump()">Jump to state</button>
           <button if.bind="showTimelineButton"

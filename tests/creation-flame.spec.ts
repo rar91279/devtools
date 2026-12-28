@@ -187,18 +187,23 @@ describe('creation-flame', () => {
   it('greys a kind whose creation point was not found', async () => {
     const t = await render(STACKS, ['subscription']);
     const button = t.kindButton('Subscriptions');
-    expect(button.disabled).toBe(true);
-    expect(button.getAttribute('title')).toBe('Not found in this app');
+    expect([button.disabled, button.getAttribute('aria-disabled'), button.title]).toEqual([false, 'true', 'Not found in this app']);
+    await t.click(button);
+    expect([button.getAttribute('aria-pressed'), t.kindButton('All').getAttribute('aria-pressed')]).toEqual(['false', 'true']);
+    expect(t.kindButton('Views').hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('shows framework frames dimmed once Hide framework frames is off', async () => {
+  it('shows framework frames dimmed while the chip Framework is on, which starts off', async () => {
     const t = await render(STACKS);
     expect(t.cells().some((c) => c.dataset.name === '$view')).toBe(false);
-    const box = t.el.querySelector<HTMLInputElement>('.flame-hide-framework input')!;
-    expect(box.checked).toBe(true);
-    box.click();
-    await tasksSettled();
+    const chip = t.el.querySelector<HTMLButtonElement>('.flame-framework-chip')!;
+    expect([chip.textContent!.trim(), chip.getAttribute('aria-pressed'), chip.title]).toEqual(['Framework', 'false', 'Show frames of Aurelia and node_modules']);
+    await t.click(chip);
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(t.cell('$view').classList.contains('flame-framework')).toBe(true);
+    await t.click(chip);
+    expect(t.cells().some((c) => c.dataset.name === '$view')).toBe(false);
+    expect(t.el.querySelector('.flame-toolbar input')).toBeNull();
   });
 
   it('selects a frame and opens its site in Sources and the editor', async () => {
@@ -229,8 +234,7 @@ describe('creation-flame', () => {
 
   it('offers Sources but no Editor on a framework frame', async () => {
     const t = await render(STACKS);
-    t.el.querySelector<HTMLInputElement>('.flame-hide-framework input')!.click();
-    await tasksSettled();
+    await t.click(t.el.querySelector('.flame-framework-chip')!);
     await t.click(t.cell('$view'));
     expect(t.el.querySelector('.flame-detail .nav-sources')).not.toBeNull();
     expect(t.el.querySelector('.flame-detail .nav-editor')).toBeNull();
@@ -270,7 +274,7 @@ describe('creation-flame', () => {
     expect(chips.map((b) => b.textContent!.trim())).toEqual(['All 1 of 6', 'Components 0 of 2', 'Views 1 of 4', 'Bindings', 'Subscriptions']);
     expect(chips.map((b) => b.querySelector('.chip-count')?.textContent ?? null)).toEqual(['1 of 6', '0 of 2', '1 of 4', null, null]);
     expect(chips.map((b) => b.classList.contains('chip-empty'))).toEqual([false, false, false, true, true]);
-    expect(chips.map((b) => [b.className.includes('text-btn'), b.className.includes('layer-chip')])).toEqual(Array(5).fill([true, false]));
+    expect(chips.map((b) => [b.className.includes('text-btn'), b.className.includes('layer-chip')])).toEqual(Array(5).fill([false, true]));
   });
 
   it('says how many of the kind were created when none was sampled', async () => {

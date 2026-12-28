@@ -10,7 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, type TextMatcher } from '../.
 import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { isHookCallError, type HookCallError, type I18nMissingAnswer, type I18nSnapshot, type I18nUse } from '../../shared/types';
-import { noMatch } from '../../shared/sentences';
+import { clearTitle, noMatch } from '../../shared/sentences';
 
 /** While recording and shown, the Missing view reads the page this often */
 export const POLL_MS = 1000;
@@ -160,6 +160,10 @@ export class I18nTab implements StatusSource {
 
   get showRows(): boolean {
     return !this.error && this.hasRows;
+  }
+
+  get clearTitle(): string {
+    return clearTitle(this.hasRows, 'Clear the recorded keys');
   }
 
   get recordTitle(): string {

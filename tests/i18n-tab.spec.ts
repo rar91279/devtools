@@ -109,6 +109,7 @@ describe('i18n tab Missing view', () => {
   it('records, re-translates only while recording, and says when nothing is recorded yet', async () => {
     const { host, appHost, tab, stop } = await render();
     expect(button(appHost, 'Re-translate page')!.disabled).toBe(true);
+    expect(appHost.querySelector<HTMLButtonElement>('.i18n-clear')!.title).toBe('Nothing to clear (Ctrl+L)');
     button(appHost, 'Record')!.click();
     await settle();
     expect(host.i18nRecord).toHaveBeenCalledWith(true);
