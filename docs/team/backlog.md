@@ -2726,3 +2726,18 @@ Checked against HEAD:
 | A thrown error names its component; the leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
 | The open rows of rounds 96 to 98 | open | other code, or hook bytes |
 | Section 6 of the third review, section 5 of the second audit | ruled out | rejected or left out there |
+
+### Found by the QA of round 99
+
+| Finding | State | Note |
+|---|---|---|
+| In a graph with up to 20 boxes the first Ctrl+F shows the search row, but the focus stays on the box; typing goes nowhere until a second Ctrl+F. Both versions | open, fix first | `src/sidebar/components/search-row.ts` focuses in `queueTask`, before the row is shown. `tasksSettled().then(focus)` passed 50 browser and 78 unit tests as a trial. `reactivity-graph-devtools` "Ctrl+F opens the search of a small graph" fails on purpose until then |
+| A watched row that names its last writer loses its own name in a pane of 230 px with a scrollbar, and the pane scrolls sideways by 3 px. At 260 px 23 of 33 px of `value` are left, from 280 px on all of it | open | `property-list.css`: the value and the badge keep 6 characters each, the name keeps nothing; the value keeps its room also when it is one digit |
+| A failed lookup of a source map is kept until the page reloads, so a short network error leaves the rows of that file without a line | open | read in `src/sidebar/source-sites.ts` (`lookUp`), not reproduced |
+| Store and Messaging write "Origin not recorded" right above "click → counter.increment()" when an action or message has no stack | open | seen in the docs pictures; the heading means the place in code |
+| A watch is lost when the page reloads before the devtools page has read where the row stands | open, no fix planned | only seen with a CPU slowed four times; the specs wait now |
+| The value of a watched row that is frozen still offers "Edit value" and "Delete" | open | seen while checking the watches; not compared with round 98 |
+| Left of the audit: rows of the Columns menu are 26 px, other menus 24.2 px; the address bar of the Router has 8 px at its sides, other bars 4 px; in Components, Router and Store the scrollbar also stands beside the search row | open | measured again on both versions |
+| Not in the CHANGELOG: own time in Ranked, "Most time in", the lines of source files, the activity that is selected after Stop, the line of the last navigation in Router, the records and services in Ctrl+K, the grey template controllers | open | the user guide describes them |
+
+First click in a new view on Aurelia 1 with DevTools open (the open point of 99/22): 0.8 ms with 20 components, 4.5 ms with 1,000 and 14.5 ms with 5,000, then 0.1 to 0.2 ms as without DevTools.

@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: click + and read `count in text: 0 → 1`.
+- [x] 2.1 [e2e] both fixtures: click + and read `count in text: 0 → 1`.
 - [ ] 2.2 [manual] Cursor and Windsurf open the file at the line.
 
 ## Results

@@ -11,8 +11,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 Screenshots of all tabs in light and dark, at 554 px and wide, once with forced colours.
-- [ ] 2.2 [e2e] left edge of the list text in all tabs.
+- [x] 2.1 Screenshots of all tabs in light and dark, at 554 px and wide, once with forced colours.
+- [x] 2.2 [e2e] left edge of the list text in all tabs.
 
 ## Results
 

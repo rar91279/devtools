@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] `?twoApps` on both fixtures: the same name in switcher and Messaging.
+- [x] 2.1 [e2e] `?twoApps` on both fixtures: the same name in switcher and Messaging.
 
 ## Results
 

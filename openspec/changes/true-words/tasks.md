@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] the existing specs with the new words.
+- [x] 2.1 [e2e] the existing specs with the new words.
 
 ## Results
 

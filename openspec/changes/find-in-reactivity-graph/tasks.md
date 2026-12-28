@@ -11,7 +11,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [ ] 2.1 [e2e] Ctrl+F, Enter and Escape in real DevTools on both fixtures.
-- [ ] 2.2 Screenshots of `order-form` with matches: both themes, full and docked below, forced colours.
+- [x] 2.2 Screenshots of `order-form` with matches: both themes, full and docked below, forced colours.
 
 ## Results
 

@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a long timer and a blocking click, then Stop.
+- [x] 2.1 [e2e] both fixtures: a long timer and a blocking click, then Stop.
 
 ## Results
 

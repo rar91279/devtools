@@ -8,8 +8,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] difference of the baselines below 0.5 px and 20 px rows on both fixtures.
-- [ ] 2.2 Screenshots of the inspector in light and dark, wide and narrow.
+- [x] 2.1 [e2e] difference of the baselines below 0.5 px and 20 px rows on both fixtures.
+- [x] 2.2 Screenshots of the inspector in light and dark, wide and narrow.
 
 ## Results
 

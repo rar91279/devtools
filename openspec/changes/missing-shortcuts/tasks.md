@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: Ctrl+E in Messaging and Store, Alt+L on a scope value.
+- [x] 2.1 [e2e] both fixtures: Ctrl+E in Messaging and Store, Alt+L on a scope value.
 
 ## Results
 

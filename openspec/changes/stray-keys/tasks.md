@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] real DevTools: Space and arrows in Waterfall and creation graph do not move the scroll position; Esc in the empty Navigate field does not open the drawer.
+- [x] 2.1 [e2e] real DevTools: Space and arrows in Waterfall and creation graph do not move the scroll position; Esc in the empty Navigate field does not open the drawer.
 - [ ] 2.2 [manual] the same in your own Chrome.
 
 ## Results

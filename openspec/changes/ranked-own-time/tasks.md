@@ -10,8 +10,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a slow child inside a parent update stands first in Ranked.
-- [ ] 2.2 Compare the share with a calculation by hand from the saved profile.
+- [x] 2.1 [e2e] both fixtures: a slow child inside a parent update stands first in Ranked.
+- [x] 2.2 Compare the share with a calculation by hand from the saved profile.
 
 ## Results
 

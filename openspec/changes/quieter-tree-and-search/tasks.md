@@ -9,8 +9,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: Ctrl+K, "record", Enter starts the Profiler; Ctrl+K, a service, Enter selects it.
-- [ ] 2.2 Screenshot of the tree in both themes.
+- [x] 2.1 [e2e] both fixtures: Ctrl+K, "record", Enter starts the Profiler; Ctrl+K, a service, Enter selects it.
+- [x] 2.2 Screenshot of the tree in both themes.
 
 ## Results
 

@@ -9,8 +9,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: record creations, chips, Framework.
-- [ ] 2.2 Screenshot of Memory with a recording.
+- [x] 2.1 [e2e] both fixtures: record creations, chips, Framework.
+- [x] 2.2 Screenshot of Memory with a recording.
 
 ## Results
 

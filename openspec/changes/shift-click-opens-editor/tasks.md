@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: Shift+click selects the component and one editor link is asked for (launch stubbed).
+- [x] 2.1 [e2e] both fixtures: Shift+click selects the component and one editor link is asked for (launch stubbed).
 - [ ] 2.2 [manual] in your own Chrome with your editor.
 
 ## Results

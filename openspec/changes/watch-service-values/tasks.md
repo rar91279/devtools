@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] real DevTools, both fixtures: log line, link to the line, pause, edit without a pause, reload.
+- [x] 2.1 [e2e] real DevTools, both fixtures: log line, link to the line, pause, edit without a pause, reload.
 - [ ] 2.2 [e2e] the leak check with a watched container service.
 - [ ] 2.3 [manual] a pause on a service value in your own app.
 

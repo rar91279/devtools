@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: record a slow component, long frame, its name, Sources opens the method.
+- [x] 2.1 [e2e] both fixtures: record a slow component, long frame, its name, Sources opens the method.
 
 ## Results
 

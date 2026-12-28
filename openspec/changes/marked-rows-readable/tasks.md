@@ -10,8 +10,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: record, reload, record; one row is selected.
-- [ ] 2.2 Screenshots: selected and hovered row of a scrolled Waterfall in light, dark and forced colours.
+- [x] 2.1 [e2e] both fixtures: record, reload, record; one row is selected.
+- [x] 2.2 Screenshots: selected and hovered row of a scrolled Waterfall in light, dark and forced colours.
 
 ## Results
 

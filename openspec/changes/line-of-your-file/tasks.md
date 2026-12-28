@@ -10,8 +10,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the shown line is the line of the call in the source file, in Messaging, Store, Problems and Errors.
-- [ ] 2.2 [manual] a production build without source maps, and one whose map answers 404.
+- [x] 2.1 [e2e] both fixtures: the shown line is the line of the call in the source file, in Messaging, Store, Problems and Errors.
+- [x] 2.2 [manual] a production build without source maps, and one whose map answers 404.
 
 ## Results
 

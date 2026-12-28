@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: Enter and Esc in every tab with details.
+- [x] 2.1 [e2e] both fixtures: Enter and Esc in every tab with details.
 
 ## Results
 

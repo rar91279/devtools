@@ -9,8 +9,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] the page shows on both fixtures and the graph of `order-form` draws.
-- [ ] 2.2 Screenshot of the graph.
+- [x] 2.1 [e2e] the page shows on both fixtures and the graph of `order-form` draws.
+- [x] 2.2 Screenshot of the graph.
 
 ## Results
 

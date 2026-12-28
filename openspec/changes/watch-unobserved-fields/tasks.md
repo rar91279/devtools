@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: `internalNote` of `order-form` logs its changes and stays "not observed".
+- [x] 2.1 [e2e] both fixtures: `internalNote` of `order-form` logs its changes and stays "not observed".
 - [ ] 2.2 [manual] a field of a service in your own app.
 
 ## Results

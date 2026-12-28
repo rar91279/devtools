@@ -11,11 +11,11 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures, nothing records: a click that dispatches from a template names event and component in Store and Messaging.
-- [ ] 2.2 The soak run and the measurements alone.
+- [x] 2.1 [e2e] both fixtures, nothing records: a click that dispatches from a template names event and component in Store and Messaging.
+- [x] 2.2 The soak run and the measurements alone.
 
-- [ ] 2.3 [visual] the line in Updates, Store and Messaging with Sources and Editor: baseline, narrow pane, both themes, forced colours.
-- [ ] 2.4 The soak page on Aurelia 1 with a toast every 100 ms and clicks in new rows: the cost of finding the component of a new binding.
+- [x] 2.3 [visual] the line in Updates, Store and Messaging with Sources and Editor: baseline, narrow pane, both themes, forced colours.
+- [x] 2.4 The soak page on Aurelia 1 with a toast every 100 ms and clicks in new rows: the cost of finding the component of a new binding.
 
 ## Results
 
