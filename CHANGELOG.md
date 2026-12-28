@@ -40,6 +40,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
+- **Errors** thrown in an event handler name the component whose template holds the handler, in Problems and the Timeline, and count at its row in Components. The rejection of an `async` handler still names none. Aurelia 1 and 2.
+
+- **Updates**: the first update after Track updates was turned on also shows the old value, `value in text: 3 → 4`, without running a getter of your app for it. On Aurelia 1 an update of a child names it, `value in counter-badge.count: 0 → 1`. Aurelia 1 and 2.
+
 ## [2.0.0-rc.4] - 2026-12-28
 
 Fourth release candidate for 2.0.0. Changes since 2.0.0-rc.3.

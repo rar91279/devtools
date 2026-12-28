@@ -119,9 +119,12 @@ test.describe('Update causes in real DevTools', () => {
       const valueRow = `${rows}.find(([text]) => text.startsWith('value in text: ')) ?? []`;
       // the first click may land before the page turned tracking on, so it only waits for a recorded write
       await expect.poll(async () => (await increment.click(), panel.eval<string[]>(valueRow)), { timeout: 10000 }).toHaveLength(2);
+      // it is the first since tracking started, so its old value comes from the page
+      expect((await panel.eval<string[]>(valueRow))[0]).toMatch(/^value in text: \d+ → \d+$/);
       await increment.click();
       const count = Number(await app.locator('counter .counter-value').first().textContent());
       await expect.poll(() => panel.eval<string[]>(valueRow), { timeout: 10000 }).toEqual([`value in text: ${count - 1} → ${count}`, `value in text: ${count - 1} → ${count}`]);
+      expect(await panel.eval<string[][]>(rows)).toContainEqual(Array(2).fill(`value in counter-badge.count: ${count - 1} → ${count}`));
       const title = version === 2 ? `doubled in span.title: "Doubled: ${(count - 1) * 2}" → "Doubled: ${count * 2}"` : `doubled in span.title: ${(count - 1) * 2} → ${count * 2}`;
       if (version === 2) expect(await panel.eval<string[][]>(rows)).toContainEqual([title, `Doubled: \${doubled}\n${title}`]);
       else expect(await panel.eval<string[][]>(rows)).toContainEqual([title, title]);

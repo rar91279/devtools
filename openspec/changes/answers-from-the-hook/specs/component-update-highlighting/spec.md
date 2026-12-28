@@ -1,15 +1,27 @@
 ## MODIFIED Requirements
 
 ### Requirement: Values of recent updates
-Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before, for its first write what the target held, read without a getter of the app, or none. A primitive SHALL be held as it is (strings cut to 200 characters), an object or function through a weak reference. A write that passes no value SHALL hold none (`let`), or what "Result of a write without a value" says (an Aurelia 2 attribute interpolation). On Aurelia 1 and Aurelia 2.
+Each recent update SHALL hold the value its binding wrote and the value the same binding wrote before; for its first write what the target held, read without a getter of the app, or none where that is not sure. A primitive SHALL be held as it is (strings cut to 200 characters), an object or function through a weak reference. A write that passes no value SHALL hold none (`let`), or what "Result of a write without a value" says (an Aurelia 2 attribute interpolation). On Aurelia 1 and Aurelia 2.
 
 #### Scenario: Previous value of the same binding [unit]
 - **WHEN** the `${count}` binding writes 3 and then 4 while enabled
-- **THEN** the newest entry has `value: '4'` and `previous: '3'`, and the older entry has `value: '3'` and no `previous`
+- **THEN** the newest entry has `value: '4'` and `previous: '3'`
 
 #### Scenario: First write [unit]
 - **WHEN** the text shows 3 and `${count}` writes 1 for the first time since tracking started
-- **THEN** the entry has `previous` 3 and `value` 1
+- **THEN** the entry has `previous: '3'` and `value: '1'`, without quotes around the text, because a text node holds a number as text too
+
+#### Scenario: First write to an element or a child [unit]
+- **WHEN** the first write goes to `input.value`, to `disabled` or to a bindable that Aurelia observes
+- **THEN** `previous` is what the property held, not an older attribute
+
+#### Scenario: Not sure [unit]
+- **WHEN** the text was empty and a number is written, a radio button's `checked` gets a text, or the binding switches one class
+- **THEN** the entry has no `previous`
+
+#### Scenario: First update in Chrome [e2e]
+- **WHEN** Track updates is turned on and the user clicks increment once, on both fixtures
+- **THEN** the row reads "value in text: 0 → 1", and one row names `counter-badge.count`
 
 #### Scenario: Getter on the target [unit]
 - **WHEN** the target property is a getter of the app

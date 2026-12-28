@@ -212,6 +212,8 @@ From the moment DevTools is opened, the extension records the errors the app run
 * on Aurelia 1, a custom element whose `bind`, `attached`, `detached` or `unbind` throws.
 
 The app still gets the same error; the extension only looks at it.
+An error thrown in an event handler such as `click.trigger="save()"` names the component whose template holds the handler, on Aurelia 1 and 2.
+The rejection of an `async` handler comes later and names none.
 
 The last 200 errors are kept.
 While the Timeline records *Errors*, each one is also a red Error row.

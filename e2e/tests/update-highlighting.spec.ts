@@ -252,12 +252,9 @@ test.describe('Update rate outline', () => {
       await hook(app, 'configurePerformanceTrack', { enabled: true });
       expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
       const updates = () => app.evaluate(() => ((window as any).__auPerf as Array<{ name: string; detail: any }>).filter((e) => e.detail?.devtools?.track === 'Updates' && e.name.startsWith('counter ×')));
-      // a binding's first write since tracking started has no old value, so the second click carries old → new
+      // the first write since tracking started takes its old value from the page
       await clickInPage(app, PLUS);
       await expect.poll(async () => (await updates()).length).toBeGreaterThan(0);
-      const first = (await updates()).length;
-      await clickInPage(app, PLUS);
-      await expect.poll(async () => (await updates()).length).toBeGreaterThan(first);
       const entry = (await updates()).at(-1)!;
       const properties = Object.fromEntries(entry.detail.devtools.properties as [string, string][]);
       expect(properties.component).toBe('counter');

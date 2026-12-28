@@ -254,7 +254,7 @@ While the Performance setting and Track updates are both on, the hook SHALL emit
 
 #### Scenario: Entry format [unit]
 - **WHEN** a component updates in a frame
-- **THEN** its entry's name and tooltip are `<component> ×N`, its properties are `component`, `id`, `cause` (when present), then the writes, newest last, as `<n>. <expression> in <target>` with `old → new`, or the new value alone for a binding's first write
+- **THEN** its entry's name and tooltip are `<component> ×N`, its properties are `component`, `id`, `cause` (when present), then the writes, newest last, as `<n>. <expression> in <target>` with `old → new`, or the new value alone where the old one is not known
 
 #### Scenario: Counter write [unit]
 - **WHEN** both switches are on and the counter's `count` goes from 1 to 2 in one frame
@@ -269,5 +269,5 @@ While the Performance setting and Track updates are both on, the hook SHALL emit
 - **THEN** its entry is named `<component> ×15` and lists the last 10 writes, numbered 1 to 10
 
 #### Scenario: Updates in Chrome [e2e]
-- **WHEN** on both fixtures both switches are on, a `PerformanceObserver` watches measures and the user clicks increment twice (a binding's first write after Track updates starts has no old value)
+- **WHEN** on both fixtures both switches are on, a `PerformanceObserver` watches measures and the user clicks increment once
 - **THEN** a measure with `detail.devtools.track === 'Updates'` names the counter and carries the old and new count

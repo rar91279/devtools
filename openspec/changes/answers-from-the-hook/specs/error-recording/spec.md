@@ -13,4 +13,4 @@ An error thrown while an event handler of a template runs SHALL carry the compon
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** a throwing button is clicked while DevTools is open, on both fixtures
-- **THEN** the row in Problems names its component
+- **THEN** the rows in Problems and in the Timeline name its component

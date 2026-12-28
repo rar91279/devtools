@@ -9,8 +9,8 @@ const LABELS = `${ROWS}.map((row) => row.getAttribute('aria-label'))`;
 const button = (label: string) => `[...document.querySelectorAll('#panel-problems button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === ${JSON.stringify(label)})`;
 
 const FIXTURES = [
-  { label: 'Aurelia 2', url: 'http://localhost:4192/', noTag: '?nostore', tag: 'store-panel', failing: 'broken-widget', message: 'AUR0000: fixture failure', thrown: `broken-widget.ts:${lineIn('aurelia-app/src/components/broken-widget.ts', 'throw new Error')}`, source: /components\/broken-widget\.ts/, warned: `app.ts:${lineIn('aurelia-app/src/app.ts', "console.warn('[DEV:aurelia] Fixture warning")}`, fail: (app: Page) => app.locator('.break-widget input').check() },
-  { label: 'Aurelia 1', url: 'http://localhost:4175/', noTag: '?nobadge', tag: 'static-badge', failing: 'failing-panel', message: 'Fixture attached failure', thrown: `failing-panel.js:${lineIn('aurelia1-app/src/components/failing-panel.js', 'throw new Error')}`, source: /components\/failing-panel\.js/, warned: `app.js:${lineIn('aurelia1-app/src/app.js', "logger.warn('Fixture warning')")}`, fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
+  { label: 'Aurelia 2', url: 'http://localhost:4192/', noTag: '?nostore', tag: 'store-panel', failing: 'broken-widget', message: 'AUR0000: fixture failure', thrown: `broken-widget.ts:${lineIn('aurelia-app/src/components/broken-widget.ts', 'throw new Error')}`, source: /components\/broken-widget\.ts/, warned: `app.ts:${lineIn('aurelia-app/src/app.ts', "console.warn('[DEV:aurelia] Fixture warning")}`, failed: `app.ts:${lineIn('aurelia-app/src/app.ts', "throw new Error('Fixture click failure')")}`, fail: (app: Page) => app.locator('.break-widget input').check() },
+  { label: 'Aurelia 1', url: 'http://localhost:4175/', noTag: '?nobadge', tag: 'static-badge', failing: 'failing-panel', message: 'Fixture attached failure', thrown: `failing-panel.js:${lineIn('aurelia1-app/src/components/failing-panel.js', 'throw new Error')}`, source: /components\/failing-panel\.js/, warned: `app.js:${lineIn('aurelia1-app/src/app.js', "logger.warn('Fixture warning')")}`, failed: `app.js:${lineIn('aurelia1-app/src/app.js', "throw new Error('Fixture click failure')")}`, fail: (app: Page) => app.locator('button.fail-attached-btn').click() },
 ];
 
 test.describe('Problems tab in real DevTools', () => {
@@ -34,7 +34,7 @@ test.describe('Problems tab in real DevTools', () => {
     return { app, panel };
   }
 
-  for (const { label, url, noTag, tag, failing, message, thrown, source, warned, fail } of FIXTURES) {
+  for (const { label, url, noTag, tag, failing, message, thrown, source, warned, failed, fail } of FIXTURES) {
     test(`${label}: the unchanged fixture has no Problems tab`, async () => {
       const { panel } = await open(url);
       await expect.poll(() => panel.eval<boolean | null>(`${VM}.hasProblems`), { timeout: 15000 }).toBe(false);
@@ -73,6 +73,22 @@ test.describe('Problems tab in real DevTools', () => {
       await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
       await panel.eval(`(${ROWS}.at(-1).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+      panel.close();
+    });
+
+    test(`${label}: an error thrown in a click handler names the component in Problems and in the Timeline`, async () => {
+      const { app, panel } = await open(url);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      const record = `document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
+      await panel.eval(`(${record}.click(), true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
+      await app.locator('button.throw-btn').click();
+      const row = `document.querySelector('#panel-timeline .timeline-row.layer-errors')?.getAttribute('aria-label') ?? ''`;
+      await expect.poll(() => panel.eval<string>(row)).toMatch(/Fixture click failure.*, app$/);
+      await expect.poll(async () => (await panel.eval<string[]>(TABS)).at(-1), { timeout: 15000 }).toBe('Problems');
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      await expect.poll(async () => (await panel.eval<string[]>(LABELS)).join('\n')).toContain(`, app, ${failed}, `);
       panel.close();
     });
 

@@ -29,6 +29,7 @@ test.describe('Errors', () => {
     ]);
     const [widgetError] = await errors(app);
     expect(widgetError).toMatchObject({ code: 'AUR0000', componentName: 'broken-widget' });
+    expect((await errors(app))[1].componentName).toBe('app');
 
     const layers = timeline.getByRole('toolbar', { name: 'Types' });
     await expect(layers.getByRole('button', { name: 'Errors 2' })).toHaveAttribute('aria-pressed', 'true');
@@ -66,9 +67,9 @@ test.describe('Errors on Aurelia 1', () => {
     await clickInPage(app, '.throw-btn');
     await expect.poll(async () => (await errors(app)).map((e) => [e.source, e.message])).toEqual([['error', 'Fixture click failure']]);
     const rows = await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
-    expect(rows.map((r: any) => [r.layer, r.title, r.detail.error])).toEqual([
-      ['events', 'click', 'Fixture click failure'],
-      ['errors', 'Fixture click failure', 'Fixture click failure'],
+    expect(rows.map((r: any) => [r.layer, r.title, r.detail.error, r.componentName])).toEqual([
+      ['events', 'click', 'Fixture click failure', 'app'],
+      ['errors', 'Fixture click failure', 'Fixture click failure', 'app'],
     ]);
   });
 });

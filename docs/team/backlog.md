@@ -2723,7 +2723,7 @@ Checked against HEAD:
 | Agents name a service in `watch`, like `service#root:0#SessionStore.user` | open | `hook-agents.js` has 28 bytes left; an agent watches it through a component that holds the service, `aui-3.session.user` |
 | A watch on a service in a root container goes on when the app is stopped but the page stays | open | seen while building 99/20; it ends when DevTools closes |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |
-| A thrown error names its component; the leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
+| The leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
 | The open rows of rounds 96 to 98 | open | other code, or hook bytes |
 | Section 6 of the third review, section 5 of the second audit | ruled out | rejected or left out there |
 
@@ -2792,8 +2792,8 @@ Checked against HEAD:
 | Value in Validation | not there; fits only with bytes of `hook.js` | 100/13 `validation-value`, built: `hook.js` +97, `hook-plugins.js` +101, `hook-agents.js` +15; agents get no value |
 | Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor`, built: no hook byte, no new permission; only `http://localhost` and `http://127.0.0.1` |
 | Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99`, built: `hook.js` +8, 5 left |
-| Room | true | 100/16 `hook-room`, built: `hook.js` -220, 225 left; one helper for `JSON.parse` would have cost 7 bytes. `guarded` for `resources.ts`, `message-log.ts` and `timeline.ts` can give about 42, 51 and 66 more |
-| Review 12 Three answers | true | 100/17 `answers-from-the-hook` |
+| Room | true | 100/16 `hook-room`, built: `hook.js` -220, 225 left; one helper for `JSON.parse` would have cost 7 bytes. `guarded` for `resources.ts`, `message-log.ts` and `timeline.ts` gave 42, 51 and 66 more in 100/17 |
+| Review 12 Three answers | true | 100/17 `answers-from-the-hook`, built, all three: `hook.js` 259,775 to 259,969, 31 left. The answers cost 114, 407 and 26 bytes, far more than planned (81 and 29), because an old value is shown only where it is sure; `guarded` for 15 more reads gave 353 back |
 
 The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the run shows that the test had found the button Framework of Messages just before that view was hidden, and Playwright kept waiting for it. The test now waits for the shown view (100/15, tasks.md).
 
@@ -2806,6 +2806,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
 | An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | open | only the fields of objects carry the reason; more needs bytes in `hook.js`, found while building 100/15 |
+| The first update of a binding that switches one class, style or attribute (`active.class`, `x.attr`) shows no old value | open | the target property of such a binding can be the name of another property of the element, such as `hidden`; found while building 100/17 |
 | A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
 | Section 6 of the fourth review and every "Not taken" of section 5 | ruled out | rejected there; the decisions of the user in the roadmap win |
