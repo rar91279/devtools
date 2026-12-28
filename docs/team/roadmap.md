@@ -523,7 +523,7 @@ One QA at the end runs the full suite once, two browser tests at a time, the tou
 
 ## Next: round 100
 
-Scope decided by the user on 2026-12-28. Not started: the round begins only on the word of the user.
+Scope decided by the user on 2026-12-28. Not started: the round begins only on the word of the user. One OpenSpec change for each item is ready; what was found and measured is in the backlog, "Round 100".
 
 "Review" is `docs/team/framework-users-review-2026-12-28.md`, section 5, with the exact words; what its section 6 rejects stays out.
 
@@ -551,9 +551,12 @@ Built in groups, as in round 99: a checkpoint after each group (unit tests, lint
 
 ### Checked for the plan
 
-- **Vite** (7.3.6, read in its source, never called): `/__open-in-editor?file=` takes an absolute path or one relative to the folder the server runs in. It answers without an error also when no editor opened, so the panel can only say that it was sent. A call from the page itself has the same origin and needs no new permission.
+- **Vite** (7.3.6, read in its source, never called): `/__open-in-editor?file=` takes an absolute path or one relative to the folder the server runs in. It answers without an error also when no editor opened, so the panel can only say that it was sent. With a `base` in the config of Vite the address stands below it. A call from the page itself has the same origin and needs no new permission.
 - **Store actions:** the panel gets each action with the clock of the Timeline and the id of the row that caused it (`onStoreActions` in `devtools-shell.ts`). Not built, so "no hook bytes" is likely and not proven.
 - **An error names its component:** `eventWrapper` in `src/hook/timeline.ts` knows the owner and sees the error pass. Not built.
+- **The value in Validation** does not fit into `hook-plugins.js` alone. It fits when the hook hands over a function it has, for 93 bytes of `hook.js`.
+- **A frozen value** looks like a sealed one in the panel, so item 15 needs 8 bytes of `hook.js`.
+- **The component of an error** costs about 81 bytes and the first old value 29 (built, never run). Both fit only after item 16; its first merge gives 107 back.
 - **Room now:** `hook.js` 259,882 of 260,000, `hook-plugins.js` 19,866 of 20,000, `hook-agents.js` 29,972 of 30,000, `prehook.js` 3,714 of 4,096.
 
 ### Build order
