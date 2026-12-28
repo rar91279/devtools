@@ -59,14 +59,14 @@
   font-size: var(--size-small);
 }
 
-/* A long badge is cut before the name and the value */
+/* A long badge is cut before the name and the value; with a smaller shrink factor the name loses a part of a pixel and gets an ellipsis */
 .property-value:has(~ .watch-badge) {
   min-width: 6ch;
 }
 
 .watch-badge {
   display: flex;
-  flex: 0 1000 auto;
+  flex: 0 1000000 auto;
   min-width: 0;
   color: var(--text-muted);
   font-size: var(--size-ui);
@@ -74,7 +74,7 @@
 
 /* The words around the link are cut before the link; "pre" keeps the space beside a comma */
 .watch-badge > * {
-  flex: 0 1000 auto;
+  flex: 0 1000000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

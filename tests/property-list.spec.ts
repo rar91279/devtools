@@ -1827,7 +1827,7 @@ describe('PropertyList watch and break', () => {
       const { appHost, stop } = await shown(watched({ log: false, break: true }));
       await settle();
       const parts = [...row(appHost).querySelector('.watch-badge')!.children].map((part) => [part.tagName, part.textContent]);
-      expect(parts).toEqual([['SPAN', 'pauses on change, '], ['BUTTON', 'set from voucher.ts:16'], ['SPAN', '']]);
+      expect(parts).toEqual([['SPAN', 'pauses on change, '], ['BUTTON', 'set from voucher.ts:16']]);
       await stop(true);
     });
 

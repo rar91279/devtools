@@ -158,18 +158,21 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
   test('in a narrow pane the link to the last writer stays in sight, with Log alone and with Pause alone', async () => {
     const { app, panel, badge, choose } = await openCounter(context, port);
     const writer = `set from counter.ts:${WRITTEN_AT}`;
-    const narrow = (width: number) => panel.eval<{ inside: boolean; width: number; ellipsis: string }>(`(() => {
+    const narrow = (width: number) => panel.eval<{ inside: boolean; width: number; ellipsis: string; nameCut: boolean; onTheLine: boolean }>(`(() => {
       const r = ${row('value')};
       r.style.width = '${width}px';
       const link = r.querySelector('.watch-badge button');
       const [l, b, all] = [link, link.parentElement, r].map((e) => e.getBoundingClientRect());
+      const value = r.querySelector('.property-value').getBoundingClientRect();
+      const name = r.querySelector('.property-name');
+      const nameCut = name.getBoundingClientRect().width < name.scrollWidth - 1;
       r.style.width = '';
-      return { inside: l.left >= b.left - 0.5 && l.right <= b.right + 0.5 && b.right <= all.right, width: l.width, ellipsis: getComputedStyle(link).textOverflow };
+      return { inside: l.left >= b.left - 0.5 && l.right <= b.right + 0.5 && b.right <= all.right, width: l.width, ellipsis: getComputedStyle(link).textOverflow, nameCut, onTheLine: Math.abs(l.top + l.height / 2 - value.top - value.height / 2) < 3 };
     })()`);
     const checkNarrow = async () => {
       for (const [width, room] of [[230, 40], [280, 80], [360, 100]]) {
         const link = await narrow(width);
-        expect(link, `${width}px`).toMatchObject({ inside: true, ellipsis: 'ellipsis' });
+        expect(link, `${width}px`).toMatchObject({ inside: true, ellipsis: 'ellipsis', nameCut: false, onTheLine: true });
         expect(link.width, `${width}px`).toBeGreaterThanOrEqual(room);
       }
     };

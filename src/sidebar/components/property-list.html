@@ -73,7 +73,7 @@
     </template>
 
     <span if.bind="row.property.tag" class="row-tag" title.bind="row.property.tag.title">${row.property.tag.text}</span>
-    <span if.bind="row.watchBadge" id="${descriptionPrefix}-${$index}" class="watch-badge"><span>${row.watchBadge.before}</span><button if.bind="row.watchBadge.site" type="button" tabindex="${$index === focusIndex ? 0 : -1}" class="link-btn" title.bind="row.watchBadge.title" click.trigger="openWriter(row.watchBadge.site)">${row.watchBadge.link}</button><span>${row.watchBadge.after}</span></span>
+    <span if.bind="row.watchBadge" id="${descriptionPrefix}-${$index}" class="watch-badge"><span if.bind="row.watchBadge.before">${row.watchBadge.before}</span><button if.bind="row.watchBadge.site" type="button" tabindex="${$index === focusIndex ? 0 : -1}" class="link-btn" title.bind="row.watchBadge.title" click.trigger="openWriter(row.watchBadge.site)">${row.watchBadge.link}</button><span if.bind="row.watchBadge.after">${row.watchBadge.after}</span></span>
     <au-slot if.bind="row.depth === 0" name="actions"></au-slot>
     <button if.bind="copyable && !row.isGroup && !row.property.preview"
             type="button"
