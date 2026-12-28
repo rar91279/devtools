@@ -8,12 +8,14 @@ export interface PaletteEntry {
   detail?: string;
   /** Keys from SHORTCUTS, shown as a key in the detail slot */
   shortcut?: string;
+  /** Listed only once something is typed */
+  whenTyped?: true;
   run: () => void;
 }
 
 const MAX_ROWS = 50;
 
-/** Ctrl+K "Run a command": filters the entries the panel built when it opened */
+/** Ctrl+K "Run a command": filters the entries the panel built when it opened; more may join at the end while it is open */
 export class CommandPalette {
   @bindable entries: PaletteEntry[] = [];
   @bindable close: () => void = () => {};
@@ -32,8 +34,13 @@ export class CommandPalette {
     this.closed = false;
     this.query = '';
     this.returnTo = document.activeElement as HTMLElement | null;
+    this.entriesChanged();
+    this.activeIndex = 0;
+  }
+
+  entriesChanged(): void {
     this.haystacks = this.entries.map((entry) => `${entry.group} ${entry.label} ${entry.detail ?? ''}`.toLowerCase());
-    this.queryChanged();
+    this.filter();
   }
 
   attached(): void {
@@ -48,9 +55,13 @@ export class CommandPalette {
   }
 
   queryChanged(): void {
-    const words = this.query.toLowerCase().split(' ').filter(Boolean);
-    this.matches = this.entries.filter((_, i) => words.every((word) => this.haystacks[i].includes(word)));
+    this.filter();
     this.activeIndex = 0;
+  }
+
+  private filter(): void {
+    const words = this.query.toLowerCase().split(' ').filter(Boolean);
+    this.matches = this.entries.filter((entry, i) => (words.length || !entry.whenTyped) && words.every((word) => this.haystacks[i].includes(word)));
   }
 
   get rows(): PaletteEntry[] {

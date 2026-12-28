@@ -47,7 +47,7 @@ describe('command-palette', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-label')).toBe('Run a command');
     expect(field().getAttribute('aria-expanded')).toBe('true');
-    expect(field().getAttribute('placeholder')).toBe('Type a tab, action or component');
+    expect(field().getAttribute('placeholder')).toBe('Type a tab, action, component or service');
     const list = appHost.querySelector('[role="listbox"]')!;
     expect(field().getAttribute('aria-controls')).toBe(list.id);
     expect(document.activeElement?.getAttribute('role')).toBe('combobox');
@@ -86,6 +86,27 @@ describe('command-palette', () => {
     expect([enter.defaultPrevented, close.mock.calls.length]).toEqual([false, 0]);
     button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     expect(close).toHaveBeenCalledTimes(1);
+    await stop(true);
+  });
+
+  it('leaves entries that need a typed word out while the field is empty, and spaces are no word', async () => {
+    const { labels, type, stop } = await render([component('app-root'), { ...component('a[href]'), whenTyped: true }]);
+    expect(labels()).toEqual(['app-root']);
+    await type('href');
+    expect(labels()).toEqual(['a[href]']);
+    await type('  ');
+    expect(labels()).toEqual(['app-root']);
+    await stop(true);
+  });
+
+  it('entries that come while it is open join what is typed and keep the active row', async () => {
+    const { appHost, component: app, field, labels, press, type, stop } = await render([component('auth-panel'), component('auth-user')]);
+    await type('auth');
+    await press('ArrowDown');
+    app.entries = [...app.entries, { group: 'Services', label: 'AuthService', detail: 'Root container', whenTyped: true, run: mock() }];
+    await tasksSettled();
+    expect([field().value, labels()]).toEqual(['auth', ['auth-panel', 'auth-user', 'AuthService']]);
+    expect(appHost.querySelector('[role="option"][aria-selected="true"] .palette-label')!.textContent).toBe('auth-user');
     await stop(true);
   });
 

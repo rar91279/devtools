@@ -18,6 +18,7 @@ import type { Expandable } from '../../sidebar/components/search-row';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
 import { matchPath, RESTORE_MS, selectionPath, type PathStep } from '../../shared/selection-path';
+import { tasksSettled } from '@aurelia/runtime';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText } from '../status';
 import { startupOf, type Startup } from '../../shared/startup';
@@ -170,6 +171,7 @@ export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null
     if (node.hostTag) item.name = node.name;
     if (node.condition) item.condition = node.condition;
     if (itemTexts[node.componentId]) item.itemText = itemTexts[node.componentId];
+    if (node.kind === 'template-controller' || node.name === 'au-slot') item.className = 'quiet';
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
     return item;
   });
@@ -1183,9 +1185,10 @@ export class ComponentsTab {
     return !!this.search.text || !!this.search.test;
   }
 
-  /** The component rows the tree can show, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its item text, its shown parent and which one it is */
-  paletteRows(): { id: string; name: string; detail?: string }[] {
+  /** The component rows the tree can show, in tree order, for the command palette; rows inside an iframe name it, a repeated name says its item text, its shown parent and which one it is. The router's link attributes need a typed word, as they need a search in the tree */
+  paletteRows(): { id: string; name: string; detail?: string; whenTyped?: true }[] {
     const hidden = this.hiddenIds;
+    const routerRows = ProxyObservable.unwrap(this.routerRows);
     const rows: { id: string; name: string; itemText?: string; frame?: string; parent?: string }[] = [];
     const stack: [TreeItem, string | undefined, string | undefined][] = this.scopedItems.map((item): [TreeItem, undefined, undefined] => [item, undefined, undefined]).reverse();
     while (stack.length) {
@@ -1206,7 +1209,7 @@ export class ComponentsTab {
       seen.set(name, i);
       const place = n > 1 && parent ? `in ${parent} · ${i} of ${n}` : undefined;
       const detail = [itemText, frame, place].filter(Boolean).join(' · ');
-      return detail ? { id, name, detail } : { id, name };
+      return { id, name, ...(detail && { detail }), ...(routerRows.has(id) && { whenTyped: true as const }) };
     });
   }
 
@@ -1432,6 +1435,16 @@ export class ComponentsTab {
 
   private applySearch(): void {
     this.search = { text: this.query.text, test: rowFilterOf(this.query, this.fileNames, this.dirtyIds) };
+    if (this.filter && !this.selectedKey) void this.selectOnlyMatch(this.filter);
+  }
+
+  /** The step Enter would do. A match in another frame waits for Enter: going there builds the other tabs again */
+  private async selectOnlyMatch(filter: string): Promise<void> {
+    await tasksSettled().catch(() => {});
+    if (filter !== this.filter || this.selectedKey || this.restore || this.previousTree || this.startup.running) return;
+    const [id, ...more] = this.searchMatches;
+    if (!id || more.length || isFrameRow(id) || id === FRAMES_MORE) return;
+    if ((splitFrameKey(id).frame ?? null) === (this.shell?.selectedFrame ?? null)) this.step(1);
   }
 
   /** A read of its own after the tree, so a long list delays no row; the texts of the read before stay until it answers */

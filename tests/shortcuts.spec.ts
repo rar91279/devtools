@@ -31,7 +31,7 @@ describe('SHORTCUTS', () => {
   });
 
   it('lists Ctrl+K for the command palette right after the tab keys', () => {
-    expect(SHORTCUTS[1]).toEqual({ keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action or select a component' });
+    expect(SHORTCUTS[1]).toEqual({ keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action, record, or select a component or service' });
   });
 
   it('lists ? for the shortcuts list and Alt+Shift+O for the editor', () => {

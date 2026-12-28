@@ -28,6 +28,16 @@ const flush = async () => {
 };
 
 describe('toTreeItems', () => {
+  it('Colours: template controllers and au-slot are quiet, components and attributes are not', () => {
+    const items = toTreeItems([
+      node('a', 'if', [node('b', 'counter')], { kind: 'template-controller' }),
+      node('c', 'au-slot'),
+      node('d', 'tooltip', [], { kind: 'custom-attribute' }),
+      node('e', 'repeat', [], { kind: 'template-controller', inactive: true }),
+    ]);
+    expect([...items, items[0].children[0]].map((item) => [item.label, item.className ?? ''])).toEqual([['if', 'quiet'], ['au-slot', 'quiet'], ['tooltip', ''], ['repeat', 'inactive'], ['counter', '']]);
+  });
+
   it('maps nodes to rows with badge words', () => {
     const items = toTreeItems([
       node('a', 'repeat', [node('b', 'x'), node('c', 'x')], { kind: 'template-controller' }),
@@ -410,9 +420,9 @@ describe('ComponentsTab', () => {
       expect([tab.selectionHidden, ids().includes('n0')]).toEqual([false, true]);
     });
 
-    it('the command palette still lists them', async () => {
+    it('the command palette lists them only once something is typed', async () => {
       await load(2, 'href');
-      expect(tab.paletteRows().map((row) => row.name)).toContain('a[href]');
+      expect(tab.paletteRows().filter((row) => row.whenTyped).map((row) => row.name)).toEqual(['a[href]']);
     });
 
     it('selecting other rows does not rebuild the tree, and a link to a router attribute opens its closed parent and focuses its row', async () => {
@@ -459,6 +469,63 @@ describe('ComponentsTab', () => {
       await tasksSettled();
       expect(appHost.querySelector('#tree-nav')?.getAttribute('aria-selected')).toBe('true');
       expect(document.activeElement?.id).toBe('only');
+      await stop(true);
+    });
+  });
+
+  describe('the only match', () => {
+    const renderTree = async () => {
+      const TreeViewElement = await defineElement('tree-view', TreeView, 'src/sidebar/components/tree-view.html');
+      const App = class { tab = tab; };
+      const fixture = createFixture('<input id="find"><tree-view component.ref="tab.treeView" nodes.bind="tab.shownItems" selected-id.bind="tab.selectedKey" search.bind="tab.search"></tree-view>', App, [TreeViewElement, Registration.instance(IPlatform, PLATFORM)]);
+      await fixture.startPromise;
+      fixture.appHost.querySelector<HTMLElement>('#find')!.focus();
+      return fixture;
+    };
+    const find = async (text: string) => {
+      tab.filter = text;
+      await tasksSettled();
+      await flush();
+    };
+
+    beforeEach(async () => {
+      debugHost.getComponentTreeV2.mockResolvedValue(snapshot(node('app', 'app', [
+        node('panel', 'toggled-panel', [node('l', 'href', [], { kind: 'custom-attribute', hostTag: 'a' })]),
+        node('u1', 'user-card'),
+        node('u2', 'user-card', [node('own', 'href-list')]),
+      ])));
+      await tab.loadComponentTree();
+    });
+
+    it('is selected when nothing is, and the focus stays in the field', async () => {
+      const { stop } = await renderTree();
+      await find('panel');
+      expect([tab.selectedKey, tab.matchText, document.activeElement?.id]).toEqual(['panel', '1 of 1', 'find']);
+      await stop(true);
+    });
+
+    it('leaves an existing selection and several matches alone', async () => {
+      const { stop } = await renderTree();
+      await find('user');
+      expect([tab.selectedKey, tab.matchText]).toEqual([null, '2 matches']);
+      tab.selectTreeNode('app');
+      await find('panel');
+      expect([tab.selectedKey, tab.matchText]).toEqual(['app', '1 match']);
+      await stop(true);
+    });
+
+    it('counts the link attributes that join the tree with the search', async () => {
+      const { stop } = await renderTree();
+      await find('href');
+      expect([tab.selectedKey, tab.matchText]).toEqual([null, '2 matches']);
+      await stop(true);
+    });
+
+    it('waits for the user when the match is in a frame the other tabs do not read', async () => {
+      const { stop } = await renderTree();
+      shell.selectedFrame = 'http://f/';
+      await find('panel');
+      expect(tab.selectedKey).toBeNull();
       await stop(true);
     });
   });

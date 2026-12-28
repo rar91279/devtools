@@ -134,6 +134,17 @@ const PER_COMPONENT_PROVIDERS = new Set(['IContainer', 'INode', 'Element', 'HTML
 const baseName = (name: string): string => name.replace(/#\d+$/, '');
 type Holders = Record<ListedOrigin, Map<string, ServiceContainerInfo[]>>;
 
+/** Every service of the app (all apps without one), the app's own before the framework's; containers come parents first */
+export function servicesOf(containers: ServiceContainerInfo[], appIndex: number | null): { name: string; container: ServiceContainerInfo }[] {
+  const listed = new Set<string>();
+  const inApp = containers.filter((c) => {
+    const own = c.parentId === null ? appIndex === null || c.containerId === `root:${appIndex}` : listed.has(c.parentId);
+    if (own) listed.add(c.containerId);
+    return own;
+  });
+  return ORIGINS.flatMap((origin) => inApp.flatMap((container) => container.ownNames[origin].map((name) => ({ name, container }))));
+}
+
 export interface DuplicateNotice {
   origin: ListedOrigin;
   text: string;

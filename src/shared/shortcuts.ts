@@ -20,7 +20,7 @@ export const isFindShortcut = (event: KeyboardEvent): boolean =>
 /** The one list of keyboard shortcuts; tests/shortcuts.spec.ts keeps it equal to shortcuts.adoc */
 export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+[ / Alt+] (de-DE: Alt+Ü / Alt++)', where: 'Panel', action: 'Previous / next tab' },
-  { keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action or select a component' },
+  { keys: 'Ctrl+K / Cmd+K', where: 'Panel', action: 'Run a command: go to a tab, run a panel action, record, or select a component or service' },
   { keys: '? (de-DE: Shift+ß)', where: 'Panel, Elements pane', action: 'Show the keyboard shortcuts (not while typing in a text field)' },
   { keys: 'Alt+P', where: 'Panel, Elements pane', action: 'Start or stop the picker' },
   { keys: 'Esc', where: 'While picking', action: 'Cancel the picker' },

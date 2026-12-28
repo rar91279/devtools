@@ -576,6 +576,105 @@ describe('PanelApp', () => {
       expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-3');
     });
 
+    it('Record a profile and Record the Timeline show the tab and press its button, named by what it will do', () => {
+      app.timelineTab = { recording: false, loaded: null, toggleRecording: mock(), onTabActive: mock() };
+      app.profilerTab = { recording: false, toggleRecording: mock(), readRecordingEnd: mock() };
+      ctrlK();
+      expect(labels().slice(-4)).toEqual(['Actions: Record a profile', 'Actions: Record the Timeline', 'Components: counter', 'Components: app']);
+      run('Record a profile');
+      expect([app.activeTab, app.profilerTab.toggleRecording.mock.calls.length]).toEqual(['profiler', 1]);
+      ctrlK();
+      run('Record the Timeline');
+      expect([app.activeTab, app.timelineTab.toggleRecording.mock.calls.length]).toEqual(['timeline', 1]);
+      app.timelineTab.recording = app.profilerTab.recording = true;
+      ctrlK();
+      run('Stop recording the profile');
+      expect(app.profilerTab.toggleRecording).toHaveBeenCalledTimes(2);
+      ctrlK();
+      run('Stop recording the Timeline');
+      expect(app.timelineTab.toggleRecording).toHaveBeenCalledTimes(2);
+      jest.runOnlyPendingTimers();
+    });
+
+    it('offers no recording where the tab has no Record button: a loaded Timeline, and a file without an app', () => {
+      app.timelineTab = { recording: true, loaded: { line: 'Loaded' }, toggleRecording: mock(), onTabActive: mock() };
+      app.profilerTab = { recording: false, toggleRecording: mock(), readRecordingEnd: mock() };
+      ctrlK();
+      expect(labels().filter((label) => /record/i.test(label))).toEqual(['Actions: Record a profile']);
+      app.closePalette();
+      app.status.state = 'not-found';
+      app.fileOnly = true;
+      ctrlK();
+      expect(labels().filter((label) => /record/i.test(label))).toEqual([]);
+    });
+
+    describe('services', () => {
+      const container = (containerId: string, label: string, parentId: string | null, own: string[], framework: string[] = []) =>
+        ({ containerId, label, componentId: parentId && containerId, parentId, ownNames: { app: own, framework } });
+      const settle = async () => {
+        for (let i = 0; i < 4; i++) await Promise.resolve();
+      };
+      const services = () => (app.paletteEntries as { group: string; label: string; detail?: string; whenTyped?: true }[]).filter((entry) => entry.group === 'Services').map((entry) => [entry.label, entry.detail, entry.whenTyped]);
+
+      beforeEach(() => {
+        debugHost.listContainers = mock(() => Promise.resolve([
+          container('root:0', 'Root container', null, ['AuthService'], ['ILogger']),
+          container('aui-5', 'cart', 'root:0', ['CartState'], ['IContainer']),
+          container('root:1', 'Root container (app 2)', null, ['AuthService']),
+        ]));
+      });
+
+      it('join after the components once read, those of the app first, and need a typed word', async () => {
+        ctrlK();
+        expect(services()).toEqual([]);
+        await settle();
+        expect(services()).toEqual([
+          ['AuthService', 'Root container', true], ['CartState', 'cart', true], ['AuthService', 'Root container (app 2)', true],
+          ['ILogger', 'Root container', true], ['IContainer', 'cart', true],
+        ]);
+        expect(labels().indexOf('Services: AuthService')).toBe(labels().indexOf('Components: app') + 1);
+      });
+
+      it('follow the app the switcher picked', async () => {
+        app.appScope = 0;
+        ctrlK();
+        await settle();
+        expect(services().map(([name, where]) => `${name} in ${where}`)).toEqual(['AuthService in Root container', 'CartState in cart', 'ILogger in Root container', 'IContainer in cart']);
+      });
+
+      it('an entry selects the service in its own container', async () => {
+        app.showRegistrationLookup = mock();
+        ctrlK();
+        await settle();
+        run('CartState');
+        expect(app.showRegistrationLookup.mock.calls).toEqual([[{ containerId: 'aui-5', own: true }, 'CartState']]);
+      });
+
+      it('an answer that comes after the palette closed changes nothing, and an error lists none', async () => {
+        ctrlK();
+        app.closePalette();
+        await settle();
+        expect(app.paletteEntries).toBeNull();
+        debugHost.listContainers.mockResolvedValue({ error: 'no hook' });
+        ctrlK();
+        await settle();
+        expect(services()).toEqual([]);
+      });
+
+      it('are not asked for without an app', () => {
+        app.status.state = 'not-found';
+        app.fileOnly = true;
+        ctrlK();
+        expect(debugHost.listContainers).not.toHaveBeenCalled();
+      });
+    });
+
+    it('a row that needs a typed word keeps that in its entry', () => {
+      app.componentsTab.paletteRows = () => [{ id: 'aui-1', name: 'app' }, { id: 'aui-2', name: 'a[href]', whenTyped: true }];
+      ctrlK();
+      expect((app.paletteEntries as { group: string; whenTyped?: true }[]).filter((entry) => entry.group === 'Components').map((entry) => !!entry.whenTyped)).toEqual([false, true]);
+    });
+
     it('the Settings entries open Settings, the second one at the shortcut list', () => {
       const open = spyOn(app, 'openSettings');
       ctrlK();

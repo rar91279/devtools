@@ -11,7 +11,7 @@
 
 |kbd:[Ctrl+K] / kbd:[Cmd+K]
 |Panel
-|Run a command: go to a tab, run a panel action or select a component
+|Run a command: go to a tab, run a panel action, record, or select a component or service
 
 |kbd:[?] (de-DE: kbd:[Shift+ß])
 |Panel, Elements pane

@@ -52,6 +52,10 @@ describe('design tokens', () => {
       }
     }
 
+    it(`${name}: --text-muted on a hovered row is at least 4.5:1`, () => {
+      expect(contrast(color('--text-muted'), color('--bg-hover'))).toBeGreaterThanOrEqual(4.5);
+    });
+
     it(`${name}: --text on the selected row is at least 4.5:1`, () => {
       expect(contrast(color('--text'), color('--bg-selected'))).toBeGreaterThanOrEqual(4.5);
     });

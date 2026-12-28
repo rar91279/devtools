@@ -26,7 +26,7 @@ import { readProfileFile } from './profile-file';
 import { noticeHeading } from '../sidebar/components/state-notice';
 import { MemoryTab } from './tabs/memory-tab';
 import { RouterTab, type NavigationTarget } from './tabs/router-tab';
-import { ServicesTab, type PendingContainer } from './tabs/services-tab';
+import { ServicesTab, servicesOf, type PendingContainer } from './tabs/services-tab';
 import { ResourcesTab } from './tabs/resources-tab';
 import { StoreTab } from './tabs/store-tab';
 import { MessagingTab } from './tabs/messaging-tab';
@@ -110,8 +110,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** The Overview's one-line hint until the picker or the palette is first used, or it is dismissed */
   firstRunHint = readPref(PREF_FIRST_RUN_HINT, parseBoolean, true);
   timelineBufferSize = readPref(PREF_TIMELINE_BUFFER, parseBufferSize, DEFAULT_TIMELINE_BUFFER);
-  timelineTab: Pick<TimelineTab, 'recording' | 'setRecording' | 'onBufferSizeChanged' | 'showMoment' | 'hasRowNear' | 'showRow' | 'errorRowId' | 'onTabActive' | 'syncPluginRows'> | null = null;
-  profilerTab: { readRecordingEnd(): Promise<void>; profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
+  timelineTab: Pick<TimelineTab, 'recording' | 'loaded' | 'toggleRecording' | 'setRecording' | 'onBufferSizeChanged' | 'showMoment' | 'hasRowNear' | 'showRow' | 'errorRowId' | 'onTabActive' | 'syncPluginRows'> | null = null;
+  profilerTab: { toggleRecording(): Promise<void>; readRecordingEnd(): Promise<void>; profile: ProfileSnapshotV3 | null; recording: boolean; pageProfile: SavedProfile | null; showMoment(t: number, navigation: boolean): void; showStartup(name: string, componentId: string, saved: SavedProfile): void } | null = null;
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;
   private dialogsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -150,6 +150,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       else {
         this.hideFirstRunHint();
         this.paletteEntries = this.buildPaletteEntries();
+        if (this.status.isDetected) void this.addPaletteServices(this.paletteEntries);
       }
       return;
     }
@@ -188,8 +189,38 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       action('Open Settings', () => this.openSettings(null)),
       action('Show keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS), keys('Show the keyboard shortcuts (not while typing in a text field)')),
       ...(this.selectedElement && !this.componentsTab?.inspectorReadonly ? [action('Show reactivity graph', () => this.showReactivityGraph())] : []),
-      ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail }): PaletteEntry => ({ group: 'Components', label: name, detail, run: () => this.selectComponent(id) })),
+      ...this.recordEntries(action),
+      ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail, whenTyped }): PaletteEntry => ({ group: 'Components', label: name, detail, ...(whenTyped && { whenTyped }), run: () => this.selectComponent(id) })),
     ];
+  }
+
+  /** Only while the tab shows its Record button: not without an app, and not over a loaded Timeline */
+  private recordEntries(action: (label: string, run: () => void) => PaletteEntry): PaletteEntry[] {
+    const { profilerTab, timelineTab } = this;
+    if (!this.status.isDetected) return [];
+    const entry = (tabId: string, label: string, tab: { toggleRecording(): Promise<void> }) =>
+      action(label, () => {
+        this.showTab(tabId);
+        void tab.toggleRecording();
+      });
+    return [
+      ...(profilerTab ? [entry('profiler', profilerTab.recording ? 'Stop recording the profile' : 'Record a profile', profilerTab)] : []),
+      ...(timelineTab && !timelineTab.loaded ? [entry('timeline', timelineTab.recording ? 'Stop recording the Timeline' : 'Record the Timeline', timelineTab)] : []),
+    ];
+  }
+
+  /** The page answers after the palette opened, so the services join at its end */
+  private async addPaletteServices(entries: PaletteEntry[]): Promise<void> {
+    const containers = await this.debugHost.listContainers();
+    if (isHookCallError(containers) || this.paletteEntries !== entries) return;
+    const services = servicesOf(containers, this.appScope).map(({ name, container }): PaletteEntry => ({
+      group: 'Services',
+      label: name,
+      detail: container.label,
+      whenTyped: true,
+      run: () => this.showRegistrationLookup({ containerId: container.containerId, own: true }, name),
+    }));
+    this.paletteEntries = [...entries, ...services];
   }
 
   /** The apps of the selected frame, from the last app list read */
