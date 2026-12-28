@@ -8,6 +8,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { NavAction } from '@/sidebar/components/nav-action';
+import { PREF_HIDE_KEYS, writePref } from '@/sidebar/preferences';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { ValidationControllerRow, ValidationSnapshot } from '@/shared/types';
 import { defineElement, enterAndLeave, useButtonKeys } from './helpers';
@@ -130,11 +131,11 @@ describe('Validation tab', () => {
   it('validates and resets the selected controller, then reads the page again', async () => {
     const host = makeHost();
     const { appHost, stop } = await render(host);
-    host.state.snapshot = snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }] })]);
+    host.state.snapshot = snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required', value: '""' }] })]);
     button(appHost, 'Validate')!.click();
     await settle();
     expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'validate');
-    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required', '']]);
+    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', '""', '']]);
     expect(rows(appHost, '.validation-list')).toEqual([['forms-page.validation', '1', '1']]);
     button(appHost, 'Reset')!.click();
     await settle();
@@ -174,7 +175,7 @@ describe('Validation tab', () => {
   });
 
   it('puts Errors first and open in collapsible sections, Rules closed, and reveals an error field', async () => {
-    const host = makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }, { property: 'other', message: 'Bad.', rule: 'x' }] })]));
+    const host = makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required', value: '""' }, { property: 'other', message: 'Bad.', rule: 'x' }] })]));
     const { appHost, stop } = await render(host);
     const detail = appHost.querySelector('.validation-detail')!;
     expect(detail.querySelector('.section h3')).toBeNull();
@@ -189,6 +190,25 @@ describe('Validation tab', () => {
     (detail.querySelector('.validation-errors .nav-elements') as HTMLButtonElement).click();
     await settle();
     expect(host.revealValidationElement).toHaveBeenCalledWith(0);
+    await stop(true);
+  });
+
+  it('hides the value of a hidden name and a preview with a hidden key, by the setting of the moment', async () => {
+    const errors = [['password', '"hunter2"'], ['user.token', '"abc"'], ['card', '{pin: 1}'], ['login', '{password: "x"}'], ['note', '"{password: x}"'], ['total', undefined], ['secret', undefined]]
+      .map(([property, value]) => ({ property: property!, message: 'Wrong.', rule: 'custom', value }));
+    const { appHost, tab, stop } = await render(makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors })])));
+    const values = () => rows(appHost, '.validation-errors').map((row) => row[2]);
+    expect([...appHost.querySelectorAll('.validation-errors thead th')].map((th) => th.textContent)).toEqual(['Property', 'Message', 'Value', 'Elements']);
+    expect(values()).toEqual(['[hidden]', '[hidden]', '{pin: 1}', '[hidden]', '"{password: x}"', '', '']);
+    try {
+      writePref(PREF_HIDE_KEYS, 'pin');
+      tab().onTabActive(false);
+      tab().onTabActive(true);
+      await settle();
+      expect(values()).toEqual(['"hunter2"', '"abc"', '[hidden]', '{password: "x"}', '"{password: x}"', '', '']);
+    } finally {
+      localStorage.removeItem(PREF_HIDE_KEYS);
+    }
     await stop(true);
   });
 
@@ -256,7 +276,7 @@ describe('Validation tab', () => {
 describe('Validation tab follows the page', () => {
   afterEach(() => jest.useRealTimers());
 
-  const withError = () => snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required' }] })]);
+  const withError = () => snapshotOf([controller('aui-3', 'forms-page', 'validation', { errors: [{ property: 'name', message: 'Name is required.', rule: 'required', value: '""' }] })]);
 
   it('reads again once the page has other errors, and keeps the focus in the Fields table', async () => {
     jest.useFakeTimers();
@@ -271,7 +291,7 @@ describe('Validation tab follows the page', () => {
     host.state.changed = true;
     jest.advanceTimersByTime(1000);
     await settle();
-    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required', '']]);
+    expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', '""', '']]);
     expect(document.activeElement === reveal).toBe(true);
     await stop(true);
   });

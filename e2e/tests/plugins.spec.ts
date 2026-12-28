@@ -183,7 +183,7 @@ test.describe('Validation tab', () => {
     await expect(panel.locator('.status-bar').getByRole('button', { name: 'Refresh validation data' })).toBeVisible();
     await expect(panel.locator('.status-bar .status-item')).toHaveCount(0);
     await validation.getByRole('button', { name: 'Validate', exact: true }).click();
-    await expect(cells('.validation-errors')).toHaveText(['name', /\S/, 'required', '']);
+    await expect(cells('.validation-errors')).toHaveText(['name', /\S/, '""', '']);
     await expect(cells('.validation-list')).toHaveText(['forms-page.validation', '1', '1']);
     await validation.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(cells('.validation-list')).toHaveText(['forms-page.validation', '1', '']);

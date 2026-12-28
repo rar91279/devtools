@@ -31,7 +31,7 @@ export const forms: Judgement['forms'] = (deps, id, { controllers, more, orphans
     ...form,
     fields: first(form.fields.map(withoutIndex)),
     // a message can hold the value
-    errors: form.errors.map((error) => (secret && deps.parts.namesSecret(error.property, secret) ? { ...error, message: HIDDEN } : error)),
+    errors: form.errors.map(({ value: _, ...error }) => (secret && deps.parts.namesSecret(error.property, secret) ? { ...error, message: HIDDEN } : error)),
   })),
   more: more || undefined,
   withoutController: id ? undefined : first(orphans.map(withoutIndex)),

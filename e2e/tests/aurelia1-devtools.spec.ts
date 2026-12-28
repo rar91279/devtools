@@ -1213,8 +1213,18 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await validationButton('Reset');
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo.controller', '1', '']]);
     await validationButton('Validate');
-    await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), 'required', '']]);
+    await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', expect.any(String), '""', '']]);
     await expect.poll(() => validationRows('.validation-list')).toEqual([['plugin-demo.controller', '1', '1']]);
+    await validationButton('Reset');
+    await expect.poll(() => validationRows('.validation-errors')).toEqual([]);
+    await app.evaluate(() => {
+      const vm = (document.querySelector('router-view') as any).au['router-view'].viewModel.view.bindingContext;
+      vm.name = 'not-an-email';
+      vm.password = 'hunter2';
+      vm.controller.addError('Not an e-mail.', vm, 'name');
+      vm.controller.addError('Too short.', vm, 'password');
+    });
+    await expect.poll(() => validationRows('.validation-errors')).toEqual([['name', 'Not an e-mail.', '"not-an-email"', ''], ['password', 'Too short.', '[hidden]', '']]);
     panel.close();
   });
 

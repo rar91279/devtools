@@ -6,6 +6,7 @@ import type { elementLabel } from '../hook/overlay';
 import type { i18nService } from '../hook/plugins/i18n';
 import type { isValidationController } from '../hook/plugins/validation';
 import type { viewsOf, walkRendered, walkV1Controllers } from '../hook/tree';
+import type { valueText } from '../hook/updates';
 import type { componentName, eventAggregatorOf, v1Instance, v1Records, v1Roots } from '../hook/v1';
 import type { createPatches } from '../hook/vm-hooks';
 import type { namesSecret, previewHolds } from '../shared/hide-secrets';
@@ -31,6 +32,8 @@ export interface PluginKit {
   v1Instance: typeof v1Instance;
   v1Records: typeof v1Records;
   v1Roots: typeof v1Roots;
+  /** Missing in the hook of an older build */
+  valueText?: typeof valueText;
   viewsOf: typeof viewsOf;
   walkRendered: typeof walkRendered;
   walkV1Controllers: typeof walkV1Controllers;

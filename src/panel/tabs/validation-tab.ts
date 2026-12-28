@@ -1,8 +1,10 @@
 import { resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { formatNumber, plural } from '../../shared/notation';
+import { HIDDEN, namesSecret, previewHolds } from '../../shared/hide-secrets';
 import { noErrorsText } from '../../shared/validation-text';
 import type { StatusSource } from '../status';
+import { readHidePattern } from '../../sidebar/preferences';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { isHookCallError, type HookCallError, type ValidationControllerRow, type ValidationErrorRow, type ValidationFieldRow, type ValidationSnapshot } from '../../shared/types';
 
@@ -22,6 +24,10 @@ const TREE_COALESCE_MS = 300;
 const V2_WAY = 'newInstanceForScope(IValidationController)';
 const V1_WAY = 'NewInstance.of(ValidationController)';
 
+// a quoted text is a string, which holds no keys
+const shownValue = ({ property, value = '' }: ValidationErrorRow, hide: RegExp | null): string =>
+  value && hide && (namesSecret(property, hide) || (!value.startsWith('"') && previewHolds(value, hide))) ? HIDDEN : value;
+
 /** The Validation tab: the page's validation controllers; its page code is the on-demand build/hook-plugins.js */
 export class ValidationTab implements StatusSource {
   snapshot: ValidationSnapshot | null = null;
@@ -35,6 +41,7 @@ export class ValidationTab implements StatusSource {
   private shell: ValidationShell | null = null;
   private active = false;
   private reads = 0;
+  private hide = readHidePattern();
   // From the inspector: the component whose first controller the next read selects
   private wanted: string | null = null;
   private stops: Array<() => void> = [];
@@ -74,7 +81,9 @@ export class ValidationTab implements StatusSource {
     if (this.treeTimer) clearTimeout(this.treeTimer);
     this.treeTimer = null;
     this.pollTimer = active ? setInterval(() => void this.poll(), POLL_MS) : null;
-    if (active) void this.load();
+    if (!active) return;
+    this.hide = readHidePattern();
+    void this.load();
   }
 
   /** A validated field changes no component, so the page is asked whether its errors differ from the shown ones */
@@ -135,7 +144,7 @@ export class ValidationTab implements StatusSource {
   /** The selected controller's errors, each with the Fields row that has its element, if any */
   get errorRows(): Array<ValidationErrorRow & { field: ValidationFieldRow | undefined }> {
     const row = this.selected;
-    return row?.errors.map((error) => ({ ...error, field: row.fields.find((field) => field.property === error.property && field.n >= 0) })) ?? [];
+    return row?.errors.map((error) => ({ ...error, value: shownValue(error, this.hide), field: row.fields.find((field) => field.property === error.property && field.n >= 0) })) ?? [];
   }
 
   get orphanTitle(): string {

@@ -111,13 +111,13 @@ function nested(value: unknown): string {
   return String(value);
 }
 
-type ObserverLookup = Record<string, { getValue?: () => unknown } | undefined>;
+type ObserverLookup = Record<string, { getValue?: () => unknown; $get?: unknown; dirtyChecker?: unknown } | undefined>;
 
-/** Aurelia 2 (`$observers`) and Aurelia 1 (`__observers__`) turn observed fields into accessors; their observer holds the value. */
+/** Aurelia 2 (`$observers`) and Aurelia 1 (`__observers__`) turn observed fields into accessors; their observer holds the value. The observer of a getter (`$get`, or dirty-checked on Aurelia 1) would run it. */
 function observedValue(value: object, key: string): { value: unknown } | null {
   const host = value as { $observers?: ObserverLookup; __observers__?: ObserverLookup };
   const observer = host.$observers?.[key] ?? host.__observers__?.[key];
-  return typeof observer?.getValue === 'function' ? { value: observer.getValue() } : null;
+  return observer?.getValue && !observer.$get && !observer.dirtyChecker ? { value: observer.getValue() } : null;
 }
 
 /** Own enumerable data properties only, so getters never run; skips functions and `_` keys like the expanded view. */

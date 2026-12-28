@@ -43,26 +43,30 @@ function rulesOf(object: any): Array<{ property: string; rules: any[][] }> {
 
 const typeName = (value: any): string => String(value?.$controller?.definition?.name ?? value?.constructor?.name ?? 'Object');
 
-/** The results hold the valid ones too, so none means that nothing was validated or the results were reset */
-function outcomeOf(controller: any): { errors: ValidationErrorRow[]; validated: boolean } {
-  const results: any[] = isArray(controller?.results) ? controller.results : [];
-  return {
-    errors: results
-      .filter((result) => result?.valid === false)
-      .map((result) => ({ property: String(result.propertyName ?? ''), message: String(result.message ?? ''), rule: String(result.rule?.messageKey ?? '') })),
-    validated: !!results.length,
-  };
-}
-
 interface Found { id: string; componentId: string; component: string; property: string; viewModel: any; controller: any; version: 1 | 2 }
 
-type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLabel' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
+type ValidationKit = Pick<PluginKit, 'appRecords' | 'componentName' | 'elementLabel' | 'getInstanceId' | 'isValidationController' | 'v1Roots' | 'valueText' | 'viewsOf' | 'walkRendered' | 'walkV1Controllers'>;
 
-export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, v1Roots, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
+export function validationTools({ appRecords, componentName, elementLabel, getInstanceId, isValidationController, v1Roots, valueText, viewsOf, walkRendered, walkV1Controllers }: ValidationKit) {
   let revealed: WeakRef<Element>[] = [];
   // what the tab last read, so a poll compares the results without a walk through the app
   let known: WeakRef<object>[] = [];
   let shown = '[]';
+
+  /** The results hold the valid ones too, so none means that nothing was validated or the results were reset */
+  function outcomeOf(controller: any): { errors: ValidationErrorRow[]; validated: boolean } {
+    const results: any[] = isArray(controller?.results) ? controller.results : [];
+    return {
+      errors: results
+        .filter((result) => result?.valid === false)
+        .map(({ propertyName, object, message, rule }) => {
+          const property = String(propertyName ?? '');
+          // Aurelia 1 keeps the value of an observed property on its observer
+          return { property, message: String(message ?? ''), rule: String(rule?.messageKey ?? ''), value: valueText?.(object, property) ?? valueText?.(object?.__observers__?.[property], 'currentValue') };
+        }),
+      validated: !!results.length,
+    };
+  }
 
   function find(): { version: 1 | 2; found: Found[]; owners: any[] } {
     const records = appRecords();

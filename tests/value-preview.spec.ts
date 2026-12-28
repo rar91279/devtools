@@ -60,6 +60,18 @@ describe('previewValue', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it('leaves out a property whose observer would run the getter of the app', () => {
+    const get = mock(() => 1);
+    const literal: Record<string, unknown> = { id: 1 };
+    Object.defineProperty(literal, '$observers', { value: { total: { $get: get, getValue: get } } });
+    Object.defineProperty(literal, 'total', { get, enumerable: true });
+    const v1: Record<string, unknown> = { id: 2 };
+    Object.defineProperty(v1, '__observers__', { value: { total: { dirtyChecker: {}, getValue: get } } });
+    Object.defineProperty(v1, 'total', { get, enumerable: true });
+    expect([previewValue(literal), previewValue(v1)]).toEqual(['{id: 1}', '{id: 2}']);
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('previews Maps and Sets like the console', () => {
     expect(previewValue(new Map([['ann', 1]]))).toBe('Map(1) {"ann" => 1}');
     expect(previewValue(new Set([1, 'a']))).toBe('Set(2) {1, "a"}');

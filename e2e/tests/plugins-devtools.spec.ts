@@ -253,7 +253,7 @@ test.describe('Plugins tab in real DevTools', () => {
     panel.close();
   });
 
-  test('lists the error of a field the user leaves empty without Refresh, and drops it when the field is valid', async () => {
+  test('lists the error of a field the user leaves empty without Refresh, drops it when the field is valid, and shows the value of each error', async () => {
     const app = await turnOn(context);
     await app.locator('.nav-forms').click();
     await expect(app.locator('.forms-page')).toBeVisible();
@@ -268,13 +268,21 @@ test.describe('Plugins tab in real DevTools', () => {
     expect(await panel.eval<string[]>(`[...document.querySelectorAll('#panel-validation .validation-fields thead th')].map((th) => th.textContent.trim())`)).toEqual(['Property', 'Element', 'Trigger', 'Rules', 'Elements']);
     // dispatched: the page fires no focusout of its own while DevTools has the window focus
     await app.locator('.forms-name').dispatchEvent('focusout');
-    await expect.poll(errors).toEqual(['name | required']);
+    await expect.poll(errors).toEqual(['name | ""']);
     await app.locator('.forms-name').fill('Ann');
     await app.locator('.forms-name').dispatchEvent('focusout');
     await expect.poll(noErrors).toBe('No errors.');
     await clickButton(panel, '#panel-validation', 'Reset');
     await expect.poll(noErrors).toBe('Not validated yet.');
     expect(await count()).toBeUndefined();
+    await app.evaluate(() => {
+      const vm = (document.querySelector('forms-page') as any).$au['au:resource:custom-element'].viewModel;
+      vm.name = 'not-an-email';
+      vm.password = 'hunter2';
+      vm.validation.addError('Not an e-mail.', vm, 'name');
+      vm.validation.addError('Too short.', vm, 'password');
+    });
+    await expect.poll(errors).toEqual(['name | "not-an-email"', 'password | [hidden]']);
     panel.close();
   });
 

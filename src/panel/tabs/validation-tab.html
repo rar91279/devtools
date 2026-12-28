@@ -57,12 +57,12 @@
               <p if.bind="!selected.errors.length" class="empty validation-no-errors">${noErrors}</p>
               <table else class="list-table code validation-errors">
                 <caption class="sr-only">Errors</caption>
-                <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Rule</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>
+                <thead><tr><th scope="col">Property</th><th scope="col">Message</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Elements</span></th></tr></thead>
                 <tbody>
                   <tr repeat.for="error of errorRows">
                     <td>${error.property}</td>
                     <td>${error.message}</td>
-                    <td>${error.rule}</td>
+                    <td>${error.value}</td>
                     <td><nav-action if.bind="error.field" kind="elements" compact.bind="true" subject.bind="error.field.element" action.bind="() => revealField(error.field)"></nav-action></td>
                   </tr>
                 </tbody>

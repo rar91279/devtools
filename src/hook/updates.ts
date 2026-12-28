@@ -61,16 +61,16 @@ type Held = unknown;
 const hold = (value: unknown): Held =>
   isString(value) ? value.slice(0, HELD_STRING_MAX) : isObject(value) ? { ref: new WeakRef(value as object) } : value;
 
-/** What an attribute interpolation left on its target, without running a getter of the app */
-const resultOf = ({ target, targetProperty }: any): unknown => {
-  const own = ownDesc(target, targetProperty);
+/** What an object or element holds under a key, without running a getter of the app */
+const resultOf = (target: any, key: string): unknown => {
+  const own = ownDesc(target, key);
   if (own) {
     // Aurelia's accessor on an observed property; a ComputedObserver ($get) would run the app's getter
     const observer = (own.get as any)?.getObserver?.();
     return own.get ? (observer && !observer.$get ? observer.getValue() : NONE) : own.value;
   }
   // a web component's properties are the app's
-  return target.nodeType === 1 ? target.getAttribute(targetProperty) ?? (target.localName.includes('-') ? NONE : target[targetProperty]) : NONE;
+  return target.nodeType === 1 ? target.getAttribute(key) ?? (target.localName.includes('-') ? NONE : target[key]) : NONE;
 };
 
 const preview = (held: Held): string => {
@@ -81,6 +81,10 @@ const preview = (held: Held): string => {
 
 const valuesOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
   value === NONE ? {} : previous === NONE ? { value: preview(value) } : { value: preview(value), previous: preview(previous) };
+
+/** The preview of what a property holds, or of a path below it; undefined where only a getter of the app could tell */
+export const valueText = (object: unknown, path: string): string | undefined =>
+  valuesOf(hold(path.split('.').reduce((held, key) => (isObject(held) ? resultOf(held, key) : NONE), object)), NONE).value;
 
 export const UPDATES_CSS = `.box{border:2px solid ${ACCENT};animation:au-fade ${LIFETIME}ms linear forwards}
 .label{position:absolute;left:0;top:0;max-width:100%;padding:0 4px}
@@ -141,7 +145,7 @@ const wrapUpdateTarget = (orig: (...args: any[]) => any) =>
       try {
         const ms = p?.update(this, start!);
         if (ms && entry) spent.set(entry.id, (spent.get(entry.id) ?? 0) + ms);
-        if (reads) record?.(this, resultOf(this), entry);
+        if (reads) record?.(this, resultOf((this as any).target, (this as any).targetProperty), entry);
       } catch {}
     }
   };

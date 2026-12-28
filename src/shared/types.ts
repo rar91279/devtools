@@ -119,7 +119,8 @@ export interface I18nMissingAnswer { recording: boolean; rows: I18nMissingRow[];
 export interface ValidationFieldRow { n: number; property: string; element: string; trigger: string; rules: string }
 /** sequence counts from 1; when: the rule has a condition */
 export interface ValidationRuleRow { property: string; rule: string; sequence: number; tag: string; when: boolean }
-export interface ValidationErrorRow { property: string; message: string; rule: string }
+/** value: the preview of what the property holds now; missing where only a getter of the app could tell, and with an older hook */
+export interface ValidationErrorRow { property: string; message: string; rule: string; value?: string }
 /** id: componentId and property; validated: there is a result, valid or not; fieldCount counts every field, fields lists the first of the read's 500 */
 export interface ValidationControllerRow { id: string; componentId: string; component: string; property: string; trigger: string; renderers: string[]; fieldCount: number; fields: ValidationFieldRow[]; objects: Array<{ name: string; rules: number }>; rules: ValidationRuleRow[]; errors: ValidationErrorRow[]; validated: boolean }
 /** A v2 field with & validate that no listed controller has registered */

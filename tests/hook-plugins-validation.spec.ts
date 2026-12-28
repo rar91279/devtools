@@ -162,6 +162,71 @@ describe('validationSnapshot on Aurelia 2', () => {
   });
 });
 
+describe('value of an error', () => {
+  const errorsOf = (results: object[], kit: object = {}) => {
+    const { root, vm } = v2Page();
+    vm.validation.results = results;
+    return validationTools({ ...kitFor([v2Record(root)]), ...kit }).validationSnapshot().controllers[0].errors;
+  };
+  const valueOf = (object: unknown, propertyName: string | undefined = 'name') => errorsOf([{ valid: false, propertyName, object, message: 'Wrong.', rule: new Rule('custom') }])[0].value;
+  const accessor = (get: () => unknown, observer?: object) => Object.defineProperty({}, 'name', { get: observer ? Object.assign(get, { getObserver: () => observer }) : get, enumerable: true });
+
+  it('previews what an own property holds, an empty text too', () => {
+    expect([valueOf({ name: '' }), valueOf({ name: 'Al' }), valueOf({ name: 3 }), valueOf({ name: null }), valueOf({ name: { id: 1 } })]).toEqual(['""', '"Al"', '3', 'null', '{id: 1}']);
+  });
+
+  it('cuts a long value', () => {
+    expect(valueOf({ name: 'x'.repeat(500) })).toBe(`"${'x'.repeat(58)}…`);
+  });
+
+  it('reads an observed property and a bindable from the observer of Aurelia 2', () => {
+    const get = mock(() => 'from the getter');
+    expect(valueOf(accessor(get, { getValue: () => 'Al' }))).toBe('"Al"');
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('follows the path of a rule on a nested property', () => {
+    expect([valueOf({ address: { city: '' } }, 'address.city'), valueOf({ address: null }, 'address.city')]).toEqual(['""', undefined]);
+  });
+
+  it('runs no getter of the app', () => {
+    const get = mock(() => 'computed');
+    class Order { get name() { return get(); } }
+    const v1 = Object.defineProperty(accessor(get), '__observers__', { value: { name: { dirtyChecker: {}, oldValue: 'old', getValue: get } } });
+    expect([valueOf(accessor(get)), valueOf(accessor(get, { $get: get, getValue: get })), valueOf(new Order()), valueOf(v1)]).toEqual([undefined, undefined, undefined, undefined]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('reads an observed property and a bindable from the observer of Aurelia 1', () => {
+    const get = mock(() => 'from the getter');
+    const observed = Object.defineProperty(accessor(get), '__observers__', { value: { name: { currentValue: '' } } });
+    class Field { get name() { return get(); } }
+    const bindable = Object.defineProperty(new Field(), '__observers__', { value: { name: { currentValue: 'Al' } } });
+    expect([valueOf(observed), valueOf(bindable)]).toEqual(['""', '"Al"']);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('has none for an error without an object or a property', () => {
+    expect([valueOf(null), valueOf(undefined), valueOf({ name: 'Al' }, null as any)]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('has none with the hook of an older build', () => {
+    expect(errorsOf([{ valid: false, propertyName: 'name', object: { name: 'Al' }, message: 'Wrong.', rule: new Rule('custom') }], { valueText: undefined })).toEqual([{ property: 'name', message: 'Wrong.', rule: 'custom', value: undefined }]);
+  });
+
+  it('tells the tab when the value of a listed error changes', () => {
+    const { root, vm } = v2Page();
+    vm.validation.results = [{ valid: false, propertyName: 'name', object: vm, message: 'Name is required.', rule: new Rule('required') }];
+    const tools = validationTools(kitFor([v2Record(root)]));
+    tools.validationSnapshot();
+    expect(tools.validationChanged()).toBe(false);
+    vm.name = 'A';
+    expect(tools.validationChanged()).toBe(true);
+    tools.validationSnapshot();
+    expect(tools.validationChanged()).toBe(false);
+  });
+});
+
 describe('validationSnapshot on Aurelia 1', () => {
   it('reads __rules__, the behavior name as the field trigger and validateTrigger by name', () => {
     const el = input('name-input');

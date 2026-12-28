@@ -265,6 +265,12 @@ describe('forms and i18n areas', () => {
   const forms = (more: object = {}) => ({ version: 2, controllers: [form('aui-2'), form('aui-3')], more: 0, orphans: [], ...more });
   const plugins = [{ id: 'au:i18n' }, { id: 'au:validation' }];
 
+  it('leaves out the value of an error, as it does with a hook that sends none', async () => {
+    const errors = [{ property: 'name', message: 'Too short.', rule: 'minLength', value: '"Al"' }];
+    const read = reader({ getPlugins: () => plugins, validationSnapshot: () => forms({ controllers: [form('aui-3', { errors })] }) });
+    expect((await read('forms')).controllers[0].errors).toEqual([{ property: 'name', message: 'Too short.', rule: 'minLength' }]);
+  });
+
   it('names the field, the rule and the message of each error, and hides the message of a hidden field', async () => {
     const validationSnapshot = mock((_agent: boolean) => forms({ orphans: [{ n: 4, element: 'input.city', component: 'app' }] }));
     const read = reader({ getPlugins: () => plugins, validationSnapshot });
