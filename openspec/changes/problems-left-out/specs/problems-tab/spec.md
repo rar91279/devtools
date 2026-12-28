@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Filter by errors or warnings
-With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" with their counts in parentheses, one pressed at a time, and always the search row "Filter problems". The Warnings view, and All below the list, SHALL read "Aurelia warnings appear here while the Timeline records." with a button to the Timeline, in All only while it does not record and no warning is listed.
+With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" with their counts in parentheses, one pressed at a time, and always the search row "Filter problems". The Warnings view, and All below the list, SHALL read "Aurelia warnings appear here while the Timeline records." with a button to the Timeline, only while it does not record, in All also only without a listed warning or filter text.
 
 #### Scenario: Only errors [unit]
 - **WHEN** the list holds two errors and no warning
@@ -17,4 +17,4 @@ With both kinds present the tab SHALL show chips "All", "Errors" and "Warnings" 
 
 #### Scenario: Line in All [unit]
 - **WHEN** the list holds one error, nothing records and All is shown
-- **THEN** the line and its button stand below the list; they are gone once the Timeline records or a warning is listed
+- **THEN** the line and its button stand below the list; they are gone once the Timeline records, a warning is listed or the filter has text

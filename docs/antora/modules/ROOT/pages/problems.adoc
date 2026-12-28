@@ -1,9 +1,9 @@
 = Problems
-:description: One list of what is wrong on the page: errors, warnings, elements that are not registered and mixed Aurelia versions, without a recording.
+:description: One list of what is wrong on the page: errors, warnings, elements that are not registered and mixed Aurelia versions; only Aurelia's own warnings need a recording.
 
 The *Problems* tab is the last tab.
 It appears with the first problem of the page and stays until you leave the page; a page without a problem has no such tab.
-Nothing opens it for you, and nothing has to record.
+Nothing opens it for you, and nothing has to record, with one exception: Aurelia's own warnings are listed only while the xref:timeline.adoc[Timeline] records.
 It works on Aurelia 1 and Aurelia 2.
 
 image::problems.png["Problems tab with an error in a lifecycle hook, an Aurelia warning and an element that is not registered; the details show the component and the stack trace of the error"]
@@ -24,7 +24,8 @@ Warnings:
 
 * *Unregistered element*: a tag that Aurelia does not know (see <<unregistered-elements>>)
 * *Mixed versions*: an `@aurelia/*` package of another version than Aurelia itself (Aurelia 2 only)
-* *Aurelia warning*: what Aurelia warns about in the Console, only while the xref:timeline.adoc[Timeline] records; the *Warnings* view says so and has a button to the Timeline
+* *Aurelia warning*: what Aurelia warns about in the Console, only while the xref:timeline.adoc[Timeline] records.
+While it does not, a line says so and has a button to the Timeline: in the *Warnings* view, and below the list in *All* when no warning is listed and nothing is filtered.
 
 The same problem on the same line of the same component is one row with its number, for example "(3 times)", and the time of the last one.
 The page keeps its last 200 errors.

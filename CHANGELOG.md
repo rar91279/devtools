@@ -10,6 +10,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.
 
+- **Problems** says what it leaves out: while the Timeline does not record and no warning is listed, "Aurelia warnings appear here while the Timeline records." stands below the list, with a button to the Timeline. Before, only the *Warnings* view said so. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28
