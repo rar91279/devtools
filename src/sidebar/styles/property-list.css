@@ -59,9 +59,10 @@
   font-size: var(--size-small);
 }
 
-/* A long badge is cut before the name and the value; with a smaller shrink factor the name loses a part of a pixel and gets an ellipsis */
+/* A long badge is cut before the name and the value; with a smaller shrink factor the name loses a part of a pixel and gets an ellipsis. A short name or value takes no more than its own width */
+.property-name:has(~ .watch-badge),
 .property-value:has(~ .watch-badge) {
-  min-width: 6ch;
+  min-width: calc-size(max-content, min(size, 6ch));
 }
 
 .watch-badge {

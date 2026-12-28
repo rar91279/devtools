@@ -170,7 +170,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
       return { inside: l.left >= b.left - 0.5 && l.right <= b.right + 0.5 && b.right <= all.right, width: l.width, ellipsis: getComputedStyle(link).textOverflow, nameCut, onTheLine: Math.abs(l.top + l.height / 2 - value.top - value.height / 2) < 3 };
     })()`);
     const checkNarrow = async () => {
-      for (const [width, room] of [[230, 35], [280, 80], [360, 100]]) {
+      for (const [width, room] of [[212, 35], [230, 35], [280, 80], [360, 100]]) {
         const link = await narrow(width);
         expect(link, `${width}px`).toMatchObject({ inside: true, ellipsis: 'ellipsis', nameCut: false, onTheLine: true });
         expect(link.width, `${width}px`).toBeGreaterThanOrEqual(room);
