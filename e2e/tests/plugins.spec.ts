@@ -63,9 +63,9 @@ test.describe('Plugins tab', () => {
     await expect(tablist.getByRole('tab', { name: 'Validation' })).toHaveCount(1);
     await expect(tablist.getByRole('tab', { name: 'i18n' })).toHaveCount(1);
     await expect(tablist.getByRole('tab', { name: 'Plugins' })).toHaveCount(0);
-    // The page's Dialogs plugin has no tab of its own, so its name stays, without a link
-    await expect(panel.locator('#panel-overview dt', { hasText: 'Plugins' }).locator('xpath=following-sibling::dd[1]')).toHaveText('Dialogs');
-    await expect(panel.locator('#panel-overview').getByRole('button', { name: 'Dialogs' })).toHaveCount(0);
+    // The Plugins line names the panels of the Plugins tab, so it goes with the tab
+    await expect(panel.locator('#panel-overview').getByRole('button', { name: /^Stores, / })).toBeVisible();
+    await expect(panel.locator('#panel-overview dt', { hasText: 'Plugins' })).toHaveCount(0);
     await app.close();
     await panel.close();
   });

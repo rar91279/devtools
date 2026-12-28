@@ -31,6 +31,18 @@ test.describe('Row and detail actions in real DevTools', () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const logs: ConsoleMessage[] = [];
       app.on('console', (message) => message.text().includes('[Aurelia DevTools]') && logs.push(message));
+      // In a low window the stacked detail is lower than its own sticky head, which then covers the row under the pointer
+      await app.setViewportSize({ width: 1400, height: 1100 });
+      // The hook holds payloads weakly, and the browser can free one before the test logs it
+      await app.addInitScript(() => {
+        const held: object[] = [];
+        window.WeakRef = class<T extends object> extends WeakRef<T> {
+          constructor(target: T) {
+            super(target);
+            held.push(target);
+          }
+        } as typeof WeakRef;
+      });
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await openPanelReady(port, app, ['getMessageLog']);
@@ -44,9 +56,6 @@ test.describe('Row and detail actions in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('.nav-sources')`), { timeout: 10000 }).toBe(true);
 
       expect(await panel.eval<string[]>(ACTIONS)).toEqual(['More actions']);
-      await realKey(panel, 'KeyL', 'l', 1, { target: 'document.querySelector("#tab-messaging")', effect: async () => logs.length > 0 });
-      await expect.poll(() => logs.length).toBeGreaterThan(0);
-      expect(logs[0].text()).toContain('counter:changed payload');
       await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
       await expect.poll(() => panel.eval<string[]>(ACTIONS)).toEqual(['More actions', 'Log to console', 'Copy as JSON', 'Exclude this message']);
       await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
@@ -58,14 +67,18 @@ test.describe('Row and detail actions in real DevTools', () => {
       await move('document.querySelector("#tab-messaging")');
       await expect.poll(opacity).toBe('0');
       const before = await places();
-      await move(ROW);
-      await expect.poll(opacity).toBe('1');
+      // Again on each try: the row can still move after its point was read
+      await expect.poll(async () => (await move(ROW), opacity())).toBe('1');
       expect(await places()).toEqual(before);
       await move('document.querySelector("#tab-messaging")');
       await expect.poll(opacity).toBe('0');
       await panel.eval(`(${SOURCES}.focus(), true)`);
       await expect.poll(opacity).toBe('1');
       expect(await panel.eval<number>(`Math.round(${ROW}.getBoundingClientRect().right - ${ROW}.querySelector('.nav-editor').getBoundingClientRect().right)`)).toBeLessThanOrEqual(12);
+      // Last, as it opens the console drawer, which makes the panel lower
+      await realKey(panel, 'KeyL', 'l', 1, { target: 'document.querySelector("#tab-messaging")', effect: async () => logs.length > 0 });
+      await expect.poll(() => logs.length).toBeGreaterThan(0);
+      expect(logs[0].text()).toContain('counter:changed payload');
       panel.close();
     });
 

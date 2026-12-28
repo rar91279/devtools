@@ -71,6 +71,8 @@ const rows = (app: Page): Promise<any[]> => app.evaluate(() => (window as any)._
 test.describe('Timeline tab', () => {
   test('AC1: record, clear, filter and the six layer toggles are reachable by role', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
+    // This bridge has no getApps, which tells the panel that the page has a store
+    await panel.evaluate(() => ((window as any).__vm.hasStore = true));
     const tab = timelinePanel(panel);
     await expect(tab.getByRole('button', { name: 'Record', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
