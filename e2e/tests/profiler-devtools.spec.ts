@@ -247,9 +247,8 @@ test.describe('Profiler tab in real DevTools', () => {
   ] as const) {
     test(`leads from a long frame to the slow component and its slow method on ${name}`, async () => {
       const { panel } = await record(`${base}?profile=slow`, async (app) => {
-        const show = app.locator('.profile-card-btn');
-        await show.scrollIntoViewIfNeeded();
-        await show.click();
+        // from a timer: on Linux a real click gives the window focus to the page, and the panel cannot take it back for Alt+C
+        await app.locator('.profile-card-btn').evaluate((button: HTMLButtonElement) => void setTimeout(() => button.click()));
         await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
         await app.evaluate(() => new Promise<void>((resolve) => new PerformanceObserver((list, observer) => list.getEntries().some((entry: any) => entry.scripts?.some((s: any) => s.duration >= 180)) && (observer.disconnect(), resolve())).observe({ type: 'long-animation-frame', buffered: true })));
       });

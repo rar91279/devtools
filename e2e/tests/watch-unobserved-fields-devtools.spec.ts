@@ -28,8 +28,9 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
       const app = context.pages()[0] ?? (await context.newPage());
       const ready = () => expect(app.locator('.order-form .summary')).toContainText('Ada Lovelace, Analytical Engines: ');
       const order = async () => {
-        await app.locator('.order-form .accept-terms').check();
-        await app.locator('.order-form .submit-order').click();
+        // dispatched: on Linux a real click gives the window focus to the page, and the panel cannot take it back for the next key
+        await app.locator('.order-form .accept-terms').evaluate((box: HTMLInputElement) => { if (!box.checked) box.click(); });
+        await app.locator('.order-form .submit-order').dispatchEvent('click');
       };
       await app.goto(url);
       await ready();
@@ -62,7 +63,7 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
 
       await panel.eval(chooseRowAction(row('internalNote'), 'Log changes to console'));
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('');
-      await app.locator('.order-form .submit-order').click();
+      await app.locator('.order-form .submit-order').dispatchEvent('click');
       await expect.poll(() => panel.eval<boolean>(NOT_OBSERVED)).toBe(true);
       expect(lines).toHaveLength(1);
 
