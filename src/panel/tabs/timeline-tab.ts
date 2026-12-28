@@ -10,7 +10,7 @@ import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref,
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { type ExcludeRule, HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
-import { activityAt } from '../../shared/profile';
+import { CalledMethod, activityAt, calledMethodOf } from '../../shared/profile';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -28,7 +28,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
-import { COMPONENT_GONE, clearTitle, couldNot, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const QUIET_MS = 2000;
@@ -309,6 +309,8 @@ export class TimelineTab {
   loading = false;
   error: string | null = null;
   componentDetached = false;
+  /** The method the page last found in its component, as methodKey */
+  foundMethod = '';
   newCount = 0;
   /** A saved file shown read-only; live rows keep arriving in items meanwhile */
   loaded: { line: string; items: TimelineItem[]; folded: Map<string, string> } | null = null;
@@ -735,7 +737,35 @@ export class TimelineTab {
   }
 
   get hasOpenActions(): boolean {
-    return !!this.targetName || (!!this.site && !this.loaded);
+    return !!this.targetName || !!this.method || (!!this.site && !this.loaded);
+  }
+
+  /** The method the handler of an event calls; the row names the component whose template holds the binding */
+  private calledBy({ row }: TimelineItem): CalledMethod | null {
+    return row.layer === 'events' && row.detail?.handler ? calledMethodOf(`${row.title} → ${row.detail.handler}`, row) : null;
+  }
+
+  private methodKey(item: TimelineItem, method: CalledMethod): string {
+    return `${item.page} ${method.componentId} ${method.member}`;
+  }
+
+  /** The method to open, once the page has said that the component has it */
+  get method(): CalledMethod | null {
+    const item = this.selected;
+    const method = item && !this.loaded && !this.componentGone ? this.calledBy(item) : null;
+    return method && this.methodKey(item!, method) === this.foundMethod ? method : null;
+  }
+
+  async openMethodInSources(): Promise<void> {
+    const { method } = this;
+    if (!method) return;
+    const result = await this.debugHost.openMemberSource(method.componentId, method.member);
+    if (result !== true) this.announcer.announce(couldNotOpen(method.text, result));
+  }
+
+  async openMethodInEditor(): Promise<void> {
+    const { method } = this;
+    if (method) await this.editor.open({ kind: 'member', id: method.componentId, member: method.member, componentName: method.componentName });
   }
 
   showInProfiler(): void {
@@ -1318,7 +1348,10 @@ export class TimelineTab {
     this.selectedDropped = false;
     this.revealNote = null;
     this.focusId = item.key;
-    this.loads.run(() => void this.checkComponent(item), held);
+    this.loads.run(() => {
+      void this.checkComponent(item);
+      void this.checkMethod(item);
+    }, held);
   }
 
   private async checkComponent(item: TimelineItem): Promise<void> {
@@ -1326,6 +1359,13 @@ export class TimelineTab {
     if (!id || this.isOfOldPage(item)) return;
     const gone = await componentGone(this.debugHost, id);
     if (this.selected === item) this.componentDetached = gone;
+  }
+
+  private async checkMethod(item: TimelineItem): Promise<void> {
+    const method = this.loaded || this.isOfOldPage(item) ? null : this.calledBy(item);
+    if (!method) return;
+    const found = await this.debugHost.hasMethod(method.componentId, method.member);
+    if (this.selected === item) this.foundMethod = found ? this.methodKey(item, method) : '';
   }
 
   toggleSection(name: string): void {

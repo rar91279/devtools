@@ -54,6 +54,7 @@ function makeHost() {
     clearTimeline: mock(async () => true),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: [{ componentId: 'aui-3', name: 'counter', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] }], generatedAt: 0 })),
     highlight: mock(async (_id: string | null) => true),
+    hasMethod: mock(async (_componentId: string, _member: string) => false),
   };
 }
 
@@ -1724,6 +1725,107 @@ describe('timeline-tab links', () => {
     await settle();
     expect(note()).toBeNull();
     await stop(true);
+  });
+
+  describe('the handler of an event', () => {
+    const openTitles = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('.nav-sources, .nav-editor')].map((b) => b.title);
+    const handled = (handler: string, extra: Partial<TimelineRow> = {}) => row({ detail: { target: 'button.increment', handler }, ...extra });
+    const TO_INCREMENT = ['Open increment() of counter in Sources (Alt+O)', 'Open increment() of counter in JetBrains IDEs (Alt+Shift+O)'];
+    const methodHost = () => Object.assign(makeHost(), {
+      hasMethod: mock(async (_id: string, member: string) => member === 'increment'),
+      openMemberSource: mock(async (): Promise<boolean | { error: string }> => true),
+      openInEditor: mock(async () => ({ ok: true, message: 'Opened' })),
+    });
+    const pick = async (root: Element, index: number) => {
+      options(root)[index].click();
+      await settle();
+    };
+
+    beforeEach(() => localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' })));
+
+    it('opens the method of a plain call in Sources and in the editor', async () => {
+      const host = methodHost();
+      const { appHost, shell, announcer, stop } = await render({ host });
+      shell.push(handled('increment()'));
+      await settle();
+      await pick(appHost, 0);
+      expect(host.hasMethod.mock.calls as unknown[]).toEqual([['aui-3', 'increment']]);
+      expect(openTitles(appHost)).toEqual(TO_INCREMENT);
+      expect([...appHost.querySelectorAll('.open-actions .nav-action')].map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['Alt+E', 'Alt+O', 'Alt+Shift+O']);
+      q(appHost, '.nav-sources')!.click();
+      await settle();
+      expect(host.openMemberSource.mock.calls as unknown[]).toEqual([['aui-3', 'increment']]);
+      q(appHost, '.nav-editor')!.click();
+      await settle();
+      expect((host.openInEditor.mock.calls[0] as unknown[])[0]).toEqual({ kind: 'member', id: 'aui-3', member: 'increment', componentName: 'counter' });
+      host.openMemberSource.mockResolvedValue({ error: 'gone' });
+      q(appHost, '.nav-sources')!.click();
+      await settle();
+      expect(announcer.message).toBe('Could not open increment() of counter in Sources: It is no longer on the page.');
+      await stop(true);
+    });
+
+    it('has no buttons for an expression, a missing method or a row without a component', async () => {
+      const host = methodHost();
+      const { appHost, shell, stop } = await render({ host });
+      shell.push(handled('increment()', { componentId: undefined, componentName: undefined }), handled('missing()'), handled('count = count + 1'), row({ detail: { target: 'button' } }));
+      await settle();
+      for (const index of [0, 1, 2, 3]) {
+        await pick(appHost, index);
+        expect([index, openTitles(appHost)]).toEqual([index, []]);
+      }
+      expect(host.hasMethod.mock.calls as unknown[]).toEqual([['aui-3', 'missing']]);
+      await stop(true);
+    });
+
+    it('never shows the buttons of the row selected before', async () => {
+      const host = methodHost();
+      const answers: Array<(found: boolean) => void> = [];
+      host.hasMethod.mockImplementation(() => new Promise<boolean>((resolve) => answers.push(resolve)));
+      const { appHost, shell, stop } = await render({ host });
+      shell.push(handled('missing()'), handled('increment()'));
+      await settle();
+      await pick(appHost, 0);
+      await pick(appHost, 1);
+      answers[1](false);
+      answers[0](true);
+      await settle();
+      expect(openTitles(appHost)).toEqual([]);
+      await stop(true);
+    });
+
+    it('has no buttons when the component is gone or the row is from before a reload', async () => {
+      const host = methodHost();
+      const { appHost, shell, stop } = await render({ host });
+      shell.push(handled('increment()', { componentId: 'aui-gone' }), handled('increment()'));
+      await settle();
+      await pick(appHost, 0);
+      expect(openTitles(appHost)).toEqual(TO_INCREMENT);
+      await pick(appHost, 1);
+      expect(openTitles(appHost)).toEqual([]);
+      await pick(appHost, 0);
+      shell.navigate();
+      await settle();
+      expect(openTitles(appHost)).toEqual([]);
+      host.hasMethod.mockClear();
+      await pick(appHost, 1);
+      await pick(appHost, 0);
+      expect(openTitles(appHost)).toEqual([]);
+      expect(host.hasMethod).not.toHaveBeenCalled();
+      await stop(true);
+    });
+
+    it('has no buttons in a loaded file and does not ask the page', async () => {
+      const host = methodHost();
+      const { appHost, tab, stop } = await render({ host });
+      await tab.loadFile(new File([saveTimelineFile([handled('increment()')], { url: 'http://localhost:4173/', aureliaVersion: 2 }, 0, new Date())], 't.json'));
+      await settle();
+      await pick(appHost, 0);
+      expect(tab.selected?.title).toBe('click → increment()');
+      expect(openTitles(appHost)).toEqual([]);
+      expect(host.hasMethod).not.toHaveBeenCalled();
+      await stop(true);
+    });
   });
 
   it('lists Path, Trigger, Components, Redirected from and Error for a navigation row', async () => {

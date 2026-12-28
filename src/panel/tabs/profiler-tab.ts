@@ -12,7 +12,7 @@ import { ProfileComparisonRow, compareActivities, matchActivity } from '../../sh
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { FrameSpan, MostTime, STILL_WAITING, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, stillWaiting, updatedIn, waitedFor, waterfallRows, workingTime } from '../../shared/profile';
+import { FrameSpan, MostTime, STILL_WAITING, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, CalledMethod, calledMethodOf, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, stillWaiting, updatedIn, waitedFor, waterfallRows, workingTime } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -110,18 +110,9 @@ export interface Detail {
   /** The longest script of a slow interaction or a long frame. */
   script?: InteractionScript;
   /** The method that script calls, when its component is known. */
-  method?: CalledMethod;
+  method?: CalledMethod | null;
   /** A long frame: how long it blocked and the script's file, on hover. */
   scriptFacts?: string;
-}
-
-/** The method a handler of a component calls */
-interface CalledMethod {
-  componentId: string;
-  componentName: string;
-  member: string;
-  /** "slowClick() of app" */
-  text: string;
 }
 
 export interface InteractionItem {
@@ -170,12 +161,6 @@ const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').po
 const changeText = (n: number): string => (n === 0 ? '0 ms' : `${n > 0 ? '+' : '−'}${formatMs(Math.abs(n))}`);
 const side = (n: number | null): string => (n === null ? '–' : formatMs(n));
 const isRealChange = (change: number, before: number | null): boolean => Math.abs(change) >= 1 && (before === null || Math.abs(change) >= 0.1 * before);
-const methodOf = (handler: string | null | undefined, owner: SlowInteraction | null): CalledMethod | undefined => {
-  const called = handler && calledMethod(handler);
-  if (!called || !owner?.componentId || !owner.componentName) return undefined;
-  const { componentId, componentName } = owner;
-  return { componentId, componentName, member: called.member, text: `${called.call} of ${componentName}` };
-};
 /** A constructor is no method the page can look up: the class is where it stands */
 const hookSource = (method: string | undefined): Pick<Detail, 'hook'> => (method && method !== 'constructor' ? { hook: method } : {});
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
@@ -1183,7 +1168,7 @@ export class ProfilerTab {
       ...(scriptName ? [`Longest script: ${scriptName} (${formatWholeMs(script.duration)})`] : []),
       ...(updated.length ? [`Updated: ${updated.join(', ')}`] : []),
     ];
-    return { lines, componentId, name: componentName, script, method: methodOf(scriptName, interaction), ...(activity >= 0 ? { activity } : {}) };
+    return { lines, componentId, name: componentName, script, method: calledMethodOf(scriptName, interaction), ...(activity >= 0 ? { activity } : {}) };
   }
 
   private frameDetail({ label, frame, handler }: FrameSpan): Detail {
@@ -1191,7 +1176,7 @@ export class ProfilerTab {
     return {
       lines: [`${label} · ${formatWholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${formatWholeMs(script.duration)})` : 'no script attribution'],
       script,
-      method: methodOf(handler, onlyInteractionOf(frame, this.interactions)),
+      method: calledMethodOf(handler, onlyInteractionOf(frame, this.interactions)),
       mostTime: this.mostTime,
       scriptFacts: [`blocking ${formatWholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
     };

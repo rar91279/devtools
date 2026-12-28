@@ -142,6 +142,8 @@
               <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" shortcut="Alt+E" action.bind="() => revealTarget()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" shortcut="Alt+O" action.bind="() => openSite()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="editor" subject.bind="siteName" shortcut="Alt+Shift+O" action.bind="() => openSiteInEditor()"></nav-action>
+              <nav-action if.bind="method" kind="sources" subject.bind="method.text" shortcut="Alt+O" action.bind="() => openMethodInSources()"></nav-action>
+              <nav-action if.bind="method" kind="editor" subject.bind="method.text" shortcut="Alt+Shift+O" action.bind="() => openMethodInEditor()"></nav-action>
             </span>
             <more-menu if.bind="hasMoreMenu" class="timeline-exclude">
               <button if.bind="restoreTarget" type="button" role="menuitem" class="more-item timeline-restore" title="Set ${restoreTarget.prop} back to ${restoreTarget.from}" click.trigger="restoreOldValue()">Restore old value</button>

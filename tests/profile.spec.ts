@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, mostTimeIn, onlyInteractionOf, stillWaiting, untilLastRow, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, calledMethod, calledMethodOf, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, mostTimeIn, onlyInteractionOf, stillWaiting, untilLastRow, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const over = (spans: WaterfallSpan[]) => ({ start: Math.min(...spans.map((span) => span.start)), end: Math.max(...spans.map((span) => span.end)), spans });
@@ -125,10 +125,15 @@ describe('names of slow events', () => {
   });
 
   it('reads the method of a plain call and of nothing else', () => {
-    const methods = ['slowClick()', 'slowClick($event, "a)")', 'a.b()', 'x = a()', 'a() || b()', "a('(') + b(')')", 'a(b())', '() => a()', 'a', 'a(someVeryLongArgum'].map((call) => calledMethod(`click → ${call}`)?.member ?? null);
-    expect(methods).toEqual(['slowClick', 'slowClick', null, null, null, null, 'a', null, null, null]);
+    const methods = ['slowClick()', 'slowClick($event, "a)")', 'a.b()', 'x = a()', 'a() || b()', "a('(') + b(')')", 'a(b())', '() => a()', 'a', 'a(someVeryLongArgum', 'a(b()'].map((call) => calledMethod(`click → ${call}`)?.member ?? null);
+    expect(methods).toEqual(['slowClick', 'slowClick', null, null, null, null, 'a', null, null, null, null]);
     expect(calledMethod('click → slowClick(1)')).toEqual({ member: 'slowClick', call: 'slowClick(1)' });
     expect(calledMethod('BUTTON.onclick')).toBeNull();
+  });
+
+  it('names the method with its component, and nothing without one', () => {
+    expect(calledMethodOf('click → save(1)', { componentId: 'aui-1', componentName: 'app' })).toEqual({ componentId: 'aui-1', componentName: 'app', member: 'save', text: 'save(1) of app' });
+    expect([calledMethodOf('click → save()', null), calledMethodOf('click → save()', { componentName: 'app' }), calledMethodOf(null, { componentId: 'aui-1', componentName: 'app' })]).toEqual([null, null, null]);
   });
 
   it('gives a long frame the one slow interaction it overlaps', () => {

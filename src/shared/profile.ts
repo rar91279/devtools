@@ -177,7 +177,24 @@ export function calledMethod(text: string): { member: string; call: string } | n
     if (char === '(') depth++;
     else if (char === ')' && !--depth) return null;
   }
-  return { member, call };
+  return depth === 1 ? { member, call } : null;
+}
+
+/** The method a handler of a component calls */
+export interface CalledMethod {
+  componentId: string;
+  componentName: string;
+  member: string;
+  /** "slowClick() of app" */
+  text: string;
+}
+
+/** The method a handler text calls, when its component is known. Whether the component has it, only the page can say. */
+export function calledMethodOf(handler: string | null | undefined, owner: { componentId?: string; componentName?: string } | null | undefined): CalledMethod | null {
+  const called = handler && calledMethod(handler);
+  if (!called || !owner?.componentId || !owner.componentName) return null;
+  const { componentId, componentName } = owner;
+  return { componentId, componentName, member: called.member, text: `${called.call} of ${componentName}` };
 }
 
 /** The slow interaction a frame overlaps; null for none or several, where its component would be a guess */
