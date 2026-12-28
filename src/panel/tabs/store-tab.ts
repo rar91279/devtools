@@ -626,7 +626,7 @@ export class StoreTab {
 
   showInTimeline(): void {
     const record = this.selected;
-    if (record && !this.isInitial) this.shell?.showTimelineRow?.(storeRowId(record.store, record.index), record.t);
+    if (record && !this.isInitial) this.shell?.showTimelineRow?.(storeRowId(record), record.t);
   }
 
   get causePrefix(): string {
@@ -914,9 +914,9 @@ export class StoreTab {
   // Selection and state
 
   /** Cross-tab entry point: selects an action of the page shown now */
-  async showAction(store: string, index: number): Promise<void> {
+  async showAction(store: string, index: number, t: number): Promise<void> {
     if (store !== this.storeName) await this.selectStore(store);
-    const record = this.storeName === store && this.records.find((candidate) => candidate.index === index);
+    const record = this.storeName === store && this.records.find((candidate) => candidate.index === index && candidate.t === t);
     if (!record) return this.announcer.announce(ACTION_GONE);
     if (!this.matcher.test(actionLabel(record.action))) this.filterText = '';
     this.select(index);

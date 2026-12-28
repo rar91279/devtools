@@ -129,7 +129,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
     const selected = `${VM}.timelineTab.selected?.row`;
     await expect.poll(() => panel.eval<boolean>(`!!${selected} && document.querySelector('#panel-timeline [role=option][aria-selected="true"]')?.id === ${VM}.timelineTab.selected.domId`)).toBe(true);
-    expect(await panel.eval<string>(`${selected}.id`)).toBe('store:default:1');
+    expect(await panel.eval<string>(`${selected}.id`)).toMatch(/^store:default:1:/);
     await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`${VM}.timelineTab.selected.domId`));
     const names = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => [el.textContent.trim(), el.title])`;
     expect(await panel.eval<string[][]>(names)).toContainEqual(['click → dispatch increment', "click → {'type':'increment'}\nDouble-click or Alt+Enter: Select in Components"]);

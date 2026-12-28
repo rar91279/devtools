@@ -115,7 +115,7 @@ export interface TimelineShell {
   /** An app of the page has a store: the Store chip is shown */
   hasStore?: boolean | null;
   storeTab?: { paused: boolean } | null;
-  showStoreAction?(store: string, index: number): void;
+  showStoreAction?(store: string, index: number, t: number): void;
   /** The built-in plugins whose Timeline rows the page script adds while recording */
   hasI18n?: boolean | null;
   hasValidation?: boolean | null;
@@ -265,21 +265,20 @@ function toItems(rows: PanelTimelineRow[], kept: TimelineItem[], folded: Map<str
 const goesBefore = ({ row, page }: TimelineItem, other: TimelineItem): boolean =>
   other.page === page && other.row.t > row.t && (row.layer === 'store' || other.row.layer === 'store');
 
-/** The rows of a saved file by page. A joined or repeated row keeps its id but has a later seq, so its place says nothing. Each store counts its rows itself */
+/** The rows of a saved file by page. A joined or repeated row keeps its id but has a later seq, so its place says nothing, and neither does the number of a store row */
 function splitPages(rows: PanelTimelineRow[]): PanelTimelineRow[][] {
   const pages: PanelTimelineRow[][] = [[]];
   let ids = new Set<string>();
-  let last = new Map<string, number>();
+  let last = 0;
   for (const row of rows) {
-    const source = row.layer === 'store' ? `store ${storeOfRow(row)}` : '';
-    const inOrder = !!source || row.id === `tl-${row.seq}`;
-    if (ids.has(row.id) || (inOrder && row.seq < (last.get(source) ?? 0))) {
+    const inOrder = row.id === `tl-${row.seq}`;
+    if (ids.has(row.id) || (inOrder && row.seq < last)) {
       pages.push([]);
       ids = new Set();
-      last = new Map();
+      last = 0;
     }
     ids.add(row.id);
-    if (inOrder) last.set(source, row.seq);
+    if (inOrder) last = row.seq;
     pages.at(-1)!.push(row);
   }
   return pages;
@@ -794,7 +793,7 @@ export class TimelineTab {
 
   showInStore(): void {
     const row = this.selected?.row;
-    if (row && this.isStoreRow) this.shell?.showStoreAction?.(storeOfRow(row), row.seq);
+    if (row && this.isStoreRow) this.shell?.showStoreAction?.(storeOfRow(row), row.seq, row.t);
   }
 
   get navigationTarget(): NavigationTarget | null {
@@ -996,6 +995,8 @@ export class TimelineTab {
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     this.stopReadingActions();
     if (!this.recording) return;
+    // Every action of the new page belongs to the recording, which goes on
+    this.turnedAt = 0;
     void this.resumeRecording(NAVIGATION_RETRIES);
     void this.readFirstActions(NAVIGATION_RETRIES);
   }
@@ -1140,10 +1141,14 @@ export class TimelineTab {
   }
 
   // The hook pushes every recording change; counting it as a call drops a follow read sent before it
-  private onRecordingEvent(recording: boolean, agent = false, at = Date.now()): void {
+  private onRecordingEvent(recording: boolean, agent = false, at?: number): void {
     this.recordCalls++;
     this.agentRecording = agent;
-    if (recording === this.recording) return;
+    if (recording === this.recording) {
+      // The clock of the page can lag behind the one of the panel, which a click on Record took the time from
+      if (at !== undefined && this.turnedAt) this.turnedAt = at;
+      return;
+    }
     this.turnRecording(recording, at);
     this.shell?.setRecording('timeline', recording);
     this.syncPluginRows();

@@ -1865,7 +1865,7 @@ describe('StoreTab Show in Timeline', () => {
     expect(button.getAttribute('aria-label')).toBe('Show in Timeline: increment');
     expect([button.disabled, button.title]).toEqual([false, 'Show the event nearest to this action']);
     button.click();
-    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['store:default:1', rec(1, 'increment', undefined).t]]);
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([[`store:default:1:${rec(1, 'increment', undefined).t}`, rec(1, 'increment', undefined).t]]);
     await stop(true);
   });
 
@@ -1904,7 +1904,7 @@ describe('StoreTab an action from the Timeline', () => {
   it('selects the action, focuses its row and clears a filter that hides it', async () => {
     const { root, tab, stop } = await open();
     tab.filterText = 'zzz';
-    await tab.showAction('default', 1);
+    await tab.showAction('default', 1, rec(1, 'increment', {}).t);
     await new Promise((resolve) => setTimeout(resolve));
     await settle();
     expect([tab.selectedIndex, tab.filterText]).toEqual([1, '']);
@@ -1916,7 +1916,7 @@ describe('StoreTab an action from the Timeline', () => {
   it('shows the store of the action first', async () => {
     const { tab, host, stop } = await open();
     host.getStoreSnapshot.mockClear();
-    await tab.showAction('cart', 1);
+    await tab.showAction('cart', 1, 0);
     expect((host.getStoreSnapshot.mock.calls as unknown[][])[0]).toEqual(['cart']);
     await stop(true);
   });
@@ -1925,7 +1925,11 @@ describe('StoreTab an action from the Timeline', () => {
     const { tab, stop } = await open();
     const announcer = (tab as unknown as { announcer: Announcer }).announcer;
     const before = tab.selectedIndex;
-    await tab.showAction('default', 99);
+    await tab.showAction('default', 99, 0);
+    expect([announcer.message, tab.selectedIndex]).toEqual(['The Store log no longer has this action.', before]);
+    announcer.announce('');
+    // the app started again without a reload and counts from 1 again
+    await tab.showAction('default', 1, rec(1, 'increment', {}).t - 1);
     expect([announcer.message, tab.selectedIndex]).toEqual(['The Store log no longer has this action.', before]);
     await stop(true);
   });

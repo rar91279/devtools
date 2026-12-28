@@ -844,9 +844,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
 
   /** Cross-tab entry point from the Timeline: shows the Store tab with a recorded action. */
-  readonly showStoreAction = (store: string, index: number): void => {
+  readonly showStoreAction = (store: string, index: number, t: number): void => {
     this.activeTab = 'store';
-    void this.storeTab?.showAction(store, index);
+    void this.storeTab?.showAction(store, index, t);
   };
 
   /** Cross-tab entry point from the Profiler: shows the Timeline tab at a moment. */

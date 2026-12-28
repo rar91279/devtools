@@ -5,6 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import { storeRowId } from '@/panel/store-rows';
 import { TimelineTab, QUIET_MS } from '@/panel/tabs/timeline-tab';
 import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
@@ -3501,6 +3502,45 @@ describe('timeline-tab rows of a store', () => {
     await stop(true);
   });
 
+  it('takes the time a recording turned from the page, whose clock can lag behind the one of the panel', async () => {
+    const lag = () => Date.now() - 60_000;
+    const { tab, shell, stop } = await recording();
+    shell.pushRecording(true, false, lag());
+    shell.dispatchedAt(lag(), action(1, 'in', T0));
+    await tab.setRecording(false);
+    shell.pushRecording(false, false, lag());
+    shell.dispatchedAt(lag(), action(2, 'after', T0 + 1));
+    expect(titles(tab)).toEqual(['in']);
+    await stop(true);
+  });
+
+  it('counts every action of a reloaded page, also one from before the recording went on there', async () => {
+    const { tab, shell, stop } = await recording();
+    const at = Date.now();
+    shell.navigate();
+    shell.pushRecording(true, false, at + 1000);
+    shell.dispatchedAt(at + 999, action(1, 'start', T0));
+    expect(titles(tab)).toEqual(['start']);
+    await stop(true);
+  });
+
+  it('An app that starts again without a reload: its actions count from 1 again and are rows of the same page', async () => {
+    const { tab, shell, stop } = await recording();
+    shell.dispatched(action(1, 'add', T0));
+    const click = row({ t: T0 + 10 });
+    shell.push(click);
+    shell.dispatched(action(1, 'add', T0 + 11, { cause: { rowId: click.id, label: 'click' } }));
+    expect(titles(tab)).toEqual(['add', 'click', 'add']);
+    expect(new Set(tab.items.map((item) => item.key)).size).toBe(3);
+    expect([tab.showRow(storeRowId(action(1, 'add', T0 + 11))), tab.selected!.row.t]).toEqual([true, T0 + 11]);
+    const text = saveTimelineFile(tab.items.map((item) => item.row), { url: 'http://localhost/', aureliaVersion: 2 }, 0, new Date(T0));
+    await tab.loadFile(new File([text], 'store.json'));
+    expect(tab.shownItems.map((item) => item.page)).toEqual([0, 0, 0]);
+    tab.select(tab.shownItems[2]);
+    expect(tab.causeRowPresent).toBe(true);
+    await stop(true);
+  });
+
   it('Hidden value: shows [hidden] and does not find it', async () => {
     const { tab, shell, stop } = await recording();
     shell.dispatched(action(1, 'login', T0, { action: { type: 'login', token: 'abc' } }), action(2, '', T0 + 1, { action: { token: 'abc' } }));
@@ -3611,7 +3651,7 @@ describe('timeline-tab rows of a store', () => {
   });
 
   it('Show in Store names the store and the action, not for a page before or a loaded file', async () => {
-    const showStoreAction = mock((_store: string, _index: number) => undefined);
+    const showStoreAction = mock((_store: string, _index: number, _t: number) => undefined);
     const { appHost, tab, shell, stop } = await recording({ shell: makeShell({ showStoreAction }) });
     shell.dispatched(action(4, 'addLine', T0, { store: 'cart' }));
     await settle();
@@ -3619,7 +3659,7 @@ describe('timeline-tab rows of a store', () => {
     await settle();
     expect(tab.eventFacts.map((fact) => [fact.term, fact.value])).toEqual([['Store', 'cart']]);
     button(appHost, 'Show in Store')!.click();
-    expect(showStoreAction.mock.calls).toEqual([['cart', 4]]);
+    expect(showStoreAction.mock.calls).toEqual([['cart', 4, T0]]);
     shell.navigate();
     await settle();
     expect(button(appHost, 'Show in Store')).toBeUndefined();

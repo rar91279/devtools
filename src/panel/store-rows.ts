@@ -8,16 +8,18 @@ const OWN_ENTRIES = ['@init', '@attached', '@import', '@edit'];
 
 export const isOwnEntry = ({ action }: StoreActionRecord): boolean => OWN_ENTRIES.includes((action as { type?: string } | null)?.type ?? '');
 
-export const storeRowId = (store: string, index: number): string => `store:${store}:${index}`;
+/** With the time, since a store counts from the start again when its app starts again without a reload */
+export const storeRowId = ({ store, index, t }: StoreActionRecord): string => `store:${store}:${index}:${t}`;
 
 export const storeOfRow = (row: PanelTimelineRow): string => String(row.detail?.store ?? DEFAULT_STORE);
 
 /** The Timeline row of a store action. Hidden values leave it here, so neither its name nor its payload holds them */
-export function storeRow({ store, index, t, action, cause }: StoreActionRecord, hide: RegExp | null): PanelTimelineRow {
+export function storeRow(record: StoreActionRecord, hide: RegExp | null): PanelTimelineRow {
+  const { store, index, t, action, cause } = record;
   const shown: unknown = hide && action && typeof action === 'object' ? JSON.parse(stringifyHidden(action, hide)) : action;
   const payload = actionPayload(shown);
   return {
-    id: storeRowId(store, index),
+    id: storeRowId(record),
     seq: index,
     layer: 'store',
     t,

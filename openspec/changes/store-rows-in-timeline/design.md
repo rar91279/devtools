@@ -14,7 +14,7 @@ Contracts: `architecture.md` section 4. New in `types.ts`: a type for the layers
 ## Decisions
 
 - `sendLayers` and `activeLayers` send only layers of the hook. The answer of the hook must not switch the chip `Store` off.
-- A store row has an id of its own (`store:<name>:<index>`). It never touches `lastSeq` or the search for gaps, and stands by its time.
+- A store row has an id of its own (`store:<name>:<index>:<time>`; the index alone starts again when an app starts again without a reload). It never touches `lastSeq` or the search for gaps, and stands by its time.
 - It counts towards the buffer; the oldest row goes, whatever its type.
 - The chip `Store` stands last and only while the page has a store or such rows, so the keys 1 to 6 keep their types; it gets no number.
 - The title is the label of the Store log. Payload goes through the shared value list, so Hide values applies; a hidden value is not found by the filter.

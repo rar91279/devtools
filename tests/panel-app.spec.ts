@@ -340,9 +340,9 @@ describe('PanelApp', () => {
   it('shows a store action of the Timeline in the Store tab', () => {
     const tab = { showAction: mock(), onTabActive: mock() };
     app.storeTab = tab as any;
-    app.showStoreAction('cart', 3);
+    app.showStoreAction('cart', 3, 7);
     expect(app.activeTab).toBe('store');
-    expect(tab.showAction.mock.calls).toEqual([['cart', 3]]);
+    expect(tab.showAction.mock.calls).toEqual([['cart', 3, 7]]);
   });
 
   it('shows a moment in the Timeline tab', () => {

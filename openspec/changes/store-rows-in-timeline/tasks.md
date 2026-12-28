@@ -26,6 +26,8 @@ Built. Points of `design.md`:
 Decided while building:
 
 - An action belongs to the recording it ran in: the time of its event is compared with the time the recording turned, so one that arrives after Stop still counts.
+- The clock of the page can lag behind the one of the panel. The panel takes the time a recording turned from the event of the hook; after a reload every action of the new page counts.
+- An app that starts again without a reload counts its actions from 1 again. The id of a row therefore holds the time too, "Show in Store" selects only the action of that time, and a loaded file does not begin a new page there.
 - While a file is open, the rows go to the live list like all others ("Back to live" in `timeline-tab-ui`), not to the file. Task 1.3 said "without a loaded file"; Close would then show a gap.
 - A row with a hidden value is masked when it is made. A change of Hide values applies to later rows.
 - "Show in Timeline" of the Store selects the row of the action; without one, the nearest row as before.

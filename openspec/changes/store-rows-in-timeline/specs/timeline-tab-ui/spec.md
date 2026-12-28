@@ -19,6 +19,14 @@ While the Timeline records, each action of a store SHALL be a row of the type "S
 - **WHEN** an action that ran before Stop arrives after it, and then one that ran after Stop
 - **THEN** only the first one is a row
 
+#### Scenario: Clock of the page lags [unit]
+- **WHEN** the clock of the page is a minute behind the one of the panel, and an action runs after Record and another one after Stop
+- **THEN** only the first one is a row
+
+#### Scenario: App starts again without a reload [unit]
+- **WHEN** the store counts its actions from 1 again and the row of the first `add` is still listed
+- **THEN** the new `add` is a row of its own, and "Show in Timeline" selects that one
+
 #### Scenario: First actions of a reloaded page [unit]
 - **WHEN** the page reloads while the Timeline records and the store log already holds `@init` and `start`
 - **THEN** `start` is one row and `@init` is none
