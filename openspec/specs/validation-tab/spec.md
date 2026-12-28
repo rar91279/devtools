@@ -7,11 +7,11 @@ The Aurelia panel's Validation tab on Aurelia 1 (aurelia-validation) and Aurelia
 ## Requirements
 
 ### Requirement: Validation controllers list
-The Validation tab SHALL list every validation controller held by an own property of a component view-model on the page, as "<component> › <property>" with its field count and error count, on Aurelia 1 (aurelia-validation `ValidationController`) and Aurelia 2 (`@aurelia/validation-html` `ValidationController`). There SHALL be no totals; the status bar SHALL say "and N more" when the page holds more controllers than are listed.
+The Validation tab SHALL list every validation controller held by an own property of a component view-model on the page, as "<component>.<property>" with its field count and error count, on Aurelia 1 (aurelia-validation `ValidationController`) and Aurelia 2 (`@aurelia/validation-html` `ValidationController`). There SHALL be no totals; the status bar SHALL say "and N more" when the page holds more controllers than are listed.
 
 #### Scenario: Forms page [e2e]
 - **WHEN** the Validation tab is shown on the v2 `/forms?plugins` page and on the v1 `/plugin-demo?plugin` page
-- **THEN** the list has one controller, `forms-page › validation` (v2) or `plugin-demo › controller` (v1), with 1 field
+- **THEN** the list has one controller, `forms-page.validation` (v2) or `plugin-demo.controller` (v1), with 1 field
 
 #### Scenario: Empty [unit]
 - **WHEN** no view-model holds a controller
@@ -84,7 +84,7 @@ In the panel's Components inspector, the "Validation" section of a component tha
 
 #### Scenario: From the forms page [unit]
 - **WHEN** the forms page component is selected in the panel, its Validation section is expanded and the user presses "Show in Validation"
-- **THEN** the Validation tab is active and `forms-page › validation` is selected
+- **THEN** the Validation tab is active and `forms-page.validation` is selected
 
 #### Scenario: Not in the Elements pane [unit]
 - **WHEN** the same section is shown in the Elements pane

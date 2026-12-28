@@ -15,7 +15,7 @@ The hook SHALL resolve an observer's object and key using only the observer's `o
 
 #### Scenario: Production build of the fixture [e2e]
 - **WHEN** the Playwright suite calls `getDataFlow` for Main Counter on the development (`:4192`) and production (`:4174`) builds
-- **THEN** both return the same `value` chain: from `app · counter` (twoWay), reacts "valueChanged()", "@watch logValue()", "get doubled", goes to `counter-badge · count` (toView)
+- **THEN** both return the same `value` chain: from `app.counter` (twoWay), reacts "valueChanged()", "@watch logValue()", "get doubled", goes to `counter-badge.count` (toView)
 
 ### Requirement: Foreign objects are labelled by binding path
 A chain for a key on an object other than the component's view-model SHALL be labelled with the member-access path from the reading binding's AST that ends in that key (for example `counter.count`). When no AST path is found the label SHALL be `<class name>.<key>`, or the key alone for a plain object. Foreign chains come after the component's own properties and have no "Comes from".
@@ -37,7 +37,7 @@ For a property bound from the parent, `from` SHALL start with the parent binding
 #### Scenario: Three levels [unit]
 - **GIVEN** fakes `root.total` → `app.counter` (bindable) → `counter.value`
 - **WHEN** `getDataFlow` is called for `counter`
-- **THEN** `from` is `app · counter` then `root · total`
+- **THEN** `from` is `app.counter` then `root.total`
 
 ### Requirement: Listeners in the component
 `reacts` SHALL contain, in this order, `<p>Changed` and `propertyChanged` when they are functions on the view model, each `@watch` whose expression or observed keys include the property, and each getter whose observed keys include the property.
@@ -59,7 +59,7 @@ When the root name of a source resolves (Aurelia's own lookup order) to a repeat
 #### Scenario: Through a repeat [unit]
 - **GIVEN** user-card in the second of four views of `repeat.for="user of users"` in app, bound `name.bind="user.name"`
 - **WHEN** `getDataFlow` is called for user-card
-- **THEN** `from` is `app · user.name` then `app · users` with binding `repeat.for="user of users"` and note `item 2 of 4`
+- **THEN** `from` is `app.user.name` then `app.users` with binding `repeat.for="user of users"` and note `item 2 of 4`
 
 #### Scenario: Nested repeats [unit]
 - **GIVEN** `repeat.for="team of teams"` then `repeat.for="u of team.members"` and `name.bind="u.name"`
@@ -69,11 +69,11 @@ When the root name of a source resolves (Aurelia's own lookup order) to a repeat
 #### Scenario: Shadowed name [unit]
 - **GIVEN** `repeat.for="users of groups"` while app also has `users`
 - **WHEN** the child binds `name.bind="users.name"`
-- **THEN** the second hop is `app · groups`, not `app · users`
+- **THEN** the second hop is `app.groups`, not `app.users`
 
 #### Scenario: Aurelia 1 owner [unit]
 - **WHEN** a v1 child in a repeat item binds `name.bind="user.name"`
-- **THEN** the first hop names app, not "?", and the second is `app · users`
+- **THEN** the first hop names app, not "?", and the second is `app.users`
 
 ### Requirement: Item notes on template-controller hops
 A template-controller hop SHALL carry a `note` from the view position in `Repeat.views`, never from `$index` (except through `virtual-repeat`): `item <i> of <n>`, plus `, key <key>` for a Map or keyed repeat; `<name> of item <i> of <n>` for a destructured or contextual name (a contextual name ends the chain); `read through with: <path>` for `with`. A literal iterable SHALL give a hop without a component that ends the chain.
@@ -84,7 +84,7 @@ A template-controller hop SHALL carry a `note` from the view position in `Repeat
 
 #### Scenario: With after a value change [unit]
 - **WHEN** a `with.bind="selected"` value changes (new scope, stale `view.scope`) and the child reads `name`
-- **THEN** the hop is `app · selected` with note `read through with: selected.name`
+- **THEN** the hop is `app.selected` with note `read through with: selected.name`
 
 ### Requirement: Data flow through virtual-repeat
 `from` and `to` SHALL pass through a `virtual-repeat` as through a `repeat`, with the binding written as `virtual-repeat.for="<declaration>"` and the item's number from `$index` and `$length` (Aurelia 1: the length of its `items`), since its `views` hold only the rendered rows. `$previous` SHALL end an upstream chain like the other contextual values. Aurelia 1 and Aurelia 2.
@@ -92,11 +92,11 @@ A template-controller hop SHALL carry a `note` from the view position in `Repeat
 #### Scenario: Upstream [unit]
 - **GIVEN** `<user-card virtual-repeat.for="user of users" name.bind="user.name">` in app, its binding without `targetProperty`, the card at `$index` 41 of 1000
 - **WHEN** `getDataFlow` runs for that card
-- **THEN** `from` is `app · user.name` then `app · users` with `virtual-repeat.for="user of users"` and the note `item 42 of 1000`
+- **THEN** `from` is `app.user.name` then `app.users` with `virtual-repeat.for="user of users"` and the note `item 42 of 1000`
 
 #### Scenario: Downstream [unit]
 - **WHEN** `getDataFlow` runs for app's `users`
-- **THEN** `to` holds `virtual-repeat · user of users` and, at depth 1, `user-card · name`
+- **THEN** `to` holds `virtual-repeat · user of users` and, at depth 1, `user-card.name`
 
 #### Scenario: Previous item ends the chain [unit]
 - **WHEN** a child binds `before.bind="$previous"` inside a repeat
@@ -108,7 +108,7 @@ When a binding that reads the property targets a template controller (such as `r
 #### Scenario: Repeat into a child [unit]
 - **GIVEN** app renders `<user-card repeat.for="user of users" name.bind="user.name">` with 4 users
 - **WHEN** `getDataFlow` runs for app's `users`
-- **THEN** `to` holds `repeat · user of users` and, at depth 1, `user-card · name` with note `in each of 4 items`
+- **THEN** `to` holds `repeat · user of users` and, at depth 1, `user-card.name` with note `in each of 4 items`
 
 #### Scenario: Cap [unit]
 - **WHEN** a repeat renders 250 views
@@ -127,7 +127,7 @@ On Aurelia 1, `to` SHALL follow `repeat` view slots and the single view of `with
 
 #### Scenario: Aurelia 1 repeat [unit]
 - **WHEN** an Aurelia 1 `repeat.for="user of users"` renders a `user-card` with `name.bind="user.name"` in each of 4 views
-- **THEN** `to` for app's `users` holds `repeat · user of users` and, at depth 1, `user-card · name` with note `in each of 4 items`, and a child in an `if` view is listed once, under the `if` hop
+- **THEN** `to` for app's `users` holds `repeat · user of users` and, at depth 1, `user-card.name` with note `in each of 4 items`, and a child in an `if` view is listed once, under the `if` hop
 
 #### Scenario: Aurelia 1 unread if [unit]
 - **WHEN** an Aurelia 1 `if.bind="open"` view holds `${user.name}` and `getDataFlow` runs for `user`

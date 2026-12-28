@@ -180,10 +180,10 @@ A locale that is no longer loaded drops its saved width and hidden flag.
 Values under keys that match xref:settings.adoc#hide[Hide values of keys matching] are written as `"[hidden]"`, in the payload and the Details section; other values, component names and event targets are in the file as recorded.
 Save is hidden while the list is empty.
 
-*Load*, in the same menu, opens such a file read-only: the list, filters, layers, Details and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
+*Load…*, in the same menu, opens such a file read-only: the list, filters, layers, Details and Caused by work on the file's rows, and a line says "Loaded from <file>, saved <date> from <url>."
 
 * Record, Reload and record, Clear and Save are hidden, and so are links to the live page (Reveal in Elements, Open in Sources, Show in Messaging, Show in Router and Show in Profiler); the source line shows as text.
-* *Back to live* returns to the live rows, which kept arriving while the file was open.
+* *Close* goes back to the live rows, which kept arriving while the file was open.
 A link from another tab to a Timeline row also goes back to live.
 * A file that is not a Timeline, was saved by a newer version or is larger than 20 MB shows a message and leaves the list as it was.
 

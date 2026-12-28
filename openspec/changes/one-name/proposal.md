@@ -24,10 +24,11 @@ None.
 
 - `messaging-tab`: One top level per app
 - `multi-app-pages`: Two apps in Messaging; Scoped tabs; Which selections widen the scope
+- `profiler-tab-ui`, `ui-states`, more requirements of `timeline-tab-ui` and `devtools-panel`: the label "Load…", and the title of Close
 - `devtools-panel`: Open a saved profile without an app; Empty sections close with none
 - `timeline-tab-ui`: Load a saved Timeline
 - `validation-tab`: Validation controllers list
-- `reactivity-section`: Hops select components
+- `reactivity-section`, `reactivity-graph`, `reactivity-inspection`, `agent-tools`: Hops select components, and the scenarios that name a hop
 - `resources-tab`: Used in; Used in title points at recording; Used in by name; Calls while recording
 - `component-inspector`: Component names are plain links
 - `store-tab`: Action payload under Changes; Dispatched from
@@ -35,4 +36,5 @@ None.
 ## Impact
 
 - `messaging-tab.ts`, `state-notice.html`, `timeline-tab.html`, `profiler-tab.html`, `flow-chains.ts`, `validation-tab.html`, `resources-tab.html`, `store-tab.html`
-- Bytes: 0 in the hook files.
+- `src/shared/notation.ts`: `joined`, which makes room for the dot in `hook-agents.js`
+- Bytes: 1 less in `hook-agents.js`, 0 in the others.

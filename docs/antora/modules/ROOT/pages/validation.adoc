@@ -7,11 +7,11 @@ The tab has no toolbar; *Refresh validation data* is in the status bar.
 While it is shown, the tab follows the page: the error of a field you leave empty, and a form that opens or closes, appear within about a second.
 
 .The forms-page controller after Validate
-image::validation.png["Validation tab: the controller list with forms-page › validation, 1 field and 1 error; the detail with Select in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section"]
+image::validation.png["Validation tab: the controller list with forms-page.validation, 1 field and 1 error; the detail with Select in Components, Validate and Reset, Default trigger focusout, the open Errors section with the required error of name, the Fields section with name, input.forms-name, focusout and required, and the closed Rules section"]
 
 == Controllers
 
-* The list on the left has one row per validation controller held by a component view-model, as "<component> › <property>" (for example `forms-page › validation`), with its Fields and Errors counts.
+* The list on the left has one row per validation controller held by a component view-model, as "<component>.<property>" (for example `forms-page.validation`), with its Fields and Errors counts.
 The first controller is selected.
 * The list is one Tab stop: kbd:[↑] and kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move the selection, kbd:[Enter] goes to the details and kbd:[Esc] comes back.
 * A read lists at most 200 controllers and 500 fields; past 200 controllers the status bar says "and N more".

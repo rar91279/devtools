@@ -18,7 +18,7 @@ With two apps in one document, the Messaging tab SHALL show one top-level row pe
 
 #### Scenario: Channel under the second app [e2e]
 - **WHEN** the Messaging tab is shown on the v2 or v1 fixture with `?twoApps`
-- **THEN** the tree's top level is "App 1" and "App 2", and `second:ping` is a channel under "App 2" only
+- **THEN** the tree's top level is `app` and `second-app`, and `second:ping` is a channel under `second-app` only
 
 ### Requirement: Two apps in Services
 With two apps in one document, the Services tab SHALL list one root container per app.
@@ -43,7 +43,7 @@ Picking an app in the app switcher SHALL show only that app in Components (its r
 
 #### Scenario: Services and Messaging scoped [unit]
 - **WHEN** the user picks the second app
-- **THEN** Services lists only "Root container (app 2)" and its children, and Messaging shows only "App 2" and messages with `appIndex` 1
+- **THEN** Services lists only "Root container (app 2)" and its children, and Messaging shows only `second-app` and messages with `appIndex` 1
 
 #### Scenario: Selection from elsewhere widens the scope [unit]
 - **WHEN** the scope is `second-app` and the picker selects a component of `app`
@@ -66,4 +66,4 @@ A selection of another app's component from the picker or an in-panel link, or f
 
 #### Scenario: Pick kept on Aurelia 1 [e2e]
 - **WHEN** the user picks `second-app` on the v1 fixture with `?twoApps`, waits 2 s and opens Messaging
-- **THEN** Subscribers shows only "App 2"
+- **THEN** Subscribers shows only `second-app`

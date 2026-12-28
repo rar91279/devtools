@@ -61,7 +61,7 @@ image::messaging-subscribers.png["Subscribers view: Channels, Message types and 
 ** *Signals*: `& signal` bindings and value converters with `signals`
 * Each name shows its subscriber count, and how often it was published since the panel opened or the message log was last cleared ("14 published"; the tooltip has the last time; Clear resets it).
 A channel published while nobody listens is listed too, with a ⚠.
-With several apps on the page each app gets its own top level.
+With several apps on the page each app gets its own top level, named as in the xref:overview.adoc#app-switcher[app switcher].
 * The Channels and Message types groups are the app's root event aggregator (the Channels group's tooltip says "Root container only", the Message types group's "Messages published and subscribed by class").
 * An event aggregator registered in a component's own container, such as a feature that gives itself its own aggregator, gets its own group after them, "Channels in <component>", with its channels and message types.
 Its subscribers have the same actions as the root's.

@@ -481,7 +481,7 @@ Each property of the area `reactivity` SHALL have `comesFrom` and `leadsTo`, eac
 
 #### Scenario: Through a getter [unit]
 - **WHEN** `total` reads `items`, which `app` binds from `cart`, and an agent reads `reactivity`
-- **THEN** `comesFrom` of `total` holds `reads items → app · cart (items.bind="cart")` with the id of `app`
+- **THEN** `comesFrom` of `total` holds `reads items → app.cart (items.bind="cart")` with the id of `app`
 
 ### Requirement: What an agent's recording leaves behind
 The end of the recording, by the agent, the panel or DevTools closing, SHALL end the watch and the tracking the agent started and nothing the user turned on. A property to watch that is hidden, not observed or excluded from the Timeline SHALL be refused with an `error`, and nothing SHALL start.

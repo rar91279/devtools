@@ -142,7 +142,7 @@ Every panel tab toolbar SHALL order its controls as: scope selector, primary act
 
 #### Scenario: Timeline order [unit]
 - **WHEN** the Timeline toolbar renders
-- **THEN** its controls in DOM order are Record, Reload and record, Clear, Load, then the layer chips, then the search row with "Filter events", "Use regular expression"
+- **THEN** its controls in DOM order are Record, Reload and record, Clear, Load…, then the layer chips, then the search row with "Filter events", "Use regular expression"
 
 ### Requirement: One Refresh button
 Tabs that reload data from the page SHALL use the shared `<refresh-button>`: an icon button with the same icon, `aria-label` "Refresh <things>" and title "Read <things> again from the page", where <things> names what the tab reads ("apps", "components", "services", "routes", …). Each such tab SHALL have exactly one, at the right end of the panel status bar.

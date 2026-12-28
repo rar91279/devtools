@@ -1254,7 +1254,7 @@ On Aurelia 1, the controller's own view bindings SHALL NOT be listed among Prope
 - **THEN** Properties lists `bindings` once, with the view-model's own value
 
 ### Requirement: Component names are plain links
-A component name that selects the component from inside a sentence or list ("Declared in", "Waiting for", Resources "Used in") SHALL use the plain link style without an icon; icon text buttons SHALL be used only for actions.
+A component name that selects the component from inside a sentence or list ("Declared in", "Waiting for", Resources "Used by components") SHALL use the plain link style without an icon; icon text buttons SHALL be used only for actions.
 
 #### Scenario: Waiting for [unit]
 - **WHEN** the inspector shows "Waiting for user-card"

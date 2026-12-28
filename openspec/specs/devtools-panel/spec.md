@@ -355,18 +355,18 @@ The Timeline tab's title SHALL be "Timeline: DOM events, messages, navigations, 
 - **THEN** the Timeline entry's title is "Timeline: DOM events, messages, navigations, errors and warnings over time"
 
 ### Requirement: Open a saved profile without an app
-In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aurelia app detected" SHALL offer a text button "Open a saved profile" (title "Open a profile saved with the Profiler's Save") that opens a file with the same checks and messages as the Profiler's Load. The Elements pane SHALL NOT show it.
+In the Aurelia panel, the notices "No Aurelia app on this page yet" and "No Aurelia app detected" SHALL offer a text button "Load…" (title "Open a profile saved with the Profiler's Save") that opens a file with the same checks and messages as the Profiler's Load. The Elements pane SHALL NOT show it.
 
 #### Scenario: Button in the panel only [unit]
 - **WHEN** the panel and the Elements pane show the `not-found` notice
-- **THEN** only the panel's notice has "Open a saved profile"
+- **THEN** only the panel's notice has "Load…"
 
 #### Scenario: Invalid file [unit]
 - **WHEN** the user picks a file that is not a saved profile
 - **THEN** Load's error text is shown under the button as an alert and the notice stays
 
 ### Requirement: Profiler for a file only
-With a valid file and no app detected, the panel SHALL show only the Profiler tab with the file's loaded line and a toolbar of Load, Compare… and "Close profile" (title "Close the profile and go back"); Record, Reload and record, Save and Clear SHALL NOT be rendered.
+With a valid file and no app detected, the panel SHALL show only the Profiler tab with the file's loaded line and a toolbar of Load…, Compare… and "Close profile" (title "Close the profile and go back"); Record, Reload and record, Save and Clear SHALL NOT be rendered.
 
 #### Scenario: File shown [unit]
 - **WHEN** the user opens a valid profile from the notice
@@ -696,7 +696,7 @@ A head with a second text line (Timeline, Problems, Profiler) SHALL put it below
 - **THEN** "Caused by" stands in the section "Published from"
 
 ### Requirement: Recording toolbar order
-Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record, also in i18n), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
+Recording toolbars SHALL use the order Record, Reload and…, Clear, then "More actions" with Save, Load… and Compare, with the filter in the search row above the list (Memory has "Check for leaks" before them), and the shortcuts Ctrl+E (Record, also in i18n), Ctrl+Shift+E (Reload and…) and Ctrl+L (Clear), each in `aria-keyshortcuts`, the title and the Keyboard shortcuts list.
 
 #### Scenario: Profiler and Memory keys [unit]
 - **WHEN** the Profiler and the Memory tab are rendered
@@ -770,7 +770,7 @@ A collapsible detail section with nothing to show SHALL render only its closed h
 
 #### Scenario: Payload with only its type [unit]
 - **WHEN** a Store action whose payload is `{ type: 'increment' }` and whose row label is "increment" is selected
-- **THEN** no Action payload section is shown
+- **THEN** no Payload section is shown
 
 ### Requirement: Row counts in words
 Panel rows SHALL write counts as words ("2 updates", "user-card (3 instances)", "2 times") and SHALL NOT use "×N", "N×" or "(N)"; a count of one instance SHALL show the name only. Group headings MAY keep "(N)". Outline labels drawn on the page and sizes ("240 × 96") are not rows. A section's count SHALL equal the rows it shows.
@@ -810,7 +810,7 @@ Open actions on rows follow "Row actions show on hover or focus". Where a panel 
 
 #### Scenario: Timeline without rows [unit]
 - **WHEN** the Timeline has no rows and no file is loaded
-- **THEN** the menu "More actions" has Load and no Save
+- **THEN** the menu "More actions" has Load… and no Save
 
 #### Scenario: Validation jump label [unit]
 - **WHEN** a validation result owned by `counter` is selected

@@ -83,12 +83,12 @@ Selecting a message SHALL show its name, time and subscriber count, the payload 
 - **AND** the Channels group's title says "Root container only"
 
 ### Requirement: One top level per app
-When the page has more than one Aurelia 2 app, the names tree SHALL show one top-level row per app ("App 1", "App 2") with the four groups below each; with one app there SHALL be no app level.
+When the page has more than one Aurelia 2 app, the names tree SHALL show one top-level row per app (the name the app switcher shows, "App <n>" while it is not known) with the four groups below each; with one app there SHALL be no app level.
 
 #### Scenario: Two apps (unit)
 - **GIVEN** a snapshot with two apps
 - **WHEN** the tab renders
-- **THEN** the tree's top level is "App 1" and "App 2", each with its own groups
+- **THEN** the tree's top level has the two names of the app switcher, each with its own groups
 
 ### Requirement: Name rows with counts
 Each name row SHALL show the name in code font with a count badge whose spoken word is "N subscribers". A message type SHALL be labelled with its bare class name, under the group "Message types", with the title "Class name in this build (may be minified)", or "Class names are minified in production builds" when the name has 2 characters or fewer.

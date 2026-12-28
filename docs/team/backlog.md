@@ -2686,7 +2686,7 @@ Checked against HEAD:
 | Audit 3 Enter, Esc, arrows | true | 99/6 `list-keys-everywhere`, built |
 | Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys`, built |
 | Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, built; 99/9 `missing-shortcuts`, built |
-| Audit 6 Names | true | 99/10 `one-name` |
+| Audit 6 Names | true | 99/10 `one-name`, built; "Root container (app 2)" in Services stays |
 | Audit 7 Words | true; "Origin res" is only reported | 99/11 `true-words` |
 | Audit 9 Looks, and the small differences of the QA of round 98 | not measured again | 99/12 `small-words-on-the-line`, 99/13 `alignment-and-air` |
 | Review 5 Router | true | 99/14 `router-says-redirect` |

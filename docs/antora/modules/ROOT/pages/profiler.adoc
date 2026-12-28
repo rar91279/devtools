@@ -11,7 +11,7 @@ image::profiler.png["Profiler tab with the Activities list, the waterfall of the
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E] while the tab is shown) starts recording; while it records it reads *Stop*, press it again to stop.
 While recording, the toolbar shows "Recording… 3 s, 2 activities" and the Profiler tab label shows a red dot ("Profiler is recording"), also while another tab is shown.
 The dot goes when the recording ends, also when an AI agent stops it; at the limit it goes with the next tab you open.
-* The toolbar reads *Record*, *Reload and record*, *Clear* and *More actions* (`⋯`), a menu with *Save*, *Load* and *Compare…*.
+* The toolbar reads *Record*, *Reload and record*, *Clear* and *More actions* (`⋯`), a menu with *Save*, *Load…* and *Compare…*.
 * *Reload and record* (kbd:[Ctrl+Shift+E]) reloads the page and records from the start, so the app's first activation, its first navigation and its first requests are in the first activity ("app activate").
 The Timeline does not start with it.
 Press *Stop* when the page has loaded.
@@ -23,8 +23,8 @@ If the Profiler is set up again while the page records (for example after switch
 The file holds the profile and the page where recording started (a navigation while recording does not change it), so it contains the page URL, component names and request URLs with their query strings.
 It holds no page values, so xref:settings.adoc#hide[Hide values of keys matching] does not apply.
 The panel then says "Saved <file name>".
-* *Load* opens a file saved with Save and shows it like a recorded profile, with "Loaded from <file name> (saved 2026-12-06 14:12 from \http://localhost:4173/users/1)." above the Activities and a *Close* button that goes back to the last recorded profile.
-*Record* also closes it, and Load is disabled while recording.
+* *Load…* opens a file saved with Save and shows it like a recorded profile, with "Loaded from <file name> (saved 2026-12-06 14:12 from \http://localhost:4173/users/1)." above the Activities and a *Close* button that goes back to the last recorded profile; its tooltip says what comes back.
+*Record* also closes it, and Load… is disabled while recording.
 In a loaded profile *Select in Components*, *Open in Sources*, *Open in editor* and *Show in Timeline* are disabled ("Not available for a loaded profile"); *Copy URL* works.
 A wrong file keeps the shown profile and says "This file is not an Aurelia DevTools profile.", "This profile was saved by a newer version of the extension." or "This file is larger than 20 MB."
 * *Compare…* (in More actions, with a profile) compares the shown profile with a saved one; see <<compare>>.
@@ -35,8 +35,8 @@ It is disabled while there is no profile and while recording.
 == Open a profile without an app
 
 A saved profile opens on any page, also one without Aurelia.
-On the panel's notices "No Aurelia app on this page yet" and "No Aurelia app detected", *Open a saved profile* opens a file with the same checks and messages as Load; a wrong file's message appears under the button.
-The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar with the buttons Load, Compare… and *Close profile*.
+On the panel's notices "No Aurelia app on this page yet" and "No Aurelia app detected", *Load…* opens a file with the same checks and messages as *Load…* in the Profiler; a wrong file's message appears under the button.
+The panel then shows only the Profiler tab with the "Loaded from …" line and a toolbar with the buttons Load…, Compare… and *Close profile*.
 Record, Reload and record, Save and Clear are not shown, because they need an app.
 *Close profile* goes back to the notice.
 If an app starts meanwhile, all tabs appear and the Profiler keeps showing the file until you close it.
@@ -207,7 +207,7 @@ image::profiler-dark.png[The same profile in the dark theme]
 [#compare]
 == Compare two profiles
 
-*Compare…* opens a file saved with Save, with the same checks and messages as Load.
+*Compare…* opens a file saved with Save, with the same checks and messages as *Load…* above.
 The file is "Before" and the shown profile is "After".
 The tab says "Comparing with <file name> (saved 2026-12-06 14:12 from \http://localhost:4173/users/1)." with a *Close comparison* button, and a *Differences* table replaces the waterfall of the selected activity.
 
@@ -221,7 +221,7 @@ Changes read "+12 ms" (slower, in red) or "−4.0 ms" (faster); the colour marks
 * A time that rounds to 0.0 reads "<0.1 ms", here and in the rest of the Profiler, a measured 0 included (Chrome rounds timings to 0.1 ms on most pages); only the ruler starts at "0 ms".
 * Step names the step only, without repeating the component.
 * Rows whose change rounds to 0 ms fold into one muted last row, "5 unchanged".
-* *Close comparison*, Load, Record, Reload and record and Clear end the comparison.
+* *Close comparison*, Load…, Record, Reload and record and Clear end the comparison.
 Nothing is sent to the page.
 
 Two runs of the same click differ by a few ms of noise, so look at the top rows first.

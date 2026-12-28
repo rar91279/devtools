@@ -28,7 +28,7 @@ Boxes SHALL take their names, reasons and tooltip sentences from the rows' code,
 
 #### Scenario: Repeat item moves [unit]
 - **WHEN** the item that supplies `email` moves from index 0 to 1
-- **THEN** the box reads "app · users[1].email" and keeps its id
+- **THEN** the box reads "app.users[1].email" and keeps its id
 
 ### Requirement: Graph layout
 The layout SHALL place boxes in columns from source to effect. No two boxes SHALL overlap and no arrow SHALL run through a box. An arrow that closes a cycle SHALL run around the boxes, below them and back. The same model SHALL give the same layout.
@@ -185,11 +185,11 @@ A two-way binding between a source and a bindable SHALL count in both directions
 
 #### Scenario: Two-way bindable [unit]
 - **WHEN** `counter` binds `value.two-way="counter"` and the graph of the child shows `value`
-- **THEN** `app · counter` stands under "Comes from" and "Goes to" of `value`, with one arrow that has a head at both ends
+- **THEN** `app.counter` stands under "Comes from" and "Goes to" of `value`, with one arrow that has a head at both ends
 
 #### Scenario: From view [unit]
 - **WHEN** `selected.from-view="current"` is seen from inside the child
-- **THEN** the arrow runs from `selected` to `app · current`
+- **THEN** the arrow runs from `selected` to `app.current`
 
 ### Requirement: Getter values in the graph
 The box of a getter SHALL show the value that the inspector already holds. The graph SHALL NOT run a getter. Without a current value the box SHALL show none: after a change of the component, also one that comes while the getters are being read, for a getter that is polled, and for one that reads an object, an array or a property nothing observes. A value that goes away SHALL NOT move a box.

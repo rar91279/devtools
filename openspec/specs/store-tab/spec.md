@@ -326,7 +326,7 @@ The status bar SHALL hold the shared Refresh button ("Refresh store state", "Rea
 - **THEN** the action log still lists the fixture's actions and no error notice is shown
 
 ### Requirement: Dispatched from
-The Store detail SHALL show a section "Dispatched from" after "Action payload" for every action except the entries the extension adds itself (`@init`, `@attached`, `@import`, `@cleared`), listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), with the first app frame first.
+The Store detail SHALL show a section "Dispatched from" after "Payload" for every action except the entries the extension adds itself (`@init`, `@attached`, `@import`, `@cleared`), listing the stack's frames, each with a Sources link and an icon-only Editor button (`nav-action`), with the first app frame first.
 
 #### Scenario: Frame opens Sources [e2e]
 - **WHEN** the setting is on and the user clicks the fixture's "Store add item from code", selects the action and activates its first frame
@@ -692,19 +692,19 @@ While the Timeline records, a store action dispatched by the app SHALL carry the
 - **THEN** "Caused by click …" shows and activating it shows the Timeline tab with the click row selected
 
 ### Requirement: Action payload under Changes
-The state pane SHALL show, in this order, Changes, Action payload (open by default), Dispatched from and the state. The Action payload SHALL leave out the `type` (or, without one, the `name`) whose value is the row label, and SHALL be hidden when nothing else is left. Aurelia 1 and Aurelia 2.
+The state pane SHALL show, in this order, Changes, Payload (open by default), Dispatched from and the state. The Payload SHALL leave out the `type` (or, without one, the `name`) whose value is the row label, and SHALL be hidden when nothing else is left. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Order [unit]
 - **WHEN** a row with a payload and a previous state is selected
-- **THEN** the sections are Changes, Action payload (expanded), Dispatched from and the state tree, in this order
+- **THEN** the sections are Changes, Payload (expanded), Dispatched from and the state tree, in this order
 
 #### Scenario: Payload with only its type [unit]
 - **WHEN** a row whose action is `{ type: 'increment' }` is selected
-- **THEN** no Action payload section is shown
+- **THEN** no Payload section is shown
 
 #### Scenario: Label key left out [unit]
 - **WHEN** a row whose action is `{ name: 'add', params: [1] }` is selected
-- **THEN** the Action payload lists only `params`
+- **THEN** the Payload lists only `params`
 
 ### Requirement: Origin before the state tree
 The selected action's origin section ("Dispatched from", or the "Origin not recorded" line with Record where they come from) SHALL come after Changes and before "Filter state" and the state tree, the order Messaging uses.
