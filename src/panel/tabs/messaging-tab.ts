@@ -10,7 +10,7 @@ import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sid
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { causeElement, causeParent, causePrefix, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
+import { causeElement, causeParent, causePrefix, originBodyShown, originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -76,7 +76,6 @@ export interface MessagingShell {
   onPageNavigated(listener: () => void): () => void;
   onMessagesLogged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
-  timelineTab?: TimelineRecorder | null;
   showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
@@ -594,10 +593,6 @@ export class MessagingTab {
 
   get messageOrigin(): OriginView {
     return originView(this.selectedMessage ?? {}, !!this.shell?.recordOrigins, 'messaging', this.originsTurnedOn);
-  }
-
-  get recordTimeline(): (() => Promise<void>) | null {
-    return timelineStarter(this.shell?.timelineTab, this.selectedMessage);
   }
 
   get originExpanded(): boolean {

@@ -9,6 +9,5 @@
       <button else type="button" class="stack-fold-btn" aria-expanded="${row.open}" click.trigger="toggle(row.at)"><span class="disclosure ${row.open ? 'open' : ''}"></span>${row.foldText}</button>
     </li>
     <li if.bind="moreText" class="stack-more">${moreText}</li>
-    <li if.bind="offerRecord" class="stack-record"><button type="button" class="link-btn" click.trigger="startRecording($event)">Record the Timeline</button> and repeat to see the event.</li>
   </ol>
 </template>

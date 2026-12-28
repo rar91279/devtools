@@ -741,12 +741,8 @@ The selected action's origin section ("Dispatched from", or the "Origin not reco
 - **THEN** the origin section precedes the "Filter state" field in document order
 
 ### Requirement: Dispatched by framework code
-When the stack of an action has no app frame and no event is known, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. When no cause is known and the Timeline does not record, the text SHALL be followed by "Record the Timeline and repeat to see the event.", in which "Record the Timeline" is a link that starts the recording and leaves the tab shown. Other tabs keep "N framework frames".
+When the stack of an action has no app frame and no event is known, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. Other tabs keep "N framework frames".
 
 #### Scenario: Dispatch from a template [unit]
 - **WHEN** a stack has two framework frames and no app frame
-- **THEN** the button has that text, the sentence with the link stands behind it, and expanding the button lists the two frames
-
-#### Scenario: Cause known [unit]
-- **WHEN** the action has a cause
-- **THEN** the sentence is not shown
+- **THEN** the button has that text, and expanding the button lists the two frames

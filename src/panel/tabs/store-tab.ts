@@ -2,7 +2,7 @@ import { computed, observable, queueTask, resolve } from 'aurelia';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { causeElement, causeParent, causePrefix, originBodyShown, originView, timelineStarter, type OriginView, type TimelineRecorder } from './origin-note';
+import { causeElement, causeParent, causePrefix, originBodyShown, originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { stringifyHidden } from '../../shared/hide-secrets';
@@ -57,7 +57,7 @@ export interface StoreShell {
   reloadPage(): void;
   onStoreActions(listener: (events: HookEvent<StoreActionRecord>[], dropped: number) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
-  timelineTab?: (TimelineRecorder & { hasRowNear(t: number): boolean }) | null;
+  timelineTab?: { hasRowNear(t: number): boolean } | null;
   selectComponent?(componentId: string): void;
   showTimelineAt?(t: number): void;
   showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
@@ -569,10 +569,6 @@ export class StoreTab {
 
   get origin(): OriginView {
     return originView(this.selected ?? {}, !!this.shell?.recordOrigins, 'store', this.originsTurnedOn);
-  }
-
-  get recordTimeline(): (() => Promise<void>) | null {
-    return timelineStarter(this.shell?.timelineTab, this.selected);
   }
 
   get originExpanded(): boolean {

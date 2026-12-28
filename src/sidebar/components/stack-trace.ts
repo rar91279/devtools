@@ -16,8 +16,6 @@ export class StackTrace {
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
   /** Stands for the whole stack while it has no app frame, which then folds behind this text */
   @bindable noAppText = '';
-  /** Starts the Timeline's recording; offered below a stack without an app frame, null where that would tell nothing new */
-  @bindable recordTimeline: (() => Promise<void>) | null = null;
   /** Folded runs the user opened, by the index of their first frame */
   expanded: Record<number, boolean> = {};
 
@@ -51,10 +49,6 @@ export class StackTrace {
     return !this.allFrames.some((frame) => frame.site && !this.isFramework(frame));
   }
 
-  get offerRecord(): boolean {
-    return !!this.recordTimeline && this.noAppFrame;
-  }
-
   /** Runs of two or more framework frames fold into one button, so the app's own frames stand out */
   get rows(): StackRow[] {
     const frames = this.allFrames.slice(0, MAX_FRAMES);
@@ -83,13 +77,6 @@ export class StackTrace {
 
   toggle(at: number): void {
     this.expanded = { ...this.expanded, [at]: !this.expanded[at] };
-  }
-
-  /** The link goes away once the Timeline records, so the section's header takes the focus */
-  async startRecording(event: Event): Promise<void> {
-    const header = (event.target as Element).closest('section')?.querySelector<HTMLElement>('.section-header');
-    await this.recordTimeline?.();
-    header?.focus();
   }
 
   activate(site: SourceSite, event: MouseEvent): void {

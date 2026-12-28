@@ -1710,7 +1710,7 @@ describe('StoreTab Show in Timeline', () => {
   const showButton = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Show in Timeline') ?? null;
 
   it('opens the Timeline at the moment of the selected action', async () => {
-    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined), timelineTab: { recording: false, hasRowNear: () => true, setRecording: mock() } });
+    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined), timelineTab: { hasRowNear: () => true } });
     const { root, stop } = await render(makeHost(), shell);
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
@@ -1723,7 +1723,7 @@ describe('StoreTab Show in Timeline', () => {
   });
 
   it('is not shown while the Timeline has no row near the action', async () => {
-    const shell = Object.assign(makeShell(), { timelineTab: { recording: false, setRecording: mock(), hasRowNear: (t: number) => t === rec(1, 'increment', undefined).t } });
+    const shell = Object.assign(makeShell(), { timelineTab: { hasRowNear: (t: number) => t === rec(1, 'increment', undefined).t } });
     const { root, stop } = await render(makeHost(), shell);
     expect(!!showButton(root)).toBe(false);
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
@@ -1736,7 +1736,7 @@ describe('StoreTab Show in Timeline', () => {
   });
 
   it('is not shown for the initial state', async () => {
-    const { root, stop } = await render(makeHost(), Object.assign(makeShell(), { timelineTab: { recording: false, hasRowNear: () => true, setRecording: mock() } }));
+    const { root, stop } = await render(makeHost(), Object.assign(makeShell(), { timelineTab: { hasRowNear: () => true } }));
     (root.querySelectorAll('[role="option"]')[2] as HTMLElement).click();
     await settle();
     expect(showButton(root)).toBeNull();
@@ -1753,12 +1753,10 @@ describe('StoreTab Dispatched from', () => {
   async function renderWith(extra: Partial<StoreActionRecord>, recordOrigins = false) {
     const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in Sources' })) });
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
-    const timeline: any = { recording: false, hasRowNear: () => false };
-    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), showTimelineAt: mock(), timelineTab: timeline });
-    timeline.setRecording = mock(async (on: boolean) => void (shell.timelineTab.recording = on));
+    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), showTimelineAt: mock(), timelineTab: { hasRowNear: () => false } });
     shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });
     const rendered = await render(host, shell);
-    return Object.assign(rendered, { host, shell, timeline });
+    return Object.assign(rendered, { host, shell });
   }
 
   it('lists the stack after Payload with the app frame first, opening Sources on click', async () => {
@@ -1781,22 +1779,6 @@ describe('StoreTab Dispatched from', () => {
     await settle();
     expect(region(root)!.querySelectorAll('ol.stack-trace .stack-fn').length).toBe(2);
     await stop(true);
-  });
-
-  it('offers to record the Timeline while no cause is known, and stays in the Store', async () => {
-    const FOUND = { cause: { rowId: 'tl-1', label: 'click button.add' } };
-    const sentence = (root: Element) => region(root)!.querySelector('.stack-record')?.textContent?.replace(/\s+/g, ' ').trim();
-    const { root, timeline, shell, stop } = await renderWith({ stack: `${FRAMEWORK}\n${FRAMEWORK}` }, true);
-    expect(sentence(root)).toBe('Record the Timeline and repeat to see the event.');
-    region(root)!.querySelector<HTMLButtonElement>('.stack-record button')!.click();
-    await settle();
-    expect([timeline.setRecording.mock.calls, shell.showTimelineAt.mock.calls.length, sentence(root)]).toEqual([[[true]], 0, undefined]);
-    await stop(true);
-    for (const extra of [{ stack: FRAMEWORK, ...FOUND }, { stack: `${FRAMEWORK}\n${APP}` }]) {
-      const other = await renderWith(extra, true);
-      expect(sentence(other.root)).toBeUndefined();
-      await other.stop(true);
-    }
   });
 
   it('Origin before the state tree: the origin section precedes Filter state', async () => {

@@ -19,7 +19,7 @@ const STACK = [
   '    at Array.map (<anonymous>)',
 ].join('\n');
 
-async function render(stack: string, noAppText = '', recordTimeline: (() => Promise<void>) | null = null, sites = stubSites()) {
+async function render(stack: string, noAppText = '', sites = stubSites()) {
   const open = mock();
   const openInEditor = mock();
   const App = class {
@@ -27,9 +27,8 @@ async function render(stack: string, noAppText = '', recordTimeline: (() => Prom
     open = open;
     openInEditor = openInEditor;
     noAppText = noAppText;
-    recordTimeline = recordTimeline;
   };
-  const fixture = createFixture('<section><button class="section-header">Origin</button><stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" record-timeline.bind="recordTimeline"></stack-trace></section>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, { sites })]);
+  const fixture = createFixture('<section><button class="section-header">Origin</button><stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText"></stack-trace></section>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, { sites })]);
   await fixture.startPromise;
   await settle();
   return Object.assign(fixture, { open, openInEditor });
@@ -125,28 +124,9 @@ describe('stack-trace', () => {
     await stop(true);
   });
 
-  it('offers to record the Timeline only for a stack without an app frame, and hands the focus to the section header', async () => {
-    const framework = '    at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
-    const record = mock(async () => undefined);
-    const { appHost, component, stop } = await render(`Error\n${framework}\n${framework}`, '', record);
-    document.body.appendChild(appHost);
-    expect(items(appHost)).toEqual(['2 framework frames', 'Record the Timeline and repeat to see the event.']);
-    const link = appHost.querySelector<HTMLButtonElement>('.stack-record button.link-btn')!;
-    expect(link.textContent).toBe('Record the Timeline');
-    link.focus();
-    link.click();
-    await settle();
-    expect(record).toHaveBeenCalledTimes(1);
-    expect(document.activeElement?.className).toBe('section-header');
-    (component as unknown as { stack: string }).stack = STACK;
-    await settle();
-    expect(appHost.querySelectorAll('.stack-record').length).toBe(0);
-    await stop(true);
-  });
-
   it('shows the file alone, then the line of the original, never the line of the generated file', async () => {
     let answer!: (located: Located) => void;
-    const { appHost, stop } = await render('Error\n    at increment (http://x/src/counter.ts:73:5)', '', null, stubSites(() => new Promise((done) => { answer = done; })));
+    const { appHost, stop } = await render('Error\n    at increment (http://x/src/counter.ts:73:5)', '', stubSites(() => new Promise((done) => { answer = done; })));
     const names = () => [...appHost.querySelectorAll('ol button')].map((button) => button.getAttribute('aria-label'));
     expect(items(appHost)).toEqual(['increment counter.ts']);
     expect(names()).toEqual(['Open counter.ts in Sources', 'Open counter.ts in editor']);
@@ -162,7 +142,7 @@ describe('stack-trace', () => {
   it('folds the frames of a bundle by their original file', async () => {
     const frame = (fn: string, line: number) => `    at ${fn} (http://x/app.js:${line}:1)`;
     const locate = ({ line }: SourceSite) => (line === 3 ? original('src/counter.ts', 9) : original('node_modules/aurelia-framework/dist/aurelia-framework.js', line));
-    const { appHost, stop } = await render(['Error', frame('publish', 1), frame('call', 2), frame('increment', 3), frame('a', 4), frame('b', 5)].join('\n'), '', null, stubSites(locate));
+    const { appHost, stop } = await render(['Error', frame('publish', 1), frame('call', 2), frame('increment', 3), frame('a', 4), frame('b', 5)].join('\n'), '', stubSites(locate));
     expect(items(appHost)).toEqual(['2 framework frames', 'increment counter.ts:9', '2 framework frames']);
     await stop(true);
   });
@@ -170,7 +150,7 @@ describe('stack-trace', () => {
   it('asks nothing for a frame that folds by its URL until it is on the screen', async () => {
     const locate = mock((_site: SourceSite): Located => original('node_modules/@aurelia/state/dist/index.mjs', 8));
     const framework = '    at dispatch (http://x/node_modules/.vite/deps/@aurelia_state.js:1:1)';
-    const { appHost, stop } = await render(`Error\n${framework}\n${framework}`, '', null, stubSites(locate));
+    const { appHost, stop } = await render(`Error\n${framework}\n${framework}`, '', stubSites(locate));
     expect(locate).not.toHaveBeenCalled();
     appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
     await settle();

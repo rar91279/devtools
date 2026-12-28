@@ -16,17 +16,6 @@ export const causePrefix = (cause?: UpdateCause) => (cause?.event ? '' : 'Caused
 /** The element of the event, for the title of a line that names the handler instead */
 export const causeElement = (cause?: UpdateCause) => (cause?.event ? cause.label : '');
 
-/** What Store and Messaging need of the Timeline tab */
-export interface TimelineRecorder {
-  recording: boolean;
-  setRecording(on: boolean): Promise<void>;
-}
-
-/** Starts the Timeline's recording, which finds the cause of the next record; null while it records or the cause is known */
-export function timelineStarter(timeline: TimelineRecorder | null | undefined, record: { cause?: unknown } | null | undefined): (() => Promise<void>) | null {
-  return !timeline || timeline.recording || record?.cause ? null : () => timeline.setRecording(true);
-}
-
 /** The body is open; without a header there is no toggle, so what is known always shows */
 export const originBodyShown = (view: OriginView, open: boolean): boolean => view.hasBody && (open || !view.header);
 
