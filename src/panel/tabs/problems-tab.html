@@ -35,7 +35,7 @@
                  class="list-row problem-row ${problem.severity} ${problem.key === selectedKey ? 'selected' : ''}"
                  aria-selected="${problem.key === selectedKey}"
                  aria-label.bind="problem.label"
-                 title.bind="problem.message"
+                 title="${problem.message}${problem.componentId ? opens : ''}"
                  tabindex="${problem.key === tabStopKey ? 0 : -1}"
                  click.trigger="select(problem)"
                  dblclick.trigger="showComponent()">

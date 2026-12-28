@@ -174,6 +174,7 @@ export function toTreeItems(nodes: ComponentNode[], updates: UpdateCounts | null
     if (itemTexts[node.componentId]) item.itemText = itemTexts[node.componentId];
     if (node.kind === 'template-controller' || node.name === 'au-slot') item.className = 'quiet';
     if (node.inactive) Object.assign(item, { className: 'inactive', highlightId: null });
+    else item.opens = 'Reveal in Elements';
     return item;
   });
 }

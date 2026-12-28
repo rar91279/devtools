@@ -54,7 +54,7 @@
 |Reveal in Elements
 
 |kbd:[Alt+L]
-|Any details with the button
+|Inspector, Services, Messaging
 |Log to console; with the focus on a value it logs that value
 
 |kbd:[Ctrl+Space]
@@ -66,8 +66,8 @@
 |Show the component's container in Services
 
 |kbd:[Alt+Enter]
-|Components tree
-|Reveal in Elements, same as a double click
+|Any list row
+|Same as a double-click
 
 |kbd:[Enter] / kbd:[Esc]
 |Any list with details
@@ -121,25 +121,9 @@
 |Timeline list
 |Toggle a type (6: Plugins, when shown)
 
-|kbd:[Alt+Enter]
-|Timeline list, Problems
-|Select the row's component
-
 |kbd:[Ctrl+C] / kbd:[Cmd+C]
 |Timeline list
 |Copy the row
-
-|kbd:[Alt+Enter]
-|Messaging names
-|Go to the subscribers of the name
-
-|kbd:[Alt+Enter]
-|Messaging subscribers
-|Open the subscriber's code, or select its component
-
-|kbd:[Alt+Enter]
-|Router routes
-|Use in Navigate for the focused route
 
 |kbd:[Enter] / kbd:[Shift+Enter]
 |Find component (Components), Find route, Find in graph
@@ -160,11 +144,12 @@ The Alt shortcuts do nothing while focus is in a text field, so a character type
 Shortcuts work only while focus is inside the panel or pane, and tab-specific ones only while their tab is shown (not while Settings covers it).
 They work with focus anywhere in the panel, including the tab bar.
 The tabs keep their shortcuts from DevTools, so kbd:[Ctrl+F] focuses the tab's search or filter instead of opening the DevTools Find bar.
-In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Alt+S]) stand in *More actions*; their keys work while the menu is closed. So does kbd:[Alt+L] for a created service in Services.
+In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Alt+S]) stand in *More actions*; their keys work while the menu is closed. So does kbd:[Alt+L] for a created service in Services and for a message or subscriber in Messaging.
 
 == Double-click
 
-Every double-click is a shortcut for a visible control and a key:
+Every double-click is a shortcut for a visible control and a key.
+The tooltip of the row's name says where it leads, for example "Double-click or Alt+Enter: Select in Components":
 
 [cols="2,3,2"]
 |===

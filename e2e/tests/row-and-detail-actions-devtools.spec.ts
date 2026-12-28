@@ -1,7 +1,7 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
-import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
+import { test, expect, type BrowserContext, type ConsoleMessage } from '@playwright/test';
+import { launchWithDevTools, openPanelReady, realKey } from '../helpers/devtools-cdp';
 
-// Icons on a row show on hover and on focus without moving its text; the message detail keeps one button and a menu;
+// Icons on a row show on hover and on focus without moving its text; the actions of a message stand in one menu, and Alt+L logs it while the menu is closed;
 // the menu of a detail with a long title opens inside its pane
 
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -29,6 +29,8 @@ test.describe('Row and detail actions in real DevTools', () => {
   ]) {
     test(`a Received by row shows its icons on hover and focus on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
+      const logs: ConsoleMessage[] = [];
+      app.on('console', (message) => message.text().includes('[Aurelia DevTools]') && logs.push(message));
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await openPanelReady(port, app, ['getMessageLog']);
@@ -41,9 +43,12 @@ test.describe('Row and detail actions in real DevTools', () => {
       await panel.eval(`(${MESSAGE}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${ROW}?.querySelector('.nav-sources')`), { timeout: 10000 }).toBe(true);
 
-      expect(await panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions']);
+      expect(await panel.eval<string[]>(ACTIONS)).toEqual(['More actions']);
+      await realKey(panel, 'KeyL', 'l', 1, { target: 'document.querySelector("#tab-messaging")', effect: async () => logs.length > 0 });
+      await expect.poll(() => logs.length).toBeGreaterThan(0);
+      expect(logs[0].text()).toContain('counter:changed payload');
       await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
-      await expect.poll(() => panel.eval<string[]>(ACTIONS)).toEqual(['Log to console', 'More actions', 'Copy as JSON', 'Exclude this message']);
+      await expect.poll(() => panel.eval<string[]>(ACTIONS)).toEqual(['More actions', 'Log to console', 'Copy as JSON', 'Exclude this message']);
       await panel.eval(`(document.querySelector('#panel-messaging .messaging-message-detail .detail-actions button[title="More actions"]').click(), true)`);
 
       const opacity = () => panel.eval<string>(`getComputedStyle(${SOURCES}).opacity`);

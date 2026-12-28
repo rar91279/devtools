@@ -2,6 +2,7 @@ import { bindable, INode, queueTask, resolve } from 'aurelia';
 import { nameMatcher, textMatcher, TextMatcher } from '../text-match';
 import { movedTo } from '../list-keys';
 import { VIRTUAL_MIN_ROWS, windowOf } from '../virtual-window';
+import { opensWith } from '../../shared/sentences';
 
 export interface TreeBadge {
   text: string;
@@ -44,6 +45,8 @@ export interface TreeItem {
   highlightId?: string | null;
   keyshortcuts?: string;
   title?: string;
+  /** Where its double-click leads, for the tooltip of its name */
+  opens?: string;
   className?: string;
   /** Initial state the first time this id appears; the user's toggles win afterwards */
   collapsed?: boolean;
@@ -321,7 +324,7 @@ export class TreeView {
           id: item.id,
           label: item.label,
           name: item.name ?? item.label,
-          nameTitle,
+          nameTitle: item.opens ? nameTitle + opensWith(item.opens) : nameTitle,
           condition: item.condition,
           itemText: item.itemText,
           badges: matches && matcher && !hit ? markBadge(badges, matcher) : badges,

@@ -212,7 +212,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await expectConsoleOpensWriter(port, WRITERS.app);
   });
 
-  test('the row menu works by keyboard alone: Tab, Enter, ArrowDown, Enter runs Log to console', async () => {
+  test('the row menu works by keyboard alone: Tab, Enter, Enter runs Log to console', async () => {
     const { lines, panel } = await openCounter(context, port);
     await panel.eval(`(${row('value')}.focus(), true)`);
     await pressKey(panel, 'Tab');
@@ -220,9 +220,7 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     await pressKey(panel, 'Tab');
     expect(await panel.eval<string>(focusedLabel)).toBe('More actions for value');
     await pressKey(panel, 'Enter');
-    await expect.poll(() => panel.eval<string>(focusedLabel)).toBe('Edit value');
-    await pressKey(panel, 'ArrowDown');
-    expect(await panel.eval<string>(focusedLabel)).toBe('Log to console');
+    await expect.poll(() => panel.eval<string>(focusedLabel)).toBe('Log to console');
     await pressKey(panel, 'Enter');
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged value to console');
     expect(await panel.eval<boolean>(`!!document.querySelector('${C} [role=menu]')`)).toBe(false);

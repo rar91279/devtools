@@ -29,6 +29,9 @@ export const noMatch = (things: string, query: string): string => `No ${things} 
 /** The title of a Clear button; `action` is what it clears */
 export const clearTitle = (any: boolean, action: string): string => `${any ? action : 'Nothing to clear'} (Ctrl+L)`;
 
+/** What the tooltip of a list row ends with: where its double-click leads */
+export const opensWith = (where: string): string => `\nDouble-click or Alt+Enter: ${where}`;
+
 /** An action that failed, with the reason when there is one */
 export const couldNot = (action: string, error?: string): string => `Could not ${action}${error ? `: ${errorSentence(error)}` : ''}`;
 

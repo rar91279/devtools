@@ -63,11 +63,28 @@ describe('the table and the templates', () => {
     expect(named(where('Focus the search or filter')).sort()).toEqual([...tabsWith('<search-row'), 'reactivity', 'Elements', 'inspector'].sort());
   });
 
-  it('names every list that opens a row with Alt+Enter', () => {
-    const places = SHORTCUTS.filter((s) => s.keys === 'Alt+Enter').map((s) => s.where).join(' ');
-    const opening = tabs.filter(({ html }) => /on-open\.bind|dblclick\.trigger/.test(html)).map(({ name }) => tabOf(name));
-    expect(opening.filter((tab) => !places.includes(tab))).toEqual([]);
-    expect(places).not.toMatch(/Any tree|Resources|Services/);
+  it('has one line for Alt+Enter on any list row', () => {
+    expect(SHORTCUTS.filter((s) => s.keys === 'Alt+Enter')).toEqual([{ keys: 'Alt+Enter', where: 'Any list row', action: 'Same as a double-click' }]);
+  });
+
+  it('every tab whose rows have a double-click says in their tooltip where it leads', () => {
+    const opening = tabs.filter(({ html }) => /on-open\.bind|dblclick\.trigger/.test(html));
+    expect(opening.length).toBeGreaterThan(3);
+    const silent = opening.filter(({ name }) => !/\bopens\b|opensWith\(/.test(readFileSync(name.replace('.html', '.ts'), 'utf8')));
+    expect(silent.map(({ name }) => name)).toEqual([]);
+  });
+
+  it('offers Log to console as the first entry of a menu, and as a button only for the result of Evaluate', () => {
+    const buttons: string[] = [];
+    const late: string[] = [];
+    for (const { name, html } of [...files('src/panel'), ...files('src/sidebar'), ...files('src/sources')]) {
+      for (const match of html.matchAll(/<button\b((?:[^>"]|"[^"]*")*)>Log to console<\/button>/g)) {
+        if (!match[1].includes('role="menuitem"')) buttons.push(`${name.replaceAll('\\', '/')}: ${/click\.trigger="([^"]*)"/.exec(match[1])?.[1]}`);
+        else if (!/<(?:more-menu|div)\b[^>]*>$/.test(html.slice(0, match.index).trimEnd().replace(/"[^"]*"/g, ''))) late.push(name);
+      }
+    }
+    expect(buttons).toEqual(['src/sidebar/components/inspector-view.html: logExpression()']);
+    expect(late).toEqual([]);
   });
 
   it('every button with visible words has them in its name', () => {

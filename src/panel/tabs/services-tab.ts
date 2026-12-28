@@ -10,7 +10,7 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
-import { countWatched, isLogShortcut, keepProperties, type WatchTarget } from '../../sidebar/components/property-list';
+import { countWatched, keepProperties, logShortcut, type WatchTarget } from '../../sidebar/components/property-list';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, withHidden } from '../status';
 import { Fact, facts } from '../facts';
@@ -28,7 +28,6 @@ import {
   isHookCallError,
 } from '../../shared/types';
 import { couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
-import { isTyping } from '../../shared/shortcuts';
 
 export const LOADING_DELAY_MS = 300;
 export const TREE_COALESCE_MS = 250;
@@ -206,13 +205,7 @@ export class ServicesTab {
   readonly typing = new TypingPause((text) => (this.query = text));
   private typed = '';
   private typedTimer: ReturnType<typeof setTimeout> | null = null;
-  // Its button stands in a closed menu, which button-keys.ts cannot press
-  private readonly onShortcut = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !isLogShortcut(event) || isTyping(event.target) || !this.isVisible || !this.showStateSection || document.activeElement?.closest('.property-row')) return;
-    event.preventDefault();
-    event.stopPropagation();
-    void this.logService();
-  };
+  private readonly onShortcut = logShortcut(() => this.isVisible && this.showStateSection, () => this.logService());
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
     this.syncVisibility();

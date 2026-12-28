@@ -11,6 +11,7 @@ import { isCodeField, markClass, modeTitle, observeTitle, watchTitle } from '../
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import { NOT_BOUND as NOT_BOUND_TITLE } from '../../shared/flow-chains';
 import { couldNot } from '../../shared/sentences';
+import { isTyping } from '../../shared/shortcuts';
 import { siteText } from '../../shared/stack';
 import { writeClipboard } from '../clipboard';
 
@@ -94,6 +95,14 @@ export const PROPERTY_WRITTEN_EVENT = 'au-devtools:property-written';
 
 export const isLogShortcut = (event: KeyboardEvent): boolean =>
   event.code === 'KeyL' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+
+/** The Alt+L of a tab, whose "Log to console" stands in a closed menu that button-keys.ts cannot press; a focused value logs itself. For a capture listener on window, so the key never reaches the DevTools keyboard forwarder on document */
+export const logShortcut = (canLog: () => boolean, log: () => Promise<void>) => (event: KeyboardEvent): void => {
+  if (event.defaultPrevented || !isLogShortcut(event) || isTyping(event.target) || document.activeElement?.closest('.property-row') || !canLog()) return;
+  event.preventDefault();
+  event.stopPropagation();
+  void log();
+};
 
 export interface AddDraft {
   parent: Property;

@@ -12,6 +12,7 @@ const ROW = (name: string) =>
   `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].find((el) => { const l = el.getAttribute('aria-label'); return l === ${JSON.stringify(name)} || l.startsWith(${JSON.stringify(name + ',')}); })`;
 const ROWS = (name: string) => `[...document.querySelectorAll('#panel-messaging [role="treeitem"]')].filter((el) => el.getAttribute('aria-label').startsWith(${JSON.stringify(name + ',')})).length`;
 const FIRST_LISTENER = `document.querySelector('#panel-messaging .messaging-listeners [role="option"]')`;
+const MORE = `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions button[title="More actions"]')`;
 const ACTION = (shortcut: string) => `document.querySelector('#panel-messaging .messaging-subscriber-detail .detail-actions button[aria-keyshortcuts="${shortcut}"]')`;
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 const MESSAGE = (text: string) => `[...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].find((el) => el.querySelector('.messaging-message-name').textContent === ${JSON.stringify(text)})`;
@@ -69,6 +70,8 @@ for (const fixture of FIXTURES) {
       await panel.eval(`(${ROW('scope:ping')}.click(), true)`);
       await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-messaging .messaging-listeners [role="option"]').length`)).toBe(1);
       await panel.eval(`(${FIRST_LISTENER}.click(), true)`);
+      await panel.eval(`(${MORE}.click(), true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${ACTION('Alt+L')}`)).toBe(true);
       await panel.eval(`(${ACTION('Alt+L')}.click(), true)`);
       await expect.poll(() => logs.length, { timeout: 5000 }).toBeGreaterThan(0);
       const args = logs[0].args();

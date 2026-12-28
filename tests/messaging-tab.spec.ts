@@ -136,6 +136,10 @@ async function render(host = makeHost(), shell = makeShell()) {
   const nav: Record<string, string> = { 'Open in Sources': '.nav-sources', 'Open in editor': '.nav-editor' };
   const button = (text: string) => (nav[text] ? root.querySelector<HTMLButtonElement>(`.detail-actions ${nav[text]}`) : [...root.querySelectorAll<HTMLButtonElement>('.detail-actions button')].find((b) => b.textContent?.trim() === text))!;
   const options = () => [...root.querySelectorAll<HTMLElement>('.messaging-listeners [role="option"]')];
+  const menu = async () => {
+    await click(root.querySelector('.messaging-subscriber-detail .detail-actions button[title="More actions"]')!);
+    return button('Log to console');
+  };
   const messages = () => [...root.querySelectorAll<HTMLElement>('.messaging-log [role="option"]')];
   const subTab = (name: string) => root.querySelector<HTMLElement>(`#tab-${name}`)!;
   const click = async (el: Element) => {
@@ -147,7 +151,7 @@ async function render(host = makeHost(), shell = makeShell()) {
     await settle();
   };
   const vm = shell.messagingTab!;
-  return Object.assign(fixture, { host, shell, root, row, button, options, messages, subTab, click, dblclick, announcer, vm });
+  return Object.assign(fixture, { host, shell, root, row, button, menu, options, messages, subTab, click, dblclick, announcer, vm });
 }
 
 const typingPause = async () => {
@@ -426,12 +430,39 @@ describe('MessagingTab rendered: selection and actions', () => {
   it('disables actions without a selected subscriber and labels them with their target', async () => {
     const { row, button, options, click, stop } = await render();
     await click(row('user:saved'));
-    expect([...button('Open in Sources').closest('.detail-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Log to console', 'Publish…', 'Sources', 'Editor']);
+    expect([...button('Open in Sources').closest('.detail-actions')!.querySelectorAll('button')].map((b) => b.textContent!.trim() || b.title)).toEqual(['Publish…', 'Sources', 'Editor', 'More actions']);
     expect(button('Open in editor').parentElement!.className).toBe('open-actions');
     expect(options()[0].getAttribute('aria-selected')).toBe('true');
     expect(button('Open in Sources').getAttribute('aria-disabled')).toBeNull();
     expect(button('Open in Sources').getAttribute('aria-label')).toBe('Open onUserSaved in Sources');
     expect(button('Open in Sources').getAttribute('aria-keyshortcuts')).toBe('Alt+O');
+    await stop(true);
+  });
+
+  it('Subscribers: a name without subscribers keeps Log to console off with its reason, also for Alt+L', async () => {
+    const host = makeHost();
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [] });
+    const { row, click, menu, subTab, stop } = await render(host);
+    await click(subTab('subscribers'));
+    await click(row('user:saved'));
+    const log = await menu();
+    expect([log.getAttribute('aria-disabled'), log.title]).toEqual(['true', 'Select a subscriber']);
+    press(window, { key: 'l', code: 'KeyL', altKey: true });
+    await settle();
+    expect(host.logToConsole).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('says in the tooltips where a double-click leads', async () => {
+    const { row, options, click, stop } = await render();
+    const name = (label: string) => row(label).querySelector<HTMLElement>('.node-name')!.title;
+    expect(name('refresh')).toBe('refresh\nDouble-click or Alt+Enter: Go to its subscribers');
+    expect(name('Channels in Root container')).toBe('Channels in Root container');
+    await click(row('refresh'));
+    expect(options()[0].title).toEndWith('\nDouble-click or Alt+Enter: Select in Components');
+    expect(options()[1].title).not.toContain('Double-click');
+    await click(row('user:saved'));
+    expect(options()[0].title).toBe('onUserSaved\nDouble-click or Alt+Enter: Open in Sources');
     await stop(true);
   });
 
@@ -510,7 +541,7 @@ describe('MessagingTab rendered: selection and actions', () => {
   });
 
   it('dispatches the selected signal and logs the selected listener', async () => {
-    const { host, row, options, click, button, announcer, stop } = await render();
+    const { host, row, options, click, button, menu, announcer, stop } = await render();
     await click(row('refresh'));
     const dispatch = button('Dispatch');
     expect(dispatch.getAttribute('aria-label')).toBe('Dispatch signal refresh');
@@ -518,7 +549,7 @@ describe('MessagingTab rendered: selection and actions', () => {
     expect(host.dispatchSignal.mock.calls).toEqual([[0, 'refresh']]);
     expect(announcer.message).toBe('Dispatched refresh');
     await click(options()[0]);
-    const log = button('Log to console');
+    const log = await menu();
     expect(log.getAttribute('aria-label')).toStartWith('Log to console: ');
     await click(log);
     expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'signal', name: 'refresh', index: 0 });
@@ -602,6 +633,9 @@ describe('MessagingTab keyboard', () => {
     await settle();
     expect(document.activeElement).toBe(root.querySelector('input[aria-label="Filter channels and signals"]'));
 
+    press(window, { key: 'l', code: 'KeyL', altKey: true });
+    await settle();
+    expect(host.logToConsole).not.toHaveBeenCalled();
     await click(row('user:saved'));
     await click(options()[0]);
     (document.activeElement as HTMLElement | null)?.blur();
@@ -1158,9 +1192,18 @@ describe('MessagingTab messages', () => {
     expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor', 'Open app.ts:41 in Sources', 'Open app.ts:41 in editor']);
     const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.detail-actions button')];
     const action = (text: string) => actions().find((b) => (b.textContent!.trim() || b.title) === text)!;
-    expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to console (Alt+L)'], ['', 'More actions']]);
+    expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['', 'More actions']]);
+    document.body.appendChild(root);
+    const altL = press(window, { key: 'l', code: 'KeyL', altKey: true });
+    await settle();
+    expect(altL.defaultPrevented).toBe(true);
+    const logged: [unknown, unknown[], string] = [{ kind: 'message', seq: 1 }, [], 'user:saved payload'];
+    expect(host.logToConsole.mock.calls).toEqual([logged]);
+    await click(action('More actions'));
+    expect(actions().slice(1).map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to console'], ['Copy as JSON', 'Copy the payload as JSON']]);
+    expect(actions()[1].getAttribute('aria-keyshortcuts')).toBe('Alt+L');
     await click(action('Log to console'));
-    expect(host.logToConsole.mock.calls[0]).toEqual([{ kind: 'message', seq: 1 }, [], 'user:saved payload']);
+    expect(host.logToConsole.mock.calls).toEqual([logged, logged]);
     await click(action('More actions'));
     await click(action('Copy as JSON'));
     expect(host.getMessageJson.mock.calls[0]).toEqual([1]);
@@ -1644,13 +1687,13 @@ describe('MessagingTab child event aggregators', () => {
 
   it('shows a group per child aggregator whose rows read, log and open that aggregator', async () => {
     const host = childHost();
-    const { row, options, click, button, stop } = await render(host);
+    const { row, options, click, button, menu, stop } = await render(host);
     expect(row('Channels in service-scope')).toBeTruthy();
     expect(row('PingType')).toBeTruthy();
     await click(row('scope:ping'));
     expect(host.getMessagingListeners.mock.calls.at(-1)).toEqual([0, 'channel', 'scope:ping', 'aui-7']);
     await click(options()[0]);
-    await click(button('Log to console'));
+    await click(await menu());
     expect(host.logToConsole.mock.calls[0][0]).toEqual({ kind: 'listener', appIndex: 0, group: 'channel', name: 'scope:ping', index: 0, containerId: 'aui-7' });
     await click(button('Open in Sources'));
     expect(host.openMessagingSource.mock.calls).toEqual([[0, 'channel', 'scope:ping', 0, 'aui-7']]);

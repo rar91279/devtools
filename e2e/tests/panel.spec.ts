@@ -797,7 +797,7 @@ test.describe('Panel and sidebar together', () => {
     await expect(sidebar.getByRole('button', { name: 'Open in Sources' })).toBeHidden();
     await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
     const items = sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem');
-    await expect(items).toHaveText(['Open in Sources', 'Open in editor', 'Scroll into view', 'Log to console', 'Copy as JSON']);
+    await expect(items).toHaveText(['Log to console', 'Open in Sources', 'Open in editor', 'Scroll into view', 'Copy as JSON']);
     expect(await sidebar.getByText('Components', { exact: true }).count()).toBe(0);
     await sidebar.close();
   });
@@ -812,7 +812,7 @@ test.describe('Panel and sidebar together', () => {
       await expect(header.getByRole('button', { name: 'More actions' })).toBeInViewport({ ratio: 1 });
       expect(await header.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await sidebar.getByRole('button', { name: 'More actions', exact: true }).click();
-      await expect(sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem')).toHaveText(['Scroll into view', 'Log to console', 'Copy as JSON']);
+      await expect(sidebar.getByRole('menu', { name: 'More actions' }).getByRole('menuitem')).toHaveText(['Log to console', 'Scroll into view', 'Copy as JSON']);
       await sidebar.close();
     });
   }

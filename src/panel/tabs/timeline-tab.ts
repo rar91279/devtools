@@ -30,7 +30,7 @@ import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
 import { previewValue } from '../../shared/value-preview';
-import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch, opensWith } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const QUIET_MS = 2000;
@@ -133,6 +133,8 @@ export interface TimelineItem {
   title: string;
   /** The whole name where the title is a shorter one, else '' */
   fullTitle: string;
+  /** The tooltip of the name */
+  tip: string;
   durationText: string;
   isError: boolean;
   label: string;
@@ -301,6 +303,7 @@ function toItem(row: TimelineRow, page: number): TimelineItem {
     componentText: component,
     title,
     fullTitle,
+    tip: row.componentId ? (fullTitle || title) + opensWith('Select in Components') : fullTitle,
     durationText,
     isError,
     label: `${time}, ${info.label}, ${title}, ${component || '-'}${durationText ? `, ${durationText}` : ''}`,

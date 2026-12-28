@@ -1464,7 +1464,7 @@ describe('PropertyList log to console', () => {
       const { appHost, startPromise, stop } = render(stubDebugHost(), [obj], 'loggable.bind="true" editable.bind="true"');
       await startPromise;
       await openMenu(appHost);
-      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Add property', 'Log to console']);
+      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console', 'Add property']);
       await stop(true);
     });
   });
@@ -1754,8 +1754,8 @@ describe('PropertyList watch and break', () => {
       expect(row(appHost).querySelectorAll('svg path[d^="M1 6s1.8"], svg path[d^="M1.5 3h6.5"]')).toHaveLength(0);
       await openMenu(appHost);
       expect(menuItems(appHost).map((item) => [item.textContent!.trim(), item.getAttribute('role')])).toEqual([
-        ['Edit value', 'menuitem'],
         ['Log to console', 'menuitem'],
+        ['Edit value', 'menuitem'],
         [LOG, 'menuitemcheckbox'],
         [PAUSE, 'menuitemcheckbox'],
       ]);
@@ -1766,7 +1766,7 @@ describe('PropertyList watch and break', () => {
       await tasksSettled();
 
       await openMenu(appHost, 2);
-      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Delete', 'Log to console']);
+      expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(['Log to console', 'Edit value', 'Delete']);
       await stop(true);
     });
 
@@ -2193,7 +2193,7 @@ describe('PropertyList watch and break', () => {
         await tasksSettled();
         expect(event.defaultPrevented).toBe(true);
         expect(menuButton(appHost)!.getAttribute('aria-expanded')).toBe('true');
-        expect(focusedLabel()).toBe('Edit value');
+        expect(focusedLabel()).toBe('Log to console');
         await stop(true);
       });
     }
@@ -2221,7 +2221,7 @@ describe('PropertyList watch and break', () => {
         expect(await rightClick(text(appHost))).toBe(true);
         expect(menuItems(appHost).map((item) => item.textContent!.trim())).toEqual(items);
         expect(menuButton(appHost)!.getAttribute('aria-expanded')).toBe('true');
-        expect(focusedLabel()).toBe('Edit value');
+        expect(focusedLabel()).toBe('Log to console');
         await stop(true);
       });
 
@@ -2232,7 +2232,7 @@ describe('PropertyList watch and break', () => {
         await tasksSettled();
         expect(await rightClick(document.activeElement!)).toBe(true);
         expect(appHost.querySelectorAll('[role="menu"]')).toHaveLength(1);
-        expect(focusedLabel()).toBe('Edit value');
+        expect(focusedLabel()).toBe('Log to console');
         await stop(true);
       });
 
@@ -2275,11 +2275,11 @@ describe('PropertyList watch and break', () => {
       await startPromise;
       await press(menuButton(appHost)!, 'ArrowDown');
       await tasksSettled();
-      expect(focusedLabel()).toBe('Edit value');
+      expect(focusedLabel()).toBe('Log to console');
       await press(document.activeElement!, 'End');
       expect(focusedLabel()).toBe(PAUSE);
       await press(document.activeElement!, 'Home');
-      expect(focusedLabel()).toBe('Edit value');
+      expect(focusedLabel()).toBe('Log to console');
       await press(document.activeElement!, 'ArrowUp');
       expect(focusedLabel()).toBe(PAUSE);
       await stop(true);

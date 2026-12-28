@@ -173,7 +173,7 @@ test.describe('Messaging tab (panel bridge)', () => {
     const { app, panel } = await openSubscribers(context, extensionId, { width: 380 });
     await row(panel, 'refresh').click();
     await expect(tab(panel).getByRole('button', { name: 'Dispatch signal refresh' })).toBeVisible();
-    await expect(tab(panel).getByRole('button', { name: 'More actions' })).toHaveCount(0);
+    await expect(tab(panel).getByRole('button', { name: 'More actions' })).toBeInViewport({ ratio: 1 });
     await expect(tab(panel).getByRole('button', { name: /^Select in Components(: .+)?$/ })).toBeVisible();
     await expect(tab(panel).getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
     const sizes = await tab(panel).locator('.messaging-tab').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));

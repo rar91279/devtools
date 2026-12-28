@@ -384,6 +384,7 @@ export class RouterTab {
       current: node.id === deepest ? 'location' : undefined,
       describedBy: node.active ? ACTIVE_DESC_ID : undefined,
       keyshortcuts: 'Alt+Enter',
+      opens: 'Use in Navigate',
       highlightId: node.componentId ?? null,
     });
     return tree ? [toItem(tree, true, '')] : [];

@@ -170,8 +170,7 @@ describe('leak check', () => {
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in binding())',
     ]);
-    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Log to console', 'Open leaky-panel in Sources', 'Open leaky-panel in editor']);
-    expect(t.el.querySelector('.leak-row-actions button:first-child')!.getAttribute('title')).toBe(LOG_TITLE);
+    expect(controlNames(t.el, '.leak-row-actions')).toEqual(['Open leaky-panel in Sources', 'Open leaky-panel in editor', 'More actions for leaky-panel']);
     expect(t.texts('.leak-growth')).toEqual(['Views: 41 → 43 on the second round trip.']);
     const kept = t.el.querySelector('.leak-kept-toggle')!;
     expect(kept.textContent!.replace(/\s+/g, ' ').trim()).toBe('Kept for reuse by Aurelia (2)');
@@ -195,6 +194,9 @@ describe('leak check', () => {
     t.container.get(IEditorOpener).claimOldRoot();
     await open('Open leaky-panel in editor');
     expect(t.host.openInEditor.mock.calls[0][0]).toEqual({ kind: 'leak', name: 'leaky-panel' });
+    await open('More actions for leaky-panel');
+    const items = [...t.el.querySelectorAll('.leak-row [role="menuitem"]')];
+    expect(items.map((item) => [item.textContent!.trim(), item.getAttribute('title')])).toEqual([['Log to console', LOG_TITLE]]);
     await t.press('Log to console');
     expect(t.host.logLeak.mock.calls[0]).toEqual(['leaky-panel']);
     expect(t.announcer.message).toBe('Logged leaky-panel to console');

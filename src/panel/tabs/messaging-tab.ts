@@ -13,6 +13,7 @@ import { selectTitle } from '../select-title';
 import { causeElement, causeParent, causePrefix, originBodyShown, originView, type OriginView } from './origin-note';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
 import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tree-view';
+import { logShortcut } from '../../sidebar/components/property-list';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { formatNumber, plural } from '../../shared/notation';
@@ -39,7 +40,7 @@ import {
   SourceSite,
   isHookCallError,
 } from '../../shared/types';
-import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, couldNotOpen, noMatch, opensWith } from '../../shared/sentences';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
@@ -103,6 +104,7 @@ export interface ListenerRow {
   index: number;
   domId: string;
   label: string;
+  title: string;
   ariaLabel: string;
   kind: string;
   owner: string;
@@ -225,6 +227,10 @@ export class MessagingTab {
   // The last read got no answer (a new page without the hook yet): read again once the page answers a snapshot
   private logMissed = false;
   private unsubscribers: Array<() => void> = [];
+  private readonly onShortcut = logShortcut(
+    () => this.isVisible && (this.messagesShown ? !!this.selectedMessage : this.showDetail && !this.isOpaque),
+    () => (this.messagesShown ? this.logPayload() : this.log()),
+  );
   private readonly onVisibility = (event: Event) => {
     this.panelVisible = (event as CustomEvent<PanelVisibilityDetail>).detail?.visible !== false;
     this.syncVisibility();
@@ -251,6 +257,7 @@ export class MessagingTab {
       );
     }
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.addEventListener('keydown', this.onShortcut, true);
     this.live = true;
     void this.debugHost.configureMessageLog({ recording: true });
     this.syncVisibility();
@@ -271,6 +278,7 @@ export class MessagingTab {
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
+    window.removeEventListener('keydown', this.onShortcut, true);
     for (const timer of [this.loadingTimer, this.navigationTimer, this.retryTimer]) if (timer) clearTimeout(timer);
     this.loadingTimer = this.navigationTimer = this.retryTimer = null;
     this.typing.cancel();
@@ -849,6 +857,7 @@ export class MessagingTab {
         className: unheard ? 'messaging-warn' : disposed ? 'messaging-muted' : undefined,
         title: group === 'type' ? typeTitle(item.name) : undefined,
         keyshortcuts: 'Alt+Enter',
+        opens: item.count && !(item as Partial<MessagingChannel>).opaque ? 'Go to its subscribers' : undefined,
         highlightId: null,
       };
     };
@@ -988,10 +997,12 @@ export class MessagingTab {
       const owner = listener.ownerName ? listener.ownerName : site;
       const kind = listener.kind ? SIGNAL_KINDS[listener.kind] : listener.once ? 'once' : '';
       const primary = signal ? !!listener.ownerId : true;
+      const opens = signal ? listener.ownerId && 'Select in Components' : !listener.sourceless && 'Open in Sources';
       return {
         index,
         domId: `messaging-listener-${index}`,
         label,
+        title: opens ? label + opensWith(opens) : label,
         ariaLabel: [label, listener.bound ? 'bound' : '', kind, owner].filter(Boolean).join(', '),
         kind,
         owner,
@@ -1057,7 +1068,7 @@ export class MessagingTab {
   }
 
   get logTitle(): string {
-    return this.rowReason ?? 'Log to console (Alt+L)';
+    return this.rowReason ?? '';
   }
 
   get logLabel(): string {

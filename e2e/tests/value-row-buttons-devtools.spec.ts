@@ -75,9 +75,9 @@ test.describe('Buttons on value rows in real DevTools', () => {
       const text = `${value}.querySelector('.property-value')`;
 
       expect(await rightClick(panel, text)).toBe(true);
-      await expect.poll(() => panel.eval<string[]>(MENU)).toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
-      await expect.poll(() => panel.eval<string>(`document.activeElement.textContent.trim()`)).toBe('Edit value');
-      await panel.eval(`(document.activeElement.click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(MENU)).toEqual(['Log to console', 'Edit value', 'Log changes to console', 'Pause when it changes']);
+      await expect.poll(() => panel.eval<string>(`document.activeElement.textContent.trim()`)).toBe('Log to console');
+      await panel.eval(`([...${value}.querySelectorAll('[role=menuitem]')].find((item) => item.textContent.trim() === 'Edit value').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${value}.querySelector('.property-editor')`)).toBe(true);
       expect(await rightClick(panel, `${value}.querySelector('.property-editor')`)).toBe(false);
       expect(await panel.eval<string[]>(MENU)).toEqual([]);

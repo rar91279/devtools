@@ -76,6 +76,7 @@ describe('written tag', () => {
     expect(item.label).toBe('person-card');
     expect(item.badges!.map((b) => [b.text, b.word, b.className])).toEqual([['as user-card', 'registered as user-card', 'registered-name']]);
     expect(toTreeItems([node('q', 'user-card')])[0].badges).toEqual([]);
+    expect(toTreeItems([node('q', 'user-card'), { ...node('r', 'user-card'), inactive: true }]).map((item) => item.opens)).toEqual(['Reveal in Elements', undefined]);
   });
 
   it('Exclusion folds too: -UserCard and -PersonCard hide the row', () => {

@@ -698,13 +698,16 @@ describe('timeline-tab names of DOM event rows', () => {
     const handlers = ["{'type':'increment'}", "dispatch({ type: 'increment' })", "{'text':'item','type':'addItem'}", "{'type':kind}", "{'text':{'type':'inner'}}", 'dispatch(action)'];
     shell.push(...handlers.map((handler) => row({ detail: { target: 'button.x', handler } })));
     await settle();
-    expect(options(appHost).map((o) => [q(o, '.timeline-title')!.textContent, q(o, '.timeline-title')!.title]).reverse()).toEqual([
+    const hint = '\nDouble-click or Alt+Enter: Select in Components';
+    expect(options(appHost).every((o) => q(o, '.timeline-title')!.title.endsWith(hint))).toBe(true);
+    const tip = (o: HTMLElement) => q(o, '.timeline-title')!.title.replace(hint, '');
+    expect(options(appHost).map((o) => [q(o, '.timeline-title')!.textContent, tip(o)]).reverse()).toEqual([
       ['click → dispatch increment', "click → {'type':'increment'}"],
       ['click → dispatch increment', "click → dispatch({ type: 'increment' })"],
       ['click → dispatch addItem', "click → {'text':'item','type':'addItem'}"],
-      ["click → {'type':kind}", ''],
-      ["click → {'text':{'type':'inner'}}", ''],
-      ['click → dispatch(action)', ''],
+      ["click → {'type':kind}", "click → {'type':kind}"],
+      ["click → {'text':{'type':'inner'}}", "click → {'text':{'type':'inner'}}"],
+      ['click → dispatch(action)', 'click → dispatch(action)'],
     ]);
     options(appHost)[5].click();
     await settle();
@@ -1035,6 +1038,9 @@ describe('timeline-tab detail', () => {
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
     key(options(appHost)[0], 'Enter', { altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3'], ['aui-3']]);
+    const { title } = q(appHost, '.timeline-list [role="option"] .timeline-title')!;
+    expect(title).toEndWith('\nDouble-click or Alt+Enter: Select in Components');
+    expect(title).not.toStartWith('\n');
     await stop(true);
   });
 

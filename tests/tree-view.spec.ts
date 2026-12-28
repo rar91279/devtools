@@ -216,6 +216,14 @@ describe('tree-view', () => {
     await stop(true);
   });
 
+  it('says in the tooltip of the name where a double-click leads, not in the name read out', async () => {
+    const { appHost, stop } = await render([{ id: 'x', label: 'x', opens: 'Use in Navigate', children: [] }, leaf('y')]);
+    const name = (id: string) => row(appHost, id).querySelector<HTMLElement>('.node-name')!.title;
+    expect([name('x'), name('y')]).toEqual(['x\nDouble-click or Alt+Enter: Use in Navigate', 'y']);
+    expect(row(appHost, 'x').getAttribute('aria-label')).toBe('x');
+    await stop(true);
+  });
+
   it('ignores Alt+Enter when focus is outside the tree', async () => {
     const { open, select, stop } = await render();
     const input = document.createElement('input');

@@ -1849,7 +1849,7 @@ describe('StoreTab state editing', () => {
   it('offers edit on primitive values of the current row only, without add or delete', async () => {
     const { root, stop } = await render();
     expect(editableNames(root)).toEqual(['count']);
-    expect(await menuItems(root, 'count')).toEqual(['Edit value', 'Log to console', 'Pin in log']);
+    expect(await menuItems(root, 'count')).toEqual(['Log to console', 'Edit value', 'Pin in log']);
     expect(await menuItems(root, 'todos')).toEqual(['Log to console', 'Pin in log']);
     root.querySelector<HTMLButtonElement>('button[aria-label="Toggle todos"]')!.click();
     await settle();

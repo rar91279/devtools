@@ -48,13 +48,13 @@
           </svg>
         </button>
         <div if.bind="isMoreOpen" class="more-menu" role="menu" aria-label="More actions" keydown.trigger="onMenuKeydown($event)" focusout.trigger="onMenuFocusout($event)">
+          <button if.bind="canLog" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logComponent()">Log to console</button>
           <button if.bind="showReveal" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+E" aria-disabled.bind="revealDisabled" click.trigger="revealInElements()">Reveal in Elements</button>
           <button if.bind="showSourcesAction" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+O" aria-disabled.bind="openDisabled" click.trigger="openInSources()">Open in Sources</button>
           <button if.bind="showOpenActions" type="button" role="menuitem" class="more-item narrow-only" aria-keyshortcuts="Alt+Shift+O" aria-disabled.bind="editorDisabled" title.bind="editorTitle" click.trigger="openInEditor()">Open in editor</button>
           <button if.bind="templateFile.url" type="button" role="menuitem" class="more-item" click.trigger="openTemplateInSources()">Open template in Sources</button>
           <button if.bind="templateFile" type="button" role="menuitem" class="more-item" title.bind="templateEditorTitle" click.trigger="openTemplateInEditor()">Open template in editor</button>
           <button type="button" role="menuitem" class="more-item" aria-disabled.bind="scrollDisabled" click.trigger="scrollIntoView()">Scroll into view</button>
-          <button if.bind="canLog" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" click.trigger="logComponent()">Log to console</button>
           <button type="button" role="menuitem" class="more-item" click.trigger="exportComponentAsJson()">Copy as JSON</button>
           <button if.bind="canShowContainer" type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+S" click.trigger="showOwnContainer()">Show in Services</button>
         </div>

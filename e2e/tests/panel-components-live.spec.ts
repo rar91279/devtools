@@ -87,7 +87,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(header.locator('.action-label')).toHaveText(['Elements', 'Sources', 'Editor']);
     await expect(header.getByRole('button', { name: 'Open in Sources' })).toBeVisible();
     await panel.getByRole('button', { name: 'More actions', exact: true }).click();
-    await expect(panel.getByRole('menuitem')).toHaveText(['Scroll into view', 'Log to console', 'Copy as JSON', 'Show in Services']);
+    await expect(panel.getByRole('menuitem')).toHaveText(['Log to console', 'Scroll into view', 'Copy as JSON', 'Show in Services']);
   });
 
   test('the inspector follows the counter live and edits write back to the page', async ({ context, extensionId }) => {

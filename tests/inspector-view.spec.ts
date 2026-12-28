@@ -1392,9 +1392,10 @@ describe('InspectorView (rendered)', () => {
     await tasksSettled();
     const items = [...appHost.querySelectorAll('[role="menuitem"]')];
     expect(items.filter((el) => el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Reveal in Elements', 'Open in Sources', 'Open in editor']);
-    expect(items.filter((el) => !el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Scroll into view', 'Log to console', 'Copy as JSON']);
-    expect(items.slice(0, 3).every((el) => el.classList.contains('narrow-only'))).toBe(true);
-    (appHost.querySelector('[role="menuitem"]') as HTMLButtonElement).click();
+    expect(items.filter((el) => !el.classList.contains('narrow-only')).map((el) => el.textContent!.trim())).toEqual(['Log to console', 'Scroll into view', 'Copy as JSON']);
+    expect(items[0].textContent!.trim()).toBe('Log to console');
+    expect(items.slice(1, 4).every((el) => el.classList.contains('narrow-only'))).toBe(true);
+    (appHost.querySelector('[role="menuitem"].narrow-only') as HTMLButtonElement).click();
     expect(host.revealInElements).toHaveBeenCalledTimes(1);
     await stop(true);
   });
@@ -3101,7 +3102,7 @@ describe('InspectorView watch and break (rendered)', () => {
       expect(labels).toEqual(['Open displayName in Sources', 'Open displayName in editor', 'Copy displayName', 'More actions for displayName']);
       row.querySelector<HTMLButtonElement>('.row-more')!.click();
       await settle();
-      expect([...row.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
+      expect([...row.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent!.trim())).toEqual(['Log to console', 'Edit value', 'Log changes to console', 'Pause when it changes']);
       expect(row.querySelector('.open-actions')).not.toBeNull();
       await stop(true);
     });

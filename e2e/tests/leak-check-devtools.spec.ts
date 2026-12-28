@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
 import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // queryObjects runs the full garbage collection, and it exists only in real DevTools
@@ -56,6 +56,19 @@ test.describe('Leak check in real DevTools', () => {
     }
   }
 
+  /** Log to console in the menu of the first leak row */
+  async function logsWeakly(app: Page, panel: Cdp, name: string) {
+    const logs: ConsoleMessage[] = [];
+    app.on('console', (message) => message.text().includes('[Aurelia DevTools]') && logs.push(message));
+    const item = `document.querySelector('#panel-memory .leak-row [role=menuitem]')`;
+    await panel.eval(`(document.querySelector('#panel-memory .leak-row button[aria-label="More actions for ${name}"]').click(), true)`);
+    await expect.poll(() => panel.eval<string>(`${item}?.textContent.trim() ?? ''`)).toBe('Log to console');
+    await panel.eval(`(${item}.click(), true)`);
+    await expect.poll(() => logs.length).toBeGreaterThan(0);
+    const kinds = await Promise.all(logs[0].args().map((arg) => arg.evaluate((value) => value instanceof WeakRef || (Array.isArray(value) && value.some((entry) => entry instanceof WeakRef)))));
+    expect(kinds).toContain(true);
+  }
+
   test('finds the leaky panel with its resize listener after garbage collection', async ({ baseURL }) => {
     const { app, panel } = await openMemory(`${baseURL}/?leak`);
     await expect(app.locator('.leaky-panel')).toBeVisible();
@@ -76,6 +89,7 @@ test.describe('Leak check in real DevTools', () => {
     expect((await texts(panel, '.leak-growth')).filter((line) => /^(Components|Message subscribers|Window and document listeners):/.test(line))).toEqual([]);
     expect(await devtools.eval<string>(SELECTED_PANEL)).toMatch(/Aurelia$/);
 
+    await logsWeakly(app, panel, 'leaky-panel');
     expect(await panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-memory .leak-row-actions .nav-sources'); if (!b) return false; b.click(); return true; })()`)).toBe(true);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toMatch(/sources$/i);
     expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
@@ -98,6 +112,7 @@ test.describe('Leak check in real DevTools', () => {
       'Still listening on window for "resize" (added in attached())',
       'Message subscription to "leaky:ping" was not disposed (added in bind())',
     ]);
+    await logsWeakly(app, panel, 'leaky-panel');
     expect(await app.evaluate(() => EventTarget.prototype.addEventListener.toString().includes('[native code]'))).toBe(true);
     panel.close();
   });

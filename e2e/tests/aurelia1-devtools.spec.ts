@@ -208,7 +208,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const more = `${propertyRow(I, 'value')}.querySelector('button[aria-label="More actions for value"]')`;
     await panel.eval(`(${more}.click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} [role=menu] [role^=menuitem]')].map((i) => i.textContent.trim())`))
-      .toEqual(['Edit value', 'Log to console', 'Log changes to console', 'Pause when it changes']);
+      .toEqual(['Log to console', 'Edit value', 'Log changes to console', 'Pause when it changes']);
     await panel.eval(`(${more}.click(), true)`);
     await expand(panel, I, 'Dependency injection');
     await expect.poll(() => sectionText(panel, I, 'Dependency injection')).toContain('EventAggregator');
@@ -218,7 +218,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(await panel.eval<boolean>(`!!document.querySelector('${I} [data-section="updates"]')`)).toBe(true);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
     await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('${I} .more-menu [role=menuitem]:not(.narrow-only)')].map((i) => i.textContent.trim())`))
-      .toEqual(['Scroll into view', 'Log to console', 'Copy as JSON', 'Show in Services']);
+      .toEqual(['Log to console', 'Scroll into view', 'Copy as JSON', 'Show in Services']);
     await panel.eval(`(document.querySelector('${I} button[aria-label="More actions"]').click(), true)`);
 
     await selectRow(panel, 'user-card');

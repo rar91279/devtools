@@ -370,6 +370,7 @@ describe('ProblemsTab', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toContain('boom');
     key(options()[1], 'Enter', { altKey: true });
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
+    expect(options()[1].title).toEndWith('\nDouble-click or Alt+Enter: Select in Components');
     options()[0].click();
     options()[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(shell.selectComponent).toHaveBeenCalledTimes(2);

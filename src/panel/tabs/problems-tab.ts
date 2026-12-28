@@ -14,7 +14,7 @@ import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
 import { placed, type Problem, type Severity } from '../../shared/problems';
-import { COMPONENT_GONE, clearTitle, couldNot, noMatch } from '../../shared/sentences';
+import { COMPONENT_GONE, clearTitle, couldNot, noMatch, opensWith } from '../../shared/sentences';
 
 export interface ProblemsShell {
   problems: ProblemLog;
@@ -46,6 +46,7 @@ export class ProblemsTab {
   regex = readPref(regexPrefKey('problems'), parseBoolean, false);
   selectedKey: string | null = null;
   gone = false;
+  readonly opens = opensWith('Select in Components');
   error: string | null = null;
   list: HTMLElement | null = null;
   filterInput: HTMLInputElement | null = null;

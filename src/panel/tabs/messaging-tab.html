@@ -145,13 +145,8 @@
           <p if.bind="!selectedMessage" class="empty">Select a message to see its payload and who received it.</p>
           <template else>
             <detail-head heading.bind="messageTitle" state.bind="messageSummary">
-              <button type="button"
-                      class="text-btn"
-                      data-icon="console"
-                      aria-keyshortcuts="Alt+L"
-                      title="Log the payload to console (Alt+L)"
-                      click.trigger="logPayload()">Log to console</button>
               <more-menu>
+                <button type="button" role="menuitem" class="more-item" aria-keyshortcuts="Alt+L" title="Log the payload to console" click.trigger="logPayload()">Log to console</button>
                 <button type="button" role="menuitem" class="more-item" title="Copy the payload as JSON" click.trigger="copyPayload()">Copy as JSON</button>
                 <button if.bind="canExcludeMessage" type="button" role="menuitem" class="more-item" title="Stop recording ${selectedMessage.name} messages" click.trigger="excludeMessage()">Exclude this message</button>
               </more-menu>
@@ -219,14 +214,6 @@
                       aria-disabled="${!canSelectComponent}"
                       title.bind="selectTitle"
                       click.trigger="selectOwner()">Select in Components</button>
-              <button type="button"
-                      class="text-btn"
-                      data-icon="console"
-                      aria-label.bind="logLabel"
-                      aria-keyshortcuts="Alt+L"
-                      aria-disabled="${!canLog}"
-                      title.bind="logTitle"
-                      click.trigger="log()">Log to console</button>
               <button if.bind="isSignal"
                       type="button"
                       class="text-btn messaging-dispatch"
@@ -246,6 +233,9 @@
                 <nav-action kind="sources" subject.bind="selectedSubject" tip.bind="openTitle" shortcut="Alt+O" disabled.bind="!canOpenSource" action.bind="() => openSource()"></nav-action>
                 <nav-action kind="editor" subject.bind="selectedSubject" tip.bind="noEditorReason" shortcut="Alt+Shift+O" disabled.bind="!canOpenInEditor" action.bind="() => openInEditor()"></nav-action>
               </span>
+              <more-menu>
+                <button type="button" role="menuitem" class="more-item" aria-label.bind="logLabel" aria-keyshortcuts="Alt+L" aria-disabled="${!canLog}" title.bind="logTitle" click.trigger="log()">Log to console</button>
+              </more-menu>
               </template>
             </detail-head>
             <p if.bind="isOpaque" class="empty messaging-opaque">${opaqueText}</p>
@@ -295,7 +285,7 @@
                      aria-selected="${row.index === rowIndex}"
                      aria-label.bind="row.ariaLabel"
                      aria-keyshortcuts.bind="row.keyshortcuts"
-                     title.bind="row.label"
+                     title.bind="row.title"
                      tabindex="${row.index === tabStopIndex ? 0 : -1}"
                      click.trigger="selectRow(row.index)"
                      dblclick.trigger="runPrimary(row.index)">
