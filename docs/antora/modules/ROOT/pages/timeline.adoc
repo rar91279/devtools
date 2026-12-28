@@ -95,9 +95,9 @@ Each payload row has *Copy* and *More actions* with *Log to console*, which logs
 *Select in Components* (kbd:[Alt+C], or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
 Hovering a row highlights its component.
 * [[caused-by]]*Caused by.* A recorded event, publish or navigation is the cause of the rows that follow it in the same task, until the browser runs its next task.
-Such a row's Details section ends with "Caused by click button.save"; the label selects the causing row.
+Such a row's Details section ends with "Caused by click → counter.save()", in the words of Messaging and Store; it selects the causing row, and its tooltip names the element, `click button.save`. A publish, a navigation and an event without a readable handler show their label instead, "Caused by publish users:added". This works in a loaded file too.
 A publish made inside another handler names that handler too: "Caused by publish users:added ← click button.save" (one level, no deeper chain).
-When the buffer has dropped the causing row, the line reads "Caused by click button.save (no longer in the Timeline)" without a link.
+When the buffer has dropped the causing row, its handler is not known any more, so the line names the element, "Caused by click button.save (no longer in the Timeline)" without a link.
 Profiler activities and the Components entries of the Performance panel track keep the cause too.
 Each event outside a handler starts its own cause, so a double click gives two.
 A cause does not reach work after a timer, a `fetch` or an `await`, and work the browser runs before that timer ends the cause (a due interval or an animation frame) can be counted too.

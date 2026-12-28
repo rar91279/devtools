@@ -36,7 +36,7 @@ Each line below is one binding write, such as `value in text: 3 → 4`: the expr
 == 6. Record the Timeline
 
 Open the Timeline tab, press *Record* and click in the page.
-Each event, message and navigation becomes a row; select a row that an event caused and its detail ends with "Caused by click button.save".
+Each event, message and navigation becomes a row; select a row that an event caused and its detail ends with "Caused by click → counter.increment()".
 While the Timeline records, the cause in the Updates section from step 5 is a link to its row.
 Press *Stop* when you are done.
 

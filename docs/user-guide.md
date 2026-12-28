@@ -61,7 +61,7 @@ the new value.
 
 Open the Timeline tab, press **Record** and click in the page. Each event,
 message and navigation becomes a row; select a row that an event caused and its
-detail ends with "Caused by click button.save". While the Timeline records, the
+detail ends with "Caused by click → counter.increment()". While the Timeline records, the
 cause in the Updates section from step 5 is a link to its row. Press
 **Stop** when you are done.
 

@@ -450,6 +450,13 @@ The menu item "Pause when it changes" SHALL have the title "Pauses in Sources; t
 - **WHEN** the menu of an eligible row opens
 - **THEN** the item has that title and its accessible name is "Pause when it changes"
 
+### Requirement: Log changes says what the row shows next
+The menu item "Log changes to console" SHALL have the title "From the next change on, the row also names the line that set the value."
+
+#### Scenario: Title [unit]
+- **WHEN** the menu of a row that can be watched is open
+- **THEN** the item has that title
+
 ### Requirement: Check mark on a watch that is on
 In the row menu "Log changes to console" and "Pause when it changes" SHALL show a check mark before the words while they are on, and none while they are off, without moving the words. The mark SHALL be visible in forced colours.
 

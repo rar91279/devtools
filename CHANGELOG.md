@@ -14,6 +14,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Profiler**: a long frame also names the method that took most of the time, "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()". The Ranked column *Total* is now called *Time*, because it never held child components. One instance has *Select in Components* (Alt+C) in the place of *Show instances*, and `>1` in the filter keeps what took 1 ms or more. Aurelia 1 and 2.
 
+- **Updates** and the **Timeline** name a click as Messaging and Store do: "Caused by click → counter.increment()", with the element in the tooltip. In Updates an attribute with text around its value names the property on Aurelia 2 too, `doubled in span.title: "Doubled: 2" → "Doubled: 4"`, and the closed section shows how often the component updated, `Updates (6)`, while Track updates is on. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

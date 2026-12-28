@@ -290,13 +290,13 @@ Each slot (`au-slot` and shadow DOM `slot`) and whether it is *filled* or *empty
 A slot with content has a *Reveal in Elements* icon that selects the first projected element in the Elements panel.
 
 |Updates
-|Collapsed by default. The header shows "off" while Track updates is off, and once open the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off." with *Turn on* on the same line, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "Repeat the action to see its updates." in its place; this works in the Sources pane too.
+|Collapsed by default. The header shows "off" while Track updates is off. While it is on, the closed header shows how often the component updated, `Updates (6)`, the number of its tree row, and nothing at zero; once open it shows the number of updates listed ("none" for none). While xref:settings.adoc#flash[Track updates] is off it says "Track updates is off. Turn it on, then repeat the action." with *Turn on* beside it, which turns it on (kbd:[Alt+U] toggles it) and shows the updates or "Repeat the action to see its updates." in its place; this works in the Sources pane too.
 While it is on and the section is open, *Turn off* in the header turns it off again.
 Why the component updated: its last 20 updates, newest first.
 The updates of one cause stand under one line with the time and what caused them, for example `12:08:01.926 click → increment()`.
 Each update reads `value in text: 3 → 4`: the expression, what it was written to, the old and the new value. `user.name in input.value` is an element property and `selected in user-card.user` a child's bindable.
 Without a known old value there is no arrow: `value in text: 4` is the first write since tracking started, or the page dropped the old object. A long line is cut; the tooltip has all of it.
-An attribute with text around its value shows the result, `span.title: "Doubled: 2" → "Doubled: 4"`, with the template text in the tooltip.
+An attribute with text around its value names the property and shows the result, `doubled in span.title: "Doubled: 2" → "Doubled: 4"`, with the template text in the tooltip. Of several properties it names two, then "…": `first, last, … in span.title`. Aurelia does not say which of them changed. Without a plain name, as in `${isOpen ? 'on' : 'off'}`, the line starts with `span.title`.
 Values are short previews (objects show their first entries, "(gone)" once the page dropped the object) and are not masked by Hide values.
 On Aurelia 1 such an attribute with one expression reads `doubled in span.title: 2 → 4`.
 A `let` shows no value, nor does text around a value on Aurelia 2 when it goes to a getter of a component or to a property of a web component, because reading it would run code of the page.
@@ -718,7 +718,7 @@ On Aurelia 1 only `if` can be forced.
 Rows in Bindables, Properties and Custom attributes have two more items in their *More actions* menu.
 Nested rows have them too, for example `name` under an open `selectedUser`; rows under an array index or a Map or Set entry do not.
 
-Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`.
+Log changes to console (kbd:[W]):: Logs every change of the property to the page console as `[Aurelia DevTools] <component>.<property>: <old> → <new>`. As its tooltip says, from the next change on the row also names the line that set the value.
 Old and new values are separate arguments, so objects stay expandable.
 Below it stands the line of your code that wrote the value, `at App.increment (app.ts:101:7)`, as a link to the original file; see <<writer,when it is known>>.
 When the value came through a binding, the line reads `counter.value: 3 → 4 through a binding`, and the place is the code that changed the source, in the parent for example.

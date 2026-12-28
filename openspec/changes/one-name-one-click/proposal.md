@@ -23,7 +23,9 @@ None.
 ### Modified Capabilities
 
 - `timeline-tab-ui`: Caused by in Event detail
-- `component-inspector`: Updates count; Updates section; Interpolated attribute names its property
+- `component-inspector`: Updates count; Updates section; Updates notice on one line; Interpolated attribute names its property
+- `component-update-highlighting`: Values in Recent updates
+- `component-tree-ui`: Count badge names the last update
 - `property-watch-and-break`: Log changes says what the row shows next
 
 ## Impact

@@ -341,7 +341,7 @@ Each recent update SHALL hold the value its binding wrote and the value the same
 - **THEN** the entry reads `{ target: 'text', expression: 'count', value: '2' }`
 
 ### Requirement: Values in Recent updates
-The inspector's Recent updates SHALL read "<expression> in <target>: <previous> → <value>", without "<previous> → " when the old value is not known, or "<expression> in <target>" without a value, in the panel, the Elements pane and the Sources pane. An old value SHALL never be guessed. When the expression is template text around a value, the row SHALL leave it out. The title SHALL hold the template text and the whole line. Values SHALL NOT be masked, like other values the inspector shows.
+The inspector's Recent updates SHALL read "<expression> in <target>: <previous> → <value>", without "<previous> → " when the old value is not known, or "<expression> in <target>" without a value, on all three surfaces. An old value SHALL never be guessed. For template text around values <expression> SHALL be only the names in it. The title SHALL hold the template text and the whole line. Values SHALL NOT be masked, like other values the inspector shows.
 
 #### Scenario: Row words [unit]
 - **WHEN** the entries `{ target: 'text', expression: 'count', value: '4', previous: '3' }` and `{ target: 'text', expression: 'label', value: '"Hi"' }` are shown
@@ -357,7 +357,7 @@ The inspector's Recent updates SHALL read "<expression> in <target>: <previous> 
 
 #### Scenario: Text around a value [unit]
 - **WHEN** the update wrote `title="Doubled: ${doubled}"` of a `span` and the result is "Doubled: 2"
-- **THEN** the row reads `span.title: "Doubled: 2"` and its title holds the template text
+- **THEN** the row reads `doubled in span.title: "Doubled: 2"` and its title holds the template text
 
 ### Requirement: Write time on outlines while profiling
 While the Profiler records, an outline label SHALL add the summed time of the component's binding writes (the `updateTarget` calls) in that frame as ` · <n.n> ms` after `×N`, only when the sum rounds to at least 0.1 ms. Without a Profiler recording, labels SHALL stay `<name> ×N`. The time SHALL come from the clock reads the Profiler already makes per write, so it includes the work a write starts, such as a child component's own writes; the docs SHALL say so. Aurelia 1 and 2.

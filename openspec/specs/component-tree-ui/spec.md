@@ -292,7 +292,7 @@ Rows removed by the "Hide in the tree" settings and by the filter SHALL reduce t
 - **THEN** the tree renders plainly with no spacer
 
 ### Requirement: Count badge names the last update
-The tree's update count badge title SHALL read "Updated <n> times. Last: <expression> in <target>" when the last update is known, followed by ": <value>" when the value is known and ": <previous> → <value>" when both are, "Last: <target>: <value>" when the expression is template text around a value, and "Updated <n> times." otherwise ("time" for one).
+The tree's update count badge title SHALL read "Updated <n> times. Last: <expression> in <target>" when the last update is known, followed by ": <value>" when the value is known and ": <previous> → <value>" when both are, with only the names in template text around values as <expression>, "Last: <target>: <value>" when it has no readable name, and "Updated <n> times." otherwise ("time" for one).
 
 #### Scenario: Badge title [unit]
 - **WHEN** the counts give `aui-3` 4 updates with last `{ target: 'text', expression: 'value' }`

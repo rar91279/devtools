@@ -593,11 +593,15 @@ The detail of a watched-change row SHALL show the typed payload values and SHALL
 - **THEN** the detail shows `oldValue: 7` and `newValue: 8` as numbers and no `from` or `to` row
 
 ### Requirement: Caused by in Event detail
-When the selected Timeline row has a cause, the Details section SHALL show one line "Caused by <label>" (with " ← <parent label>" when it has a parent). While the causing row is in the panel's buffer the label SHALL be a link that selects that row; when it is not, the line SHALL read "Caused by <label> (no longer in the Timeline)" without a link. The cause SHALL NOT appear as a key in the Event property list or in Copy. Aurelia 1 and Aurelia 2.
+When the selected Timeline row has a cause, Details SHALL show one line "Caused by <cause>" (with " ← <parent>" if any). While the causing row is in the buffer, the cause SHALL have the words of Messaging ("click → counter.increment()"), the element in its title, and link to that row; else the line SHALL read "Caused by <label> (no longer in the Timeline)" without a link. No cause key in the property list or Copy. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Link selects the causing row [unit]
-- **WHEN** the selected publish row's cause is the click row `tl-4`, which is in the buffer, and the user activates "Caused by click button.save"
+- **WHEN** the selected publish row's cause is the click row `tl-4`, which is in the buffer, and the user activates "Caused by click → counter.save()"
 - **THEN** row `tl-4` becomes the selected row
+
+#### Scenario: Without a handler [unit]
+- **WHEN** the causing row is a publish, a navigation or an event without a readable handler
+- **THEN** the line has its label, "Caused by publish a", as a link
 
 #### Scenario: Dropped cause [unit]
 - **WHEN** the selected row's cause row is no longer in the buffer
@@ -609,7 +613,7 @@ When the selected Timeline row has a cause, the Details section SHALL show one l
 
 #### Scenario: Caused by in Chrome [e2e]
 - **WHEN** the user records, clicks a publishing button and selects the publish row, on both fixtures
-- **THEN** "Caused by click …" shows and activating it selects the click row
+- **THEN** "Caused by click → counter.increment()" shows and activating it selects the click row
 
 ### Requirement: Save the Timeline
 The Timeline toolbar SHALL offer "Save", which writes the panel's Timeline rows to a JSON file with the format tag `aurelia-devtools-timeline`, version 1, the save time, the page URL and Aurelia version, the dropped count and the rows with their causes. Values under keys that match the hide-secrets setting SHALL be written as `[hidden]`. Save SHALL be hidden while there are no rows; Load stays. Aurelia 1 and Aurelia 2.

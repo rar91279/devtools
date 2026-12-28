@@ -7,6 +7,10 @@ When the selected Timeline row has a cause, Details SHALL show one line "Caused 
 - **WHEN** the selected publish row's cause is the click row `tl-4`, which is in the buffer, and the user activates "Caused by click → counter.save()"
 - **THEN** row `tl-4` becomes the selected row
 
+#### Scenario: Without a handler [unit]
+- **WHEN** the causing row is a publish, a navigation or an event without a readable handler
+- **THEN** the line has its label, "Caused by publish a", as a link
+
 #### Scenario: Dropped cause [unit]
 - **WHEN** the selected row's cause row is no longer in the buffer
 - **THEN** the line reads "Caused by click button.save (no longer in the Timeline)" and is not a link
@@ -17,4 +21,4 @@ When the selected Timeline row has a cause, Details SHALL show one line "Caused 
 
 #### Scenario: Caused by in Chrome [e2e]
 - **WHEN** the user records, clicks a publishing button and selects the publish row, on both fixtures
-- **THEN** "Caused by click …" shows and activating it selects the click row
+- **THEN** "Caused by click → counter.increment()" shows and activating it selects the click row
