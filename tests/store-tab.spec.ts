@@ -1532,7 +1532,7 @@ describe('StoreTab rendered', () => {
     await settle();
     expect(root.querySelector('.property-editor, .property-value.editable')).toBeNull();
     const jump = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Jump to state') as HTMLButtonElement;
-    expect([jump.title, jump.hasAttribute('aria-disabled')]).toEqual(['Set the page store to the state after this action', false]);
+    expect([jump.title, jump.hasAttribute('aria-disabled')]).toEqual(['Jump to state (Alt+Enter in the list)', false]);
     jump.click();
     await settle();
     expect(host.storeJumpTo.mock.calls).toEqual([['default', 1]]);
@@ -1563,6 +1563,149 @@ describe('StoreTab rendered', () => {
     expect([row.getAttribute('aria-selected'), row.title, row.querySelector<HTMLElement>('.store-label')!.title]).toEqual(['true', '', 'increment']);
     expect(host.storeJumpTo.mock.calls.length).toBe(0);
     await stop(true);
+  });
+
+  const pressAltEnter = async (row: HTMLElement, init: KeyboardEventInit = {}) => {
+    const event = key('Enter', { altKey: true, ...init });
+    row.dispatchEvent(event);
+    await settle();
+    await settle();
+    return event.defaultPrevented;
+  };
+
+  it('jumps to the state of the selected row with Alt+Enter, once while the key is held down', async () => {
+    const { root, host, stop } = await render();
+    document.body.appendChild(root);
+    const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    row.focus();
+    row.click();
+    await settle();
+    const used = await pressAltEnter(row);
+    for (let i = 0; i < 3; i++) await pressAltEnter(row, { repeat: true });
+    expect([used, host.storeJumpTo.mock.calls]).toEqual([true, [['default', 1]]]);
+    expect([row.isConnected, document.activeElement === row, row.getAttribute('aria-selected')]).toEqual([true, true, 'true']);
+    await stop(true);
+  });
+
+  it('does nothing with Alt+Enter on the current row, without time travel and on a row from before a reload', async () => {
+    const { root, host, stop } = await render();
+    await pressAltEnter(root.querySelectorAll<HTMLElement>('[role="option"]')[0]);
+    expect(host.storeJumpTo.mock.calls.length).toBe(0);
+    await stop(true);
+
+    const off = makeHost();
+    off.getStoreSnapshot.mockResolvedValue(snapshot({ timeTravel: false }));
+    const without = await render(off);
+    const row = without.root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    row.click();
+    await settle();
+    await pressAltEnter(row);
+    expect(off.storeJumpTo.mock.calls.length).toBe(0);
+    await without.stop(true);
+
+    localStorage.setItem('au-devtools.store-keep-on-reload', 'true');
+    const kept = await render();
+    kept.shell.navigate();
+    await settle();
+    await settle();
+    const rows = kept.root.querySelectorAll<HTMLElement>('[role="option"]');
+    rows[rows.length - 2].click();
+    await settle();
+    expect(kept.root.querySelector<HTMLElement>('.store-jump')!.title).toBe('From before the reload');
+    await pressAltEnter(rows[rows.length - 2]);
+    expect(kept.host.storeJumpTo.mock.calls.length).toBe(0);
+    localStorage.removeItem('au-devtools.store-keep-on-reload');
+    await kept.stop(true);
+  });
+
+  describe('Open file… in the import editor', () => {
+    const HIDDEN_NOTE = 'Some values were hidden when this was saved. Replace [hidden] first.';
+    const openImport = async (root: HTMLElement) => {
+      root.querySelector<HTMLButtonElement>('.store-pane button[aria-label="More actions"]')?.click();
+      await settle();
+      [...root.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent!.trim() === 'Import…')!.click();
+      await settle();
+    };
+    const box = (root: HTMLElement) => {
+      const button = (name: string) => [...root.querySelectorAll<HTMLButtonElement>('#store-import button')].find((b) => b.textContent!.trim() === name)!;
+      return { button, field: root.querySelector<HTMLTextAreaElement>('#store-import-input')!, text: () => root.querySelector('#store-import')!.textContent! };
+    };
+    const choose = async (root: HTMLElement, text: string, size?: number) => {
+      const input = root.querySelector<HTMLInputElement>('#store-import input[type="file"]')!;
+      const file = new File([text], 'default-state.json', { type: 'application/json' });
+      if (size) Object.defineProperty(file, 'size', { value: size });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await file.text();
+      await settle();
+      await settle();
+    };
+    const type = async (field: HTMLTextAreaElement, text: string) => {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+
+    it('puts the text of the file into the field and sends nothing before Apply', async () => {
+      const { root, host, stop } = await render();
+      document.body.appendChild(root);
+      await openImport(root);
+      const { button, field } = box(root);
+      const picker = root.querySelector<HTMLInputElement>('#store-import input[type="file"]')!;
+      const opened = spyOn(picker, 'click').mockImplementation(() => undefined);
+      button('Open file…').click();
+      expect(opened).toHaveBeenCalledTimes(1);
+      await choose(root, '{ "count": 5 }');
+      expect([field.value, document.activeElement === field, host.storeImport.mock.calls.length]).toEqual(['{ "count": 5 }', true, 0]);
+      button('Apply').click();
+      await settle();
+      expect(host.storeImport.mock.calls).toEqual([['default', '{ "count": 5 }']]);
+      await stop(true);
+    });
+
+    it('turns Apply and Ctrl+Enter off while a value is [hidden], and says so', async () => {
+      const { root, host, stop } = await render();
+      await openImport(root);
+      const { button, field, text } = box(root);
+      expect([text().includes(HIDDEN_NOTE), button('Apply').hasAttribute('aria-disabled')]).toEqual([false, false]);
+      await choose(root, '{ "auth": [{ "token": "[hidden]" }] }');
+      expect([text().includes(HIDDEN_NOTE), button('Apply').getAttribute('aria-disabled'), button('Apply').title]).toEqual([true, 'true', HIDDEN_NOTE]);
+      button('Apply').click();
+      field.dispatchEvent(key('Enter', { ctrlKey: true }));
+      await settle();
+      expect([host.storeImport.mock.calls.length, !!root.querySelector('#store-import')]).toEqual([0, true]);
+      await type(field, '{ "auth": [{ "token": "abc" }] }');
+      expect([text().includes(HIDDEN_NOTE), button('Apply').hasAttribute('aria-disabled'), button('Apply').title]).toEqual([false, false, 'Apply (Ctrl+Enter)']);
+      field.dispatchEvent(key('Enter', { ctrlKey: true }));
+      await settle();
+      expect(host.storeImport.mock.calls).toEqual([['default', '{ "auth": [{ "token": "abc" }] }']]);
+      await stop(true);
+    });
+
+    it('takes only a whole value as hidden, not a key or a part of a text', async () => {
+      const { root, stop } = await render();
+      await openImport(root);
+      const { button } = box(root);
+      await choose(root, '{ "[hidden]": 1, "note": "was [hidden] once" }');
+      expect(button('Apply').hasAttribute('aria-disabled')).toBe(false);
+      await stop(true);
+    });
+
+    it('says at Apply that a file is no JSON, and at once that it is too large, keeping the text', async () => {
+      const { root, host, stop } = await render();
+      await openImport(root);
+      const { button, field, text } = box(root);
+      await choose(root, 'no json "[hidden]"');
+      expect(root.querySelector('#store-import [role="alert"]') === null).toBe(true);
+      button('Apply').click();
+      await settle();
+      expect(text()).toContain('Invalid JSON: ');
+      await choose(root, '{}', 20_000_001);
+      expect([field.value, text().includes('This file is larger than 20 MB.')]).toEqual(['no json "[hidden]"', true]);
+      await choose(root, '{}');
+      expect([field.value, root.querySelector('#store-import [role="alert"]') === null, host.storeImport.mock.calls.length]).toEqual(['{}', true, 0]);
+      await stop(true);
+    });
   });
 
   it('goes to the state of the focused action with Enter and back with Esc', async () => {
@@ -2122,8 +2265,11 @@ describe('StoreTab pinned path', () => {
   const chooseItem = async (root: Element, name: string, item: string) => {
     root.querySelector<HTMLButtonElement>(`button[aria-label="More actions for ${name}"]`)!.click();
     await settle();
-    root.querySelector<HTMLButtonElement>(`[role="menuitem"][aria-label="${item}"]`)!.click();
+    const entry = root.querySelector<HTMLButtonElement>(`[role="menuitem"][aria-label="${item}"]`)!;
+    const { title } = entry;
+    entry.click();
     await settle();
+    return title;
   };
 
   it('Row action and chip: Pin in log pins the row path, stores it per site and store, and Unpin clears it', async () => {
@@ -2131,7 +2277,7 @@ describe('StoreTab pinned path', () => {
     const { root, stop } = await render(host);
     expect(!!root.querySelector('.store-pin-chip')).toBe(false);
     host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['count'] }));
-    await chooseItem(root, 'count', 'Pin in log: count');
+    expect(await chooseItem(root, 'count', 'Pin in log: count')).toBe('Shows this value after each action, as a column in the log');
     expect(host.storePin.mock.calls.at(-1)).toEqual(['default', ['count']]);
     expect(JSON.parse(localStorage.getItem(PINS)!)).toEqual({ default: ['count'] });
     expect(root.querySelector('.store-pin-chip .store-pin-path')!.textContent!.trim()).toBe('count');

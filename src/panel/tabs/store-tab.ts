@@ -5,11 +5,12 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { causeElement, causeParent, causePrefix, originBodyShown, originView, type OriginView } from './origin-note';
 import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
-import { stringifyHidden } from '../../shared/hide-secrets';
+import { HIDDEN, stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
 import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
 import { matchesText, type StatusItem } from '../status';
 import { downloadJson } from '../download';
+import { MAX_PROFILE_BYTES, TOO_LARGE as FILE_TOO_LARGE } from '../profile-file';
 import { TableColumns } from '../table-columns';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -46,6 +47,7 @@ const TOO_LARGE = 'Too large to compare (over 1 MB).';
 const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of states and drops the oldest first.';
 const EARLIER = 'From before the reload';
 export const DISPATCHED_BY_FRAMEWORK = 'a template binding or other framework code';
+const HIDDEN_VALUES = `Some values were hidden when this was saved. Replace ${HIDDEN} first.`;
 const BOTH_STATES_NOT_KEPT = 'The state before or after this action was not kept';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
@@ -146,6 +148,20 @@ function editorKey(event: KeyboardEvent, submit: () => Promise<void>, close: () 
   return false;
 }
 
+function holdsHidden(json: string): boolean {
+  if (!json.includes(`"${HIDDEN}"`)) return false;
+  let found = false;
+  try {
+    JSON.parse(json, (_key, value: unknown) => {
+      found ||= value === HIDDEN;
+      return value;
+    });
+  } catch {
+    return false;
+  }
+  return found;
+}
+
 const hasState = (record: StoreActionRecord | undefined): boolean => !!record && 'state' in record;
 const kept = (record: StoreActionRecord | undefined): boolean => hasState(record) || !!record?.stateOmitted;
 
@@ -213,6 +229,7 @@ export class StoreTab {
   dispatchInput: HTMLTextAreaElement | null = null;
   filterInput: HTMLInputElement | null = null;
   importInput: HTMLTextAreaElement | null = null;
+  fileInput: HTMLInputElement | null = null;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -650,7 +667,7 @@ export class StoreTab {
   get jumpTitle(): string {
     if (this.selectedIsEarlier) return EARLIER;
     if (!this.timeTravel) return TIME_TRAVEL_OFF;
-    return this.stateNotKept ? 'The state after this action was not kept' : 'Set the page store to the state after this action';
+    return this.stateNotKept ? 'The state after this action was not kept' : 'Jump to state (Alt+Enter in the list)';
   }
 
   get dimClass(): string {
@@ -1139,8 +1156,27 @@ export class StoreTab {
     this.importError = null;
   }
 
+  /** Why the text cannot be applied yet: Export writes "[hidden]" for the values of secret keys */
+  get importHidden(): string {
+    return holdsHidden(this.importText) ? HIDDEN_VALUES : '';
+  }
+
+  async onFileChosen(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > MAX_PROFILE_BYTES) {
+      this.importError = FILE_TOO_LARGE;
+      return;
+    }
+    this.importText = await file.text();
+    this.importError = null;
+    queueTask(() => this.importInput?.focus());
+  }
+
   async applyImport(): Promise<void> {
-    if (this.importDisabled || !this.storeName) return;
+    if (this.importDisabled || this.importHidden || !this.storeName) return;
     try {
       JSON.parse(this.importText);
     } catch (error) {
@@ -1203,6 +1239,9 @@ export class StoreTab {
         this.focusSelected();
       },
       detail: () => this.statePane,
+      open: () => {
+        if (this.showJump) void this.jump();
+      },
     });
   }
 

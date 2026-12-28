@@ -119,6 +119,78 @@ test.describe('Store tab in real DevTools', () => {
     });
   }
 
+  for (const v of [
+    { name: 'Aurelia 2', url: '', button: '.store-increment-btn', shown: '.store-count', action: 'increment', hidden: true },
+    { name: 'Aurelia 1', url: V1_URL, button: '.add-todo-btn', shown: 'span.store-state', action: 'addTodo', hidden: false },
+  ]) {
+    test(`${v.name}: Alt+Enter on an earlier row jumps to its state, and Open file… with Apply brings the exported state back`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(v.url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => labels(panel)).toEqual(['@init']);
+      const before = (await app.locator(v.shown).textContent())!;
+      await app.locator(v.button).click();
+      await expect.poll(() => labels(panel)).toEqual([v.action, '@init']);
+      await expect(app.locator(v.shown)).not.toHaveText(before);
+      const after = (await app.locator(v.shown).textContent())!;
+
+      const row = (at: number) => `document.querySelectorAll('#panel-store [role=option]')[${at}]`;
+      const attribute = (at: number, name: string) => panel.eval<string | null>(`${row(at)}.getAttribute('${name}')`);
+      const button = (text: string) => `[...document.querySelectorAll('#panel-store button')].find((b) => b.textContent.trim() === '${text}')`;
+      const choose = async (text: string) => {
+        await panel.eval(`(document.querySelector('#panel-store more-menu button[aria-haspopup="menu"]').click(), true)`);
+        await expect.poll(() => panel.eval<boolean>(`!!${button(text)}`)).toBe(true);
+        await panel.eval(`(${button(text)}.click(), true)`);
+      };
+      await panel.eval(`(${row(0)}.click(), true)`);
+      await expect.poll(() => attribute(0, 'aria-selected')).toBe('true');
+      await panel.eval(`(() => {
+        window.__saved = null;
+        HTMLAnchorElement.prototype.click = function () {
+          const name = this.download;
+          fetch(this.href).then((r) => r.text()).then((text) => (window.__saved = { name, text }));
+        };
+        return true;
+      })()`);
+      await choose('Export');
+      await expect.poll(() => panel.eval<string | null>('window.__saved?.name ?? null')).toBe('default-state.json');
+
+      await panel.eval(`(${row(1)}.click(), ${row(1)}.focus(), true)`);
+      await expect.poll(() => attribute(1, 'aria-selected')).toBe('true');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .store-jump')?.title ?? ''`)).toBe('Jump to state (Alt+Enter in the list)');
+      const enter = { code: 'Enter', key: 'Enter', windowsVirtualKeyCode: 13, modifiers: 1 };
+      await panel.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...enter });
+      await panel.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+      await expect(app.locator(v.shown)).toHaveText(before);
+      await expect.poll(() => attribute(1, 'aria-current')).toBe('true');
+      expect(await panel.eval<boolean>(`document.activeElement === ${row(1)}`)).toBe(true);
+
+      await choose('Import…');
+      const field = `document.querySelector('#store-import-input')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${field}`)).toBe(true);
+      await panel.eval(`(() => {
+        const input = document.querySelector('#store-import input[type=file]');
+        const data = new DataTransfer();
+        data.items.add(new File([window.__saved.text], window.__saved.name, { type: 'application/json' }));
+        input.files = data.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      })()`);
+      await expect.poll(() => panel.eval<boolean>(`${field}.value === window.__saved.text`)).toBe(true);
+      const applyOff = () => panel.eval<string[]>(`[${button('Apply')}.getAttribute('aria-disabled') ?? 'on', document.querySelector('#store-import-hidden')?.textContent ?? '']`);
+      if (v.hidden) {
+        await expect.poll(applyOff).toEqual(['true', 'Some values were hidden when this was saved. Replace [hidden] first.']);
+        await panel.eval(`(${field}.value = ${field}.value.replaceAll('[hidden]', 'fixture-token'), ${field}.dispatchEvent(new Event('input', { bubbles: true })), true)`);
+      }
+      await expect.poll(applyOff).toEqual(['on', '']);
+      await panel.eval(`(${button('Apply')}.click(), true)`);
+      await expect(app.locator(v.shown)).toHaveText(after);
+      await expect.poll(async () => (await labels(panel))[0]).toBe('@import');
+      panel.close();
+    });
+  }
+
   test('Record where they come from in the Dispatched from section turns the setting on, and the next dispatch lists its store-panel.ts frame', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(baseURL!);

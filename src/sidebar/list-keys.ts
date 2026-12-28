@@ -12,7 +12,7 @@ export interface ListKeys {
   select(index: number, held: boolean): void;
   /** What Enter focuses once the row is selected; a list without details leaves it out */
   detail?: () => HTMLElement | null | undefined;
-  /** Alt+Enter */
+  /** Alt+Enter, once while the key is held down */
   open?: (index: number) => void;
   /** The list element, when the handler sits on something around it */
   list?: HTMLElement | null;
@@ -45,7 +45,7 @@ export function movedTo(event: KeyboardEvent, at: number, count: number, list: H
   return move ? Math.max(0, Math.min(last, move())) : null;
 }
 
-/** The keys of every list: moving selects, Enter goes to the details, Alt+Enter opens. No key changes the page. False when the key was used */
+/** The keys of every list: moving selects, Enter goes to the details, Alt+Enter opens. No key changes the page, except Alt+Enter in the Store log. False when the key was used */
 export function listKeydown(event: KeyboardEvent, keys: ListKeys): boolean {
   const { at } = keys;
   const press = event.key === 'Enter' || event.key === ' ';
@@ -54,7 +54,7 @@ export function listKeydown(event: KeyboardEvent, keys: ListKeys): boolean {
   const next = movedTo(event, at, keys.count, keys.list ?? (event.currentTarget as HTMLElement | null));
   if (next !== null) keys.select(next, event.repeat);
   else if (event.key === 'Enter' && event.altKey && keys.open) {
-    if (at >= 0) keys.open(at);
+    if (at >= 0 && !event.repeat) keys.open(at);
     event.stopPropagation();
   } else if (press && isPlain(event) && at >= 0) {
     if (!(event.target as Element | null)?.closest?.('[aria-selected="true"]')) keys.select(at, false);

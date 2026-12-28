@@ -69,6 +69,10 @@
 |Any list row
 |Same as a double-click
 
+|kbd:[Alt+Enter]
+|Store log
+|Jump to the state of the row
+
 |kbd:[Enter] / kbd:[Esc]
 |Any list with details
 |Go to the details / back to the row
@@ -149,6 +153,7 @@ In the inspector, *Log to console* (kbd:[Alt+L]) and *Show in Services* (kbd:[Al
 == Double-click
 
 Every double-click is a shortcut for a visible control and a key.
+In the xref:store.adoc[Store] log a double-click does nothing; there only kbd:[Alt+Enter] jumps to the state of the row.
 The tooltip of the row's name says where it leads, for example "Double-click or Alt+Enter: Select in Components":
 
 [cols="2,3,2"]

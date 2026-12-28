@@ -41,6 +41,15 @@ describe('list keys', () => {
     expect([select.mock.calls, open.mock.calls, used]).toEqual([[[1, false], [2, true]], [[1]], [true, true, true, false, true]]);
   });
 
+  it('opens once while Alt+Enter is held down', () => {
+    const open = mock();
+    const used: boolean[] = [];
+    const list = document.createElement('div');
+    list.addEventListener('keydown', (e) => used.push(!listKeydown(e, { count: 3, at: 1, select: mock(), open })));
+    for (const repeat of [false, true, true]) list.dispatchEvent(event('Enter', { altKey: true, repeat }));
+    expect([open.mock.calls, used]).toEqual([[[1]], [true, true, true]]);
+  });
+
   it('leaves Enter to a button inside the row', () => {
     const select = mock();
     const row = document.createElement('div');

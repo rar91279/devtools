@@ -189,13 +189,16 @@
                     spellcheck="false"
                     aria-keyshortcuts="Control+Enter Meta+Enter"
                     aria-invalid="${!!importError}"
-                    aria-describedby="store-import-error"
+                    aria-describedby="store-import-hidden store-import-error"
                     ref="importInput"
                     value.bind="importText"
                     keydown.trigger="onImportKeydown($event)"></textarea>
+          <input type="file" accept="application/json,.json" hidden ref="fileInput" change.trigger="onFileChosen($event)">
+          <p if.bind="importHidden" id="store-import-hidden" class="messaging-publish-error">${importHidden}</p>
           <p if.bind="importError" id="store-import-error" class="messaging-publish-error" role="alert">${importError}</p>
           <div class="messaging-publish-actions">
-            <button type="button" class="text-btn messaging-publish-send" data-icon="run" title="Apply (Ctrl+Enter)" click.trigger="applyImport()">Apply</button>
+            <button type="button" class="text-btn messaging-publish-send" data-icon="run" aria-disabled.bind="importHidden ? 'true' : null" title.bind="importHidden || 'Apply (Ctrl+Enter)'" click.trigger="applyImport()">Apply</button>
+            <button type="button" class="text-btn" data-icon="import" title="Open a state saved with Export" click.trigger="fileInput.click()">Open file…</button>
             <button type="button" class="text-btn" data-icon="close" click.trigger="closeImport()">Cancel</button>
           </div>
         </div>

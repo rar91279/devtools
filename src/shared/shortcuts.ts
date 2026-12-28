@@ -35,6 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+Space', where: 'Evaluate', action: 'List the members of the component (puts this. before a bare word)' },
   { keys: 'Alt+S', where: 'Inspector (panel)', action: "Show the component's container in Services" },
   { keys: 'Alt+Enter', where: 'Any list row', action: 'Same as a double-click' },
+  { keys: 'Alt+Enter', where: 'Store log', action: 'Jump to the state of the row' },
   { keys: 'Enter / Esc', where: 'Any list with details', action: 'Go to the details / back to the row' },
   { keys: '→ / ←', where: 'Focused property row', action: 'Open or close the value; go to its first row / back to its parent' },
   { keys: 'F2', where: 'Focused property row', action: 'Edit the value' },

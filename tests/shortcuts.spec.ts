@@ -63,8 +63,11 @@ describe('the table and the templates', () => {
     expect(named(where('Focus the search or filter')).sort()).toEqual([...tabsWith('<search-row'), 'reactivity', 'Elements', 'inspector'].sort());
   });
 
-  it('has one line for Alt+Enter on any list row', () => {
-    expect(SHORTCUTS.filter((s) => s.keys === 'Alt+Enter')).toEqual([{ keys: 'Alt+Enter', where: 'Any list row', action: 'Same as a double-click' }]);
+  it('has one line for Alt+Enter on any list row, and one for the Store, where a double-click does nothing', () => {
+    expect(SHORTCUTS.filter((s) => s.keys === 'Alt+Enter')).toEqual([
+      { keys: 'Alt+Enter', where: 'Any list row', action: 'Same as a double-click' },
+      { keys: 'Alt+Enter', where: 'Store log', action: 'Jump to the state of the row' },
+    ]);
   });
 
   it('every tab whose rows have a double-click says in their tooltip where it leads', () => {
