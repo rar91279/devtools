@@ -178,6 +178,9 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return false;
   }
 
+  /** False on the Sources pane: the keys of both do nothing there */
+  protected readonly hasSettingsAndPicker: boolean = true;
+
   // Capture phase, so Escape cancels the picker before any view's own Escape handling
   private readonly onShortcut = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && this.isElementPickerActive) {
@@ -188,14 +191,14 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
     if (pressKeyButton(event) || this.shortcutsOff) return;
     // By key, not code, so Shift+ß on de-DE works too
-    if (event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey && !this.settingsOpen && !isTyping(event.target)) {
+    if (this.hasSettingsAndPicker && event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey && !this.settingsOpen && !isTyping(event.target)) {
       event.preventDefault();
       this.openSettings(SHORTCUTS_FOCUS);
       return;
     }
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTyping(event.target)) return;
     if (event.code === 'KeyP') {
-      if (this.settingsOpen) return;
+      if (!this.hasSettingsAndPicker || this.settingsOpen) return;
       void this.togglePicker();
     }
     else if (event.code === 'KeyH') this.toggleHoverHighlight();

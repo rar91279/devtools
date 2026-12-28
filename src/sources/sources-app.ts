@@ -6,6 +6,7 @@ import { COMPONENT_GONE } from '../shared/sentences';
 /** The Aurelia pane in Sources: the component the paused frame's this belongs to, else the one last selected in the panel or the Elements pane */
 export class SourcesApp extends DevtoolsShell implements ICustomElementViewModel {
   protected override readonly followsElements = false;
+  protected override readonly hasSettingsAndPicker = false;
   readonly emptyText = 'Shows the component last selected in the Aurelia panel or the Elements pane.';
   private componentId: string | null = null;
   noteText = '';

@@ -14,11 +14,11 @@
 |Run a command: go to a tab, run a panel action or select a component
 
 |kbd:[?] (de-DE: kbd:[Shift+ß])
-|Panel, pane
+|Panel, Elements pane
 |Show the keyboard shortcuts (not while typing in a text field)
 
 |kbd:[Alt+P]
-|Panel, pane
+|Panel, Elements pane
 |Start or stop the picker
 
 |kbd:[Esc]

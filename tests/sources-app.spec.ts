@@ -76,6 +76,18 @@ describe('SourcesApp', () => {
     expect(app.followChromeSelection).toBe(false);
   });
 
+  it('No keys for what the pane lacks: ? and Alt+P do nothing, Alt+H still works', () => {
+    app.attaching();
+    const togglePicker = spyOn(app, 'togglePicker').mockResolvedValue(undefined);
+    const toggleHover = spyOn(app, 'toggleHoverHighlight').mockImplementation(() => {});
+    const press = (init: KeyboardEventInit) => !document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+    expect([press({ key: '?', code: 'Minus', shiftKey: true }), press({ key: 'p', code: 'KeyP', altKey: true })]).toEqual([false, false]);
+    expect(app.settingsOpen).toBe(false);
+    expect(togglePicker).not.toHaveBeenCalled();
+    expect(press({ key: 'h', code: 'KeyH', altKey: true })).toBe(true);
+    expect(toggleHover).toHaveBeenCalledTimes(1);
+  });
+
   it('reads the selection handed over before it started', async () => {
     (window as any)[LAST_SELECTION_KEY] = { componentId: 'aui-4', frameUrl: null };
     app.attaching();
