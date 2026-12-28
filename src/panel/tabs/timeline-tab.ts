@@ -1314,11 +1314,11 @@ export class TimelineTab {
   }
 
   select(item: TimelineItem, held = false): void {
+    if (this.selected !== item) this.componentDetached = false;
     this.selected = item;
     this.selectedDropped = false;
     this.revealNote = null;
     this.focusId = item.key;
-    this.componentDetached = false;
     this.loads.run(() => void this.checkComponent(item), held);
   }
 

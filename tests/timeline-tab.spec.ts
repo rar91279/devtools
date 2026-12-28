@@ -981,6 +981,8 @@ describe('timeline-tab detail', () => {
     await settle();
     const select = q(appHost, '.timeline-component-link')!;
     expect([select.getAttribute('aria-disabled'), select.getAttribute('title')]).toEqual(['true', 'This component is no longer on the page.']);
+    for (const type of ['click', 'click', 'dblclick']) options(appHost)[0].dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    expect(shell.selectComponent).not.toHaveBeenCalled();
     await stop(true);
   });
 
