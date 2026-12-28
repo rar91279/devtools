@@ -40,6 +40,7 @@ Each row's *Type* column uses the chip's name in the singular.
 |A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). The row is named after its handler, `click → addFromCode()`, else after its element, `click button.save`. An action that the template dispatches itself reads `click → dispatch increment`, with the whole expression in the tooltip. Detail shows the target; payload shows the event. When the handler threw, the row reads `click → fail(): handler threw`.
 A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row in this layer: `counter.value: 1 → 2`, with both values, typed, in the payload.
 Its details say "Set from app.ts:101", with *Sources* and *Editor*, when xref:components.adoc#writer[the line of your code that wrote the value] is known.
+In a loaded file they say "Recorded at app.ts" without a line, because the page it was recorded on is not there to look the line up.
 See <<_restore_old_value,Restore old value>> to write the old value back.
 
 |Messages
@@ -203,9 +204,11 @@ Its Details section says where it was raised ("Raised in" "uncaught error", "unh
 An error thrown with a `cause` (`new Error('save failed', { cause })`) shows one muted "Cause: <message>" line per linked cause after the facts, up to five, in order.
 
 The stack is a list of frames: each shows its function name and, for a frame with a file, a link such as `broken-widget.ts:12` and an *Editor* button, shown while you hover the frame or it holds focus.
+The line is a line of your source file, read through the same source map that the link opens; until it is known, and when the source map cannot be read, the link names the file alone.
+A script without a source map shows its own line.
 The link opens that line in Sources, original file first; *Editor* opens it in your editor.
 Frames of the extension itself are left out, and a long stack stops after 50 frames with "… <n> more frames".
-Two or more framework frames in a row (Aurelia packages, `node_modules`) fold into one "7 framework frames" button, so your own frames stand out; kbd:[Enter], kbd:[Space] or a click lists them.
+Two or more framework frames in a row (Aurelia packages, `node_modules`) fold into one "7 framework frames" button, so your own frames stand out, also in a bundle whose source map names the original files; kbd:[Enter], kbd:[Space] or a click lists them.
 The same holds for Dispatched from in Store and Published from in Messaging.
 Open in Sources opens your original file through the source map and announces it, for example "Opened src/components/broken-widget.ts:12 in Sources".
 When the project folder is connected in Sources > Workspace, DevTools shows the file on disk instead.

@@ -30,12 +30,12 @@ When the filter hides every message, the log says `No messages match "zzz".` wit
 * Selecting a message shows its payload (objects in the same property list as the Components tab) and *Received by*, one row per subscriber like the Subscribers rows: its name, `subscribeOnce` or `bound`, then its owner.
 A subscriber that subscribed while a custom element's lifecycle hook or recorded event handler ran shows that owner as a link that selects it in Components (titled "Select <name> in Components. Subscribed while <name>'s lifecycle ran."); one made in a constructor, a timer or after an `await` has no owner, and one made in a constructor of a child created during its parent's activation names the parent.
 Owners are kept only for subscriptions made while DevTools was open.
-A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor, both as icons at the right end while you hover the row or it holds focus; without one the row shows where it subscribed (`file:line`) as muted text.
+A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor, both as icons at the right end while you hover the row or it holds focus; without one the row shows the file where it subscribed as muted text.
 Aurelia 1 and 2. A payload is a copy of at most 2,000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 * *Log to console* (kbd:[Alt+L]) logs the payload to console, and *Copy as JSON* in *More actions* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 Each payload row has *Copy* and *More actions* with *Log to console*, which logs that value alone: the live value, or the copy you see once the app has dropped the payload.
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
-* *Published from* (after Payload) lists the code that published the message: each frame has a Sources link and an *Editor* button.
+* *Published from* (after Payload) lists the code that published the message: each frame has a Sources link with the line of your source file and an *Editor* button; see xref:timeline.adoc#errors[the stack in the Timeline].
 For a message without a line of your code and without a known cause it adds "Record the Timeline and repeat to see the event.", as in the xref:store.adoc[Store]; the link starts the recording and you stay in Messaging.
 A message without a stack reads "Origin not recorded", and one from the tab's own *Publish* "Published from the Messaging tab", and one from an agent "Published from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record where they come from*, as in the Store.
@@ -77,7 +77,7 @@ Growth on a first visit to a route is normal; only growth on every repeated visi
 
 === Subscriber names and sources
 
-* Subscribers are named by their function name; an arrow function by where it subscribed (`about-page.ts:10`), otherwise "anonymous function".
+* Subscribers are named by their function name; an arrow function by where it subscribed (`about-page.ts:10`, the line of your source file), otherwise "anonymous function".
 `once` marks a `subscribeOnce` and `bound` a bound function.
 Signal subscribers show the binding expression, its kind and the owning component: the component whose template holds the binding, on Aurelia 1 and 2.
 * The extension records every `subscribe` and `subscribeOnce` from page start, also with DevTools closed, so subscriptions made at startup (for example in the root component's constructor) show their subscribe site and open in Sources too.

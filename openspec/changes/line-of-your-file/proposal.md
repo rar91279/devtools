@@ -21,7 +21,8 @@ None.
 
 ### Modified Capabilities
 
-- `component-source-navigation`: A shown line is a line of your file; Framework frames fold by the original file
+- `component-source-navigation`: A shown line is a line of your file; Framework frames fold by the original file; Subscribers show the line of your file
+- `timeline-tab-ui`: Set from on a change
 
 ## Impact
 

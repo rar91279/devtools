@@ -25,3 +25,10 @@ Once the original file of a stack frame is known, whether it is a framework fram
 #### Scenario: Frame of the framework in a bundle [unit]
 - **WHEN** a frame of `app.js` maps to a file below `node_modules/aurelia-framework`
 - **THEN** it folds with the other framework frames
+
+### Requirement: Subscribers show the line of your file
+In Messaging, a subscriber that is named by the place where it subscribed, the "Subscribed at" column and the title of its Sources button SHALL follow the requirement "A shown line is a line of your file".
+
+#### Scenario: Arrow function [unit]
+- **WHEN** an arrow function subscribed on line 41 of the generated `app.ts`, which is line 12 of the original
+- **THEN** its name is `app.ts` first and then `app.ts:12`
