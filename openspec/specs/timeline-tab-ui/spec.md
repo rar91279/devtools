@@ -847,6 +847,25 @@ A DOM event row SHALL read "<event> → <handler>" with a named handler, else "<
 - **WHEN** a row has the title `click` and the handler `dispatch({ type: 'increment' })` or the action object alone
 - **THEN** it reads "click → dispatch increment" and its title holds the full text
 
+### Requirement: From an event to its handler
+The detail of an event SHALL offer Sources and Editor (Alt+O, Alt+Shift+O) when its handler is a plain call and its component has that method, with the title "Open <call> of <component> in Sources (Alt+O)", as in the Profiler. Otherwise it SHALL have neither, also without a known component, once the component is gone, on a row from before a reload and in a loaded file. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Plain call [unit]
+- **WHEN** a click ran `increment()` of `counter`
+- **THEN** Sources has the title "Open increment() of counter in Sources (Alt+O)"
+
+#### Scenario: No method [unit]
+- **WHEN** the handler is `count = count + 1`, or the component has no such method, or the file was loaded
+- **THEN** there is no Sources and no Editor button
+
+#### Scenario: Projected content [unit]
+- **WHEN** the button stands in content projected into a component that has a method of the same name
+- **THEN** the row never names that component, so the method of the wrong component is not offered
+
+#### Scenario: Method in Chrome [e2e]
+- **WHEN** the user records a click on + and presses Sources in its detail, on both fixtures
+- **THEN** Sources shows the file with `increment`
+
 ### Requirement: Rows of two pages stay apart
 Rows of the page before a reload and rows of the new page SHALL never share an id in the panel: exactly one row SHALL be selected, and a link to a row SHALL find the row of its own page. Router History SHALL behave alike.
 

@@ -2,7 +2,7 @@
 :description: Open source files, templates and DevTools links in your editor.
 
 *Open in editor* opens the original source file in your editor at the right line.
-It sits next to every Open in Sources: the inspector header (*Editor*, kbd:[Alt+Shift+O]), Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers, the Timeline event detail and the details of a slow component in the Profiler.
+It sits next to every Open in Sources: the inspector header (*Editor*, kbd:[Alt+Shift+O]), Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers, the Timeline event detail (the xref:timeline.adoc#handler[method an event called], or the line of an error, a warning or a change) and the details of a slow component in the Profiler.
 The tooltip names the program it opens, for example "Open the component class in JetBrains IDEs (Alt+Shift+O)", and until you save an Editor setting also "Change it in Settings > Editor."
 Set it up once in the *Editor* group of the xref:settings.adoc[settings]:
 
