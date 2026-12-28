@@ -50,9 +50,10 @@ It is named after what started it: "Navigation to /users/1", "click → incremen
 When a later event in the same activity caused a long frame, the name says so: "click → increment() and more".
 
 The *Activities* list shows them in time order with their time. From two activities on, the list starts with *All activities*, which adds up the whole recording in <<ranked,Ranked>>; the Waterfall shows one activity at a time.
-The time runs from the first event to the last update; its tooltip adds the longest frame, such as "303 ms frame."
+The time runs from the first event to the end of the last row, also when that row only waited; its tooltip adds the longest frame, such as "303 ms frame."
 When that frame lasted longer than the activity itself, the time has the warning colour.
-After Stop the activity that took longest is selected, its longest frame included.
+After Stop the activity that worked longest is selected, its long frames included, and in it the longest row.
+Time that was only waited for, such as a timer, a navigation or a request, does not count, so the click that froze the page comes before a timer that waited longer; it decides only between activities that worked as long.
 An activity that started while the Timeline recorded shows "Caused by click button.save" above the waterfall; the label shows that row in the Timeline, see xref:timeline.adoc#caused-by[Caused by] (plain text in a loaded profile).
 Requests that no hook started are listed last as "Other requests (3)", and slow clicks, key presses and taps as "Slow interactions (2)".
 kbd:[↑], kbd:[↓], kbd:[Home], kbd:[End], kbd:[PgUp] and kbd:[PgDn] move, kbd:[Enter] goes to its rows and from there to the details, and kbd:[Esc] goes back one step.
@@ -114,6 +115,7 @@ For example:
 * `user-detail template compiled · 3.2 ms · first use only`, `user-detail rendered · 1.1 ms` and `counter · 3 binding updates · 1.0 ms`.
 
 Parts that are 0 are left out.
+A row whose promise, request or navigation was still open when you pressed Stop ends there and says so, in its details and its tooltip: `slow-panel · binding() · 1,601 ms · waiting 1,601 ms · still waiting at Stop`.
 
 An update row lists the component's bindings under its summary, longest first, one line each with the expression, its target, how often it updated and how long it took, for example `value → text · 1 time · 0.1 ms`: at most ten, then "and 2 more".
 Saved profiles keep these lines; a profile saved before shows the summary only.
@@ -144,7 +146,7 @@ Its rows link back with *Show in Profiler*.
 
 The first rows of the waterfall are the long animation frames (Chrome's frames of 50 ms or more) that overlap the selected activity: up to five, longest first.
 The time axis is wide enough for them, also when they began before the activity or outlasted it.
-After Stop the long frame is selected when it is the longest row, so the click that froze the page is the first thing you see.
+After Stop the long frame is selected when no row worked as long, so the click that froze the page is the first thing you see.
 
 image::profiler-long-frames.png["Profiler with an Updates activity selected: the first waterfall row, Long frame, is about 300 ms long and selected; under it Selected row names the longest script busyScript, with Open in Sources and Open in editor"]
 
@@ -248,7 +250,7 @@ Each row, for example `click on button "Slow click"` followed by a muted "312 ms
 * presentation, light: the time until the next paint.
 
 Selecting a row shows in *Selected row* what was clicked and in which component, how the time splits ("312 ms: input delay 4 ms, processing 300 ms, presentation 8 ms"), which script ran longest in that frame ("Longest script: onSave (298 ms)") and which components the activity updated from that moment on ("Updated: app, counter (2 times)").
-*Show activity* selects the activity that ran when the interaction began, or the first one it started, *Select in Components* selects the component the clicked element is in, and *Open in Sources* and *Open in editor* open the longest script; the tooltip of Sources names the file.
+*Show activity* selects the activity that ran when the page began to handle the interaction, or the first one it started, *Select in Components* selects the component the clicked element is in, and *Open in Sources* and *Open in editor* open the longest script; the tooltip of Sources names the file.
 
 The list needs Chrome's Event Timing; the longest script needs Long Animation Frames. For a handler Aurelia binds, such as `click.trigger`, the line names the Aurelia handler that ran in the script, such as "click → slowClick()". When it is a plain call of a method of the component the clicked element is in, the two buttons open that method.
 A handler such as `cart.add()`, or one of a parent component, has no buttons. When several ran in it, or none, the Profiler leaves the line out. A profile saved by an older version names a handler only when its event started the activity.
