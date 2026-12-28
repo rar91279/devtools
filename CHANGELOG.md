@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+## [2.0.0-rc.4] - 2026-12-28
+
+Fourth release candidate for 2.0.0. Changes since 2.0.0-rc.3.
+
 ### Added
 
 - **Ctrl+K** also offers *Record a profile* and *Record the Timeline*, and finds services once something is typed. Aurelia 1 and 2.
@@ -123,6 +127,11 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 - *Measure startup* pressed for another component while the tree is still being read no longer jumps back to the first one. Aurelia 1 and 2.
 - After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
 - **Profiler**: the second of two quick clicks no longer gets the name of the first one's handler. A long frame and a slow interaction name the handler that ran in their longest script, the activity reads "click → increment() and more", and *Updated* and *Show activity* of a slow interaction look only at what happened from its start on. `aurelia_profiler` uses the same names. Aurelia 1 and 2.
+
+### Removed
+
+- The agent tool `aurelia_timeline_rows`; the new **Agent tools** give the answers of the Timeline.
+- The **i18n** and **Validation** rows in the Plugins tab; both have a tab of their own.
 
 ## [2.0.0-rc.3] - 2026-12-22
 
