@@ -97,7 +97,7 @@
 
   <section if.bind="profile" class="profile card">
     <h2>Profiler</h2>
-    <p class="hint"><code>?profile</code>: while the Profiler records, <b>Show profile card</b> activates <code>profile-card</code>, which sets its 1000 rows in its own <code>binding</code> hook. Its row updates run inside its activation; Ranked counts them once, in Updates, and the activation's details say "updates inside".</p>
+    <p class="hint"><code>?profile</code>: while the Profiler records, <b>Show profile card</b> activates <code>profile-card</code>, which sets its 1000 rows in its own <code>binding</code> hook. Its row updates run inside its activation; Ranked counts them once, in Updates, and the activation's details say "updates inside". With <code>?profile=slow</code> that hook works for 200 ms: the long frame says "Most time in: profile-card", and its row in Ranked leads to the hook.</p>
     <button class="profile-card-btn" click.trigger="profileCardOn = !profileCardOn">Show profile card</button>
     <profile-card if.bind="profileCardOn"></profile-card>
   </section>

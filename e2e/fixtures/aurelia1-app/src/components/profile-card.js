@@ -2,6 +2,13 @@ import { autoinject, lazy, observable } from 'aurelia-framework';
 import { EventAggregator } from 'aurelia-event-aggregator';
 import { ApiClient } from '../services';
 
+// ?profile=slow keeps the page busy in the hook, so this component is behind a long frame
+const slow = new URLSearchParams(location.search).get('profile') === 'slow';
+const work = () => {
+  const until = performance.now() + 200;
+  while (slow && performance.now() < until);
+};
+
 // tsc 5 output (experimentalDecorators, emitDecoratorMetadata, target es2017) of
 // `@autoinject() export class ProfileCard { stepChanges = 0; @observable step = 1; constructor(private ea: EventAggregator, @lazy(ApiClient) private getApi: () => ApiClient) {} stepChanged() { this.stepChanges++; } }`
 var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
@@ -29,6 +36,7 @@ let ProfileCard = class ProfileCard {
     }
     // Its bindings update inside its own activation: the Profiler counts that time once, in Updates
     bind() {
+        work();
         this.rows = Array.from({ length: 1000 }, (_, i) => i);
     }
 };

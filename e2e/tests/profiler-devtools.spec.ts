@@ -200,6 +200,37 @@ test.describe('Profiler tab in real DevTools', () => {
     });
   }
 
+  for (const [name, base, method, source] of [
+    ['Aurelia 2', 'http://localhost:4192/', 'binding', /\/src\/components\/profile-card\.ts\s+binding\(\)/],
+    ['Aurelia 1', 'http://localhost:4175/', 'bind', /\/src\/components\/profile-card\.js\s+bind\(\)/],
+  ] as const) {
+    test(`leads from a long frame to the slow component and its slow method on ${name}`, async () => {
+      const { panel } = await record(`${base}?profile=slow`, async (app) => {
+        const show = app.locator('.profile-card-btn');
+        await show.scrollIntoViewIfNeeded();
+        await show.click();
+        await expect(app.locator('ul.profile-card li')).toHaveCount(1000);
+        await app.evaluate(() => new Promise<void>((resolve) => new PerformanceObserver((_list, observer) => (observer.disconnect(), resolve())).observe({ type: 'long-animation-frame', buffered: true })));
+      });
+      const detail = `document.querySelector('#panel-profiler .profiler-detail')`;
+      const line = `${detail}?.querySelector('.profiler-most-time')`;
+      await expect.poll(() => panel.eval<string>(`${line}?.innerText ?? ''`), { timeout: 10000 }).toMatch(/^Most time in: profile-card, \d{3,} ms in 1 instance$/);
+      expect(await panel.eval<boolean>(`!!${detail}.querySelector('[aria-label$=" in Timeline"]')`)).toBe(false);
+      await panel.eval(`(${line}.querySelector('button').click(), true)`);
+      const row = `document.querySelector('#panel-profiler [aria-label="Ranked components"] [aria-selected=true]')`;
+      await expect.poll(() => panel.eval<string>(`${row}?.getAttribute('aria-label') ?? ''`)).toMatch(/^profile-card, 1 instance, total /);
+      await expect.poll(() => panel.eval<string>(`${detail}.innerText`)).toMatch(new RegExp(`^Slowest step: ${method}\\(\\), \\d{3,} ms in 1 call$`, 'm'));
+      const open = `${detail}.querySelector('.open-actions button')`;
+      expect(await panel.eval<string>(`${open}.title`)).toBe(`Open profile-card.${method}() in Sources (Alt+O)`);
+      await panel.eval(`(${open}.click(), true)`);
+      const devtools = await frontend(port);
+      await expect.poll(() => devtools.eval<string>(SELECTED_PANEL), { timeout: 10000 }).toBe('sources');
+      await expectAppSource(devtools, source);
+      devtools.close();
+      panel.close();
+    });
+  }
+
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`lists the counter binding in its update detail and dots the tab while recording on ${name}`, async () => {
       const dot = `document.querySelector('#tab-profiler .recording-dot')?.title ?? null`;

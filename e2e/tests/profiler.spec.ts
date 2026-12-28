@@ -343,7 +343,7 @@ test.describe('Profiler tab', () => {
     await expect(region.locator('.profiler-numbers > div').filter({ hasText: 'Own time' }).locator('dd')).toHaveText(own);
     await expect(region.locator('.profiler-share')).toHaveText(/^(<1|\d+) % of all component time in this activity$/);
     await expect(region).not.toContainText('Selected row');
-    await expect(region.locator('.profiler-detail-text').first()).toHaveText(/^about-page · activate · <?[\d.,]+ ms · own <?[\d.,]+ ms/);
+    await expect(region.locator('.profiler-detail-text').filter({ hasText: ' · activate · ' })).toHaveText(/^about-page · activate · <?[\d.,]+ ms · own <?[\d.,]+ ms/);
     await app.close();
     await panel.close();
   });
