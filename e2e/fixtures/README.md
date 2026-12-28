@@ -24,6 +24,6 @@ class with a decorator needs a name of its own, or the build fails.
 ## Trying Reactivity on the fixture
 
 Try it on the fixture: select Main Counter. Its `value` comes from
-`app · counter` (`twoWay`), reacts with `valueChanged()`, `@watch
-logValue()` and `get doubled`, and goes to `counter-badge · count` (`toView`,
+`app.counter` (`twoWay`), reacts with `valueChanged()`, `@watch
+logValue()` and `get doubled`, and goes to `counter-badge.count` (`toView`,
 "reacts: countChanged()").

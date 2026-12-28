@@ -85,7 +85,7 @@ export interface SourceHop extends DataFlowHop {
 
 /** `path` read from the owner of the repeat instead of from its item; null when that is no path */
 function itemPath(path: string, { index, binding, expression }: DataFlowHop): string | null {
-  if (index == null || / [&|] /.test(path) || !/^(?!\$(parent|host)\b)[\w$]+(\??\.[\w$]+)*$/.test(expression)) return null;
+  if (index == null || /[&|]/.test(path) || !/^(?!\$(parent|host)\b)[\w$]+(\??\.[\w$]+)*$/.test(expression)) return null;
   const local = binding?.match(/\.for="([\w$]+) of /)?.[1];
   if (!local || path.match(/^[\w$]+/)?.[0] !== local) return null;
   return `${expression}[${index}]${path.slice(local.length)}`;
@@ -109,7 +109,7 @@ const sourceHops = (chain: DataFlowChain): SourceHop[] => [...chain.to.filter(wr
 const targetHops = (chain: DataFlowChain) => chain.to.filter((hop) => !writesBack(hop));
 /** A two-way binding of the component's own template on the property itself, not on a member of it; it writes the property as well as reading it */
 export const writesProperty = (hop: DataFlowHop, property: string) =>
-  hop.mode === 'twoWay' && !hop.controller && !hop.more && hop.expression.split(/ [&|] /)[0].replace(/^\$?this\./, '') === property;
+  hop.mode === 'twoWay' && !hop.controller && !hop.more && hop.expression.split(/ ?[&|]/)[0].replace(/^\$?this\./, '') === property;
 
 /** An element of the component's own template; hops from the parent always carry their binding */
 const isPagePart = (hop: DataFlowHop) => !hop.componentId && !hop.controller && hop.binding === undefined;

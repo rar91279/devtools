@@ -74,7 +74,7 @@ describe('Reactivity steps', () => {
   it('lists the own template parts that write the property after the parent hops', () => {
     const input = (expression: string, rest: Partial<DataFlowHop> = {}): DataFlowHop => ({ ...part(expression, 'input', 'value'), mode: 'twoWay', ...rest });
     const chains = [
-      chain('name', { bindable: true, mode: 'toView', from: [cartHop], to: [part('name'), input('name & validate'), input('name.first'), input('$this.name', { depth: 1 }), { ...input('name'), controller: true }] }),
+      chain('name', { bindable: true, mode: 'toView', from: [cartHop], to: [part('name'), input('name&validate'), input('name.first'), input('$this.name', { depth: 1 }), { ...input('name'), controller: true }] }),
       chain('nick', { bindable: true, to: [input('nick')] }),
       getter('label', ['nick']),
       chain('service.count', { to: [input('service.count')] }),
@@ -155,13 +155,13 @@ describe('Reactivity steps', () => {
       const two = (first: string, repeat: DataFlowHop) => expect(texts(read(first), repeat)).toHaveLength(2);
       two('user.email', items('user', 'users', undefined));
       two('$index', items('user', 'users', undefined, '$index of item 1 of 3'));
-      two('user.email', items('user', 'users | sort', 0));
-      two('user.email', items('user', 'users & oneTime', 0));
+      two('user.email', items('user', 'users|sort', 0));
+      two('user.email', items('user', 'users&oneTime', 0));
       two('user.email', items('user', 'load()', 0));
       two('user.email', items('user', '$parent.users', 0));
       two('name', items('{ name }', 'users', 0));
       two('username', items('user', 'users', 0));
-      two('user.tags | sort', items('user', 'users', 0));
+      two('user.tags|sort', items('user', 'users', 0));
     });
 
     it('is one step below a reads step, and keeps its key when the item moves', () => {
