@@ -36,7 +36,7 @@ Every list works with the same keys, in every tab: kbd:[↑] and kbd:[↓] selec
 kbd:[Enter] goes to the details and kbd:[Esc] back to the row.
 In a tree, such as Components or the Profiler's waterfall, these keys only move; kbd:[Enter] selects the row and goes to its details.
 While you hold an arrow key down, the details are read for the row you stop on.
-No key of a list changes the page.
+No key of a list changes the page, except kbd:[Alt+Enter] in the xref:store.adoc[Store] log, which jumps to the state of the row.
 kbd:[↓] on *More actions*, *Columns* or the app switcher opens its menu on the first item, and *Clear filter* puts the cursor back into the field.
 
 The details of every tab start with the same bar: the name in bold, then its buttons at the right end. A name that is cut is whole in its tooltip.
