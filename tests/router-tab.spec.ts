@@ -235,6 +235,18 @@ describe('RouterTab view model', () => {
     expect(tab.history.map((h) => h.extra)).toEqual(['cancelled: no route matches', 'redirected to about by a guard', 'cancelled: canLoad or canUnload returned false']);
   });
 
+  it('keeps the rows of two pages apart, whose events and navigations both count again from 1', async () => {
+    await start();
+    shell.push(nav('start', 1, 0), nav('end', 1, 5), nav('start', 2, 10));
+    void tab.selectHistory(tab.history[1]);
+    shell.pageListener!();
+    seq = 0;
+    shell.push(nav('end', 2, 900), nav('start', 1, 1000), nav('end', 1, 1005));
+    expect(new Set(tab.history.map((h) => h.key)).size).toBe(4);
+    expect(tab.history.map((h) => [h.kind, h.extra])).toEqual([['end', '5 ms · by link or code'], ['end', ''], ['start', 'Navigating…'], ['end', '5 ms · by link or code']]);
+    expect(tab.history.findIndex((h) => h.key === tab.historyKey)).toBe(3);
+  });
+
   it('keeps one row for a failure when the old route comes back, and forgets the error when the id starts again after a reload', async () => {
     await start();
     shell.push(nav('start', 4, 0), nav('error', 4, 1, { error: 'boom' }), nav('cancel', 4, 2, { reason: 'guardsResult is true' }));
@@ -1917,6 +1929,24 @@ describe('RouterTab showNavigation', () => {
     expect(historyRows(root).map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
     expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
     expect(historyRows(root).map((row) => row.tabIndex)).toEqual([-1, 0, -1]);
+    await stop(true);
+  });
+
+  it('selects the navigation of the page the Timeline names when an id came twice', async () => {
+    const { root, shell, stop } = await renderDetail();
+    const selectedRows = () => historyRows(root).map((row) => row.getAttribute('aria-selected'));
+    shell.push(nav('start', 1, 1), nav('end', 1, 2));
+    shell.pageListener!();
+    seq = 0;
+    shell.push(nav('start', 1, 3), nav('end', 1, 4));
+    await settle();
+    await (shell as any).routerTab.showNavigation({ id: 1, path: 'users', pagesAgo: 1 });
+    await settle();
+    expect(selectedRows()).toEqual(['false', 'true']);
+    await (shell as any).routerTab.showNavigation({ id: 1, path: 'users' });
+    await settle();
+    expect(selectedRows()).toEqual(['true', 'false']);
+    await wait(0);
     await stop(true);
   });
 

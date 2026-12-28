@@ -348,9 +348,9 @@ describe('PanelApp', () => {
     const tab = { showMoment: mock(), showRow: mock((id: string) => id === 'tl-4'), onBufferSizeChanged: mock(), onTabActive: mock() };
     app.timelineTab = tab;
     app.showTimelineRow('tl-4', 10);
-    app.showTimelineRow('tl-1', 20);
+    app.showTimelineRow('tl-1', 20, 2);
     expect(app.activeTab).toBe('timeline');
-    expect(tab.showRow.mock.calls).toEqual([['tl-4'], ['tl-1']]);
+    expect(tab.showRow.mock.calls as unknown[][]).toEqual([['tl-4', 0], ['tl-1', 2]]);
     expect(tab.showMoment.mock.calls).toEqual([[20]]);
   });
 

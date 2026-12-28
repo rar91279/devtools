@@ -117,6 +117,10 @@ export interface TimelineShell {
 
 export interface TimelineItem {
   row: TimelineRow;
+  /** Which page of the list the row belongs to: a reload starts the next one */
+  page: number;
+  /** The hook numbers the rows of every page from 1, so row.id alone can name two rows */
+  key: string;
   domId: string;
   time: string;
   shortTime: string;
@@ -190,34 +194,55 @@ const isWarning = (row: TimelineRow): boolean => row.layer === 'warnings';
 
 const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
 
+const rowKey = (id: string, page: number): string => `${page}-${id}`;
+
 /** Folds a navigation's end row into its start row in the list, which keeps its id, time and place */
-function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>, earlierPage?: WeakSet<TimelineItem>): TimelineItem | null {
+function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>, page: number): TimelineItem | null {
   for (let i = list.length - 1; i >= 0; i--) {
-    if (earlierPage?.has(list[i])) break;
+    if (list[i].page !== page) break;
     const start = list[i].row;
     if (!isNavigationStart(start) || start.detail!.id !== end.detail!.id) continue;
-    folded.set(end.id, start.id);
-    return (list[i] = toItem({ ...end, id: start.id, t: start.t, cause: start.cause ?? end.cause }));
+    folded.set(rowKey(end.id, page), rowKey(start.id, page));
+    return (list[i] = toItem({ ...end, id: start.id, t: start.t, cause: start.cause ?? end.cause }, page));
   }
   return null;
 }
 
 /** Rows to items, one row per navigation; kept items a fold replaced are returned in replaced */
-function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>, earlierPage?: WeakSet<TimelineItem>): { added: TimelineItem[]; replaced: TimelineItem[] } {
+function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>, page: number): { added: TimelineItem[]; replaced: TimelineItem[] } {
   const added: TimelineItem[] = [];
   const replaced: TimelineItem[] = [];
   for (const row of rows) {
     if (row.layer === 'navigation' && row.detail?.id != null && !isNavigationStart(row)) {
-      if (foldNavigation(added, row, folded)) continue;
-      const item = foldNavigation(kept, row, folded, earlierPage);
+      if (foldNavigation(added, row, folded, page)) continue;
+      const item = foldNavigation(kept, row, folded, page);
       if (item) {
         replaced.push(item);
         continue;
       }
     }
-    added.push(toItem(row));
+    added.push(toItem(row, page));
   }
   return { added, replaced };
+}
+
+/** The rows of a saved file by page. A joined or repeated row keeps its id but has a later seq, so its place says nothing */
+function splitPages(rows: TimelineRow[]): TimelineRow[][] {
+  const pages: TimelineRow[][] = [[]];
+  let ids = new Set<string>();
+  let last = 0;
+  for (const row of rows) {
+    const inOrder = row.id === `tl-${row.seq}`;
+    if (ids.has(row.id) || (inOrder && row.seq < last)) {
+      pages.push([]);
+      ids = new Set();
+      last = 0;
+    }
+    ids.add(row.id);
+    if (inOrder) last = row.seq;
+    pages.at(-1)!.push(row);
+  }
+  return pages;
 }
 
 // The type of an action object that a template dispatches, alone or in dispatch(…), as either Aurelia version writes the expression; only plain values may stand before it
@@ -234,7 +259,8 @@ function eventName({ title, detail }: TimelineRow): string {
   return detail?.error == null ? name : `${name}: handler threw`;
 }
 
-function toItem(row: TimelineRow): TimelineItem {
+function toItem(row: TimelineRow, page: number): TimelineItem {
+  const key = rowKey(row.id, page);
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
   const component = row.componentName ?? '';
@@ -246,7 +272,9 @@ function toItem(row: TimelineRow): TimelineItem {
   const fullTitle = shortHandler(handler) === handler ? '' : `${row.title} → ${handler}`;
   return {
     row,
-    domId: `timeline-row-${row.id}`,
+    page,
+    key,
+    domId: `timeline-row-${key}`,
     time,
     shortTime: time.slice(6),
     layerLabel: info.label,
@@ -275,7 +303,7 @@ export class TimelineTab {
   regex = readPref(regexPrefKey('timeline'), parseBoolean, false);
   selected: TimelineItem | null = null;
   private filterCounts: Partial<Record<TimelineLayer, number>> = {};
-  revealNote: { rowId: string; text: string } | null = null;
+  revealNote: { key: string; text: string } | null = null;
   selectedDropped = false;
   focusId: string | null = null;
   loading = false;
@@ -311,10 +339,12 @@ export class TimelineTab {
   private readonly announcer = resolve(IAnnouncer);
   private readonly editor = resolve(IEditorOpener);
   private lastSeq = 0;
-  /** End row id to the id of the start row it folded into */
+  /** Key of an end row to the key of the start row it folded into */
   private folded = new Map<string, string>();
-  /** Items kept from before the last reload, whose navigation ids the new page numbers again */
-  private earlierPage = new WeakSet<TimelineItem>();
+  /** Counts page loads */
+  private page = 0;
+  /** A read found the new document before its navigation was reported */
+  private turnedEarly = false;
   private pulling = false;
   private pullAgain = false;
   private timeOrigin: number | undefined;
@@ -481,7 +511,7 @@ export class TimelineTab {
   /** The list holds the tab stop while the tab stop row is scrolled out of the window */
   get listTabIndex(): number | null {
     const id = this.tabStopId;
-    return this.virtual && id && !this.rendered.items.some((item) => item.row.id === id) ? 0 : null;
+    return this.virtual && id && !this.rendered.items.some((item) => item.key === id) ? 0 : null;
   }
 
   get recordLabel(): string {
@@ -531,13 +561,13 @@ export class TimelineTab {
   }
 
   get selectedId(): string | null {
-    return this.selected?.row.id ?? null;
+    return this.selected?.key ?? null;
   }
 
   get tabStopId(): string | null {
     const visible = this.visibleItems;
     const preferred = this.focusId ?? this.selectedId;
-    return visible.some((item) => item.row.id === preferred) ? preferred : (visible[0]?.row.id ?? null);
+    return visible.some((item) => item.key === preferred) ? preferred : (visible[0]?.key ?? null);
   }
 
   /** The row's detail without what the row shows: type, title, time and component */
@@ -563,11 +593,14 @@ export class TimelineTab {
 
   get causeRowPresent(): boolean {
     const id = this.cause?.rowId;
-    return !!id && this.shownItems.some((item) => item.row.id === this.rowIdOf(id));
+    if (!id) return false;
+    const key = this.keyOf(id, this.selected!.page);
+    return this.shownItems.some((item) => item.key === key);
   }
 
-  private rowIdOf(id: string): string {
-    return (this.loaded?.folded ?? this.folded).get(id) ?? id;
+  private keyOf(rowId: string, page: number): string {
+    const key = rowKey(rowId, page);
+    return (this.loaded?.folded ?? this.folded).get(key) ?? key;
   }
 
   get causeParentText(): string {
@@ -624,13 +657,13 @@ export class TimelineTab {
   }
 
   async restoreOldValue(): Promise<void> {
-    const row = this.selected?.row;
+    const { row, key } = this.selected ?? {};
     const target = this.restoreTarget;
-    if (!row?.componentId || !target) return;
+    if (!row?.componentId || !key || !target) return;
     const result = await this.debugHost.setPropertyById(row.componentId, target.prop, target.value);
     this.revealNote = null;
     if (!isHookCallError(result)) return this.announcer.announce(`Restored ${target.prop}`);
-    this.revealNote = { rowId: row.id, text: couldNot(`restore ${target.prop}`, result.error) };
+    this.revealNote = { key, text: couldNot(`restore ${target.prop}`, result.error) };
     this.announcer.announce(this.revealNote.text);
   }
 
@@ -657,29 +690,30 @@ export class TimelineTab {
   }
 
   async revealTarget(): Promise<void> {
-    const row = this.selected?.row;
-    if (!row || !this.targetName) return;
-    const result = await this.debugHost.revealTimelineTarget(row.id);
+    const item = this.selected;
+    if (!item || !this.targetName) return;
+    // The new page would answer with the element of its own row of this number
+    const result = item.page < this.page ? { error: 'gone' } : await this.debugHost.revealTimelineTarget(item.row.id);
     this.revealNote = null;
     if (result === true) {
       this.announcer.announce(`Revealed ${this.targetName} in Elements`);
       return;
     }
     const text = isHookCallError(result) && result.error !== 'gone' ? couldNot('reveal the element in Elements', result.error) : 'This element is no longer on the page.';
-    this.revealNote = { rowId: row.id, text };
+    this.revealNote = { key: item.key, text };
     this.announcer.announce(text);
   }
 
   get revealNoteText(): string {
-    return this.revealNote && this.revealNote.rowId === this.selected?.row.id ? this.revealNote.text : '';
+    return this.revealNote && this.revealNote.key === this.selected?.key ? this.revealNote.text : '';
   }
 
   get navigationTarget(): NavigationTarget | null {
-    const row = this.selected?.row;
+    const { row, page = 0 } = this.selected ?? {};
     if (row?.layer !== 'navigation' || this.loaded) return null;
     const { id, instructions, to } = row.detail ?? {};
     const raw = instructions ?? to;
-    return { ...(typeof id === 'number' ? { id } : {}), ...(raw == null ? {} : { path: routePath(String(raw)) }) };
+    return { ...(typeof id === 'number' ? { id } : {}), ...(raw == null ? {} : { path: routePath(String(raw)) }), ...(page < this.page && { pagesAgo: this.page - page }) };
   }
 
   /** The row's title while its time lies inside an activity the Profiler shows. */
@@ -728,16 +762,15 @@ export class TimelineTab {
     this.reveal(best);
   }
 
-  /** Cross-tab entry point: selects the row with this id; false when the buffer no longer holds it. */
-  showRow(id: string): boolean {
+  /** Cross-tab entry point: selects the row a page recorded with this id, pagesAgo reloads before the current one; false when the buffer no longer holds it. */
+  showRow(id: string, pagesAgo = 0): boolean {
     this.closeLoaded();
-    return this.revealRow(id);
+    return this.revealRow(id, this.page - pagesAgo);
   }
 
-  private revealRow(rawId: string): boolean {
-    const id = this.rowIdOf(rawId);
-    // Every page numbers its rows from 1, and the rows of the page before stay listed
-    const item = [...this.shownItems].reverse().find((candidate) => candidate.row.id === id);
+  private revealRow(id: string, page: number): boolean {
+    const key = this.keyOf(id, page);
+    const item = this.shownItems.find((candidate) => candidate.key === key);
     if (item) this.reveal(item);
     return !!item;
   }
@@ -749,14 +782,14 @@ export class TimelineTab {
     }
     if (!this.shows(item)) this.showAll();
     this.select(item);
-    const id = item.row.id;
+    const id = item.key;
     this.focusId = id;
     // A task later than the panel's own, which unhides this tab first
     setTimeout(() => this.focusRow(id, 'center'));
   }
 
   showCause(): void {
-    if (this.cause) this.revealRow(this.cause.rowId);
+    if (this.cause) this.revealRow(this.cause.rowId, this.selected!.page);
   }
 
   showListeners(): void {
@@ -823,9 +856,11 @@ export class TimelineTab {
 
   // A reload brings a new hook that numbers rows from 1 and does not record until told to
   private onPageNavigated(): void {
+    // The rows of the new page are read again from the first
+    if (this.turnedEarly) this.items = this.items.filter((item) => item.page < this.page);
+    else this.page++;
+    this.turnedEarly = false;
     this.lastSeq = 0;
-    this.folded.clear();
-    for (const item of this.items) this.earlierPage.add(item);
     this.warningsHeld = 0;
     this.shell?.onTimelineWarnings?.([]);
     this.timeOrigin = undefined;
@@ -881,6 +916,9 @@ export class TimelineTab {
     const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
     this.timeOrigin = snapshot.timeOrigin;
     if (otherDocument && since > 0) {
+      this.page++;
+      // Only the reload of a frame is never reported
+      this.turnedEarly = !this.debugHost.frameURL;
       this.lastSeq = 0;
       return this.pull();
     }
@@ -1063,7 +1101,7 @@ export class TimelineTab {
     this.fileError = null;
     // Saved component ids name instances of another page load: no live links
     const folded = new Map<string, string>();
-    const { added: items } = toItems(parsed.rows.map((row) => ({ ...row, componentId: undefined })), [], folded);
+    const items = splitPages(parsed.rows.map((row) => ({ ...row, componentId: undefined }))).flatMap((rows, page) => toItems(rows, [], folded, page).added);
     this.loaded = { folded, line: `Loaded from ${file.name}, saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}.${parsed.dropped ? ` ${plural(parsed.dropped, 'older event')} ${parsed.dropped === 1 ? 'was' : 'were'} dropped before saving.` : ""}`, items };
     this.resetSelection();
     queueMicrotask(() => this.scrollToTop());
@@ -1120,11 +1158,11 @@ export class TimelineTab {
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
     const movedFromAbove = this.removeRepeats(fresh);
-    const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded, this.earlierPage);
+    const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded, this.page);
     // a fold replaced a kept item in place, which the list's observers do not see
     if (replaced.length) this.items = this.items.slice();
     this.items.push(...added);
-    if (this.selected && !this.loaded) this.selected = [...added, ...replaced].find((item) => item.row.id === this.selected!.row.id) ?? this.selected;
+    if (this.selected && !this.loaded) this.selected = [...added, ...replaced].find((item) => item.key === this.selected!.key) ?? this.selected;
     this.evict();
     this.reportWarnings(fresh.some(isWarning));
     if (this.loaded || !added.length) return;
@@ -1169,17 +1207,17 @@ export class TimelineTab {
   // Returns how many removed rows were shown above the first row in view.
   private removeRepeats(fresh: TimelineRow[]): number {
     if (!fresh.some((row) => (row.count ?? 0) > 1)) return 0;
-    const ids = new Set(fresh.map((row) => row.id));
+    const keys = new Set(fresh.map((row) => rowKey(row.id, this.page)));
     const firstInView = Math.floor(this.viewTop / this.rowHeight);
     const shows = this.shows;
     let above = 0;
     for (let i = this.items.length - 1, shown = 0; i >= 0 && shown < firstInView; i--) {
       const item = this.items[i];
       if (!shows(item)) continue;
-      if (ids.has(item.row.id)) above++;
+      if (keys.has(item.key)) above++;
       shown++;
     }
-    this.items = this.items.filter((item) => !ids.has(item.row.id));
+    this.items = this.items.filter((item) => !keys.has(item.key));
     return above;
   }
 
@@ -1187,18 +1225,18 @@ export class TimelineTab {
 
   private reportWarnings(changed = false): void {
     if (!changed && !this.warningsHeld) return;
-    const warnings = this.items.filter((item) => isWarning(item.row) && !this.earlierPage.has(item)).map((item) => item.row);
+    const warnings = this.items.filter((item) => item.page === this.page && isWarning(item.row)).map((item) => item.row);
     if (!changed && warnings.length === this.warningsHeld) return;
     this.warningsHeld = warnings.length;
     this.shell?.onTimelineWarnings?.(warnings);
   }
 
-  /** The row an error was recorded as, or null */
+  /** The row of the current page an error was recorded as, or null */
   errorRowId(t: number, message: string): string | null {
     const { items } = this;
     // A template reads this: it follows the list, not each of its thousands of rows
     if (!items.length) return null;
-    return ProxyObservable.unwrap(items).find(({ row }) => row.layer === 'errors' && row.t === t && row.title === message)?.row.id ?? null;
+    return ProxyObservable.unwrap(items).find(({ row, page }) => page === this.page && row.layer === 'errors' && row.t === t && row.title === message)?.row.id ?? null;
   }
 
   private evict(): void {
@@ -1239,7 +1277,7 @@ export class TimelineTab {
   /** Scrolls a row of a long list into the rendered window; a short list leaves that to focus() */
   private scrollToItem(id: string, block: 'nearest' | 'center'): void {
     const list = this.list;
-    const at = this.visibleItems.findIndex((item) => item.row.id === id);
+    const at = this.visibleItems.findIndex((item) => item.key === id);
     if (!list || !this.virtual || at < 0) return;
     scrollRowIntoView(list, at, this.rowHeight, this.rowsOffset(), block);
     this.updateView();
@@ -1268,7 +1306,7 @@ export class TimelineTab {
     this.selected = item;
     this.selectedDropped = false;
     this.revealNote = null;
-    this.focusId = item.row.id;
+    this.focusId = item.key;
     this.componentDetached = false;
     this.loads.run(() => void this.checkComponent(item), held);
   }
@@ -1311,19 +1349,19 @@ export class TimelineTab {
   }
 
   onKeydown(event: KeyboardEvent): boolean {
-    if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.row.id));
+    if (this.detail?.contains(event.target as Node)) return detailKeydown(event, () => this.selected && this.focusRow(this.selected.key));
     if (this.list?.contains(event.target as Node) && !this.header?.contains(event.target as Node)) return this.onListKey(event, event.ctrlKey || event.metaKey);
     return true;
   }
 
   focusList(first: boolean): void {
-    const id = first ? this.visibleItems[0]?.row.id : this.tabStopId;
+    const id = first ? this.visibleItems[0]?.key : this.tabStopId;
     if (id) this.focusRow(id);
   }
 
   private onListKey(event: KeyboardEvent, mod: boolean): boolean {
     const visible = this.visibleItems;
-    const index = visible.findIndex((item) => item.row.id === this.tabStopId);
+    const index = visible.findIndex((item) => item.key === this.tabStopId);
     const current = visible[index];
     const used = !listKeydown(event, {
       list: this.list,
@@ -1331,7 +1369,7 @@ export class TimelineTab {
       at: index,
       select: (at, held) => {
         this.select(visible[at], held);
-        this.focusRow(visible[at].row.id);
+        this.focusRow(visible[at].key);
       },
       detail: () => this.detail?.querySelector<HTMLElement>('button, [tabindex]'),
       open: () => this.goToComponent(current),

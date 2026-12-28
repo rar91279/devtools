@@ -55,6 +55,8 @@ export interface RouterShell {
 
 export interface HistoryItem {
   key: string;
+  /** The page it ran on: the ids of navigations count again from 1 after a reload */
+  page: number;
   time: string;
   shortTime: string;
   id: number | null;
@@ -85,6 +87,8 @@ interface DetailSection {
 export interface NavigationTarget {
   id?: number;
   path?: string;
+  /** Reloads since the navigation, absent on the current page */
+  pagesAgo?: number;
 }
 
 export interface NavigateResult {
@@ -243,6 +247,9 @@ export class RouterTab {
   private readonly starts = new Map<number, { t: number; trigger: string | null }>();
   /** Ids of failed navigations; an id counts again from 1 after a reload, so its next start removes it */
   private readonly failed = new Set<number>();
+  /** Counts page loads */
+  private page = 0;
+  private historyRows = 0;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private loadingTimer: ReturnType<typeof setTimeout> | null = null;
   private loadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -269,7 +276,7 @@ export class RouterTab {
 
   attaching(): void {
     this.stopEvents = this.shell?.onNavigationEvents((events) => this.onNavigation(events)) ?? null;
-    this.stopPage = this.shell?.onPageNavigated(() => void this.onPageNavigated()) ?? null;
+    this.stopPage = this.shell?.onPageNavigated(() => this.turnPage()) ?? null;
     void this.readPageOrigin().then((origin) => (this.pageOrigin ??= origin));
     window.addEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     void this.refresh();
@@ -733,9 +740,10 @@ export class RouterTab {
   }
 
   /** Cross-tab entry point from the Timeline: the navigation in History, else the route its path matches, else the current route. */
-  async showNavigation({ id, path }: NavigationTarget): Promise<void> {
+  async showNavigation({ id, path, pagesAgo = 0 }: NavigationTarget): Promise<void> {
+    const page = this.page - pagesAgo;
     await this.refresh();
-    const item = id == null ? null : this.history.find((entry) => entry.id === id);
+    const item = id == null ? null : this.history.find((entry) => entry.id === id && entry.page === page);
     if (item) return this.showHistoryItem(item);
     this.subTab = 'routes';
     if (this.searchText || this.filter) this.clearSearch();
@@ -892,7 +900,7 @@ export class RouterTab {
       kind === 'error' ? `failed: ${error ?? ''}`
       : kind === 'cancel' ? cancelText(reason, false)
       : [started ? formatWholeMs(event.t - started.t) : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
-    const start = started && this.history.find((item) => item.id === id && item.kind === 'start');
+    const start = started && this.history.find((item) => item.id === id && item.page === this.page && item.kind === 'start');
     const fields = { ...target, kind, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
     // the row stays the same object, so it keeps the focus
     return start ? Object.assign(start, fields) : this.pushHistory(event, fields);
@@ -900,7 +908,7 @@ export class RouterTab {
 
   private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'path' | 'extra'> & Partial<HistoryItem>): HistoryItem {
     const time = formatTimestamp(event.t);
-    const item: HistoryItem = { isError: false, isCancel: false, ...fields, key: `nav-${event.seq}`, time, shortTime: time.slice(0, 8) };
+    const item: HistoryItem = { isError: false, isCancel: false, ...fields, page: this.page, key: `nav-${++this.historyRows}`, time, shortTime: time.slice(0, 8) };
     this.history.unshift(item);
     return item;
   }
@@ -918,6 +926,13 @@ export class RouterTab {
     } catch {
       return null;
     }
+  }
+
+  private turnPage(): void {
+    this.page++;
+    this.starts.clear();
+    this.failed.clear();
+    void this.onPageNavigated();
   }
 
   // Another app's routes, Navigate text and history would read as this app's

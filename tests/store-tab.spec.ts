@@ -2249,7 +2249,18 @@ describe('StoreTab Caused by', () => {
     expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.add ← click li');
     expect(causeLine(root)!.closest('section')!.getAttribute('aria-label')).toBe('Dispatched from');
     causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
-    expect(shell.showTimelineRow.mock.calls).toEqual([['tl-7', rec(1, 'increment', undefined).t]]);
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-7', rec(1, 'increment', undefined).t, 0]]);
+    await stop(true);
+  });
+
+  it('names the page of an action kept from before a reload', async () => {
+    const { shell, stop } = await renderWith({ cause: { rowId: 'tl-7', label: 'click button.add' } });
+    const tab = (shell as unknown as { storeTab: StoreTab }).storeTab;
+    tab.keepOnReload = true;
+    shell.navigate();
+    tab.select(1, 0);
+    tab.showCause();
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-7', rec(1, 'increment', undefined).t, 1]]);
     await stop(true);
   });
 

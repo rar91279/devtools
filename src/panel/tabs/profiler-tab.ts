@@ -50,7 +50,7 @@ export interface ProfilerShell {
   showTab?(id: string): void;
   timelineTab?: { hasRowNear(t: number): boolean } | null;
   showTimelineAt?(t: number): void;
-  showTimelineRow?(rowId: string, t: number): void;
+  showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   setRecording?(tabId: string, recording: boolean): void;
 }
 
@@ -246,6 +246,8 @@ export class ProfilerTab {
   private recorded: Covered | null = null;
   /** The recording of the page that is open now, null once that page is gone */
   pageProfile: SavedProfile | null = null;
+  /** Page loads since the profile was recorded */
+  private pagesAgo = 0;
   private stopNavigated: (() => void) | null = null;
   private recordingPage: Promise<SavedProfile['page']> | null = null;
   private detached = false;
@@ -267,7 +269,10 @@ export class ProfilerTab {
   }
 
   attaching(): void {
-    this.stopNavigated = this.shell?.onPageNavigated?.(() => (this.pageProfile = null)) ?? null;
+    this.stopNavigated = this.shell?.onPageNavigated?.(() => {
+      this.pageProfile = null;
+      this.pagesAgo++;
+    }) ?? null;
     if (!this.fileOnly) void this.readRecordingState();
   }
 
@@ -414,7 +419,7 @@ export class ProfilerTab {
 
   showCause(): void {
     const activity = this.currentActivity;
-    if (activity?.cause && this.profile) this.shell?.showTimelineRow?.(activity.cause.rowId, this.profile.timeOrigin + activity.start);
+    if (activity?.cause && this.profile) this.shell?.showTimelineRow?.(activity.cause.rowId, this.profile.timeOrigin + activity.start, this.pagesAgo);
   }
 
   get currentSpans(): WaterfallSpan[] {
@@ -739,6 +744,7 @@ export class ProfilerTab {
     this.setRecording(false);
     this.liveText = '';
     const result = await this.debugHost.stopProfiling();
+    this.pagesAgo = 0;
     if (isHookCallError(result) && result.error !== 'not recording') return this.fail(result.error, () => this.stop());
     this.page = await (this.recordingPage ?? this.readPage());
     this.recordingPage = null;

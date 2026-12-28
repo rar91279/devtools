@@ -58,7 +58,7 @@ export interface StoreShell {
   onPageNavigated(listener: () => void): () => void;
   timelineTab?: (TimelineRecorder & { hasRowNear(t: number): boolean }) | null;
   showTimelineAt?(t: number): void;
-  showTimelineRow?(rowId: string, t: number): void;
+  showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
@@ -616,7 +616,7 @@ export class StoreTab {
 
   showCause(): void {
     const record = this.selected;
-    if (record?.cause) this.shell?.showTimelineRow?.(record.cause.rowId, record.t);
+    if (record?.cause) this.shell?.showTimelineRow?.(record.cause.rowId, record.t, this.page - this.selectedPage);
   }
 
   get showJump(): boolean {

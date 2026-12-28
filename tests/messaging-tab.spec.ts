@@ -1826,7 +1826,17 @@ describe('MessagingTab Caused by', () => {
     expect(causeLine(root)!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Caused by click button.save');
     expect(causeLine(root)!.closest('section')!.getAttribute('aria-label')).toBe('Published from');
     causeLine(root)!.querySelector<HTMLButtonElement>('button.link-btn')!.click();
-    expect(shell.showTimelineRow.mock.calls).toEqual([['tl-4', entry(1, 'counter:changed').t]]);
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-4', entry(1, 'counter:changed').t, 0]]);
+    await stop(true);
+  });
+
+  it('names the page of a message kept from before a reload', async () => {
+    const { shell, stop } = await renderWith({ cause: { rowId: 'tl-4', label: 'click button.save' } });
+    const tab = shell.messagingTab as unknown as MessagingTab;
+    tab.preserveLog = true;
+    shell.pageNavigated();
+    tab.showCause();
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-4', entry(1, 'counter:changed').t, 1]]);
     await stop(true);
   });
 

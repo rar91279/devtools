@@ -74,7 +74,7 @@ export interface MessagingShell {
   onMessagesLogged(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   timelineTab?: TimelineRecorder | null;
-  showTimelineRow?(rowId: string, t: number): void;
+  showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
   applySetting?(key: 'recordOrigins', value: boolean): void;
@@ -607,7 +607,7 @@ export class MessagingTab {
 
   showCause(): void {
     const message = this.selectedMessage;
-    if (message?.cause) this.shell?.showTimelineRow?.(message.cause.rowId, message.t);
+    if (message?.cause) this.shell?.showTimelineRow?.(message.cause.rowId, message.t, this.page - message.page);
   }
 
   /** Turns the recording of origins on from the section that lacked a stack */

@@ -765,8 +765,8 @@ describe('timeline-tab buffer and catch-up', () => {
     shell.push(...Array.from({ length: 60 }, () => row()));
     await settle();
     expect(options(appHost)).toHaveLength(50);
-    expect(options(appHost)[0].id).toBe('timeline-row-tl-60');
-    expect(options(appHost)[49].id).toBe('timeline-row-tl-11');
+    expect(options(appHost)[0].id).toBe('timeline-row-0-tl-60');
+    expect(options(appHost)[49].id).toBe('timeline-row-0-tl-11');
     expect(appHost.textContent).toContain('Showing the last 50 events. Older ones were dropped.');
     expect(announcer.message).toBe('10 events dropped');
     tab.bufferSize = 5000;
@@ -887,7 +887,7 @@ describe('timeline-tab stream gaps', () => {
     shell.pushDropped(3, late);
     await settle();
     expect(host.getTimeline.mock.calls).toEqual([[2]]);
-    expect(options(appHost).map((o) => o.id)).toEqual([6, 5, 4, 3, 2, 1].map((n) => `timeline-row-tl-${n}`));
+    expect(options(appHost).map((o) => o.id)).toEqual([6, 5, 4, 3, 2, 1].map((n) => `timeline-row-0-tl-${n}`));
     await stop(true);
   });
 
@@ -1763,7 +1763,7 @@ describe('timeline-tab links', () => {
     await settle();
     tab.showMoment(1500);
     await settle();
-    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
+    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-0-tl-2');
     await stop(true);
   });
 
@@ -1789,12 +1789,12 @@ describe('timeline-tab links', () => {
     await settle();
     expect(tab.filterText).toBe('');
     expect(tab.layerOn.navigation).toBe(true);
-    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-tl-2');
+    expect(options(appHost).find((o) => o.getAttribute('aria-selected') === 'true')?.id).toBe('timeline-row-0-tl-2');
     tab.toggleLayer('events');
     tab.showMoment(900);
     await settle();
     expect(tab.layerOn.events).toBe(true);
-    expect(tab.selectedId).toBe('tl-1');
+    expect(tab.selectedId).toBe('0-tl-1');
     await stop(true);
   });
 
@@ -1805,7 +1805,7 @@ describe('timeline-tab links', () => {
     options(appHost)[0].click();
     tab.showMoment(9000);
     await settle();
-    expect(tab.selectedId).toBe('tl-1');
+    expect(tab.selectedId).toBe('0-tl-1');
     expect(announcer.message).toBe('The Timeline has no events from this moment. Record in the Timeline, then dispatch again.');
     await stop(true);
   });
@@ -1908,7 +1908,7 @@ describe('timeline-tab long list', () => {
   const ids = (root: Element) => options(root).map((o) => o.id);
   const spacer = (root: Element) => q(root, '.timeline-spacer');
   const listbox = (root: Element) => q(root, '[role="listbox"]')!;
-  const idOf = (n: number, total: number) => `timeline-row-tl-${total - n}`;
+  const idOf = (n: number, total: number) => `timeline-row-0-tl-${total - n}`;
 
   async function longList(count: number, height = 400) {
     const fixture = await render({ shell: makeShell({ timelineBufferSize: 5000 }) });
@@ -2072,7 +2072,7 @@ describe('timeline-tab long list', () => {
     tab.showMoment(50_000);
     jest.advanceTimersByTime(1);
     await settle();
-    const id = `timeline-row-${tab.items[1000].row.id}`;
+    const id = tab.items[1000].domId;
     expect(q(appHost, `#${id}`)?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.id).toBe(id);
     await stop(true);
@@ -2143,7 +2143,7 @@ describe('timeline-tab causes', () => {
     expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click button.save');
     q(causeLine(appHost)!, 'button')!.click();
     await settle();
-    expect(tab.selectedId).toBe('tl-1');
+    expect(tab.selectedId).toBe('0-tl-1');
     expect(options(appHost).at(-1)!.getAttribute('aria-selected')).toBe('true');
     expect(causeLine(appHost)).toBeNull();
     await stop(true);
@@ -2686,7 +2686,7 @@ describe('timeline-tab save and load', () => {
     expect(q(appHost, '.timeline-show-listeners')).toBeNull();
     q(appHost, '.cause-line button')!.click();
     await settle();
-    expect(tab.selectedId).toBe(click.id);
+    expect(tab.selectedId).toBe(`0-${click.id}`);
     expect(q(appHost, '.open-actions')).toBeNull();
     expect(q(appHost, '.timeline-loaded-site')!.textContent).toBe('Recorded at app.ts');
     expect(host.getComponentTreeV2).not.toHaveBeenCalled();
@@ -2863,7 +2863,7 @@ describe('timeline-tab one row per navigation', () => {
     await settle();
     q(appHost, '[aria-label="Details"] .cause-line button')!.click();
     await settle();
-    expect(tab.selectedId).toBe('tl-1');
+    expect(tab.selectedId).toBe('0-tl-1');
     await stop(true);
   });
 
@@ -2951,6 +2951,166 @@ describe('timeline-tab warnings for the Problems tab', () => {
     shell.push(row({ layer: 'errors', title: 'boom', id: 'tl-boom' }));
     expect(tab.errorRowId(T0, 'boom')).toBe('tl-boom');
     expect(tab.errorRowId(T0, 'bang')).toBeNull();
+    await stop(true);
+  });
+});
+
+describe('timeline-tab rows of two pages', () => {
+  const nav = (id: number, path: string, done: boolean, extra: Partial<TimelineRow> = {}) =>
+    row({ layer: 'navigation', title: `${done ? 'Navigated' : 'Navigating'} to ${path}`, componentId: undefined, componentName: undefined, detail: { id, path, to: path }, ...extra });
+  const caused = (rowId: string, title: string) => row({ layer: 'event-bus', title, cause: { rowId, label: 'click' } });
+  const marked = (root: Element) => options(root).filter((o) => o.getAttribute('aria-selected') === 'true');
+  const pageOf = (origin: number, rows: TimelineRow[]) => ({ rows, dropped: 0, config: config({ recording: true }), timeOrigin: origin }) as any;
+
+  async function twoPages() {
+    const f = await render();
+    f.shell.push(row({ title: 'old 1' }), row({ title: 'old 2' }), caused('tl-2', 'old 3'));
+    f.shell.navigate();
+    nextSeq = 0;
+    f.shell.push(row({ title: 'new 1' }), row({ title: 'new 2' }), caused('tl-2', 'new 3'));
+    await settle();
+    return f;
+  }
+
+  it('selects one row when both pages have its number, and keeps it when the new page sends more', async () => {
+    const { appHost, tab, shell, stop } = await render();
+    shell.push(row({ title: 'old 1' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    shell.navigate();
+    nextSeq = 0;
+    shell.push(row({ title: 'new 1' }));
+    await settle();
+    expect(options(appHost)).toHaveLength(2);
+    expect(marked(appHost).map((o) => o.getAttribute('aria-posinset'))).toEqual(['2']);
+    expect(tab.selected!.row.title).toBe('old 1');
+    expect(new Set(options(appHost).map((o) => o.id)).size).toBe(2);
+    expect(options(appHost).filter((o) => o.tabIndex === 0)).toHaveLength(1);
+    await stop(true);
+  });
+
+  it('follows Caused by on each page to the row of that page', async () => {
+    const { tab, stop } = await twoPages();
+    for (const page of ['old', 'new']) {
+      tab.select(tab.items.find((item) => item.row.title === `${page} 3`)!);
+      expect(tab.causeRowPresent).toBe(true);
+      tab.showCause();
+      expect(tab.selected!.row.title).toBe(`${page} 2`);
+    }
+    await stop(true);
+  });
+
+  it('finds the row of the page another tab names, and none when that page is not listed', async () => {
+    const { tab, stop } = await twoPages();
+    expect(tab.showRow('tl-2')).toBe(true);
+    expect(tab.selected!.row.title).toBe('new 2');
+    expect(tab.showRow('tl-2', 1)).toBe(true);
+    expect(tab.selected!.row.title).toBe('old 2');
+    expect(tab.showRow('tl-2', 2)).toBe(false);
+    await stop(true);
+  });
+
+  it('still finds a joined navigation of the page before', async () => {
+    const { tab, shell, stop } = await render();
+    shell.push(nav(3, '/a', false), nav(3, '/a', true), caused('tl-2', 'loaded'));
+    shell.navigate();
+    nextSeq = 0;
+    shell.push(nav(3, '/b', false), nav(3, '/b', true));
+    await settle();
+    expect(tab.showRow('tl-2', 1)).toBe(true);
+    expect(tab.selected!.title).toBe('Navigated to /a');
+    expect(tab.showRow('tl-2')).toBe(true);
+    expect(tab.selected!.title).toBe('Navigated to /b');
+    await stop(true);
+  });
+
+  it('keeps a repeated warning of the page before when the new page repeats its number', async () => {
+    const { tab, shell, stop } = await render();
+    const warn = (title: string, extra: Partial<TimelineRow> = {}) => row({ layer: 'warnings', title, count: 1, ...extra });
+    shell.push(warn('old'));
+    shell.navigate();
+    nextSeq = 0;
+    shell.push(warn('new'));
+    shell.push(warn('new', { id: 'tl-1', count: 2 }));
+    await settle();
+    expect(tab.items.map((item) => item.title)).toEqual(['old', 'new (2 times)']);
+    await stop(true);
+  });
+
+  it('gives rows read before the navigation is reported the number of the new page, once', async () => {
+    const { host, tab, shell, stop } = await render();
+    host.getTimeline.mockResolvedValue(pageOf(1, []));
+    await tab.catchUp();
+    await tab.setRecording(true);
+    shell.push(row({ title: 'old 1' }), row({ title: 'old 2' }));
+    nextSeq = 0;
+    const fresh = [row({ title: 'new 1' }), row({ title: 'new 2' }), caused('tl-1', 'new 3')];
+    host.getTimeline.mockImplementation(async (since = 0) => pageOf(2, fresh.filter((r) => r.seq > since)));
+    await tab.catchUp();
+    tab.select(tab.items.at(-1)!);
+    shell.navigate();
+    await settle();
+    await settle();
+    expect(tab.items.map((item) => item.row.title)).toEqual(['old 1', 'old 2', 'new 1', 'new 2', 'new 3']);
+    tab.showCause();
+    expect(tab.selected!.row.title).toBe('new 1');
+    expect(tab.showRow('tl-1', 1)).toBe(true);
+    expect(tab.selected!.row.title).toBe('old 1');
+    await stop(true);
+  });
+
+  it('does not ask the new page for the element of a row from before the reload', async () => {
+    const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async () => true) });
+    const { tab, shell, stop } = await render({ host });
+    shell.push(row({ detail: { target: 'button.save' } }));
+    tab.select(tab.items[0]);
+    shell.navigate();
+    await tab.revealTarget();
+    expect(host.revealTimelineTarget).not.toHaveBeenCalled();
+    expect(tab.revealNoteText).toBe('This element is no longer on the page.');
+    await stop(true);
+  });
+
+  it('saves the ids of the page script, and a loaded file of two pages selects one row', async () => {
+    const saved = (rows: TimelineRow[]) => new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(T0).toISOString(), page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows })], 'two.json');
+    const { appHost, tab, stop } = await twoPages();
+    const rows = tab.items.map((item) => item.row);
+    expect(rows.map((r) => r.id)).toEqual(['tl-1', 'tl-2', 'tl-3', 'tl-1', 'tl-2', 'tl-3']);
+    await tab.loadFile(saved(rows));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(marked(appHost)).toHaveLength(1);
+    tab.showCause();
+    expect(tab.selected!.row.title).toBe('new 2');
+    tab.select(tab.shownItems[2]);
+    tab.showCause();
+    expect(tab.selected!.row.title).toBe('old 2');
+    await stop(true);
+  });
+
+  it('tells the pages of a loaded file apart when their rows do not overlap, and joined and repeated rows do not start a page', async () => {
+    const at = (id: number, title: string, extra: Partial<TimelineRow> = {}) => row({ id: `tl-${id}`, seq: id, title, ...extra });
+    const file = (rows: TimelineRow[]) => new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: '', page: { url: '', aureliaVersion: 2 }, dropped: 0, rows })], 'x.json');
+    const { tab, stop } = await render();
+    await tab.loadFile(file([at(8, 'old 8'), at(9, 'old 9'), at(1, 'new 1'), at(2, 'new 2', { cause: { rowId: 'tl-8', label: 'click' } })]));
+    tab.select(tab.shownItems[3]);
+    expect(tab.causeRowPresent).toBe(false);
+    await tab.loadFile(file([at(3, 'Navigated to /a', { layer: 'navigation', seq: 6 }), at(4, 'four'), at(2, 'warn', { layer: 'warnings', seq: 7, count: 2 }), at(8, 'eight', { cause: { rowId: 'tl-3', label: 'Navigated to /a' } })]));
+    tab.select(tab.shownItems[3]);
+    expect(tab.causeRowPresent).toBe(true);
+    await stop(true);
+  });
+
+  it('names the page of a navigation from before a reload for the Router', async () => {
+    const showNavigation = mock((_target: unknown) => undefined);
+    const { tab, shell, stop } = await render({ shell: makeShell({ showNavigation }) });
+    shell.push(nav(4, '/a', true));
+    shell.navigate();
+    tab.select(tab.items[0]);
+    tab.showInRouter();
+    expect(showNavigation.mock.calls).toEqual([[{ id: 4, path: 'a', pagesAgo: 1 }]]);
     await stop(true);
   });
 });

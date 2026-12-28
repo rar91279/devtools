@@ -1673,13 +1673,17 @@ describe('profiler-tab links to the Timeline', () => {
   it('Link to the Timeline: Caused by shows the causing row, as text for a loaded profile, and is absent without a cause', async () => {
     const caused = { ...timed, activities: [{ ...PROFILE.activities[0], cause: { rowId: 'tl-4', label: 'click button.save', parent: 'publish a' } }, PROFILE.activities[1]] };
     const showTimelineRow = mock((_rowId: string, _t: number) => undefined);
-    const f = await render({ host: makeHost(caused), shell: makeShell({ showTimelineRow }) });
+    let left = () => {};
+    const f = await render({ host: makeHost(caused), shell: makeShell({ showTimelineRow, onPageNavigated: (listener: () => void) => ((left = listener), () => {}) }) });
     await recordAndStop(f);
     await click(activities(f.appHost)[0]);
     const line = () => f.appHost.querySelector('.profiler-cause');
     expect(text(line()!).trim()).toBe('Caused by click button.save ← publish a');
     await click(line()!.querySelector('button.link-btn')!);
-    expect(showTimelineRow.mock.calls).toEqual([['tl-4', 1000]]);
+    expect(showTimelineRow.mock.calls as unknown[][]).toEqual([['tl-4', 1000, 0]]);
+    left();
+    f.tab.showCause();
+    expect(showTimelineRow.mock.calls.at(-1) as unknown[]).toEqual(['tl-4', 1000, 1]);
     f.tab.loaded = { name: 'p.json', line: '' };
     await settle();
     expect(line()!.querySelector('button')).toBeNull();

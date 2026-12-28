@@ -777,10 +777,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.timelineTab?.showMoment(t);
   };
 
-  /** Cross-tab entry point from Recent updates: shows the Timeline row that caused an update, or the update's moment when the buffer dropped the row. */
-  readonly showTimelineRow = (rowId: string, t: number): void => {
+  /** Cross-tab entry point from Recent updates: shows the Timeline row that caused an update, or the update's moment when the buffer dropped the row. pagesAgo: reloads since the page that recorded it. */
+  readonly showTimelineRow = (rowId: string, t: number, pagesAgo = 0): void => {
     this.activeTab = 'timeline';
-    if (!this.timelineTab?.showRow(rowId)) this.timelineTab?.showMoment(t);
+    if (!this.timelineTab?.showRow(rowId, pagesAgo)) this.timelineTab?.showMoment(t);
   };
 
   /** Cross-tab entry point from the Timeline: shows the Profiler at the activity and row of a moment. */

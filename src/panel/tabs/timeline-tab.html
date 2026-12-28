@@ -99,10 +99,10 @@
                    id.bind="item.domId"
                    aria-setsize.bind="visibleCount"
                    aria-posinset.bind="rendered.start + $index + 1"
-                   class="list-row timeline-row layer-${item.row.layer} ${item.row.id === selectedId ? 'selected' : ''}"
-                   aria-selected="${item.row.id === selectedId}"
+                   class="list-row timeline-row layer-${item.row.layer} ${item.key === selectedId ? 'selected' : ''}"
+                   aria-selected="${item.key === selectedId}"
                    aria-label.bind="item.label"
-                   tabindex="${item.row.id === tabStopId ? 0 : -1}"
+                   tabindex="${item.key === tabStopId ? 0 : -1}"
                    highlight-source.bind="item.row.componentId"
                    click.trigger="select(item)"
                    dblclick.trigger="goToComponent(item)">
