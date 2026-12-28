@@ -19,7 +19,19 @@ async function key(panel: Cdp, code: string, keyName: string, keyCode: number) {
   for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, code, key: keyName, windowsVirtualKeyCode: keyCode });
 }
 
-for (const fixture of [{ name: 'Aurelia 2', url: '/' }, { name: 'Aurelia 1', url: V1_URL }]) {
+const FIRST_ROW = `document.querySelector('command-palette [role=option][aria-selected=true] .palette-label')?.textContent.trim() ?? ''`;
+const LABELS = `[...document.querySelectorAll('command-palette [role=option]')].map((o) => o.querySelector('.palette-group').textContent.trim() + ': ' + o.querySelector('.palette-label').textContent.trim())`;
+
+async function run(panel: Cdp, text: string, label: string) {
+  await ctrlKey(panel, 'KeyK', 'k');
+  await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('combobox');
+  await panel.send('Input.insertText', { text });
+  await expect.poll(() => panel.eval<string>(FIRST_ROW)).toBe(label);
+  await key(panel, 'Enter', 'Enter', 13);
+  await expect.poll(() => panel.eval<boolean>(`!document.querySelector('command-palette')`)).toBe(true);
+}
+
+for (const fixture of [{ name: 'Aurelia 2', url: '/', service: 'IAppConfig' }, { name: 'Aurelia 1', url: V1_URL, service: 'EventAggregator' }]) {
   test.describe(`Command palette in real DevTools (${fixture.name})`, () => {
     let context: BrowserContext;
     let port: string;
@@ -77,6 +89,38 @@ for (const fixture of [{ name: 'Aurelia 2', url: '/' }, { name: 'Aurelia 1', url
       await key(panel, 'Enter', 'Enter', 13);
       await expect.poll(() => panel.eval<string>(SELECTED('components'))).toBe('true');
       expect(await panel.eval<string>(field)).toBe('closed');
+      panel.close();
+    });
+
+    test('records a profile and the Timeline, and stops them again', async ({ baseURL }) => {
+      const panel = await openTimeline(baseURL);
+      const pressed = (tab: string) => `document.querySelector('#panel-${tab} .record-btn')?.getAttribute('aria-pressed')`;
+      await run(panel, 'record a profile', 'Record a profile');
+      await expect.poll(() => panel.eval<string>(SELECTED('profiler'))).toBe('true');
+      await expect.poll(() => panel.eval<string>(pressed('profiler'))).toBe('true');
+      await run(panel, 'stop recording the profile', 'Stop recording the profile');
+      await expect.poll(() => panel.eval<string>(pressed('profiler'))).toBe('false');
+      await run(panel, 'record the timeline', 'Record the Timeline');
+      await expect.poll(() => panel.eval<string>(SELECTED('timeline'))).toBe('true');
+      await expect.poll(() => panel.eval<string>(pressed('timeline'))).toBe('true');
+      await run(panel, 'stop recording the timeline', 'Stop recording the Timeline');
+      await expect.poll(() => panel.eval<string>(pressed('timeline'))).toBe('false');
+      panel.close();
+    });
+
+    test('lists services and link attributes only once something is typed, and Enter selects the service', async ({ baseURL }) => {
+      const panel = await openTimeline(baseURL);
+      await ctrlKey(panel, 'KeyK', 'k');
+      await expect.poll(() => panel.eval<number>(`${VM}.paletteEntries?.filter((e) => e.group === 'Services').length ?? 0`)).toBeGreaterThan(0);
+      expect((await panel.eval<string[]>(LABELS)).filter((label) => /^Services:|\[(href|load|route-href)\]/.test(label))).toEqual([]);
+      await panel.send('Input.insertText', { text: 'href' });
+      await expect.poll(() => panel.eval<string[]>(LABELS)).toContain(fixture.url === V1_URL ? 'Components: a[route-href]' : 'Components: a[href]');
+      await key(panel, 'Escape', 'Escape', 27);
+      await run(panel, `services ${fixture.service.toLowerCase()}`, fixture.service);
+      await expect.poll(() => panel.eval<string>(SELECTED('services'))).toBe('true');
+      const option = `document.querySelector('#panel-services [role=listbox] [role=option][aria-selected=true]')`;
+      await expect.poll(() => panel.eval<string>(`${option}?.getAttribute('aria-label') ?? ''`), { timeout: 10000 }).toMatch(new RegExp(`^${fixture.service},`));
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${option}`)).toBe(true);
       panel.close();
     });
 

@@ -338,6 +338,31 @@ test.describe('Panel Components tab, remaining criteria', () => {
     await page.close();
   });
 
+  test('search: the only match is selected when nothing is, and template controllers have the grey of their condition', async ({ context, extensionId }) => {
+    const page = await context.newPage();
+    await openPanel(page, extensionId);
+    await setTree(page, fixtureApps());
+    const color = (id: string) => row(page, id).locator('.node-name').evaluate((name) => getComputedStyle(name).color);
+    const muted = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--text-muted)';
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    expect([await color('aui-6'), (await color('aui-5')) === muted]).toEqual([muted, false]);
+
+    await search(page).fill('plain');
+    await expect(row(page, 'aui-5')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('components-tab .tree-search .search-count')).toHaveText('1 of 1');
+    await expect(search(page)).toBeFocused();
+    await search(page).fill('shadow-child');
+    await expect(page.locator('components-tab .tree-search .search-count')).toHaveText('1 match');
+    await search(page).fill('');
+    await expect(row(page, 'aui-5')).toHaveAttribute('aria-selected', 'true');
+    await page.close();
+  });
+
   test('tree pane states: looking, empty, error with retry, busy refresh', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await openPanel(page, extensionId);
