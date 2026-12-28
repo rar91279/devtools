@@ -65,13 +65,29 @@
 }
 
 .watch-badge {
+  display: flex;
+  flex: 0 1000 auto;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--size-ui);
+}
+
+/* The words around the link are cut before the link; "pre" keeps the space beside a comma */
+.watch-badge > * {
   flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-muted);
-  font-size: var(--size-ui);
+  white-space: pre;
+}
+
+.watch-badge > .link-btn {
+  flex-shrink: 1;
+}
+
+/* A link that takes the focus is never cut to nothing */
+.watch-badge:has(> .link-btn) {
+  min-width: 6ch;
 }
 
 .watched-count {

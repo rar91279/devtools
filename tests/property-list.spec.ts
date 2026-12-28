@@ -1823,6 +1823,14 @@ describe('PropertyList watch and break', () => {
       }
     });
 
+    it('keeps the words around the link in elements of their own, so that they are cut before it (geometry: property-watch-devtools.spec.ts)', async () => {
+      const { appHost, stop } = await shown(watched({ log: false, break: true }));
+      await settle();
+      const parts = [...row(appHost).querySelector('.watch-badge')!.children].map((part) => [part.tagName, part.textContent]);
+      expect(parts).toEqual([['SPAN', 'pauses on change, '], ['BUTTON', 'set from voucher.ts:16'], ['SPAN', '']]);
+      await stop(true);
+    });
+
     it('says when it came through a binding, and leaves out a function without a name', async () => {
       for (const [write, title] of [
         [{ bound: true }, '3 → 1, Basket.settle, through a binding. Also in the Console.'],

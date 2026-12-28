@@ -27,7 +27,7 @@ Decided while building:
 - With Pause alone the row reads "pauses on change, set from …". The title is the same, because the Console has the line then too.
 - A function without a name is left out of the title.
 - Old and new value are cut at 60 characters, as in the Change row of the Timeline (one function, `changePreview`).
-- A long badge is cut first; the value keeps at least 6 characters.
+- A long badge is cut first; the value keeps at least 6 characters. Within the badge the words around the link are cut before the link, which also keeps at least 6 characters.
 - Agents get nothing new: their component state has names and values only, and `aurelia_timeline` already names the writer.
 
 No browser was started; the e2e specs are written and not run.

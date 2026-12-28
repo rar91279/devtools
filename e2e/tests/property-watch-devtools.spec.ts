@@ -155,6 +155,37 @@ test.describe('Watch and Break in real DevTools (production build)', () => {
     devtools.close();
   });
 
+  test('in a narrow pane the link to the last writer stays in sight, with Log alone and with Pause alone', async () => {
+    const { app, panel, badge, choose } = await openCounter(context, port);
+    const writer = `set from counter.ts:${WRITTEN_AT}`;
+    const narrow = (width: number) => panel.eval<{ inside: boolean; width: number; ellipsis: string }>(`(() => {
+      const r = ${row('value')};
+      r.style.width = '${width}px';
+      const link = r.querySelector('.watch-badge button');
+      const [l, b, all] = [link, link.parentElement, r].map((e) => e.getBoundingClientRect());
+      r.style.width = '';
+      return { inside: l.left >= b.left - 0.5 && l.right <= b.right + 0.5 && b.right <= all.right, width: l.width, ellipsis: getComputedStyle(link).textOverflow };
+    })()`);
+    const checkNarrow = async () => {
+      for (const [width, room] of [[230, 40], [280, 80], [360, 100]]) {
+        const link = await narrow(width);
+        expect(link, `${width}px`).toMatchObject({ inside: true, ellipsis: 'ellipsis' });
+        expect(link.width, `${width}px`).toBeGreaterThanOrEqual(room);
+      }
+    };
+    await choose('Log changes to console');
+    await expect.poll(badge).toBe('logs changes');
+    await app.locator('counter').first().locator('.increment').click();
+    await expect.poll(badge, { timeout: 10000 }).toBe(writer);
+    await checkNarrow();
+
+    await choose('Pause when it changes');
+    await expect.poll(badge).toBe(`${writer}, pauses on change`);
+    await choose('Log changes to console');
+    await expect.poll(badge).toBe(`pauses on change, ${writer}`);
+    await checkNarrow();
+  });
+
   test('the row still reads "logs changes" after a change on Aurelia 1, where no writer is known', async () => {
     const { app, lines, panel, badge, shown, choose } = await openCounter(context, port, 'http://localhost:4175/');
     await choose('Log changes to console');
