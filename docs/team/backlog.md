@@ -2709,7 +2709,7 @@ Checked against HEAD:
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
-| Select in Components and Restore on a Timeline row from before a reload can meet another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again, so the id of the old row is given out a second time |
+| Pointing at a Timeline row from before a reload can highlight another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |

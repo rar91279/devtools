@@ -23,6 +23,14 @@ Rows of the page before a reload and rows of the new page SHALL never share an i
 - **WHEN** Elements is pressed on a row from before the reload
 - **THEN** the note says "This element is no longer on the page." and no other element is revealed
 
+#### Scenario: Component of an old row [unit]
+- **WHEN** a Change row from before the reload is selected
+- **THEN** "Restore old value" is not offered and "Select in Components" is disabled
+
+#### Scenario: Events before the reported navigation [unit]
+- **WHEN** the new page sends events before Chrome reports the navigation
+- **THEN** they count as events of the new page, and a navigation has one row
+
 #### Scenario: Reload in Chrome [e2e]
 - **WHEN** the user records, selects a row, reloads and records again on both fixtures
 - **THEN** one row is selected

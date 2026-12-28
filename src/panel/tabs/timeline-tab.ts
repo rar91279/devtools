@@ -644,7 +644,7 @@ export class TimelineTab {
   get restoreTarget(): { prop: string; value: unknown; from: string } | null {
     const row = this.selected?.row;
     const from = row?.detail?.from;
-    if (this.loaded || this.componentDetached || !row?.componentId || row.detail?.change !== 'watched' || typeof from !== 'string') return null;
+    if (this.loaded || this.componentGone || !row?.componentId || row.detail?.change !== 'watched' || typeof from !== 'string') return null;
     const prop = row.title.slice(row.title.indexOf('.') + 1);
     const value = (row.payload as { oldValue?: unknown } | undefined)?.oldValue;
     const primitive = value === null || ['number', 'boolean', 'string'].includes(typeof value);
@@ -693,7 +693,7 @@ export class TimelineTab {
     const item = this.selected;
     if (!item || !this.targetName) return;
     // The new page would answer with the element of its own row of this number
-    const result = item.page < this.page ? { error: 'gone' } : await this.debugHost.revealTimelineTarget(item.row.id);
+    const result = this.isOfOldPage(item) ? { error: 'gone' } : await this.debugHost.revealTimelineTarget(item.row.id);
     this.revealNote = null;
     if (result === true) {
       this.announcer.announce(`Revealed ${this.targetName} in Elements`);
@@ -722,8 +722,17 @@ export class TimelineTab {
     return row && !this.loaded && activityAt(this.shell?.profilerTab?.profile ?? null, row.t) >= 0 ? row.title : null;
   }
 
+  /** The new page gives the component ids of the old one out again, so a row from before a reload names no component of it */
+  private isOfOldPage(item: TimelineItem): boolean {
+    return !this.loaded && item.page < this.page;
+  }
+
+  get componentGone(): boolean {
+    return this.componentDetached || (!!this.selected && this.isOfOldPage(this.selected));
+  }
+
   get selectComponentTitle(): string {
-    return this.componentDetached ? COMPONENT_GONE : selectTitle(this.selected?.row.componentName);
+    return this.componentGone ? COMPONENT_GONE : selectTitle(this.selected?.row.componentName);
   }
 
   get hasOpenActions(): boolean {
@@ -915,12 +924,14 @@ export class TimelineTab {
     }
     const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
     this.timeOrigin = snapshot.timeOrigin;
-    if (otherDocument && since > 0) {
+    if (otherDocument) {
       this.page++;
       // Only the reload of a frame is never reported
       this.turnedEarly = !this.debugHost.frameURL;
-      this.lastSeq = 0;
-      return this.pull();
+      if (since > 0) {
+        this.lastSeq = 0;
+        return this.pull();
+      }
     }
     this.adopt(snapshot.config);
     this.dropped += snapshot.dropped;
@@ -1313,7 +1324,7 @@ export class TimelineTab {
 
   private async checkComponent(item: TimelineItem): Promise<void> {
     const id = item.row.componentId;
-    if (!id) return;
+    if (!id || this.isOfOldPage(item)) return;
     const gone = await componentGone(this.debugHost, id);
     if (this.selected === item) this.componentDetached = gone;
   }
@@ -1324,7 +1335,7 @@ export class TimelineTab {
 
   goToComponent(item: TimelineItem | null = this.selected): void {
     const id = item?.row.componentId;
-    if (id && !(item === this.selected && this.componentDetached)) this.shell?.selectComponent(id);
+    if (id && !this.isOfOldPage(item!) && !(item === this.selected && this.componentDetached)) this.shell?.selectComponent(id);
   }
 
   // Filter

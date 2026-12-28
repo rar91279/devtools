@@ -3060,6 +3060,50 @@ describe('timeline-tab rows of two pages', () => {
     await stop(true);
   });
 
+  it('gives rows read before the navigation is reported the number of the new page when nothing was recorded before', async () => {
+    const { host, tab, shell, stop } = await render();
+    host.getTimeline.mockResolvedValue(pageOf(1, []));
+    await tab.catchUp();
+    await tab.setRecording(true);
+    const fresh = [row({ title: 'new 1' }), row({ title: 'new 2' })];
+    host.getTimeline.mockImplementation(async (since = 0) => pageOf(2, fresh.filter((r) => r.seq > since)));
+    await tab.catchUp();
+    shell.navigate();
+    await settle();
+    await settle();
+    expect(tab.items.map((item) => item.row.title)).toEqual(['new 1', 'new 2']);
+    expect(tab.showRow('tl-1')).toBe(true);
+    expect(tab.showRow('tl-1', 1)).toBe(false);
+    await stop(true);
+  });
+
+  it('neither restores nor selects the component of a row from before the reload', async () => {
+    const host = Object.assign(makeHost(), { setPropertyById: mock(async () => true) });
+    const { appHost, tab, shell, stop } = await render({ host });
+    const change = () => row({ title: 'counter.value', componentId: 'aui-3', detail: { change: 'watched', from: '1', to: '2' }, payload: { oldValue: 1, newValue: 2 } });
+    shell.push(change());
+    await settle();
+    tab.select(tab.items[0]);
+    await settle();
+    const button = () => q(appHost, '.timeline-component-link')!;
+    expect([tab.restoreTarget?.prop, button().getAttribute('aria-disabled')]).toEqual(['value', 'false']);
+    shell.navigate();
+    await settle();
+    expect([tab.restoreTarget, button().getAttribute('aria-disabled')]).toEqual([null, 'true']);
+    await tab.restoreOldValue();
+    tab.goToComponent();
+    nextSeq = 0;
+    shell.push(change());
+    tab.select(tab.items[1]);
+    tab.goToComponent(tab.items[0]);
+    expect(host.setPropertyById).not.toHaveBeenCalled();
+    expect(shell.selectComponent).not.toHaveBeenCalled();
+    tab.goToComponent();
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
+    expect(tab.restoreTarget?.prop).toBe('value');
+    await stop(true);
+  });
+
   it('does not ask the new page for the element of a row from before the reload', async () => {
     const host = Object.assign(makeHost(), { revealTimelineTarget: mock(async () => true) });
     const { tab, shell, stop } = await render({ host });

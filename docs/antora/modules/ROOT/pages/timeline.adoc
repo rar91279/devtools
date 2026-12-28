@@ -136,6 +136,7 @@ It writes the row's old value back to that component's property, the same write 
 Its tooltip says "Set <property> back to <old value>".
 While Log changes is on, the write shows up as a new Change row.
 
+* It is not offered for a row from before a reload, because its component is gone.
 * It restores one property, not a rewind of the component: later changes and other properties stay as they are.
 * It shows only when the old value comes back exactly: a number, true or false, null or a text, on a top-level property of a component still on the page.
 * It is not offered for objects, arrays, Maps, Sets, dates, values cut short or circular, nested watches (`selectedUser.name`) or rows of a loaded Timeline file.
