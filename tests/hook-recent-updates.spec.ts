@@ -8,12 +8,12 @@ import { endEarlierHooks } from './helpers';
 
 const UserCard = CustomElement.define({ name: 'user-card', template: '', bindables: ['label'] }, class {});
 
-async function setup(more = '') {
+async function setup(more = '', state: object = {}) {
   endEarlierHooks();
   document.body.innerHTML = '';
   const log = spyOn(console, 'log').mockImplementation(() => {});
   const hooks: any = install({}).hooks;
-  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>' + more, class { count = 0; onSave = () => {}; save() { this.count++; this.onSave(); } }, [UserCard, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<button class="save" click.trigger="save()"></button><span>${count}</span>' + more, class { constructor() { Object.assign(this, state); } count = 0; onSave = () => {}; save() { this.count++; this.onSave(); } }, [UserCard, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
   (fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
   const appId = hooks.getComponentTreeV2().apps[0].componentId;
@@ -115,6 +115,26 @@ describe('the first update after tracking started', () => {
     expect(shown).toContainEqual(['input.value', '0', '1']);
     expect(shown).toContainEqual(['user-card.label', '0', '1']);
     expect(shown).toContainEqual(['u.disabled', undefined, '1']);
+    await stop();
+  });
+});
+
+describe('the first update after the user typed or ticked a box', () => {
+  it('has no old value for the field, which already holds the new one, but for the text', async () => {
+    const { hooks, appId, stop } = await setup('<input class="name" value.bind="name"><input class="on" type="checkbox" checked.bind="on"><i>${name}</i><b>${on}</b>', { name: 'old', on: false });
+    hooks.enableUpdateHighlight(true, false);
+    const field = document.querySelector<HTMLInputElement>('.name')!;
+    field.value = 'typed';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    const box = document.querySelector<HTMLInputElement>('.on')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    await tasksSettled();
+    const shown = hooks.getRecentUpdates(appId).updates.map(({ target, expression, previous, value }: any) => [target, expression, previous, value]);
+    expect(shown).toContainEqual(['input.value', 'name', undefined, '"typed"']);
+    expect(shown).toContainEqual(['input.checked', 'on', undefined, 'true']);
+    expect(shown).toContainEqual(['text', 'name', '"old"', '"typed"']);
+    expect(shown).toContainEqual(['text', 'on', 'false', 'true']);
     await stop();
   });
 });

@@ -86,8 +86,9 @@ const heldBefore = ({ target = {}, targetProperty, targetAttribute, sourceExpres
   const held = sourceExpression && isString(value) ? value : targetAttribute ? NONE : resultOf(target, targetProperty, valued);
   // a part of an Aurelia 1 interpolation has neither target nor property
   const inPage = target.nodeType || !targetProperty;
-  // the page holds a text for every value, so the old text reads like the new value
-  if (inPage && isString(held) && valued && !isString(written)) return held ? { text: hold(held) } : NONE;
+  // after typing into a two-way field the target holds the new value already, "5" for 5; otherwise the old text reads like the new value.
+  // The text of an object says nothing, and comparing it would run code of the app
+  if (held === written || (inPage && isString(held) && valued && !isString(written))) return held && !isObject(written) && held != written ? { text: hold(held) } : NONE;
   return !inPage || isString(held) || (typeof held === typeof written && typeof held !== 'object') ? hold(held) : NONE;
 };
 

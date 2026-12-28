@@ -23,6 +23,7 @@
 | `guarded` for 15 more reads in `resources.ts`, `message-log.ts`, `timeline.ts`, `store.ts`, `router.ts`, `messaging.ts` | 259,536 | -353 |
 | 2, the old value of the first update | 259,943 | +407 |
 | 3, the child on Aurelia 1 | 259,969, 31 left | +26 |
+| review: no old value where the target already holds the new one | 259,990, 10 left | +21 |
 
 - `hook-plugins.js` 19,967, `hook-agents.js` 29,987 and `prehook.js` 3,714 did not change.
 - All three answers fit. The second costs far more than the 29 bytes of the plan, because the plain read is wrong in several places, see below.
@@ -38,6 +39,7 @@ Found for 2, each with a unit test:
 - The attribute of an element can be older than its property (`value`, `disabled`), so a write of a value reads the property first.
 - An old value of another kind says nothing, such as `checked` of a radio button bound to a text, or the style object; it is left out.
 - A binding of one class, style or attribute names no property of the element, and `hidden.class` would read the wrong one; it is left out (backlog).
+- After typing or ticking a box the target of a two-way binding already holds what Aurelia 2 writes back, so there is no old value to read. The same for a `select` with objects as values: its text says nothing about the object before.
 - An Aurelia 1 interpolation has text around its value in the page, so the text its binding keeps is used.
 - An Aurelia 1 bindable is a getter on the prototype; its value is taken from Aurelia's own observer.
 

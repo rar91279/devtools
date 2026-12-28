@@ -2793,7 +2793,7 @@ Checked against HEAD:
 | Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor`, built: no hook byte, no new permission; only `http://localhost` and `http://127.0.0.1` |
 | Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99`, built: `hook.js` +8, 5 left |
 | Room | true | 100/16 `hook-room`, built: `hook.js` -220, 225 left; one helper for `JSON.parse` would have cost 7 bytes. `guarded` for `resources.ts`, `message-log.ts` and `timeline.ts` gave 42, 51 and 66 more in 100/17 |
-| Review 12 Three answers | true | 100/17 `answers-from-the-hook`, built, all three: `hook.js` 259,775 to 259,969, 31 left. The answers cost 114, 407 and 26 bytes, far more than planned (81 and 29), because an old value is shown only where it is sure; `guarded` for 15 more reads gave 353 back |
+| Review 12 Three answers | true | 100/17 `answers-from-the-hook`, built, all three: `hook.js` 259,775 to 259,990, 10 left. The answers cost 114, 428 and 26 bytes, far more than planned (81 and 29), because an old value is shown only where it is sure; `guarded` for 15 more reads gave 353 back |
 
 The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the run shows that the test had found the button Framework of Messages just before that view was hidden, and Playwright kept waiting for it. The test now waits for the shown view (100/15, tasks.md).
 

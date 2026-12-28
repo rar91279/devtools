@@ -16,8 +16,12 @@ Each recent update SHALL hold the value its binding wrote and the value the same
 - **THEN** `previous` is what the property held, not an older attribute
 
 #### Scenario: Not sure [unit]
-- **WHEN** the text was empty and a number is written, a radio button's `checked` gets a text, or the binding switches one class
+- **WHEN** the text was empty and a number is written, a radio button's `checked` gets a text, the binding switches one class, or a text in the page gives way to an object
 - **THEN** the entry has no `previous`
+
+#### Scenario: First write after typing [unit]
+- **WHEN** the user types into a field with `value.bind` or ticks a box with `checked.bind`, so the target already holds what is written (a field with "5" for the number 5 too)
+- **THEN** the entry of the field has no `previous`, and the entry of a text bound to the same property has the old value
 
 #### Scenario: First update in Chrome [e2e]
 - **WHEN** Track updates is turned on and the user clicks increment once, on both fixtures

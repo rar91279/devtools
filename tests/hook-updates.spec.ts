@@ -649,6 +649,22 @@ describe('recent updates', () => {
       expect(run).not.toHaveBeenCalled();
     });
 
+    it('has none where the target already holds what is written, as after typing into a two-way field', () => {
+      const none = (entry: any) => expect([entry.value !== undefined, 'previous' in entry]).toEqual([true, false]);
+      none(first(element('input', { value: 'typed' }), 'value', 'typed'));
+      none(first(element('input', { value: '5' }), 'value', 5));
+      none(first(element('input', { value: '1.50' }), 'value', 1.5));
+      none(first(element('input', { type: 'checkbox', checked: true }), 'checked', true));
+      none(first({ $controller: { definition: { name: 'user-card' } }, count: 3 }, 'count', 3));
+    });
+
+    it('has none for an object, whose text in the page says nothing, and runs no code of it', () => {
+      const run = mock(() => 'Red');
+      const entry = first(element('input', { value: 'Red' }), 'value', { toString: run, valueOf: run });
+      expect([entry.value !== undefined, 'previous' in entry]).toEqual([true, false]);
+      expect(run).not.toHaveBeenCalled();
+    });
+
     it('reads a bindable without a getter of the app', () => {
       const $controller = { definition: { name: 'user-card' } };
       expect(first({ $controller, count: 3 }, 'count', 1)).toMatchObject({ target: 'user-card.count', value: '1', previous: '3' });
