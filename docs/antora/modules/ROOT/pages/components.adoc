@@ -519,9 +519,19 @@ Click beside the boxes, or press kbd:[Enter] again, to close the details.
 A callback, watcher or getter also has *Sources* and *Editor*, which open its code.
 *Show* at the top switches between the whole component and one property's chain, and names the reason behind a property that the view does not follow, such as "price (not observed)".
 
+*Find in graph* finds a box by its name or binding, for example `discount` in a form with 40 properties.
+It never searches values.
+The field stands under the bar when there are more than 20 boxes; otherwise kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] opens it.
+What you type marks the boxes that hold it and moves nothing.
+kbd:[Enter] goes to the next match and kbd:[Shift+Enter] to the one before: the box is selected, in view, and highlights its chain, while the other matches stay marked.
+In the chain of one property it searches that chain.
+
 [cols="2,4"]
 |===
 |Keys |Action
+
+|kbd:[Ctrl+F] / kbd:[Cmd+F] or kbd:[/]
+|Find in graph; there kbd:[↓] goes to the match, kbd:[Esc] clears the text and then goes back to the graph
 
 |Arrow keys
 |To the next box in that direction; on the empty canvas, move the graph
@@ -555,6 +565,7 @@ While the page reloads the graph is dimmed until the component is found again.
 When the component is removed, the last graph stays and says "This component is no longer on the page."
 
 A component with more than 300 boxes is not drawn whole: "This component has 420 boxes. Pick a property to see its chain."
+There *Find in graph* searches all of them, and kbd:[Enter] opens a chain that holds the match.
 A chain longer than that ends in "and n more".
 
 .Limits

@@ -142,7 +142,7 @@ No cards, no rounded panels, no padding-heavy layouts. It must read as a native 
 
 **Overview (round 94), the only exception:** this page may use larger type, rounded tiles, the logo and a quiet gradient of the accent; its rules stay in `overview-tab.css` under `overview-` classes, text keeps 4.5:1, and `tests/overview-tab.spec.ts` checks that no other stylesheet takes them over.
 
-**Graphs (round 94):** one box shape, radius 6 px, fill `--graph-surface`, a dot and a word per kind, at most four role colours, magenta only for selection, focus and the lit chain, open at 100 %, details after a click, text never below 10 px on opening. Box widths come from a grid, so a changed value moves nothing. Hover lights a chain and dims nothing. The word of a kind carries the meaning in forced colours.
+**Graphs (round 94):** one box shape, radius 6 px, fill `--graph-surface`, a dot and a word per kind, at most four role colours, magenta only for selection, focus and the lit chain, open at 100 %, details after a click, text never below 10 px on opening. Box widths come from a grid, so a changed value moves nothing. Hover lights a chain and dims nothing. What Find in graph found has the background `--graph-match` with plain text and is never dimmed. The word of a kind carries the meaning in forced colours.
 
 ## 5. Interaction constraints
 
