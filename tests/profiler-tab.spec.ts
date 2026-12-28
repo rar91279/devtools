@@ -1847,7 +1847,6 @@ describe('profiler-tab save and load', () => {
   });
 
   it('saves the profile through a blob link and announces the file name', async () => {
-    jest.useFakeTimers();
     jest.setSystemTime(AT);
     const create = spyOn(URL, 'createObjectURL').mockReturnValue('blob:profile');
     const revoke = spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -1857,7 +1856,7 @@ describe('profiler-tab save and load', () => {
     });
     const f = await shown();
     await f.tab.save();
-    jest.runAllTimers();
+    await new Promise((resolve) => setTimeout(resolve));
     expect(create).toHaveBeenCalledTimes(1);
     const blob = create.mock.calls[0][0] as Blob;
     expect(blob.type).toBe('application/json');
