@@ -410,6 +410,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.forgetValueReads();
     const element = info.customElementInfo;
     const attributes = info.customAttributesInfo ?? [];
+    const shown = this.selectedElement;
 
     this.selectedElementTagName = info.__selectedElement ?? null;
     this.isShowingBindingContext = info.__isBindingContext === true;
@@ -430,6 +431,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
 
     const componentKey = this.selectedComponentKey;
+    if (shown && componentKey && componentKeyOf(shown) === componentKey) this.keepShownRows(shown, this.selectedElement!);
     if (componentKey) {
       this.watchSelected(componentKey);
       window.dispatchEvent(new CustomEvent<SelectionReport>(SELECTION_REPORT_EVENT, { detail: { componentId: componentKey, frameUrl: this.debugHost.frameURL ?? null } }));
@@ -445,6 +447,12 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       // The inspector has the component after the render
       queueTask(() => void this.inspector?.openPickedInEditor());
     }
+  }
+
+  /** Elements reports a component selected in the tree once more: its rows stay, and with them the focus and what is open */
+  private keepShownRows(shown: IControllerInfo, next: IControllerInfo): void {
+    const held = heldRows();
+    for (const list of ['bindables', 'properties', 'overrideContext'] as const) next[list] = keepProperties(shown[list], next[list] ?? [], held);
   }
 
   get selectedComponentKey(): string | null {

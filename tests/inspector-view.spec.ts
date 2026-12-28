@@ -2986,6 +2986,19 @@ describe('InspectorView watch and break (rendered)', () => {
       await settle();
     }
 
+    it('keeps the focus on a getter when the same component is read once more, and takes its new value', async () => {
+      const { appHost, component, host, stop } = await render([getterOnly]);
+      const row = computedRow(appHost, 'initials').querySelector<HTMLElement>('.property-row')!;
+      row.focus();
+      (host as any).getComputedProperties.mockResolvedValue([{ ...getterOnly, value: 'B' }]);
+      (component as any).component = { ...(component as any).component };
+      await settle();
+      await settle();
+      expect(document.activeElement === row).toBe(true);
+      expect(row.querySelector('.property-value')!.textContent).toContain('B');
+      await stop(true);
+    });
+
     it('Observed getter: renders a setter row through the property list and a read getter-only row as its value', async () => {
       const { appHost, stop } = await render([setter('Ann Lee'), getterOnly]);
       const row = computedRow(appHost, 'displayName');

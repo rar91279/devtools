@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
+
 ## [2.0.0-rc.4] - 2026-12-28
 
 Fourth release candidate for 2.0.0. Changes since 2.0.0-rc.3.

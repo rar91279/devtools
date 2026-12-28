@@ -607,6 +607,21 @@ A shown row SHALL stay openable however often the component was read, also one t
 - **WHEN** `order` is open in the Scope chain, was opened and closed in Properties, and the component was read 150 times
 - **THEN** its rows in the Scope chain still open
 
+### Requirement: Another read of the same component keeps its rows
+When the selected component is read once more, as when Elements reports a selection made in the tree, the inspector SHALL keep the rows of its bindables, properties, context and getters: the focus stays on its row and open values stay open, and the rows take the new values. A getter that was just written or ran on request MAY get a new row. Another component SHALL get rows of its own.
+
+#### Scenario: Selection reported by Elements [unit]
+- **WHEN** `order` is open and Elements reports the selected component once more
+- **THEN** `order` is still open and every row shows the value just read
+
+#### Scenario: Focus on a getter [unit]
+- **WHEN** the focus is on a getter and the same component is read once more
+- **THEN** the focus stays on that getter
+
+#### Scenario: Arrow keys right after a selection [e2e]
+- **WHEN** the user selects a component by keyboard and walks its getters with the arrow keys at once
+- **THEN** every key moves the focus by one getter
+
 ### Requirement: Reads of the shown values wait
 After a read that took the page more than 8 ms the next one SHALL wait 100 times as long, at least two seconds. While the page stands at a breakpoint only Refresh and an edit SHALL read. A row with an open menu, an open add form or a text selection SHALL stay as it is until that ends.
 

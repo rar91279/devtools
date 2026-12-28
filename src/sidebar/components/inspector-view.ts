@@ -5,7 +5,7 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { countWatched, focusLeavesMenu, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
+import { countWatched, focusLeavesMenu, heldRows, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
@@ -422,6 +422,7 @@ export class InspectorView {
 
   lifecycleHooks: LifecycleHooksSnapshot | null = null;
   computedProperties: ReturnType<typeof kindTagged>[] = [];
+  private computedOwner: string | null = null;
   /** The rows read since the last change of the component. The section keeps showing older values; the graph does not */
   currentComputed: ComputedPropertyInfo[] = [];
   /** Counts the changes of the selected component, so that a getter read before a change is not taken as current after it */
@@ -802,6 +803,21 @@ export class InspectorView {
     if (changed || fresh.length !== current.size) this.currentComputed = fresh;
   }
 
+  /** Another read of the same component keeps the rows of its getters, and with them the focus; one just written, or read on request before, gets a new row */
+  private keepComputed(next: ReturnType<typeof kindTagged>[]): ReturnType<typeof kindTagged>[] {
+    const same = this.computedOwner === this.componentKey;
+    this.computedOwner = this.componentKey;
+    if (!same) return next;
+    const held = heldRows();
+    return next.map((read) => {
+      const old = this.computedProperties.find((row) => row.name === read.name);
+      if (!old || old.row.isPending || !old.pending !== !read.pending) return read;
+      const { row, ...values } = read;
+      keepProperties([old.row], [row], held);
+      return Object.assign(old, values);
+    });
+  }
+
   private apply(section: LoadedSection, result: unknown, changes = this.changes): void {
     const error = isHookCallError(result) ? result.error : null;
     this.sectionErrors[section] = error;
@@ -811,7 +827,7 @@ export class InspectorView {
         this.lifecycleHooks = data as LifecycleHooksSnapshot | null;
         break;
       case 'computed':
-        this.computedProperties = ((data as ComputedPropertyInfo[] | null) ?? []).map(kindTagged);
+        this.computedProperties = this.keepComputed(((data as ComputedPropertyInfo[] | null) ?? []).map(kindTagged));
         this.currentComputed = changes === this.changes ? this.computedProperties : [];
         break;
       case 'dependencies':

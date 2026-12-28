@@ -108,6 +108,21 @@ describe('Shown values follow the page', () => {
     expect(app.inspector.notifyPropertyChanged).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the rows and what is open when Elements reports the selected component once more, not for another one', async () => {
+    const vm = { quantity: 3, order: { status: 'new' } };
+    const el = component(vm);
+    const read = () => JSON.parse(JSON.stringify(w[HOOK].getCustomElementInfo(el, false)));
+    app.onElementPicked(read());
+    await settle();
+    const [quantity, order] = [row('quantity'), row('order')];
+    await open(order);
+    vm.quantity = 4;
+    app.onElementPicked({ ...read(), __selectedElement: 'page-part' });
+    expect([row('quantity') === quantity, quantity.value, row('order') === order, order.isExpanded, child(order, 'status').value]).toEqual([true, 4, true, true, 'new']);
+    await select({ quantity: 9 });
+    expect([row('quantity') === quantity, row('quantity').value]).toEqual([false, 9]);
+  });
+
   it('follows open objects, lists and Map entries at every level and keeps them open', async () => {
     const vm: any = { order: { status: 'new', lines: [{ n: 1 }] }, roles: new Map([['admin', { n: 1 }]]) };
     await select(vm);
