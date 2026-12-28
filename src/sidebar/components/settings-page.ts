@@ -269,6 +269,7 @@ export class SettingsPage {
 
   onKeydown(event: KeyboardEvent): boolean {
     if (event.key !== 'Escape') return true;
+    event.preventDefault();
     event.stopPropagation();
     this.back();
     return false;

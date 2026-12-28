@@ -1083,6 +1083,8 @@ export class RouterTab {
   }
 
   onNavigateKeydown(event: KeyboardEvent): boolean {
+    // The field loses the focus before the event reaches the document, where DevTools takes Escape to open the drawer
+    if (event.key === 'Escape') event.stopPropagation();
     if (event.key === 'Enter') void (event.shiftKey ? this.test() : this.go());
     else if (event.key === 'Escape' && this.navigateValue) {
       this.navigateValue = '';

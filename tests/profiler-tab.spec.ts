@@ -569,6 +569,20 @@ describe('profiler-tab waterfall', () => {
     await f.stop(true);
   });
 
+  it('prevents the default of every key a Waterfall row uses, and of no other', async () => {
+    const f = await shown();
+    const prevented = async (k: string, init: KeyboardEventInit = {}) => {
+      const used = !key(f.appHost.querySelector('.wf-row[tabindex="0"]')!, k, init);
+      await settle();
+      return used;
+    };
+    const used: string[] = [];
+    for (const k of ['ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', '*', ' ', 'Enter', '+', '-', '0']) if (await prevented(k)) used.push(k);
+    expect(used).toEqual(['ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', 'ArrowLeft', 'ArrowRight', '*', ' ', 'Enter', '+', '-', '0']);
+    expect([await prevented('Tab'), await prevented('x'), await prevented('ArrowDown', { altKey: true })]).toEqual([false, false, false]);
+    await f.stop(true);
+  });
+
   it('renders no row-type chips for fewer than two row types', async () => {
     const f = await shown(snapshot([activity(0, 600, 630, 'user-card activate', [span(40, 'activate', 600, 630, null, { componentId: 'aui-3', name: 'user-card' })])]));
     expect(f.appHost.querySelectorAll('.wf-legend .layer-chip')).toHaveLength(0);

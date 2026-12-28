@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -26,8 +26,9 @@ const tabs = (root: Element) => [...root.querySelectorAll('[role="tab"]')] as HT
 const selected = (root: Element) => tabs(root).find((tab) => tab.getAttribute('aria-selected') === 'true')!;
 
 async function press(target: HTMLElement, key: string) {
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  const used = !target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   await tasksSettled();
+  return used;
 }
 
 describe('tab-bar', () => {
@@ -107,29 +108,29 @@ describe('overflowingTabs', () => {
   });
 });
 
+async function renderNarrow(active = 'components') {
+  const App = class {
+    tabs = TABS;
+    active = active;
+    bar: TabBar | null = null;
+  };
+  const fixture = createFixture('<tab-bar component.ref="bar" tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
+    TabBarElement,
+    Registration.instance(IPlatform, PLATFORM),
+  ]);
+  await fixture.startPromise;
+  const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
+  Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => 400 });
+  for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
+  fixture.component.bar!.layout();
+  await tasksSettled();
+  return fixture;
+}
+
+const more = (root: Element) => root.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
+const shown = (root: Element) => tabs(root).filter((tab) => !tab.hidden).map((tab) => tab.id);
+
 describe('tab-bar More tabs menu', () => {
-  async function renderNarrow(active = 'components') {
-    const App = class {
-      tabs = TABS;
-      active = active;
-      bar: TabBar | null = null;
-    };
-    const fixture = createFixture('<tab-bar component.ref="bar" tabs.bind="tabs" active.two-way="active"></tab-bar>', App, [
-      TabBarElement,
-      Registration.instance(IPlatform, PLATFORM),
-    ]);
-    await fixture.startPromise;
-    const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
-    Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => 400 });
-    for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
-    fixture.component.bar!.layout();
-    await tasksSettled();
-    return fixture;
-  }
-
-  const more = (root: Element) => root.querySelector('button[aria-haspopup="menu"]') as HTMLButtonElement;
-  const shown = (root: Element) => tabs(root).filter((tab) => !tab.hidden).map((tab) => tab.id);
-
   it('puts the tabs that do not fit into a "»" More tabs button', async () => {
     const { appHost, stop } = await renderNarrow();
     expect(shown(appHost)).toEqual(['tab-components', 'tab-timeline', 'tab-router']);
@@ -168,6 +169,29 @@ describe('tab-bar More tabs menu', () => {
     await press(appHost.querySelector('[role="menuitemradio"]') as HTMLElement, 'Escape');
     expect(appHost.querySelector('[role="menu"]')).toBeNull();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('More tabs');
+    await stop(true);
+  });
+});
+
+describe('tab-bar More tabs keys', () => {
+  it('moves through the menu with the arrows, Home and End, and prevents the default of each key it uses', async () => {
+    const { appHost, stop } = await renderNarrow();
+    const outer = mock();
+    appHost.addEventListener('keydown', outer);
+    const focused = () => document.activeElement as HTMLElement;
+    more(appHost).focus();
+    expect(await press(more(appHost), 'ArrowDown')).toBe(true);
+    expect(focused().textContent!.trim()).toBe('Services');
+    for (const [key, label] of [['ArrowDown', 'Store'], ['ArrowUp', 'Services'], ['End', 'Messaging'], ['Home', 'Services']]) {
+      expect([key, await press(focused(), key), focused().textContent!.trim()]).toEqual([key, true, label]);
+    }
+    expect([await press(focused(), 'Enter'), await press(focused(), ' ')]).toEqual([false, false]);
+    outer.mockClear();
+    expect(await press(focused(), 'Escape')).toBe(true);
+    expect(outer).not.toHaveBeenCalled();
+    expect([appHost.querySelector('[role="menu"]') === null, focused().getAttribute('aria-label')]).toEqual([true, 'More tabs']);
+    expect(await press(more(appHost), 'ArrowLeft')).toBe(true);
+    expect(selected(appHost).id).toBe('tab-router');
     await stop(true);
   });
 });

@@ -77,7 +77,8 @@ describe('settings-page', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     const outer = mock();
     appHost.addEventListener('keydown', outer);
-    page(appHost)!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const kept = page(appHost)!.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(kept).toBe(false);
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(outer).not.toHaveBeenCalled();
     await stop(true);

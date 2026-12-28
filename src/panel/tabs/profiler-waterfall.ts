@@ -218,7 +218,8 @@ export class ProfilerWaterfall {
     if (event.key === '+' || event.key === '=') this.zoomIn();
     else if (event.key === '-') this.zoomOut();
     else if (event.key === '0') this.fit();
-    else return this.onTreeKey(event);
+    else if (this.onTreeKey(event)) return true;
+    event.preventDefault();
     return false;
   }
 

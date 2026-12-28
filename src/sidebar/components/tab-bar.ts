@@ -1,4 +1,5 @@
 import { bindable, BindingMode, INode, queueTask, resolve } from 'aurelia';
+import { menuButtonKeydown, menuKeydown } from './property-list';
 
 export interface TabDefinition {
   id: string;
@@ -144,14 +145,12 @@ export class TabBar {
 
   onMoreKeydown(event: KeyboardEvent): boolean {
     const shown = this.shownTabs;
-    if (event.key === 'ArrowDown') {
-      this.openMenu();
-      return false;
-    }
+    if (event.key === 'ArrowDown') return menuButtonKeydown(event, () => this.openMenu());
     const target = event.key === 'ArrowLeft' ? shown[shown.length - 1] : event.key === 'ArrowRight' ? shown[0] : null;
     if (!target) return true;
     this.select(target.id);
     this.tabElement(target.id)?.focus();
+    event.preventDefault();
     return false;
   }
 
@@ -166,18 +165,7 @@ export class TabBar {
   }
 
   onMenuKeydown(event: KeyboardEvent): boolean {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      this.isMenuOpen = false;
-      this.moreButton?.focus();
-      return false;
-    }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return true;
-    const items = [...(this.menu?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const step = event.key === 'ArrowDown' ? 1 : -1;
-    items[(at + step + items.length) % items.length]?.focus();
-    return false;
+    return menuKeydown(event, () => (this.isMenuOpen = false));
   }
 
   onMenuFocusout(event: FocusEvent): void {

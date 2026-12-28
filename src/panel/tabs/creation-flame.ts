@@ -262,7 +262,7 @@ export class CreationFlame {
 
   onKeydown(event: KeyboardEvent): boolean {
     const current = this.selected ?? this.cells[0];
-    if (!current) return true;
+    if (!current || event.ctrlKey || event.metaKey || event.altKey) return true;
     let next: FlameCell | undefined;
     const row = this.cells.filter((cell) => cell.depth === current.depth);
     const at = row.indexOf(current);
@@ -290,6 +290,7 @@ export class CreationFlame {
       this.selectedId = next.id;
       queueMicrotask(() => this.root?.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus());
     }
+    event.preventDefault();
     return false;
   }
 

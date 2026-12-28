@@ -1102,6 +1102,30 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
+  it('Esc in the Navigate field empties it, then leaves it for the tree, and never reaches DevTools', async () => {
+    const { root, stop } = await render();
+    const input = root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
+    const forwarded: string[] = [];
+    const forwarder = (event: KeyboardEvent) => forwarded.push(event.key);
+    document.addEventListener('keydown', forwarder);
+    try {
+      input.focus();
+      input.value = '/about';
+      input.dispatchEvent(new Event('input'));
+      await settle();
+      expect(key(input, 'Escape')).toBe(false);
+      await settle();
+      expect([input.value, document.activeElement?.getAttribute('aria-label')]).toEqual(['', 'Navigate to path']);
+      expect(key(input, 'Escape')).toBe(false);
+      expect(document.activeElement?.getAttribute('role')).toBe('treeitem');
+      expect(key(input, 'x')).toBe(true);
+      expect(forwarded).toEqual(['x']);
+    } finally {
+      document.removeEventListener('keydown', forwarder);
+      await stop(true);
+    }
+  });
+
   it('checks a path with Shift+Enter or the Check match button without navigating and selects the matched route', async () => {
     const host = Object.assign(makeHost(), { testRoute: mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} })) });
     const { root, stop } = await render(host);

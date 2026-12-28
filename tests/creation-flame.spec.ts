@@ -159,9 +159,10 @@ async function render(stacks: CreationStack[], unavailable: string[] = [], total
     (target as HTMLElement).click();
     await tasksSettled();
   };
-  const key = async (target: Element, k: string) => {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+  const key = async (target: Element, k: string, init: KeyboardEventInit = {}) => {
+    const used = !target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
     await tasksSettled();
+    return used;
   };
   const kindButton = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.flame-kinds button')].find((b) => b.textContent!.trim().split(' ')[0] === label)!;
   return { fixture, el, cells, cell, click, key, kindButton, open, openInEditor };
@@ -251,6 +252,15 @@ describe('creation-flame', () => {
     expect(t.cell('show').getAttribute('aria-selected')).toBe('true');
     expect(t.cell('show').getAttribute('tabindex')).toBe('0');
     await t.key(t.cell('show'), 'ArrowUp');
+    expect(t.cell('main').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('prevents the default of the keys it uses, and leaves the others alone', async () => {
+    const t = await render(STACKS);
+    const press = (k: string, init?: KeyboardEventInit) => t.key(t.el.querySelector('[role="treeitem"][tabindex="0"]')!, k, init);
+    for (const k of ['ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowUp', ' ', 'Enter']) expect([k, await press(k)]).toEqual([k, true]);
+    expect(t.cell('main').getAttribute('aria-selected')).toBe('true');
+    expect([await press('Tab'), await press('ArrowDown', { altKey: true }), await press('ArrowDown', { ctrlKey: true })]).toEqual([false, false, false]);
     expect(t.cell('main').getAttribute('aria-selected')).toBe('true');
   });
 
