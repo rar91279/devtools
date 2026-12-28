@@ -67,6 +67,18 @@
   vertical-align: top;
 }
 
+/* Rows of the inspector: texts of every size on one line, arrows, marks, fields and buttons in the middle */
+
+:is(.property-row, .binding-head, .controller-head, .hook-row, .hook-class-row, .dep-row, .slot-row, .watch-row, .definition-row, .scope-head, .scope-toggle, .error-entry, .repeat-item, .detail-row, .flow-head, .flow-hop, .recent-update-head, .recent-update) {
+  display: flex;
+  align-items: baseline;
+  line-height: var(--row);
+}
+
+:is(.property-row, .binding-head, .controller-head, .hook-row, .hook-class-row, .slot-row, .watch-row, .definition-row, .scope-toggle, .error-entry, .flow-head) > :is(.disclosure, .disclosure-spacer, .slot-mark, input, .date-editor, .row-action, .open-actions, .nav-action) {
+  align-self: center;
+}
+
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

@@ -1,16 +1,12 @@
 /* Lifecycle hooks */
 
 .hook-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   height: var(--row);
   padding: 0 var(--space-3);
 }
 
 .hook-class-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   height: var(--row);
   padding: 0 var(--space-3) 0 calc(var(--space-3) + var(--space-4));
@@ -46,6 +42,7 @@
   background: none;
   color: var(--text-faint);
   font: inherit;
+  line-height: calc(var(--row) - 2px);
   cursor: pointer;
 }
 
@@ -56,8 +53,6 @@
 /* Dependency injection */
 
 .dep-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   min-width: 0;
   height: var(--row);
@@ -184,8 +179,6 @@ button.container-owner:hover {
 }
 
 .definition-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-1);
   min-height: var(--row);
   padding: 0 var(--space-3);
@@ -197,7 +190,6 @@ button.container-owner:hover {
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: start;
   cursor: pointer;
 }
@@ -207,8 +199,6 @@ button.container-owner:hover {
 }
 
 .watch-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   height: var(--row);
   padding: 0 var(--space-3) 0 var(--space-5);
@@ -221,8 +211,6 @@ button.container-owner:hover {
 /* Slots */
 
 .slot-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
   height: var(--row);
   padding: 0 var(--space-3);
@@ -251,9 +239,14 @@ button.container-owner:hover {
 .binding-row,
 .controller-row {
   /* the 2px type stripe plus this padding puts the disclosure on the --space-3 line like every other row */
-  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-3) - var(--space-1));
+  padding: 0 var(--space-3) 0 calc(var(--space-3) - var(--space-1));
   border-left: 2px solid transparent;
   cursor: default;
+}
+
+.binding-row.open,
+.controller-row.open {
+  padding-bottom: var(--space-1);
 }
 
 .binding-row:hover,
@@ -279,21 +272,20 @@ button.container-owner:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  height: var(--row);
 }
 
 .binding-head,
 .controller-head {
-  display: flex;
   flex: 1 1 auto;
-  align-items: center;
   gap: var(--space-2);
   width: 100%;
+  height: var(--row);
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: default;
 }
@@ -358,10 +350,8 @@ button.container-owner:hover {
 }
 
 .detail-row {
-  display: flex;
-  align-items: baseline;
   gap: var(--space-3);
-  min-height: 18px;
+  min-height: var(--row);
 }
 
 .detail-label {
@@ -383,10 +373,8 @@ button.container-owner:hover {
 }
 
 .repeat-item {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  height: 18px;
+  height: var(--row);
 }
 
 .item-index {
@@ -417,23 +405,18 @@ button.container-owner:hover {
 }
 
 .scope-head {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  min-height: var(--row);
+  height: var(--row);
   padding: 0 var(--space-3);
 }
 
 .scope-toggle {
-  display: flex;
-  align-items: center;
   gap: var(--space-1);
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   text-align: left;
 }
 

@@ -5,10 +5,8 @@
 }
 
 .property-row {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  min-height: var(--row);
+  height: var(--row);
 }
 
 .property-row:hover {
@@ -55,6 +53,8 @@ button.property-name {
   padding: 0 var(--space-1);
   border: 1px solid transparent;
   border-radius: var(--radius);
+  /* the frame is part of the row height */
+  line-height: calc(var(--row) - 2px);
 }
 
 /* Forced colours draw a transparent border; the one under the mouse still marks an editable value */
@@ -79,6 +79,7 @@ button.property-name {
   border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
+  line-height: normal;
   outline: none;
 }
 
