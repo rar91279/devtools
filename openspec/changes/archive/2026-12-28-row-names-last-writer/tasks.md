@@ -11,7 +11,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [x] 2.1 [e2e] v2 fixture: the row names the file and line and opens them; v1 fixture: "logs changes" stays.
-- [ ] 2.2 [visual] the link in a row: baseline, a pane of 230 px, both themes, forced colours.
+- [x] 2.2 [visual] the link in a row: baseline, a pane of 230 px, both themes, forced colours.
 
 ## Results
 
