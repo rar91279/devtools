@@ -11,6 +11,7 @@ import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatc
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { type ExcludeRule, HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { CalledMethod, activityAt, calledMethodOf } from '../../shared/profile';
+import { shortHandler } from '../../shared/cause-text';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -243,14 +244,6 @@ function splitPages(rows: TimelineRow[]): TimelineRow[][] {
     pages.at(-1)!.push(row);
   }
   return pages;
-}
-
-// The type of an action object that a template dispatches, alone or in dispatch(…), as either Aurelia version writes the expression; only plain values may stand before it
-const DISPATCHED_TYPE = /^(?:dispatch\()?\{(?:\s*['"]?[\w$-]+['"]?\s*:\s*(?:'[^']*'|"[^"]*"|[\w$.-]+)\s*,)*\s*['"]?type['"]?\s*:\s*(['"])([^'"\\]+)\1\s*[,}]/;
-
-function shortHandler(handler: string): string {
-  const type = DISPATCHED_TYPE.exec(handler)?.[2];
-  return type ? `dispatch ${type}` : handler;
 }
 
 /** The name shown for a DOM event row; row.title stays the event type, which exclude rules, saved files and copies use */

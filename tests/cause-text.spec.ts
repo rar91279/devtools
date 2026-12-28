@@ -20,12 +20,12 @@ describe('causeText', () => {
   });
 
   it('names the action a template dispatches', () => {
-    for (const handler of ["{type: 'removeLine'}", `{ type: "removeLine", id: line.id }`, "{'type':'removeLine','id':l", "'removeLine'"]) {
+    for (const handler of ["{type: 'removeLine'}", `{ type: "removeLine", id: line.id }`, "{'type':'removeLine','id':l", "{'id':line.id,'type':'removeLine'}"]) {
       expect(words(clicked(handler))).toBe('click → dispatch removeLine in voucher-box');
       expect(causeText(clicked(handler)).method).toBeNull();
     }
-    expect(words(clicked("'a' + kind"))).toBe("click → 'a' + kind in voucher-box");
-    expect(words(clicked('{type: kind}'))).toBe('click → dispatch {type: kind} in voucher-box');
+    expect(words(clicked("{'type':kind}"))).toBe("click → {'type':kind} in voucher-box");
+    expect(causeText(clicked("dispatch({ type: 'removeLine' })"))).toMatchObject({ lead: 'click → dispatch removeLine', component: 'voucher-box', method: { member: 'dispatch' } });
     expect(words(clicked("{type: 'removeLine'}"), 'aui-7')).toBe('click → dispatch removeLine');
   });
 
