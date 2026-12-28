@@ -68,6 +68,20 @@ test.describe('Messaging owner and causes in real DevTools', () => {
       panel.close();
     });
 
+    test(`Messaging starts with a wide list on ${label}: at 1280 px the whole preview of counter:changed is in view`, async () => {
+      const app = await openApp(context, url);
+      const panel: Cdp = await openPanelReady(port, app, ['getMessageLog']);
+      await panel.eval(`(document.querySelector('panel-app').style.width = '1280px', ${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'messages', true)`);
+      await expect.poll(() => messageLogRecording(app), { timeout: 10000 }).toBe(true);
+      await clickIncrement(app);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .split-separator').getAttribute('aria-valuenow')`)).toBe('60');
+      await expect.poll(() => panel.eval<{ text: string; cut: boolean } | null>(`(() => {
+        const preview = ${MESSAGE}?.querySelector('.messaging-preview');
+        return preview ? { text: preview.textContent.trim(), cut: preview.scrollWidth > preview.clientWidth } : null;
+      })()`), { timeout: 10000 }).toEqual({ text: expect.stringMatching(/label: .+value: /), cut: false });
+      panel.close();
+    });
+
     test(`Activity cause in Chrome on ${label}: the increment click's activity says Caused by click and links to its Timeline row`, async () => {
       const app = await openApp(context, url);
       const panel: Cdp = await openPanelReady(port, app, ['configureTimeline', 'getProfilingStatus']);

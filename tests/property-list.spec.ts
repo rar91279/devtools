@@ -544,6 +544,23 @@ describe('PropertyList rendering', () => {
     await stop(true);
   });
 
+  it('the title of the name holds the mode, "not bound" and the accessor kind, below what it said before', async () => {
+    const { appHost, startPromise, stop } = render(stubDebugHost(), [
+      prop({ name: 'value', value: 1, type: 'number', bindingMode: 'twoWay' }),
+      prop({ name: 'color', value: 'gold', type: 'string' }),
+      prop({ name: 'total', value: 3, type: 'number', bindingMode: 'fromView', observe: 'unread', tag: { text: 'get', title: 'Getter' } }),
+    ], true, true);
+    await startPromise;
+
+    expect([...appHost.querySelectorAll('.property-name')].map((name) => name.getAttribute('title'))).toEqual([
+      'value\ntwoWay: parent ⇄ component',
+      'color\nnot bound (default value or a plain attribute)',
+      "Not read by this component's view: changing total runs its change callback, if it has one, but updates nothing here.\nfromView: component → parent\nGetter",
+    ]);
+
+    await stop(true);
+  });
+
   it('renders an object preview unquoted and keeps it out of the editor', async () => {
     const { appHost, startPromise, stop } = render(stubDebugHost(), [
       prop({ name: 'owner', value: '{name: "User 6"}', type: 'object', canExpand: true }),
@@ -2311,6 +2328,13 @@ describe('PropertyList watch and break', () => {
       const { appHost, startPromise, stop } = render(watchHost(), [{ ...note(), observe: 'none' }], 'watchable.bind="true" aurelia-version.bind="1"');
       await startPromise;
       expect(name(appHost).getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not observed.');
+      await stop(true);
+    });
+
+    it('does not name the mode twice when the sentence already says it', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [{ ...note(), observe: 'none', bindingMode: 'fromView' }], `watchable.bind="true" from-view-fields.bind="['note']"`);
+      await startPromise;
+      expect(name(appHost).getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
       await stop(true);
     });
 

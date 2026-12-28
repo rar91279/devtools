@@ -1,6 +1,6 @@
 <template>
   <div class="messaging-tab" data-find="tab">
-    <split-pane storage-key="messaging" min-start="220" label="Resize message list">
+    <split-pane storage-key="messaging" default-ratio="0.6" min-start="220" label="Resize message list">
       <div au-slot="start" class="messaging-start">
         <div class="pane-toolbar messaging-subtabs">
           <tab-bar tabs.bind="subTabs" active.two-way="subTab" label="Messaging views"></tab-bar>

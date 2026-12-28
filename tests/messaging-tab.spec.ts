@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, mock, jest } from 'bun:tes
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
-import { DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MessagingTab, LOADING_DELAY_MS, NAVIGATION_COALESCE_MS, PREF_MESSAGING_FRAMEWORK } from '@/panel/tabs/messaging-tab';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
@@ -10,6 +10,7 @@ import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { IHighlightService } from '@/sidebar/highlight-service';
 import { SplitPane } from '@/sidebar/components/split-pane';
+import { splitPrefKey } from '@/sidebar/preferences';
 import { TreeView } from '@/sidebar/components/tree-view';
 import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
@@ -1874,5 +1875,33 @@ describe('MessagingTab Caused by', () => {
     const { root, stop } = await renderWith({});
     expect(causeLine(root)).toBeNull();
     await stop(true);
+  });
+});
+
+describe('Messaging split', () => {
+  const separatorAt = async (stored?: string) => {
+    localStorage.clear();
+    if (stored) localStorage.setItem(splitPrefKey('messaging', 'v'), stored);
+    const { root, stop } = await render();
+    const split = CustomElement.for<SplitPane>(root.querySelector('split-pane')!).viewModel;
+    const now = async () => {
+      split.resize(1280, 600);
+      await settle();
+      return root.querySelector('.split-separator')!.getAttribute('aria-valuenow');
+    };
+    const before = await now();
+    root.querySelector('.split-separator')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const reset = await now();
+    await stop(true);
+    localStorage.clear();
+    return [before, reset];
+  };
+
+  it('starts with 0.6 of the width for the list', async () => {
+    expect(await separatorAt()).toEqual(['60', '60']);
+  });
+
+  it('keeps a width the user dragged, and Enter returns to 0.6', async () => {
+    expect(await separatorAt('0.45')).toEqual(['45', '60']);
   });
 });

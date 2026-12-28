@@ -9,6 +9,7 @@ import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 import { isCodeField, markClass, modeTitle, observeTitle, watchTitle } from '../../shared/observe-text';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
+import { NOT_BOUND as NOT_BOUND_TITLE } from '../../shared/flow-chains';
 import { couldNot } from '../../shared/sentences';
 import { siteText } from '../../shared/stack';
 import { writeClipboard } from '../clipboard';
@@ -260,7 +261,10 @@ export class PropertyList implements ICustomElementViewModel {
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin in log: ${statePath(row.path as Array<string | number>)}` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
-    const nameTitle = observed ?? ((showWatch && !this.detached && watchTitle(row.property)) || row.property.name);
+    const about = observed ?? ((showWatch && !this.detached && watchTitle(row.property)) || row.property.name);
+    const modeText = observed?.includes(modeLabel) ? '' : modeLabel === NOT_BOUND ? NOT_BOUND_TITLE : modeTitle(modeLabel) || modeLabel;
+    // a narrow Sources pane hides the mode and the kind, so the title holds them
+    const nameTitle = [about, modeText, row.property.tag?.title].filter(Boolean).join('\n');
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, watchBadge: this.watchBadge(row), canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: markClass(observed), markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 

@@ -2942,9 +2942,9 @@ describe('InspectorView watch and break (rendered)', () => {
     await settle();
     const names = [...appHost.querySelectorAll<HTMLElement>('.computed-row .property-name')];
     expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['total', true], ['label', false], ['doubled', false], ['lazy', true]]);
-    expect(names[0].getAttribute('title')).toBe(DIRTY('total'));
-    expect(names[1].getAttribute('title')).toBe('label');
-    expect(names[2].getAttribute('title')).toBe('doubled');
+    expect(names[0].getAttribute('title')).toBe(`${DIRTY('total')}\nGetter`);
+    expect(names[1].getAttribute('title')).toBe('label\nGetter and setter');
+    expect(names[2].getAttribute('title')).toBe('doubled\nGetter');
     const described = [...appHost.querySelectorAll('.computed-row .property-row')].map((row) => row.getAttribute('aria-description'));
     expect(described).toEqual([DIRTY('total'), null, null, DIRTY('lazy')]);
     await stop(true);
@@ -2982,7 +2982,7 @@ describe('InspectorView watch and break (rendered)', () => {
     const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, observe: 'none', watchable: false, watchReason: 'getter', watch: null };
     const { appHost, host, announcer, stop } = await render([doubled, plain]);
     await settle();
-    expect([...appHost.querySelectorAll('.computed-row .property-name')].map((name) => name.getAttribute('title'))).toEqual(['doubled', 'label is a getter that nothing observes. Its changes can be logged once a binding reads it.']);
+    expect([...appHost.querySelectorAll('.computed-row .property-name')].map((name) => name.getAttribute('title'))).toEqual(['doubled\nGetter', 'label is a getter that nothing observes. Its changes can be logged once a binding reads it.\nGetter']);
     const more = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="More actions for ${name}"]`)!;
     const items = () => [...appHost.querySelectorAll('.row-menu [role^="menuitem"]')].map((item) => item.textContent!.trim());
     more('label').click();

@@ -304,6 +304,46 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
     });
   }
 
+  // The row of email at a pane width: the drawn width of its mode, its title, and how many characters of the value are in view
+  const EMAIL_AT = (width: number) => `new Promise((resolve) => {
+    document.body.style.width = '${width}px';
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = [...document.querySelectorAll('sources-app .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'email');
+      const value = row?.querySelector('.property-value');
+      const mode = row?.querySelector('.binding-mode');
+      if (!value || !mode) return resolve(null);
+      const right = value.getBoundingClientRect().right;
+      const texts = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+      let shown = 0;
+      while (texts.nextNode()) {
+        for (let i = 0; i < texts.currentNode.length; i++) {
+          const range = document.createRange();
+          range.setStart(texts.currentNode, i);
+          range.setEnd(texts.currentNode, i + 1);
+          if (range.getBoundingClientRect().right <= right) shown++;
+        }
+      }
+      resolve({ modeVisible: mode.getBoundingClientRect().width > 1, mode: mode.textContent.trim(), title: row.querySelector('.property-name').title, shown });
+    }));
+  })`;
+  type EmailRow = { modeVisible: boolean; mode: string; title: string; shown: number };
+
+  for (const [name, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2', 'http://localhost:4192/']]) {
+    test(`leaves out the binding mode at 240 px, so the value is readable, on ${name}`, async () => {
+      await open(url);
+      const panel = await openPanel(port);
+      await selectInPanel(panel, 'user-card');
+      const pane = await showSourcesPane(port);
+      await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
+      const row = (modeVisible: boolean) => expect.objectContaining({ modeVisible, mode: 'toView', title: expect.stringContaining('toView: parent → component') });
+      await expect.poll(() => pane.eval<EmailRow | null>(EMAIL_AT(320)), { timeout: 10000 }).toEqual(row(true));
+      await expect.poll(() => pane.eval<EmailRow | null>(EMAIL_AT(240))).toEqual(row(false));
+      expect((await pane.eval<EmailRow>(EMAIL_AT(240))).shown).toBeGreaterThanOrEqual(6);
+      pane.close();
+      panel.close();
+    });
+  }
+
   test('reads while paused in a function with locals named window, document and hook', async () => {
     const url = 'http://localhost:4192/';
     const app = await open(url);

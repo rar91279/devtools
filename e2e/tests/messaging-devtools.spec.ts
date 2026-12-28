@@ -267,7 +267,7 @@ test.describe('Messaging tab in real DevTools', () => {
     panel.close();
   });
 
-  test('a message name is not cut at 1200 px; at 900 px it is, with the whole name as title and the start of the preview', async () => {
+  test('a message name is not cut at 1200 px; in a list dragged to about 316 px it is, with the whole name as title and the start of the preview', async () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.messagingTab.subTab = 'messages', true)`);
@@ -284,6 +284,13 @@ test.describe('Messaging tab in real DevTools', () => {
       })()`);
     };
     await expect.poll(() => at(1200)).toEqual({ cut: false, title: 'counter:changed', preview: expect.any(Number), aligned: true });
+    await at(900);
+    // Home makes the list 220 px wide, Shift+Right adds 64 px and Right 16 px
+    await panel.eval(`(() => {
+      const separator = document.querySelector('#panel-messaging .split-separator');
+      for (const [key, shiftKey] of [['Home', false], ['ArrowRight', true], ['ArrowRight', false], ['ArrowRight', false]]) separator.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
+      return true;
+    })()`);
     await expect.poll(() => at(900)).toEqual({ cut: true, title: 'counter:changed', preview: expect.any(Number), aligned: true });
     expect((await at(900)).preview).toBeGreaterThan(40);
     panel.close();
