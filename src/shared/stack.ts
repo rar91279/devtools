@@ -23,8 +23,8 @@ export function parseStack(stack: string | undefined): StackFrame[] {
     .map(frameOf);
 }
 
-/** Aurelia package files (also a linked `aurelia…/packages/<name>/` checkout), node_modules, jspm_packages and the extension: not the app code that started a call. */
-export const FRAMEWORK_URL = /\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist|src)\/|aurelia[\w-]*\/packages\/[\w-]+\/(?:dist|src)\/|node_modules\/|jspm_packages\/)|^chrome-extension:/;
+/** Aurelia package files (also a linked `aurelia…/packages/<name>/` checkout), node_modules, jspm_packages and the extension: not the app code that started a call. The host is no folder: webpack puts the name of the app there. */
+export const FRAMEWORK_URL = /(?<!:\/)\/(?:@aurelia\/|aurelia-[\w-]+(?:@[^/]+)?\/(?:dist|src)\/|aurelia[\w-]*\/packages\/[\w-]+\/(?:dist|src)\/|node_modules\/|jspm_packages\/)|^chrome-extension:/;
 
 /** The first stack frame in app code: frames of the hook (eval, no URL), Aurelia packages and node_modules are skipped. */
 export const appFrame = (stack: string | undefined, ownUrl?: string): StackFrame | undefined =>

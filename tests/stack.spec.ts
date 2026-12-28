@@ -158,6 +158,10 @@ describe('appFrameFirst', () => {
     expect(appFrameFirst(stack)).toBe(stack);
   });
 
+  it.each(['webpack://aurelia-app/src/app.ts', 'webpack://aurelia-shop/packages/cart/src/cart.ts'])('App package named aurelia: %s is app code', (url) => {
+    expect(FRAMEWORK_URL.test(url)).toBe(false);
+  });
+
   it.each([
     'http://x/node_modules/aurelia-binding/dist/native-modules/aurelia-binding.js',
     'https://cdn.test/aurelia-templating@1.11.1/dist/amd/aurelia-templating.js',
@@ -165,6 +169,8 @@ describe('appFrameFirst', () => {
     'http://x/@aurelia/runtime/dist/esm/index.mjs',
     'http://x/jspm_packages/npm/aurelia-binding@1.7.3/aurelia-binding.js',
     'chrome-extension://abc/build/hook.js',
+    'webpack:///node_modules/lodash/lodash.js',
+    'webpack://aurelia-app/node_modules/aurelia-logging-console/dist/aurelia-logging-console.js',
   ])('Aurelia 1 and 2 packages: %s is framework code', (url) => {
     expect(FRAMEWORK_URL.test(url)).toBe(true);
   });

@@ -76,6 +76,13 @@ describe('SourceSites', () => {
     }
   });
 
+  it('First app site: found in a webpack app whose package is named aurelia-app', async () => {
+    const sites = new SourceSites(async ({ line }) => ({ ...original(line < 2 ? LIB : 'src/app.ts', 7), url: `webpack://aurelia-app/${line < 2 ? LIB : 'src/app.ts'}` }));
+    sites.firstAppSite(bundle(1, 2));
+    await nextTick();
+    expect(sites.firstAppSite(bundle(1, 2))?.line).toBe(2);
+  });
+
   it('drops the answers of the page before, also those still on their way', async () => {
     const answers: Array<(located: Located) => void> = [];
     const sites = new SourceSites(() => new Promise((done) => answers.push(done)));
