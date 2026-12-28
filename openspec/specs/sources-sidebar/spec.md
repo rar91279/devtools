@@ -153,3 +153,10 @@ When the Sources pane becomes visible while the page is paused, it SHALL read th
 - **GIVEN** the page paused in `home-page` before the pane was first shown
 - **WHEN** the pane becomes visible
 - **THEN** it shows `home-page` with the "Paused in" note, not the last selection
+
+### Requirement: No keys for what the pane lacks
+The Sources pane SHALL ignore the keys of the keyboard help (?) and of the picker (Alt+P), because it has neither.
+
+#### Scenario: Both keys [unit]
+- **WHEN** the Sources pane has the focus and the user presses ? and then Alt+P
+- **THEN** no settings open, no picker starts and neither key is prevented

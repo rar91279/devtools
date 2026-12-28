@@ -2684,7 +2684,7 @@ Checked against HEAD:
 | Review 4 Activity after Stop | true; the end of an unfinished row equals the time of Stop, so no hook byte was needed | 99/4 `activity-that-froze`, built |
 | Audit 1 and 2 Waterfall, two selected rows | true, Router History too | 99/5 `marked-rows-readable`, built |
 | Audit 3 Enter, Esc, arrows | true | 99/6 `list-keys-everywhere`, built |
-| Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys` |
+| Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys`, built |
 | Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, 99/9 `missing-shortcuts` |
 | Audit 6 Names | true | 99/10 `one-name` |
 | Audit 7 Words | true; "Origin res" is only reported | 99/11 `true-words` |
