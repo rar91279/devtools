@@ -124,7 +124,7 @@ test.describe('Profiler tab in real DevTools', () => {
         await expect.poll(() => clickTimed(app)).toBe(true);
       });
       const time = `${options}.find((o) => o.getAttribute('aria-label').startsWith('click → slowClick()'))?.querySelector('.profiler-activity-ms')?.title ?? ''`;
-      await expect.poll(() => panel.eval<string>(time), { timeout: 10000 }).toMatch(/^[\d.,]+ ms from the first event to the last update\. The rows on the right show each part\. [\d,]+ ms frame\.$/);
+      await expect.poll(() => panel.eval<string>(time), { timeout: 10000 }).toMatch(/^[\d.,]+ ms from the first event to the end of the last row\. The rows on the right show each part\. [\d,]+ ms frame\.$/);
       const titles = `[...document.querySelectorAll('#panel-profiler .profiler-detail .open-actions button')].map((b) => b.title)`;
       const toMethod = ['Open slowClick() of app in Sources (Alt+O)', expect.any(String)];
       await expect.poll(() => panel.eval<string[]>(titles)).toEqual(toMethod);
@@ -281,6 +281,54 @@ test.describe('Profiler tab in real DevTools', () => {
   }
 
   for (const [name, base, hook, path] of [['Aurelia 2', 'http://localhost:4192/', 'loading', '/users/1.json'], ['Aurelia 1', 'http://localhost:4175/', 'activate', '/api/users/1']]) {
+    test(`selects the slow click after Stop, not the navigation that waited longer, on ${name}`, async () => {
+      const { panel } = await record(base, async (app) => {
+        await app.route(`**${path}`, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 900));
+          await route.continue();
+        });
+        const link = app.locator('a.nav-user');
+        await link.scrollIntoViewIfNeeded();
+        await link.click();
+        await expect(app.locator('p.user-detail')).toHaveText('User 1');
+        // an activity closes after 100 ms of quiet, so the click opens one of its own
+        await app.waitForTimeout(400);
+        const slow = app.locator('.slow-click-btn');
+        await slow.scrollIntoViewIfNeeded();
+        await slow.click();
+        await expect.poll(() => clickTimed(app)).toBe(true);
+      });
+      const activities = '#panel-profiler [role=listbox][aria-label=Activities] [role=option]';
+      const chosen = (rows: string) => panel.eval<string>(`document.querySelector('${rows}[aria-selected=true]')?.getAttribute('aria-label') ?? ''`);
+      await expect.poll(() => chosen(activities), { timeout: 10000 }).toMatch(/^click → slowClick\(\), /);
+      await expect.poll(() => chosen(ROWS)).toMatch(/^Long frame · click → slowClick\(\), /);
+      const tab = `document.querySelector('#panel-profiler profiler-tab').$au['au:resource:custom-element'].viewModel`;
+      const times = await panel.eval<Array<{ name: string; ms: number; rows: number }>>(
+        `${tab}.profile.activities.map((a) => ({ name: a.trigger.text, ms: a.end - a.start, rows: Math.max(...a.spans.map((s) => s.end)) - a.start }))`,
+      );
+      expect(times.find((a) => a.name === 'Navigation to /users/1')!.ms).toBeGreaterThan(800);
+      for (const { ms, rows } of times) expect(ms).toBeGreaterThanOrEqual(rows);
+      panel.close();
+    });
+
+    test(`says that user-detail ${hook}() and its request still waited at Stop on ${name}`, async () => {
+      const { panel } = await record(base, async (app) => {
+        const asked = app.waitForRequest(`**${path}`);
+        // never answered
+        await app.route(`**${path}`, () => {});
+        const link = app.locator('a.nav-user');
+        await link.scrollIntoViewIfNeeded();
+        await link.click();
+        await asked;
+      });
+      const titles = `[...document.querySelectorAll('${ROWS} .wf-name')].map((n) => n.title)`;
+      await expect.poll(() => panel.eval<string[]>(titles), { timeout: 10000 }).toEqual(expect.arrayContaining(['Navigation to /users/1', `user-detail ${hook}()`, `GET ${path}`].map((row) => `${row} · still waiting at Stop`)));
+      const row = `[...document.querySelectorAll('${ROWS}')].find((r) => r.getAttribute('aria-label').startsWith('user-detail ${hook}(), '))`;
+      await panel.eval(`(${row}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-profiler .profiler-detail').innerText`)).toMatch(/ · still waiting at Stop$/m);
+      panel.close();
+    });
+
     test(`says user-detail ${hook}() waits for the user request on ${name}`, async () => {
       const { panel } = await record(base, async (app) => {
         const link = app.locator('a.nav-user');
