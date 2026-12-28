@@ -131,10 +131,10 @@ test.describe('Profiler tab in real DevTools', () => {
       await expect.poll(() => panel.eval<number>(`${scroller}.scrollLeft`)).toBeGreaterThan(0);
       const nameStyle = `(() => {
         const el = document.querySelector('${ROWS}[aria-selected="true"] .wf-name');
-        const { backgroundColor, backgroundImage, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
+        const { backgroundColor, boxShadow, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(el);
         const at = el.getBoundingClientRect();
         const top = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
-        return { opaque: /^rgb\\(/.test(backgroundColor), tinted: backgroundImage !== 'none', onTop: el.contains(top), outline: [outlineStyle, outlineWidth, outlineOffset].join(' ') };
+        return { opaque: /^rgb\\(/.test(backgroundColor), tinted: boxShadow !== 'none', onTop: el.contains(top), outline: [outlineStyle, outlineWidth, outlineOffset].join(' ') };
       })()`;
       expect(await panel.eval(nameStyle)).toMatchObject({ opaque: true, tinted: true, onTop: true });
       await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
