@@ -23,6 +23,7 @@ None.
 ### Modified Capabilities
 
 - `component-live-state`: Frozen values offer no change
+- `property-watch-and-break`: Snapshot watch fields
 - `ui-theme`: Scrollbar beside the rows only; Same height and air for menus and bars
 
 ## Impact

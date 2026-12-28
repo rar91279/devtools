@@ -638,7 +638,7 @@ The `value` under an open Map entry is edited like any value.
 These writes call the Map's `set` and `delete` and the Set's `add` and `delete`, so the app's own observers fire.
 Map keys and Set items are not edited in place: delete and add them instead.
 If the entry was removed from the page in the meantime, the row says "Could not set value: The value at roleCounts[2] is no longer there".
-Getters and frozen objects stay read-only ("This value cannot be changed here").
+A value in a frozen object has no *Edit value* and no *Delete*; a getter without a setter stays read-only ("This value cannot be changed here").
 Store state is edited in the xref:store.adoc[Store] tab, one value at a time.
 If the value has gone in the meantime, the row says "Could not set value: The value at users[5].name is no longer there".
 On Aurelia 2, a binding to a deleted key shows `undefined` only when it is read again.

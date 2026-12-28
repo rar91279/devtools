@@ -2736,8 +2736,8 @@ Checked against HEAD:
 | A failed lookup of a source map is kept until the page reloads, so a short network error leaves the rows of that file without a line | open, no fix planned: the failure is also kept in `source-locator.ts`, and a new try would ask for a missing map again and again | read in `src/sidebar/source-sites.ts` (`lookUp`), not reproduced |
 | Store and Messaging write "Origin not recorded" right above "click → counter.increment()" when an action or message has no stack | done c24743a2 | seen in the docs pictures; the heading means the place in code |
 | A watch is lost when the page reloads before the devtools page has read where the row stands | open, no fix planned | only seen with a CPU slowed four times; the specs wait now |
-| The value of a watched row that is frozen still offers "Edit value" and "Delete" | open | seen while checking the watches; not compared with round 98 |
-| Left of the audit: rows of the Columns menu are 26 px, other menus 24.2 px; the address bar of the Router has 8 px at its sides, other bars 4 px; in Components, Router and Store the scrollbar also stands beside the search row | open | measured again on both versions |
+| The value of a watched row that is frozen still offers "Edit value" and "Delete" | built, 100/15 | the hook says `frozen`; a sealed value stays editable |
+| Left of the audit: rows of the Columns menu are 26 px, other menus 24.2 px; the address bar of the Router has 8 px at its sides, other bars 4 px; in Components, Router and Store the scrollbar also stands beside the search row | built, 100/15 | measured again on both versions |
 | Not in the CHANGELOG: own time in Ranked, "Most time in", the lines of source files, the activity that is selected after Stop, the line of the last navigation in Router, the records and services in Ctrl+K, the grey template controllers | done f2587c5f, without the grey template controllers | the user guide describes them |
 | Component links of Timeline, Profiler, Services, Resources, Router and Validation selected the component of the top page while an iframe was selected | done 813d8c93 | ponytail review, point 5 |
 | Store and Messaging offer "Record the Timeline and repeat to see the event.", although events are followed without a recording now | done, removed on 2026-12-28 by the decision of the user | |
@@ -2791,11 +2791,11 @@ Checked against HEAD:
 | Navigate at once | true | 100/12 `route-navigate`, built: no hook byte |
 | Value in Validation | not there; fits only with bytes of `hook.js` | 100/13 `validation-value`, built: `hook.js` +97, `hook-plugins.js` +101, `hook-agents.js` +15; agents get no value |
 | Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor`, built: no hook byte, no new permission; only `http://localhost` and `http://127.0.0.1` |
-| Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99` |
+| Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99`, built: `hook.js` +8, 5 left |
 | Room | true | 100/16 `hook-room` |
 | Review 12 Three answers | true | 100/17 `answers-from-the-hook` |
 
-The flaky `messaging-panel.spec.ts:68`: read, not reproduced. No style rule hides the chip Framework for its width. The cause is open; 100/15 looks for it in the panel first.
+The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the run shows that the test had found the button Framework of Messages just before that view was hidden, and Playwright kept waiting for it. The test now waits for the shown view (100/15, tasks.md).
 
 ### Not in this round
 
@@ -2805,6 +2805,7 @@ The flaky `messaging-panel.spec.ts:68`: read, not reproduced. No style rule hide
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | open | the accessor is on the prototype and looks like a getter of the app; found while building 100/13, and there is no room in `hook.js` |
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
+| An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | open | only the fields of objects carry the reason; more needs bytes in `hook.js`, found while building 100/15 |
 | A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
 | Section 6 of the fourth review and every "Not taken" of section 5 | ruled out | rejected there; the decisions of the user in the roadmap win |

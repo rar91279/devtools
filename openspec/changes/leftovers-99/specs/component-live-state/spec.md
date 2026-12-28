@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Frozen values offer no change
-A value that cannot be written, as in a frozen object, SHALL offer neither "Edit value" nor "Delete", in the menu, by key or by click. Copy, Log to console and the sentence why it has no watch SHALL stay. A value of a sealed object SHALL stay editable. Aurelia 1 and Aurelia 2.
+A field that cannot be written, as in a frozen object, SHALL offer neither "Edit value" nor "Delete", in the menu, by key or by click. Copy, Log to console and the sentence why it has no watch SHALL stay. A value of a sealed object SHALL stay editable. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Frozen object [unit]
 - **WHEN** `limits` is frozen and `max` is shown

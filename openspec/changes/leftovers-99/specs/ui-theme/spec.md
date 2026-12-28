@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Scrollbar beside the rows only
-In Components, Router and Store the search row and the head SHALL stand outside the scrolling area, so its scrollbar stands beside the rows only. A column header SHALL stay in line with its rows.
+In Components, Router and Store the search row and the head SHALL stand outside the scrolling area, so its scrollbar stands beside the rows only, also in the History of the Router. A column header SHALL stay in line with its rows.
 
 #### Scenario: Long list [e2e]
 - **WHEN** the list is longer than the pane

@@ -185,7 +185,7 @@ When a watched component detaches, the hook SHALL remove its watch subscriptions
 - **THEN** a later `setPropertyWatch` for that id returns `{ error: 'This component is no longer on the page.' }`
 
 ### Requirement: Snapshot watch fields
-Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: string` and `watch: { log; break } | null` on each entry of `bindables` and `properties`, of the bindables of custom attributes, on nested rows and on Computed rows. `watchable` is true when the property has a subscribable observer or one can be created for it; otherwise `watchReason` is `getter` or `fixed`, which the panel puts into words.
+Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: string` and `watch: { log; break } | null` on each entry of `bindables` and `properties`, of the bindables of custom attributes, on nested rows and on Computed rows. `watchable` is true when the property has a subscribable observer or one can be created for it; otherwise `watchReason` is `getter`, `frozen` (it cannot be written) or `fixed`, which the panel puts into words.
 
 #### Scenario: Observed and unobserved rows
 - **WHEN** the inspector reads `counter`, where `value` is bound in its template and `note` is a plain field that no binding reads (added to the fixture by this change)
@@ -201,7 +201,7 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 
 #### Scenario: Nested row with an observer [unit]
 - **WHEN** `selectedUser` of `toggled-panel` is expanded and its `name` is bound in the template
-- **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` and `watchReason: 'fixed'`
+- **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` and `watchReason: 'frozen'`, one of a sealed object `'fixed'`
 
 ### Requirement: Row actions menu
 `<property-list>` rows SHALL show at most two buttons: Copy and "More actions" (`⋯`, `aria-label` "More actions for <key>", `aria-haspopup="menu"`), visible on hover and always on the focused row, at the right end. The menu SHALL list, when they apply to the row, "Log to console", "Edit value", "Log changes to console" and "Pause when it changes"; the last two are `menuitemcheckbox` items that set the existing Watch and Break state. Items that cannot apply SHALL not be rendered.

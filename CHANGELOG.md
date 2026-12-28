@@ -36,6 +36,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Open in editor** works without a setting on a page that a Vite dev server serves: the new entry *Dev server (Vite)* in *Open with* sends file and line to the server, which starts your editor, and the message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor". An editor you chose counts on every page, and links in DevTools follow the same rule. Only on `http://localhost` and `http://127.0.0.1`. Aurelia 1 and 2.
 
+- **Components**: a value in a frozen object no longer offers *Edit value* and *Delete*, which always failed; a value in a sealed object stays editable. In Components, Router and Store the scrollbar stands only beside the rows, no longer beside the search row, and the rows of the *Columns* menu are as high as in other menus. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28
