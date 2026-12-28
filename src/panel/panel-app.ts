@@ -661,6 +661,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     });
   }
 
+  /** Cross-tab entry point from the Overview: shows the Plugins tab with that plugin selected. */
+  showPlugin(id: string): void {
+    this.pluginsTab?.select(id);
+    this.showTab('plugins');
+  }
+
   protected override get settingsReturnName(): string {
     return this.tabs.find((tab) => tab.id === this.activeTab)?.label ?? 'Components';
   }

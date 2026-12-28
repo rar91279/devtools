@@ -6,7 +6,7 @@ import { frameKey } from '../../shared/frame-key';
 import { SHORTCUTS } from '../../shared/shortcuts';
 import { AURELIA_1_DOCS_URL, AURELIA_1_REPO_URL, AURELIA_COMMUNITY_URL, AURELIA_DOCS_URL, AURELIA_HOME_URL, AURELIA_REPO_URL } from '../../shared/docs-url';
 import { aureliaPackageVersion, libraries, versionTitle, type Libraries, type PackageVersions } from '../../shared/package-versions';
-import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type RouteNodeInfo } from '../../shared/types';
+import { isHookCallError, type AppSummary, type ComponentNode, type HookCallError, type InspectedFrame, type PluginInfo, type RouteNodeInfo } from '../../shared/types';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import type { ProblemLog } from '../problem-log';
 import type { Problem } from '../../shared/problems';
@@ -34,6 +34,8 @@ export interface OverviewShell {
   searchComponents(text: string): void;
   firstRunHint?: boolean;
   hideFirstRunHint?(): void;
+  onPluginsChanged(listener: () => void): () => void;
+  showPlugin(id: string): void;
 }
 
 export interface Tile {
@@ -58,8 +60,8 @@ export interface AppCard {
   rootId: string | null;
   router: boolean;
   stores: string;
-  /** Without those that have a tab of their own */
-  plugins: string[];
+  /** Its panels in the Plugins tab, in that order */
+  plugins: PluginInfo[];
   counts: string;
   tiles: Tile[];
   /** since: the start of the longest activation; null when all began before tracking */
@@ -91,8 +93,6 @@ export interface PageItem {
   tab?: string;
   link?: string;
 }
-
-const PLUGINS_WITH_TAB = ['i18n', 'Validation'];
 
 const shortcutKeys = (action: string) => SHORTCUTS.find((shortcut) => shortcut.action.startsWith(action))!.keys;
 
@@ -138,8 +138,8 @@ export const NO_VERSION_PROOF = 'No loaded file path or Vite dev server names on
 const majorOnlyTitle = (cards: AppCard[], major: number): string =>
   cards.filter((card) => card.major === major).length > 1 ? `This page has more than one Aurelia ${major} app, so the exact version of each is not certain.` : NO_VERSION_PROOF;
 
-/** owners receives the app index of every component id */
-export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null = null, owners = new Map<string, number>()): AppCard[] {
+/** owners receives the app index of every component id. Nothing says which app registered an own plugin, so the first app lists it */
+export function appCards(apps: AppSummary[], roots: ComponentNode[], router: RouterFacts | null = null, owners = new Map<string, number>(), plugins: PluginInfo[] = []): AppCard[] {
   const routerAt = apps.findIndex((app) => app.router);
   return apps.map((app, i) => {
     const root = roots.find((node) => node.componentId === app.rootId);
@@ -160,7 +160,7 @@ export function appCards(apps: AppSummary[], roots: ComponentNode[], router: Rou
       rootId: root?.componentId ?? null,
       router: !!app.router,
       stores: stores.length ? `${plural(stores.length, 'store')} · ${stores.join(', ')}` : '',
-      plugins: (app.plugins ?? []).filter((name) => !PLUGINS_WITH_TAB.includes(name)),
+      plugins: plugins.filter(({ hasPanel, builtIn, label }) => hasPanel && (builtIn ? app.plugins?.includes(label) : i === 0)),
       counts: [plural(sum.elements, 'component'), ...(attributes ? [attributes] : [])].join(' · '),
       tiles: [
         tile('components', 'Components', sum.elements, '', 'Show the tree in the Components tab'),
@@ -227,7 +227,7 @@ export class OverviewTab {
 
   attaching(): void {
     const changed = () => this.onTreeChanged();
-    if (this.shell) this.stops = [this.shell.onTreeChanged(changed), this.shell.onActivations(changed)];
+    if (this.shell) this.stops = [this.shell.onTreeChanged(changed), this.shell.onActivations(changed), this.shell.onPluginsChanged(changed)];
     this.onTabActive();
   }
 
@@ -269,7 +269,8 @@ export class OverviewTab {
     const appsRead = this.debugHost.getApps();
     // On its own: a dev server that stalls holds it back for seconds
     void this.readVersions(appsRead, load);
-    const [apps, tree] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2()]);
+    // The names only: getPluginPanels would run the code of each plugin
+    const [apps, tree, plugins] = await Promise.all([appsRead, this.debugHost.getComponentTreeV2(), this.debugHost.getPlugins()]);
     if (load !== this.loads) return;
     if (isHookCallError(apps)) {
       this.error = apps.error;
@@ -281,7 +282,7 @@ export class OverviewTab {
     const router = snapshot && !isHookCallError(snapshot) && snapshot.tree ? { path: snapshot.current?.path ?? null, routes: routeCount(snapshot.tree) } : null;
     const owners = new Map<string, number>();
     this.error = null;
-    this.cards = appCards(apps, roots, router, owners);
+    this.cards = appCards(apps, roots, router, owners, isHookCallError(plugins) ? [] : plugins);
     this.owners = owners;
     this.loaded = true;
     this.tick();
@@ -379,6 +380,10 @@ export class OverviewTab {
 
   showTab(id: string): void {
     this.shell?.showTab(id);
+  }
+
+  showPlugin(id: string): void {
+    this.shell?.showPlugin(id);
   }
 
   search(text: string): void {

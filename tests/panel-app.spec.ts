@@ -1660,6 +1660,16 @@ describe('PanelApp plugins tab', () => {
     expect(app.announcer.message).toBe('Plugins tab closed: no plugin panels on this page');
   });
 
+  it('showPlugin shows the Plugins tab with that plugin selected', async () => {
+    const { app } = create([panel]);
+    await app.refreshDetectionState();
+    const select = mock((_id: string) => {});
+    app.pluginsTab = { select, onTabActive() {}, onTabShown() {} };
+    app.showPlugin('cart');
+    expect(select.mock.calls).toEqual([['cart']]);
+    expect(app.activeTab).toBe('plugins');
+  });
+
   it('keeps a remembered Plugins tab while the plugin list loads, then falls back without plugins', async () => {
     localStorage.setItem('au-devtools.panel.tab', 'plugins');
     const { app } = create();

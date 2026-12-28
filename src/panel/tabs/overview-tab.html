@@ -44,9 +44,9 @@
             <template if.bind="card.plugins.length">
               <dt>Plugins</dt>
               <dd>
-                <template repeat.for="plugin of card.plugins">
-                  <button if.bind="pluginsTabShown" type="button" class="text-btn" data-icon="go-to" title="Show ${plugin} in the Plugins tab" click.trigger="showTab('plugins')">${plugin}</button>
-                  <span else>${plugin}</span>
+                <template repeat.for="plugin of card.plugins; key: id">
+                  <button if.bind="pluginsTabShown" type="button" class="text-btn" data-icon="go-to" title="Show ${plugin.label} in the Plugins tab" click.trigger="showPlugin(plugin.id)">${plugin.label}</button>
+                  <span else>${plugin.label}</span>
                 </template>
               </dd>
             </template>

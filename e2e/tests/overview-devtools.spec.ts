@@ -139,6 +139,24 @@ test.describe('Overview tab in real DevTools', () => {
     });
   }
 
+  for (const [label, url, names] of [
+    ['Aurelia 2', 'http://localhost:4192/?plugins', ['Cart', 'Dialogs']],
+    ['Aurelia 1', 'http://localhost:4175/?plugin', ['V1 Cart']],
+  ] as const) {
+    test(`Overview (${label}) names the app's own plugin and leads to it`, async () => {
+      const { panel } = await openOverview(url);
+      const links = `[...([...document.querySelectorAll('#panel-overview .overview-app dt')].find((dt) => dt.textContent.trim() === 'Plugins')?.nextElementSibling.querySelectorAll('button') ?? [])]`;
+      await expect.poll(() => panel.eval<string[]>(`${links}.map((b) => b.textContent.trim())`), { timeout: 15000 }).toEqual([...names]);
+      const selected = `document.querySelector('#tab-plugins')?.getAttribute('aria-selected') === 'true' && document.querySelector('#panel-plugins [role=option][aria-selected=true] .timeline-title')?.textContent.trim()`;
+      for (const [index, name] of [...names.entries()].reverse()) {
+        await panel.eval(`(document.getElementById('tab-overview').click(), true)`);
+        await panel.eval(`(${links}[${index}].click(), true)`);
+        await expect.poll(() => panel.eval<string | false>(selected)).toBe(name);
+      }
+      panel.close();
+    });
+  }
+
   test('Overview names the apps in iframes on a page without its own app', async () => {
     const { app, panel } = await openOverview('http://localhost:4192/frames.html');
     await expect.poll(() => app.frame({ url: 'http://localhost:4192/' })?.locator('counter').count() ?? 0, { timeout: 15000 }).toBeGreaterThan(0);

@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { describe, it, expect, jest, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -11,7 +11,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import type { PackageVersions } from '@/shared/package-versions';
 import type { Problem } from '@/shared/problems';
-import type { AppSummary, ComponentNode, InspectedFrame } from '@/shared/types';
+import type { AppSummary, ComponentNode, InspectedFrame, PluginInfo } from '@/shared/types';
 import { defineElement } from './helpers';
 
 const TabElement = await defineElement('overview-tab', OverviewTab, 'src/panel/tabs/overview-tab.html');
@@ -33,8 +33,14 @@ const ROOTS = [
 ];
 const route = (id: string, children: any[] = []) => ({ id, children });
 
-function makeHost(apps: unknown = APPS) {
+const plugin = (id: string, label: string, builtIn = false, hasPanel = true): PluginInfo => ({ id, label, order: 0, builtIn, hasPanel, hasInspector: false, hasTimeline: false });
+const I18N = plugin('au:i18n', 'i18n', true, false);
+const DIALOGS = plugin('au:dialog', 'Dialogs', true);
+
+function makeHost(apps: unknown = APPS, plugins: PluginInfo[] | { error: string } = [I18N, DIALOGS]) {
   return {
+    getPlugins: mock(async () => plugins),
+    getPluginPanels: mock(async () => []),
     frameURL: null,
     getApps: mock(async () => apps),
     getComponentTreeV2: mock(async () => ({ version: 2, apps: ROOTS, generatedAt: 0 })),
@@ -45,6 +51,7 @@ function makeHost(apps: unknown = APPS) {
 
 async function render(host = makeHost(), active = true) {
   let treeListener: () => void = () => {};
+  let pluginListener: () => void = () => {};
   const shell = {
     activeTab: active ? 'overview' : 'components',
     overviewTab: null as OverviewTab | null,
@@ -57,6 +64,8 @@ async function render(host = makeHost(), active = true) {
     onActivations: () => () => {},
     selectComponent: mock((_id: string) => {}),
     showTab: mock((_id: string) => {}),
+    showPlugin: mock((_id: string) => {}),
+    onPluginsChanged: (fn: () => void) => ((pluginListener = fn), () => {}),
     searchComponents: mock((_text: string) => {}),
     firstRunHint: false,
     hideFirstRunHint: mock(() => {}),
@@ -68,7 +77,7 @@ async function render(host = makeHost(), active = true) {
   );
   await fixture.startPromise;
   await settle();
-  return Object.assign(fixture, { host, shell, fire: () => treeListener() });
+  return Object.assign(fixture, { host, shell, fire: () => treeListener(), pluginsChanged: () => pluginListener() });
 }
 
 async function settle() {
@@ -97,8 +106,8 @@ describe('appCards', () => {
   });
 
   it('names each section by its root and leaves out tiles that would show 0', () => {
-    const [first, second] = appCards(APPS, ROOTS, ROUTER);
-    expect([first.name, first.hostTag, first.label, first.plugins, names(first)]).toEqual(['app', null, 'app app', ['Dialogs'], ['Components, 3', 'Routes, 3, at /users', 'Stores, 1']]);
+    const [first, second] = appCards(APPS, ROOTS, ROUTER, undefined, [I18N, DIALOGS]);
+    expect([first.name, first.hostTag, first.label, first.plugins.map(({ label }) => label), names(first)]).toEqual(['app', null, 'app app', ['Dialogs'], ['Components, 3', 'Routes, 3, at /users', 'Stores, 1']]);
     expect([second.name, second.plugins, names(second)]).toEqual(['second-app', [], ['Components, 1']]);
   });
 
@@ -343,18 +352,58 @@ describe('OverviewTab', () => {
     return term ? [...term.nextElementSibling!.children].map(text) : null;
   };
 
-  it('lists only plugins without a tab of their own, and links them to Plugins', async () => {
-    const { appHost, shell, stop } = await render(makeHost([{ ...APPS[0], plugins: ['i18n', 'Cart', 'Validation'] }]));
+  it('lists the panels of the Plugins tab in its order, own ones included, and each link selects its plugin', async () => {
+    const host = makeHost([{ ...APPS[0], plugins: ['i18n', 'Dialogs', 'Validation'] }], [plugin('cart', 'Cart'), plugin('rows', 'Rows only', false, false), I18N, DIALOGS]);
+    const { appHost, shell, stop } = await render(host);
     const card = cards(appHost)[0];
-    expect(pluginNames(card)).toEqual(['Cart']);
+    expect(pluginNames(card)).toEqual(['Cart', 'Dialogs']);
+    // it would run the code of every plugin
+    expect(host.getPluginPanels).not.toHaveBeenCalled();
     expect(button(card, 'Cart').title).toBe('Show Cart in the Plugins tab');
     button(card, 'Cart').click();
-    expect(shell.showTab.mock.calls).toEqual([['plugins']]);
+    expect(shell.showPlugin.mock.calls).toEqual([['cart']]);
+    await stop(true);
+  });
+
+  it('lists an own plugin once, in the first app, and a built-in one in the app that has it', async () => {
+    const apps = [{ ...APPS[0], plugins: [] }, { ...APPS[1], plugins: ['Dialogs'] }];
+    const { appHost, stop } = await render(makeHost(apps, [plugin('cart', 'Cart'), DIALOGS]));
+    expect(cards(appHost).map(pluginNames)).toEqual([['Cart'], ['Dialogs']]);
+    await stop(true);
+  });
+
+  it('tells two plugins with one label apart', async () => {
+    const { appHost, shell, stop } = await render(makeHost([APPS[0]], [plugin('a', 'Cart'), plugin('b', 'Cart')]));
+    [...cards(appHost)[0].querySelectorAll<HTMLElement>('dd button')].forEach((el) => el.click());
+    expect(shell.showPlugin.mock.calls).toEqual([['a'], ['b']]);
+    await stop(true);
+  });
+
+  it('reads the names again when a plugin registers', async () => {
+    const host = makeHost([APPS[0]], []);
+    const { appHost, pluginsChanged, stop } = await render(host);
+    expect(pluginNames(cards(appHost)[0])).toBeNull();
+    host.getPlugins.mockResolvedValue([plugin('cart', 'Cart')]);
+    jest.useFakeTimers();
+    try {
+      pluginsChanged();
+      jest.advanceTimersByTime(TREE_COALESCE_MS);
+      await settle();
+      expect(pluginNames(cards(appHost)[0])).toEqual(['Cart']);
+    } finally {
+      jest.useRealTimers();
+    }
+    await stop(true);
+  });
+
+  it('shows the apps without a Plugins line when the plugins cannot be read', async () => {
+    const { appHost, stop } = await render(makeHost([APPS[0]], { error: 'x' }));
+    expect(pluginNames(cards(appHost)[0])).toBeNull();
     await stop(true);
   });
 
   it('names a plugin as plain text while the Plugins tab is left out', async () => {
-    const { appHost, shell, stop } = await render(makeHost([{ ...APPS[0], plugins: ['Cart'] }]));
+    const { appHost, shell, stop } = await render(makeHost([APPS[0]], [plugin('cart', 'Cart')]));
     shell.barTabs = [{ id: 'overview' }];
     await settle();
     const card = cards(appHost)[0];
@@ -364,7 +413,7 @@ describe('OverviewTab', () => {
   });
 
   it('has no Plugins line when every plugin has a tab of its own', async () => {
-    const { appHost, stop } = await render(makeHost([{ ...APPS[0], plugins: ['i18n', 'Validation'] }]));
+    const { appHost, stop } = await render(makeHost([{ ...APPS[0], plugins: ['i18n', 'Validation'] }], [I18N, plugin('au:validation', 'Validation', true, false)]));
     expect(pluginNames(cards(appHost)[0])).toBeNull();
     await stop(true);
   });
