@@ -46,6 +46,28 @@ input {
   color: inherit;
 }
 
+/* One look for every plain field; the fields of search rows and value rows bring their own */
+:where(input[type="text"], input[type="number"], select, textarea) {
+  height: 20px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+
+:where(input[type="text"], input[type="number"]) {
+  padding: 0 var(--space-3);
+}
+
+:where(textarea) {
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--text-faint);
+}
+
 p {
   margin: 0;
 }
@@ -61,12 +83,20 @@ mark {
   outline-offset: -2px;
 }
 
+:is(input[type="text"], input[type="number"], textarea):focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+:is(input[type="text"], textarea)[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 code,
 .code,
 .property-name,
 .property-value,
 .property-editor,
-.component-name,
 .context-tag,
 .node-name,
 .result-name,
@@ -178,7 +208,7 @@ code,
   text-align: start;
 }
 
-/* One position for every empty text: on the edge of the names in the lists and detail heads */
+/* One position for every empty text: on the edge of the names in the detail heads */
 .empty {
   padding: var(--space-3);
   font-size: var(--size-ui);

@@ -22,11 +22,6 @@ validation-tab {
   overflow: auto;
 }
 
-.validation-list.list-table {
-  width: 100%;
-  margin: 0;
-}
-
 .validation-has-errors {
   color: var(--danger);
 }

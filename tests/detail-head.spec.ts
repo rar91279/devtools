@@ -62,6 +62,6 @@ describe('The inspector header', () => {
   it('has the measures of the detail head', () => {
     const css = readFileSync(join(PANEL, '..', 'sidebar', 'styles', 'inspector-header.css'), 'utf8');
     const header = css.match(/\.component-header \{[^}]*\}/)![0];
-    for (const rule of ['min-height: 26px', 'padding: var(--space-1) var(--space-3)', 'background: var(--bg-toolbar)']) expect(header).toContain(rule);
+    for (const rule of ['min-height: 26px', 'padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3)', 'background: var(--bg-toolbar)']) expect(header).toContain(rule);
   });
 });

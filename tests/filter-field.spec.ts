@@ -43,7 +43,7 @@ describe('Search row', () => {
     expect(css).toMatch(/\.search-row:has\(> \.search-field:focus\)\s*\{[^}]*border-bottom-color: var\(--filter-focus\)/);
     expect(css).toMatch(/forced-colors: active\)\s*\{\s*\.search-row:has\(> \.search-field:focus\)\s*\{[^}]*outline: 2px solid Highlight/);
     expect(read('sidebar/tokens.css').match(/--search-icon:/g)).toHaveLength(2);
-    expect(read('panel/command-palette.css')).toMatch(/\.palette-field \{[^}]*border-bottom: 1px solid var\(--filter-focus\);[^}]*var\(--search-icon\)/);
+    expect(read('panel/command-palette.html')).toMatch(/<div class="search-row">\s*<input ref="field"\s+class="search-field"/);
   });
 
   it('marks matches with one rule, and one for forced colours', () => {

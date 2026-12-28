@@ -43,12 +43,7 @@
 }
 
 .graph-bar select {
-  height: 20px;
   max-width: 24em;
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: inherit;
 }
 
 .graph-spacer {

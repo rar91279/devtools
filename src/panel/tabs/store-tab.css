@@ -62,7 +62,7 @@ store-tab {
 .store-columns {
   gap: var(--col-gap);
   /* the right padding keeps the header's Columns button clear of the last column */
-  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
+  padding-right: calc(var(--space-5) + var(--space-4));
 }
 
 .store-row.after,
@@ -217,6 +217,10 @@ store-tab {
 
 .store-note {
   border-bottom: 1px solid var(--divider-soft);
+}
+
+.store-log .store-note {
+  padding-left: var(--list-edge);
 }
 
 .store-note.store-divider {

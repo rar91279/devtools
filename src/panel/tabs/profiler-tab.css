@@ -54,6 +54,11 @@ profiler-tab {
   text-overflow: ellipsis;
 }
 
+/* An empty one takes no room, so it never starts a line of its own */
+.profiler-live:not(:empty) {
+  padding-right: var(--space-3);
+}
+
 .profiler-results {
   display: flex;
   flex-direction: column;
@@ -74,7 +79,7 @@ profiler-tab {
 
 .profiler-activity {
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding-right: var(--space-3);
 }
 
 .profiler-activity-text {
@@ -124,7 +129,7 @@ profiler-tab {
   /* columns made wider than the pane scroll sideways, with the row's background under them */
   min-width: max-content;
   /* the right padding keeps the header's Columns button clear of the last column */
-  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
+  padding-right: calc(var(--space-5) + var(--space-4));
 }
 
 /* px, not ch: the header and the rows use different fonts */
@@ -347,9 +352,7 @@ profiler-tab {
 }
 
 /* fixed layout keeps every set width exact; Component has no width and takes the rest */
-.profiler-compare-table.list-table {
-  margin: 0;
-  width: 100%;
+.profiler-compare-table {
   table-layout: fixed;
 }
 

@@ -66,7 +66,7 @@ timeline-tab {
   gap: var(--space-2);
   min-height: 26px;
   align-items: center;
-  padding: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
 }
@@ -99,14 +99,12 @@ timeline-tab {
 .timeline-row {
   gap: var(--col-gap);
   /* the right padding keeps the header's Columns button clear of the last column */
-  padding: 0 calc(var(--space-5) + var(--space-4)) 0 var(--space-3);
+  padding-right: calc(var(--space-5) + var(--space-4));
 }
 
 .timeline-header {
   position: sticky;
   top: 0;
-  /* as wide as the layer stripe of the rows, so labels and values start on one line */
-  border-left: 2px solid transparent;
 }
 
 .timeline-rows.virtual {
@@ -121,18 +119,19 @@ timeline-tab {
   right: 0;
 }
 
+/* A shadow, because forced colours would draw even a transparent border */
 .timeline-row {
-  border-left: 2px solid transparent;
+  box-shadow: inset var(--space-1) 0 0 var(--stripe, transparent);
 }
 
-.timeline-row.layer-events { border-left-color: var(--layer-events); }
-.timeline-row.layer-event-bus { border-left-color: var(--layer-bus); }
-.timeline-row.layer-navigation { border-left-color: var(--layer-nav); }
-.timeline-row.layer-errors { border-left-color: var(--danger); }
+.timeline-row.layer-events { --stripe: var(--layer-events); }
+.timeline-row.layer-event-bus { --stripe: var(--layer-bus); }
+.timeline-row.layer-navigation { --stripe: var(--layer-nav); }
+.timeline-row.layer-errors { --stripe: var(--danger); }
 .timeline-row.layer-errors :is(.timeline-tag, .timeline-title) { color: var(--danger); }
-.timeline-row.layer-warnings { border-left-color: var(--warn); }
+.timeline-row.layer-warnings { --stripe: var(--warn); }
 .timeline-row.layer-warnings :is(.timeline-tag, .timeline-title) { color: var(--warn); }
-.timeline-row.layer-plugins { border-left-color: var(--text-muted); }
+.timeline-row.layer-plugins { --stripe: var(--text-muted); }
 
 .timeline-time {
   flex: 0 0 var(--col-time, 84px);

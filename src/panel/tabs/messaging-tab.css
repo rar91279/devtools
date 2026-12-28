@@ -87,7 +87,7 @@ messaging-tab {
 
 .messaging-section-title {
   margin: 0;
-  padding: var(--space-3) var(--space-3) var(--space-1);
+  padding: var(--space-2) 0 0;
   color: var(--text-muted);
   font-size: var(--size-small);
   font-weight: 600;
@@ -219,23 +219,9 @@ messaging-tab {
 .messaging-publish-input {
   width: 100%;
   min-height: 60px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
   font-family: var(--font-code);
   font-size: var(--size-ui);
   resize: vertical;
-}
-
-.messaging-publish-input:focus {
-  border-color: var(--accent);
-  outline: none;
-}
-
-.messaging-publish-input[aria-invalid='true'] {
-  border-color: var(--danger);
 }
 
 .messaging-publish-error {
@@ -277,7 +263,7 @@ messaging-tab {
   display: flex;
   align-items: center;
   height: var(--row);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-3) 0 var(--list-edge);
   border-bottom: 1px solid var(--divider);
   color: var(--text-muted);
   font-size: var(--size-small);

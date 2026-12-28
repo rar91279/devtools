@@ -90,12 +90,6 @@ settings-page {
   font-size: var(--size-code);
 }
 
-.shortcut-table caption {
-  padding: var(--space-3) 0 var(--space-1);
-  text-align: left;
-  color: var(--text-muted);
-}
-
 .shortcut-table th,
 .shortcut-table td {
   padding: var(--space-1) var(--space-3) var(--space-1) 0;
@@ -104,9 +98,17 @@ settings-page {
   border-top: 1px solid var(--divider-soft);
 }
 
-.shortcut-table th {
+.shortcut-table thead th {
+  border-top: 0;
   font-weight: normal;
   color: var(--text-muted);
+}
+
+.shortcut-table tbody th {
+  padding-top: var(--space-4);
+  border-top: 0;
+  font-size: var(--size-ui);
+  font-weight: 600;
 }
 
 .shortcut-table td:first-child {
@@ -132,8 +134,7 @@ settings-page {
 }
 
 .setting-number input {
-  width: 7ch;
-  font: inherit;
+  width: calc(7ch + var(--space-4));
 }
 
 .setting {
@@ -225,10 +226,6 @@ settings-page {
   flex: 1 1 12em;
 }
 
-.setting-field input[aria-invalid="true"] {
-  outline: 1px solid var(--danger);
-}
-
 .setting-rule {
   flex-wrap: wrap;
 }
@@ -236,9 +233,4 @@ settings-page {
 .setting-rule input[type="text"] {
   flex: 1 1 12ch;
   min-width: 0;
-  font: inherit;
-}
-
-.setting-rule input[aria-invalid="true"] {
-  outline: 1px solid var(--danger);
 }

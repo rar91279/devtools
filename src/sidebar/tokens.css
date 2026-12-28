@@ -92,6 +92,8 @@
 
   /* Where the search row's magnifier stands: on the line of a tree's first arrow; lists set it to --space-3 */
   --search-edge: var(--space-2);
+  /* Where the text of a list starts: behind the 2 px that a Timeline row has for the colour of its type */
+  --list-edge: calc(var(--space-3) + var(--space-1));
   /* The line under a focused search, measured on the Console filter in Chrome DevTools */
   --filter-focus: #0b57d0;
   --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M5 1.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 1 0 0-7.6zM7.8 7.8L11 11' fill='none' stroke='%235f6368' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");

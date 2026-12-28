@@ -10,7 +10,7 @@
 
 .plugins-row {
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding-right: var(--space-3);
 }
 
 .plugins-row .timeline-title {

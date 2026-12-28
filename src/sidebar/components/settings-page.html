@@ -6,10 +6,10 @@
         <h2 id="shortcuts-heading" tabindex="-1">Keyboard shortcuts</h2>
       </div>
       <div class="settings-shortcuts">
-        <table repeat.for="group of shortcutGroups" class="shortcut-table">
-          <caption>${group.where}</caption>
+        <table class="shortcut-table" aria-labelledby="shortcuts-heading">
           <thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead>
-          <tbody>
+          <tbody repeat.for="group of shortcutGroups">
+            <tr><th scope="rowgroup" colspan="2">${group.where}</th></tr>
             <tr repeat.for="row of group.rows"><td><kbd>${row.keys}</kbd></td><td>${row.action}</td></tr>
           </tbody>
         </table>

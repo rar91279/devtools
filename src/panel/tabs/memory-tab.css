@@ -19,7 +19,7 @@ memory-tab {
   overflow: auto;
 }
 
-.memory-table.list-table { margin: 0; }
+.memory-results { padding-bottom: var(--space-3); }
 
 .memory-table th,
 .memory-table td { white-space: nowrap; }
@@ -55,7 +55,7 @@ memory-tab {
 
 .memory-summary {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   color: var(--text);
 }
 

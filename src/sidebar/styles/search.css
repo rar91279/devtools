@@ -25,16 +25,13 @@ search-row[hidden] {
   flex: 1 1 0;
   align-self: stretch;
   min-width: 0;
+  height: auto;
   padding: 0 var(--space-2) 0 calc(var(--search-edge) + var(--space-5));
   border: 0;
   background: var(--search-icon) no-repeat var(--search-edge) center / 12px 12px;
   color: var(--text);
   font-size: var(--size-ui);
   outline: none;
-}
-
-.search-field::placeholder {
-  color: var(--text-faint);
 }
 
 .search-field::-webkit-search-cancel-button {
@@ -142,27 +139,6 @@ component-search {
   height: 100%;
   background: none;
   border-bottom-color: transparent;
-}
-
-/* A plain text field in a bar */
-.search-input {
-  width: 100%;
-  height: 20px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  font-size: var(--size-ui);
-  outline: none;
-}
-
-.search-input::placeholder {
-  color: var(--text-faint);
-}
-
-.search-input:focus {
-  border-color: var(--accent);
 }
 
 .filter-regex {

@@ -654,7 +654,7 @@ test.describe('Aurelia panel settings page', () => {
     await page.keyboard.press('Shift+?');
     const view = page.getByRole('region', { name: 'Keyboard shortcuts' });
     await expect(view.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeFocused();
-    await expect(view.getByRole('table', { name: 'Any details with the button' }).getByRole('row', { name: /^Alt\+Shift\+O / })).toContainText('Open in editor');
+    await expect(view.getByRole('rowgroup').filter({ has: page.getByRole('rowheader', { name: 'Any details with the button' }) }).getByRole('row', { name: /^Alt\+Shift\+O / })).toContainText('Open in editor');
     await expect(view.getByRole('button', { name: 'Back to Components' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(view).toHaveCount(0);

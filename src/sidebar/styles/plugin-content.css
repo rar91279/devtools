@@ -29,13 +29,6 @@
   align-items: center;
 }
 
-.plugin-action select {
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-}
-
 .plugin-action-error,
 .plugin-edit-error {
   margin: var(--space-1) var(--space-3);

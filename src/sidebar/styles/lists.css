@@ -14,6 +14,7 @@
 .list-head {
   display: flex;
   align-items: baseline;
+  padding-left: var(--list-edge);
 }
 
 .list-row > svg {
@@ -59,6 +60,16 @@
   text-align: left;
   font-weight: normal;
   vertical-align: baseline;
+}
+
+/* A table that is the list of its pane, not one inside a section */
+.list-table.list-pane {
+  width: 100%;
+  margin: 0;
+}
+
+.list-pane :is(th, td):first-child {
+  padding-left: var(--list-edge);
 }
 
 /* As high as the text, so a button never makes its row higher */

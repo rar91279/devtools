@@ -42,7 +42,9 @@ detail-head {
   white-space: normal;
 }
 
+/* Takes what the name leaves, so it is cut first */
 .detail-state {
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   color: var(--text-muted);

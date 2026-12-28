@@ -84,7 +84,7 @@ describe('settings-page', () => {
     await stop(true);
   });
 
-  it('opens the Keyboard shortcuts view from its link, one table per area, and Back returns to Settings', async () => {
+  it('opens the Keyboard shortcuts view from its link, one table with a heading per area, and Back returns to Settings', async () => {
     const { appHost, onClose, stop } = await render();
     shortcutsLink(appHost)!.click();
     await tasksSettled();
@@ -92,11 +92,12 @@ describe('settings-page', () => {
     expect([heading.textContent!.trim(), heading.getAttribute('tabindex'), document.activeElement?.id]).toEqual(['Keyboard shortcuts', '-1', heading.id]);
     expect(page(appHost)!.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(groupNames(appHost)).toEqual([]);
-    const tables = [...page(appHost)!.querySelectorAll('table')];
-    expect(tables.length).toBe(new Set(SHORTCUTS.map((s) => s.where)).size);
-    const inspector = tables.find((t) => t.querySelector('caption')!.textContent!.trim() === 'Any details with the button')!;
-    expect([...inspector.querySelectorAll('th')].map((th) => th.textContent!.trim())).toEqual(['Keys', 'Action']);
-    const row = [...inspector.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('kbd')!.textContent === 'Alt+Shift+O')!;
+    expect([...page(appHost)!.querySelectorAll('th[scope="col"]')].map((th) => th.textContent!.trim())).toEqual(['Keys', 'Action']);
+    const groups = [...page(appHost)!.querySelectorAll('tbody')];
+    const where = (group: Element) => group.querySelector('tr:first-child > th[scope="rowgroup"][colspan="2"]')?.textContent!.trim();
+    expect(groups.map(where)).toEqual([...new Set(SHORTCUTS.map((s) => s.where))]);
+    const inspector = groups.find((group) => where(group) === 'Any details with the button')!;
+    const row = [...inspector.querySelectorAll('tr')].find((tr) => tr.querySelector('kbd')?.textContent === 'Alt+Shift+O')!;
     expect(row.querySelectorAll('td')[1].textContent!.trim()).toBe('Open in editor');
     const back = page(appHost)!.querySelector<HTMLButtonElement>('button[aria-label="Back to Settings"]')!;
     back.click();

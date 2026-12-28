@@ -178,8 +178,14 @@ button.container-owner:hover {
   margin-top: var(--space-2);
 }
 
+.route-param {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
 .definition-row {
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--row);
   padding: 0 var(--space-3);
   overflow-wrap: anywhere;

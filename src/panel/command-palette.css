@@ -18,22 +18,8 @@
   transform: translateX(-50%);
 }
 
-/* The look of a search row; it always has the focus */
-.palette-field {
-  flex: 0 0 auto;
-  width: 100%;
-  box-sizing: border-box;
-  height: 26px;
-  padding: 0 var(--space-2) 0 calc(var(--search-edge) + var(--space-5));
-  border: 0;
-  border-bottom: 1px solid var(--filter-focus);
-  background: var(--search-icon) no-repeat var(--search-edge) center / 12px 12px;
-  box-shadow: inset 0 -1px 0 var(--filter-focus);
-  outline: none;
-}
-
-@media (forced-colors: active) {
-  .palette-field { outline: 2px solid Highlight; outline-offset: -2px; }
+.command-palette > .search-row {
+  flex: none;
 }
 
 .palette-list {
