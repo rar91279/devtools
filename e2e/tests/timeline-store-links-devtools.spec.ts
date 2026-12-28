@@ -9,6 +9,8 @@ const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'
 const OPTION = (pattern: string) =>
   `[...document.querySelectorAll('#panel-timeline [role=option]')].find((o) => new RegExp(${js(pattern)}).test(o.querySelector('.timeline-title').textContent.trim()))`;
 const DETAIL_BUTTON = (text: string) => `[...document.querySelectorAll('#panel-timeline .timeline-detail button')].find((b) => b.textContent.trim() === ${js(text)})`;
+const FACTS = `[...document.querySelectorAll('#panel-timeline .timeline-detail dt')].map((dt) => dt.textContent.trim() + '=' + dt.nextElementSibling.textContent.trim())`;
+const PAYLOAD_OPEN = `[...document.querySelectorAll('#panel-timeline .timeline-detail .section-header')].find((h) => h.textContent.includes('Payload'))?.getAttribute('aria-expanded')`;
 const CURRENT_PATHS = `[...document.querySelectorAll('#panel-history [role=option][aria-selected="true"] .router-path')].map((el) => el.textContent.trim())`;
 const SELECTED_NODE = `(async () => {
   const UI = await import('./ui/legacy/legacy.js');
@@ -95,6 +97,8 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await app.locator('a.nav-about').click();
     await expect(app.locator('.about-page')).toBeVisible();
     await selectRow(panel, '^Navigated to');
+    await expect.poll(async () => (await panel.eval<string[]>(FACTS)).slice(0, 2)).toEqual(['From=/', 'Path=/about']);
+    expect(await panel.eval<string>(PAYLOAD_OPEN)).toBe('false');
     const id = await panel.eval<number>(`${VM}.timelineTab.selected.row.detail.id`);
     expect(typeof id).toBe('number');
     await panel.eval(`(${DETAIL_BUTTON('Show in Router')}.click(), true)`);
@@ -168,6 +172,13 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await record(panel, app);
     await app.locator('a.nav-about').click();
     await expect(app).toHaveURL(/\/about$/);
+    await selectRow(panel, '^Navigated to /about');
+    // nobody counted the navigations of Aurelia 1 before our script came, so the first row says nothing
+    await expect.poll(async () => (await panel.eval<string[]>(FACTS))[0]).toBe('Path=/about');
+    expect(await panel.eval<string>(PAYLOAD_OPEN)).toBe('false');
+    await app.locator('a.nav-user').click();
+    await selectRow(panel, '^Navigated to /users/1');
+    await expect.poll(async () => (await panel.eval<string[]>(FACTS)).slice(0, 2)).toEqual(['From=/about', 'Path=/users/1']);
     await selectRow(panel, '^Navigated to /about');
     const id = await panel.eval<number>(`${VM}.timelineTab.selected.row.detail.id`);
     expect(typeof id).toBe('number');

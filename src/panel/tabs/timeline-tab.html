@@ -167,11 +167,11 @@
             </div>
           </section>
           <section if.bind="hasPayload" class="section">
-            <button type="button" class="section-header" aria-expanded="${expanded.payload}" click.trigger="toggleSection('payload')">
-              <span class="disclosure ${expanded.payload ? 'open' : ''}"></span>
+            <button type="button" class="section-header" aria-expanded="${expanded[payloadSection]}" click.trigger="toggleSection(payloadSection)">
+              <span class="disclosure ${expanded[payloadSection] ? 'open' : ''}"></span>
               <span class="section-title">Payload</span>
             </button>
-            <div if.bind="expanded.payload" class="section-body">
+            <div if.bind="expanded[payloadSection]" class="section-body">
               <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-label.bind="payloadLogLabel"></property-list>
             </div>
           </section>

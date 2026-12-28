@@ -1866,6 +1866,77 @@ describe('timeline-tab links', () => {
     await stop(true);
   });
 
+  describe('the page before a navigation', () => {
+    const nav = (id: number, title: string, detail: Record<string, unknown> = {}, extra: Partial<TimelineRow> = {}) =>
+      row({ layer: 'navigation', title, detail: { id, path: title.split(' ').find((word) => word.startsWith('/')), ...detail } as TimelineRow['detail'], ...extra });
+    const load = (instructions = '/') => row({ layer: 'navigation', title: `Page loaded at ${instructions}`, detail: { instructions, trigger: 'page load' } });
+    const from = async (rows: TimelineRow[], title: string): Promise<unknown> => {
+      const { shell, tab, stop } = await render();
+      shell.push(...rows);
+      await settle();
+      tab.select(tab.items.filter((item) => item.title === title).at(-1)!);
+      const facts = tab.eventFacts.map((fact) => [fact.term, fact.value]);
+      await stop(true);
+      return facts[0][0] === 'From' ? facts[0][1] : null;
+    };
+
+    it.each([
+      ['a normal one', () => [nav(4, 'Navigated to /'), row(), nav(5, 'Navigated to /about')], '/'],
+      ['a redirected one', () => [nav(4, 'Navigated to /users/1 (redirected from /old-users)', { path: '/users/1' }), nav(5, 'Navigated to /about')], '/users/1'],
+      ['a failed and a cancelled one', () => [nav(2, 'Navigated to /'), nav(3, 'Navigation to /x failed: no', { error: 'no' }), nav(4, 'Navigation to /y cancelled'), nav(5, 'Navigated to /about')], '/'],
+      ['the page load, read after the fact', () => [load('/users/1?tab=a'), nav(2, 'Navigated to /about')], '/users/1?tab=a'],
+      ['the recorded page load', () => [nav(1, 'Page loaded at /', { trigger: 'page load' }), nav(2, 'Navigated to /about')], '/'],
+      ['itself, while it still runs', () => [nav(4, 'Navigated to /'), nav(5, 'Navigating to /about')], '/'],
+    ])('is named after %s', async (_name, make, expected) => {
+      const rows = make();
+      const { title } = rows.at(-1)!;
+      expect(await from(rows, title.startsWith('Navigating') ? `${title}…` : title)).toBe(expected);
+    });
+
+    it.each([
+      ['the first row', () => [nav(2, 'Navigated to /about')]],
+      ['nothing finished before it', () => [nav(3, 'Navigation to /x cancelled'), nav(4, 'Navigated to /about')]],
+      ['a navigation in between was not recorded', () => [nav(2, 'Navigated to /'), nav(4, 'Navigated to /about')]],
+      ['navigations after the page load were not recorded', () => [load(), nav(3, 'Navigated to /about')]],
+      ['Aurelia 1 counts from the injection on', () => [load(), nav(2, 'Navigated to /about', {}, { payload: { channel: 'au:router:navigation-end' } })]],
+    ])('is left out: %s', async (_name, make) => {
+      expect(await from(make(), 'Navigated to /about')).toBeNull();
+    });
+
+    it('does not reach over a reload', async () => {
+      const { shell, tab, stop } = await render();
+      shell.push(nav(1, 'Navigated to /'));
+      shell.navigate();
+      shell.push(nav(2, 'Navigated to /about', {}, { id: 'tl-1', seq: 1 }));
+      await settle();
+      tab.select(tab.items.at(-1)!);
+      expect(tab.eventFacts[0]).toMatchObject({ term: 'Path', value: '/about' });
+      await stop(true);
+    });
+  });
+
+  it('starts with a closed Payload on a navigation and keeps the state apart from other rows', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    shell.push(
+      row({ payload: { x: 1 } }),
+      row({ layer: 'navigation', title: 'Navigated to /', detail: { id: 1, path: '/' }, payload: { id: 1 } }),
+      row({ layer: 'navigation', title: 'Navigated to /about', detail: { id: 2, path: '/about' }, payload: { id: 2 } }),
+    );
+    await settle();
+    const header = () => [...appHost.querySelectorAll<HTMLElement>('.timeline-detail .section-header')].find((el) => el.textContent!.includes('Payload'))!;
+    const expandedAt = async (index: number) => {
+      tab.select(tab.items[index]);
+      await settle();
+      return header().getAttribute('aria-expanded');
+    };
+    expect([await expandedAt(0), await expandedAt(1)]).toEqual(['true', 'false']);
+    header().click();
+    expect([await expandedAt(2), await expandedAt(0)]).toEqual(['true', 'true']);
+    header().click();
+    expect([await expandedAt(1), await expandedAt(0)]).toEqual(['true', 'false']);
+    await stop(true);
+  });
+
   it('shows navigation rows in the Router with the navigation id and path', async () => {
     const showNavigation = mock((_target: unknown) => undefined);
     const { appHost, shell, stop } = await render({ shell: makeShell({ showNavigation }) });

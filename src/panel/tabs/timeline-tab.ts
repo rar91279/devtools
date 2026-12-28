@@ -16,6 +16,7 @@ import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
+import { rootedPath } from '../../shared/route-path';
 import { TableColumns } from '../table-columns';
 import { downloadJson } from '../download';
 import { causeElement, causeParent } from './origin-note';
@@ -146,9 +147,10 @@ interface Chip {
   title: string;
 }
 
-function navigationFields(detail: NonNullable<TimelineRow['detail']>): Record<string, unknown> {
+function navigationFields(detail: NonNullable<TimelineRow['detail']>, from: string | null): Record<string, unknown> {
   const { path, trigger, components, redirectedFrom, error } = detail;
   return {
+    ...(from === null ? {} : { From: from }),
     Path: path,
     ...(trigger == null ? {} : { Trigger: triggerWords(trigger) }),
     ...(components == null ? {} : { Components: components }),
@@ -194,6 +196,29 @@ function latestOf(fresh: TimelineRow[]): TimelineRow[] {
 const isWarning = (row: TimelineRow): boolean => row.layer === 'warnings';
 
 const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
+
+const isNavigationEnd = (row: TimelineRow): boolean => /^(Navigated to|Page loaded at) /.test(row.title);
+
+/** The path the page was on before items[at], or null when a navigation between the two is not in the list. The router counts its navigations, so a missing number is one that nobody recorded */
+function pageBefore(items: TimelineItem[], at: number): string | null {
+  const { row, page } = items[at];
+  let id = row.detail?.id;
+  if (typeof id !== 'number') return null;
+  for (let i = at - 1; i >= 0 && items[i].page === page; i--) {
+    const { layer, detail, title } = items[i].row;
+    if (layer !== 'navigation' || detail?.id === id) continue;
+    if (detail?.id == null) {
+      // A page load read after the fact has no number: it is the first of Aurelia 2's router, while the Aurelia 1 count starts with our script
+      const counted = !(row.payload && typeof row.payload === 'object' && 'channel' in row.payload);
+      if (title.startsWith('Page loaded at ')) return counted && id === 2 ? rootedPath(String(detail?.instructions)) : null;
+      continue;
+    }
+    if (detail.id !== id - 1) return null;
+    id = detail.id as number;
+    if (isNavigationEnd(items[i].row)) return String(detail.path);
+  }
+  return null;
+}
 
 const rowKey = (id: string, page: number): string => `${page}-${id}`;
 
@@ -309,7 +334,7 @@ export class TimelineTab {
   loaded: { line: string; items: TimelineItem[]; folded: Map<string, string> } | null = null;
   fileError: string | null = null;
   fileInput: HTMLInputElement | null = null;
-  expanded: Record<string, boolean> = { event: true, payload: true };
+  expanded: Record<string, boolean> = { event: true, payload: true, navigationPayload: false };
   /** The list's scroll position below the header, its height and the row height: the inputs of the rendered window */
   viewTop = 0;
   viewHeight = 0;
@@ -574,8 +599,17 @@ export class TimelineTab {
       delete detail.from;
       delete detail.to;
     }
-    const own = row.layer === 'navigation' && detail.path != null ? navigationFields(detail) : ownFields(row, detail);
+    const own = row.layer === 'navigation' && detail.path != null ? navigationFields(detail, this.pageBefore) : ownFields(row, detail);
     return facts({ ...(subscribers === undefined ? {} : { Subscribers: subscribers }), ...own });
+  }
+
+  private get pageBefore(): string | null {
+    const { shownItems, selectedId } = this;
+    if (!shownItems.length) return null;
+    // Read raw: it follows the list, not each of its thousands of rows
+    const items = ProxyObservable.unwrap(shownItems);
+    const at = items.findIndex((item) => item.key === selectedId);
+    return at < 0 ? null : pageBefore(items, at);
   }
 
   get errorCauses(): string[] {
@@ -624,6 +658,11 @@ export class TimelineTab {
 
   get payloadLogLabel(): string {
     return `${this.selected?.row.title ?? ''} payload`;
+  }
+
+  /** A navigation's payload holds the router's own objects, so it opens and closes apart from the others */
+  get payloadSection(): string {
+    return this.selected?.row.layer === 'navigation' ? 'navigationPayload' : 'payload';
   }
 
   get hasPayload(): boolean {
