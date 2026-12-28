@@ -170,6 +170,23 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
+  test('2f: Navigate goes to a route without a parameter at once', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await route(panel, 'users/:id').click();
+    await expect(routerTab(panel).getByRole('button', { name: 'Use in Navigate' })).toBeVisible();
+    await route(panel, 'about').click();
+    await expect(routerTab(panel).getByRole('button', { name: 'Use in Navigate' })).toHaveCount(0);
+    const navigate = routerTab(panel).getByRole('button', { name: 'Navigate', exact: true });
+    await expect(navigate).toHaveAttribute('title', 'Go to /about in the page');
+    await expect(app).toHaveURL(/\/users\/1$/);
+    await navigate.click();
+    await expect(app).toHaveURL(/\/about$/);
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+    await expect(routerTab(panel).getByRole('textbox', { name: 'Navigate to path' })).toHaveValue('/about');
+    await app.close();
+    await panel.close();
+  });
+
   test('3: route detail and Select in Components', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/2?tab=posts', tab: 'router' });
     await route(panel, 'users/:id').click();

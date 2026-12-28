@@ -688,12 +688,16 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app).toHaveURL(/\/old-users$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
 
-    await panel.eval(`(${route('about')}.click(), true)`);
-    const useInNavigate = `[...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Use in Navigate')`;
-    await expect.poll(() => panel.eval<boolean>(`!!${useInNavigate}`)).toBe(true);
-    await panel.eval(`(${useInNavigate}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-router .navigate-input').value`)).toBe('/about');
+    const field = `document.querySelector('#panel-router .navigate-input').value`;
+    const button = `document.querySelector('#panel-router .use-in-navigate')?.textContent.trim() ?? ''`;
+    await panel.eval(`(${route('users/:id')}.click(), true)`);
+    await expect.poll(() => panel.eval<string>(button)).toBe('Use in Navigate');
+    await panel.eval(`(${route('about')}.click(), ${route('about')}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
+    await expect.poll(() => panel.eval<string>(field)).toBe('/about');
+    await expect.poll(() => panel.eval<string>(button)).toBe('Navigate');
     await expect(app).toHaveURL(/\/old-users$/);
+    await panel.eval(`(document.querySelector('#panel-router .use-in-navigate').click(), true)`);
+    await expect(app).toHaveURL(/\/about$/);
     panel.close();
   });
 

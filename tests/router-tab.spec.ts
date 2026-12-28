@@ -1317,6 +1317,92 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
+  const useButton = (root: Element) => root.querySelector('.use-in-navigate') as HTMLButtonElement;
+  const navigateField = (root: Element) => root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
+  const choose = async (root: Element, id: string) => {
+    ([...root.querySelectorAll('[role="treeitem"]')].find((row) => row.id === `tree-${id}`) as HTMLElement).click();
+    await settle();
+  };
+  const hostWith = (...children: RouteNodeInfo[]) => {
+    const host = makeHost();
+    const base = snapshot('about');
+    host.getRouterSnapshot.mockResolvedValue({ ...base, tree: { ...base.tree!, children: [...base.tree!.children, ...children] } });
+    return host;
+  };
+
+  it('a route without a parameter has Navigate, which goes there once and shows the path in the field', async () => {
+    const { root, host, stop } = await render();
+    await choose(root, '//about');
+    expect(useButton(root).textContent!.trim()).toBe('Navigate');
+    expect(useButton(root).title).toBe('Go to /about in the page');
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    useButton(root).click();
+    await settle();
+    expect(host.routerLoad.mock.calls).toEqual([['/about']]);
+    expect(navigateField(root).value).toBe('/about');
+    await stop(true);
+  });
+
+  it.each([
+    ['the home route', node('', { id: '//home' }), '//home', '/'],
+    ['a redirect', node('old-users', { config: { ...DEFAULT_CONFIG, redirectTo: 'users/1' } }), '//old-users', '/old-users'],
+    ['a child', node('reports', { children: [node('summary', { id: '//reports/summary' })] }), '//reports/summary', '/reports/summary'],
+    ['a pattern with a leading slash', node('/shop'), '///shop', '/shop'],
+    ['a colon inside a segment', node('at-12:30'), '//at-12:30', '/at-12:30'],
+  ])('Navigate goes to %s', async (_name, route, id, path) => {
+    const host = hostWith(route);
+    const { root, stop } = await render(host);
+    await choose(root, id);
+    expect(useButton(root).textContent!.trim()).toBe('Navigate');
+    useButton(root).click();
+    await settle();
+    expect(host.routerLoad.mock.calls).toEqual([[path]]);
+    await stop(true);
+  });
+
+  it.each([
+    ['its own parameter', node('users/:id/posts'), '//users/:id/posts'],
+    ['a parameter in a parent', node('teams/:id', { children: [node('posts', { id: '//team/posts' })] }), '//team/posts'],
+    ['a parameter in an active parent', node('teams/:id', { active: true, finalPath: 'teams/2', children: [node('posts', { id: '//team/posts' })] }), '//team/posts'],
+    ['an optional parameter', node('users/:id?'), '//users/:id?'],
+    ['a constrained parameter', node('orders/:nr{{\\d+}}'), '//orders/:nr{{\\d+}}'],
+    ['a wildcard', node('files/*rest'), '//files/*rest'],
+    ['an active route with a parameter', node('users/:id/edit', { active: true, finalPath: 'users/2/edit' }), '//users/:id/edit'],
+    ['a lazy route whose path is not known yet', node('(lazy)', { lazy: true, hooks: null }), '//(lazy)'],
+  ])('%s keeps Use in Navigate, which only fills the field', async (_name, route, id) => {
+    const host = hostWith(route);
+    const { root, stop } = await render(host);
+    await choose(root, id);
+    expect(useButton(root).textContent!.trim()).toBe('Use in Navigate');
+    expect(useButton(root).title).toBe('Put this route in Navigate, then press Enter');
+    useButton(root).click();
+    await settle();
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    expect(navigateField(root).value).not.toBe('');
+    await stop(true);
+  });
+
+  it('the root row keeps Use in Navigate', async () => {
+    const { root, host, stop } = await render();
+    await choose(root, '/');
+    expect(useButton(root).textContent!.trim()).toBe('Use in Navigate');
+    useButton(root).click();
+    await settle();
+    expect(host.routerLoad).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('a failed Navigate shows the result line of Go', async () => {
+    const host = makeHost();
+    host.routerLoad.mockResolvedValue({ error: 'boom' });
+    const { root, stop } = await render(host);
+    await choose(root, '//about');
+    useButton(root).click();
+    await settle();
+    expect(root.querySelector('#router-navigate-result')!.textContent).toBe('Navigation to /about failed: boom');
+    await stop(true);
+  });
+
   it('gives a History row its full Details text as the cell title', async () => {
     const { root, shell, stop } = await render();
     shell.push(nav('start', 7, 1000, { instructions: 'old-users' }), nav('end', 7, 1008, { instructions: 'users/1', redirectedFrom: '/old-users' }));
@@ -1499,8 +1585,8 @@ describe('RouterTab rendered', () => {
     await stop(true);
   });
 
-  it('Alt+Enter and a double-click on a route select it and run Use in Navigate; a double-click beside the rows does nothing', async () => {
-    const { root, stop } = await render();
+  it('Alt+Enter and a double-click on a route select it and only fill Navigate; a double-click beside the rows does nothing', async () => {
+    const { root, host, stop } = await render();
     document.body.appendChild(root);
     const row = (id: string) => root.querySelector(`[id="tree-${id}"]`) as HTMLElement;
     const input = () => root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
@@ -1522,6 +1608,7 @@ describe('RouterTab rendered', () => {
     root.querySelector('.tree-body')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await settle();
     expect(input().value).toBe('');
+    expect(host.routerLoad).not.toHaveBeenCalled();
     await stop(true);
   });
 

@@ -43,6 +43,10 @@ const ORIGIN_RETRY_MS = 200;
 const MIN_PATH_CHARS = 6;
 /** A route pattern's parameter with its colon, constraint and optional mark */
 const PARAM = /:\w+(\{\{.*?\}\})?\??/;
+/** A pattern with a segment the user has to fill in: a parameter or a wildcard */
+const NEEDS_INPUT = /(^|\/)[:*]/;
+/** The hook's name for a route whose path is known only after its import */
+const UNKNOWN_PATH = '(lazy)';
 
 export interface RouterShell {
   timelineBufferSize: number;
@@ -169,7 +173,8 @@ function ownSegment(node: RouteNodeInfo): string {
   return tail && node.finalPath.endsWith(`/${tail}`) ? node.finalPath.slice(0, -tail.length - 1) : node.finalPath || node.path;
 }
 
-const routePath = (chain: RouteNodeInfo[]): string => `/${chain.map(ownSegment).filter(Boolean).join('/')}`;
+// Without its outer slashes a segment cannot make "//about", which Aurelia 1 opens as another site
+const routePath = (chain: RouteNodeInfo[]): string => `/${chain.map((node) => ownSegment(node).replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/')}`;
 
 function findWhere(node: RouteNodeInfo | null | undefined, test: (node: RouteNodeInfo) => boolean): RouteNodeInfo | null {
   if (!node) return null;
@@ -1111,6 +1116,30 @@ export class RouterTab {
 
   // Navigate input
 
+  /** The selected route from the top of the tree down, without the root; empty for the root and for a route no longer in the tree */
+  private get selectedChain(): RouteNodeInfo[] {
+    return chainTo(this.snapshot?.tree, this.selected?.id ?? '').slice(1);
+  }
+
+  get navigatesAtOnce(): boolean {
+    const chain = this.selectedChain;
+    return chain.length > 0 && !chain.some(({ path }) => path === UNKNOWN_PATH || NEEDS_INPUT.test(path));
+  }
+
+  get useRouteLabel(): string {
+    return this.navigatesAtOnce ? 'Navigate' : 'Use in Navigate';
+  }
+
+  get useRouteTitle(): string {
+    return this.navigatesAtOnce ? `Go to ${routePath(this.selectedChain)} in the page` : 'Put this route in Navigate, then press Enter';
+  }
+
+  useRoute(): void {
+    if (!this.navigatesAtOnce) return this.prefill();
+    this.navigateValue = routePath(this.selectedChain);
+    void this.go();
+  }
+
   async go(): Promise<void> {
     const path = this.navigateValue.trim();
     if (!path) return;
@@ -1223,7 +1252,7 @@ export class RouterTab {
   prefill(): void {
     const node = this.selected;
     if (!node) return;
-    const chain = chainTo(this.snapshot?.tree, node.id).slice(1);
+    const chain = this.selectedChain;
     const path = (this.navigateValue = routePath(chain.length ? chain : [node]));
     this.dropCheck();
     this.result = null;
