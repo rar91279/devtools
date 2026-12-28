@@ -2744,3 +2744,64 @@ Checked against HEAD:
 | `property-watch-devtools` "with Watch and Break both on" failed once, because the second menu click did not switch Pause on; then 4 of 4 passed | open, seen once | not caused by the fixes after the QA as far as known |
 
 First click in a new view on Aurelia 1 with DevTools open (the open point of 99/22): 0.8 ms with 20 components, 4.5 ms with 1,000 and 14.5 ms with 5,000, then 0.1 to 0.2 ms as without DevTools.
+
+## Round 100
+
+Planned on 2026-12-28 by the Project Owner with the Architect, on HEAD `e83aa8d2`.
+
+Context:
+- The scope is the plan in the roadmap, "Next: round 100": the twelve points of the fourth review (`framework-users-review-2026-12-28.md`, section 5), the decisions of the user on it and the leftovers of round 99. Order, names and groups are kept.
+- Nothing to archive: round 99 is archived. Seventeen changes, one for each item; `openspec validate --all --strict`: 77 of 77.
+- The points were checked by reading the code. All are still open at HEAD, nothing was dropped or deferred. Nothing was tried in a browser.
+
+Bytes at HEAD (`dist` and a scratch build are equal for the first two): `hook.js` 259,882 of 260,000, `hook-plugins.js` 19,866 of 20,000, `hook-agents.js` 29,972 of 30,000, `prehook.js` 3,714 of 4,096.
+
+Measured in scratch builds; the code was only built, never run or type-checked, and the repo was not changed. Real code can cost more:
+
+| Step | File | Bytes | Then |
+|---|---|---|---|
+| 100/13, a read of its own in the plugin file | `hook-plugins.js` | +256 to +293 | **over the bar** |
+| 100/13, the read of `updates.ts` handed over | `hook.js` | +93 | 259,975 |
+| the same, Aurelia 2 only | `hook-plugins.js` | +62 | 19,928 |
+| the same with Aurelia 1, one wrapper too many | `hook-plugins.js` | +145 | 20,011, 11 over; without the wrapper it should fit |
+| 100/13, agents get no value | `hook-agents.js` | +15 | 29,987 |
+| 100/15, the frozen value | `hook.js` | +8 | 259,983 with 100/13 |
+| 100/16, one helper for the closed shadow host | `hook.js` | -107 | measured alone on HEAD: 259,775 |
+| 100/17, the component of an error | `hook.js` | +81 | measured alone on HEAD: 259,963 |
+| 100/17, the first old value, on top of it | `hook.js` | +29 | 259,992 |
+| 100/17, the child on Aurelia 1 | `hook.js` | not measured | |
+
+So 100/17 fits only after 100/16. Between 100/15 and 100/16 about 17 bytes are left.
+
+Checked against HEAD:
+
+| Point | State at HEAD | Pick |
+|---|---|---|
+| Review 1 Failed Editor click | true: `EditorOpener.run()` only announces; Router and inspector have a line of their own; the status bar is not there in every tab | 100/1 `editor-failure-shown` |
+| Review 2 Not observed | true: the list exists and is used only when nothing is observed; with a closed section the panel does not know yet which fields only the view writes | 100/2 `not-observed-everywhere`; reads the data flow once per selection when a row is marked, if that is fast enough |
+| Review 6 Problems | true | 100/3 `problems-left-out` |
+| Review 3 Profiler | true | 100/4 `profiler-names-method`; agents do not get the method |
+| Review 4 One name for one click | true; the cause of a Timeline row has no handler, so the words come from the row it points to | 100/5 `one-name-one-click` |
+| Review 5 First line | true | 100/6 `first-line-yours` |
+| Review 7 Room | true: the split of Messaging has no ratio of its own | 100/7 `room-for-the-value` |
+| Review 8 Two facts | true | 100/8 `own-plugins-page-before` |
+| Review 11 Log to console | true; an entry of a closed menu has no key, so Messaging needs the listener that Services has | 100/9 `log-in-one-place` |
+| Review 10 Store file, Alt+Enter | true | 100/10 `store-file-and-jump` |
+| Store actions in the Timeline | the panel gets time and cause already; the list of layers, the exclude rules and the file format know only rows of the hook, and the first two are bundled in `hook.js` | 100/11 `store-rows-in-timeline`; a layer of the panel only |
+| Navigate at once | true | 100/12 `route-navigate` |
+| Value in Validation | not there; fits only with 93 bytes of `hook.js` | 100/13 `validation-value` |
+| Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor` |
+| Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99` |
+| Room | true | 100/16 `hook-room` |
+| Review 12 Three answers | true | 100/17 `answers-from-the-hook` |
+
+The flaky `messaging-panel.spec.ts:68`: read, not reproduced. No style rule hides the chip Framework for its width. The cause is open; 100/15 looks for it in the panel first.
+
+### Not in this round
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 28 bytes left; the actions need hook bytes. They read actions with the store tool |
+| A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
+| One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
+| Section 6 of the fourth review and every "Not taken" of section 5 | ruled out | rejected there; the decisions of the user in the roadmap win |
