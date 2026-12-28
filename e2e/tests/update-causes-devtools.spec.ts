@@ -1,8 +1,8 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
-// Track updates alone names the click as plain text. With the Timeline recording too, a publish names the click that caused it, Caused by and
-// Updates link back to that click row, and two clicks in one task are two causes
+// Track updates alone names the click without a link to a row. With the Timeline recording too, a publish names the click that caused it, Caused by,
+// Updates, Messaging and Store link back to that click row, and two clicks in one task are two causes. Messaging and Store name the click also when nothing records
 
 const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -12,7 +12,7 @@ const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui
 const UPDATES_HEADER = `document.querySelector('${INSPECTOR} [data-section="updates"]')`;
 const INSPECTOR_VM = `document.querySelector('${INSPECTOR}').$au['au:resource:custom-element'].viewModel`;
 const CAUSE_LINK =
- `document.querySelector('${INSPECTOR} .recent-update-head .recent-update-cause button')`;
+ `document.querySelector('${INSPECTOR} .recent-update-head .cause-words button')`;
 
 type Row = { id: string; layer: string; title: string; cause?: { rowId: string; label: string } };
 const hookRows = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows as Row[]);
@@ -127,7 +127,57 @@ test.describe('Update causes in real DevTools', () => {
       panel.close();
     });
 
-    test(`Messaging and Store show Caused by and link to the click row on Aurelia ${version}`, async () => {
+    test(`Updates name the component of another handler, which the name selects, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['configureTimeline', 'getTimeline']);
+      await selectCounter(panel);
+      await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
+      const cause = `document.querySelector('${INSPECTOR} .recent-update-head .recent-update-cause')`;
+      // the first click may land before the page turned tracking on
+      await expect.poll(async () => {
+        await app.locator('.increment-btn').first().click();
+        return panel.eval<string>(`${cause}?.textContent.trim() ?? ''`);
+      }, { timeout: 10000 }).toBe('click → app.increment()');
+      expect(await panel.eval<string[]>(`[...${cause}.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)`)).toEqual(['app', 'Open increment() of app in Sources', 'Open increment() of app in editor']);
+      await panel.eval(`(${cause}.querySelector('.link-btn').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('app');
+      panel.close();
+    });
+
+    test(`Messaging and Store name the click and its component while nothing records on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['configureTimeline', 'getTimeline']);
+      const [storeButton, storeWords, owner] = version === 1 ? ['button.add-todo-btn', 'click → app.addTodo()', 'app'] : ['button.store-add-btn', 'click → dispatch addItem in store-panel', 'store-panel'];
+      const MESSAGING = `${VM}.messagingTab`;
+      const STORE = `${VM}.storeTab`;
+      const lineOf = (tab: string) => panel.eval<string>(`document.querySelector('#panel-${tab} .cause-line')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`);
+
+      await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording as boolean), { timeout: 10000 }).toBe(true);
+      await app.locator('counter .increment').first().click();
+      await expect.poll(() => panel.eval<number>(`${MESSAGING}.messages.find((m) => m.name === 'counter:changed')?.seq ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
+      await panel.eval(`(${MESSAGING}.selectMessage(((m) => m.page + '-' + m.seq)(${MESSAGING}.messages.find((m) => m.name === 'counter:changed'))), true)`);
+      await expect.poll(() => lineOf('messaging')).toBe('click → counter.increment()');
+
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => panel.eval<number>(`${STORE}?.records.length ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
+      await app.locator(storeButton).click();
+      await expect.poll(() => panel.eval<boolean>(`${STORE}.records.some((r) => r.cause)`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${STORE}.select(${STORE}.records.find((r) => r.cause).index), true)`);
+      await expect.poll(() => lineOf('store')).toBe(storeWords);
+      expect(await isRecording(app)).toBe(false);
+      expect((await hookRows(app)).filter((row) => row.layer !== 'navigation')).toEqual([]);
+      await panel.eval(`(document.querySelector('#panel-store .cause-line .link-btn').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe(owner);
+      panel.close();
+    });
+
+    test(`Messaging and Store link the click to its Timeline row on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
@@ -151,7 +201,7 @@ test.describe('Update causes in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => panel.eval<number>(`${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause)?.seq ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
       await panel.eval(`(${MESSAGING}.selectMessage(((m) => m.page + '-' + m.seq)(${MESSAGING}.messages.find((m) => m.name === 'counter:changed' && m.cause))), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .cause-line')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.increment/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-messaging .cause-line')?.textContent.trim() ?? ''`)).toBe('click → counter.increment()');
       await expect.poll(() => listed(panel, incClick.id), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('#panel-messaging .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
@@ -160,7 +210,7 @@ test.describe('Update causes in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => panel.eval<boolean>(`${STORE}.records.some((r) => r.cause)`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${STORE}.select(${STORE}.records.find((r) => r.cause).index), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .cause-line')?.textContent.trim() ?? ''`)).toMatch(/^Caused by click button\.(add-todo-btn|store-add-btn)/);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .cause-line')?.textContent.trim() ?? ''`)).toBe(version === 1 ? 'click → app.addTodo()' : 'click → dispatch addItem in store-panel');
       await expect.poll(() => listed(panel, storeClick.id), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('#panel-store .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
