@@ -45,6 +45,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     revealInElements: mock(),
     highlight: mock().mockResolvedValue(true),
     openInSources: mock().mockResolvedValue(true),
+    viteBase: mock().mockResolvedValue(null),
     openMemberSource: mock().mockResolvedValue(true),
     getExpandedValue: mock().mockResolvedValue(null),
     getLifecycleHooks: mock().mockResolvedValue(null),
