@@ -348,7 +348,7 @@ When a parent object on a watched path is replaced and its own observer reports 
 - **THEN** both listeners are released and the live region reads "Stopped the watch on selectedUser.name: selectedUser was replaced."
 
 ### Requirement: Watches end when DevTools closes
-When the hook receives the DevTools-closed message, it SHALL end every live component watch and every Log and Break watch, restore each watched property and keep no reference to the watched controllers.
+When the hook receives the DevTools-closed message, it SHALL end every live component watch and every Log and Break watch, remove their listeners and keep no reference to the watched controllers. An observer that a click made for a field SHALL stay, because the page may use it by then.
 
 #### Scenario: Break watch then close [unit]
 - **WHEN** a Break watch is set on `counter.value`, the devtools-closed message arrives and `value` is written

@@ -22,7 +22,7 @@ None.
 
 ### Modified Capabilities
 
-- `property-watch-and-break`: A watched field stays not observed; A reload creates no observer; Unobserved and unsupported properties; Watch subscription; Snapshot watch fields; Unavailable watch; Nested and getter watches
+- `property-watch-and-break`: A watched field stays not observed; A reload creates no observer; Unobserved and unsupported properties; Watch subscription; Snapshot watch fields; Unavailable watch; Nested and getter watches; Watches end when DevTools closes
 - `agent-tools`: Agents create no observer unasked
 
 ## Impact

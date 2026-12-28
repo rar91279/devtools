@@ -24,6 +24,7 @@ None.
 
 - `property-watch-and-break`: Watch a value of a service; One value has one watch; Service watches are restored after a reload; Inspector edits never pause; Row menu eligibility and closing
 - `services-tab`: Watched values in State
+- `timeline-recording`: Watched change rows
 
 ## Impact
 

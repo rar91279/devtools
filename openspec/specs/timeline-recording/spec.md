@@ -393,7 +393,7 @@ On Aurelia 1 a listener binding whose owner the v1 index did not find SHALL be l
 - **THEN** the v1 tree is walked once
 
 ### Requirement: Watched change rows
-While the `events` layer is recorded, each change of a property whose watch has Log changes or Break on change on SHALL add one row with layer `events`, title `<component>.<property>`, the component's id and name, a `detail` with `change: "watched"` and one-line previews of the old and new value, and the old and new value as a bounded payload.
+While the `events` layer is recorded, each change of a property whose watch has Log changes or Break on change on SHALL add one row with layer `events`, title `<component>.<property>`, the component's id and name (none for a value of a service, which gives the title its name), a `detail` with `change: "watched"` and one-line previews of the old and new value, and the old and new value as a bounded payload.
 
 #### Scenario: Logged change [unit]
 - **WHEN** Log changes is on for `value` and it changes from 1 to 2 while Events are recorded
@@ -402,6 +402,10 @@ While the `events` layer is recorded, each change of a property whose watch has 
 #### Scenario: Large value [unit]
 - **WHEN** the new value is a 10 000-item array
 - **THEN** the row's payload holds at most 50 items of it
+
+#### Scenario: Value of a service [unit]
+- **WHEN** Log changes is on for `user` of `SessionStore` and it changes while Events are recorded
+- **THEN** the row has the title `SessionStore.user` and no component
 
 ### Requirement: Watched change row timing and cost
 With Break on change the watched-change row SHALL be added before the pause. Without recording or with the `events` layer off, a change the user watches SHALL add no row and cost no more than a flag check. A change an agent watches (see agent-tools) SHALL add its row in every recording, whatever the layers.
