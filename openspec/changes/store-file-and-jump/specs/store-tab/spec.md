@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Import opens a file
-The import editor SHALL have a button "Open file…" that puts the text of a chosen file into the field and sends nothing. While the text holds the value "[hidden]", Apply and Ctrl/Cmd+Enter SHALL be off and the editor SHALL read "Some values were hidden when this was saved. Replace [hidden] first."
+The import editor SHALL have a button "Open file…" that puts the text of a chosen file into the field and sends nothing; a file over 20 MB SHALL only show "This file is larger than 20 MB.". While the text holds the value "[hidden]", Apply and Ctrl/Cmd+Enter SHALL be off and the editor SHALL read "Some values were hidden when this was saved. Replace [hidden] first."
 
 #### Scenario: Saved file [unit]
 - **WHEN** the user opens a file with `{ "count": 5 }`

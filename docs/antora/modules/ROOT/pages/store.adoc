@@ -31,6 +31,7 @@ A smaller state shows no size, nor does a state that was not kept.
 * *Pin in log* (in a state row's *More actions* menu) keeps one value in view: the log then gets a column named after the path (hover its header for "Value of cart.total after each action"), and each row shows in it, in muted text, that path's value after its action, for example `42`.
 A row shows "–" when the path did not exist in that state, and "not kept" when its state was dropped before you pinned; hovering the value shows it in full (up to 80 characters).
 The toolbar shows *Pinned* and the path; its close icon (*Unpin*) unpins.
+So it answers at which action a value went wrong.
 Each store has one pin; pinning another row replaces it.
 The pin is kept per site and store, so it comes back when you open DevTools again.
 The page reads the value at each dispatch only while a path is pinned.
@@ -42,9 +43,11 @@ Each row's Changes column shows how many state paths its action changed ("3"; ho
 The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button above the state) sets the page to the selected row's state.
 Where it cannot, it is off, but the keyboard still reaches it and its tooltip says why.
-It is the only way to jump: selecting rows with a click or the arrow keys, or going to the state with kbd:[Enter], never changes the page.
+kbd:[Alt+Enter] on the selected row does the same, so kbd:[↓] and kbd:[Alt+Enter] walk through the history.
+Nothing else in the log changes the page: not a click, a double-click, the arrow keys or kbd:[Enter], which goes to the state.
 To go back to the initial state, select the `@init` row and use Jump to state.
 Rows after the current one stay, so you can jump forward again.
+There is no Skip for a single action, because the tab only restores states the store really had and never runs your actions again.
 * *Edit a value*: on the current row, text, number, `true`/`false` and `null` values in the state can be edited like in the inspector (click the value, or kbd:[Enter]).
 The page's store gets the new state and the log gets an `@edit <path>` row (for example `@edit user.name`) that becomes current and shows the path and value as its payload; the tab says "Page state changed: user.name".
 To undo it, select the row before it and use Jump to state.
@@ -93,6 +96,8 @@ A page load records again.
 * The state pane's toolbar has *Jump to state* and *Show in Timeline*; *More actions* (the "…" button) holds *Export*, *Copy as test* and *Import…*.
 * *Export* downloads the shown state as `<store>-state.json`, with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] (by default `token`, `password` and similar) written as `"[hidden]"`.
 * *Import…* opens the shown state as JSON; edit it and *Apply* (kbd:[Ctrl+Enter] or kbd:[Cmd+Enter]) to set it as the page's state.
+*Open file…* puts a file saved with *Export* (up to 20 MB) into the field; the page changes only with *Apply*.
+While a value in the text is `"[hidden]"`, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first."
 The log gets an `@import` row.
 * *Copy as test* (in More actions, after Export) copies a test body for the selected action: a comment with the store, the action number and its name, the state before, the action and the state after as JSON, and one assertion.
 On `@aurelia/state` it reads `expect(handler(before, action)).toEqual(after);` (rename `handler` to your action handler); on `aurelia-store` `expect(await addTodo(before, "Todo 2")).toEqual(after);`.

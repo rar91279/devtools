@@ -2786,7 +2786,7 @@ Checked against HEAD:
 | Review 7 Room | true: the split of Messaging has no ratio of its own | 100/7 `room-for-the-value` |
 | Review 8 Two facts | true | 100/8 `own-plugins-page-before` |
 | Review 11 Log to console | true; an entry of a closed menu has no key, so Messaging needs the listener that Services has | 100/9 `log-in-one-place` |
-| Review 10 Store file, Alt+Enter | true | 100/10 `store-file-and-jump` |
+| Review 10 Store file, Alt+Enter | true | 100/10 `store-file-and-jump`, built: no hook byte. Replaces 98/11, where the button was the only way to jump: Alt+Enter in the log jumps too |
 | Store actions in the Timeline | the panel gets time and cause already; the list of layers, the exclude rules and the file format know only rows of the hook, and the first two are bundled in `hook.js` | 100/11 `store-rows-in-timeline`; a layer of the panel only |
 | Navigate at once | true | 100/12 `route-navigate` |
 | Value in Validation | not there; fits only with 93 bytes of `hook.js` | 100/13 `validation-value` |

@@ -24,6 +24,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Log to console** stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
 
+- **Store**: *Open file…* in the import editor opens the file that *Export* saved. While it holds a value that was hidden, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first." **Alt+Enter** in the log jumps to the state of the selected row; a click, Enter and a double-click still never change the page. The tooltip of *Pin in log* says what it does. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

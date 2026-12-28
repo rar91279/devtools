@@ -150,7 +150,7 @@ With no difference the Changes section SHALL say "No state change"; when the pre
 - **THEN** the Changes section says "No state change"
 
 ### Requirement: Jump to state
-"Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be offered only as a button in the state pane header when the selected row is not current. No confirmation SHALL be asked. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
+"Jump to state" SHALL call `storeJumpTo(store, index)` for the selected row. It SHALL be a button in the state pane header while the selected row is not current, with the title "Jump to state (Alt+Enter in the list)", and Alt+Enter on that row. A click, Enter and a double-click SHALL NOT change the page. On success the current marker SHALL move and the live region SHALL announce "Page state set to #N <label>".
 
 #### Scenario: Jump from the button
 - **WHEN** row 1 is selected while row 2 is current and the user activates "Jump to state"
@@ -167,6 +167,14 @@ With no difference the Changes section SHALL say "No state change"; when the pre
 #### Scenario: End to end on the fixture
 - **WHEN** the production fixture dispatched two actions and the tab jumps to row 1
 - **THEN** the fixture DOM shows the state after the first action
+
+#### Scenario: Alt+Enter [unit]
+- **WHEN** row 1 has focus while row 2 is current and the user presses Alt+Enter
+- **THEN** the host receives `storeJumpTo('default', 1)` once
+
+#### Scenario: Alt+Enter without effect [unit]
+- **WHEN** the row is current, or the store has no time travel, and the user presses Alt+Enter
+- **THEN** the host receives no `storeJumpTo`
 
 ### Requirement: Clear log
 "Clear action log" (visible text "Clear", disabled while only row 0 is there) SHALL remove the rows from the tab only and never call the page. Afterwards the log SHALL hold one row `@cleared` with the current state, and focus SHALL move to the log. Ctrl/Cmd+L SHALL do the same (button title "Clear action log (Ctrl+L)"); Ctrl/Cmd+K SHALL NOT clear the log.
@@ -210,6 +218,21 @@ Import SHALL open an inline editor "State (JSON)" prefilled with the shown state
 #### Scenario: Import on the fixture
 - **WHEN** the user imports `{ "count": 5, "items": [] }`
 - **THEN** the page shows 5 and the log's newest row is the current `@import`
+
+### Requirement: Import opens a file
+The import editor SHALL have a button "Open file…" that puts the text of a chosen file into the field and sends nothing; a file over 20 MB SHALL only show "This file is larger than 20 MB.". While the text holds the value "[hidden]", Apply and Ctrl/Cmd+Enter SHALL be off and the editor SHALL read "Some values were hidden when this was saved. Replace [hidden] first."
+
+#### Scenario: Saved file [unit]
+- **WHEN** the user opens a file with `{ "count": 5 }`
+- **THEN** the field holds that text and the host received nothing
+
+#### Scenario: Hidden value [unit]
+- **WHEN** the text holds `"token": "[hidden]"`
+- **THEN** Apply is off and the sentence is shown; after replacing it Apply is on
+
+#### Scenario: Export and open [e2e]
+- **WHEN** the user exports a state, opens the file and presses Apply, on both fixtures
+- **THEN** the page shows that state
 
 ### Requirement: Import without time travel
 Import SHALL be disabled with the title "Time travel is off: this store does not keep past states." when time travel is unavailable.
@@ -275,7 +298,7 @@ A `{ error }` result SHALL show an inline notice with `role="alert"`, the messag
 - **THEN** the snapshot is requested again
 
 ### Requirement: Keyboard
-The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row and Up to the next newer one, Home SHALL select the newest row and End row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL move the focus to the state of the selected row. No key of the log SHALL change the page. Shortcuts of the log SHALL apply only while focus is inside the Store tab; Ctrl+L follows "One Clear shortcut".
+The action log SHALL be a single tab stop with roving tabindex. Down SHALL move to the next older row, Up to the next newer one, Home to the newest and End to row 0, PageUp/PageDown SHALL move by one visible page, and Enter SHALL move the focus to the state of the selected row. No key of the log but Alt+Enter ("Jump to state") SHALL change the page. The shortcut list SHALL have a line for it. Shortcuts of the log SHALL apply only inside the Store tab; Ctrl+L follows "One Clear shortcut".
 
 #### Scenario: Arrow navigation
 - **WHEN** the newest row (index 2) is focused and the user presses Down then End
@@ -516,7 +539,7 @@ When the Store action log has more than 300 rows, it SHALL render only the rows 
 - **THEN** End and Home reach the oldest and newest rows, the filter windows its matches, and the Timeline selects the row of that action's moment
 
 ### Requirement: Pin a state path
-Each state row's More actions menu SHALL offer **Pin in log**, labelled "Pin in log: <path>"; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show "Pinned" and the path with an **Unpin** button labelled "Unpin <path>".
+Each state row's More actions menu SHALL offer **Pin in log**, labelled "Pin in log: <path>" with the title "Shows this value after each action, as a column in the log"; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show "Pinned" and the path with an **Unpin** button labelled "Unpin <path>".
 
 #### Scenario: Row action and chip [unit]
 - **WHEN** the user presses Pin in log on the state row `filter`
