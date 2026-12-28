@@ -266,3 +266,10 @@ The details SHALL be closed until a click or Enter on a box; a click on the empt
 #### Scenario: Chain under the details [e2e]
 - **WHEN** the user clicks a box whose chain reaches into the place where the details open
 - **THEN** the boxes of the chain stand beside the details, when they fit
+
+### Requirement: A real large graph to test with
+Both test apps SHALL have a component `order-form` with 40 properties and getters that depend on each other, on a page of its own, whose graph has more than 20 and fewer than 300 boxes.
+
+#### Scenario: Page of the form [e2e]
+- **WHEN** the page of `order-form` is opened on the v2 and the v1 fixture and its graph is shown
+- **THEN** the graph draws more than 60 boxes
