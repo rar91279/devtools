@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { lineIn } from '../helpers/fixture-line';
-import { chooseRowAction, connect, launchWithDevTools, realKey, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, connect, launchWithDevTools, realKey, showPanel, targets, slowRate, type Cdp } from '../helpers/devtools-cdp';
 
 // Log changes and Pause on a value of a service: ScopedCounter.count of service-scope, which "Ping scope" counts up.
 // Aurelia 2 registers the dependencies after the constructor ran, so there the instance is the one of the root container.
@@ -33,7 +33,11 @@ async function openCount(context: BrowserContext, port: string, url: string) {
     if (event.type === 'log' && args[0].includes(`${name}.count:`)) lines.push(args.slice(3));
   });
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
-  await panel.eval(`(document.getElementById('tab-services').click(), true)`);
+  // A click before the panel has detected the app is lost
+  await expect(async () => {
+    await panel.eval(`(document.getElementById('tab-services').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${item('treeitem', container)}`), { timeout: 2000 }).toBe(true);
+  }).toPass({ timeout: 20000 });
   const select = async (role: string, label: string) => {
     await expect.poll(() => panel.eval<boolean>(`!!${item(role, label)}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${item(role, label)}.click(), true)`);
@@ -118,6 +122,8 @@ for (const [version, url] of [[2, 'http://localhost:4192/'], [1, V1_URL]] as con
       const { app, lines, panel, show } = await openCount(context, port, url);
       await panel.eval(chooseRowAction(row('count'), 'Log changes to console'));
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('logs changes');
+      // The devtools page still reads where the watched row stands; a reload before that ends the watch
+      await new Promise((resolve) => setTimeout(resolve, 500 * (slowRate() || 1)));
       await app.reload();
       await expect(app.locator('service-scope .scope-ping')).toBeVisible();
       await show();

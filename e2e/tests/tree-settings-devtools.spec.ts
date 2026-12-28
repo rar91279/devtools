@@ -119,7 +119,7 @@ test.describe('Components tree settings in real DevTools', () => {
       expect(await panel.eval<number>(`document.querySelectorAll('components-tab .tree-expand').length`)).toBe(1);
       await panel.eval(`(${button('Collapse all')}.click(), true)`);
       await expect.poll(() => panel.eval<[number, string][]>(expanded)).toEqual(expect.arrayContaining([[1, 'true']]));
-      expect((await panel.eval<[number, string][]>(expanded)).filter(([level, state]) => level > 1 && state === 'true')).toEqual([]);
+      await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).filter(([level, state]) => level > 1 && state === 'true')).toEqual([]);
       await expect.poll(() => panel.eval<boolean>(`!!${button('Expand all')}`)).toBe(true);
       await panel.eval(`(${button('Expand all')}.click(), true)`);
       await expect.poll(async () => (await panel.eval<[number, string][]>(expanded)).every(([, state]) => state === 'true')).toBe(true);

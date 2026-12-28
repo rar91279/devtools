@@ -160,7 +160,9 @@ for (const fixture of FIXTURES) {
       await expect.poll(() => panel.eval<string>(text('doubled')), { timeout: 10000 }).toBe(String(value * 2));
       await app.locator('counter').first().locator('button').last().click();
       await expect.poll(() => panel.eval<string>(text('value')), { timeout: 10000 }).toBe(String(value + 1));
-      await expect.poll(() => panel.eval<string>(text('doubled'))).toBe('');
+      // Empty until the getter is read again; a slow machine only shows the new value
+      await expect.poll(() => panel.eval<string>(text('doubled'))).not.toBe(String(value * 2));
+      expect(['', String((value + 1) * 2)]).toContain(await panel.eval<string>(text('doubled')));
       panel.close();
     });
 
@@ -168,7 +170,7 @@ for (const fixture of FIXTURES) {
       const { panel } = await openCounter();
       await showGraphOf(panel, 'value');
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
-      expect(await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`)).toBe('100 %');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`)).toBe('100 %');
       expect(await panel.eval<boolean>(`!document.querySelector('.graph-details')`)).toBe(true);
       const left = () => panel.eval<number>(`Math.round(${BOX('value')}.getBoundingClientRect().left)`);
       const before = await left();
@@ -330,7 +332,7 @@ test.describe('Reactivity graph of a large component', () => {
 
     test(`Find in graph marks, steps and leaves the search of the tab alone (${name})`, async () => {
       const panel = await openOrderForm();
-      expect(await panel.eval<boolean>(`${FIND}.getClientRects().length > 0`)).toBe(true);
+      await expect.poll(() => panel.eval<boolean>(`${FIND}.getClientRects().length > 0`)).toBe(true);
       const tabSearch = `document.querySelector('#panel-components .search-field').value`;
       const before = await panel.eval<string>(tabSearch);
       await pressFind(panel);

@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { lineIn } from '../helpers/fixture-line';
-import { connect, expectAppSource, expectConsoleOpensWriter, WRITERS, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, expectAppSource, expectConsoleOpensWriter, WRITERS, launchWithDevTools, realKey, SELECTED_PANEL, frontend, showPanel, targets, slowRate, type Cdp } from '../helpers/devtools-cdp';
 
 // Real DevTools path on the production fixture build: the page console and the debugger pause are read
 // from the inspected page target over CDP, the row menu and keys are driven in the real Aurelia panel.
@@ -346,6 +346,8 @@ test.describe('Watches after a reload', () => {
       await choose('Pause when it changes');
       await expect.poll(() => pressed('Pause when it changes')).toBe('true');
 
+      // The devtools page still reads where the watched row stands; a reload before that ends the watch
+      await new Promise((resolve) => setTimeout(resolve, 500 * (slowRate() || 1)));
       await app.reload();
       await expect(app.locator('counter').first()).toBeVisible();
       await expect.poll(() => panel.eval<string>(`${row('value')}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe('logs changes, pauses on change');

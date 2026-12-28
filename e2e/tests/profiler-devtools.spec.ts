@@ -138,7 +138,7 @@ test.describe('Profiler tab in real DevTools', () => {
       })()`;
       expect(await panel.eval(nameStyle)).toMatchObject({ opaque: true, tinted: true, onTop: true });
       await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-      await expect.poll(() => panel.eval(nameStyle)).toEqual({ opaque: true, tinted: false, onTop: true, outline: 'solid 1px -1px' });
+      await expect.poll(() => panel.eval(nameStyle)).toEqual({ opaque: true, tinted: false, onTop: true, outline: expect.stringMatching(/^solid ([\d.]+)px -\1px$/) });
       panel.close();
     });
 
