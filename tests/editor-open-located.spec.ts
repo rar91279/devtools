@@ -48,6 +48,8 @@ describe('openLocated', () => {
 
   it.each([
     ['vscode', 'VS Code', 'vscode://file/C:/dev/app/src/a.ts:12:3'],
+    ['cursor', 'Cursor', 'cursor://file/C:/dev/app/src/a.ts:12:3'],
+    ['windsurf', 'Windsurf', 'windsurf://file/C:/dev/app/src/a.ts:12:3'],
     ['zed', 'Zed', 'zed://file/C:/dev/app/src/a.ts:12:3'],
   ] as const)('sends the %s URL and says it was sent, since Chrome gives no answer for an external protocol', async (preset, name, url) => {
     expect(await run(await host.locateForEditor(site), prefs(preset))).toEqual({ ok: true, message: `Sent src/a.ts:12 to ${name}. If nothing opens, check that ${name} is installed.` });

@@ -839,7 +839,7 @@ describe('settings-page editor group', () => {
     const { appHost, stop } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
     expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
     const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Zed', 'Custom URL']);
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Cursor', 'Windsurf', 'Zed', 'Custom URL']);
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());

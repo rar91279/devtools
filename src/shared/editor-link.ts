@@ -1,6 +1,6 @@
 import type { EditorOpenOutcome } from './types';
 
-export type EditorPreset = 'jetbrains' | 'vscode' | 'zed' | 'custom';
+export type EditorPreset = 'jetbrains' | 'vscode' | 'cursor' | 'windsurf' | 'zed' | 'custom';
 
 export interface EditorPrefs {
   root: string;
@@ -17,6 +17,8 @@ export const DEFAULT_EDITOR: EditorPrefs = { root: '', preset: 'jetbrains', temp
 export const EDITOR_PRESETS: { value: EditorPreset; label: string; template: string }[] = [
   { value: 'jetbrains', label: 'JetBrains IDEs', template: 'http://localhost:63342/api/file/{path}:{line}:{column}' },
   { value: 'vscode', label: 'VS Code', template: 'vscode://file/{path}:{line}:{column}' },
+  { value: 'cursor', label: 'Cursor', template: 'cursor://file/{path}:{line}:{column}' },
+  { value: 'windsurf', label: 'Windsurf', template: 'windsurf://file/{path}:{line}:{column}' },
   { value: 'zed', label: 'Zed', template: 'zed://file/{path}:{line}:{column}' },
   { value: 'custom', label: 'Custom URL', template: '' },
 ];
