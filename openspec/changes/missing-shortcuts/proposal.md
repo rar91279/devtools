@@ -12,7 +12,7 @@ Some places miss the key or click that the same thing has elsewhere, and the sho
 - "More tabs" has Home and End.
 - Every divider resets with Enter; Home goes to the smallest size.
 - Values in Scope chain have Copy and Log to console (Alt+L).
-- The shortcut table is right. Five buttons keep their visible words in the name for screen readers.
+- The shortcut table is right. Ten buttons keep their visible words in the name for screen readers.
 
 **Aurelia 1:** same.
 
@@ -28,7 +28,12 @@ None.
 - `problems-tab`: Double-click on a problem
 - `elements-sidebar`: Find key in the whole pane
 - `table-columns`: Keyboard resize
-- `component-inspector`: Scope chain section
+- `component-inspector`: Scope chain section; Show the component's route in the Router; Evaluate with one button
+- `component-tree-ui`: Still activating toggle; Show a hidden selection
+- `panel-router-tab`: Check match
+- `profiler-tab-ui`: Show in Timeline from the Profiler
+- `store-tab`: Show an action in the Timeline; Pin a state path; Pause and resume
+- `timeline-tab-ui`: Show in Profiler
 
 ## Impact
 

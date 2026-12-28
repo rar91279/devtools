@@ -12,7 +12,7 @@ image::elements-pane-narrow-dark.png["The Aurelia side pane, about 260 px wide i
 Its toolbar has:
 
 * the *picker* (kbd:[Alt+P]), shown once an app is found
-* *Find component*, a search box with a drop-down list of components.
+* *Find component*, a search box with a drop-down list of components. kbd:[Ctrl+F], kbd:[Cmd+F] or kbd:[/] focuses it from the toolbar; inside the inspector the keys go to *Filter properties*.
 kbd:[↑] and kbd:[↓] move through results, kbd:[Enter] selects.
 Hovering a result highlights it.
 It searches once you stop typing for a moment; the count ("3 matches") and *Clear text* then stand at the right end of the field, and kbd:[Esc] empties it and closes the list.

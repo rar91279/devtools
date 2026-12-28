@@ -79,3 +79,10 @@ Clear SHALL empty the error log of the inspected frame, the error badges of that
 #### Scenario: Badges go too [unit]
 - **WHEN** the user presses Clear with an error on `counter`
 - **THEN** the list and the badge of `counter` are gone and the empty text is shown
+
+### Requirement: Double-click on a problem
+A double-click on a row of Problems SHALL do what Alt+Enter does on it: select its component. A problem without one SHALL do nothing.
+
+#### Scenario: Component of a problem [unit]
+- **WHEN** a problem names a component and its row is double-clicked
+- **THEN** that component is selected in Components

@@ -18,11 +18,11 @@ The Timeline, Services, Profiler ranked list, Profiler compare table and Memory 
 - **THEN** the column's header and cells change width and no row content overlaps
 
 ### Requirement: Keyboard resize
-Each resize handle SHALL be a `role="separator"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and a label naming the column. ArrowLeft and ArrowRight SHALL step the width, Home SHALL reset it to the default.
+Each resize handle SHALL be a `role="separator"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and a label naming the column. ArrowLeft and ArrowRight SHALL step the width, Enter SHALL reset it to the default and Home SHALL set the smallest width, as on the divider of two panes.
 
-#### Scenario: Arrow keys and Home [unit]
-- **WHEN** the Type handle has focus and the user presses ArrowRight twice and then Home
-- **THEN** `aria-valuenow` grows by two steps and then returns to the default width
+#### Scenario: Arrow keys, Enter and Home [unit]
+- **WHEN** the Type handle has focus and the user presses ArrowRight twice, then Enter, then Home
+- **THEN** `aria-valuenow` grows by two steps, returns to the default width, and then equals `aria-valuemin`
 
 ### Requirement: Column menu
 Each listed table except the Profiler waterfall SHALL offer a "Columns" button in its header and the same menu on right-click of the header, with a checkbox per column and "Reset columns". The main column SHALL be shown checked and SHALL NOT be hideable. A hidden column SHALL stay hidden at every container width.

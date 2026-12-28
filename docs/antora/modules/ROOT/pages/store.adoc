@@ -84,7 +84,7 @@ When the filter hides every action, the log says `No actions match "zzz".` with 
 * *Dispatch…* opens an editor for an action: on `@aurelia/state` the action as JSON (`{ "type": "increment" }`), on `aurelia-store` a registered action and its arguments as a JSON array (`["Buy milk"]`).
 kbd:[Ctrl+Enter] or kbd:[Cmd+Enter] dispatches, kbd:[Esc] cancels.
 The action appears in the log like any other.
-* *Pause* (after Dispatch…) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
+* *Pause* (after Dispatch…; kbd:[Ctrl+E] or kbd:[Cmd+E]) stops recording actions in the page: while paused the page copies and compares nothing, and no rows appear.
 The button then reads *Resume*.
 Closing DevTools stops recording; opening the tab again resumes it unless you paused.
 A page load records again.

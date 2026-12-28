@@ -295,7 +295,7 @@ A remembered or requested tab that is left out SHALL fall back to Overview. When
 - **THEN** Overview is selected
 
 ### Requirement: More tabs menu
-When the available tabs do not fit the tab bar, the tabs that do not fit SHALL move, from the end, into a "»" button (`aria-label` and title "More tabs", `aria-haspopup="menu"`) whose menu lists them as `menuitemradio`. The active tab SHALL always stay in the bar. This SHALL be the only overflow mechanism at every width.
+When the available tabs do not fit the tab bar, the tabs that do not fit SHALL move, from the end, into a "»" button (`aria-label` and title "More tabs", `aria-haspopup="menu"`) whose menu lists them as `menuitemradio`. Home and End SHALL go to its first and last entry. The active tab SHALL always stay in the bar. This SHALL be the only overflow mechanism at every width.
 
 #### Scenario: Default width [e2e]
 - **WHEN** the panel is 554 px wide on the v2 fixture
@@ -304,6 +304,10 @@ When the available tabs do not fit the tab bar, the tabs that do not fit SHALL m
 #### Scenario: Choosing from the menu [unit]
 - **WHEN** the user chooses "Store" in the "More tabs" menu
 - **THEN** the Store tab is selected and shown in the bar
+
+#### Scenario: Home and End [unit]
+- **WHEN** the menu is open and the user presses End, then Home
+- **THEN** the last entry has the focus, then the first
 
 ### Requirement: Panel toolbar
 The panel's `role=toolbar` "Panel actions" SHALL contain only the Pick button and the Settings button with the DevTools gear icon. Highlight on hover SHALL be changed in Settings or with Alt+H.
@@ -1006,7 +1010,7 @@ ArrowDown on a "More actions" button SHALL open its menu with the focus on the f
 - **THEN** the menu is open and its first entry has the focus
 
 ### Requirement: A key presses the visible button
-Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components), Alt+E (Elements) and Alt+L (Log to console) SHALL press the visible button of that name in the details of the shown tab, in every tab that has it, with the focus anywhere in the panel. Ctrl+E, Ctrl+Shift+E and Ctrl+L SHALL press the recording buttons of the shown tab. Without the button nothing SHALL happen; a disabled button SHALL only keep the key from Chrome.
+Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components), Alt+E (Elements) and Alt+L (Log to console) SHALL press the visible button of that name in the details of the shown tab, in every tab that has it, with the focus anywhere in the panel. Ctrl+E (also Pause and Resume), Ctrl+Shift+E and Ctrl+L SHALL press the recording buttons of the shown tab. Without the button nothing SHALL happen; a disabled button SHALL only keep the key from Chrome.
 
 #### Scenario: Profiler [unit]
 - **WHEN** a component is selected in the Profiler and the user presses Alt+C
@@ -1027,6 +1031,10 @@ Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components), Alt+E (Elem
 #### Scenario: From the tab bar [e2e]
 - **WHEN** a click of `counter` is selected in the Timeline, the focus is on the tab bar and the user presses Alt+C, on both fixtures
 - **THEN** `counter` is selected in Components
+
+#### Scenario: Pause [unit]
+- **WHEN** Messages or Store is shown and the user presses Ctrl+E twice
+- **THEN** recording is paused and then resumed
 
 ### Requirement: How a button gets its key
 A button SHALL name its key in `aria-keyshortcuts` and in its title, unless the title gives the reason why the button is off. Icons on rows SHALL have no key. Alt keys SHALL be matched by their place on the keyboard; Ctrl+Alt (AltGr) SHALL press nothing. While the user types in a text field no Alt key SHALL act or be prevented. With the focus on a value, Alt+L SHALL log that value.
@@ -1112,3 +1120,10 @@ In every tab with Clear (Ctrl+L), its title SHALL be "Nothing to clear (Ctrl+L)"
 #### Scenario: Snapshot being taken [unit]
 - **WHEN** one snapshot is shown and the next is being taken
 - **THEN** Clear is disabled and its title is "Clear snapshots and creations (Ctrl+L)"
+
+### Requirement: Names hold the visible words
+The accessible name of a button with visible text SHALL contain that text.
+
+#### Scenario: Every button [unit]
+- **WHEN** the templates of the panel and the panes are read
+- **THEN** no button with text has an `aria-label` without that text

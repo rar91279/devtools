@@ -274,7 +274,7 @@ In the Elements pane and the Sources pane an owner link, a declaring-component l
 - **THEN** with Follow Elements selection on, `$0` is the host element of `app` and the pane's header names `app`; with it off, `$0` stays on `user-card`'s host and the pane's header names `app`
 
 ### Requirement: Show the component's route in the Router
-In the Aurelia panel, the Route section SHALL show a button "Show in Router" (`aria-label` "Show <path> in Router") after the route path. It SHALL open the Router tab's Routes view with the route node whose component is the inspected component selected and focused; when no node has it, the current route SHALL be selected and "This component has no route of its own. Showing the current route." announced. The Elements pane SHALL NOT show the button.
+In the Aurelia panel, the Route section SHALL show a button "Show in Router" (`aria-label` "Show in Router: <path>") after the route path. It SHALL open the Router tab's Routes view with the route node whose component is the inspected component selected and focused; when no node has it, the current route SHALL be selected and "This component has no route of its own. Showing the current route." announced. The Elements pane SHALL NOT show the button.
 
 #### Scenario: Routed component [e2e]
 - **WHEN** the user inspects the fixture's routed page component and activates "Show in Router"
@@ -397,7 +397,7 @@ The inspector SHALL show a section "Updates" (collapsed by default) on Aurelia 1
 - **THEN** the expanded Updates section lists a row that starts with "value → text: "
 
 ### Requirement: Evaluate with one button
-Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log the result of the expression to console") that logs the value to the page console and announces "Logged to console". There SHALL be no hint paragraph.
+Evaluate SHALL have one "Run" button. After a result it SHALL show a link button "Log to console" (`aria-label` "Log to console: the result of the expression") that logs the value to the page console and announces "Logged to console". There SHALL be no hint paragraph.
 
 #### Scenario: Log after a result [unit]
 - **WHEN** the user runs `this.value` and activates "Log to console"
@@ -558,7 +558,7 @@ On Aurelia 1, a custom element's DI rows SHALL offer Show in Services, and the M
 - **THEN** the Services tab selects the `service-scope` container, which lists `ScopedCounter`
 
 ### Requirement: Scope chain section
-Internals SHALL have a "Scope chain" subsection after Lifecycle hooks, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with the intro copy of `design.md` ("Bindings on <name> look up names in these scopes, nearest first. …") and show one disclosure per frame at the same level, rows one indent step in, read-only, without a Log action.
+Internals SHALL have a "Scope chain" subsection after Lifecycle hooks, loaded through `getScopeChain` with the other Internals sections (an Elements selection that is not a component asks with `{ nodeId }`) and hidden when the chain has only the component's own frame. It SHALL start with "Bindings on <name> look up names in these scopes, nearest first. …" and show one disclosure per frame at the same level, rows one indent step in, read-only, with Copy and Log to console as on other values.
 
 #### Scenario: Hidden with one frame [unit]
 - **WHEN** the chain has only the component's own frame
@@ -567,6 +567,10 @@ Internals SHALL have a "Scope chain" subsection after Lifecycle hooks, loaded th
 #### Scenario: Fixture user-card [e2e]
 - **WHEN** the second user-card is selected on the v2 fixture (default and production builds) and Internals > Scope chain is expanded
 - **THEN** it lists `user-card view-model`, `repeat.for="user of users" · item 2 of 2` (the fixture has two users) and `app view-model`
+
+#### Scenario: Copy and log a value [unit]
+- **WHEN** a value row of a frame has the focus and the user presses Alt+L, or presses its Copy button
+- **THEN** the page's live value is logged to its console, or copied
 
 ### Requirement: Scope chain frame marks
 The own frame SHALL carry the tag "this component" (not expandable, title "Its values are under Properties"); other component frames the tag "boundary" and a "Select" text button. A divider "Reached only with $parent" SHALL come before the first frame past the first boundary that bindings on the element reach (the component's own frame does not count), with the frames below dimmed.

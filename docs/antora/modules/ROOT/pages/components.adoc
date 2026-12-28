@@ -409,7 +409,7 @@ It starts with "Bindings on <user-card> look up names in these scopes, nearest f
 
 A value that a nearer scope also has carries the tag *hidden*: bindings read the nearer one.
 Scopes past the first boundary follow the line "Reached only with $parent" and are dimmed.
-All values are read-only.
+All values are read-only; each row has *Copy* and, in its menu, *Log to console* (kbd:[Alt+L]), as other values have.
 For an element in the Elements panel that is not a component, the list starts at the element's own scope ("Bindings on <li> …"): inside a repeat or `with`, that item comes first.
 The section is hidden when the component's own view-model is the only scope.
 

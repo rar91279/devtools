@@ -300,7 +300,7 @@ Actions on an earlier branch SHALL be labelled "Earlier branch: you jumped back 
 - **THEN** the older later actions carry that label
 
 ### Requirement: Show an action in the Timeline
-The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show <action> in Timeline") that opens the Timeline tab at the moment of that action (`showMoment(t)`). Its title SHALL be "Show the event nearest to this action". For the `@init` row, and when the Timeline has no row within a second of the action, the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
+The selected action SHALL have a button "Show in Timeline" (`aria-label` "Show in Timeline: <action>") that opens the Timeline tab at the moment of that action (`showMoment(t)`). Its title SHALL be "Show the event nearest to this action". For the `@init` row, and when the Timeline has no row within a second of the action, the button SHALL not be rendered. Aurelia 1 (aurelia-store) and Aurelia 2 (@aurelia/state) alike.
 
 #### Scenario: Action shown in the Timeline [e2e]
 - **WHEN** the Timeline is recording, the user clicks the fixture's increment button, then selects the new action in the Store and activates "Show in Timeline"
@@ -344,7 +344,7 @@ Without a stack and a cause the "Dispatched from" section SHALL stay collapsed w
 - **THEN** the section header reads "Origin not recorded", has `aria-expanded="false"` and no body
 
 ### Requirement: Pause and resume
-The Store toolbar SHALL show "Pause" (title "Pause recording actions", `aria-pressed="false"`) after "Dispatch…" and before "Clear". Pressing it SHALL turn recording off in the page, show "Resume" (title "Resume recording actions", `aria-pressed="true"`) and announce "Action recording paused"; pressing Resume SHALL turn it on and announce "Action recording resumed". A full page load SHALL show "Pause" again.
+The Store toolbar SHALL show "Pause" (title "Pause recording actions (Ctrl+E)", `aria-pressed="false"`) after "Dispatch…" and before "Clear". Pressing it SHALL turn recording off in the page, show "Resume" (title "Resume recording actions (Ctrl+E)", `aria-pressed="true"`) and announce "Action recording paused"; pressing Resume SHALL turn it on and announce "Action recording resumed". A full page load SHALL show "Pause" again.
 
 #### Scenario: Pause [unit]
 - **WHEN** the user presses Pause and the page then dispatches an action
@@ -516,7 +516,7 @@ When the Store action log has more than 300 rows, it SHALL render only the rows 
 - **THEN** End and Home reach the oldest and newest rows, the filter windows its matches, and the Timeline selects the row of that action's moment
 
 ### Requirement: Pin a state path
-Each state row's More actions menu SHALL offer **Pin in log**, labelled "Pin <path> in the log"; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show "Pinned" and the path with an **Unpin** button labelled "Unpin <path>".
+Each state row's More actions menu SHALL offer **Pin in log**, labelled "Pin in log: <path>"; pinning SHALL replace the store's previous pin, and the log toolbar SHALL show "Pinned" and the path with an **Unpin** button labelled "Unpin <path>".
 
 #### Scenario: Row action and chip [unit]
 - **WHEN** the user presses Pin in log on the state row `filter`

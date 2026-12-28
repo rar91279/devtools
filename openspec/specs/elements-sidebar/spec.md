@@ -173,3 +173,10 @@ When the selected element has own bindings, the containing-component note SHALL 
 #### Scenario: Element bindings in Chrome [e2e]
 - **WHEN** the user selects the increment button inside `counter` in the Elements panel on each fixture
 - **THEN** the Aurelia pane's note names its `click.trigger` binding and Internals › Template marks the `click` row
+
+### Requirement: Find key in the whole pane
+In the Elements pane Ctrl+F (Cmd+F) SHALL focus "Find component" when the focus is outside the inspector; inside it the key SHALL go to Filter properties as before.
+
+#### Scenario: From the header [unit]
+- **WHEN** the pick button of the pane has the focus and the user presses Ctrl+F
+- **THEN** "Find component" has the focus

@@ -338,7 +338,7 @@ The list SHALL be a `listbox` named "Timeline events" with one `option` per visi
 - **THEN** an option named like `"12:01:03.120, DOM events, click, counter"` with the type text `DOM event` is added at the top
 
 ### Requirement: Show in Profiler
-A selected Timeline row whose time lies inside an activity of the profile shown in the Profiler SHALL offer a text button "Show in Profiler" (`aria-label` "Show <title> in Profiler") that switches to the Profiler, selects that activity and the deepest row whose span contains the time (the navigation row for a navigation row). Other rows SHALL not render the button.
+A selected Timeline row whose time lies inside an activity of the profile shown in the Profiler SHALL offer a text button "Show in Profiler" (`aria-label` "Show in Profiler: <title>") that switches to the Profiler, selects that activity and the deepest row whose span contains the time (the navigation row for a navigation row). Other rows SHALL not render the button.
 
 #### Scenario: Inside a profile [unit]
 - **GIVEN** the Profiler shows an activity from 1,000 to 1,412 ms with a navigation row

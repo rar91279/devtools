@@ -161,7 +161,7 @@ The Timeline, Services, the Profiler's Ranked list and Differences table, the Me
 image::timeline-columns.png["Timeline with a wider Type column and the Columns menu open: Time, Type, Event (always shown), Duration, Component and Reset columns"]
 
 * Drag a column's edge in the header to make it wider or narrower; the rows follow at once.
-* With the edge focused (kbd:[Tab]), kbd:[←] and kbd:[→] step it by 8px (32px with kbd:[Shift]), and kbd:[Home] or a double click puts it back to its first width.
+* With the edge focused (kbd:[Tab]), kbd:[←] and kbd:[→] step it by 8px (32px with kbd:[Shift]), kbd:[Home] makes it as narrow as it can be, and kbd:[Enter] or a double click puts it back to its first width.
 Screen readers announce each edge as "Type column width" with its width in pixels.
 * The *Columns* button at the right end of the header, or a right-click on the header, opens a menu with a check box per column and *Reset columns*.
 The main column (Event, Service, Component, Measure, Action, Message, Subscriber, Path, Name, Key) is always shown.

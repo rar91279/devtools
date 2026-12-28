@@ -332,7 +332,7 @@ A row whose activation is still running SHALL show "activating <s> s" (one decim
 - **THEN** `slow-panel` shows an "activating" badge, which is gone after the click
 
 ### Requirement: Still activating toggle
-The Components toolbar SHALL show a toggle "Still activating (<n>)" (`aria-label` "Show only components that are still activating", `aria-pressed`) only while at least one row is activating; on, the tree SHALL show those rows and their ancestors. When the last one settles the toggle SHALL turn off and go. On Aurelia 1 it SHALL never render.
+The Components toolbar SHALL show a toggle "Still activating (<n>)" (`aria-label` "Still activating (<n>): show only these components", `aria-pressed`) only while at least one row is activating; on, the tree SHALL show those rows and their ancestors. When the last one settles the toggle SHALL turn off and go. On Aurelia 1 it SHALL never render.
 
 #### Scenario: Nothing activating [unit]
 - **WHEN** no row is activating
@@ -466,7 +466,7 @@ The search rows of Services, Resources, Messaging (Subscribers) and Router SHALL
 - **THEN** the button is still there and acts on the shown rows
 
 ### Requirement: Show a hidden selection
-The note "The selected component is hidden by a tree setting." SHALL have a button "Show it" (aria-label "Show the selected component in the tree"). Pressing it SHALL turn off only the Hide settings that hide the selected row (a kind setting and the name rule when both match) and focus that row.
+The note "The selected component is hidden by a tree setting." SHALL have a button "Show it" (aria-label "Show it: the selected component in the tree"). Pressing it SHALL turn off only the Hide settings that hide the selected row (a kind setting and the name rule when both match) and focus that row.
 
 #### Scenario: Hidden repeat [unit]
 - **GIVEN** `repeat` is selected and template controllers, custom attributes and framework elements are hidden

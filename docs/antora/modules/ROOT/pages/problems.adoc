@@ -48,7 +48,7 @@ Each line of the stack opens in Sources, or in your editor.
 * *Select in Components* (kbd:[Alt+C]), the first button, selects the component; it is off when the component is no longer on the page.
 * *Sources* and *Editor* open the line that threw.
 
-With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component.
+With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component, as a double-click on the row does.
 
 [#unregistered-elements]
 == Elements that are not registered
