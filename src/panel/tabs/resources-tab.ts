@@ -379,7 +379,7 @@ export class ResourcesTab {
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    return detailKeydown(event, () => this.treeView?.focusRow(this.selectedKey));
+    return detailKeydown(event, () => this.treeView?.focusSelected());
   }
 
   async openSource(): Promise<void> {

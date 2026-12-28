@@ -800,7 +800,11 @@ describe('ServicesTab rendering', () => {
     await key(options()[2], 'a');
     expect(options()[0].getAttribute('aria-selected')).toBe('true');
     await key(options()[0], 'Enter');
-    expect(root.querySelector('.services-detail')!.contains(document.activeElement)).toBe(true);
+    const open = () => [...root.querySelectorAll('.section-header')].map((header) => header.getAttribute('aria-expanded'));
+    const before = open();
+    expect(document.activeElement!.className).toBe('services-detail');
+    await key(document.activeElement!, 'Enter');
+    expect([document.activeElement!.className, open()]).toEqual(['services-detail', before]);
     await key(document.activeElement!, 'Escape');
     expect(document.activeElement).toBe(options()[0]);
     await stop(true);

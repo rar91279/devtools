@@ -70,9 +70,10 @@
                  on-select.bind="onSelect"
                  on-toggle.bind="onToggle"
                  hover-id.bind="pickerHoverId"
-                 on-open.bind="onOpen"></tree-view>
+                 on-open.bind="onOpen"
+                 keydown.trigger="onTreeKeydown($event)"></tree-view>
     </div>
-    <div au-slot="end" class="inspector-pane" errors-cleared.trigger="onErrorsCleared($event.detail)">
+    <div au-slot="end" class="inspector-pane" ref="inspectorPane" tabindex="-1" data-find="pane" keydown.trigger="onInspectorKeydown($event)" errors-cleared.trigger="onErrorsCleared($event.detail)">
       <nav if.bind="breadcrumb.length" class="breadcrumb" aria-label="Component path">
         <template repeat.for="node of breadcrumb">
           <button type="button" class="crumb" highlight-source.bind="node.id" click.trigger="selectComponent(node.id)">${node.name}</button>

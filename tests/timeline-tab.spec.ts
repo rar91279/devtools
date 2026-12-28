@@ -1100,14 +1100,18 @@ describe('timeline-tab keyboard', () => {
     await stop(true);
   });
 
-  it('Enter goes to the detail and Escape comes back', async () => {
-    const { appHost, stop } = await withRows(1);
+  it('Enter goes to the detail itself, a second Enter does nothing, and Escape comes back', async () => {
+    const { appHost, shell, stop } = await withRows(1);
+    shell.selectComponent = mock();
     options(appHost)[0].click();
     await settle();
     key(options(appHost)[0], 'Enter');
     await settle();
-    const detail = q(appHost, '[aria-label="Details"]')!;
-    expect(detail.contains(document.activeElement)).toBe(true);
+    const focused = () => document.activeElement!.getAttribute('aria-label');
+    expect(focused()).toBe('Details');
+    key(document.activeElement!, 'Enter');
+    await settle();
+    expect([focused(), shell.selectComponent.mock.calls.length]).toEqual(['Details', 0]);
     key(document.activeElement!, 'Escape');
     await settle();
     expect(document.activeElement).toBe(options(appHost)[0]);

@@ -998,7 +998,7 @@ export class RouterTab {
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    return detailKeydown(event, () => (this.historyShown ? focusRow(this.historyList) : this.treeView?.focusRow(this.selectedId)));
+    return detailKeydown(event, () => (this.historyShown ? focusRow(this.historyList) : this.treeView?.focusSelected()));
   }
 
   // Navigate input

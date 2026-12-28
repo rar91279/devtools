@@ -129,7 +129,7 @@
           </div>
         </div>
       </div>
-      <div au-slot="end" class="timeline-detail" role="region" aria-label="Details" ref="detail">
+      <div au-slot="end" class="timeline-detail" role="region" aria-label="Details" ref="detail" tabindex="-1">
         <p if.bind="selectedDropped" class="empty">This event was dropped from the buffer.</p>
         <p if.bind="!selected" class="empty">Select an event to see its details.</p>
         <template if.bind="showDetail">

@@ -13,6 +13,7 @@ import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type SavedProfile, ty
 import { frameKey, splitFrameKey } from '../../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../../shared/framework-elements';
 import { TypingPause } from '../../sidebar/typing-pause';
+import { detailKeydown, treeKeydown } from '../../sidebar/list-keys';
 import type { Expandable } from '../../sidebar/components/search-row';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import { PROPERTY_WRITTEN_EVENT } from '../../sidebar/components/property-list';
@@ -399,6 +400,7 @@ export class ComponentsTab {
     hidden: () => this.hidden,
   });
   startupStop: HTMLButtonElement | null = null;
+  inspectorPane: HTMLElement | null = null;
   private parents = new Map<string, string | null>();
   private topApps: ComponentNode[] = [];
   private readonly frameTrees = new Map<string, ComponentNode[]>();
@@ -1502,6 +1504,14 @@ export class ComponentsTab {
     const label = this.treeView?.rows.find((row) => row.id === id)?.label ?? id;
     this.announcer.announce(`Match ${formatNumber(ids.indexOf(id) + 1)} of ${formatNumber(ids.length)}: ${label}`);
     queueTask(() => this.treeView?.scrollToRow(id));
+  }
+
+  onTreeKeydown(event: KeyboardEvent): boolean {
+    return treeKeydown(event, this.selectedKey, this.inspectorPane);
+  }
+
+  onInspectorKeydown(event: KeyboardEvent): boolean {
+    return detailKeydown(event, () => this.treeView?.focusSelected());
   }
 
   focusTree(): void {

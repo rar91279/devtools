@@ -841,7 +841,7 @@ export class ServicesTab {
       count: rows.length,
       at,
       select: (index, held) => select(rows[index].name, held),
-      detail: () => this.detail?.querySelector<HTMLElement>('.section-header') ?? this.detail,
+      detail: () => this.detail,
     });
     if (used) return false;
     if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return true;

@@ -199,6 +199,20 @@ describe('search-row', () => {
     }
   });
 
+  it('Ctrl+F on a details pane itself goes to the search inside that pane', async () => {
+    const element = await defineElement('search-row', SearchRow, 'src/sidebar/components/search-row.html');
+    const fixture = createFixture(`<div data-find="tab"><search-row label="tab"></search-row>
+      <div id="pane" tabindex="-1" data-find="pane"><div data-find><search-row label="detail"></search-row></div></div></div>`, Owner, [element]);
+    await fixture.startPromise;
+    document.body.append(fixture.appHost);
+    stop = async () => {
+      await fixture.stop(true);
+      fixture.appHost.remove();
+    };
+    fixture.appHost.querySelector<HTMLElement>('#pane')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement!.getAttribute('aria-label')).toBe('detail');
+  });
+
   it('leaves Ctrl+F to Chrome where only a detail pane has a search and the focus is outside', async () => {
     const { root, input } = await render('');
     expect([press(root, 'f', { ctrlKey: true }).defaultPrevented, document.activeElement === input]).toEqual([false, false]);

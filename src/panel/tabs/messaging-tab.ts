@@ -1162,7 +1162,7 @@ export class MessagingTab {
   }
 
   onDetailKeydown(event: KeyboardEvent): boolean {
-    return detailKeydown(event, () => (this.messagesShown ? this.focusMessage() : this.treeView?.focusRow(this.selectedId)));
+    return detailKeydown(event, () => (this.messagesShown ? this.focusMessage() : this.treeView?.focusSelected()));
   }
 
   // Actions

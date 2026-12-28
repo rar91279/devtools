@@ -23,6 +23,7 @@ const rows = new Set<SearchRow>();
 
 /**
  * Ctrl+F and / go to the row whose `data-find` area holds the focus, else to the visible tab's (`data-find="tab"`).
+ * A details pane around a shared view is its area too (`data-find="pane"`).
  * One window capture listener for all rows, so a handled key never reaches the DevTools keyboard forwarder on document.
  */
 function onFind(event: KeyboardEvent): void {
@@ -72,7 +73,7 @@ export class SearchRow {
   readonly countId = `search-count-${++ids}`;
 
   attached(): void {
-    this.area = this.host.closest('[data-find]');
+    this.area = this.host.closest('[data-find="pane"]') ?? this.host.closest('[data-find]');
     if (!this.area) return;
     if (!rows.size) window.addEventListener('keydown', onFind, true);
     rows.add(this);

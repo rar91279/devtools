@@ -1382,7 +1382,7 @@ export class TimelineTab {
         this.select(visible[at], held);
         this.focusRow(visible[at].key);
       },
-      detail: () => this.detail?.querySelector<HTMLElement>('button, [tabindex]'),
+      detail: () => this.detail,
       open: () => this.goToComponent(current),
     });
     if (used) return false;

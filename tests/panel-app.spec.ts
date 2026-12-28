@@ -2404,6 +2404,62 @@ describe('Reactivity graph in the panel (rendered)', () => {
     HTMLCanvasElement.prototype.getContext = originals.getContext;
   });
 
+  const focused = () => document.activeElement!.id || document.activeElement!.className;
+
+  it('Components: Enter on a tree row goes to the inspector pane, Enter there does nothing, Esc comes back to the row', async () => {
+    const { vm, host } = panel;
+    const tree = vm.componentsTab.treeView;
+    tree.focusRow('aui-4');
+    await press('Enter');
+    expect(focused()).toBe('inspector-pane');
+    await press('Escape');
+    expect(focused()).toBe('tree-aui-4');
+
+    tree.focusRow('aui-5');
+    await press('Enter');
+    expect([focused(), vm.componentsTab.selectedKey]).toEqual(['inspector-pane', 'aui-5']);
+    const selections = host.selectComponentByKey.mock.calls.length;
+    await press('Enter');
+    expect([focused(), host.selectComponentByKey.mock.calls.length]).toEqual(['inspector-pane', selections]);
+    const reached = mock();
+    document.addEventListener('keydown', reached);
+    await press('Escape');
+    document.removeEventListener('keydown', reached);
+    expect([focused(), reached.mock.calls.length]).toEqual(['tree-aui-5', 0]);
+  });
+
+  it('Components: an open value editor and an open menu keep Esc, the next Esc goes to the row', async () => {
+    const { appHost, one, texts } = panel;
+    one('.property-row').focus();
+    await press('F2');
+    expect(document.activeElement!.className).toContain('property-editor');
+    await press('Escape');
+    expect([focused(), texts('.property-editor')]).toEqual([one('.property-row').className, []]);
+    one('.property-row').dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(document.activeElement!.getAttribute('role')).toStartWith('menuitem');
+    await press('Escape');
+    expect([appHost.querySelectorAll('[role="menu"]').length, one('.inspector-pane').contains(document.activeElement)]).toEqual([0, true]);
+    await press('Escape');
+    expect(focused()).toBe('tree-aui-4');
+  });
+
+  it('Components: Esc opens the branch of the selected row, and goes to a listed row when the search hides the selected one', async () => {
+    const { vm, one } = panel;
+    const tree = vm.componentsTab.treeView;
+    tree.setCollapsed('aui-1', true);
+    await settle();
+    one('.inspector-pane').focus();
+    await press('Escape');
+    expect(focused()).toBe('tree-aui-4');
+
+    vm.componentsTab.setSearch('user');
+    await settle();
+    one('.inspector-pane').focus();
+    await press('Escape');
+    expect(focused()).toBe('tree-aui-1');
+  });
+
   it('opens from the header and from a row on the data the rows have, without another page call, and Show row leads back', async () => {
     const { one, texts, host, vm } = panel;
     one('[data-section="reactivity"]').click();

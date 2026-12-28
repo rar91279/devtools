@@ -459,6 +459,13 @@ export class TreeView {
     this.focusRow(first ? (this.visibleRows[0]?.id ?? null) : this.tabbableId);
   }
 
+  /** Back from the details: the selected row, or the one with the tab stop when the tree does not list it */
+  focusSelected(): void {
+    const id = this.selectedId;
+    if (id && this.index.has(id) && !this.positions.has(id)) this.reveal(id);
+    this.focusRow(id && this.positions.has(id) ? id : this.tabbableId);
+  }
+
   focusLater(id: string | null): void {
     queueTask(() => this.focusRow(id));
   }
