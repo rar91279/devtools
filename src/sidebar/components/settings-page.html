@@ -79,7 +79,7 @@
                  change.trigger="emit('updateOutline', updateOutline)">
           Outline updates on the page
         </label>
-        <p id="update-outline-help" class="setting-hint setting-sub">Outlines a component on the page when it re-renders.</p>
+        <p id="update-outline-help" class="setting-hint setting-sub">Outlines a component on the page when it updates.</p>
         <div if.bind="updateHighlightError" class="setting-hint notice-error" role="alert">
           ${updateHighlightError}
           <button type="button" class="text-btn" data-icon="refresh" click.trigger="retryUpdateHighlight()">Retry</button>

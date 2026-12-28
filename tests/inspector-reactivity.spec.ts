@@ -290,7 +290,7 @@ describe('Reactivity section (rendered)', () => {
         host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }),
       });
     const lines = (root: Element) => [...section(root).querySelectorAll('.unobserved li')].map((el) => text(el));
-    const METHODS = 'Reads inside a method called from the template are not tracked.';
+    const METHODS = 'Reads inside a method called from the template are not observed.';
     const EMPTY = 'This component has no bound or observed properties.';
 
     it('names a field only a method reads, with the fix, and shows no count', async () => {
@@ -357,7 +357,7 @@ describe('Reactivity section (rendered)', () => {
       expect(explained(appHost)).toEqual([`memo: ${NONE}`]);
       expect(text(document.activeElement)).toBe(`memo: ${NONE}`);
       expect(said).toEqual(['Showing memo of counter']);
-      expect(text(section(appHost).querySelector('.unobserved + .empty'))).toBe('Reads inside a method called from the template are not tracked.');
+      expect(text(section(appHost).querySelector('.unobserved + .empty'))).toBe('Reads inside a method called from the template are not observed.');
 
       dotted(appHost, 'step').click();
       await settle();
@@ -458,7 +458,7 @@ describe('Reactivity section (rendered)', () => {
     const { appHost, stop } = await render({ expanded: true, version: 1, host });
     const name = (property: string) => head(appHost, property).querySelector('.flow-name')!;
     expect(name('note').classList.contains('not-observed')).toBe(true);
-    expect(name('note').getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not tracked.');
+    expect(name('note').getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not observed.');
     expect(name('shown').classList.contains('not-observed')).toBe(false);
     expect(head(appHost, 'shown').hasAttribute('aria-description')).toBe(false);
     expect(name('state').getAttribute('title')).toStartWith('Dirty-checked: Aurelia re-reads state every 120 ms.');

@@ -30,7 +30,7 @@ test.describe('Errors', () => {
     const [widgetError] = await errors(app);
     expect(widgetError).toMatchObject({ code: 'AUR0000', componentName: 'broken-widget' });
 
-    const layers = timeline.getByRole('toolbar', { name: 'Layers' });
+    const layers = timeline.getByRole('toolbar', { name: 'Types' });
     await expect(layers.getByRole('button', { name: 'Errors 2' })).toHaveAttribute('aria-pressed', 'true');
     await timeline.getByRole('option', { name: /AUR0000: fixture failure/ }).click();
     await expect(timeline.locator('ol.stack-trace')).toContainText('BrokenWidget.binding');

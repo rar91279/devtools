@@ -81,10 +81,10 @@ describe('state-notice', () => {
     await stop(true);
   });
 
-  it('renders the older inspector line as a status with one Reload page button', async () => {
+  it('renders the old version line as a status with one Reload page button', async () => {
     const reload = mock();
     const { appHost, stop } = await render('<state-notice state="stale-hook" reload.bind="reload"></state-notice>', { reload });
-    expect(text(appHost.querySelector('.notice')!)).toBe('The page runs an older inspector. Reload the page. Reload page');
+    expect(text(appHost.querySelector('.notice')!)).toBe('The page still runs the old version of Aurelia DevTools. Reload the page. Reload page');
     expect(appHost.querySelector('.notice')!.getAttribute('role')).toBe('status');
     const buttons = appHost.querySelectorAll('button');
     expect(buttons).toHaveLength(1);
@@ -103,6 +103,7 @@ describe('state-notice', () => {
     const alert = invalidated.appHost.querySelector('[role="alert"]')!;
     expect(alert.classList.contains('notice-error')).toBe(true);
     expect(alert.textContent).toContain('Extension was reloaded');
+    expect(alert.textContent).toContain('Close and reopen DevTools to reconnect.');
     await invalidated.stop(true);
   });
 

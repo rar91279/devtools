@@ -378,7 +378,7 @@ test.describe('Services tab acceptance details', () => {
     await panel.close();
   });
 
-  test('an aliased service shows one name, the other key as a.k.a. in the title, and Show in Services selects the shown name', async ({ context, extensionId }) => {
+  test('an aliased service shows one name, the other key as aliases in the title, and Show in Services selects the shown name', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     await bridgeComponentSelection(panel);
     const components = panel.locator('#panel-components');
@@ -388,7 +388,7 @@ test.describe('Services tab acceptance details', () => {
     const nameLink = row.getByRole('button', { name: 'Show ISettings in Services' });
     await expect(nameLink).toHaveText('ISettings');
     await expect(row).not.toContainText('IAppConfig');
-    await expect(row).toHaveAttribute('title', /a.k.a. IAppConfig/);
+    await expect(row).toHaveAttribute('title', /aliases: IAppConfig/);
     await nameLink.click();
     await expect(panel.locator('#tab-services')).toHaveAttribute('aria-selected', 'true');
     await expect(option(panel, 'ISettings')).toHaveAttribute('aria-selected', 'true');

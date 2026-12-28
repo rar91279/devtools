@@ -620,7 +620,7 @@ describe('settings-page update highlight row', () => {
     expect(inputs.indexOf(outline)).toBe(inputs.indexOf(checkbox(appHost)) + 1);
     expect(outline.checked).toBe(false);
     expect(outline.disabled).toBe(true);
-    expect(appHost.querySelector('#' + outline.getAttribute('aria-describedby'))!.textContent!.trim()).toBe('Outlines a component on the page when it re-renders.');
+    expect(appHost.querySelector('#' + outline.getAttribute('aria-describedby'))!.textContent!.trim()).toBe('Outlines a component on the page when it updates.');
     component.updateHighlight = true;
     await tasksSettled();
     expect(outline.disabled).toBe(false);

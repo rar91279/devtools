@@ -134,7 +134,7 @@ test.describe('Update highlighting', () => {
     await expect(outline).toHaveAccessibleName('Outline updates on the page');
     await expect(outline).not.toBeChecked();
     await expect(outline).toBeDisabled();
-    await expect(outline).toHaveAccessibleDescription(/re-renders/);
+    await expect(outline).toHaveAccessibleDescription('Outlines a component on the page when it updates.');
     await page.close();
   });
 

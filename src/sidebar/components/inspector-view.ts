@@ -261,7 +261,7 @@ function describeInjected(row: InjectedService): InjectedService {
     owner,
     facts: texts.map(([text, cls], i) => ({ text, cls, sep: i < texts.length - (owner ? 0 : 1) })),
     shadowCount: shadowed.length && shadowed.length + 1,
-    title: [by && `from ${owner}${lifetime && ` · ${lifetime}`}`, shadowed.length && `also registered in ${shadowed.map(ownerLabel).join(', ')} (not used)`, row.resolverText, row.aka?.length && `a.k.a. ${row.aka.join(', ')}`].filter(Boolean).join('; '),
+    title: [by && `from ${owner}${lifetime && ` · ${lifetime}`}`, shadowed.length && `also registered in ${shadowed.map(ownerLabel).join(', ')} (not used)`, row.resolverText, row.aka?.length && `aliases: ${row.aka.join(', ')}`].filter(Boolean).join('; '),
   };
 }
 

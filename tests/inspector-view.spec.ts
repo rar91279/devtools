@@ -285,13 +285,13 @@ describe('InspectorView', () => {
       ]);
     });
 
-    it('shows one name per held service and the other keys as a.k.a. in the title', async () => {
+    it('shows one name per held service and the other keys as aliases in the title', async () => {
       const held = (field: string, keys: string[]) => ({ field, keys, ownerName: 'Root container', isRoot: true, lifetime: 'singleton' });
       await loadDI(v2Snapshot({ held: [held('http', ['HttpClient', 'IHttpClient']), held('settings', ['IAppConfig', 'ISettings']), held('client', ['ApiClient', 'IApiClient']), held('ea', ['IEventAggregator'])] }));
       expect(view.injectedServices.map((d: any) => [d.name, d.registrationName, d.key, d.title])).toEqual([
-        ['IHttpClient', 'IHttpClient', 'IHttpClient', 'from Root container · singleton; a.k.a. HttpClient'],
-        ['ISettings', 'ISettings', 'ISettings', 'from Root container · singleton; a.k.a. IAppConfig'],
-        ['IApiClient', 'IApiClient', 'IApiClient', 'from Root container · singleton; a.k.a. ApiClient'],
+        ['IHttpClient', 'IHttpClient', 'IHttpClient', 'from Root container · singleton; aliases: HttpClient'],
+        ['ISettings', 'ISettings', 'ISettings', 'from Root container · singleton; aliases: IAppConfig'],
+        ['IApiClient', 'IApiClient', 'IApiClient', 'from Root container · singleton; aliases: ApiClient'],
         ['IEventAggregator', 'IEventAggregator', 'IEventAggregator', 'from Root container · singleton'],
       ]);
     });

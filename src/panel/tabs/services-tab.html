@@ -42,7 +42,7 @@
             </div>
             <div if.bind="emptyMessage" class="empty">
               ${emptyMessage}
-              <span if.bind="foundElsewhere.length" class="services-found-in">Found in <template repeat.for="c of foundElsewhere; key: containerId"><button type="button" class="link-btn" title="Select the ${c.label} container" click.trigger="goToContainer(c.containerId)">${c.label}</button>${$last ? '.' : ', '}</template></span>
+              <span if.bind="foundElsewhere.length" class="services-found-in">Found in <template repeat.for="c of foundElsewhere; key: containerId"><button type="button" class="link-btn" title="Select ${c.label}" click.trigger="goToContainer(c.containerId)">${c.label}</button>${$last ? '.' : ', '}</template></span>
               <button if.bind="showClearFilter" type="button" class="text-btn" data-icon="clear-filter" click.trigger="clearFilter()">Clear filter</button>
               <button if.bind="showFrameworkButton" type="button" class="text-btn" data-icon="list" click.trigger="showFramework()">Show framework services</button>
             </div>

@@ -68,7 +68,7 @@ services-tab {
 }
 
 .services-origin {
-  flex: 0 0 var(--col-origin, 8ch);
+  flex: 0 0 var(--col-origin, 10ch);
   text-align: center;
   padding: 0 var(--space-1);
   color: var(--text-muted);

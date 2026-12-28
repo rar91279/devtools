@@ -46,7 +46,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Timeline', action: 'Reload the page and record from the start' },
   { keys: 'Ctrl+Shift+E / Cmd+Shift+E', where: 'Profiler', action: 'Reload the page and record from the start' },
   { keys: 'Ctrl+L / Cmd+L', where: 'Timeline, Store, Messaging (Messages), Router (History), Profiler, Memory, i18n (Missing), Problems', action: 'Clear the recording (not while typing in a text field)' },
-  { keys: '1 to 6', where: 'Timeline list', action: 'Toggle a layer (6: Plugins, when shown)' },
+  { keys: '1 to 6', where: 'Timeline list', action: 'Toggle a type (6: Plugins, when shown)' },
   { keys: 'Alt+Enter', where: 'Timeline list, Problems', action: "Select the row's component" },
   { keys: 'Ctrl+C / Cmd+C', where: 'Timeline list', action: 'Copy the row' },
   { keys: 'Alt+Enter', where: 'Messaging names', action: 'Go to the subscribers of the name' },

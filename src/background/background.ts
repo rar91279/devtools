@@ -12,7 +12,7 @@ chrome.runtime.onMessage.addListener((req, sender) => {
     });
 
     chrome.action.setTitle({
-      title: `Aurelia ${req.version} Devtools`,
+      title: `Aurelia ${req.version} DevTools`,
       tabId: sender.tab.id,
     });
 

@@ -99,7 +99,7 @@ test.describe('Not observed marks in real DevTools', () => {
       const body = `document.querySelector('${INSPECTOR} .reactivity-body')`;
       await expect.poll(() => panel.eval<string[]>(`[...${body}.querySelectorAll('.unobserved li')].map((li) => li.textContent.trim())`), { timeout: 10000 })
         .toEqual([`method: not observed. Changing it does not update the view. ${fix}`]);
-      expect(await panel.eval<string>(`${body}.querySelector('.empty').textContent.trim()`)).toBe('Reads inside a method called from the template are not tracked.');
+      expect(await panel.eval<string>(`${body}.querySelector('.empty').textContent.trim()`)).toBe('Reads inside a method called from the template are not observed.');
       expect(await panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} [data-section="reactivity"] .section-count')`)).toBe(false);
       panel.close();
     });

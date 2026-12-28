@@ -572,6 +572,8 @@ describe('ServicesTab view model', () => {
     expect(tab.filters).toEqual({ app: true, framework: false });
     expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
     expect(tab.pinNote).toBe('counter is a resource; shown because you came from Resources.');
+    expect(tab.visibleRegistrations.find((r) => r.name === key)!.originBadge).toBe('Resource');
+    expect(tab.registrationFacts).toContainEqual({ term: 'Origin', value: 'Resource' });
     await tab.loadRegistrations();
     expect(tab.visibleRegistrations.map((r) => r.name)).toContain(key);
     tab.selectContainer('aui-3');
@@ -1054,7 +1056,7 @@ describe('ServicesTab columns', () => {
   it('uses the custom properties with today\'s widths as defaults', () => {
     const css = readFileSync(resolvePath('src/panel/tabs/services-tab.css'), 'utf8');
     expect(css).toContain('var(--col-lifetime, 19ch)');
-    expect(css).toContain('var(--col-origin, 8ch)');
+    expect(css).toContain('var(--col-origin, 10ch)');
     expect(css).toContain('var(--col-created, 7ch)');
     expect(css).toMatch(/\.col-hidden-origin \.services-origin/);
   });
@@ -1381,7 +1383,9 @@ describe('ServicesTab rendering of names in more than one container', () => {
     await new Promise((r) => setTimeout(r, TYPING_PAUSE_MS + 20));
     await settle();
     expect(root.querySelector('.empty')!.textContent!.replace(/\s+/g, ' ').trim()).toContain('No services match "Scoped". Found in service-scope.');
-    root.querySelector<HTMLElement>('.services-found-in button')!.click();
+    const found = root.querySelector<HTMLElement>('.services-found-in button')!;
+    expect(found.title).toBe('Select service-scope');
+    found.click();
     await settle();
     expect(root.querySelector('[role="treeitem"][aria-selected="true"]')!.getAttribute('aria-label')).toBe('service-scope, 1 service');
     await stop(true);

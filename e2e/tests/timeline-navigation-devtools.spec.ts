@@ -40,7 +40,7 @@ test.describe('Timeline navigation rows in real DevTools', () => {
     expect(all.filter(([title]) => title.startsWith('Page loaded at'))).toEqual([['Page loaded at /old-users → /users/1', '']]);
     expect(all.filter(([title]) => title.startsWith('Navigating to'))).toEqual([]);
     expect(all.filter(([title]) => title.startsWith('Navigated to'))).toEqual([['Navigated to /', 'home-page'], ['Navigated to /users/1', 'user-detail'], ['Navigated to /about', 'about-page']]);
-    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-timeline [role=toolbar][aria-label="Layers"] button')].find((b) => b.textContent.includes('Navigation')).textContent.replace(/\\s+/g, ' ').trim()`)).toMatch(/Navigation 4$/);
+    expect(await panel.eval<string>(`[...document.querySelectorAll('#panel-timeline [role=toolbar][aria-label="Types"] button')].find((b) => b.textContent.includes('Navigation')).textContent.replace(/\\s+/g, ' ').trim()`)).toMatch(/Navigation 4$/);
 
     const index = all.findIndex(([title]) => title === 'Navigated to /');
     await panel.eval(`(document.querySelectorAll('#panel-timeline [role=option]')[${index}].click(), true)`);

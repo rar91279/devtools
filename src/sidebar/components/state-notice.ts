@@ -35,8 +35,8 @@ const COPY: Partial<Record<NoticeState, { heading?: string; text?: string }>> = 
     heading: 'Aurelia DevTools is disabled on this page',
     text: 'The app opted out with the aurelia-devtools meta tag or a global flag.',
   },
-  'stale-hook': { heading: 'The page runs an older inspector. Reload the page.' },
-  invalidated: { heading: 'Extension was reloaded', text: 'Close and reopen DevTools to reconnect the Aurelia pane.' },
+  'stale-hook': { heading: 'The page still runs the old version of Aurelia DevTools. Reload the page.' },
+  invalidated: { heading: 'Extension was reloaded', text: 'Close and reopen DevTools to reconnect.' },
 };
 
 export const noticeHeading = (state: NoticeState | null): string | null =>

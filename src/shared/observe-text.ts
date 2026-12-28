@@ -25,7 +25,7 @@ export function isCodeField({ name, type, value, observe }: Property, injected: 
 
 const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
 
-export const METHOD_READS = 'Reads inside a method called from the template are not tracked.';
+export const METHOD_READS = 'Reads inside a method called from the template are not observed.';
 const fixOf = (version: number | null) => (version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.');
 
 /** Why the view does not follow a property; null when Aurelia observes it; `fromView`: its only bindings write it from the view */

@@ -4,7 +4,7 @@ import { launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 // Real DevTools: a page that kept an older hook (an extension update while it stayed open) is told to reload.
 // The test stamps the installed hook as older; DevTools sees a hook and does not install its own over it.
 
-const LINE = 'The page runs an older inspector. Reload the page.';
+const LINE = 'The page still runs the old version of Aurelia DevTools. Reload the page.';
 const STALE = `[...document.querySelectorAll('state-notice .notice-title')].some((n) => n.textContent.trim() === ${JSON.stringify(LINE)})`;
 const PANEL_ROWS = `[...document.querySelectorAll('[role=treeitem] .node-name')].map((n) => n.textContent.trim())`;
 const RELOAD = `(() => {
@@ -46,7 +46,7 @@ test.describe('Older inspector notice in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: a fresh page shows no older inspector line', async () => {
+  test('Aurelia 1: a fresh page shows no old version line', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4175/');
     await expect(app.locator('user-card').first()).toBeVisible();

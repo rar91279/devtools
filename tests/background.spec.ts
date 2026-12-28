@@ -19,7 +19,7 @@ describe('background action updates', () => {
       tabId: 42,
       path: { 16: '../images/16.png', 48: '../images/48.png', 128: '../images/128.png' }
     });
-    expect(chrome.action.setTitle).toHaveBeenCalledWith({ title: 'Aurelia 2 Devtools', tabId: 42 });
+    expect(chrome.action.setTitle).toHaveBeenCalledWith({ title: 'Aurelia 2 DevTools', tabId: 42 });
     expect(chrome.action.setPopup).toHaveBeenCalledWith({ tabId: 42, popup: 'popups/enabled-v2.html' });
   });
 

@@ -57,10 +57,10 @@ const groupConsumers = (consumers: RegistrationConsumer[]): UsedByGroup[] => {
 };
 
 const ORIGINS: ListedOrigin[] = ['app', 'framework'];
-const ORIGIN_WORDS: Record<ServiceOrigin, { label: string; badge: string; title: string }> = {
-  app: { label: 'App', badge: '', title: 'Registered by the app' },
-  framework: { label: 'Framework', badge: 'Aurelia', title: 'Registered by Aurelia' },
-  resource: { label: 'Resource', badge: 'res', title: 'Registered as a resource' },
+const ORIGIN_WORDS: Record<ServiceOrigin, { badge: string; title: string }> = {
+  app: { badge: '', title: 'Registered by the app' },
+  framework: { badge: 'Aurelia', title: 'Registered by Aurelia' },
+  resource: { badge: 'Resource', title: 'Registered as a resource' },
 };
 // A resource row is listed only while it is pinned as the target of Show in Services from Resources
 const listed = (rows: ServiceRegistration[], pinned: string | null): ServiceRegistration[] => rows.filter((r) => r.origin !== 'resource' || r.name === pinned);

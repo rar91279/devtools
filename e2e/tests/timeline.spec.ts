@@ -75,7 +75,7 @@ test.describe('Timeline tab', () => {
     await expect(tab.getByRole('button', { name: 'Start recording' })).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
-    const layers = tab.getByRole('toolbar', { name: 'Layers' });
+    const layers = tab.getByRole('toolbar', { name: 'Types' });
     await expect(layers.getByRole('button')).toHaveText(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
     for (const name of ['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']) {
       await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -99,7 +99,7 @@ test.describe('Timeline tab', () => {
       }
     });
     const { app, panel } = await openBridgedPanel(context, extensionId);
-    const layers = timelinePanel(panel).getByRole('toolbar', { name: 'Layers' });
+    const layers = timelinePanel(panel).getByRole('toolbar', { name: 'Types' });
     await expect(layers.getByRole('button', { name: 'Warnings', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(layers.getByRole('button', { name: 'Messages', exact: true })).toHaveAttribute('aria-pressed', 'false');
     expect(await panel.evaluate(() => [localStorage.getItem('au-devtools.timeline.layers-off'), localStorage.getItem('au-devtools.timeline.layers')])).toEqual(['["event-bus"]', null]);
@@ -229,11 +229,11 @@ test.describe('Timeline tab', () => {
     await expect(options).toHaveCount(1);
     await expect(options.first()).toHaveAccessibleName(/counter:changed/);
     await filter.fill('nothing-matches');
-    await expect(tab.getByText('No events in the selected layers match "nothing-matches".')).toBeVisible();
+    await expect(tab.getByText('No events of the selected types match "nothing-matches".')).toBeVisible();
     await tab.getByRole('button', { name: 'Clear filter' }).click();
     await expect(filter).toHaveValue('');
 
-    const busChip = tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: /^Messages/ });
+    const busChip = tab.getByRole('toolbar', { name: 'Types' }).getByRole('button', { name: /^Messages/ });
     await busChip.click();
     await expect(busChip).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('option', { name: /Messages,/ })).toHaveCount(0);
@@ -268,7 +268,7 @@ test.describe('Timeline tab', () => {
   test('chip counts follow the text filter and the duration column has a header', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
-    const layers = tab.getByRole('toolbar', { name: 'Layers' });
+    const layers = tab.getByRole('toolbar', { name: 'Types' });
     await expect(tab.locator('.timeline-header .timeline-duration')).toHaveText('Duration');
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app, 3);
@@ -316,7 +316,7 @@ test.describe('Timeline tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     await panel.evaluate(() => (window as any).__vm.applySetting('bufferSize', 50));
     const tab = timelinePanel(panel);
-    await tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: 'Messages', exact: true }).click();
+    await tab.getByRole('toolbar', { name: 'Types' }).getByRole('button', { name: 'Messages', exact: true }).click();
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app, 60);
     await expect(tab.getByText('Showing the last 50 events. Older ones were dropped.')).toBeVisible();
@@ -329,7 +329,7 @@ test.describe('Timeline tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
     const list = tab.locator('.timeline-list');
-    await tab.getByRole('toolbar', { name: 'Layers' }).getByRole('button', { name: 'Messages', exact: true }).click();
+    await tab.getByRole('toolbar', { name: 'Types' }).getByRole('button', { name: 'Messages', exact: true }).click();
     await tab.getByRole('button', { name: 'Start recording' }).click();
     await clickIncrement(app, 60);
     await expect.poll(() => tab.getByRole('option').count()).toBeGreaterThanOrEqual(60);

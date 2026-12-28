@@ -535,7 +535,7 @@ export class TimelineTab {
   }
 
   get noMatchText(): string {
-    return noMatch('events in the selected layers', this.filter);
+    return noMatch('events of the selected types', this.filter);
   }
 
   get emptyText(): string | null {
@@ -626,8 +626,7 @@ export class TimelineTab {
   }
 
   get excludeEventTitle(): string {
-    const row = this.selected?.row;
-    return row ? `Stop recording ${LAYER_INFO[row.layer].label} ${row.title} rows` : '';
+    return this.selected ? `Stop recording ${this.selected.row.title} (${this.selected.tag})` : '';
   }
 
   get excludeComponentName(): string {
@@ -1129,7 +1128,7 @@ export class TimelineTab {
   private async sendLayers(): Promise<void> {
     writePref(PREF_TIMELINE_LAYERS_OFF, JSON.stringify(ALL_LAYERS.filter((layer) => !this.layerOn[layer])));
     const result = await this.debugHost.configureTimeline({ layers: this.activeLayers });
-    if (this.ok(result, couldNot('change the layers'), () => void this.sendLayers())) this.syncPluginRows();
+    if (this.ok(result, couldNot('change the types'), () => void this.sendLayers())) this.syncPluginRows();
   }
 
   toggleLayer(layer: TimelineLayer): void {

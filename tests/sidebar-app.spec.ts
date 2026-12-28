@@ -916,7 +916,7 @@ describe('SidebarApp', () => {
       app.detaching();
     });
 
-    it('shows the older inspector notice and reloads only from its button', async () => {
+    it('shows the old version notice and reloads only from its button', async () => {
       debugHost.reloadInspectedPage = mock();
       await applySnapshot({ state: 'detected', version: 2, hookBuild: true });
       expect(app.status.staleHook).toBe(true);

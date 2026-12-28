@@ -2126,7 +2126,7 @@ describe('PropertyList watch and break', () => {
   });
 
   describe('observe marks', () => {
-    const NOT_OBSERVED = 'Not observed: changing note does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not tracked.';
+    const NOT_OBSERVED = 'Not observed: changing note does not update the view. Bind it directly, make it @observable, or @watch it. Reads inside a method called from the template are not observed.';
     const name = (root: Element, i = 0) => row(root, i).querySelector<HTMLElement>('.property-name')!;
 
     it('marks a property no binding reads with a dotted name, a title and a row description, and leaves the controls alone', async () => {
@@ -2153,7 +2153,7 @@ describe('PropertyList watch and break', () => {
     it('gives the Aurelia 1 advice without @watch', async () => {
       const { appHost, startPromise, stop } = render(watchHost(), [{ ...note(), observe: 'none' }], 'watchable.bind="true" aurelia-version.bind="1"');
       await startPromise;
-      expect(name(appHost).getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not tracked.');
+      expect(name(appHost).getAttribute('title')).toBe('Not observed: changing note does not update the view. Bind it directly or make it @observable (or use BindingEngine.propertyObserver). Reads inside a method called from the template are not observed.');
       await stop(true);
     });
 

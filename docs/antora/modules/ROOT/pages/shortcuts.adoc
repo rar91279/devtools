@@ -115,7 +115,7 @@
 
 |kbd:[1] to kbd:[6]
 |Timeline list
-|Toggle a layer (6: Plugins, when shown)
+|Toggle a type (6: Plugins, when shown)
 
 |kbd:[Alt+Enter]
 |Timeline list, Problems

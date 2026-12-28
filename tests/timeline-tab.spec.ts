@@ -118,7 +118,7 @@ const q = (root: Element, selector: string) => root.querySelector(selector) as H
 const byLabel = (root: Element, label: string) => q(root, `[aria-label="${label}"]`)!;
 const recordBtn = (root: Element) => q(root, 'button[aria-pressed].record-btn')!;
 const options = (root: Element) => [...root.querySelectorAll('[role="option"]')] as HTMLElement[];
-const chips = (root: Element) => [...root.querySelectorAll('[role="toolbar"][aria-label="Layers"] button')] as HTMLElement[];
+const chips = (root: Element) => [...root.querySelectorAll('[role="toolbar"][aria-label="Types"] button')] as HTMLElement[];
 const key = (target: Element, k: string, init: KeyboardEventInit = {}) =>
   target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }));
 
@@ -303,7 +303,7 @@ describe('timeline-tab controls', () => {
     const { appHost, stop } = await render();
     for (const chip of chips(appHost)) chip.click();
     await settle();
-    expect(appHost.textContent).toContain('All layers are off.');
+    expect(appHost.textContent).toContain('All types are off.');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
     await settle();
     expect(chips(appHost).every((c) => c.getAttribute('aria-pressed') === 'true')).toBe(true);
@@ -574,7 +574,7 @@ describe('timeline-tab list', () => {
     tab.filterText = 'zzz';
     jest.advanceTimersByTime(TYPING_PAUSE_MS);
     await settle();
-    expect(appHost.textContent).toContain('No events in the selected layers match "zzz".');
+    expect(appHost.textContent).toContain('No events of the selected types match "zzz".');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Clear filter')!.click();
     await settle();
     expect(options(appHost)).toHaveLength(2);
@@ -740,7 +740,7 @@ describe('timeline-tab names of DOM event rows', () => {
     await settle();
     options(appHost)[0].click();
     await settle();
-    expect(tab.excludeEventTitle).toBe('Stop recording DOM events click rows');
+    expect(tab.excludeEventTitle).toBe('Stop recording click (DOM event)');
     tab.excludeEvent();
     expect(shell.addExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'events', title: 'click' }]]);
     key(options(appHost)[0], 'c', { ctrlKey: true });
@@ -2482,10 +2482,10 @@ describe('timeline-tab plugins layer', () => {
     const { appHost, stop } = await render({ shell: makeShell({ hasTimelinePlugins: true }) });
     for (const chip of chips(appHost).slice(0, 5)) chip.click();
     await settle();
-    expect(appHost.textContent).not.toContain('All layers are off.');
+    expect(appHost.textContent).not.toContain('All types are off.');
     chips(appHost)[5].click();
     await settle();
-    expect(appHost.textContent).toContain('All layers are off.');
+    expect(appHost.textContent).toContain('All types are off.');
     [...appHost.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Show all')!.click();
     await settle();
     expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'true', 'true', 'true']);
@@ -2496,7 +2496,7 @@ describe('timeline-tab plugins layer', () => {
     const { appHost, stop } = await render();
     for (const chip of chips(appHost)) chip.click();
     await settle();
-    expect(appHost.textContent).toContain('All layers are off.');
+    expect(appHost.textContent).toContain('All types are off.');
     await stop(true);
   });
 });
@@ -2763,7 +2763,7 @@ describe('timeline-tab exclude rules', () => {
     await settle();
     expect(await exclusions(appHost)).toEqual(['Exclude this event', 'Exclude counter']);
     await openMore(appHost);
-    expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording DOM events input rows');
+    expect(byLabel(appHost, 'Exclude this event').title).toBe('Stop recording input (DOM event)');
     byLabel(appHost, 'Exclude this event').click();
     await settle();
     await openMore(appHost);
