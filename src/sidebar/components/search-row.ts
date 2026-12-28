@@ -1,3 +1,4 @@
+import { tasksSettled } from '@aurelia/runtime';
 import { BindingMode, bindable, INode, queueTask, resolve } from 'aurelia';
 import { isFindShortcut } from '../../shared/shortcuts';
 import { IAnnouncer } from '../announcer';
@@ -94,7 +95,8 @@ export class SearchRow {
     };
     if (!this.beforeFind) return focus();
     this.beforeFind();
-    queueTask(focus);
+    // Not in a task of its own: that one can run before the row is shown, and a hidden field takes no focus
+    void tasksSettled().then(focus, focus);
   }
 
   get hasText(): boolean {
