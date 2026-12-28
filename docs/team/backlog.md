@@ -2668,6 +2668,8 @@ Measured in scratch builds; the code was only built, never run or type-checked, 
 | and review point 12 | +17 | 259,307 |
 | Review point 11, measured alone on HEAD | +77 | about 259,390 |
 
+Left from 99/1: when several updates of a component were joined and one of its own rows has `ownUpdates`, updates in the gap of Aurelia 1 between bind and attached, or an own row inside the update, can still count twice in Ranked, up to the idle time of the activity. The recording does not hold enough to decide it.
+
 Found while building 99/1, not built: the hook counts an update that runs inside another update of the same component twice (`profiler.update` in `src/hook/profiler.ts`), for example the bindings of plain repeat rows inside the write of the repeat. Updates and the update row of the Waterfall are then too long. Ranked never goes over the activity, but such a component can still rank too high. The fix needs bytes in `hook.js`, which groups 1 to 7 do not have.
 
 So group 8 fits only after the watcher is restructured, which is the first task of 99/20. About 600 bytes stay as a reserve for groups 8 and 9.

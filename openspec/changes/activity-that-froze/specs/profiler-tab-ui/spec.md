@@ -55,10 +55,6 @@ The selected interaction SHALL offer "Show activity" (selects the activity that 
 - **WHEN** an older activity had its last event at 100 ms and its request is open until 9,000 ms, and an interaction at 1,000 ms opens an activity at 1,010 ms
 - **THEN** "Show activity" selects the one that began at 1,010 ms
 
-#### Scenario: Request after a slow click [unit]
-- **WHEN** 200 joined updates of `big-list` ran in the frame of a click and a request of it ends after the frame
-- **THEN** the frame still names `big-list` as "Most time in"
-
 ### Requirement: Long frame row
 Each long frame of the shown activity SHALL be a row of the Waterfall, before the spans, longest first, named "Long frame · <handler>" when an Aurelia handler is certain ("One longest script format") and "Long frame" otherwise, with its duration. The time axis SHALL hold it. It SHALL have no row type button, the filter SHALL find it by its name, and Ranked SHALL not list it. After Stop it SHALL be selected when no row worked as long.
 

@@ -324,7 +324,7 @@ Selecting an interaction row SHALL show in "Selected row": "<type> on <target> i
 - **THEN** the line reads `Updated: app`
 
 ### Requirement: Slow interaction actions
-The selected interaction SHALL offer "Show activity" (selects the activity that ran when its first handler did, of several the one that began last, else the first one after it that overlaps), "Select in Components" (with an owner), "Open in Sources" and "Open in editor" (with a script URL; both open the script's line).
+The selected interaction SHALL offer "Show activity" (selects the activity that ran when its first handler did, of several the one that began last, else the first one after it that overlaps; one that only waited on after its last event did not run), "Select in Components" (with an owner), "Open in Sources" and "Open in editor" (with a script URL; both open the script's line).
 
 #### Scenario: Show activity [unit]
 - **WHEN** the user presses "Show activity"
@@ -333,6 +333,10 @@ The selected interaction SHALL offer "Show activity" (selects the activity that 
 #### Scenario: Older activity still waiting [unit]
 - **WHEN** a click opened its own activity while a row of an older one still waited
 - **THEN** "Show activity" selects the one the click opened
+
+#### Scenario: Older activity waiting for a request [unit]
+- **WHEN** an older activity had its last event at 100 ms and its request is open until 9,000 ms, and an interaction at 1,000 ms opens an activity at 1,010 ms
+- **THEN** "Show activity" selects the one that began at 1,010 ms
 
 ### Requirement: Compare with a saved profile
 With a profile shown, "Compare…" (title "Compare this profile with a saved one") SHALL stand after "Load", disabled while recording. It SHALL load a file with the same checks and error texts as Load; a valid file SHALL become "Before", the shown profile "After", and the tab SHALL show "Comparing with <file name> (saved <yyyy-mm-dd hh:mm> from <url>)." with a button "Close comparison". No comparison SHALL call the page.
@@ -876,7 +880,7 @@ Ranked SHALL leave the time of component rows that ran inside an update out of t
 - **THEN** the child is the first row of Ranked
 
 ### Requirement: Component behind a long frame
-When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. With "By instance" a single instance that took half SHALL be named without a count; several together SHALL be named as a component, whose link turns "By component" on. Joined updates SHALL count only when the whole activity ran in the frame. Otherwise the line SHALL be absent.
+When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. With "By instance" a single instance that took half SHALL be named without a count; several together SHALL be named as a component, whose link turns "By component" on. Joined updates SHALL count only when the frame held every event of the activity. Otherwise the line SHALL be absent.
 
 #### Scenario: One component [unit]
 - **WHEN** 30 `price-tag` take 149 ms of a long frame of 160 ms
@@ -893,6 +897,10 @@ When one component took at least half of a long frame, its detail SHALL read "Mo
 #### Scenario: Slow method in a longer activity [unit]
 - **WHEN** `binding()` takes 100 ms of a frame of 120 ms, sets state, and its component goes on updating after the frame
 - **THEN** the line names the component with the whole time of `binding()`, however long the updates took
+
+#### Scenario: Request after a slow click [unit]
+- **WHEN** 200 joined updates of `big-list` ran in the frame of a click and a request of it ends after the frame
+- **THEN** the frame still names `big-list` as "Most time in"
 
 ### Requirement: From a ranked component to its code
 The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. A constructor SHALL open the class. A row by component SHALL open an instance that is still on the page when there is one. "Average update" SHALL be left out when updates are less than a tenth of the total.
