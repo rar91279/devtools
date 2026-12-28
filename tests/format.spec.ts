@@ -32,20 +32,28 @@ describe('format helpers', () => {
   });
 
   describe('updateLine', () => {
-    it('reads expression, target, value, with the value written before in the title', () => {
+    it('reads expression, target, the old and the new value, with the whole line in the title', () => {
       const count = { target: 'text', expression: 'count', value: '4', previous: '3' };
-      expect(updateLine(count)).toEqual({ expression: 'count', target: 'text:', value: '4', title: 'Before: 3' });
-      expect(updateText(count)).toBe('count → text: 4');
-      expect(updateText({ target: 'text', expression: 'label', value: '"Hi"' })).toBe('label → text: "Hi"');
-      expect(updateText({ target: 'input.value', expression: 'user.name' })).toBe('user.name → input.value');
+      expect(updateLine(count)).toEqual({ expression: 'count', target: 'text:', previous: '3', value: '4', text: 'count in text: 3 → 4', title: 'count in text: 3 → 4' });
+      expect(updateText(count)).toBe('count in text: 3 → 4');
+      expect(updateText({ target: 'text', expression: 'label', value: '"Hi"' })).toBe('label in text: "Hi"');
+      expect(updateText({ target: 'input.value', expression: 'user.name' })).toBe('user.name in input.value');
+    });
+
+    it('keeps an equal or undefined old value and never shows one that is not known', () => {
+      const write = (previous?: string) => updateText({ target: 'text', expression: 'items', value: 'Array(3)', previous });
+      expect(write('Array(3)')).toBe('items in text: Array(3) → Array(3)');
+      expect(write('undefined')).toBe('items in text: undefined → Array(3)');
+      expect(write('(gone)')).toBe('items in text: Array(3)');
+      expect(write()).toBe('items in text: Array(3)');
     });
 
     it('starts with the target when the expression is template text, which goes into the title', () => {
       const title = { target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 4"', previous: '"Doubled: 2"' };
-      expect(updateText(title)).toBe('span.title: "Doubled: 4"');
-      expect(updateLine(title).title).toBe('Doubled: ${doubled}\nBefore: "Doubled: 2"');
-      expect(updateText({ target: 'span.title', expression: 'Doubled: ${doubled}' })).toBe('Doubled: ${doubled} → span.title');
-      expect(updateText({ target: 'span.title', expression: 'name(`a ${b}`)', value: '"x"' })).toBe('name(`a ${b}`) → span.title: "x"');
+      expect(updateText(title)).toBe('span.title: "Doubled: 2" → "Doubled: 4"');
+      expect(updateLine(title).title).toBe('Doubled: ${doubled}\nspan.title: "Doubled: 2" → "Doubled: 4"');
+      expect(updateText({ target: 'span.title', expression: 'Doubled: ${doubled}' })).toBe('Doubled: ${doubled} in span.title');
+      expect(updateText({ target: 'span.title', expression: 'name(`a ${b}`)', value: '"x"' })).toBe('name(`a ${b}`) in span.title: "x"');
     });
   });
 

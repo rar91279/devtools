@@ -306,14 +306,14 @@
           <button if.bind="updateHighlight && expandedSections.updates" type="button" class="text-btn" data-icon="power" aria-label="Turn off Track updates" title="Turn off Track updates (Alt+U)" click.trigger="turnOffTracking()">Turn off</button>
         </div>
         <div if.bind="expandedSections.updates" class="section-body recent-updates">
-          <p if.bind="!updateHighlight" class="empty updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnUpdates()">Turn on</button></p>
+          <p if.bind="!updateHighlight" class="empty updates-off">Track updates is off. <button type="button" class="text-btn" data-icon="power" aria-label="Turn on Track updates" click.trigger="turnOnTracking()">Turn on</button></p>
           <template else>
-            <p if.bind="!recentUpdates.length" class="empty">No updates yet. They appear here when a binding of this component writes to the page.</p>
+            <p if.bind="!recentUpdates.length" class="empty">${noUpdatesText}</p>
             <ol if.bind="recentUpdates.length" class="recent-update-list" role="list">
               <li repeat.for="group of recentUpdateGroups" class="recent-update-group">
                 <div class="recent-update-head"><time class="mono">${group.time}</time><span if.bind="group.event" class="recent-update-cause" title.bind="group.element"> <button if.bind="group.linked" type="button" class="link-btn" title.bind="group.linkTitle" click.trigger="showUpdateCause(group.newest)">${group.event}</button><template else>${group.event}</template></span></div>
                 <ul class="recent-update-list" role="list">
-                  <li repeat.for="row of group.rows" class="recent-update" title.bind="row.title"><code if.bind="row.expression">${row.expression}</code><span if.bind="row.expression"> → </span><span class="recent-update-target">${row.target}</span><span if.bind="row.value" class="recent-update-value"> ${row.value}</span></li>
+                  <li repeat.for="row of group.rows" class="recent-update" title.bind="row.title"><code if.bind="row.expression">${row.expression}</code><span if.bind="row.expression"> in </span><span class="recent-update-target">${row.target}</span><template if.bind="row.previous"><span class="recent-update-value" style="--length: ${row.previous.length}"> ${row.previous}</span><span> →</span></template><span if.bind="row.value" class="recent-update-value" style="--length: ${row.value.length}"> ${row.value}</span></li>
                 </ul>
               </li>
             </ol>

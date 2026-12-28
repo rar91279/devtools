@@ -800,7 +800,7 @@ describe('updates on the Performance track', () => {
     expect(last.name).toBe('counter ×1');
     expect([last.start, last.end]).toEqual([7, 7]);
     expect(last.tooltip).toBe('counter ×1');
-    expect(last.properties).toEqual({ component: 'counter', id: s.getInstanceId(s.counter), cause: 'click button.increment', '1. count → ?': '1 → 2' });
+    expect(last.properties).toEqual({ component: 'counter', id: s.getInstanceId(s.counter), cause: 'click button.increment', '1. count in ?': '1 → 2' });
   });
 
   it('emits nothing while the Performance setting is off or Track updates is off', () => {
@@ -824,7 +824,7 @@ describe('updates on the Performance track', () => {
     s.c.frame();
     const [entry] = entries(track);
     expect(entry.name).toBe('counter ×15');
-    expect(Object.keys(entry.properties).slice(2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${n}. ? → ?`));
+    expect(Object.keys(entry.properties).slice(2)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${n}. ? in ?`));
     expect(Object.values(entry.properties).slice(2)).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => `${n} → ${n + 1}`));
   });
 
@@ -836,7 +836,7 @@ describe('updates on the Performance track', () => {
     s.counterBinding.updateTarget('abc');
     s.c.frame();
     const [entry] = entries(track);
-    expect(entry.properties['1. user.password → ?']).toBe('[hidden]');
+    expect(entry.properties['1. user.password in ?']).toBe('[hidden]');
     expect(JSON.stringify(entry)).not.toContain('abc');
     (s.counterBinding as any).ast = { text: `${'x'.repeat(130)}.password` };
     s.counterBinding.updateTarget('abc');

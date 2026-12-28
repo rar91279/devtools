@@ -1004,7 +1004,7 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(host.getRecentUpdates).toHaveBeenCalledWith('aui-2');
       const rows = [...appHost.querySelectorAll('.recent-update')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
-      expect(rows).toEqual(['value → text', 'user.name → input.value']);
+      expect(rows).toEqual(['value in text', 'user.name in input.value']);
       expect(heads(appHost)).toEqual(['09:05:02.042', '09:05:01.042']);
       expect(header().querySelector('.section-count')!.textContent).toBe('2');
       expect(appHost.querySelector('.recent-updates [role="list"]')).not.toBeNull();
@@ -1045,6 +1045,31 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
+    it('asks to repeat the action after Turn on, until another component is selected or tracking ends', async () => {
+      const empty = 'No updates yet. They appear here when a binding of this component writes to the page.';
+      const { app, header, body, appHost, stop } = await renderUpdates(stubDebugHost(), { on: false });
+      header()!.click();
+      await settle();
+      const turnOn = async () => {
+        appHost.querySelector<HTMLButtonElement>('button[aria-label="Turn on Track updates"]')!.click();
+        await settle();
+      };
+      await turnOn();
+      expect(body()).toBe('Repeat the action to see its updates.');
+      app.component = ci('other', 'aui-7');
+      await settle();
+      expect(body()).toBe(empty);
+      app.updateHighlight = false;
+      await settle();
+      await turnOn();
+      appHost.querySelector<HTMLButtonElement>('button[aria-label="Turn off Track updates"]')!.click();
+      await settle();
+      app.updateHighlight = true;
+      await settle();
+      expect(body()).toBe(empty);
+      await stop(true);
+    });
+
     it('offers Turn off in the heading only while the section is open and tracking is on', async () => {
       const { app, header, body, appHost, stop } = await renderUpdates(stubDebugHost());
       document.body.appendChild(appHost);
@@ -1080,7 +1105,7 @@ describe('InspectorView (rendered)', () => {
       header().click();
       await settle();
       expect(heads(appHost)).toEqual(['09:05:02.042 click button.save', '09:05:01.042']);
-      expect(rowTexts(appHost)).toEqual(['value → text', 'user.name → input.value']);
+      expect(rowTexts(appHost)).toEqual(['value in text', 'user.name in input.value']);
       appHost.querySelector<HTMLButtonElement>('.recent-update-cause button')!.click();
       expect(showRow.mock.calls).toEqual([['tl-4', updates[0].t]]);
       await stop(true);
@@ -1101,8 +1126,8 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(heads(appHost)).toEqual(['12:08:01.986 click → increment()', '12:08:01.926 click → increment()']);
       const groups = [...appHost.querySelectorAll('.recent-update-group')];
-      expect(groups.map(rowTexts)).toEqual([['value → text: 1'], ['value → text: 1', 'span.title: "Doubled: 2"', 'value → counter-badge.count: 1']]);
-      expect([...groups[1].querySelectorAll('.recent-update')].map((row) => row.getAttribute('title') ?? '')).toEqual(['Before: 0', 'Doubled: ${doubled}', '']);
+      expect(groups.map(rowTexts)).toEqual([['value in text: 0 → 1'], ['value in text: 0 → 1', 'span.title: "Doubled: 2"', 'value in counter-badge.count: 1']]);
+      expect([...groups[1].querySelectorAll('.recent-update')].map((row) => row.getAttribute('title') ?? '')).toEqual(['value in text: 0 → 1', 'Doubled: ${doubled}\nspan.title: "Doubled: 2"', 'value in counter-badge.count: 1']);
       expect(header().querySelector('.section-count')!.textContent).toBe('4');
       const link = groups[1].querySelector<HTMLButtonElement>('.recent-update-cause button')!;
       expect(link.title).toBe('click button.increment\nShow this event in the Timeline');
@@ -1111,7 +1136,7 @@ describe('InspectorView (rendered)', () => {
       await stop(true);
     });
 
-    it('shows the new value after the target, the previous one in the title, and nothing for an entry without values', async () => {
+    it('shows the old and the new value after the target, and nothing for an entry without values', async () => {
       const valued = [
         { ...updates[0], expression: 'count', value: '4', previous: '3' },
         { ...updates[1], target: 'text', expression: 'label', value: '"Hi"' },
@@ -1120,9 +1145,10 @@ describe('InspectorView (rendered)', () => {
       const { appHost, header, stop } = await renderUpdates(stubDebugHost({ getRecentUpdates: mock().mockResolvedValue(valued) }));
       header().click();
       await settle();
-      expect(rowTexts(appHost)).toEqual(['count → text: 4', 'label → text: "Hi"', 'user.name → input.value']);
-      expect(appHost.querySelector('.recent-update')!.getAttribute('title')).toBe('Before: 3');
-      expect(appHost.querySelectorAll('.recent-update-value').length).toBe(2);
+      expect(rowTexts(appHost)).toEqual(['count in text: 3 → 4', 'label in text: "Hi"', 'user.name in input.value']);
+      expect(appHost.querySelector('.recent-update')!.getAttribute('title')).toBe('count in text: 3 → 4');
+      const values = [...appHost.querySelectorAll<HTMLElement>('.recent-update-value')];
+      expect(values.map((value) => value.style.getPropertyValue('--length'))).toEqual(['1', '1', '4']);
       await stop(true);
     });
 
@@ -3066,14 +3092,37 @@ describe('InspectorView plugin sections', () => {
   beforeEach(() => localStorage.clear());
 
   it('lists inspector plugins collapsed and does not call getPluginSections', async () => {
-    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([info('au:validation', 'Validation'), info('cart', 'Cart', false)]) });
+    const host = stubDebugHost({ getPlugins: mock().mockResolvedValue([info('forms', 'Forms'), info('cart', 'Cart', false)]) });
     const view = createView(host);
     view.component = ci('my-form', 'aui-3');
     view.componentChanged();
     await flush();
-    expect(view.pluginSections.map((p: any) => p.label)).toEqual(['Validation']);
-    expect(view.expandedPlugins['au:validation']).toBe(false);
+    expect(view.pluginSections.map((p: any) => p.label)).toEqual(['Forms']);
+    expect(view.expandedPlugins.forms).toBe(false);
     expect(host.getPluginSections).not.toHaveBeenCalled();
+  });
+
+  it('lists Validation only for a component with a controller or a validated binding', async () => {
+    const VALIDATION = info('au:validation', 'Validation');
+    const listed = async (content: unknown, expressions: string[], answer?: unknown) => {
+      const host = stubDebugHost({
+        getPlugins: mock().mockResolvedValue([VALIDATION, info('cart', 'Cart')]),
+        getPluginSections: mock().mockResolvedValue(answer ?? [{ ...VALIDATION, content }]),
+        getTemplateSnapshot: mock().mockResolvedValue({ bindings: expressions.map((expression) => ({ expression })), controllers: [] }),
+      });
+      const view = createView(host);
+      view.component = ci('nav-bar', 'aui-3');
+      view.componentChanged();
+      await flush();
+      expect(host.getPluginSections.mock.calls).toEqual([['aui-3', ['au:validation']]]);
+      return view.pluginSections.map((p: any) => p.id);
+    };
+    const both = ['au:validation', 'cart'];
+    expect(await listed({ sections: [] }, [])).toEqual(both);
+    expect(await listed(null, ['title', "url+'&validate=1'", 'invalidate(a&debounce)'])).toEqual(['cart']);
+    for (const expression of ['name&validate', "name|upper&validate:'blur'", 'name&validateOnBlur', 'name&validate&debounce:200']) expect(await listed(null, [expression])).toEqual(both);
+    expect(await listed(null, [], { error: 'timeout' })).toEqual(both);
+    expect(await listed(null, [], [{ ...VALIDATION, error: 'boom' }])).toEqual(both);
   });
 
   it('pulls a section when expanded, remembers it and pulls it on the next selection', async () => {

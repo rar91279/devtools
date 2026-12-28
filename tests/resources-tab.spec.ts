@@ -411,8 +411,8 @@ describe('ResourcesTab', () => {
     expect(tab.callsShown).toBe(true);
     expect(tab.callsCount).toBe('4');
     expect(tab.callItems.map((c) => [c.componentId, c.componentName, c.text])).toEqual([
-      ['aui-7', 'user-card', '· born | money → text · 4 calls'],
-      ['aui-1', 'app', '· price | money → value · fromView · 1 call'],
+      ['aui-7', 'user-card', '· born | money in text · 4 calls'],
+      ['aui-1', 'app', '· price | money in value · fromView · 1 call'],
     ]);
     expect(tab.callsTitle).toBe('Bindings that called money while the Timeline recorded.');
   });
@@ -583,7 +583,7 @@ describe('ResourcesTab rendering', () => {
     expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used by components', 'Called by']);
     const header = root.querySelector<HTMLButtonElement>('.resources-calls .section-header')!;
     expect([header.textContent!.replace(/\s+/g, ' ').trim(), header.title]).toEqual(['Called by 2', 'Bindings that called money while the Timeline recorded.']);
-    expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money → text · 2 calls', 'value | money · fromView · 1 call']);
+    expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money in text · 2 calls', 'value | money · fromView · 1 call']);
     root.querySelector<HTMLButtonElement>('.resources-calls .resources-used-link')!.click();
     expect((view.shell as any).selectComponent.mock.calls).toEqual([['aui-7']]);
     host.getConverterCalls.mockResolvedValue({ recording: true, calls: [], more: 0 });

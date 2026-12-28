@@ -1,5 +1,6 @@
 import { ConsolePathSegment, Property, RecentUpdate } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
+import { joined } from '../shared/notation';
 import { previewValue } from '../shared/value-preview';
 import type { SourcePath } from '../shared/editor-link';
 
@@ -79,25 +80,29 @@ export function typeClass(type: string | undefined): string {
   return TYPE_CLASSES[normalized] ?? 'type-default';
 }
 
+/** What the hook writes for an object the page has dropped since; a string of the app comes in quotes */
+const GONE = '(gone)';
+
 const CODE_TEMPLATE = /`[^`]*`/g;
 
-export interface UpdateLine { expression: string; target: string; value: string; title: string }
+export interface UpdateLine { expression: string; target: string; previous: string; value: string; text: string; title: string }
 
-/** "count → text: 4"; template text around a value is not an expression to read, so it goes into the title. value is '' for an entry without one (an older hook, or a write without an argument) */
+/** "count in text: 3 → 4"; template text around a value is not an expression to read, so it goes into the title. value is '' for an entry without one (an older hook, or a write without an argument), previous is '' when the old value is not known */
 export function updateLine({ expression, target, value, previous }: Pick<RecentUpdate, 'expression' | 'target' | 'value' | 'previous'>): UpdateLine {
-  if (value === undefined) return { expression, target, value: '', title: '' };
-  const isTemplate = expression.replace(CODE_TEMPLATE, '').includes('${');
-  return {
+  const hasValue = value !== undefined;
+  const isTemplate = hasValue && expression.replace(CODE_TEMPLATE, '').includes('${');
+  const line = {
     expression: isTemplate ? '' : expression,
-    target: `${target}:`,
-    value,
-    title: [isTemplate && expression, previous !== undefined && `Before: ${previous}`].filter(Boolean).join('\n'),
+    target: hasValue ? `${target}:` : target,
+    previous: hasValue && previous !== undefined && previous !== GONE ? previous : '',
+    value: value ?? '',
   };
+  const text = joined([line.expression && `${line.expression} in`, line.target, line.previous && `${line.previous} →`, line.value], ' ');
+  return { ...line, text, title: isTemplate ? `${expression}\n${text}` : text };
 }
 
 export function updateText(update: Parameters<typeof updateLine>[0]): string {
-  const { expression, target, value } = updateLine(update);
-  return `${expression && `${expression} → `}${target}${value && ` ${value}`}`;
+  return updateLine(update).text;
 }
 
 export function formatTimestamp(timestamp: number): string {

@@ -154,7 +154,7 @@ type View = 'waterfall' | 'ranked';
 const ALL_ACTIVITIES = -1;
 const TOTAL_FIRST: { column: RankedColumn; descending: boolean } = { column: 'total', descending: true };
 
-const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} → ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${formatMs(b.time)}`;
+const bindingLine = (b: BindingStat): string => `${b.target ? `${b.expression} in ${b.target}` : b.expression} · ${plural(b.count, 'time')} · ${formatMs(b.time)}`;
 const orDash = (n: number, text: (n: number) => string): string => (n ? text(n) : '–');
 const share = (n: number, of: number): string => `${(n / of) * 100}%`;
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').split('/').pop() || url;

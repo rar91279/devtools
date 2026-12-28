@@ -865,7 +865,7 @@ describe('profiler-tab detail', () => {
     const bindings = [{ expression: 'user.name', target: 'textContent', count: 120, time: 4.2 }, { expression: 'count', count: 1, time: 0.1 }];
     f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 7, null, { componentId: 'aui-4', name: 'counter', count: 121, bindings, moreBindings: 2 })])]));
     await click(rows(f.appHost)[0]);
-    expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120 times · 4.2 ms', 'count · 1 time · 0.1 ms', 'and 2 more']);
+    expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name in textContent · 120 times · 4.2 ms', 'count · 1 time · 0.1 ms', 'and 2 more']);
     expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show in Timeline: click → increment()']);
     await f.stop(true);
     f = await shown(snapshot([nav('cancelled')]));

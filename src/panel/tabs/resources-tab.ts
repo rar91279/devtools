@@ -186,7 +186,7 @@ export class ResourcesTab {
     return (this.calls?.calls ?? []).map(({ componentId, componentName, expression, target, mode, count }) => ({
       componentId,
       componentName,
-      text: `${componentId ? '· ' : ''}${expression}${target ? ` → ${target}` : ''}${mode === 'fromView' ? ' · fromView' : ''} · ${plural(count, 'call')}`,
+      text: `${componentId ? '· ' : ''}${expression}${target ? ` in ${target}` : ''}${mode === 'fromView' ? ' · fromView' : ''} · ${plural(count, 'call')}`,
     }));
   }
 

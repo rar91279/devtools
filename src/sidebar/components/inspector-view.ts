@@ -342,6 +342,9 @@ function restoreSections(): Record<SectionId, boolean> {
 }
 
 const PLUGIN_PREFIX = 'plugin:';
+const VALIDATION = 'au:validation';
+/** `& validate`, `& validateOnBlur` and the like, as the hook writes them: "name&validate" */
+const VALIDATED = /&\s*validate\w*(?=[:&}\s]|$)/;
 
 function restorePluginSections(): Record<string, boolean> {
   const stored = readPref<Record<string, unknown>>(PREF_SECTIONS, (raw) => JSON.parse(raw), {});
@@ -449,6 +452,8 @@ export class InspectorView {
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
+  /** Turn on was pressed for the shown component, so its last action was not recorded */
+  private turnedOn = false;
   pendingActivation: PendingActivation | null = null;
   pendingNow = Date.now();
   isReactivityLoading = false;
@@ -502,6 +507,7 @@ export class InspectorView {
   forceCase: number | null = null;
 
   componentChanged(): void {
+    if (this.componentKey !== this.filterOwnerKey) this.turnedOn = false;
     this.forceState = null;
     this.forceError = null;
     this.forceCase = this.component?.force?.forced ?? null;
@@ -894,10 +900,21 @@ export class InspectorView {
     }
     const list = await this.debugHost.getPlugins();
     if (componentKey !== this.componentKey) return;
-    this.pluginSections = Array.isArray(list) ? list.filter((plugin) => plugin.hasInspector) : [];
+    const sections = Array.isArray(list) ? list.filter((plugin) => plugin.hasInspector) : [];
+    const validates = !sections.some(({ id }) => id === VALIDATION) || (await this.hasValidation(componentKey));
+    if (componentKey !== this.componentKey) return;
+    this.pluginSections = validates ? sections : sections.filter(({ id }) => id !== VALIDATION);
     for (const plugin of this.pluginSections) this.expandedPlugins[plugin.id] ??= false;
     const open = this.pluginSections.filter((plugin) => this.expandedPlugins[plugin.id]).map((plugin) => plugin.id);
     if (open.length) await this.loadPluginSections(open);
+  }
+
+  /** A controller the view-model holds, else a binding with a validate behavior: its controller can be a private field or a parent's. The bindings are read only when there is no controller */
+  private async hasValidation(componentKey: string): Promise<boolean> {
+    const results = await this.debugHost.getPluginSections(componentKey, [VALIDATION]);
+    if (isHookCallError(results) || results.some(({ content, error }) => content || error)) return true;
+    const template = await this.debugHost.getTemplateSnapshot(componentKey);
+    return !!template && !isHookCallError(template) && !!template.bindings?.some(({ expression }) => VALIDATED.test(expression));
   }
 
   async loadPluginSections(ids: string[]): Promise<void> {
@@ -1026,10 +1043,20 @@ export class InspectorView {
     return this.recentUpdates.length ? String(this.recentUpdates.length) : 'none';
   }
 
+  get noUpdatesText(): string {
+    return this.turnedOn ? 'Repeat the action to see its updates.' : 'No updates yet. They appear here when a binding of this component writes to the page.';
+  }
+
+  turnOnTracking(): void {
+    this.turnedOn = true;
+    this.turnOnUpdates?.();
+  }
+
   /** The pressed button goes away, so the section header takes the focus */
   turnOffTracking(): void {
     this.host.querySelector<HTMLElement>('[data-section="updates"]')?.focus();
     this.turnOffUpdates?.();
+    this.turnedOn = false;
   }
 
   showUpdateCause(update: RecentUpdate): void {

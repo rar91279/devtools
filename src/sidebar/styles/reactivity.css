@@ -244,8 +244,9 @@ li > flow-steps {
   flex: none;
 }
 
+/* a long value leaves room for the start of the other one */
 .recent-update-value {
-  min-width: 0;
+  min-width: min(6ch, var(--length) * 1ch);
   overflow: hidden;
   font-family: var(--font-code);
   text-overflow: ellipsis;
