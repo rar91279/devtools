@@ -60,7 +60,7 @@ An action dispatched in a template (`click.dispatch`) has no frame of your app; 
 Without an app frame and without an event it reads "a template binding or other framework code", with the frames behind it.
 While no cause is known, "Record the Timeline and repeat to see the event." stands below it: *Record the Timeline* starts the recording of the xref:timeline.adoc[Timeline] and you stay in the Store, so do the same in the page again and the line names the event.
 When the app's bundle has Aurelia inside, its frames fold once the source map is read; without a source map they cannot be told apart from yours and are listed like them.
-An action without a stack reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
+An action without a stack and a known cause reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".
 While xref:settings.adoc#origins[Record where actions and messages come from] is off, the section is only the button *Record where they come from*, which turns it on ("Origin not recorded · Dispatch again to record it").
 * [[cause]]*The event* that led to the action stands at the end of Dispatched from, also when nothing records: `click → voucher-box.apply()`, or `click → dispatch removeLine in basket`. The tooltip names the element.
 The component's name selects it in Components, and a method has *Sources* and *Editor* on hover or focus. After a reload both are gone, because the component is.

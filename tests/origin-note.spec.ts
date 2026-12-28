@@ -25,7 +25,7 @@ describe('originBodyShown', () => {
   it('follows the toggle, and shows a cause always while the section has only its button', () => {
     const cause = { rowId: 'tl-1', label: 'click' };
     const noStack = originView({ cause }, true, 'store');
-    expect([noStack.header, originBodyShown(noStack, true), originBodyShown(noStack, false)]).toEqual(['Origin not recorded', true, false]);
+    expect([noStack.header, originBodyShown(noStack, true), originBodyShown(noStack, false)]).toEqual(['Dispatched from', true, false]);
     expect(originBodyShown(originView({ cause }, false, 'store'), false)).toBe(true);
     expect(originBodyShown(originView({}, true, 'store'), true)).toBe(false);
   });

@@ -50,5 +50,5 @@ export function originView(record: { stack?: string; origin?: RecordOrigin; caus
   if (record.stack) return { stack: appFrameFirst(record.stack), header: title, offerRecord: false, hasBody };
   if (record.origin) return { stack: '', header: `${title} ${record.origin === 'agent' ? 'an AI agent' : `the ${tab} tab`}`, offerRecord: false, hasBody };
   if (!recording) return { stack: '', header: '', offerRecord: true, hasBody };
-  return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : NOT_RECORDED, offerRecord: false, hasBody };
+  return { stack: '', header: turnedOnHere ? `${NOT_RECORDED} · ${again} again to record it` : record.cause ? title : NOT_RECORDED, offerRecord: false, hasBody };
 }
