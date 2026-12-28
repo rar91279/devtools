@@ -49,6 +49,13 @@ A value field or a row's More actions menu you have open stays open through thes
 * Select a created singleton or an instance to see its *State*.
 Values can be edited like in the xref:components.adoc#_live_values_and_editing[inspector].
 * *Log to console* (kbd:[Alt+L]) in the *…* menu of the details logs the live instance of a created service in the page console. With the focus on a State value the key logs that value.
+* *Log changes to console* (kbd:[W]) and *Pause when it changes* (kbd:[B]) in the menu of a State value answer "who logs the user out?": every change is a line like `SessionStore.user: Ana → null`, on Aurelia 2 with the line of your code that wrote it.
+They work as xref:components.adoc#_log_changes_and_pause_on_change[in the inspector], also for nested values, and only for a value that Aurelia observes, because a template or an observed getter reads it or it is `@observable`; the tooltip of any other name says so.
+The row says "logs changes", "pauses on change" or both, and the header of State "N watched".
+A watch stays on while you look at something else, and an edit in State never pauses.
+It ends when you switch it off, when the component that owns the container goes, or when DevTools closes.
+After a reload it comes back when the service exists within 5 seconds; the tool never creates a service for it.
+With several containers each instance has its own watch, and the lines have the same name.
 * A singleton nobody used yet says "Not created yet. It is created the first time something resolves it.": the tool never resolves or creates a service.
 When the page creates it, the list says so ("AuthService created").
 * The detail header names the service and, as one muted text, its lifetime, state and container, such as "singleton · created · in Root container", at every width.

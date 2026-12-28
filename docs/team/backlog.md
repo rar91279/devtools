@@ -2694,7 +2694,7 @@ Checked against HEAD:
 | Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search`, built; the only match in a frame that the other tabs do not read waits for Enter |
 | Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things`, built; Cursor and Windsurf are not tried in the editors |
 | Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, built: `/order` in both test apps, 88 boxes on Aurelia 2 and 84 on Aurelia 1; 99/19 `find-in-reactivity-graph`, built |
-| Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values` |
+| Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values`, built: `hook.js` 258,982, 47 bytes more than before; an edit on Aurelia 1 paused too, fixed with it |
 | Watches for fields that are not observed | not there | 99/21 `watch-unobserved-fields` |
 | Review 9 and 10 The cause by name | true | 99/22 `cause-by-name` |
 | Review 11 Last writer on the row | true | 99/23 `row-names-last-writer` |
@@ -2716,6 +2716,8 @@ Checked against HEAD:
 | "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | open | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
+| Agents name a service in `watch`, like `service#root:0#SessionStore.user` | open | `hook-agents.js` has 28 bytes left; an agent watches it through a component that holds the service, `aui-3.session.user` |
+| A watch on a service in a root container goes on when the app is stopped but the page stays | open | seen while building 99/20; it ends when DevTools closes |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |
 | A thrown error names its component; the leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
 | The open rows of rounds 96 to 98 | open | other code, or hook bytes |

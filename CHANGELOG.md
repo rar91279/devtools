@@ -16,6 +16,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Problems** tab: one list of the page's errors, failed navigations, mixed Aurelia versions and tags that nothing registered, such as "<user-crad> is not registered", with what to do, the stack, *Sources* and *Editor*, and the component. It appears with the first problem and needs no recording; Aurelia's own warnings join while the Timeline records. *Clear* also empties the error counts in Components. Aurelia 1 and 2.
 
+- **Log changes to console** and **Pause when it changes** also work on the values of a service, in *State* of the **Services** tab: `SessionStore.user: Ana → null`. A value has one watch, whichever row switched it on, so two components that show it no longer log it twice. An edit in the panel never pauses, also of a nested value and on Aurelia 1. Aurelia 1 and 2.
+
 - **Log changes to console** and **Pause when it changes** come back after a page reload on the same component. They end when DevTools closes or the page goes to another origin. Aurelia 1 and 2.
 
 - **Resources**: *Not in use* shows only the elements, attributes, converters and behaviors that nothing on the page uses right now. Aurelia 1 and 2.

@@ -225,6 +225,7 @@ Things to know when an answer looks incomplete:
 * Long answers are cut and say so with `truncated`, `more` or "…". Ask with an id, a `path` or a `limit`.
 * A change of a property that you watch in the panel has the place that wrote it as `site`; the agent's own watch gives the `stack`.
 * Places in answers (`site`, `subscribedAt`, stacks) have the line of the file as the page runs it, which can differ from your source file: the page cannot read source maps. The panel shows the line of your source file.
+* An agent watches a value of a service through a component that holds the service, like `aui-3.session.user`; it cannot name the service itself.
 * The writer of a value is not known on Aurelia 1 and for a getter, which report a change later. Watch what the getter reads, which `reactivity` lists.
 * Messages are recorded only while an agent's Timeline recording runs, or while the Aurelia panel is open and its Messaging tab is not paused.
 * `definition` has no file without a source map; search your sources for its `className`.

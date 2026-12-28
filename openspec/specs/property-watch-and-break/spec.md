@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets users watch an Aurelia 1 or 2 view-model property, a nested property of one or an observed getter, so each change is logged in the page console, or break on change, so the page debugger pauses right after the write. The action is available from the shared `<property-list>` in both the Aurelia panel and the Elements sidebar.
+Lets users watch an Aurelia 1 or 2 view-model property, a nested property of one, an observed getter or a value of a created service, so each change is logged in the page console, or break on change, so the page debugger pauses right after the write. The action is available from the shared `<property-list>` in both the Aurelia panel and the Elements sidebar.
 
 Verification per requirement:
 - **unit** means `bun test`.
@@ -31,6 +31,7 @@ Verification per requirement:
 | Detached watch | yes | yes | | |
 | Row keyboard shortcuts | yes | | keys reach the panel | AZERTY/QWERTZ |
 | Watches after a reload | yes | | yes | reopen DevTools |
+| Watch a value of a service, One value has one watch | yes | | yes | pause in your own app |
 | Panel stays usable around a pause | in-flight guard | | resume catch-up | |
 
 ## Requirements
@@ -154,11 +155,15 @@ The code that runs `debugger` SHALL ship in the built hook without being removed
 - **THEN** the file contains a `debugger` statement and no `sourceMappingURL`
 
 ### Requirement: Inspector edits never pause
-A change caused by the hook's own `setPropertyById` SHALL be logged like any watched change but SHALL NOT run `debugger`, so the DevTools `inspectedWindow.eval` call that made the edit returns.
+A change that an edit in the panel causes (a property, a nested value or a value of a service) SHALL be logged like any watched change but SHALL NOT run `debugger`, so the DevTools `inspectedWindow.eval` call that made the edit returns.
 
 #### Scenario: Edit with Break on
 - **WHEN** Break is on for `value` and the user edits `value` to 5 in the inspector
 - **THEN** one `[Aurelia DevTools] counter.value:` line with old value and `5` is logged, no `Debugger.paused` event occurs, and the inspector shows 5
+
+#### Scenario: Nested and service value [unit]
+- **WHEN** Break is on for `selectedUser.name` or for `SessionStore.user` and the user edits it in the panel
+- **THEN** one line is logged and the page does not pause
 
 ### Requirement: Cleanup on detach
 When a watched component detaches, the hook SHALL remove its watch subscriptions. It does so on the `tree-changed` diff that lists the component's id as removed. The subscriber itself also unsubscribes, without logging or pausing, once the controller is no longer active.
@@ -206,7 +211,7 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **THEN** the `value` row has the same two buttons and menu
 
 ### Requirement: Row menu eligibility and closing
-The watch items apply when `<property-list>`'s `watchable` bindable (default `false`) is set, the row is at depth 0, its `watchable` is `true` and the component is attached. The inspector SHALL set `watchable` on Bindables, Properties and custom-attribute bindables in both surfaces. The menu closes on Escape (focus returns to "More actions"), on Tab, when focus leaves it, and after an item runs; arrow keys, Home and End move between items (see "Row actions menu by keyboard").
+The watch items apply when `<property-list>`'s `watchable` bindable (default `false`) is set, the path of the row holds only names, its `watchable` is `true` and its component or service exists. Bindables, Properties and custom-attribute bindables of the inspector and State in Services SHALL set it. The menu closes on Escape (focus returns to "More actions"), on Tab, when focus leaves it, and after an item runs; arrow keys, Home and End move between items (see "Row actions menu by keyboard").
 
 #### Scenario: Escape closes the menu
 - **WHEN** the row menu of `value` is open and the user presses Escape
@@ -250,11 +255,15 @@ When the hook returns `{ error }` or does not answer within 2 s, the state SHALL
 - **THEN** the badge goes and the row shows the error line
 
 ### Requirement: Unavailable watch
-A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing.
+A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing. The `title` of its name SHALL be the `watchReason`, unless the name already says how Aurelia observes the property.
 
 #### Scenario: Unobserved property
 - **WHEN** the inspector shows `note` with `watchable: false`
 - **THEN** its menu has no watch items, and pressing W on the row calls no host method
+
+#### Scenario: Value of a service [unit]
+- **WHEN** State shows `note` that nothing observes
+- **THEN** its name has the title "note is not observed yet. Watch works once a binding reads it or it is @observable."
 
 ### Requirement: Detached watch
 When the inspected component becomes stale (detached), the badges, the watch menu items and the watched counts SHALL disappear. The live region SHALL announce "Stopped N watches on <name>: it is no longer on the page." once when N > 0.
@@ -434,3 +443,36 @@ A right-click on a value row that has "More actions" SHALL open the same menu wi
 #### Scenario: Word selected by the click [unit]
 - **WHEN** the right-click itself selects the word under it, as on macOS
 - **THEN** our menu opens
+
+### Requirement: Watch a value of a service
+"Log changes to console" and "Pause when it changes" SHALL work on a State row of a created service, also a nested one, with the same words, keys and log lines as for a component, labelled `<service>.<path>:`. The watch SHALL stay when something else is selected and SHALL end when it is switched off, the owner of its container goes or DevTools closes. No watch SHALL create a service. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Change of a service [unit]
+- **WHEN** Log changes is on for `user` of `SessionStore` and code sets it to null
+- **THEN** the console gets one line that starts `SessionStore.user:`
+
+#### Scenario: Owner gone [unit]
+- **WHEN** the component that owns the container is removed
+- **THEN** the observer has as many listeners as before the watch
+
+#### Scenario: Service in Chrome [e2e]
+- **WHEN** the user switches on Log changes for a State value on both fixtures and the page changes it
+- **THEN** the console has the line, on Aurelia 2 with the place of the write
+
+### Requirement: One value has one watch
+A value SHALL have at most one listener of the hook, whichever row of a component or a service switched it on. Every row of that value SHALL show the same badge and be able to end the watch. The Console line SHALL name the row that switched it on, and the watch SHALL end with that component. When another row changes the watch, the answer of `setPropertyWatch` SHALL name the first one in `setBy`.
+
+#### Scenario: Two ways to one value [unit]
+- **WHEN** a component and Services both show `SessionStore.user`, the first switches on Log changes and the second switches it off
+- **THEN** one line is logged per change before, and none after
+
+### Requirement: Service watches are restored after a reload
+After a reload on the same origin a watch of a service SHALL be set again when the same service exists within 5 seconds and its value is observed; otherwise it SHALL be dropped without a message. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Service created in time [unit]
+- **WHEN** `SessionStore.user` logged changes and the service exists 2 seconds after the reload
+- **THEN** its watch is set once
+
+#### Scenario: Service created late [unit]
+- **WHEN** the service is created 10 seconds after the reload
+- **THEN** no watch is set and the service was not created for it

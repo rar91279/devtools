@@ -723,10 +723,13 @@ The Console shows the same line followed by "(paused by Aurelia DevTools, step o
 Press kbd:[Shift+F11] in Sources to reach the code that wrote the value.
 Pausing does nothing while breakpoints are deactivated in Sources (kbd:[Ctrl+F8]).
 
+A value has one watch, whichever row switched it on: a field that two components read from the same service, and the row of that service in xref:services.adoc#_state[Services], show the same badge, and each can end the watch.
+The Console line names the row that switched it on.
+
 Focus a row and press kbd:[W] or kbd:[B] (no modifier) to switch them from the keyboard.
 The keys do nothing while the value editor is open.
 A row with one on says so next to its value, "logs changes", "pauses on change" or both, and the section header shows "N watched" (cut short with "…" in a narrow pane).
-Edits you make in the inspector are logged but never pause.
+Edits you make in the inspector, also of nested values, are logged but never pause.
 While the Timeline records DOM events, each logged change is also a Change row there (see xref:timeline.adoc[Timeline]).
 A nested watch logs and records its path: `toggled-panel.selectedUser.name: …`.
 To put a value back, select its Change row in the Timeline and pick *Restore old value* in the *More actions* menu of its Details.
@@ -747,7 +750,7 @@ A parent that no binding reads cannot report the change, so the watch then stays
 The row switches at once and then takes the state the page reports.
 If the page refuses or does not answer within 2 seconds, it switches back and the row shows "Could not watch <name>: <reason>" with *Retry*.
 
-NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable.
+NOTE: A property that no binding reads yet has no observer, so its menu has no watch items until a binding reads it or it is @observable; the tooltip of its name says so.
 The extension never creates observers.
 
 Watches belong to the component in the page: they survive reselection and switching between the panel and the Elements pane, stop when the component is removed ("Stopped N watches on <name>: it is no longer on the page.") and come back after a page reload.

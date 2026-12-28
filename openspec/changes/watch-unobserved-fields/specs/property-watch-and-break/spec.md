@@ -70,11 +70,15 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` with a reason
 
 ### Requirement: Unavailable watch
-A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, W and B on it SHALL do nothing, and the title of its name SHALL say why.
+A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause when it changes" in its menu, and W and B on it SHALL do nothing. The `title` of its name SHALL be the `watchReason`, unless the name already says how Aurelia observes the property.
 
 #### Scenario: Unobserved property
 - **WHEN** the inspector shows a getter that is not observed, with `watchable: false`
 - **THEN** its menu has no watch items, and pressing W on the row calls no host method
+
+#### Scenario: Value of a service [unit]
+- **WHEN** State shows a getter that nothing observes
+- **THEN** its name has the reason as its title
 
 ### Requirement: Nested and getter watches
 `setPropertyWatch(instanceId, path, state)` SHALL accept a path of property names (a single name as before), resolve it once to the object holding the last name and subscribe to that object's observer as "Unobserved and unsupported properties" says. Logs SHALL be labelled `<component>.<path>:`, and the inspector's watched count SHALL include nested and Computed watches.

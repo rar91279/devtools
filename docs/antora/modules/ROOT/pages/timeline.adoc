@@ -39,6 +39,7 @@ Each row's *Type* column uses the chip's name in the singular.
 |DOM event
 |A template event binding handling a DOM event (`click.trigger`, `click.delegate` and so on, on Aurelia 1 and 2). The row is named after its handler, `click → addFromCode()`, else after its element, `click button.save`. An action that the template dispatches itself reads `click → dispatch increment`, with the whole expression in the tooltip. Detail shows the target; payload shows the event. When the handler threw, the row reads `click → fail(): handler threw`.
 A change of a property watched with *Log changes to console* or *Pause when it changes* (see xref:components.adoc[Components]) is a *Change* row of this type: `counter.value: 1 → 2`, with both values, typed, in the payload.
+A watched value of a xref:services.adoc#_state[service] is named after the service, `SessionStore.user: "Ana" → null`, and has no component.
 Its details say "Set from app.ts:101", with *Sources* and *Editor*, when xref:components.adoc#writer[the line of your code that wrote the value] is known.
 In a loaded file they say "Recorded at app.ts" without a line, because the page it was recorded on is not there to look the line up.
 See <<_restore_old_value,Restore old value>> to write the old value back.

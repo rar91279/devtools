@@ -49,7 +49,7 @@ If the component was removed, the inspector shows "This component is no longer o
 If the logged property is gone, the Console shows `undefined` and the live region says "<name> no longer exists".
 DevTools stays on the current panel.
 
-TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_log_changes_and_pause_on_change[Log changes to console] output. A logged change also names the line of your code that wrote the value, also when it came through a binding.
+TIP: The Console filter `[Aurelia DevTools]` shows only the extension's messages, including xref:components.adoc#_log_changes_and_pause_on_change[Log changes to console] output. A logged change also names the line of your code that wrote the value, also when it came through a binding. A value of a service is logged as `SessionStore.user: Ana → null`.
 
 == From the Console to the panel
 
