@@ -5,7 +5,7 @@
        style="padding-left: ${row.depth * 12}px"
        aria-keyshortcuts.bind="row.showWatch ? 'W B' : null"
        aria-description.bind="row.observeTitle"
-       aria-describedby.bind="watchBadge(row.property.watch, detached) ? descriptionPrefix + '-' + $index : null"
+       aria-describedby.bind="row.watchBadge ? descriptionPrefix + '-' + $index : null"
        focus.trigger="onRowFocus($index)"
        mouseenter.trigger="onRowEnter(row)"
        mouseleave.trigger="onRowLeave(row)"
@@ -73,7 +73,7 @@
     </template>
 
     <span if.bind="row.property.tag" class="row-tag" title.bind="row.property.tag.title">${row.property.tag.text}</span>
-    <span if.bind="watchBadge(row.property.watch, detached)" id="${descriptionPrefix}-${$index}" class="watch-badge">${watchBadge(row.property.watch, detached)}</span>
+    <span if.bind="row.watchBadge" id="${descriptionPrefix}-${$index}" class="watch-badge">${row.watchBadge.before}<button if.bind="row.watchBadge.site" type="button" tabindex="${$index === focusIndex ? 0 : -1}" class="link-btn" title.bind="row.watchBadge.title" click.trigger="openWriter(row.watchBadge.site)">${row.watchBadge.link}</button>${row.watchBadge.after}</span>
     <au-slot if.bind="row.depth === 0" name="actions"></au-slot>
     <button if.bind="copyable && !row.isGroup && !row.property.preview"
             type="button"

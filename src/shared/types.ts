@@ -32,7 +32,7 @@ export interface Property {
   watchReason?: 'getter' | 'fixed';
   /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter, 'unread' for an unread bindable or @observable */
   observe?: 'none' | 'dirty' | 'unread';
-  watch?: PropertyWatchState | null;
+  watch?: PropertyWatch | null;
   watchPending?: boolean;
   watchError?: string | null;
 }
@@ -176,7 +176,7 @@ export interface ComputedPropertyInfo {
   watchReason?: Property['watchReason'];
   /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter */
   observe?: 'none' | 'dirty' | 'unread';
-  watch?: PropertyWatchState | null;
+  watch?: PropertyWatch | null;
   watchPending?: boolean;
   watchError?: string | null;
 }
@@ -620,6 +620,10 @@ export type ConsoleLogResult = { ok: true; found: boolean } | HookCallError;
 
 // property-watch-and-break
 export interface PropertyWatchState { log: boolean; break: boolean }
+/** The last write of a watched value, as text; bound: through a binding */
+export interface LastWrite { from: string; to: string; fn: string | null; bound?: true; site: SourceSite }
+/** The watch as a row shows it; last: only while the line of the last write is known */
+export interface PropertyWatch extends PropertyWatchState { last?: LastWrite }
 /** setBy: another row of the same value switched its one watch on, so the watch belongs to that component or service */
 export type SetPropertyWatchResult = (PropertyWatchState & { setBy?: { id: string; path: string[] } }) | HookCallError;
 // Panel and Elements pane -> devtools page: a watch the page accepted; both off ends it

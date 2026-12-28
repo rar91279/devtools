@@ -1,8 +1,9 @@
 import type { StackFrame } from '../shared/stack';
-import type { HookCallError, Property, PropertyWatchState, SetPropertyWatchResult, SourceSite } from '../shared/types';
+import type { HookCallError, Property, PropertyWatch, PropertyWatchState, SetPropertyWatchResult, SourceSite } from '../shared/types';
 import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { DETACHED, errorOf } from './error-text';
+import { changePreview } from '../shared/value-preview';
 import { isArray, isFunction, isString, ownDesc } from './natives';
 
 export interface PropertyWatchOptions {
@@ -21,7 +22,7 @@ export interface PropertyWatchOptions {
 
 type OnAgentChange = (controller: any, prop: string, oldValue: unknown, newValue: unknown, observer: any) => void;
 
-interface Watch extends PropertyWatchState {
+interface Watch extends PropertyWatch {
   /** The component or service whose row switched it on */
   id: string;
   path: string[];
@@ -62,7 +63,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, locat
   let followed: Watch | undefined;
 
   const watchOn = (holder: any, key: string) => byHolder.get(holder)?.get(key);
-  const stateOf = (watch?: Watch): PropertyWatchState | null => (watch ? { log: watch.log, break: watch.break } : null);
+  const stateOf = (watch?: Watch): PropertyWatch | null => (watch ? { log: watch.log, break: watch.break, last: watch.last } : null);
 
   function release(watch: Watch) {
     if (!watches.delete(watch)) return;
@@ -101,6 +102,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, locat
         if (controller.isActive === false) return release(watch);
         if (agent) return agent(controller, label, oldValue, newValue, observer);
         const place = writer?.(controller, label);
+        watch.last = place && { from: changePreview(oldValue), to: changePreview(newValue), fn: place.fn, bound: place.bound, site: place.site! };
         onChange?.(controller, label, oldValue, newValue, place?.site);
         const pauses = watch.break && !isSelfWrite();
         pageLog(`${componentName(controller)}.${label}:`, oldValue, '→', newValue, ...(place?.bound ? ['through a binding'] : []), ...(place ? [placeOf(place)] : []), ...(pauses ? [BREAK_HINT] : []));

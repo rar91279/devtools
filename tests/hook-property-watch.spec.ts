@@ -200,6 +200,44 @@ describe('hook property watch', () => {
     });
   });
 
+  describe('the last write on the row', () => {
+    const last = () => shownWatch(pw, vm, 'value')?.last;
+
+    it('keeps the last write whose line is known, as text', () => {
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      expect(last()).toBeUndefined();
+      writer = 'at Basket.settle (http://localhost:4173/src/voucher.ts:16:7)';
+      value.change(1, 3);
+      expect(last()).toEqual({ from: '3', to: '1', fn: 'Basket.settle', site: { url: 'http://localhost:4173/src/voucher.ts', line: 16, column: 7 } });
+      writer = 'at http://localhost:4173/src/app.ts:5:2';
+      bound = true;
+      value.change({ total: 2, name: 'x'.repeat(100) }, 1);
+      expect(last()).toMatchObject({ from: '1', fn: null, bound: true, site: { line: 5 } });
+      expect(last()!.to).toMatch(/^\{total: 2, name: "x+$/);
+      expect(last()!.to).toHaveLength(60);
+    });
+
+    it('drops it when the next writer is not known', () => {
+      writer = 'at Basket.settle (http://localhost:4173/src/voucher.ts:16:7)';
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(1, 3);
+      writer = '';
+      value.change(2, 1);
+      expect(last()).toBeUndefined();
+    });
+
+    it('stays when Pause joins, and starts anew after off and on', () => {
+      writer = 'at Basket.settle (http://localhost:4173/src/voucher.ts:16:7)';
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      value.change(1, 3);
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: true });
+      expect(last()).toMatchObject({ from: '3', to: '1' });
+      pw.setPropertyWatch('aui-3', 'value', { log: false, break: false });
+      pw.setPropertyWatch('aui-3', 'value', { log: true, break: false });
+      expect(last()).toBeUndefined();
+    });
+  });
+
   describe('break on change', () => {
     it('logs the hint line once and pauses', () => {
       pw.setPropertyWatch('aui-3', 'value', { log: false, break: true });

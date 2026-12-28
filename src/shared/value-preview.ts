@@ -198,6 +198,10 @@ export function previewValue(value: unknown): string {
   return nested(value);
 }
 
+const CHANGE_PREVIEW_MAX = 60;
+/** The old or new value of a logged change */
+export const changePreview = (value: unknown): string => previewValue(value).slice(0, CHANGE_PREVIEW_MAX);
+
 /** Pretty JSON for the clipboard: Maps become objects, Sets and typed arrays arrays, functions `ƒ name`, repeats `[Circular]`; capped at 1 MB. Keys matching `secret` are hidden, and past `max` characters nothing more is read; with a `max`, `$` and `_` keys are left out and an element is its tag. */
 export function toJson(value: unknown, secret: RegExp | null = null, max = Infinity, space = 2): string {
   // shortcut: a shared but non-cyclic reference is also marked [Circular]; track ancestors if that confuses users.

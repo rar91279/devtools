@@ -2,13 +2,15 @@ import { bindable, resolve, ICustomElementViewModel, INode, queueTask } from 'au
 import { nowrap, ProxyObservable } from '@aurelia/runtime';
 import { SidebarDebugHost, withinTimeout } from '../sidebar-debug-host';
 import { IAnnouncer } from '../announcer';
-import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, Property, PropertyWatchState, SetPropertyResult, isHookCallError } from '../../shared/types';
+import { ConsoleLogTarget, ConsolePathSegment, IControllerInfo, LastWrite, Property, PropertyWatchState, SetPropertyResult, SourceSite, isHookCallError } from '../../shared/types';
 import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
 import { isCodeField, modeTitle, observeTitle, watchTitle } from '../../shared/observe-text';
+import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import { couldNot } from '../../shared/sentences';
+import { siteText } from '../../shared/stack';
 import { writeClipboard } from '../clipboard';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
@@ -40,6 +42,16 @@ const watchKeyKind = (event: KeyboardEvent): WatchKind | null => {
   return key === 'w' ? 'log' : key === 'b' ? 'break' : null;
 };
 
+/** The words of a row that is watched; link names the last writer and opens its line */
+export interface WatchBadge { before: string; link: string; after: string; site: SourceSite | null; title: string }
+
+const writeTitle = ({ from, to, fn, bound }: LastWrite, path: ConsolePathSegment[], hide: RegExp | null): string => {
+  const named = !!hide && path.some((key) => hide.test(String(key)));
+  // a quoted text is a string, which holds no keys
+  const shown = (text: string) => (named || (hide && !text.startsWith('"') && previewHolds(text, hide)) ? HIDDEN : text);
+  return `${[`${shown(from)} → ${shown(to)}`, fn?.includes('<anonymous>') ? null : fn, bound && 'through a binding'].filter(Boolean).join(', ')}. Also in the Console.`;
+};
+
 export type AddKind = 'item' | 'property' | 'entry';
 
 export interface PropertyListRow {
@@ -54,6 +66,7 @@ export interface PropertyListRow {
   placeholder: string | null;
   showWatch: boolean;
   canWatch: boolean;
+  watchBadge: WatchBadge | null;
   canReveal: boolean;
   pinLabel: string;
   title: string;
@@ -112,7 +125,7 @@ export interface CommitResult {
 const REFOCUS_MS = 2000;
 const NOT_BOUND = 'not bound';
 const NEW_VALUE_HINT = 'Number, true, false, null, text or JSON';
-const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue']);
+const COMPARED_BY_VALUE = new Set<string>(['path', 'markedName', 'markedValue', 'watchBadge']);
 const sameRow = (a: PropertyListRow, b: PropertyListRow): boolean =>
   (Object.keys(b) as Array<keyof PropertyListRow>).every((key) => a[key] === b[key] || (COMPARED_BY_VALUE.has(key) && JSON.stringify(a[key]) === JSON.stringify(b[key])));
 // Map and Set entry segments carry the debug id a refresh replaces; their entry index stays
@@ -248,13 +261,13 @@ export class PropertyList implements ICustomElementViewModel {
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
     const nameTitle = observed ?? ((showWatch && !this.detached && watchTitle(row.property)) || row.property.name);
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, watchBadge: this.watchBadge(row), canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {
     const [first, last] = row.property.name.slice(1, -1).split(' … ');
     const title = `Items ${first} to ${last}`;
-    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, observeTitle: null, nameClass: '', modeLabel: '', markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
+    return { ...row, editable: false, addKind: null, canDelete: false, placeholder: null, showWatch: false, canWatch: false, watchBadge: null, canReveal: false, pinLabel: '', hasMenu: false, isGroup: true, title, nameTitle: title, observeTitle: null, nameClass: '', modeLabel: '', markedName: this.marked(row.property.name, false), markedValue: this.marked('', false) };
   }
 
   private marked(text: string, markable = true): MarkedText {
@@ -706,9 +719,21 @@ ${this.readOnlyTitle}` : value;
     return !detached && watch?.[kind] === true;
   }
 
-  watchBadge(watch: PropertyWatchState | null | undefined, detached: boolean): string {
-    if (detached) return '';
-    return [watch?.log && 'logs changes', watch?.break && 'pauses on change'].filter(Boolean).join(', ');
+  private watchBadge({ property: { watch }, path }: PropertyRow): WatchBadge | null {
+    if (this.detached || !(watch?.log || watch?.break)) return null;
+    const { last } = watch;
+    if (!last) return { before: [watch.log && 'logs changes', watch.break && 'pauses on change'].filter(Boolean).join(', '), link: '', after: '', site: null, title: '' };
+    return {
+      before: watch.log ? '' : 'pauses on change, ',
+      link: `set from ${siteText(this.debugHost.sites.shown(last.site))}`,
+      after: watch.log && watch.break ? ', pauses on change' : '',
+      site: last.site,
+      title: writeTitle(last, path, readHidePattern()),
+    };
+  }
+
+  async openWriter(site: SourceSite): Promise<void> {
+    this.announcer.announce((await this.debugHost.openSourceSite(site)).message);
   }
 
   canWatch(property: Property): boolean {
@@ -723,7 +748,7 @@ ${this.readOnlyTitle}` : value;
   toggleWatch(property: Property, kind: WatchKind): Promise<void> {
     if (!this.canWatch(property)) return Promise.resolve();
     const current = property.watch ?? WATCH_OFF;
-    return this.requestWatch(property, { ...current, [kind]: !current[kind] });
+    return this.requestWatch(property, { log: current.log, break: current.break, [kind]: !current[kind] });
   }
 
   retryWatch(property: Property): Promise<void> {
@@ -734,7 +759,8 @@ ${this.readOnlyTitle}` : value;
   private async requestWatch(property: Property, pair: PropertyWatchState): Promise<void> {
     const { id, name } = this.watched!;
     const previous = property.watch ?? WATCH_OFF;
-    property.watch = pair;
+    const { last } = property.watch ?? {};
+    property.watch = { ...pair, last };
     property.watchPending = true;
     const path = this.watchPaths.get(property) ?? [property.name];
     const result = await withinTimeout(this.debugHost.setPropertyWatch(id, path.length > 1 ? path : property.name, pair));
@@ -745,7 +771,7 @@ ${this.readOnlyTitle}` : value;
       this.retryPairs.set(property, pair);
       return;
     }
-    property.watch = result.log || result.break ? result : null;
+    property.watch = result.log || result.break ? { ...result, last } : null;
     property.watchError = null;
     const message = watchAnnouncement(`${name}.${path.join('.')}`, previous, result);
     if (message) this.announcer.announce(message);
@@ -1005,7 +1031,7 @@ function keepRow(old: Property, next: Property, held: ReadonlySet<Property>, onC
   } else if (old.value !== value) old.value = value;
   const fields = old as unknown as Record<string, unknown>;
   for (const field of READ_FIELDS) if (fields[field] !== next[field]) fields[field] = next[field];
-  if (!old.watchPending && (old.watch?.log !== next.watch?.log || old.watch?.break !== next.watch?.break)) old.watch = next.watch;
+  if (!old.watchPending && JSON.stringify(old.watch ?? null) !== JSON.stringify(next.watch ?? null)) old.watch = next.watch;
   if (!next.canExpand) {
     if (old.isExpanded || old.expandedValue) Object.assign(old, { isExpanded: false, expandedValue: undefined });
   } else if (next.expandedValue && old.expandedValue) {

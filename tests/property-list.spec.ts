@@ -7,6 +7,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { PropertyList, convertEditedValue, applyPushedValue, parseNewValue, CHANGED_MARK_MS, heldRows, keepProperties } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { SourceSites } from '@/sidebar/source-sites';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IHighlightService } from '@/sidebar/highlight-service';
 import { toProperties as stateProperties } from '@/sidebar/store-format';
@@ -1777,6 +1778,121 @@ describe('PropertyList watch and break', () => {
       expect(badge(off.appHost)).toBeNull();
       expect(row(off.appHost).hasAttribute('aria-describedby')).toBe(false);
       await off.stop(true);
+    });
+  });
+
+  describe('the last writer', () => {
+    const site = { url: 'http://localhost/assets/app.js', line: 1, column: 900 };
+    const last = { from: '3', to: '1', fn: 'Basket.settle', site };
+    const watched = (watch: object, extra: Partial<Property> = {}) => prop({ name: 'count', value: 1, watchable: true, watch: { log: true, break: false, last, ...watch }, ...extra });
+    const siteHost = () => {
+      const host = watchHost();
+      host.sites = new SourceSites(async () => ({ file: { relative: 'src/voucher.ts' }, line: 16, column: 3 }) as any);
+      host.openSourceSite = mock().mockResolvedValue({ ok: true, message: 'Opened src/voucher.ts:16 in Sources' });
+      return host;
+    };
+    const link = (root: Element) => row(root).querySelector<HTMLButtonElement>('.watch-badge button');
+    const shown = async (property: Property, attrs?: string) => {
+      const host = siteHost();
+      const fixture = render(host, [property], attrs);
+      await fixture.startPromise;
+      return Object.assign(fixture, { host });
+    };
+
+    it('names the file, then its line, and opens it', async () => {
+      const { appHost, host, announcer, stop } = await shown(watched({}));
+      expect(badge(appHost)).toBe('set from app.js');
+      await settle();
+      expect(badge(appHost)).toBe('set from voucher.ts:16');
+      expect(link(appHost)!.title).toBe('3 → 1, Basket.settle. Also in the Console.');
+      const id = row(appHost).getAttribute('aria-describedby')!;
+      expect(appHost.querySelector(`[id="${id}"]`)!.textContent!.trim()).toBe('set from voucher.ts:16');
+      link(appHost)!.click();
+      await settle();
+      expect(host.openSourceSite.mock.calls).toEqual([[site]]);
+      expect(announcer.message).toBe('Opened src/voucher.ts:16 in Sources');
+      await stop(true);
+    });
+
+    it('stands beside "pauses on change"', async () => {
+      for (const [log, text] of [[true, 'set from voucher.ts:16, pauses on change'], [false, 'pauses on change, set from voucher.ts:16']] as const) {
+        const { appHost, stop } = await shown(watched({ log, break: true }));
+        await settle();
+        expect(badge(appHost)).toBe(text);
+        await stop(true);
+      }
+    });
+
+    it('says when it came through a binding, and leaves out a function without a name', async () => {
+      for (const [write, title] of [
+        [{ bound: true }, '3 → 1, Basket.settle, through a binding. Also in the Console.'],
+        [{ fn: null }, '3 → 1. Also in the Console.'],
+        [{ fn: 'HTMLButtonElement.<anonymous>' }, '3 → 1. Also in the Console.'],
+      ] as const) {
+        const { appHost, stop } = await shown(watched({ last: { ...last, ...write } }));
+        expect(link(appHost)!.title).toBe(title);
+        await stop(true);
+      }
+    });
+
+    it('masks the values that Hide values covers', async () => {
+      const user = prop({ name: 'session', type: 'object', value: {}, canExpand: true, isExpanded: true, expandedValue: { properties: [watched({})] } });
+      const inside = await shown(user);
+      expect(row(inside.appHost, 1).querySelector<HTMLElement>('.watch-badge button')!.title).toBe('[hidden] → [hidden], Basket.settle. Also in the Console.');
+      await inside.stop(true);
+      for (const [property, title] of [
+        [watched({}, { name: 'token' }), '[hidden] → [hidden], Basket.settle. Also in the Console.'],
+        [watched({ last: { ...last, from: 'null', to: '{name: "Ana", token: "abc"}' } }), 'null → [hidden], Basket.settle. Also in the Console.'],
+        [watched({ last: { ...last, from: '"token: x"', to: '1' } }), '"token: x" → 1, Basket.settle. Also in the Console.'],
+      ] as const) {
+        const { appHost, stop } = await shown(property);
+        expect(link(appHost)!.title).toBe(title);
+        await stop(true);
+      }
+    });
+
+    it('keeps it when Pause joins, and sends the page only what is on', async () => {
+      const { appHost, host, stop } = await shown(watched({}));
+      row(appHost).focus();
+      await press(row(appHost), 'b');
+      await settle();
+      expect(host.setPropertyWatch.mock.calls).toEqual([['aui-3', 'count', { log: true, break: true }]]);
+      expect(badge(appHost)).toBe('set from voucher.ts:16, pauses on change');
+      await press(row(appHost), 'w');
+      await settle();
+      await press(row(appHost), 'b');
+      await settle();
+      expect(badge(appHost)).toBeNull();
+      await press(row(appHost), 'w');
+      await settle();
+      expect(badge(appHost)).toBe('logs changes');
+      await stop(true);
+    });
+
+    it('follows the next read, also when the value is the same again, and keeps the link in place', async () => {
+      const { appHost, app, stop } = await shown(watched({}));
+      await settle();
+      const button = link(appHost)!;
+      button.dataset.kept = 'yes';
+      const read = (watch: object) => app.properties = keepProperties(app.properties, [watched(watch)]);
+      read({ last: { ...last, from: '2' } });
+      await settle();
+      expect([link(appHost)!.title, link(appHost)!.dataset.kept]).toEqual(['2 → 1, Basket.settle. Also in the Console.', 'yes']);
+      const before = app.properties[0].watch;
+      read({ last: { ...last, from: '2' } });
+      expect(app.properties[0].watch === before).toBe(true);
+      read({ last: undefined });
+      await settle();
+      expect(badge(appHost)).toBe('logs changes');
+      await stop(true);
+    });
+
+    it('goes with the component', async () => {
+      const { appHost, app, stop } = await shown(watched({}));
+      app.detached = true;
+      await settle();
+      expect(badge(appHost)).toBeNull();
+      await stop(true);
     });
   });
 
