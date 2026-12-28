@@ -74,12 +74,21 @@ profiler-waterfall {
   cursor: default;
 }
 
-.wf-row:hover .wf-name, .wf-row:hover {
+.wf-row:hover {
   background: var(--bg-hover);
 }
 
-.wf-row.selected, .wf-row.selected .wf-name {
+.wf-row.selected {
   background: var(--bg-selected);
+}
+
+/* These colours let the bars below shine through, so the name keeps its own background under them */
+.wf-row:hover .wf-name {
+  background-image: linear-gradient(var(--bg-hover), var(--bg-hover));
+}
+
+.wf-row.selected .wf-name {
+  background-image: linear-gradient(var(--bg-selected), var(--bg-selected));
 }
 
 .wf-row:focus {
@@ -199,7 +208,8 @@ profiler-waterfall {
   .wf-read, .wf-swatch.wf-swatch-read { opacity: 1; background: Canvas; border: 1px solid CanvasText; box-sizing: border-box; }
   .wf-wait, .wf-swatch.wf-swatch-wait { border-color: CanvasText; background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); forced-color-adjust: none; }
   .wf-row.selected { outline: none; }
-  .wf-row.selected .wf-name { outline: 1px solid Highlight; }
+  .wf-row:is(:hover, .selected) .wf-name { background-image: none; }
+  .wf-row.selected .wf-name { outline: 1px solid Highlight; outline-offset: -1px; }
   .wf-band { background: transparent; border-color: Highlight; }
 }
 

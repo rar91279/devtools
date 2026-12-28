@@ -39,6 +39,15 @@ describe('Forced colours', () => {
       expect(forced(read(file))).toMatch(/\{[^}]*repeating-linear-gradient[^}]*forced-color-adjust: none;/);
   });
 
+  it('keeps the background of a Waterfall name in every state of its row, and all four sides of its frame', () => {
+    const css = read('panel/tabs/profiler-waterfall.css').replace(/\s+/g, ' ');
+    expect(css).toMatch(/ \.wf-name \{[^}]*background: var\(--bg\);/);
+    const marked = [...css.matchAll(/([^{}]*\.wf-row[^{}]*\.wf-name[^{}]*)\{([^}]*)\}/g)].filter(([, selector]) => /:hover|\.selected/.test(selector));
+    expect(marked.length).toBeGreaterThan(2);
+    expect(marked.filter(([, , body]) => /background(-color)?:/.test(body)).map(([rule]) => rule)).toEqual([]);
+    expect(css).toContain('.wf-row.selected .wf-name { outline: 1px solid Highlight; outline-offset: -1px; }');
+  });
+
   it('has no template that marks a row, tab or button by a class alone', () => {
     const tags = files('.html').flatMap((file) => [...readFileSync(join(src, file), 'utf8').matchAll(/<\w[^<]*?\$\{[^}]*\? '(?:active|selected)' : ''[^<]*?>\s/g)].map((match) => match[0]));
     expect(tags.length).toBeGreaterThan(5);
