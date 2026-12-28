@@ -47,6 +47,12 @@ const DIRECT_CORE: Record<number, string[]> = { 1: ['aurelia-framework'], 2: ['@
 
 export const isViteUrl = (url: string): boolean => VITE_URL.test(url);
 
+/** The address Vite's client stands below, with its `base`; null for another file or another origin */
+export function viteClientBase(url: string, origin: string): string | null {
+  const base = /^([^?#]*\/)@vite\/client(?=[?#]|$)/.exec(url)?.[1];
+  return base?.startsWith(`${origin}/`) ? base : null;
+}
+
 /** Where the Vite dev server of `origin` holds the package.json of each Aurelia package these URLs load, and of the core package */
 export function installedPackageUrls(urls: string[], origin: string, majors: number[]): Record<string, string> {
   const matches = urls.map((url) => VITE_URL.exec(url)).filter((match) => match?.[1].startsWith(`${origin}/`)) as RegExpExecArray[];

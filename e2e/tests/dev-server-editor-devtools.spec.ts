@@ -2,9 +2,9 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import { chooseRowAction, connectSidebar, expectConsoleOpensWriter, inspectInElements, WRITERS, launchWithDevTools, showPanel, waitForHook, type Cdp } from '../helpers/devtools-cdp';
+import { startDevServer, type DevServer } from '../helpers/dev-server';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 
 // Open in editor against the v2 fixture on a Vite dev server (one module per file, inline source maps),
@@ -21,49 +21,35 @@ const COMPONENT_ID = (name: string) =>
 const MENU_ITEM = (text: string) => `[...document.querySelectorAll(${js(`${INSPECTOR} [role="menuitem"]`)})].find((el) => el.textContent.trim() === ${js(text)})`;
 const LIVE = `document.querySelector('.sr-only[role="status"]')?.textContent.trim()`;
 
-let dev: ChildProcess;
+let dev: DevServer;
 let editor: http.Server;
 let opened: URL[] = [];
 let template = '';
 
-async function waitForDevServer() {
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(DEV_URL, { signal: AbortSignal.timeout(1000) })).ok) return;
-    } catch { /* not up yet */ }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`Vite dev server on ${DEV_PORT} did not start`);
-}
-
 test.beforeAll(async () => {
   test.setTimeout(90000);
-  dev = spawn('bun', ['x', 'vite', '--port', String(DEV_PORT), '--strictPort'], { cwd: FIXTURE_V2, stdio: 'ignore' });
   editor = http.createServer((request, response) => {
     opened.push(new URL(request.url ?? '/', 'http://editor.test'));
     response.end('ok');
   });
   await new Promise<void>((resolve) => editor.listen(0, '127.0.0.1', resolve));
   template = `http://127.0.0.1:${(editor.address() as AddressInfo).port}/open?file={relativePath}&line={line}`;
-  await waitForDevServer();
+  dev = await startDevServer(DEV_PORT);
 });
 
 test.afterAll(async () => {
+  dev?.stop();
   await new Promise<void>((resolve) => editor.close(() => resolve()));
-  if (dev.pid) {
-    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' });
-    else dev.kill();
-  }
 });
 
-async function openPanel(context: BrowserContext, port: string): Promise<{ panel: Cdp; app: Page }> {
+async function openPanel(context: BrowserContext, port: string, choose = true): Promise<{ panel: Cdp; app: Page }> {
   const app = context.pages()[0] ?? (await context.newPage());
   await app.goto(DEV_URL);
   await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
   const panel = await showPanel(port, 'Aurelia', '/panel.html');
   await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('panel-app')?.$au`)).toBe(true);
   await countTreeChanges(panel);
-  await panel.eval(`(${VM}.applySetting('editor', { root: ${js(FIXTURE_V2)}, preset: 'custom', template: ${js(template)} }), true)`);
+  if (choose) await panel.eval(`(${VM}.applySetting('editor', { root: ${js(FIXTURE_V2)}, preset: 'custom', template: ${js(template)} }), true)`);
   return { panel, app };
 }
 
@@ -109,6 +95,22 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await expectOpened(panel, 'src/components/user-card.ts');
     await openClass(panel, 'app');
     await expectOpened(panel, 'src/app.ts');
+    panel.close();
+  });
+
+  test('without a chosen editor user-card goes to the dev server, also after a reload', async () => {
+    const { panel, app } = await openPanel(context, port, false);
+    const before = (await dev.askedFiles()).length;
+    const askedNow = async () => (await dev.askedFiles()).slice(before).map((file) => file.replaceAll('\\', '/'));
+    const userCard = expect.stringMatching(/(^|\/)src\/components\/user-card\.ts:\d+:\d+$/);
+    await openClass(panel, 'user-card');
+    await expect.poll(askedNow, { timeout: 15000 }).toEqual([userCard]);
+    await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Sent user-card\.ts:\d+ to the dev server\. Nothing opened\? Settings > Editor$/);
+    await app.reload();
+    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+    await openClass(panel, 'user-card');
+    await expect.poll(askedNow, { timeout: 15000 }).toEqual([userCard, userCard]);
+    expect(opened).toEqual([]);
     panel.close();
   });
 

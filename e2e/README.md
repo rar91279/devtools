@@ -17,7 +17,9 @@ On GitHub Actions the e2e job runs in 4 shards (`--shard=n/4`, whole spec files 
 | 4192 | `fixtures/aurelia-app`, Aurelia 2 development build (`baseURL`) | `playwright.config.ts` |
 | 4174 | `fixtures/aurelia-app`, Aurelia 2 production build | `playwright.config.ts` |
 | 4175 | `fixtures/aurelia1-app`, Aurelia 1 | `playwright.config.ts` |
-| 4193 | `fixtures/aurelia-app` Vite dev server | `dev-server-editor-devtools.spec.ts` |
+| 4178, 4193, 4194 | `fixtures/aurelia-app` on a Vite dev server of the test's own | `helpers/dev-server.ts` |
+
+A real Vite dev server starts an editor when its `/__open-in-editor` is asked, and the Editor button asks it while no editor is chosen. So start one only through `startDevServer`: its config `vite.e2e.config.ts` puts a stand-in there, and the helper throws when the stand-in does not answer.
 
 Outside CI Playwright reuses a server that already answers on a port, so rebuild a fixture after you change it (`bun run build` in its folder). `bun run e2e:fixture:install` installs the Aurelia 2 fixture once. The docs screenshots have their own config: `e2e/docs/playwright.config.ts`.
 

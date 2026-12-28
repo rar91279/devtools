@@ -166,6 +166,10 @@ export const hasEditorChoice = (): boolean => readPref<boolean>(PREF_EDITOR, () 
 
 export function writeEditorPrefs(origin: string | null, { root, ...choice }: EditorPrefs): void {
   writePref(PREF_EDITOR, JSON.stringify(choice));
+  writeEditorRoot(origin, root);
+}
+
+export function writeEditorRoot(origin: string | null, root: string): void {
   if (!origin || origin === 'null') return;
   if (root.trim()) writePref(editorRootKey(origin), root);
   else removePref(editorRootKey(origin));

@@ -18,7 +18,7 @@ describe('EditorOpener', () => {
   function create(root = '') {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root, preset: 'vscode', template: '' }));
     const container = DI.createContainer();
-    container.register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor }));
+    container.register(Registration.instance(SidebarDebugHost, { openInEditor, openFileInEditor: openInEditor, viteBase: async () => null }));
     const opener = container.get(IEditorOpener);
     opener.setOrigin('http://localhost:4173');
     opener.claimOldRoot();
@@ -44,7 +44,7 @@ describe('EditorOpener', () => {
     opener.detectedRoot = 'C:/dev/app';
     expect(CHANGE_EDITOR).toBe('Change it in Settings > Editor.');
     expect(opener.titleOf('Open the component class', 'Alt+Shift+O')).toBe('Open the component class in JetBrains IDEs (Alt+Shift+O). Change it in Settings > Editor.');
-    opener.save({ ...opener.prefs, preset: 'jetbrains' });
+    opener.save({ ...opener.prefs, preset: 'jetbrains', port: 63343 });
     expect(opener.titleOf('Open the component class')).toBe('Open the component class in JetBrains IDEs');
     opener.save({ ...opener.prefs, preset: 'custom', template: 'x' });
     expect(opener.titleOf('Open the component class')).toBe(NO_TEMPLATE);
@@ -148,6 +148,76 @@ describe('EditorOpener', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe('default editor', () => {
+    const VITE = 'http://localhost:5173/';
+    let viteBase: ReturnType<typeof mock>;
+
+    async function page(base: string | null) {
+      viteBase = mock(async () => base);
+      const container = DI.createContainer();
+      container.register(Registration.instance(SidebarDebugHost, { openInEditor, viteBase }));
+      const opener = container.get(IEditorOpener);
+      opener.setOrigin('http://localhost:5173');
+      await opener.readDefault();
+      return opener;
+    }
+
+    it('is the dev server on a page that Vite serves, without a project folder, and is never stored', async () => {
+      const opener = await page(VITE);
+      expect(opener.prefs).toEqual({ root: '', preset: 'vite', template: '' });
+      expect(opener.unavailableReason).toBeNull();
+      expect(opener.titleOf('Open the component class')).toBe('Open the component class in your editor. Change it in Settings > Editor.');
+      await opener.open(TARGET);
+      expect(openInEditor.mock.calls).toEqual([[TARGET, { root: '', preset: 'vite', template: '' }]]);
+      expect(localStorage.getItem('au-devtools.editor')).toBeNull();
+    });
+
+    it.each([null, 'https://localhost:5173/', 'http://192.168.0.5:5173/', 'http://localhost.example.com/'])('stays with JetBrains for %s', async (base) => {
+      expect((await page(base)).prefs.preset).toBe('jetbrains');
+    });
+
+    it('a chosen editor counts on a Vite page, and the page is not asked', async () => {
+      localStorage.setItem('au-devtools.editor', JSON.stringify({ preset: 'vscode', template: '' }));
+      const opener = await page(VITE);
+      expect(opener.prefs.preset).toBe('vscode');
+      expect(viteBase).not.toHaveBeenCalled();
+    });
+
+    it('JetBrains chosen on a Vite page is stored and stays', async () => {
+      const opener = await page(VITE);
+      opener.save({ ...opener.prefs, preset: 'jetbrains' });
+      expect(JSON.parse(localStorage.getItem('au-devtools.editor')!).preset).toBe('jetbrains');
+      expect((await page(VITE)).prefs.preset).toBe('jetbrains');
+    });
+
+    it('a project root alone chooses no editor', async () => {
+      const opener = await page(VITE);
+      opener.save({ ...opener.prefs, root: 'C:/dev/app' });
+      expect(localStorage.getItem('au-devtools.editor')).toBeNull();
+      const again = await page(VITE);
+      expect(again.prefs).toEqual({ root: 'C:/dev/app', preset: 'vite', template: '' });
+      expect((await page(null)).prefs).toEqual({ root: 'C:/dev/app', preset: 'jetbrains', template: '' });
+    });
+
+    it('is read again at a click, when the page loaded its scripts late', async () => {
+      const opener = await page(null);
+      viteBase.mockImplementation(async () => VITE);
+      await opener.open(TARGET);
+      expect(openInEditor.mock.calls[0][1].preset).toBe('vite');
+    });
+
+    it('keeps the last read when an earlier one answers late', async () => {
+      const opener = await page(null);
+      let late: (base: string) => void = () => {};
+      viteBase.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
+      const first = opener.readDefault();
+      await opener.readDefault();
+      late(VITE);
+      await first;
+      expect(opener.prefs.preset).toBe('jetbrains');
     });
   });
 

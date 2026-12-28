@@ -152,6 +152,7 @@ function stubHost() {
     listFrames: mock().mockResolvedValue([]),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
+    viteBase: mock().mockResolvedValue(null),
     getPageUrl: mock().mockResolvedValue('http://localhost:5173/'),
   };
 }
@@ -839,11 +840,19 @@ describe('settings-page editor group', () => {
     const { appHost, stop } = await renderEditor({ root: '', preset: 'jetbrains', template: '' });
     expect(field(appHost, 'Project root')!.getAttribute('placeholder')).toBe('C:\\dev\\my-app');
     const select = field(appHost, 'Open with') as unknown as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Cursor', 'Windsurf', 'Zed', 'Custom URL']);
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['JetBrains IDEs', 'VS Code', 'Cursor', 'Windsurf', 'Zed', 'Dev server (Vite)', 'Custom URL']);
     expect(select.value).toBe('jetbrains');
     expect(field(appHost, 'URL template')).toBeUndefined();
     const hints = [...group(appHost).querySelectorAll('.setting-hint')].map((p) => p.textContent!.trim());
     expect(hints).toEqual(['Turn on "Allow unsigned requests" in the IDE\'s Settings (search for it). IDEs from 2026 also need the "IDE Remote Control" plugin to open files directly. Each running JetBrains IDE uses its own port from 63342.']);
+    await stop(true);
+  });
+
+  it('shows no IDE, port or template with the Vite dev server', async () => {
+    const { appHost, stop } = await renderEditor({ root: '', preset: 'vite', template: '' });
+    expect((field(appHost, 'Open with') as unknown as HTMLSelectElement).selectedOptions[0].textContent!.trim()).toBe('Dev server (Vite)');
+    expect(field(appHost, 'IDE')).toBeUndefined();
+    expect(field(appHost, 'URL template')).toBeUndefined();
     await stop(true);
   });
 
@@ -856,6 +865,7 @@ describe('settings-page editor group', () => {
     };
     expect(await hintsFor('vscode')).toEqual([]);
     expect(await hintsFor('zed')).toEqual([]);
+    expect(await hintsFor('vite')).toEqual([]);
     expect(await hintsFor('custom')).toEqual(['Placeholders: {path}, {relativePath}, {line}, {column}']);
     expect((await hintsFor('jetbrains')).join(' ')).not.toContain('Link handling');
   });

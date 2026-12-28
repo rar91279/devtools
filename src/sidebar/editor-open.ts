@@ -1,4 +1,4 @@
-import { JETBRAINS_PORTS, editorName, editorTemplate, editorUrl, findJetBrainsIdes, isJetBrainsUrl, jetbrainsNavigateUrl, jetbrainsProject, openEditorUrl, projectFile, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { JETBRAINS_PORTS, askVite, belowBase, editorName, editorTemplate, editorUrl, findJetBrainsIdes, isJetBrainsUrl, jetbrainsNavigateUrl, jetbrainsProject, mayAskVite, openEditorUrl, projectFile, viteFilePath, viteOpenUrl, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { EditorOpenOutcome, MessagingGroup, RouteSourceTarget, SourceSite } from '../shared/types';
 import type { Located } from './source-locator';
 
@@ -62,6 +62,8 @@ export interface EditorOpenResult {
 }
 
 export const JETBRAINS_REFUSED = 'Your JetBrains IDE did not open the file.';
+export const NO_VITE = 'This page does not come from a Vite dev server.';
+export const VITE_NOT_LOCAL = 'The extension can ask a Vite dev server only on http://localhost and http://127.0.0.1.';
 const NOT_OPENED = ' and did not open the file';
 const PICK_ONE = ' Pick one:';
 
@@ -70,16 +72,31 @@ export const withoutNotOpened = (message: string): string => message.replace(`${
 
 export type OpenExternal = (link: string) => Promise<boolean>;
 
-export async function openLocated(located: Located | { error: string; choices: SourcePath[] }, prefs: EditorPrefs, openExternal: OpenExternal): Promise<EditorOpenResult> {
-  if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, match)) };
+export async function openLocated(located: Located | { error: string; choices: SourcePath[] }, prefs: EditorPrefs, openExternal: OpenExternal, viteBase: string | null = null): Promise<EditorOpenResult> {
+  if ('choices' in located) return { ok: false, message: located.error, choices: located.choices.map((match) => editorChoice(prefs.root, belowBase(match, viteBase))) };
   if ('error' in located) return { ok: false, message: located.error };
-  return openEditorAt(located.file, located.line, located.column, prefs, openExternal);
+  return openEditorAt(belowBase(located.file, viteBase), located.line, located.column, prefs, openExternal, viteBase);
 }
 
-export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs, openExternal: OpenExternal): Promise<EditorOpenResult> {
+const rawPath = (path: SourcePath): string => ('relative' in path ? path.relative : path.absolute);
+const outsideRoot = (path: SourcePath, root: string): string => `The file ${rawPath(path)} is outside the project folder ${root}. Check the project root in Settings.`;
+const copyPath = async (text: string): Promise<string> => ((await navigator.clipboard?.writeText(text).then(() => true, () => false)) ? ' The path is copied.' : '');
+
+async function openThroughVite(path: SourcePath, line: number, column: number, root: string, viteBase: string | null): Promise<EditorOpenResult> {
+  const name = rawPath(path).split(/[\\/]/).pop();
+  if (!mayAskVite(viteBase)) return { ok: false, file: name, message: viteBase ? VITE_NOT_LOCAL : NO_VITE };
+  const file = viteFilePath(root, path);
+  if (!file) return { ok: false, file: name, message: outsideRoot(path, root) };
+  const failure = await askVite(viteOpenUrl(viteBase, file, line, column));
+  if (failure) return { ok: false, file: name, message: `${failure}${await copyPath(`${file}:${line}:${column}`)}` };
+  return { ok: true, message: `Sent ${name}:${line} to the dev server. Nothing opened? Settings > Editor` };
+}
+
+export async function openEditorAt(path: SourcePath, line: number, column: number, prefs: EditorPrefs, openExternal: OpenExternal, viteBase: string | null = null): Promise<EditorOpenResult> {
+  if (prefs.preset === 'vite') return openThroughVite(path, line, column, prefs.root, viteBase);
   const file = projectFile(prefs.root, path);
-  const name = ('relative' in path ? path.relative : path.absolute).split(/[\\/]/).pop();
-  if (!file) return { ok: false, file: name, message: `The file ${'relative' in path ? path.relative : path.absolute} is outside the project folder ${prefs.root}. Check the project root in Settings.` };
+  const name = rawPath(path).split(/[\\/]/).pop();
+  if (!file) return { ok: false, file: name, message: outsideRoot(path, prefs.root) };
   const label = `${file.relative}:${line}`;
   const link = editorUrl(editorTemplate(prefs), file, line, column);
   const outcome = await openEditorUrl(link, openExternal);
@@ -89,8 +106,7 @@ export async function openEditorAt(path: SourcePath, line: number, column: numbe
     const target = new URL(link);
     outcome.others = await findJetBrainsIdes(JETBRAINS_PORTS.filter((port) => String(port) !== target.port), `${target.protocol}//${target.hostname}`);
   }
-  const copied = await navigator.clipboard?.writeText(`${file.absolute}:${line}:${column}`).then(() => true, () => false);
-  const copiedNote = copied ? ' The path is copied.' : '';
+  const copiedNote = await copyPath(`${file.absolute}:${line}:${column}`);
   if (outcome.kind === 'no-file-service') {
     const handedOver = await openExternal(jetbrainsNavigateUrl(outcome.product, prefs.root, file.relative, line, column)).catch(() => false);
     const message = noFileService(outcome.product, jetbrainsProject(prefs.root), handedOver, copiedNote);

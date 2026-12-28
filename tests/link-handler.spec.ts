@@ -11,6 +11,8 @@ const NO_MAP: Located = { error: 'No source map for x.js. Turn on source maps in
 function setup(overrides: Partial<LinkHandlerDeps> = {}) {
   const deps = {
     prefs: mock(() => JETBRAINS),
+    hasChoice: mock(() => true),
+    viteBase: mock(async () => null as string | null),
     detectRoot: mock(async () => null as string | null),
     locate: mock(async (): Promise<Located> => NO_MAP),
     inspectedOrigin: mock(async () => 'http://localhost:4173' as string | null),
@@ -180,6 +182,42 @@ describe('DevTools link handler', () => {
     expect(deps.openExternal).toHaveBeenCalledTimes(1);
     expect(deps.openExternal).toHaveBeenCalledWith('vscode://file/C:/dev/app/src/main.ts:5:2');
     expect(fetched()).toEqual([]);
+  });
+
+  describe('through the Vite dev server', () => {
+    const page = (base: string | null, chosen: EditorPrefs | null = null, root = '') => setup({
+      prefs: mock(() => chosen ?? { root, preset: 'jetbrains' as const, template: '' }),
+      hasChoice: mock(() => !!chosen),
+      viteBase: mock(async () => base),
+    });
+    const URL_A = { url: 'http://localhost:4173/app/src/a.ts' };
+
+    it('asks it while nothing is chosen, without a project folder', async () => {
+      const { deps, handle } = page('http://localhost:4173/app/');
+      const request = 'http://localhost:4173/app/__open-in-editor?file=src%2Fa.ts%3A3%3A2';
+      expect(await handle(URL_A, 3, 2)).toEqual({ opened: 'editor', url: request });
+      expect(fetched()).toEqual([request]);
+      expect(deps.openResource).not.toHaveBeenCalled();
+    });
+
+    it('leaves a chosen editor alone and does not read the page for it', async () => {
+      const { deps, handle } = page('http://localhost:4173/', { ...JETBRAINS, preset: 'vscode' });
+      expect(await handle(URL_A, 3, 2)).toEqual({ opened: 'editor', url: 'vscode://file/C:/dev/app/app/src/a.ts:3:2' });
+      expect(deps.viteBase).not.toHaveBeenCalled();
+      expect(fetched()).toEqual([]);
+    });
+
+    it('stays with JetBrains on a page without Vite, and opens Sources when Vite was chosen there', async () => {
+      expect(await page(null, null, ROOT).handle(URL_A)).toMatchObject({ opened: 'editor', url: 'http://localhost:63342/api/file/C:/dev/app/app/src/a.ts:1:1' });
+      expect(await page(null, { ...JETBRAINS, preset: 'vite' }).handle(URL_A)).toEqual({ opened: 'sources', reason: 'no-editor' });
+    });
+
+    it('opens Sources when the server does not take the file', async () => {
+      fetchSpy.mockResolvedValue(new Response('', { status: 404 }));
+      const { deps, handle } = page('http://localhost:4173/');
+      expect(await handle(URL_A)).toEqual({ opened: 'sources', reason: 'not-found' });
+      expect(deps.openResource).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('logs nothing to the console on a fallback', async () => {

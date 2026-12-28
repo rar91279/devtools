@@ -1,6 +1,6 @@
 import type { DEVTOOLS_PAGE_PORT_PREFIX, FrameSelectMessage, FrameSurface, InspectRequestPayload, LAST_SELECTION_EVENT, LAST_SELECTION_KEY, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, RuntimeHookBatch, PropertyWatchReport, SELECTION_REPORT_EVENT, SelectionReport, SetPropertyWatchResult, TreeChangedPayload, WATCH_RESTORED_EVENT, WatchStoppedPayload } from '../shared/types';
 import type { PREF_AGENT_ACTIONS, PREF_EXCLUDE_RULES, PREF_HIDE_KEYS, PREF_PERFORMANCE_TRACK, PREF_RECORD_ORIGINS, PREF_UPDATE_HIGHLIGHT, PREF_UPDATE_OUTLINE } from '../sidebar/preferences';
-import { readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
+import { hasEditorChoice, readEditorPrefs, readExcludeRules, readHideKeys } from '../sidebar/preferences';
 import { fetchScript, fetchText } from '../shared/editor-link';
 import { MAX_KEPT } from '../shared/profile-compare';
 import { LEAK_NEXT, finishLeaks } from '../shared/leak-evals';
@@ -595,7 +595,9 @@ chrome.runtime.onMessage.addListener((message: Partial<RuntimeHookBatch>, sender
 function registerLinkHandler() {
   if (typeof chrome.devtools.panels.setOpenResourceHandler !== 'function') return;
   chrome.devtools.panels.setOpenResourceHandler(createLinkHandler({
-    prefs: () => inspectedOrigin().then(readEditorPrefs),
+    prefs: () => inspectedOrigin().then((origin) => readEditorPrefs(origin)),
+    hasChoice: hasEditorChoice,
+    viteBase: () => createVersionProof(evalIn).viteBase(null),
     detectRoot: () => inspectedOrigin().then(workspaceRoots.detect),
     locate: (url, line, column) => locator.locate(url, line, column),
     inspectedOrigin,

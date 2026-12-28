@@ -1361,12 +1361,22 @@ export class SidebarDebugHost {
     return around && !isHookCallError(around) ? around : null;
   }
 
-  openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    return this.locateForEditor(target).then((located) => openLocated(located, prefs, this.openExternal));
+  async openInEditor(target: EditorTarget, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    const [located, viteBase] = await Promise.all([this.locateForEditor(target), this.viteBaseFor(prefs)]);
+    return openLocated(located, prefs, this.openExternal, viteBase);
   }
 
-  openFileInEditor(choice: EditorFileChoice, prefs: EditorPrefs): Promise<EditorOpenResult> {
-    return openEditorAt({ absolute: choice.absolute }, 1, 1, prefs, this.openExternal);
+  async openFileInEditor(choice: EditorFileChoice, prefs: EditorPrefs): Promise<EditorOpenResult> {
+    return openEditorAt({ absolute: choice.absolute }, 1, 1, prefs, this.openExternal, await this.viteBaseFor(prefs));
+  }
+
+  /** The address below which the Vite dev server that serves the inspected frame answers; null on any other page */
+  viteBase(): Promise<string | null> {
+    return this.versionProof.viteBase(this.selectedFrame);
+  }
+
+  private viteBaseFor({ preset }: EditorPrefs): Promise<string | null> {
+    return preset === 'vite' ? this.viteBase() : Promise.resolve(null);
   }
 
   /** Custom-scheme editor links go to the OS through the inspected tab, as the DevTools link handler does: no user gesture needed and no blank tab */

@@ -275,6 +275,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
     if (previous !== 'detected' && this.status.state === 'detected') {
       this.editor.claimOldRoot();
+      void this.editor.readDefault();
       if (this.followChromeSelection) this.debugHost.refreshSelection();
       this.onDetected();
     }
@@ -690,6 +691,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     }
     if (read !== this.originRead) return;
     this.editor.setOrigin(origin);
+    void this.editor.readDefault();
     void this.refreshWorkspaceRoot(origin);
     if (this.status.isDetected) this.editor.claimOldRoot();
     if (origin === this.starsOrigin) return;
@@ -763,6 +765,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   onHookEvents(events: HookEvent[], dropped = 0): void {
     // an app that starts late would otherwise wait for the next detection poll
     if (!this.status.isDetected && events.some((event) => event.kind === 'app-started' || event.kind === 'tree-changed')) void this.refreshDetectionState();
+    // A reload keeps the detection state, and its first read can come before the scripts of the page
+    if (events.some((event) => event.kind === 'app-started')) void this.editor.readDefault();
     const rows = events.filter((event) => event.kind === 'timeline').map((event) => event.payload as TimelineRow);
     if (rows.length) this.timelineListeners.forEach((listener) => listener(rows, dropped));
     const turned = events.filter((event): event is HookEvent<{ recording: boolean; agent?: boolean }> => event.kind === 'timeline-config').pop();
@@ -956,6 +960,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     this.cancelPicker();
     this.scrollBeforeSettings = document.scrollingElement?.scrollTop ?? 0;
     this.settingsOpen = true;
+    void this.editor.readDefault();
     void this.debugHost.getPackageVersions().then((versions) => (this.packageVersions = versions));
     this.onSettingsToggled();
     this.announcer.announce('Settings');

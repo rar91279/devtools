@@ -1193,6 +1193,45 @@ describe('SidebarDebugHost', () => {
       expect(Object.keys(await host.getPackageVersions())).toEqual(['aurelia']);
     });
 
+    it('says where the Vite dev server of the frame answers', async () => {
+      expect(await host.viteBase()).toBeNull();
+      vitePage(dep('aurelia'));
+      expect(await host.viteBase()).toBe(`${VITE}/`);
+      const below = `${VITE}/shop/app/@vite/client`;
+      resources = [res(`${VITE}/`, 'document'), res(below, 'sm-script')];
+      frameScripts = { top: [below] };
+      expect(await host.viteBase()).toBe(`${VITE}/shop/app/`);
+      const child = `${VITE}/child.html`;
+      frameScripts = { top: [], [child]: [below] };
+      expect(await host.viteBase()).toBeNull();
+      host.selectedFrame = child;
+      expect(await host.viteBase()).toBe(`${VITE}/shop/app/`);
+      expect(asked()).toEqual([]);
+    });
+
+    it('takes a build, a pre-bundled file alone and the client of another origin as no Vite page', async () => {
+      const other = 'http://localhost:5200/@vite/client';
+      for (const url of [`${VITE}/assets/index-a1b2.js`, dep('aurelia'), other]) {
+        resources = [res(`${VITE}/`, 'document'), res(url, 'script')];
+        frameScripts = { top: [url] };
+        expect(await host.viteBase()).toBeNull();
+      }
+    });
+
+    it('sends a file to the server only for the Vite entry', async () => {
+      vitePage();
+      fetched.mockImplementation(async () => new Response(''));
+      const choice = { path: 'src/a.ts', absolute: 'src/a.ts' };
+      expect(await host.openFileInEditor(choice, { root: '', preset: 'vite', template: '' })).toEqual({ ok: true, message: 'Sent a.ts:1 to the dev server. Nothing opened? Settings > Editor' });
+      expect(asked()).toEqual([`${VITE}/__open-in-editor?file=src%2Fa.ts%3A1%3A1`]);
+      expect(await host.openInEditor({ kind: 'template', file: { relative: 'src/a.html' } }, { root: '', preset: 'vite', template: '' })).toMatchObject({ ok: true });
+      expect(asked()[1]).toBe(`${VITE}/__open-in-editor?file=src%2Fa.html%3A1%3A1`);
+      vitePage();
+      frameScripts = { top: [] };
+      expect(await host.openFileInEditor(choice, { root: '', preset: 'vite', template: '' })).toMatchObject({ ok: false });
+      expect(asked()).toHaveLength(2);
+    });
+
     it('reads script and source-mapped URLs only, never their content', async () => {
       expect(await host.getPackageVersions()).toEqual({ aurelia: { version: '2.0.0-rc.2', url: CDN }, '@aurelia/i18n': { version: '2.0.0-rc.2', url: MAPPED } });
       expect(resources.every((resource) => resource.getContent.mock.calls.length === 0)).toBe(true);

@@ -17,6 +17,7 @@ function stubSidebarDebugHost(overrides: Partial<Record<string, any>> = {}) {
     isRuntimeAvailable: mock().mockReturnValue(true),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
+    viteBase: mock().mockResolvedValue(null),
     listFrames: mock().mockResolvedValue([{ url: null, label: 'Top frame', title: '', apps: 0, version: null, inspectable: true }]),
     getThemeName: mock().mockReturnValue('default'),
     onThemeChange: mock().mockReturnValue(mock()),
@@ -713,6 +714,19 @@ describe('SidebarApp', () => {
         await settle();
         expect(debugHost.detectWorkspaceRoot).toHaveBeenLastCalledWith('http://localhost:4181');
         expect(app.editor.detectedRoot).toBe('C:\\dev\\from-server');
+      });
+
+      it('finds the Vite dev server again when the app of a reloaded page starts', async () => {
+        localStorage.removeItem('au-devtools.editor');
+        app.editor.debugHost = debugHost;
+        app.editor.load();
+        app.onInspectedPageNavigated();
+        await settle();
+        expect(app.editor.prefs.preset).toBe('jetbrains');
+        debugHost.viteBase = mock().mockResolvedValue('http://localhost:5173/');
+        app.onHookEvents([{ kind: 'app-started', seq: 1, t: 0, payload: { appIndex: 0 } }], 0);
+        await settle();
+        expect(app.editor.prefs.preset).toBe('vite');
       });
 
       it('stops retrying after 2 s and on a new read', async () => {

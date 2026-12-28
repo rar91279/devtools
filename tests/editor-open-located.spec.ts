@@ -155,6 +155,57 @@ describe('openLocated', () => {
     });
   });
 
+  describe('Vite dev server', () => {
+    const BASE = 'http://localhost:5173/';
+    const vite = (root = ''): EditorPrefs => ({ root, preset: 'vite', template: '' });
+    const send = (file: any, p = vite(), base: string | null = BASE) => openLocated({ file, line: 3, column: 5 }, p, external, base);
+    const asked = () => fetchMock.mock.calls.map(([url]) => url);
+    const fileOf = (url: string) => new URL(url).searchParams.get('file');
+
+    it('sends the file with line and column and says that it was sent', async () => {
+      expect(await send({ relative: 'src/my page/counter.ts' })).toEqual({ ok: true, message: 'Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor' });
+      expect(asked()).toEqual(['http://localhost:5173/__open-in-editor?file=src%2Fmy%20page%2Fcounter.ts%3A3%3A5']);
+      expect(fileOf(asked()[0])).toBe('src/my page/counter.ts:3:5');
+      expect(external).not.toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it('stands below the base of Vite, which is no folder of the project', async () => {
+      await send({ relative: 'my app/src/a.ts' }, vite(), 'http://localhost:5173/my%20app/');
+      await send({ relative: 'my app/@fs/C:/repo/lib/b.ts' }, vite(), 'http://localhost:5173/my%20app/');
+      expect(asked().map((url) => url.split('?')[0])).toEqual(Array(2).fill('http://localhost:5173/my%20app/__open-in-editor'));
+      expect(asked().map(fileOf)).toEqual(['src/a.ts:3:5', 'C:/repo/lib/b.ts:3:5']);
+    });
+
+    it('sends an absolute path with a project folder, and nothing outside it', async () => {
+      await send({ relative: 'src/a.ts' }, vite('C:\\dev\\app'));
+      expect(fileOf(asked()[0])).toBe('C:/dev/app/src/a.ts:3:5');
+      expect(await send({ absolute: 'C:/other/b.ts' }, vite('C:/dev/app'))).toEqual({ ok: false, file: 'b.ts', message: 'The file C:/other/b.ts is outside the project folder C:/dev/app. Check the project root in Settings.' });
+      expect(asked()).toHaveLength(1);
+    });
+
+    it.each([
+      ['another status', async () => new Response('', { status: 404 }), 'The dev server answered 404 and did not open the file. The path is copied.'],
+      ['a page', async () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } }), 'The dev server answered with a page and did not open the file. The path is copied.'],
+      ['no answer', async () => { throw new TypeError('Failed to fetch'); }, 'The dev server did not answer. The path is copied.'],
+    ])('fails with %s', async (_name, answer, message) => {
+      fetchMock.mockImplementation(answer);
+      expect(await send({ relative: 'src/a.ts' })).toEqual({ ok: false, file: 'a.ts', message });
+      expect(writeText.mock.calls).toEqual([['src/a.ts:3:5']]);
+    });
+
+    it('asks nobody on a page without Vite or on another site', async () => {
+      expect(await send({ relative: 'src/a.ts' }, vite(), null)).toEqual({ ok: false, file: 'a.ts', message: 'This page does not come from a Vite dev server.' });
+      expect(await send({ relative: 'src/a.ts' }, vite(), 'https://app.example.com/')).toEqual({ ok: false, file: 'a.ts', message: 'The extension can ask a Vite dev server only on http://localhost and http://127.0.0.1.' });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('offers same-named files by the path the dev server knows', async () => {
+      const { choices } = await openLocated({ error: 'Several files are named a. Pick one:', choices: [{ relative: 'app/src/a.ts' }] }, vite(), external, 'http://localhost:5173/app/');
+      expect(choices).toEqual([{ path: 'src/a.ts', absolute: 'src/a.ts' }]);
+    });
+  });
+
   it('never opens a file outside the project root', async () => {
     locate.mockImplementation(async () => ({ file: { absolute: 'C:/other/b.ts' }, line: 1, column: 1 }));
     expect(await run(await host.locateForEditor(site), prefs('vscode'))).toEqual({ ok: false, file: 'b.ts', message: 'The file C:/other/b.ts is outside the project folder C:\\dev\\app. Check the project root in Settings.' });

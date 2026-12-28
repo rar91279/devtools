@@ -84,6 +84,7 @@ describe('jetbrainsNavigateUrl', () => {
 
 describe('editor prefs', () => {
   it('defaults to JetBrains with no root', () => {
+    expect(parseEditorPrefs('{"preset":"vite"}')?.preset).toBe('vite');
     expect(DEFAULT_EDITOR).toEqual({ root: '', preset: 'jetbrains', template: '' });
     expect(parseEditorPrefs('nope')).toBeUndefined();
     expect(parseEditorPrefs('{"root":"C:/x","preset":"bogus","template":5}')).toEqual({ root: 'C:/x', preset: 'jetbrains', template: '' });

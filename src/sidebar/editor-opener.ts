@@ -1,8 +1,8 @@
 import { DI, resolve } from 'aurelia';
-import { editorName, editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
+import { defaultPreset, editorName, editorTemplate, isValidTemplate, type EditorPrefs } from '../shared/editor-link';
 import { IAnnouncer } from './announcer';
 import { IDebugHost } from './di';
-import { hasEditorChoice, readEditorPrefs, writeEditorPrefs } from './preferences';
+import { hasEditorChoice, readEditorPrefs, writeEditorPrefs, writeEditorRoot } from './preferences';
 import { couldNotOpenInEditor } from '../shared/sentences';
 import { fileOf } from '../shared/stack';
 import { withoutNotOpened, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
@@ -34,6 +34,9 @@ export class EditorOpener {
   prefs: EditorPrefs = readEditorPrefs(null);
   /** Nothing was ever saved, so `prefs` names an editor nobody chose */
   private isDefault = !hasEditorChoice();
+  /** Where the Vite dev server that serves the page answers */
+  private viteBase: string | null = null;
+  private viteRead = 0;
   /** The inspected page origin the root belongs to; null while it cannot be read */
   origin: string | null = null;
   /** Set by the shell from com.chrome.devtools.json; never saved on its own */
@@ -53,21 +56,39 @@ export class EditorOpener {
     if (origin === 'null') origin = null;
     if (origin === this.origin) return;
     this.origin = origin;
+    this.viteBase = null;
     this.load();
   }
 
   load(): void {
-    this.prefs = readEditorPrefs(this.origin);
+    this.read(false);
+  }
+
+  private read(claimOldRoot: boolean): void {
+    const prefs = readEditorPrefs(this.origin, claimOldRoot);
     this.isDefault = !hasEditorChoice();
+    this.prefs = this.isDefault ? { ...prefs, preset: defaultPreset(this.viteBase) } : prefs;
+  }
+
+  /** The default depends on the page; read again at a click, because the page can load its scripts after it was read */
+  async readDefault(): Promise<void> {
+    if (!this.isDefault) return;
+    const read = ++this.viteRead;
+    const viteBase = await this.debugHost.viteBase().catch(() => null);
+    if (read !== this.viteRead || viteBase === this.viteBase) return;
+    this.viteBase = viteBase;
+    this.load();
   }
 
   /** Called once Aurelia is detected, so a root saved before roots were kept per site moves to an app, not any page */
   claimOldRoot(): void {
-    this.prefs = readEditorPrefs(this.origin, true);
+    this.read(true);
   }
 
   save(prefs: EditorPrefs): void {
     this.prefs = prefs;
+    // A project root alone chooses no editor
+    if (this.isDefault && prefs.preset === defaultPreset(this.viteBase) && !prefs.template && !prefs.port) return writeEditorRoot(this.origin, prefs.root);
     this.isDefault = false;
     writeEditorPrefs(this.origin, prefs);
   }
@@ -79,6 +100,7 @@ export class EditorOpener {
 
   /** Why Open in editor cannot run yet, or null */
   get unavailableReason(): string | null {
+    if (this.prefs.preset === 'vite') return null;
     if (!this.effectiveRoot) return NO_PROJECT_ROOT;
     return isValidTemplate(editorTemplate(this.prefs)) ? null : NO_TEMPLATE;
   }
@@ -118,6 +140,7 @@ export class EditorOpener {
 
   private async run(subject: string, call: (prefs: EditorPrefs) => Promise<EditorOpenResult>): Promise<EditorOpenResult> {
     this.dropNote();
+    await this.readDefault();
     const reason = this.unavailableReason;
     if (reason) this.openSettings?.(reason === NO_PROJECT_ROOT ? ROOT_FIELD_ID : TEMPLATE_FIELD_ID);
     const detected = !this.prefs.root.trim();

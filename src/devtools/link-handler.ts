@@ -1,4 +1,4 @@
-import { editorTemplate, editorUrl, isValidTemplate, jetbrainsNavigateUrl, openEditorUrl, projectFile, sourcePath, type EditorPrefs, type SourcePath } from '../shared/editor-link';
+import { askVite, belowBase, defaultPreset, editorTemplate, editorUrl, isValidTemplate, jetbrainsNavigateUrl, mayAskVite, openEditorUrl, projectFile, sourcePath, viteFilePath, viteOpenUrl, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import type { Located } from '../sidebar/source-locator';
 
 export type LinkOutcome =
@@ -7,6 +7,10 @@ export type LinkOutcome =
 
 export interface LinkHandlerDeps {
   prefs(): EditorPrefs | Promise<EditorPrefs>;
+  /** False while nobody chose an editor, so `prefs` names the default of a page without Vite */
+  hasChoice(): boolean;
+  /** Where the Vite dev server that serves the page answers */
+  viteBase(): Promise<string | null>;
   detectRoot(): Promise<string | null>;
   /** 0-based line and column */
   locate(url: string, line: number, column: number): Promise<Located>;
@@ -38,10 +42,14 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
       return { opened: 'sources', reason };
     };
 
-    const prefs = await deps.prefs();
+    const stored = await deps.prefs();
+    const chosen = deps.hasChoice();
+    const viteBase = !chosen || stored.preset === 'vite' ? await deps.viteBase() : null;
+    const prefs = chosen ? stored : { ...stored, preset: defaultPreset(viteBase) };
+    const throughVite = prefs.preset === 'vite';
     const root = prefs.root.trim() || (await deps.detectRoot()) || '';
     const template = editorTemplate(prefs);
-    if (!root || !isValidTemplate(template)) return sources('no-editor');
+    if (throughVite ? !mayAskVite(viteBase) : !root || !isValidTemplate(template)) return sources('no-editor');
 
     const located = await deps.locate(url, line - 1, column - 1);
     let path: SourcePath;
@@ -55,6 +63,13 @@ export function createLinkHandler(deps: LinkHandlerDeps) {
       if (!original && COMPILED.test(parsed?.pathname ?? url)) return sources('compiled');
       if (!original && (!parsed || parsed.origin === 'null' || parsed.origin !== (await deps.inspectedOrigin()))) return sources('other-origin');
       path = sourcePath(url, '', url);
+    }
+
+    if (throughVite) {
+      const file = viteFilePath(root, belowBase(path, viteBase));
+      if (!file) return sources('outside-root');
+      const request = viteOpenUrl(viteBase!, file, at.line, at.column);
+      return (await askVite(request)) ? sources('not-found') : { opened: 'editor', url: request };
     }
 
     const file = projectFile(root, path);

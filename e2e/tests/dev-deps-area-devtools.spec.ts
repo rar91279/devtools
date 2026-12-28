@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { startDevServer, type DevServer } from '../helpers/dev-server';
 import { launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { FRAMEWORK_URL, frameworkArea, parseStack, siteKey } from '../../src/shared/stack';
 
@@ -22,25 +22,14 @@ const FIXTURES = [
   ['Aurelia 1', 'http://localhost:4175/'],
 ] as const;
 
-let dev: ChildProcess;
+let dev: DevServer;
 
 test.beforeAll(async () => {
   test.setTimeout(90000);
-  dev = spawn('bun', ['x', 'vite', '--port', String(DEV_PORT), '--strictPort'], { cwd: FIXTURE_V2, stdio: 'ignore', env: { ...process.env, VITE_CACHE_DIR: 'node_modules/.vite-e2e' } });
-  for (let i = 0; i < 120; i++) {
-    try {
-      if ((await fetch(FIXTURES[0][1], { signal: AbortSignal.timeout(1000) })).ok) return;
-    } catch { /* not up yet */ }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`Vite dev server on ${DEV_PORT} did not start`);
+  dev = await startDevServer(DEV_PORT);
 });
 
-test.afterAll(() => {
-  if (!dev.pid) return;
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' });
-  else dev.kill();
-});
+test.afterAll(() => dev?.stop());
 
 interface Recorded { stacks: Array<{ kind: string; stack: string; count: number }>; origins: Array<[string, string]> | null }
 

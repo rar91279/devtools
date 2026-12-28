@@ -1713,6 +1713,7 @@ function routeHost(overrides: Record<string, any> = {}) {
     ...makeHost(),
     getRouterSnapshot: mock(async (): Promise<unknown> => detailSnapshot()),
     openRouteSource: mock(async (..._args: unknown[]): Promise<unknown> => true),
+    viteBase: mock(async () => null),
     ...overrides,
   };
 }

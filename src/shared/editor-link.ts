@@ -1,6 +1,6 @@
 import type { EditorOpenOutcome } from './types';
 
-export type EditorPreset = 'jetbrains' | 'vscode' | 'cursor' | 'windsurf' | 'zed' | 'custom';
+export type EditorPreset = 'jetbrains' | 'vscode' | 'cursor' | 'windsurf' | 'zed' | 'vite' | 'custom';
 
 export interface EditorPrefs {
   root: string;
@@ -20,6 +20,7 @@ export const EDITOR_PRESETS: { value: EditorPreset; label: string; template: str
   { value: 'cursor', label: 'Cursor', template: 'cursor://file/{path}:{line}:{column}' },
   { value: 'windsurf', label: 'Windsurf', template: 'windsurf://file/{path}:{line}:{column}' },
   { value: 'zed', label: 'Zed', template: 'zed://file/{path}:{line}:{column}' },
+  { value: 'vite', label: 'Dev server (Vite)', template: '' },
   { value: 'custom', label: 'Custom URL', template: '' },
 ];
 
@@ -34,7 +35,13 @@ export function editorTemplate(prefs: EditorPrefs): string {
 }
 
 export const editorName = (prefs: EditorPrefs): string =>
-  prefs.preset === 'custom' ? 'your editor' : (EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.label ?? 'your editor');
+  prefs.preset === 'custom' || prefs.preset === 'vite' ? 'your editor' : (EDITOR_PRESETS.find((preset) => preset.value === prefs.preset)?.label ?? 'your editor');
+
+// The manifest allows only these two; another site would need a permission of its own
+export const mayAskVite = (base: string | null): base is string => !!base && /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base);
+
+/** The editor while nobody chose one; never stored */
+export const defaultPreset = (viteBase: string | null): EditorPreset => (mayAskVite(viteBase) ? 'vite' : DEFAULT_EDITOR.preset);
 
 export function parseEditorPrefs(raw: string): EditorPrefs | undefined {
   try {
@@ -107,6 +114,23 @@ export function projectFile(rootSetting: string, path: SourcePath): ProjectFile 
   return { absolute, relative: absolute.slice(root.length + 1) };
 }
 
+/** A served path without the `base` of Vite, which is no folder of the project */
+export function belowBase(path: SourcePath, viteBase: string | null): SourcePath {
+  const base = viteBase ? safeDecode(new URL(viteBase).pathname).slice(1) : '';
+  if (!base || !('relative' in path) || !path.relative.startsWith(base)) return path;
+  const relative = path.relative.slice(base.length);
+  return relative.startsWith('@fs/') ? fromFsPath(relative.slice(3)) : { relative };
+}
+
+/** What Vite resolves against the folder it runs in; null when the file is outside the project folder, if there is one */
+export function viteFilePath(root: string, path: SourcePath): string | null {
+  if (root.trim()) return projectFile(root, path)?.absolute ?? null;
+  return 'relative' in path ? path.relative : path.absolute;
+}
+
+export const viteOpenUrl = (viteBase: string, path: string, line: number, column: number): string =>
+  `${viteBase}__open-in-editor?file=${encodeURIComponent(`${path}:${line}:${column}`)}`;
+
 const encodePath = (path: string) => path.split('/').map((segment) => encodeURIComponent(segment).replace(/%3A/g, ':')).join('/');
 
 // The tags CopyTBXReferenceAction.IDE_TAGS gives each product; IntelliJ IDEA and unlisted IDEs use idea
@@ -166,6 +190,14 @@ function ask(url: string): Promise<Response | null> {
   });
   const answer = fetch(url, { referrerPolicy: 'no-referrer', credentials: 'omit', cache: 'no-store', signal: controller.signal }).catch(() => null);
   return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
+/** Why the dev server did not take the file, or null. It says nothing about whether an editor opened. */
+export async function askVite(url: string): Promise<string | null> {
+  const response = await ask(url);
+  if (!response) return 'The dev server did not answer.';
+  if (!response.ok) return `The dev server answered ${response.status} and did not open the file.`;
+  return response.headers.get('Content-Type')?.includes('text/html') ? 'The dev server answered with a page and did not open the file.' : null;
 }
 
 // Not cached: it runs alongside the file request, and the IDE on a port can change. Null when /api/about is not 2xx.

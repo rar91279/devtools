@@ -48,6 +48,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     clearErrors: mock().mockResolvedValue(true),
     openSourceSite: mock().mockResolvedValue({ ok: true, message: 'Opened src/my-comp.ts:2 in Sources' }),
     openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+    viteBase: mock().mockResolvedValue(null),
     openFileInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
     openLifecycleHook: mock().mockResolvedValue(true),
     openMemberSource: mock().mockResolvedValue(true),
@@ -2221,6 +2222,7 @@ describe('InspectorView lifecycle hook navigation (rendered)', () => {
       getLifecycleHooks: mock().mockResolvedValue(hooks),
       openLifecycleHook: mock().mockResolvedValue(true),
       openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+      viteBase: mock().mockResolvedValue(null),
       highlight: mock().mockResolvedValue(true),
       ...overrides,
     });
@@ -3757,6 +3759,7 @@ describe('InspectorView member sources (rendered)', () => {
       openMemberSource: mock().mockResolvedValue(true),
       openWatchSource: mock().mockResolvedValue(true),
       openInEditor: mock().mockResolvedValue({ ok: true, message: 'Opened' }),
+      viteBase: mock().mockResolvedValue(null),
       ...overrides,
     });
     const App = class {

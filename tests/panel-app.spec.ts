@@ -45,6 +45,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     getCreations: mock().mockResolvedValue({ error: 'not recording' }),
     getExtensionVersion: mock().mockReturnValue('2.0.0'),
     detectWorkspaceRoot: mock().mockResolvedValue(null),
+    viteBase: mock().mockResolvedValue(null),
     getThemeName: mock().mockReturnValue('default'),
     onThemeChange: mock().mockReturnValue(mock()),
     onRuntimeMessage: mock().mockReturnValue(mock()),

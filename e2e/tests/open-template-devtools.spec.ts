@@ -1,6 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import path from 'node:path';
+import { startDevServer, type DevServer } from '../helpers/dev-server';
 import { SELECTED_PANEL, frontend, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { waitForRow } from '../helpers/row-wait';
 
@@ -10,7 +9,6 @@ import { waitForRow } from '../helpers/row-wait';
 
 const js = JSON.stringify;
 const DEV_URL = 'http://localhost:4178/';
-const FIXTURE = path.join(__dirname, '..', 'fixtures', 'aurelia-app');
 const INSPECTOR = '#panel-components inspector-view';
 const COMPONENT_ID = (name: string) =>
   `[...document.querySelectorAll('[role=treeitem][id^="tree-aui-"]')].find((r) => r.querySelector('.node-name').textContent.trim() === ${js(name)})?.id.slice(5)`;
@@ -65,18 +63,14 @@ test.describe('Open template in real DevTools', () => {
   }
 
   test.describe('dev server', () => {
-    let server: ChildProcess;
+    let server: DevServer;
 
     test.beforeAll(async () => {
       test.setTimeout(90000);
-      server = spawn('bun', ['x', 'vite', '--port', '4178', '--strictPort'], { cwd: FIXTURE, stdio: 'ignore' });
-      await expect.poll(() => fetch(DEV_URL).then((r) => r.ok, () => false), { timeout: 60000 }).toBe(true);
+      server = await startDevServer(4178);
     });
 
-    test.afterAll(() => {
-      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F']);
-      else server.kill();
-    });
+    test.afterAll(() => server?.stop());
 
     test('Aurelia 2 dev server: Open template in Sources shows the user-card.html markup, not the compiled module', async () => {
       test.setTimeout(60000);
