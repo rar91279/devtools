@@ -340,7 +340,7 @@
               <div class="flow-line">
               <button type="button" class="flow-head" aria-description.bind="row.observeTitle" aria-expanded="${!!flowExpanded[row.property]}" click.trigger="toggleFlow(row.property)">
                 <span class="disclosure ${flowExpanded[row.property] ? 'open' : ''}" aria-hidden="true"></span>
-                <code class="flow-name ${row.observeTitle ? 'not-observed' : ''}" title.bind="row.observeTitle">${row.property}</code>
+                <code class="flow-name ${markClass(row.observeTitle)}" title.bind="row.observeTitle">${row.property}</code>
                 <span class="flow-kind">${row.kind}</span>
                 <span if.bind="row.mode" class="binding-mode" title.bind="row.modeTitle">${row.mode}</span>
               </button>
@@ -368,6 +368,7 @@
               </div>
             </li>
           </ul>
+          <p if.bind="notObservedFields.length" class="unobserved-names">Not observed: <template repeat.for="field of notObservedFields; key: name"><span><button type="button" class="link-btn not-observed" title.bind="observeTitle(field.name, 'none', aureliaVersion)" click.trigger="explain(field)">${field.name}</button>${$last ? '' : ','}</span> </template></p>
           <template if.bind="explanations.length">
             <ul class="unobserved" aria-label="Not observed">
               <li repeat.for="line of explanations; key: name" tabindex="-1" data-explains="${line.name}"><code class="flow-name">${line.name}</code>: ${line.text}</li>

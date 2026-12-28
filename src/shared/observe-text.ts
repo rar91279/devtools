@@ -25,6 +25,9 @@ export function isCodeField({ name, type, value, observe }: Property, injected: 
 
 const FROM_VIEW_TITLE = 'Written by the view (fromView); changing it in code updates nothing.';
 
+/** The dotted underline of a name; a field only the view writes works as meant and has only the title */
+export const markClass = (title: string | null): string => (title && title !== FROM_VIEW_TITLE ? 'not-observed' : '');
+
 export const METHOD_READS = 'Reads inside a method called from the template are not observed.';
 const fixOf = (version: number | null) => (version === 1 ? 'Bind it directly or make it @observable (or use BindingEngine.propertyObserver).' : 'Bind it directly, make it @observable, or @watch it.');
 

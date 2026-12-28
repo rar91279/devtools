@@ -2,7 +2,7 @@
   <li repeat.for="step of list.steps; key: key">
     <let known.bind="propertyOf(step.reads, component.bindables, component.properties)"></let>
     <div class="flow-hop" title.bind="step.lineTitle">
-      <button if.bind="step.link" type="button" class="link-btn ${step.listener ? 'flow-listener' : 'flow-link'} ${step.notObserved ? 'not-observed' : ''}" aria-label.bind="step.label" title.bind="step.title" click.trigger="activate(step)">${step.text}</button>
+      <button if.bind="step.link" type="button" class="link-btn ${step.listener ? 'flow-listener' : 'flow-link'} ${step.notObserved ? markClass(step.title) : ''}" aria-label.bind="step.label" title.bind="step.title" click.trigger="activate(step)">${step.text}</button>
       <span else class="flow-target">${step.text}</span>
       <code if.bind="known" class="flow-value ${typeClass(known.type)}" title.bind="shownValue(known.value, known.type)">${shownValue(known.value, known.type)}</code>
       <code if.bind="step.binding" class="flow-binding">${step.binding}</code>

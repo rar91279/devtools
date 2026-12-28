@@ -17,7 +17,7 @@ import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, 
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
-import { explainText, isCodeField, METHOD_READS, modeTitle } from '../../shared/observe-text';
+import { explainText, isCodeField, markClass, METHOD_READS, modeTitle, observeTitle } from '../../shared/observe-text';
 import { PREF_SECTIONS, readHidePattern, readPref, starKeyOf, writePref } from '../preferences';
 import {
   ComputedPropertyInfo,
@@ -443,6 +443,8 @@ export class InspectorView {
   /** The dotted name clicked last, with the custom attribute it belongs to */
   explained: { name: string; attribute: string | null } | null = null;
   readonly methodReads = METHOD_READS;
+  readonly markClass = markClass;
+  readonly observeTitle = observeTitle;
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
@@ -1173,12 +1175,18 @@ export class InspectorView {
 
   /** State Aurelia does not observe, while the section has no row. A field that a binding writes always has a row */
   get unobserved(): string[] {
-    return this.reactivityEmpty ? this.unobservedFields : [];
+    return this.reactivityEmpty ? this.unobservedFields.map(({ name }) => name) : [];
   }
 
-  private get unobservedFields(): string[] {
+  /** The fields Aurelia does not observe, for the line below the rows */
+  get notObservedFields(): Property[] {
+    const fromView = this.fromViewFields;
+    return this.flow.rows.length ? this.unobservedFields.filter(({ name }) => !fromView.includes(name)) : [];
+  }
+
+  private get unobservedFields(): Property[] {
     if (this.isBuiltInController) return [];
-    return (this.component?.properties ?? []).filter((property) => property.observe === 'none' && !isCodeField(property, this.injectedFields)).map(({ name }) => name);
+    return (this.component?.properties ?? []).filter((property) => property.observe === 'none' && !isCodeField(property, this.injectedFields));
   }
 
   /** Below the rows, one line per name: the unobserved state of a component without rows, then the clicked name that no row explains */

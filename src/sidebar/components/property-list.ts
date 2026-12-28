@@ -7,7 +7,7 @@ import { IHighlightService } from '../highlight-service';
 import { copyText, flattenProperties, type PropertyRow, formatPath, pushedType, pushedValue, shownValue, typeClass } from '../format';
 import { readHidePattern } from '../preferences';
 import { statePath } from '../../shared/state-diff';
-import { isCodeField, modeTitle, observeTitle, watchTitle } from '../../shared/observe-text';
+import { isCodeField, markClass, modeTitle, observeTitle, watchTitle } from '../../shared/observe-text';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import { couldNot } from '../../shared/sentences';
 import { siteText } from '../../shared/stack';
@@ -168,7 +168,7 @@ export class PropertyList implements ICustomElementViewModel {
   @bindable mark = '';
   /** Fields the DI section lists as injected: never marked as not observed */
   @bindable injectedFields: readonly string[] = [];
-  /** Fields whose only bindings are fromView: titled as written by the view instead of not observed */
+  /** Fields whose only bindings are fromView: titled as written by the view instead of not observed, and not underlined */
   @bindable fromViewFields: readonly string[] = [];
   /** Shows why the view does not follow a property; its marked name is then a button */
   @bindable explain: ((property: Property) => void) | null = null;
@@ -261,7 +261,7 @@ export class PropertyList implements ICustomElementViewModel {
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
     const nameTitle = observed ?? ((showWatch && !this.detached && watchTitle(row.property)) || row.property.name);
-    return { ...row, editable, addKind, canDelete, showWatch, canWatch, watchBadge: this.watchBadge(row), canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
+    return { ...row, editable, addKind, canDelete, showWatch, canWatch, watchBadge: this.watchBadge(row), canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: markClass(observed), markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
   private groupRow(row: PropertyRow): PropertyListRow {

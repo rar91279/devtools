@@ -5,7 +5,7 @@
   overflow: hidden;
 }
 
-.reactivity-body.busy :is(.flow-list, .unobserved) {
+.reactivity-body.busy :is(.flow-list, .unobserved-names, .unobserved) {
   opacity: 0.6;
 }
 
@@ -23,6 +23,18 @@
   padding: var(--space-2) var(--space-3);
   overflow-wrap: anywhere;
   list-style: none;
+}
+
+.unobserved-names {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* A name moves to the next line with its comma and breaks only when it is wider than the pane */
+.unobserved-names span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .flow-line {

@@ -136,6 +136,29 @@ test.describe('Not observed marks in real DevTools', () => {
       expect(await open()).toBe('true');
       panel.close();
     });
+
+    test(`the line below the rows of counter names note${version === '2' ? ', and parity has no underline' : ''} on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await select(panel, 'counter');
+      await expect.poll(() => panel.eval<string>(expandSection('reactivity'))).toBe('true');
+      const line = `document.querySelector('${INSPECTOR} .unobserved-names')`;
+      await expect.poll(() => panel.eval<string>(`${line}?.textContent.trim() ?? ''`), { timeout: 10000 }).toMatch(/^Not observed: (\w+, )*note(, \w+)*$/);
+      expect(await panel.eval<string>(`${line}.textContent`)).not.toContain('parity');
+
+      await panel.eval(`([...${line}.querySelectorAll('button')].find((b) => b.textContent.trim() === 'note').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.textContent.trim() ?? ''`), { timeout: 10000 }).toBe(`note: not observed. Changing it does not update the view. ${fix}`);
+
+      // Only the Aurelia 2 fixture has a from-view binding here
+      if (version === '2') {
+        const written = [false, 'Written by the view (fromView); changing it in code updates nothing.'];
+        await expect.poll(() => panel.eval<[boolean, string] | null>(MARK('.property-row .property-name', 'parity')), { timeout: 10000 }).toEqual(written);
+        expect(await panel.eval<[boolean, string] | null>(MARK('.flow-name', 'parity'))).toEqual(written);
+      }
+      panel.close();
+    });
   }
 
   test('has:dirty says so when no component has a dirty-checked property', async () => {

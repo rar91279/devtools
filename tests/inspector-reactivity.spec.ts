@@ -337,6 +337,65 @@ describe('Reactivity section (rendered)', () => {
     });
   });
 
+  describe('the line of unobserved names below the rows', () => {
+    const field = (name: string, extra: object = {}) => ({ name, value: 'x', type: 'string', observe: 'none', ...extra }) as IControllerInfo['properties'][number];
+    const line = (root: Element) => section(root).querySelector('.unobserved-names');
+    const names = (root: Element) => [...(line(root)?.querySelectorAll('button') ?? [])];
+    const NONE = 'not observed. Changing it does not update the view. Bind it directly, make it @observable, or @watch it.';
+
+    it('lists every name, and a pressed one shows its sentence, which takes the focus', async () => {
+      const properties = [field('value', { observe: undefined }), ...['memo', 'stressOn', 'c', 'd', 'e', 'f'].map((name) => field(name))];
+      const { appHost, stop } = await render({ expanded: true, component: { properties } });
+      expect(text(line(appHost))).toBe('Not observed: memo, stressOn, c, d, e, f');
+      expect(names(appHost)[0].getAttribute('title')).toStartWith('Not observed: changing memo does not update the view. Bind it directly, make it @observable');
+      expect(section(appHost).querySelectorAll('.unobserved li')).toHaveLength(0);
+      expect(text(header(appHost).querySelector('.section-count'))).toBe('3');
+      for (const [i, name] of ['memo', 'stressOn'].entries()) {
+        names(appHost)[i].click();
+        await settle();
+        expect([...section(appHost).querySelectorAll('.unobserved li')].map(text)).toEqual([`${name}: ${NONE}`]);
+        expect(document.activeElement?.getAttribute('data-explains')).toBe(name);
+      }
+      await stop(true);
+    });
+
+    it('goes to the row of a name that has one instead of saying it twice', async () => {
+      const flow = counterFlow();
+      flow.chains[2].observe = 'none';
+      const { appHost, stop } = await render({ expanded: true, component: { properties: [field('note')] }, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(flow) }) });
+      names(appHost)[0].click();
+      await settle();
+      expect(section(appHost).querySelectorAll('.unobserved li')).toHaveLength(0);
+      expect(document.activeElement === head(appHost, 'note')).toBe(true);
+      await stop(true);
+    });
+
+    it('gives the advice of Aurelia 1', async () => {
+      const { appHost, stop } = await render({ expanded: true, version: 1, component: { properties: [field('memo')] } });
+      expect(names(appHost)[0].getAttribute('title')).toContain('BindingEngine.propertyObserver');
+      await stop(true);
+    });
+
+    it('is not there without such fields: observed, unread, code, or written only by the view', async () => {
+      const flow = counterFlow();
+      flow.chains.push({ property: 'parity', bindable: false, observe: 'none', mode: null, expression: null, from: [], reacts: [], to: [{ componentId: 'aui-9', componentName: 'counter-badge', property: 'parity', expression: 'parity', mode: 'fromView', listeners: [] }] });
+      const properties = [field('value', { observe: undefined }), field('step', { observe: 'unread' }), field('save', { type: 'function' }), field('el', { type: 'node' }), field('cache', { type: 'object', value: 'LruCache {…}' }), field('config', { type: 'object', value: '{…}' }), field('parity')];
+      const { appHost, app, stop } = await render({ expanded: true, component: { properties }, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue(flow) }) });
+      app.inspector.injectedServices = [{ field: 'config' }] as any;
+      await settle();
+      expect(section(appHost).querySelectorAll('.flow-row')).toHaveLength(4);
+      expect(section(appHost).querySelectorAll('.unobserved-names')).toHaveLength(0);
+      await stop(true);
+    });
+
+    it('is not there on a component without rows, which lists its sentences', async () => {
+      const { appHost, stop } = await render({ expanded: true, component: { properties: [field('memo')] }, host: stubDebugHost({ getDataFlow: mock().mockResolvedValue({ chains: [] }) }) });
+      expect(section(appHost).querySelectorAll('.unobserved-names')).toHaveLength(0);
+      expect(section(appHost).querySelectorAll('.unobserved li')).toHaveLength(1);
+      await stop(true);
+    });
+  });
+
   describe('the way from a dotted name', () => {
     const field = (name: string, observe: string | null = 'none', extra: object = {}) => ({ name, value: 'x', type: 'string', observe: observe ?? undefined, ...extra }) as IControllerInfo['properties'][number];
     const dotted = (root: Element, name: string) => [...root.querySelectorAll<HTMLButtonElement>('button.property-name')].find((button) => text(button) === name)!;
@@ -506,12 +565,13 @@ describe('Reactivity section (rendered)', () => {
     expect(hop.querySelector('.binding-mode')!.getAttribute('title')).toBe('fromView: component → parent');
     expect(hop.querySelector('.flow-link')).not.toBeNull();
     const name = head(appHost, 'parity').querySelector('.flow-name')!;
-    expect(name.classList.contains('not-observed')).toBe(true);
+    expect(name.classList.contains('not-observed')).toBe(false);
     expect(name.getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
     expect(lines(group(appHost, 'mixed', 'Comes from'))).toEqual(['counter-badge.mixed fromView']);
     expect(ownReasons(appHost, 'mixed')).toEqual(['Not observed: changing mixed does not update the view.']);
     expect(lines(group(appHost, 'mixed', 'Goes to'))).toEqual(['<span> text toView']);
     expect(head(appHost, 'mixed').querySelector('.flow-name')!.getAttribute('title')).toStartWith('Not observed: changing mixed');
+    expect(head(appHost, 'mixed').querySelector('.flow-name')!.classList.contains('not-observed')).toBe(true);
     expect(app.inspector.fromViewFields).toEqual(['parity']);
     await stop(true);
   });

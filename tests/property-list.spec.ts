@@ -2327,12 +2327,12 @@ describe('PropertyList watch and break', () => {
       await stop(true);
     });
 
-    it('says a field bound only by fromView is written by the view', async () => {
+    it('says a field bound only by fromView is written by the view, without the underline', async () => {
       const rows = [prop({ name: 'parity', value: 'even', type: 'string', observe: 'none' }), prop({ name: 'note', value: 'x', type: 'string', observe: 'none' })];
       const { appHost, startPromise, stop } = render(watchHost(), rows, `watchable.bind="true" from-view-fields.bind="['parity']"`);
       await startPromise;
       const names = [...appHost.querySelectorAll('.property-row .property-name')];
-      expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['parity', true], ['note', true]]);
+      expect(names.map((n) => [n.textContent!.trim(), n.classList.contains('not-observed')])).toEqual([['parity', false], ['note', true]]);
       expect(names[0].getAttribute('title')).toBe('Written by the view (fromView); changing it in code updates nothing.');
       expect(names[0].closest('.property-row')!.getAttribute('aria-description')).toBe('Written by the view (fromView); changing it in code updates nothing.');
       expect(names[1].getAttribute('title')).toStartWith('Not observed: changing note');
