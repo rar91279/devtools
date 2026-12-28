@@ -531,7 +531,7 @@ test.describe('Profiler tab', () => {
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
     await panel.keyboard.press('Control+e');
-    await expect(panel.locator('#panel-timeline').getByRole('button', { name: 'Stop recording' })).toBeVisible();
+    await expect(panel.locator('#panel-timeline').getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
     expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording)).toBe(false);
     await app.close();
     await panel.close();

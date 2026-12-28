@@ -421,10 +421,10 @@ test.describe('Open in editor in real DevTools', () => {
     const app = context.pages()[0];
     await useCustomEditor(panel);
     await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-    const record = `document.querySelector('#panel-timeline button[aria-label="Start recording"]')`;
+    const record = `document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
     await panel.eval(`(${record}.click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await app.locator('.break-widget input').click();
     const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => o.textContent.includes('AUR0000: fixture failure'))`;
     await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);
@@ -447,10 +447,10 @@ test.describe('Open in editor in real DevTools', () => {
       const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('counter').first()).toBeVisible());
       await useCustomEditor(panel);
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-      const record = `document.querySelector('#panel-timeline button[aria-label="Start recording"]')`;
+      const record = `document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${record}`)).toBe(true);
       await panel.eval(`(${record}.click(), true)`);
-      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+      await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
       await context.pages()[0].evaluate((name) => void setTimeout(() => (window as unknown as Record<string, () => void>)[name]()), fn);
       const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => /Fixture (indexed|inline) failure/.test(o.textContent))`;
       await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);

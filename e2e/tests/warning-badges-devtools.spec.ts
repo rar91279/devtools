@@ -24,7 +24,7 @@ for (const [label, url] of [
         await app.goto(url);
         const panel = await showPanel(port, 'Aurelia', '/panel.html');
         await click(panel, '#tab-timeline');
-        await click(panel, '#panel-timeline button[aria-label="Start recording"]');
+        await click(panel, '#panel-timeline .record-btn[aria-pressed="false"]');
         await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
         await app.locator('button.warn-btn').click();
         await expect.poll(() => panel.eval<number>(`document.querySelectorAll('#panel-timeline .timeline-row.layer-warnings').length`), { timeout: 10000 }).toBe(1);

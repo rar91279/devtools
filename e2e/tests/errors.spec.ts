@@ -18,8 +18,8 @@ test.describe('Errors', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'timeline' });
     await selectWithInspector(panel);
     const timeline = panel.locator('#panel-timeline');
-    await timeline.getByRole('button', { name: 'Start recording' }).click();
-    await expect(timeline.getByRole('button', { name: 'Stop recording' })).toBeVisible();
+    await timeline.getByRole('button', { name: 'Record', exact: true }).click();
+    await expect(timeline.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 
     await clickInPage(app, '.break-widget input');
     await clickInPage(app, '.throw-btn');

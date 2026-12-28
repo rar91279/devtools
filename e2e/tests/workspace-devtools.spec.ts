@@ -36,9 +36,9 @@ const BINDING_FRAME = `[...document.querySelectorAll('#panel-timeline ol.stack-t
 
 async function openErrorRow(app: Page, panel: Cdp, open = OPEN_SITE): Promise<void> {
   await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
-  await panel.eval(click('#panel-timeline button[aria-label="Start recording"]'));
-  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`)).toBe(true);
+  await panel.eval(click('#panel-timeline .record-btn[aria-pressed="false"]'));
+  await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
   await app.locator('.break-widget input').click();
   const row = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((o) => o.textContent.includes('AUR0000: fixture failure'))`;
   await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 10000 }).toBe(true);

@@ -139,7 +139,7 @@ describe('timeline-tab controls', () => {
   it('orders the rows as primary actions, Clear, More actions, then layer chips, then the search row', async () => {
     const { appHost, stop } = await render();
     expect(controlNames(appHost, '.timeline-toolbar, .timeline-layers, search-row')).toEqual([
-      'Start recording', 'Reload and record', 'Clear timeline', 'More actions',
+      'Record', 'Reload and record', 'Clear timeline', 'More actions',
       'DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings',
       'Filter events', 'Use regular expression',
     ]);
@@ -153,7 +153,7 @@ describe('timeline-tab controls', () => {
   it('shows the controls with checked chips and the empty text on first open', async () => {
     const { appHost, stop } = await render();
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('false');
-    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Start recording');
+    expect([recordBtn(appHost).getAttribute('aria-label'), recordBtn(appHost).title]).toEqual([null, 'Start recording (Ctrl+E)']);
     const clear = byLabel(appHost, 'Clear timeline') as HTMLButtonElement;
     expect([clear.disabled, clear.title]).toEqual([true, 'Nothing to clear (Ctrl+L)']);
     expect(byLabel(appHost, 'Filter events').tagName).toBe('INPUT');
@@ -175,7 +175,7 @@ describe('timeline-tab controls', () => {
     await settle();
     expect(host.configureTimeline).toHaveBeenLastCalledWith({ recording: true, layers: ALL, bufferSize: 500 });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
-    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
+    expect([recordBtn(appHost).getAttribute('aria-label'), recordBtn(appHost).title]).toEqual([null, 'Stop recording (Ctrl+E)']);
     expect(recordBtn(appHost).textContent!.trim()).toBe('Stop');
     expect(recordBtn(appHost).getAttribute('data-icon')).toBe('stop');
     expect(shell.setRecording).toHaveBeenLastCalledWith('timeline', true);
@@ -849,7 +849,7 @@ describe('timeline-tab buffer and catch-up', () => {
     host.getTimeline.mockResolvedValue({ rows: [], dropped: 0, config: config({ recording: true, layers: ['events', 'navigation'] }) });
     const { appHost, stop } = await render({ host });
     expect(recordBtn(appHost).getAttribute('aria-pressed')).toBe('true');
-    expect(recordBtn(appHost).getAttribute('aria-label')).toBe('Stop recording');
+    expect([recordBtn(appHost).getAttribute('aria-label'), recordBtn(appHost).title]).toEqual([null, 'Stop recording (Ctrl+E)']);
     expect(chips(appHost).map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'false', 'false']);
     await stop(true);
   });

@@ -1305,7 +1305,7 @@ describe('SidebarApp without the per-component timeline', () => {
     const css = readSharedStyles();
     expect(css).not.toMatch(/\.timeline-|\.recording-dot|\.text-btn\.recording/);
     const template = readFileSync(resolvePath(__dirname, '../src/sidebar/sidebar-app.html'), 'utf8');
-    expect(template).not.toMatch(/timelineEvents|toggleTimelineEvent|Start recording/);
+    expect(template).not.toMatch(/timelineEvents|toggleTimelineEvent|record-btn/);
   });
 });
 

@@ -9,7 +9,7 @@ const FIXTURES = [
   { version: 1, url: 'http://localhost:4175/' },
 ];
 const TABS = [
-  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load…'] },
+  { tab: 'timeline', record: 'Record', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load…'] },
   { tab: 'profiler', record: 'Record', reload: 'Reload and record', clear: 'Clear', files: ['Save', 'Load…', 'Compare…'] },
 ];
 

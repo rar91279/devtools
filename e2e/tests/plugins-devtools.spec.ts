@@ -308,8 +308,8 @@ test.describe('Plugins tab in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await showTab(panel, 'Plugins');
     await clickButton(panel, '#panel-plugins', 'Add item');
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('8');
@@ -324,7 +324,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await showTab(panel, 'Timeline');
     await panel.eval(`([...document.querySelectorAll('.timeline-layers .layer-chip')].find((c) => c.textContent.includes('Plugins')).click(), true)`);
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Item added | Cart']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
   test('Locale rows on Aurelia 2: a locale change while recording adds one i18n row, none after Stop', async () => {
@@ -333,14 +333,14 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
     await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => (window as any).__fixtureI18n.setLocale('de'));
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Locale en → de | i18n']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`)).toBe(true);
     await app.evaluate(() => (window as any).__fixtureI18n.setLocale('en'));
     // a check that no row is added after Stop: nothing to wait for, so give a late row time to show
     await app.waitForTimeout(300);
@@ -355,16 +355,16 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.locator('.forms-validate').click();
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
     await panel.eval(`(document.querySelector('#panel-timeline [role=option].layer-plugins').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .timeline-detail')?.innerText ?? ''`)).toMatch(/Rules\s*1\b[\s\S]*Errors\s*1\b/);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Start recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')`)).toBe(true);
     await app.locator('.forms-validate').click();
     // a check that no row is added after Stop: nothing to wait for, so give a late row time to show
     await app.waitForTimeout(300);
@@ -377,8 +377,8 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     // an in-app navigation, so the forms page and its controller are created while recording
@@ -389,7 +389,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect(app.locator('.forms-page')).toBeVisible();
     await app.locator('.forms-validate').click();
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validated forms-page.validation | Validation']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
@@ -400,8 +400,8 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => {
@@ -409,7 +409,7 @@ test.describe('Plugins tab in real DevTools', () => {
     });
     await app.locator('.forms-validate').click();
     await expect.poll(() => panel.eval<string[]>(PLUGIN_ROWS)).toEqual(['Validation failed: rule crashed | Validation']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 });

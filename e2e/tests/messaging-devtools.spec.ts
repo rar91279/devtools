@@ -101,8 +101,8 @@ test.describe('Messaging tab in real DevTools', () => {
     const app = await openApp(context, '/about');
     const panel = await openMessaging(port, app);
     await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
-    await panel.eval(`([...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Start recording').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!![...document.querySelectorAll('#panel-timeline button')].find((b) => b.getAttribute('aria-label') === 'Stop recording')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await app.evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
     const busRow = `[...document.querySelectorAll('#panel-timeline [role="option"]')].find((el) => /Messages, counter:changed/.test(el.getAttribute('aria-label')))`;
     await expect.poll(() => panel.eval<boolean>(`!!${busRow}`), { timeout: 10000 }).toBe(true);

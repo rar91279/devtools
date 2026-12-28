@@ -72,7 +72,7 @@ test.describe('Timeline tab', () => {
   test('AC1: record, clear, filter and the five layer toggles are reachable by role', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
-    await expect(tab.getByRole('button', { name: 'Start recording' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(tab.getByRole('button', { name: 'Record', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
     const layers = tab.getByRole('toolbar', { name: 'Types' });
@@ -110,7 +110,7 @@ test.describe('Timeline tab', () => {
   test('Warn twice gives one Warnings row ending in (2 times), with its count, app frame, stack and component', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await expect(tab.locator('button.record-btn')).toHaveText('Stop');
     await app.evaluate(() => (document.querySelector('button.warn-btn') as HTMLButtonElement).click());
     const warnings = tab.locator('.timeline-row.layer-warnings');
@@ -165,8 +165,8 @@ test.describe('Timeline tab', () => {
   test('AC2: the panel row shows the click, its detail and links to the component', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
-    await tab.getByRole('button', { name: 'Start recording' }).click();
-    await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
+    await expect(tab.getByRole('button', { name: 'Stop', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await clickIncrement(app);
 
     const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ }).first();
@@ -219,7 +219,7 @@ test.describe('Timeline tab', () => {
     const tab = timelinePanel(panel);
     const options = tab.getByRole('option');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeDisabled();
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app);
     await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ })).toHaveCount(1);
     await expect(tab.getByRole('option', { name: /Messages, counter:changed/ })).toHaveCount(1);
@@ -242,7 +242,7 @@ test.describe('Timeline tab', () => {
 
     await tab.getByRole('button', { name: 'Clear timeline' }).click();
     await expect(options).toHaveCount(0);
-    await expect(tab.getByRole('button', { name: 'Stop recording' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab.getByRole('button', { name: 'Stop', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(await rows(app)).toHaveLength(0);
     expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.close();
@@ -252,7 +252,7 @@ test.describe('Timeline tab', () => {
   test('names a click after its handler, says when it threw, and the filter finds the handler', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app);
     await clickInPage(app, '.throw-btn');
     const names = tab.locator('.timeline-row.layer-events .timeline-title');
@@ -270,7 +270,7 @@ test.describe('Timeline tab', () => {
     const tab = timelinePanel(panel);
     const layers = tab.getByRole('toolbar', { name: 'Types' });
     await expect(tab.locator('.timeline-header .timeline-duration')).toHaveText('Duration');
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app, 3);
     await expect(tab.getByRole('option', { name: /DOM events, click → increment\(\), counter/ })).toHaveCount(3);
     const eventsChip = layers.getByRole('button', { name: /^DOM events/ });
@@ -291,7 +291,7 @@ test.describe('Timeline tab', () => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
     const options = tab.getByRole('option');
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app);
     await expect(tab.getByRole('option', { name: /Messages, counter:changed/ })).toHaveCount(1);
     const total = await options.count();
@@ -317,7 +317,7 @@ test.describe('Timeline tab', () => {
     await panel.evaluate(() => (window as any).__vm.applySetting('bufferSize', 50));
     const tab = timelinePanel(panel);
     await tab.getByRole('toolbar', { name: 'Types' }).getByRole('button', { name: 'Messages', exact: true }).click();
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app, 60);
     await expect(tab.getByText('Showing the last 50 events. Older ones were dropped.')).toBeVisible();
     await expect(tab.getByRole('button', { name: 'Change limit' })).toBeVisible();
@@ -330,7 +330,7 @@ test.describe('Timeline tab', () => {
     const tab = timelinePanel(panel);
     const list = tab.locator('.timeline-list');
     await tab.getByRole('toolbar', { name: 'Types' }).getByRole('button', { name: 'Messages', exact: true }).click();
-    await tab.getByRole('button', { name: 'Start recording' }).click();
+    await tab.getByRole('button', { name: 'Record', exact: true }).click();
     await clickIncrement(app, 60);
     await expect.poll(() => tab.getByRole('option').count()).toBeGreaterThanOrEqual(60);
 
@@ -383,7 +383,7 @@ test.describe('Timeline tab', () => {
       const toolbar = tab.locator('.timeline-toolbar');
       await expect(toolbar.getByText('Record', { exact: true })).toBeVisible();
       await expect(toolbar.getByText('Clear', { exact: true })).toBeVisible();
-      await tab.getByRole('button', { name: 'Start recording' }).click();
+      await tab.getByRole('button', { name: 'Record', exact: true }).click();
       await expect(toolbar.getByText('Stop', { exact: true })).toBeVisible();
       await clickIncrement(app);
       const option = tab.getByRole('option', { name: /DOM events, click → increment\(\), counter, <?[\d.,]+ ms$/ }).first();

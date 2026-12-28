@@ -49,8 +49,8 @@ test.describe('Router tab', () => {
 
     await panel.evaluate(() => ((window as any).__vm.activeTab = 'timeline'));
     const timeline = panel.locator('#panel-timeline');
-    await timeline.getByRole('button', { name: 'Start recording' }).click();
-    await expect(timeline.getByRole('button', { name: 'Stop recording' })).toBeVisible();
+    await timeline.getByRole('button', { name: 'Record', exact: true }).click();
+    await expect(timeline.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
     await clickInPage(app, 'a.nav-user');
     await expect(timeline.getByRole('option', { name: /Navigated to \/users\/1/ })).toHaveCount(1);
     await expect(timeline.getByRole('option', { name: /Navigating to \/users\/1/ })).toHaveCount(0);

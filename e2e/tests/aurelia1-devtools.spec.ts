@@ -460,7 +460,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     expect(timelineText).not.toContain('Aurelia 1:');
     expect(timelineText).toContain('Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.');
 
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('counter button.increment').first().click();
     await app.locator('.delegate-btn').click();
@@ -580,7 +580,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const app = await openV1(context);
     const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('button.warn-btn').click();
     const warningTitles = () => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-warnings .timeline-title')].map((t) => t.textContent.trim())`);
@@ -595,7 +595,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const app = await openV1(context);
     const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('button.fail-attached-btn').click();
     const errorRows = () => panel.eval<Array<[string, string]>>(`[...document.querySelectorAll('#panel-timeline .timeline-row.layer-errors')].map((o) => [o.querySelector('.timeline-title').textContent.trim(), o.querySelector('.timeline-component').textContent.trim()])`);
@@ -608,7 +608,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const app = await openV1(context);
     const panel = await openPanel(port, app, ['configureTimeline']);
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.configureTimeline().recording)).toBe(true);
     await app.locator('a.nav-about').click();
     await expect(app.locator('p.about-page')).toBeVisible();
@@ -1030,15 +1030,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Timeline');
     const chips = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
     await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await showTab(panel, 'Plugins');
     await panel.eval(`([...document.querySelectorAll('#panel-plugins button')].find((b) => b.textContent.trim() === 'Add item').click(), true)`);
     await expect.poll(() => propertyValue(panel, '#panel-plugins', 'Items')).toBe('8');
     await showTab(panel, 'Timeline');
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Item added | V1 Cart']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
@@ -1049,14 +1049,14 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => (window as any).__fixtureI18n.setLocale('de'));
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Locale en → de | i18n']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
@@ -1067,8 +1067,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     // the Aurelia 1 blur trigger validates only a binding the user changed
@@ -1076,7 +1076,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('.name-input').blur();
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Validated plugin-demo.controller | Validation']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
@@ -1086,8 +1086,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     // an in-app navigation, so the plugin demo and its controller are created while recording
@@ -1100,7 +1100,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('.name-input').blur();
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Validated plugin-demo.controller | Validation']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
@@ -1111,8 +1111,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port);
     await expect.poll(() => panel.eval<string>(`[...document.querySelectorAll('.panel-bar [role=tab]')].at(-1)?.textContent.trim()`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Start recording"]').click(), true)`);
-    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline button[aria-label="Stop recording"]')`)).toBe(true);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script
     await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.pluginRowsOn?.() === true)).toBe(true);
     await app.evaluate(() => {
@@ -1123,7 +1123,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await app.locator('.name-input').blur();
     const pluginRows = `[...document.querySelectorAll('#panel-timeline [role=option].layer-plugins')].map((o) => o.querySelector('.timeline-title').textContent.trim() + ' | ' + o.querySelector('.timeline-tag').textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(pluginRows)).toEqual(['Validation failed: rule crashed | Validation']);
-    await panel.eval(`(document.querySelector('#panel-timeline button[aria-label="Stop recording"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]').click(), true)`);
     panel.close();
   });
 
