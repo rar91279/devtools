@@ -2789,7 +2789,7 @@ Checked against HEAD:
 | Review 10 Store file, Alt+Enter | true | 100/10 `store-file-and-jump`, built: no hook byte. Replaces 98/11, where the button was the only way to jump: Alt+Enter in the log jumps too |
 | Store actions in the Timeline | the panel gets time and cause already; the list of layers, the exclude rules and the file format know only rows of the hook, and the first two are bundled in `hook.js` | 100/11 `store-rows-in-timeline`, built: no hook byte, a layer of the panel only. Replaces the earlier refusals of store rows in the Timeline |
 | Navigate at once | true | 100/12 `route-navigate`, built: no hook byte |
-| Value in Validation | not there; fits only with 93 bytes of `hook.js` | 100/13 `validation-value` |
+| Value in Validation | not there; fits only with bytes of `hook.js` | 100/13 `validation-value`, built: `hook.js` +97, `hook-plugins.js` +101, `hook-agents.js` +15; agents get no value |
 | Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor` |
 | Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99` |
 | Room | true | 100/16 `hook-room` |

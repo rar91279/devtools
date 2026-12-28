@@ -17,9 +17,9 @@ Contracts: `architecture.md` section 4. New in `types.ts`: `ValidationErrorRow.v
 - The panel hides by property name and by the keys in the preview, with the functions of `hide-secrets.ts`, as in other tables.
 - `value` is optional. With an older hook the cell is empty.
 - `forms` for agents passes the rows on and hides only `message`. So `rest.ts` leaves the value out for them; measured +15, `hook-agents.js` 29,987 of 30,000.
-- An empty string shows as `""`, no value as nothing.
+- An empty string shows as `""`, `undefined` and `null` as those words, a property that is not there as nothing.
 
 ## Risks
 
-- `hook.js` has 25 bytes left until R100/16. R100/15 needs 8 of them; nothing else before it needs any.
+- `hook.js` has 13 bytes left until R100/16. R100/15 needs 8 of them; nothing else before it needs any.
 - The value is the one at the read, not the one at the check.

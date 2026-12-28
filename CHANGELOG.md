@@ -32,6 +32,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. On Aurelia 1, going to the path that is already open no longer ends in "did not start". Aurelia 1 and 2.
 
+- **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28
