@@ -23,7 +23,7 @@ A tab with neither totals nor a Refresh has no status bar: the Profiler, and Mem
 Below 360 px only the first item and Refresh show; the bar's tooltip lists every item.
 Settings has no status bar.
 
-Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word, and disabled while there is nothing to clear), and chips and view options.
+Every tab toolbar uses the same order, leaving out what a tab does not have: the view or store picker, the main actions (Record, Pause, Dispatch…), *Clear* (always with the word; while there is nothing to clear it is off and its tooltip says "Nothing to clear"), and chips and view options.
 Refresh is never in a toolbar; it is in the status bar.
 A toolbar that does not fit wraps onto a second line instead of scrolling.
 A button or chip that is switched on is pink in every tab.

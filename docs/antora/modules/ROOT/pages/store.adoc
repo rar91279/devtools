@@ -41,6 +41,7 @@ image::store-pinned.png["Store tab with count pinned: the toolbar shows Pinned c
 Each row's Changes column shows how many state paths its action changed ("3"; hover it for "3 state paths changed").
 The list stops after 200 paths ("and 34 more").
 * *Jump to state* (button above the state) sets the page to the selected row's state.
+Where it cannot, it is off, but the keyboard still reaches it and its tooltip says why.
 It is the only way to jump: selecting rows with a click or the arrow keys, or going to the state with kbd:[Enter], never changes the page.
 To go back to the initial state, select the `@init` row and use Jump to state.
 Rows after the current one stay, so you can jump forward again.

@@ -219,11 +219,15 @@ Import SHALL be disabled with the title "Time travel is off: this store does not
 - **THEN** "Import…" is disabled with the title "Time travel is off: this store does not keep past states."
 
 ### Requirement: Time travel disabled
-When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled with a visible note "Time travel is off: this store does not keep past states."; the log and state tree SHALL still work.
+When the snapshot reports `timeTravel: false`, Jump to state SHALL be disabled (`aria-disabled`, still in the tab order, the reason in its title) with a visible note "Time travel is off: this store does not keep past states."; the log and state tree SHALL still work.
 
 #### Scenario: No time travel
 - **WHEN** the snapshot has `timeTravel: false`
 - **THEN** no row can be jumped to, and the note is shown
+
+#### Scenario: Reached by keyboard [unit]
+- **WHEN** the store keeps no past states and the user tabs to "Jump to state" and presses Enter
+- **THEN** the button has the focus, its title says why, and nothing is sent to the page
 
 ### Requirement: Loading state
 On first load the tab SHALL show "Loading store…" only if the snapshot takes longer than 300 ms. During refresh, store switch or jump it SHALL keep the old content dimmed with a progress bar, mark the tab panel `aria-busy="true"` and disable Jump to state until the call returns. A completed load SHALL be announced as "Load announcement on the selected tab" says.
