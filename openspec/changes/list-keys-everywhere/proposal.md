@@ -22,6 +22,7 @@ None.
 
 - `devtools-panel`: List and detail keyboard
 - `component-inspector`: Arrows run through Computed
+- `component-tree-ui`: Tree keyboard navigation
 
 ## Impact
 

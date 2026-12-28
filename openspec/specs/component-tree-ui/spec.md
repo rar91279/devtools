@@ -37,7 +37,7 @@ With focus on a row, Down/Up SHALL move to the next/previous visible row, Right 
 
 #### Scenario: Focus is not selection
 - **WHEN** the user presses Down twice and then Enter
-- **THEN** no `select` occurs for the intermediate row, and after Enter the focused row has `aria-selected="true"` and the inspector loads it
+- **THEN** no `select` occurs for the intermediate row, and after Enter that row has `aria-selected="true"`, the inspector loads it and has the focus ("List and detail keyboard")
 
 #### Scenario: Page keys [unit]
 - **WHEN** the first of 100 rows is focused, ten rows fit and the user presses PageDown, then PageUp

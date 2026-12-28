@@ -2710,6 +2710,7 @@ Checked against HEAD:
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
 | Pointing at a Timeline row from before a reload can highlight another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
+| "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | open | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |
