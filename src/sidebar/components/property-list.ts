@@ -524,7 +524,7 @@ ${this.readOnlyTitle}` : value;
     const { isExpanded } = row.property;
     const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      this.focusRowNumber(event.key === 'ArrowDown' ? at + 1 : at - 1);
+      this.focusNextRow(event.currentTarget as HTMLElement, event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'ArrowRight' && plain) {
       if (!isExpanded) this.toggleExpand(row.property);
       else if (rows[at + 1]?.depth > row.depth) this.focusRowNumber(at + 1);
@@ -547,6 +547,12 @@ ${this.readOnlyTitle}` : value;
       return;
     }
     event.preventDefault();
+  }
+
+  /** Goes on to the next list of the same section: Computed has one list per getter */
+  private focusNextRow(row: HTMLElement, step: 1 | -1): void {
+    const rows = [...(this.host.closest('.section-body') ?? this.host).querySelectorAll<HTMLElement>('.property-row')];
+    rows[rows.indexOf(row) + step]?.focus();
   }
 
   private focusRowNumber(index: number): void {

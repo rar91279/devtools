@@ -2840,6 +2840,33 @@ describe('InspectorView watch and break (rendered)', () => {
     await stop(true);
   });
 
+  it('Arrows run through Computed: up and down go on to the row of the next getter and stay in the section', async () => {
+    const getter = (name: string, value: unknown, type: string) => ({ name, hasGetter: true, hasSetter: false, row: { name, value, type } });
+    const { appHost, stop } = await render([getter('doubled', 2, 'number'), getter('label', 'a', 'string'), getter('total', 3, 'number')]);
+    const rows = [...appHost.querySelectorAll<HTMLElement>('.computed-row .property-row')];
+    const focused = () => document.activeElement!.querySelector('.property-name')!.textContent!.trim();
+    const steps: string[] = [];
+    rows[0].focus();
+    for (const press of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp']) {
+      const event = new KeyboardEvent('keydown', { key: press, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      steps.push(`${focused()} ${event.defaultPrevented}`);
+    }
+    expect(steps).toEqual(['label true', 'total true', 'total true', 'label true', 'doubled true', 'doubled true']);
+    await stop(true);
+  });
+
+  it('goes on from the values of one custom attribute to the next with the arrows', async () => {
+    const { appHost, app, stop } = await render();
+    app.attributes = [app.attributes[0], { ...app.attributes[0], name: 'hint', instanceId: 'aui-10', bindables: [watched('delay', null) as any] }];
+    await settle();
+    const rows = [...appHost.querySelectorAll<HTMLElement>('.attribute-group .property-row')];
+    rows[0].focus();
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect([rows.length, document.activeElement!.querySelector('.property-name')!.textContent!.trim()]).toEqual([2, 'delay']);
+    await stop(true);
+  });
+
   it('watches a Computed getter that has an observer, counts it and announces it', async () => {
     const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
     const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'label is not observed yet.', watch: null };
