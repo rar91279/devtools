@@ -8,6 +8,11 @@ import { SourceSites } from '../src/sidebar/source-sites';
 import type { SourceSite } from '../src/shared/types';
 export const nextTick = () => new Promise(res => setTimeout(res, 0));
 
+/** Waits for a state that a timer brings, however slow the computer is */
+export async function until(reached: () => boolean): Promise<void> {
+  while (!reached()) await nextTick();
+}
+
 export function stubPlatform() {
   return {
     queueMicrotask: (cb: Function) => setTimeout(cb as any, 0)

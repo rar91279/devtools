@@ -159,7 +159,7 @@
             <div if.bind="expanded.event" class="section-body">
               <entry-detail facts.bind="eventFacts" causes.bind="errorCauses" stack.bind="loaded ? '' : stack" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)">
                 <p if.bind="setFrom" class="timeline-set-from">Set from ${setFrom}</p>
-                <p if.bind="cause" class="cause-line">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title="Select the event that caused this one" click.trigger="showCause()">${cause.label}</button><span else>${cause.label}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
+                <p if.bind="cause" class="cause-line">Caused by <button if.bind="causeRowPresent" type="button" class="link-btn timeline-cause-link" title.bind="causeTitle" click.trigger="showCause()">${causeWords}</button><span else>${causeWords}</span>${causeParentText}<span if.bind="!causeRowPresent"> (no longer in the Timeline)</span></p>
                 <p if.bind="loaded && site" class="empty timeline-loaded-site">Recorded at ${siteName}</p>
                 <p if.bind="revealNoteText" class="empty timeline-reveal-note">${revealNoteText}</p>
                 <pre if.bind="loaded && stack" class="timeline-loaded-stack">${stack}</pre>

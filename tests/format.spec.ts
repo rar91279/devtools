@@ -48,12 +48,32 @@ describe('format helpers', () => {
       expect(write()).toBe('items in text: Array(3)');
     });
 
-    it('starts with the target when the expression is template text, which goes into the title', () => {
+    it('names the property of template text, which goes into the title', () => {
       const title = { target: 'span.title', expression: 'Doubled: ${doubled}', value: '"Doubled: 4"', previous: '"Doubled: 2"' };
-      expect(updateText(title)).toBe('span.title: "Doubled: 2" → "Doubled: 4"');
-      expect(updateLine(title).title).toBe('Doubled: ${doubled}\nspan.title: "Doubled: 2" → "Doubled: 4"');
-      expect(updateText({ target: 'span.title', expression: 'Doubled: ${doubled}' })).toBe('Doubled: ${doubled} in span.title');
+      expect(updateText(title)).toBe('doubled in span.title: "Doubled: 2" → "Doubled: 4"');
+      expect(updateLine(title).title).toBe('Doubled: ${doubled}\ndoubled in span.title: "Doubled: 2" → "Doubled: 4"');
+      expect(updateLine({ target: 'span.title', expression: 'Doubled: ${doubled}' })).toMatchObject({ text: 'doubled in span.title', title: 'Doubled: ${doubled}\ndoubled in span.title' });
       expect(updateText({ target: 'span.title', expression: 'name(`a ${b}`)', value: '"x"' })).toBe('name(`a ${b}`) in span.title: "x"');
+    });
+
+    it.each([
+      ['${first} ${last}', 'first, last in '],
+      ['${first} ${last} ${age}', 'first, last, … in '],
+      ['${first} (${first})', 'first in '],
+      ['${user.name}, ${$parent.items[0]?.größe}', 'user.name, $parent.items[0]?.größe in '],
+      ['${first} ${age|years:2}', 'first, … in '],
+      ['${first} ${`a ${b}`}', 'first, … in '],
+      ['btn ${(isActive?\'on\':\'off\')}', ''],
+      ['${format(\'}\')} ${{\'a\':b}}', ''],
+      [`${'x'.repeat(100)}${'${first} ${secondName'}…`, 'first, … in '],
+      [`${'${first} '}${'x'.repeat(110)}`.slice(0, 119) + '…', 'first, … in '],
+      ['Loading ${first}…', 'first in '],
+    ])('reads %s as "%s"', (expression, start) => {
+      expect(updateText({ target: 'a.title', expression, value: '"x"' })).toBe(`${start}a.title: "x"`);
+    });
+
+    it('keeps the whole template text without a readable name and without a value', () => {
+      expect(updateText({ target: 'a.title', expression: '${age|years}' })).toBe('${age|years} in a.title');
     });
   });
 

@@ -51,7 +51,7 @@ describe('toTreeItems with update counts', () => {
   it('names the values of the last update in the title', () => {
     const title = (last: Record<string, object>) => find(toTreeItems(tree().apps, { counts: { a2: 4 }, recent: {}, last } as any), 'a2')!.badges!.at(-1)!.title;
     expect(title({ a2: { target: 'text', expression: 'value', value: '4', previous: '3' } })).toBe('Updated 4 times. Last: value in text: 3 → 4');
-    expect(title({ a2: { target: 'span.title', expression: 'No. ${value}', value: '"No. 4"' } })).toBe('Updated 4 times. Last: span.title: "No. 4"');
+    expect(title({ a2: { target: 'span.title', expression: 'No. ${value}', value: '"No. 4"' } })).toBe('Updated 4 times. Last: value in span.title: "No. 4"');
   });
 
   it('names the cause of the last update in the title', () => {
@@ -201,8 +201,10 @@ describe('ComponentsTab update counts', () => {
     jest.advanceTimersByTime(COUNTS_FLUSH_MS);
     expect(tab.clearCountsDisabled).toBeNull();
     expect(tab.clearCountsTitle).toBe('Reset the update count badges on every component');
+    shell.inspector = { dropUpdates: mock() };
     await tab.clearCounts();
     expect(debugHost.clearUpdateCounts).toHaveBeenCalledTimes(1);
+    expect(shell.inspector.dropUpdates).toHaveBeenCalledTimes(1);
     expect(counter()).toBeUndefined();
     expect(tab.clearCountsDisabled).toBe('true');
     expect(announcer.announce).toHaveBeenCalledWith('Update counts cleared');

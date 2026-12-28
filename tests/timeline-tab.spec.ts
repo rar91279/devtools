@@ -2258,6 +2258,37 @@ describe('timeline-tab causes', () => {
     await stop(true);
   });
 
+  it('names the handler of the causing row in the words of Messaging, with the element in the title', async () => {
+    const { appHost, shell, tab, stop } = await render();
+    const handled = (handler: string) => row({ detail: { target: 'button.save', handler }, componentId: 'aui-3', componentName: 'counter' });
+    shell.push(handled('save()'), handled("{'type':'removeLine'}"), caused({ rowId: 'tl-1', label: 'click button.save' }), row({ layer: 'errors', title: 'boom', detail: { error: 'boom' }, cause: { rowId: 'tl-2', label: 'click button.save' } }));
+    await settle();
+    tab.select(tab.items.find((item) => item.row.id === 'tl-3')!);
+    await settle();
+    expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click → counter.save()');
+    const link = q(causeLine(appHost)!, 'button')!;
+    expect(link.title).toBe('click button.save\nSelect the event that caused this one');
+    tab.select(tab.items.find((item) => item.row.id === 'tl-4')!);
+    await settle();
+    expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click → dispatch removeLine in counter');
+    q(causeLine(appHost)!, 'button')!.click();
+    await settle();
+    expect(tab.selectedId).toBe('0-tl-2');
+    expect(tab.selected!.title).toBe('click → dispatch removeLine');
+    await stop(true);
+  });
+
+  it('names the handler in a loaded file too', async () => {
+    const { appHost, tab, stop } = await render();
+    const click = row({ detail: { target: 'button.save', handler: 'save()' }, componentId: 'aui-3', componentName: 'counter' });
+    const bus = caused({ rowId: click.id, label: 'click button.save' });
+    await tab.loadFile(new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: '2026-01-01T00:00:00.000Z', page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows: [click, bus] })], 'saved.json'));
+    tab.select(tab.shownItems.find((item) => item.row.id === bus.id)!);
+    await settle();
+    expect(causeLine(appHost)!.textContent!.trim()).toBe('Caused by click → counter.save()');
+    await stop(true);
+  });
+
   it('names the parent of a nested cause', async () => {
     const { appHost, shell, stop } = await render();
     shell.push(row({ layer: 'event-bus', title: 'a' }), caused({ rowId: 'tl-1', label: 'publish a', parent: 'click button.save' }));

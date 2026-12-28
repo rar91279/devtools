@@ -6,7 +6,7 @@ import type { ProblemLog } from '../problem-log';
 import type { DevtoolsShell } from '../../sidebar/devtools-shell';
 import { searchable, type TreeBadge, type TreeItem, type TreeSearch, type TreeView } from '../../sidebar/components/tree-view';
 import { nameMatcher } from '../../sidebar/text-match';
-import { updateText } from '../../sidebar/format';
+import { updateCount, updateText } from '../../sidebar/format';
 import { SHOW_ALL_ROWS, nameRulePattern, starKeyOf, type TreeHide } from '../../sidebar/preferences';
 import { nextMatch } from '../../sidebar/components/tree-search';
 import { ComponentNode, ComponentTreeSnapshot, ErrorEntry, type SavedProfile, type ActivationSettledPayload, type ActivationsPendingPayload, type InspectedFrame, isHookCallError, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, type TimelineRow, type UpdateCountsPayload } from '../../shared/types';
@@ -32,7 +32,6 @@ const OWN_WRITE_QUIET_MS = 1000;
 export const COUNTS_FLUSH_MS = 250;
 export const RECENT_MS = 600;
 export const PENDING_TICK_MS = 1000;
-const COUNT_MAX = 9999;
 export const MAX_FRAME_ROWS = 8;
 const FRAME_ROW = 'frame@';
 const FRAME_ROW_NOTE = 'This row is an iframe. Expand it to see its app.';
@@ -101,7 +100,7 @@ const BADGE_WORDS: Record<string, TreeBadge> = {
 function countBadge(count: number, recent: boolean, last?: LastUpdates[string]): TreeBadge {
   const times = plural(count, 'time');
   return {
-    text: count > COUNT_MAX ? `${formatNumber(COUNT_MAX)}+ updates` : plural(count, 'update'),
+    text: `${updateCount(count)} ${count === 1 ? 'update' : 'updates'}`,
     word: `updated ${times}`,
     count: true,
     className: recent ? 'count recent' : 'count',
@@ -962,6 +961,7 @@ export class ComponentsTab {
     if (this.clearCountsDisabled) return;
     await this.debugHost.clearUpdateCounts();
     this.onUpdateCounts({}, true);
+    this.shell?.inspector?.dropUpdates();
     this.announcer.announce('Update counts cleared');
   }
 

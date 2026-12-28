@@ -11,7 +11,7 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { HAND_OVER_MS, IEditorOpener } from '@/sidebar/editor-opener';
-import { controlNames, original, stubSites, defineElement, useButtonKeys } from './helpers';
+import { controlNames, original, stubSites, defineElement, until, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
@@ -38,6 +38,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     logToConsole: mock().mockResolvedValue({ ok: true, found: true }),
     getErrors: mock().mockResolvedValue([]),
     getRecentUpdates: mock().mockResolvedValue([]),
+    getUpdateCounts: mock().mockResolvedValue({}),
     configureTimeline: mock().mockResolvedValue({ recording: true, layers: [], bufferSize: 500 }),
     getPendingActivation: mock().mockResolvedValue(false),
     getPlugins: mock().mockResolvedValue([]),
@@ -1018,12 +1019,54 @@ describe('InspectorView (rendered)', () => {
       header().click();
       await settle();
       host.getRecentUpdates.mockClear();
-      vm.notifyUpdateCounts(['aui-9']);
-      vm.notifyUpdateCounts(['aui-2']);
-      vm.notifyUpdateCounts(['aui-2', 'aui-3']);
+      vm.notifyUpdateCounts({ 'aui-9': 1 });
+      vm.notifyUpdateCounts({ 'aui-2': 1 });
+      vm.notifyUpdateCounts({ 'aui-2': 2, 'aui-3': 1 });
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(host.getRecentUpdates).toHaveBeenCalledTimes(1);
+      await stop(true);
+    });
+
+    it('shows the number of the tree row in the closed heading while tracking is on, and nothing at zero', async () => {
+      const getUpdateCounts = mock().mockResolvedValue({ 'aui-2': 6, 'aui-8': 12000 });
+      const host = stubDebugHost({ getUpdateCounts });
+      const { app, vm, header, stop } = await renderUpdates(host);
+      const count = () => header()!.querySelector('.section-count')?.textContent ?? '';
+      expect(count()).toBe('6');
+      expect(host.getRecentUpdates).not.toHaveBeenCalled();
+      app.component = ci('other', 'aui-7');
+      await settle();
+      expect(count()).toBe('');
+      app.component = ci('busy', 'aui-8');
+      await settle();
+      expect(count()).toBe('9,999+');
+      vm.notifyUpdateCounts({ 'aui-8': 3 });
+      await until(() => count() === '3');
+      getUpdateCounts.mockResolvedValue({});
+      vm.dropUpdates();
+      await settle();
+      expect(count()).toBe('');
+      app.updateHighlight = false;
+      await settle();
+      expect(count()).toBe('off');
+      await stop(true);
+    });
+
+    it('keeps a pushed number when an older read answers later, and gives it to no other component', async () => {
+      let answer: (counts: object) => void = () => {};
+      const { app, vm, header, stop } = await renderUpdates(stubDebugHost({ getUpdateCounts: mock(() => new Promise((resolve) => (answer = resolve))) }));
+      const count = () => header()!.querySelector('.section-count')?.textContent ?? '';
+      vm.notifyUpdateCounts({ 'aui-2': 5 });
+      answer({ 'aui-2': 4 });
+      await until(() => count() === '5');
+      vm.notifyUpdateCounts({ 'aui-2': 6 });
+      app.component = ci('other', 'aui-7');
+      await settle();
+      answer({ 'aui-2': 6 });
+      vm.notifyUpdateCounts({ 'aui-7': 1 });
+      await until(() => count() !== '');
+      expect(count()).toBe('1');
       await stop(true);
     });
 
@@ -1035,7 +1078,7 @@ describe('InspectorView (rendered)', () => {
       header()!.click();
       await settle();
       expect(host.getRecentUpdates).not.toHaveBeenCalled();
-      expect(body()).toBe('Track updates is off. Turn on');
+      expect(body()).toBe('Track updates is off. Turn it on, then repeat the action. Turn on');
       const button = appHost.querySelector<HTMLButtonElement>('.recent-updates button')!;
       expect(button.getAttribute('aria-label')).toBe('Turn on Track updates');
       button.click();
@@ -1083,7 +1126,7 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(app.turnOff).toHaveBeenCalledTimes(1);
       expect(turnOff() === null).toBe(true);
-      expect(body()).toBe('Track updates is off. Turn on');
+      expect(body()).toBe('Track updates is off. Turn it on, then repeat the action. Turn on');
       expect(document.activeElement?.getAttribute('data-section')).toBe('updates');
       await stop(true);
     });
@@ -1127,8 +1170,8 @@ describe('InspectorView (rendered)', () => {
       await settle();
       expect(heads(appHost)).toEqual(['12:08:01.986 click → increment()', '12:08:01.926 click → increment()']);
       const groups = [...appHost.querySelectorAll('.recent-update-group')];
-      expect(groups.map(rowTexts)).toEqual([['value in text: 0 → 1'], ['value in text: 0 → 1', 'span.title: "Doubled: 2"', 'value in counter-badge.count: 1']]);
-      expect([...groups[1].querySelectorAll('.recent-update')].map((row) => row.getAttribute('title') ?? '')).toEqual(['value in text: 0 → 1', 'Doubled: ${doubled}\nspan.title: "Doubled: 2"', 'value in counter-badge.count: 1']);
+      expect(groups.map(rowTexts)).toEqual([['value in text: 0 → 1'], ['value in text: 0 → 1', 'doubled in span.title: "Doubled: 2"', 'value in counter-badge.count: 1']]);
+      expect([...groups[1].querySelectorAll('.recent-update')].map((row) => row.getAttribute('title') ?? '')).toEqual(['value in text: 0 → 1', 'Doubled: ${doubled}\ndoubled in span.title: "Doubled: 2"', 'value in counter-badge.count: 1']);
       expect(header().querySelector('.section-count')!.textContent).toBe('4');
       const link = groups[1].querySelector<HTMLButtonElement>('.recent-update-cause button')!;
       expect(link.title).toBe('click button.increment\nShow this event in the Timeline');

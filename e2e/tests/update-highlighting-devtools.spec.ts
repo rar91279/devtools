@@ -86,7 +86,7 @@ test.describe('Update highlighting in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${header}?.getAttribute('aria-expanded')`), { timeout: 10000 }).toBe('false');
     expect(await panel.eval<string>(`${header}.textContent.replace(/\\s+/g, ' ').trim()`)).toBe('Updates off');
     await panel.eval(`(${header}.click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Track updates is off. Turn on');
+    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Track updates is off. Turn it on, then repeat the action. Turn on');
     await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('Repeat the action to see its updates.');
 
@@ -98,7 +98,7 @@ test.describe('Update highlighting in real DevTools', () => {
     expect(await panel.eval<string>(`${UPDATES}.textContent`)).not.toContain('Record the Timeline');
     const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update-head time').textContent`);
     expect(time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
-    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (value in \S+: (\d+ → )?\d+|span\.title: ("Doubled: \d+" → )?"Doubled: \d+") after click button\.increment/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (value in \S+: (\d+ → )?\d+|doubled in span\.title: ("Doubled: \d+" → )?"Doubled: \d+") after click button\.increment/);
     panel.close();
   });
 

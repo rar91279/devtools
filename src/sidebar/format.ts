@@ -1,6 +1,6 @@
 import { ConsolePathSegment, Property, RecentUpdate } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
-import { joined } from '../shared/notation';
+import { formatNumber, joined } from '../shared/notation';
 import { previewValue } from '../shared/value-preview';
 import type { SourcePath } from '../shared/editor-link';
 
@@ -84,15 +84,31 @@ export function typeClass(type: string | undefined): string {
 const GONE = '(gone)';
 
 const CODE_TEMPLATE = /`[^`]*`/g;
+const TEMPLATE_PART = /\$\{([^}]*)\}?/g;
+const NAME_OR_PATH = /^[\p{L}_$][\p{L}\p{N}_$]*(?:\??\.[\p{L}_$][\p{L}\p{N}_$]*|\[\d+\])*$/u;
+const MAX_NAMES = 2;
+/** The hook cuts a longer expression to this length, "…" included */
+const EXPRESSION_MAX = 120;
+
+/** "first, last, …" for template text around values: which of them changed is not known. '' without a plain name */
+function namesIn(expression: string): string {
+  const parts = new Set([...expression.replace(CODE_TEMPLATE, '').matchAll(TEMPLATE_PART)].map(([, part]) => part));
+  const names = [...parts].filter((part) => NAME_OR_PATH.test(part));
+  const shown = names.slice(0, MAX_NAMES);
+  if (!shown.length) return '';
+  const isCut = expression.length >= EXPRESSION_MAX && expression.endsWith('…');
+  return [...shown, ...(shown.length < parts.size || isCut ? ['…'] : [])].join(', ');
+}
 
 export interface UpdateLine { expression: string; target: string; previous: string; value: string; text: string; title: string }
 
-/** "count in text: 3 → 4"; template text around a value is not an expression to read, so it goes into the title. value is '' for an entry without one (an older hook, or a write without an argument), previous is '' when the old value is not known */
+/** "count in text: 3 → 4"; template text around values gives only its names, "doubled in span.title: …", and goes into the title. value is '' for an entry without one (an older hook, or a write without an argument), previous is '' when the old value is not known */
 export function updateLine({ expression, target, value, previous }: Pick<RecentUpdate, 'expression' | 'target' | 'value' | 'previous'>): UpdateLine {
   const hasValue = value !== undefined;
-  const isTemplate = hasValue && expression.replace(CODE_TEMPLATE, '').includes('${');
+  const names = namesIn(expression);
+  const isTemplate = !!names || (hasValue && expression.replace(CODE_TEMPLATE, '').includes('${'));
   const line = {
-    expression: isTemplate ? '' : expression,
+    expression: isTemplate ? names : expression,
     target: hasValue ? `${target}:` : target,
     previous: hasValue && previous !== undefined && previous !== GONE ? previous : '',
     value: value ?? '',
@@ -100,6 +116,11 @@ export function updateLine({ expression, target, value, previous }: Pick<RecentU
   const text = joined([line.expression && `${line.expression} in`, line.target, line.previous && `${line.previous} →`, line.value], ' ');
   return { ...line, text, title: isTemplate ? `${expression}\n${text}` : text };
 }
+
+const COUNT_MAX = 9999;
+
+/** The number of updates, in the tree and in the inspector */
+export const updateCount = (count: number): string => (count > COUNT_MAX ? `${formatNumber(COUNT_MAX)}+` : formatNumber(count));
 
 export function updateText(update: Parameters<typeof updateLine>[0]): string {
   return updateLine(update).text;

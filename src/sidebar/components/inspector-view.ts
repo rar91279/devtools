@@ -13,7 +13,7 @@ import { formatNumber } from '../../shared/notation';
 import { siteText } from '../../shared/stack';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult, UpdateCause } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateCount, updateLine, type UpdateLine, propertyMatches, serializeProperties } from '../format';
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
@@ -448,6 +448,11 @@ export class InspectorView {
   /** Newest first, built once per error so a push adds rows without rebuilding the shown ones */
   errorItems: ErrorItem[] = [];
   recentUpdates: RecentUpdate[] = [];
+  /** How often the shown component updated, as its tree row says; 0 while not known */
+  private updateTotal = 0;
+  /** A push is newer than a read that was still on its way */
+  private updateTotalReads = 0;
+  private pushedTotal = 0;
   /** Turn on was pressed for the shown component, so its last action was not recorded */
   private turnedOn = false;
   pendingActivation: PendingActivation | null = null;
@@ -508,6 +513,7 @@ export class InspectorView {
     this.forceError = null;
     this.forceCase = this.component?.force?.forced ?? null;
     if (this.componentKey !== this.filterOwnerKey) {
+      this.updateTotal = 0;
       this.propertyFilter = '';
       this.isMoreOpen = false;
       this.builtInPropertiesOpen = false;
@@ -545,7 +551,7 @@ export class InspectorView {
     void this.loadUnobservedMark();
     void this.loadErrors();
     void this.loadTemplateFile();
-    void this.loadRecentUpdates();
+    this.loadUpdates();
     void this.loadPendingActivation();
     void this.loadPlugins();
   }
@@ -557,7 +563,7 @@ export class InspectorView {
   }
 
   updateHighlightChanged(): void {
-    void this.loadRecentUpdates();
+    this.dropUpdates();
   }
 
   attached(): void {
@@ -569,8 +575,7 @@ export class InspectorView {
     this.clearReactivityTimer();
     this.clearPluginTimer();
     if (this.navInfoTimer) clearTimeout(this.navInfoTimer);
-    if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
-    this.recentUpdatesTimer = null;
+    this.clearRecentUpdatesTimer();
     this.setPendingActivation(null);
   }
 
@@ -1012,7 +1017,7 @@ export class InspectorView {
     this.announcer.announce('Errors cleared');
   }
 
-  // Updates: offering Turn on while tracking is off and Turn off while it is on; pulled only while expanded, refreshed when the selected component's update count changes
+  // Updates: offering Turn on while tracking is off and Turn off while it is on; the list is pulled only while expanded, refreshed when the selected component's update count changes
 
   get recentUpdateGroups(): UpdateGroup[] {
     const groups = new Map<string, UpdateGroup>();
@@ -1033,6 +1038,32 @@ export class InspectorView {
     return [...groups.values()];
   }
 
+  /** Also when the surface is shown again: the page sends nothing while it is hidden */
+  loadUpdates(): void {
+    this.clearRecentUpdatesTimer();
+    void this.loadUpdateTotal();
+    void this.loadRecentUpdates();
+  }
+
+  /** The page starts to count from zero */
+  dropUpdates(): void {
+    this.updateTotal = 0;
+    this.loadUpdates();
+  }
+
+  private clearRecentUpdatesTimer(): void {
+    if (this.recentUpdatesTimer) clearTimeout(this.recentUpdatesTimer);
+    this.recentUpdatesTimer = null;
+  }
+
+  private async loadUpdateTotal(): Promise<void> {
+    const read = ++this.updateTotalReads;
+    const componentKey = this.componentKey;
+    if (!componentKey || !this.updateHighlight) return;
+    const counts = await this.debugHost.getUpdateCounts();
+    if (read === this.updateTotalReads && counts && !isHookCallError(counts)) this.updateTotal = counts[componentKey] ?? 0;
+  }
+
   private async loadRecentUpdates(): Promise<void> {
     const componentKey = this.componentKey;
     if (!componentKey || !this.expandedSections.updates || !this.updateHighlight) {
@@ -1047,7 +1078,7 @@ export class InspectorView {
 
   get updatesCount(): string {
     if (!this.updateHighlight) return 'off';
-    if (!this.expandedSections.updates) return '';
+    if (!this.expandedSections.updates) return this.updateTotal ? updateCount(this.updateTotal) : '';
     return this.recentUpdates.length ? String(this.recentUpdates.length) : 'none';
   }
 
@@ -1071,11 +1102,14 @@ export class InspectorView {
     if (update.cause?.rowId) this.showTimelineRow?.(update.cause.rowId, update.t);
   }
 
-  notifyUpdateCounts(componentIds: string[]): void {
-    const key = this.componentKey;
-    if (!key || !this.expandedSections.updates || this.recentUpdatesTimer || !componentIds.includes(key)) return;
-    this.recentUpdatesTimer = setTimeout(() => {
+  notifyUpdateCounts(counts: Record<string, number>): void {
+    const total = this.componentKey ? counts[this.componentKey] : undefined;
+    if (total === undefined) return;
+    this.updateTotalReads++;
+    this.pushedTotal = total;
+    this.recentUpdatesTimer ??= setTimeout(() => {
       this.recentUpdatesTimer = null;
+      this.updateTotal = this.pushedTotal;
       void this.loadRecentUpdates();
     }, RECENT_UPDATES_THROTTLE_MS);
   }

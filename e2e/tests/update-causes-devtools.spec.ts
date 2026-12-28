@@ -86,7 +86,8 @@ test.describe('Update causes in real DevTools', () => {
 
       await expect.poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.id === ${js(publish.id)})`), { timeout: 10000 }).toBe(true);
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.items.find((item) => item.row.id === ${js(publish.id)})), true)`);
-      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .cause-line')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause!.label}`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .cause-line')?.textContent.trim() ?? ''`)).toBe('Caused by click → counter.increment()');
+      expect(await panel.eval<string>(`document.querySelector('#panel-timeline .timeline-cause-link').title`)).toBe(`${publish.cause!.label}\nSelect the event that caused this one`);
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(inc.id);
 
@@ -121,9 +122,21 @@ test.describe('Update causes in real DevTools', () => {
       await increment.click();
       const count = Number(await app.locator('counter .counter-value').first().textContent());
       await expect.poll(() => panel.eval<string[]>(valueRow), { timeout: 10000 }).toEqual([`value in text: ${count - 1} → ${count}`, `value in text: ${count - 1} → ${count}`]);
-      const title = version === 2 ? `span.title: "Doubled: ${(count - 1) * 2}" → "Doubled: ${count * 2}"` : `doubled in span.title: ${(count - 1) * 2} → ${count * 2}`;
+      const title = version === 2 ? `doubled in span.title: "Doubled: ${(count - 1) * 2}" → "Doubled: ${count * 2}"` : `doubled in span.title: ${(count - 1) * 2} → ${count * 2}`;
       if (version === 2) expect(await panel.eval<string[][]>(rows)).toContainEqual([title, `Doubled: \${doubled}\n${title}`]);
       else expect(await panel.eval<string[][]>(rows)).toContainEqual([title, title]);
+
+      await panel.eval(`(${UPDATES_HEADER}.click(), true)`);
+      // the closed heading and the tree row show one number, 0 here while they differ
+      const numbers = `(() => {
+        const badge = document.getElementById('tree-' + ${COUNTER_ID}).querySelector('.node-kind.count')?.textContent.trim().split(' ')[0] ?? '';
+        const heading = ${UPDATES_HEADER}.querySelector('.section-count')?.textContent.trim() ?? '';
+        return heading === badge ? Number(heading) : 0;
+      })()`;
+      await expect.poll(() => panel.eval<number>(numbers), { timeout: 10000 }).toBeGreaterThan(0);
+      const before = await panel.eval<number>(numbers);
+      await increment.click();
+      await expect.poll(() => panel.eval<number>(numbers), { timeout: 10000 }).toBeGreaterThan(before);
       panel.close();
     });
 

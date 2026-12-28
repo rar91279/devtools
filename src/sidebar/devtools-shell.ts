@@ -79,7 +79,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private scrollBeforeSettings = 0;
 
   selectedElement: IControllerInfo | null = null;
-  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'computedProperties' | 'followsComputed' | 'followComputed' | 'openMember' | 'memberEditorReason' | 'openPickedInEditor'> | null = null;
+  inspector: Pick<InspectorView, 'notifyPropertyChanged' | 'notifyErrors' | 'dropErrors' | 'notifyPluginsChanged' | 'notifyUpdateCounts' | 'loadUpdates' | 'dropUpdates' | 'notifyActivations' | 'component' | 'dataFlow' | 'flow' | 'sectionErrors' | 'showFlowRow' | 'currentComputed' | 'computedProperties' | 'followsComputed' | 'followComputed' | 'openMember' | 'memberEditorReason' | 'openPickedInEditor'> | null = null;
   selectedElementAttributes: IControllerInfo[] = [];
   selectedNodeType: SelectedNodeType = 'custom-element';
   selectedElementTagName: string | null = null;
@@ -172,6 +172,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       this.startDetectionPolling();
       this.applyTheme();
       void this.refreshConsoleSlots();
+      this.inspector?.loadUpdates();
     }
   };
 
@@ -785,7 +786,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       else if (event.kind === 'update-counts') {
         const { counts, last } = event.payload as UpdateCountsPayload;
         this.updateCountListeners.forEach((listener) => listener(counts, false, last));
-        this.inspector?.notifyUpdateCounts(Object.keys(counts));
+        this.inspector?.notifyUpdateCounts(counts);
       }
     }
     // A component that was gone may be back in the page

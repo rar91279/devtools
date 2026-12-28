@@ -1718,6 +1718,14 @@ describe('PropertyList watch and break', () => {
   });
 
   describe('row menu', () => {
+    it('says what the row shows after Log changes to console', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [value()]);
+      await startPromise;
+      await openMenu(appHost);
+      expect(menuItem(appHost, LOG)!.title).toBe('From the next change on, the row also names the line that set the value.');
+      await stop(true);
+    });
+
     it('shows only Copy and More actions, and lists every action for an eligible row', async () => {
       const nested = prop({ name: 'inner', value: 1 });
       const obj = prop({ name: 'obj', type: 'object', value: {}, canExpand: true, isExpanded: true, watchable: true, watch: null, expandedValue: { properties: [nested] } });

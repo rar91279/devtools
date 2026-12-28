@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { causeText } from '@/shared/cause-text';
+import { causeText, rowCause } from '@/shared/cause-text';
 
 const clicked = (handler: string, more: object = {}) => ({ label: 'click button.apply', event: `click → ${handler}`, componentId: 'aui-7', componentName: 'voucher-box', ...more });
 const words = (cause: Parameters<typeof causeText>[0], selected?: string) => {
@@ -38,5 +38,21 @@ describe('causeText', () => {
     expect(causeText({ label: 'click button.apply', event: 'click → apply()' })).toEqual({ lead: 'click → apply()', joint: '', component: '', tail: '', method: null });
     expect(words({ label: 'click button.apply' })).toBe('click button.apply');
     expect(words({ label: 'publish saved', parent: 'click button.apply' })).toBe('publish saved');
+  });
+});
+
+describe('rowCause', () => {
+  const cause = { rowId: 'tl-4', label: 'click button.save', parent: 'publish a' };
+  const row = { title: 'click', componentId: 'aui-7', componentName: 'counter', detail: { target: 'button.save', handler: 'save()' } };
+
+  it('takes the handler and its component from the causing row', () => {
+    expect(rowCause(cause, row)).toEqual({ ...cause, event: 'click → save()', componentId: 'aui-7', componentName: 'counter' });
+    expect(words(rowCause(cause, row))).toBe('click → counter.save()');
+  });
+
+  it('keeps the label without a row or a readable handler', () => {
+    expect(rowCause(cause, undefined)).toBe(cause);
+    expect(rowCause(cause, { ...row, detail: { target: 'button.save' } })).toBe(cause);
+    expect(rowCause(cause, { title: 'publish a' })).toBe(cause);
   });
 });

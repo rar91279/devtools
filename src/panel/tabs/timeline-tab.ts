@@ -11,18 +11,18 @@ import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatc
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
 import { type ExcludeRule, HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { CalledMethod, activityAt, calledMethodOf } from '../../shared/profile';
-import { shortHandler } from '../../shared/cause-text';
+import { causeText, rowCause, shortHandler } from '../../shared/cause-text';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
 import type { NavigationTarget } from './router-tab';
 import { TableColumns } from '../table-columns';
 import { downloadJson } from '../download';
-import { causeParent } from './origin-note';
+import { causeElement, causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 import { matchesText } from '../status';
-import { formatMs, formatNumber, plural, times, withoutWarningPrefix } from '../../shared/notation';
+import { formatMs, formatNumber, joined, plural, times, withoutWarningPrefix } from '../../shared/notation';
 import { triggerWords } from '../../shared/trigger-words';
 import { FRAMEWORK_URL, fileOf, siteText } from '../../shared/stack';
 import { Fact, facts } from '../facts';
@@ -583,14 +583,29 @@ export class TimelineTab {
   }
 
   get cause(): UpdateCause | null {
-    return this.selected?.row.cause ?? null;
+    const cause = this.selected?.row.cause;
+    return cause ? rowCause(cause, this.causeItem?.row) : null;
+  }
+
+  private get causeItem(): TimelineItem | undefined {
+    const id = this.selected?.row.cause?.rowId;
+    if (!id) return undefined;
+    const key = this.keyOf(id, this.selected!.page);
+    return this.shownItems.find((item) => item.key === key);
   }
 
   get causeRowPresent(): boolean {
-    const id = this.cause?.rowId;
-    if (!id) return false;
-    const key = this.keyOf(id, this.selected!.page);
-    return this.shownItems.some((item) => item.key === key);
+    return !!this.causeItem;
+  }
+
+  get causeWords(): string {
+    if (!this.cause) return '';
+    const { lead, joint, component, tail } = causeText(this.cause);
+    return lead + joint + component + tail;
+  }
+
+  get causeTitle(): string {
+    return joined([causeElement(this.cause ?? undefined), 'Select the event that caused this one'], '\n');
   }
 
   private keyOf(rowId: string, page: number): string {

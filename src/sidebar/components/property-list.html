@@ -119,7 +119,7 @@
       <button if.bind="row.pinLabel" type="button" role="menuitem" class="more-item" tabindex="-1" aria-label.bind="row.pinLabel" click.trigger="pinFromMenu(row)">Pin in log</button>
       <button if.bind="row.canReveal" type="button" role="menuitem" class="more-item" tabindex="-1" click.trigger="revealFromMenu(row)">Reveal in Elements</button>
       <template if.bind="row.canWatch">
-        <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" aria-keyshortcuts="W" aria-checked="${watchOn(row.property.watch, 'log', detached)}" click.trigger="watchFromMenu(row.property, 'log')">Log changes to console</button>
+        <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" title="From the next change on, the row also names the line that set the value." aria-keyshortcuts="W" aria-checked="${watchOn(row.property.watch, 'log', detached)}" click.trigger="watchFromMenu(row.property, 'log')">Log changes to console</button>
         <button type="button" role="menuitemcheckbox" class="more-item" tabindex="-1" title="Pauses in Sources; the call stack shows the code that set it" aria-keyshortcuts="B" aria-checked="${watchOn(row.property.watch, 'break', detached)}" click.trigger="watchFromMenu(row.property, 'break')">Pause when it changes</button>
       </template>
     </div>

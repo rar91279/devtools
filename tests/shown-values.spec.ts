@@ -108,6 +108,14 @@ describe('Shown values follow the page', () => {
     expect(app.inspector.notifyPropertyChanged).toHaveBeenCalledTimes(2);
   });
 
+  it('reads the updates again when the surface is shown', () => {
+    app.inspector = { notifyPropertyChanged: mock(), loadUpdates: mock() };
+    show(false);
+    expect(app.inspector.loadUpdates).not.toHaveBeenCalled();
+    show(true);
+    expect(app.inspector.loadUpdates).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the rows and what is open when Elements reports the selected component once more, not for another one', async () => {
     const vm = { quantity: 3, order: { status: 'new' } };
     const el = component(vm);

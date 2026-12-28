@@ -70,7 +70,7 @@ async function pageConnection(port: string, url: string): Promise<Cdp> {
 
 async function expectTurnOnAndOff(surface: Cdp, scope: string) {
   await expect.poll(() => surface.eval<boolean>(expandUpdates(scope)), { timeout: 10000 }).toBe(true);
-  await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn on');
+  await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn it on, then repeat the action. Turn on');
   expect(await surface.eval<number>(misalignment(scope))).toBeLessThanOrEqual(2);
   await surface.eval(turnOn(scope));
   await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toMatch(RESULT);
@@ -79,7 +79,7 @@ async function expectTurnOnAndOff(surface: Cdp, scope: string) {
   const turnOff = `document.querySelector('${scope} button[aria-label="Turn off Track updates"]')`;
   expect(await surface.eval<string[]>(`[${turnOff}.textContent.trim(), ${turnOff}.title]`)).toEqual(['Turn off', 'Turn off Track updates (Alt+U)']);
   await surface.eval(`(${turnOff}.click(), true)`);
-  await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn on');
+  await expect.poll(() => surface.eval<string>(updatesText(scope)), { timeout: 10000 }).toBe('Track updates is off. Turn it on, then repeat the action. Turn on');
   expect(await surface.eval<boolean>(`!!${turnOff}`)).toBe(false);
   expect(await surface.eval<string | null>(`localStorage.getItem('au-devtools.updateHighlight')`)).toBe('false');
 }
