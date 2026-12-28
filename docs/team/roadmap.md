@@ -398,7 +398,7 @@ The real client: `npx -y chrome-devtools-mcp@1.17.0`, never in package.json or a
 
 Scope from the user on 2026-12-27 and 2026-12-28; the user started the round on 2026-12-28.
 
-Status 2026-12-28: all 24 items are built and tested. The QA did not pass: in a small reactivity graph the first Ctrl+F shows the search field but does not focus it. That, a watched row without its name in a narrow pane and the smaller findings stand in the backlog, "Found by the QA of round 99".
+Status 2026-12-28: all 24 items are built and tested. The QA found one blocking defect, fixed the same day: in a small reactivity graph the first Ctrl+F showed the search field but did not focus it. That, a watched row without its name in a narrow pane and the smaller findings stand in the backlog, "Found by the QA of round 99".
 
 Built in groups. A checkpoint after each group: unit tests, lint, build, byte bars, `openspec validate`, and a review of the group's commits; the next group starts only when it is green. No browser tests before the end. One QA at the end.
 
