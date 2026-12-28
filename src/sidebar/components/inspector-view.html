@@ -123,7 +123,7 @@
           <span class="section-count">${errorItems.length}</span>
         </button>
         <div if.bind="expandedSections.errors" class="section-body">
-          <template repeat.for="item of errorItems">
+          <template repeat.for="item of errorRows; key: id">
             <div class="error-entry">
               <span class="error-time">${item.time}</span>
               <span class="error-message" title.bind="item.entry.message">${item.entry.message}</span>

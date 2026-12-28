@@ -1,4 +1,4 @@
-import { ConsolePathSegment, Property, RecentUpdate, SourceSite } from '../shared/types';
+import { ConsolePathSegment, Property, RecentUpdate } from '../shared/types';
 import { HIDDEN, hideInJson, stringifyHidden } from '../shared/hide-secrets';
 import { previewValue } from '../shared/value-preview';
 import type { SourcePath } from '../shared/editor-link';
@@ -183,8 +183,6 @@ export function toProperties(value: unknown): Property[] {
 }
 
 export const pathLabel = (path: SourcePath): string => ('relative' in path ? path.relative : path.absolute);
-
-export const siteLabel = (site: SourceSite): string => `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}`;
 
 export const BINDING_TYPE_LABELS: Record<string, string> = {
   interpolation: 'text',

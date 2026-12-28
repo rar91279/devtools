@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, mock } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { NO_SOURCE_MAP, type Located } from '../src/sidebar/source-locator';
+import { SourceSites } from '../src/sidebar/source-sites';
+import type { SourceSite } from '../src/shared/types';
 export const nextTick = () => new Promise(res => setTimeout(res, 0));
 
 export function stubPlatform() {
@@ -11,6 +14,7 @@ export function stubPlatform() {
 
 export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
+    sites: stubSites(),
     getAllComponents: mock().mockResolvedValue({ tree: [], flat: [] }),
     getErrors: mock().mockResolvedValue([]),
     getPendingActivation: mock().mockResolvedValue(false),
@@ -36,6 +40,12 @@ export function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     ...overrides
   };
 }
+
+/** The sites of a debug host whose page has no source maps, unless `located` says otherwise */
+export const stubSites = (located: (site: SourceSite) => Located | Promise<Located> = () => ({ error: `${NO_SOURCE_MAP} it` })) => new SourceSites(async (site) => located(site));
+
+/** A site as it shows once `line` of the original `file` is known */
+export const original = (file: string, line: number): Located => ({ file: { relative: file }, url: `http://localhost/${file}`, line, column: 1 });
 
 let freshSeq = 0;
 /** Stand-in for jest.resetModules(): a unique query makes bun evaluate the module (not its deps) again. */

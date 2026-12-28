@@ -81,12 +81,13 @@ import {
 import { LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
 import { pageLogHead } from '../shared/page-log';
-import { siteKey } from '../shared/stack';
+import { fileOf, siteKey, siteText, type ShownSite } from '../shared/stack';
 import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../shared/editor-link';
 import { splitFrameKey } from '../shared/frame-key';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
-import { MAP_NOT_LOADED, NOT_FOUND, NO_SOURCE_MAP, SourceLocator, type Located, type LocatedFile } from './source-locator';
-import { pathLabel, siteLabel } from './format';
+import { MAP_NOT_LOADED, NOT_FOUND, SourceLocator, hasNoSourceMap, type Located, type LocatedFile } from './source-locator';
+import { pathLabel } from './format';
+import { SourceSites, shownSite } from './source-sites';
 import { nameMatcher } from './text-match';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resourceContents } from '../shared/open-resource';
 import type { PackageVersions } from '../shared/package-versions';
@@ -342,6 +343,8 @@ export class SidebarDebugHost {
   private pausedPolls: { picker: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
   private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
+  /** What to show of a place in code */
+  readonly sites = new SourceSites((site) => this.locateSite(site));
   private readonly workspaceRoots = createWorkspaceRoots();
   private versionProof = this.newVersionProof();
   private selectedFrame: string | null = null;
@@ -1029,6 +1032,7 @@ export class SidebarDebugHost {
 
   private onNavigated(): void {
     this.locator.clear();
+    this.sites.clear();
     this.workspaceRoots.clear();
     this.versionProof = this.newVersionProof();
     this.selectedFrame = null;
@@ -1246,29 +1250,29 @@ export class SidebarDebugHost {
     return this.navigate(inspectSource('getResourceSource', key));
   }
 
+  private locateSite(site: SourceSite): Promise<Located> {
+    return this.locator.locate(site.url, site.line - 1, site.column - 1);
+  }
+
   /** Original file first (DevTools shows a bound workspace file in its place), then the bundle position. */
   async openSourceSite(site: SourceSite): Promise<SiteOpenResult> {
-    const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
+    const located = await this.locateSite(site);
     if ('url' in located && located.url && (await openResource(located.url, located.line - 1, located.column - 1))) {
       return { ok: true, message: `Opened ${pathLabel(located.file)}:${located.line} in Sources` };
     }
     if (!(await openResource(site.url, site.line - 1, site.column - 1))) {
-      return { ok: false, message: couldNotOpen(siteLabel(site)) };
+      return { ok: false, message: couldNotOpen(siteText(shownSite(site, located))) };
     }
-    const error = 'error' in located ? located.error : '';
-    const reason = error.startsWith(NO_SOURCE_MAP) ? 'the script has no source map'
-      : error.startsWith(MAP_NOT_LOADED) ? 'the source map could not be loaded'
+    const reason = hasNoSourceMap(located) ? 'the script has no source map'
+      : 'error' in located && located.error.startsWith(MAP_NOT_LOADED) ? 'the source map could not be loaded'
         : 'DevTools has not loaded the original file';
-    return { ok: true, message: `Opened ${siteLabel(site)} in Sources. This is compiled code: ${reason}.` };
+    return { ok: true, message: `Opened ${siteText({ file: fileOf(site.url), line: site.line })} in Sources. This is compiled code: ${reason}.` };
   }
 
-  /** Each site's original file (its URL, else its path) through the page's source maps, keyed by `siteKey`; sites without a map are left out. One at a time, so each map is loaded once. */
-  async originsOf(sites: SourceSite[]): Promise<Map<string, string>> {
-    const origins = new Map<string, string>();
-    for (const site of sites) {
-      const located = await this.locator.locate(site.url, site.line - 1, site.column - 1);
-      if ('file' in located) origins.set(siteKey(site), located.url ?? `/${pathLabel(located.file)}`);
-    }
+  /** What to show of each site, keyed by `siteKey`. One at a time, so each map is loaded once. */
+  async originsOf(sites: SourceSite[]): Promise<Map<string, ShownSite>> {
+    const origins = new Map<string, ShownSite>();
+    for (const site of sites) origins.set(siteKey(site), shownSite(site, await this.locateSite(site)));
     return origins;
   }
 
@@ -1301,7 +1305,7 @@ export class SidebarDebugHost {
     chrome.tabs.update(chrome.devtools.inspectedWindow.tabId, { url }).then(() => true, () => false);
 
   async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
-    if (target.kind === 'site') return this.locator.locate(target.site.url, target.site.line - 1, target.site.column - 1);
+    if (target.kind === 'site') return this.locateSite(target.site);
     if (target.kind === 'template') return { file: target.file, line: 1, column: 1 };
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
       : target.kind === 'lifecycle' ? sourceTextVia('getLifecycleHookSource', target.id, target.hook, ...classArg(target.classIndex))
@@ -1315,7 +1319,7 @@ export class SidebarDebugHost {
     const page = await this.evalPage<{ text: string } | { site: SourceSite } | HookCallError | false>(code);
     if (!page) return { error: NOT_FOUND };
     if ('error' in page) return target.kind === 'service' && page.error === 'no-class' ? { error: noServiceClass(target.name) } : page;
-    if ('site' in page) return this.locator.locate(page.site.url, page.site.line - 1, page.site.column - 1);
+    if ('site' in page) return this.locateSite(page.site);
     const position = await this.locator.findFunction(page.text);
     if (position) return this.locator.locate(position.url, position.line, position.column);
     // A name match would open the class at line 1, not the hook

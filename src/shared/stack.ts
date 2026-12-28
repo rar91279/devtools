@@ -57,6 +57,13 @@ export function frameworkArea(url: string): string | null {
   return (name && AREAS.find(([test]) => test.test(name))?.[1]) || null;
 }
 
+/** A place in code as the UI shows it: the original file once it is known. `line` is null while no line of that file is known. */
+export interface ShownSite { url: string; file: string; line: number | null }
+
+export const fileOf = (url: string): string => url.split(/[?#]/)[0].split('/').pop() || '(index)';
+
+export const siteText = ({ file, line }: Pick<ShownSite, 'file' | 'line'>): string => (line === null ? file : `${file}:${line}`);
+
 export const siteKey = (site: SourceSite): string => `${site.url}:${site.line}:${site.column}`;
 
 /** The stack with its first app frame moved to the top, so the code that made the call comes first. */

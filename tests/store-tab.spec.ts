@@ -16,7 +16,7 @@ import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, StoreActionRecord, StoreSnapshot } from '@/shared/types';
-import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
+import { stubSites, checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
@@ -46,6 +46,7 @@ const none = (): StoreSnapshot => ({ status: 'none', stores: [], state: null, ac
 
 function makeHost() {
   return {
+    sites: stubSites(),
     getStoreSnapshot: mock(async (_name?: string): Promise<unknown> => snapshot()),
     getStoreState: mock(async (_name: string, _index: number): Promise<unknown> => ({ big: true })),
     storeJumpTo: mock(async (_name: string, _index: number): Promise<unknown> => ({ ok: true })),

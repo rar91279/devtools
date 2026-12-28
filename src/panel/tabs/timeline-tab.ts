@@ -5,7 +5,7 @@ import { ProxyObservable } from '@aurelia/runtime';
 import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
-import { formatTimestamp, pathLabel, siteLabel, toProperties } from '../../sidebar/format';
+import { formatTimestamp, toProperties } from '../../sidebar/format';
 import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
@@ -23,7 +23,7 @@ import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timelin
 import { matchesText } from '../status';
 import { formatMs, formatNumber, plural, times, withoutWarningPrefix } from '../../shared/notation';
 import { triggerWords } from '../../shared/trigger-words';
-import { FRAMEWORK_URL } from '../../shared/stack';
+import { FRAMEWORK_URL, fileOf, siteText } from '../../shared/stack';
 import { Fact, facts } from '../facts';
 import { componentGone } from '../component-gone';
 import { selectTitle } from '../select-title';
@@ -277,8 +277,6 @@ export class TimelineTab {
   private filterCounts: Partial<Record<TimelineLayer, number>> = {};
   revealNote: { rowId: string; text: string } | null = null;
   selectedDropped = false;
-  /** Where the selected change was written, as the source has it; empty while unknown */
-  setFrom = '';
   focusId: string | null = null;
   loading = false;
   error: string | null = null;
@@ -779,6 +777,15 @@ export class TimelineTab {
     return code ? `${code} docs` : 'Docs';
   }
 
+  /** Where the selected change was written, as the source has it; empty while unknown. A bundle can hold Aurelia itself, so only the original file tells whether app code wrote the value. */
+  get setFrom(): string {
+    const { site, detail } = this.selected?.row ?? {};
+    if (this.loaded || !site || detail?.change !== 'watched') return '';
+    this.debugHost.sites.ask(site);
+    const place = this.debugHost.sites.known(site);
+    return place && !FRAMEWORK_URL.test(place.url) ? siteText(place) : '';
+  }
+
   get site(): SourceSite | null {
     const row = this.selected?.row;
     if (!row?.site || (row.detail?.change === 'watched' && !this.loaded && !this.setFrom)) return null;
@@ -786,7 +793,10 @@ export class TimelineTab {
   }
 
   get siteName(): string {
-    return this.setFrom || (this.site ? siteLabel(this.site) : '');
+    const { site } = this;
+    if (!site) return '';
+    // The page of a loaded file is not the inspected one, so nothing can look its line up
+    return this.loaded ? fileOf(site.url) : siteText(this.debugHost.sites.shown(site));
   }
 
   async openSite(site = this.site): Promise<void> {
@@ -1260,21 +1270,7 @@ export class TimelineTab {
     this.revealNote = null;
     this.focusId = item.row.id;
     this.componentDetached = false;
-    this.setFrom = '';
-    this.loads.run(() => {
-      void this.checkComponent(item);
-      void this.locateWriter(item);
-    }, held);
-  }
-
-  /** A bundle can hold Aurelia itself, so only the original file tells whether app code wrote the value */
-  private async locateWriter(item: TimelineItem): Promise<void> {
-    const { site, detail } = item.row;
-    if (this.loaded || !site || detail?.change !== 'watched') return;
-    const located = await this.debugHost.locateForEditor({ kind: 'site', site }).catch(() => null);
-    if (this.selected?.row.id !== item.row.id) return;
-    const place = located && 'file' in located ? { ...located, url: located.url ?? `/${pathLabel(located.file)}` } : site;
-    if (!FRAMEWORK_URL.test(place.url)) this.setFrom = siteLabel(place);
+    this.loads.run(() => void this.checkComponent(item), held);
   }
 
   private async checkComponent(item: TimelineItem): Promise<void> {

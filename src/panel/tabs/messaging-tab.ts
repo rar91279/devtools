@@ -16,6 +16,7 @@ import type { TreeBadge, TreeItem, TreeView } from '../../sidebar/components/tre
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { formatNumber, plural } from '../../shared/notation';
+import { siteText } from '../../shared/stack';
 import { matchesText, type StatusRefresh } from '../status';
 import {
   type ExcludeRule,
@@ -666,16 +667,19 @@ export class MessagingTab {
   }
 
   get deliveredRows(): DeliveredRow[] {
-    return (this.selectedMessage?.delivered ?? []).map((listener, key) => ({
-      key,
-      label: listener.label,
-      mutedSite: !listener.src && listener.site !== listener.label ? listener.site ?? '' : '',
-      sourcesTip: listener.site && listener.site !== listener.label ? `Open ${listener.label} in Sources (${listener.site})` : '',
-      kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
-      ownerId: listener.ownerId,
-      ownerName: listener.ownerName,
-      src: listener.src,
-    }));
+    return (this.selectedMessage?.delivered ?? []).map((listener, key) => {
+      const { label, site } = this.namesOf(listener);
+      return {
+        key,
+        label,
+        mutedSite: listener.src ? '' : site,
+        sourcesTip: site ? `Open ${label} in Sources (${site})` : '',
+        kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
+        ownerId: listener.ownerId,
+        ownerName: listener.ownerName,
+        src: listener.src,
+      };
+    });
   }
 
   get messageTabStop(): string | null {
@@ -889,6 +893,13 @@ export class MessagingTab {
     return new Set(this.apps.flatMap((app) => listOf<MessagingChannel>(app.channels).filter((c) => c.framework).map((c) => nameId(app.appIndex, 'channel', c.name))));
   }
 
+  /** The hook names an arrow function by its subscribe site, in the file as the page runs it */
+  private namesOf(listener: MessagingListener): { label: string; site: string } {
+    const { src, site: recorded, label } = listener;
+    const site = src ? siteText(this.debugHost.sites.shown(src)) : recorded?.replace(/:\d+$/, '') ?? '';
+    return label === recorded ? { label: site, site: '' } : { label, site };
+  }
+
   private isFrameworkEntry(entry: NameEntry): boolean {
     return this.frameworkIds.has(entry.id);
   }
@@ -953,15 +964,15 @@ export class MessagingTab {
   get listenerRows(): ListenerRow[] {
     const signal = this.isSignal;
     return (this.listeners?.rows ?? []).map((listener, index) => {
-      const site = listener.site && listener.site !== listener.label ? listener.site : '';
+      const { label, site } = this.namesOf(listener);
       const owner = listener.ownerName ? listener.ownerName : site;
       const kind = listener.kind ? SIGNAL_KINDS[listener.kind] : listener.once ? 'once' : '';
       const primary = signal ? !!listener.ownerId : true;
       return {
         index,
         domId: `messaging-listener-${index}`,
-        label: listener.label,
-        ariaLabel: [listener.label, listener.bound ? 'bound' : '', kind, owner].filter(Boolean).join(', '),
+        label,
+        ariaLabel: [label, listener.bound ? 'bound' : '', kind, owner].filter(Boolean).join(', '),
         kind,
         owner,
         keyshortcuts: primary ? 'Alt+Enter' : null,

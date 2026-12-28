@@ -13,7 +13,8 @@ import { StackTrace } from '@/sidebar/components/stack-trace';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ErrorEntry, TimelineRow } from '@/shared/types';
-import { defineElement, typeAndPress, useButtonKeys } from './helpers';
+import type { Located } from '@/sidebar/source-locator';
+import { original, stubSites, defineElement, typeAndPress, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
@@ -35,8 +36,9 @@ async function settle() {
   await tasksSettled();
 }
 
-async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], recording = false } = {}) {
+async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], recording = false, located = undefined as Parameters<typeof stubSites>[0] } = {}) {
   const host = {
+    sites: stubSites(located),
     frameURL: null,
     getErrors: mock(async () => errors),
     clearErrors: mock(async (): Promise<any> => true),
@@ -91,6 +93,21 @@ describe('ProblemsTab', () => {
     const { options, text, stop } = await render({ errors: [error(1)] });
     expect(options().map(text)).toEqual([`boom counter counter.ts:42 ${formatTimestamp(T0 + 1)}`]);
     expect(options()[0].getAttribute('aria-label')).toBe(`Error in a lifecycle hook, boom, counter, counter.ts:42, ${formatTimestamp(T0 + 1)}`);
+    await stop(true);
+  });
+
+  it('shows, reads out and searches the line of the original file, and the file alone while it is unknown', async () => {
+    let answer!: (located: Located) => void;
+    const { root, options, text, stop } = await render({ errors: [error(1)], located: () => new Promise((done) => { answer = done; }) });
+    const shown = () => [text(options()[0].querySelector('.problem-site')), options()[0].getAttribute('aria-label')!.includes('counter.ts:')];
+    expect(shown()).toEqual(['counter.ts', false]);
+    answer(original('src/counter.ts', 23));
+    await settle();
+    expect(shown()).toEqual(['counter.ts:23', true]);
+    await typeAndPress(root, 'Filter problems', 'counter.ts:42', 'Enter');
+    expect(options()).toHaveLength(0);
+    await typeAndPress(root, 'Filter problems', 'counter.ts:23', 'Enter');
+    expect(options()).toHaveLength(1);
     await stop(true);
   });
 

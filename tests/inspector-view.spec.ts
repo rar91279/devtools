@@ -11,12 +11,13 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
-import { defineElement, useButtonKeys } from './helpers';
+import { original, stubSites, defineElement, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
 function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
   return {
+    sites: stubSites(),
     revealInElements: mock(),
     scrollIntoView: mock().mockResolvedValue(true),
     highlight: mock().mockResolvedValue(true),
@@ -870,6 +871,14 @@ describe('InspectorView (rendered)', () => {
       site: { url: 'http://localhost/src/my-comp.ts', line: id, column: 1 }, ...extra,
     });
 
+    it('names an error by the line of its original file', async () => {
+      const sites = stubSites(() => original('src/my-comp.ts', 7));
+      const { appHost, stop } = await render(stubDebugHost({ sites, getErrors: mock().mockResolvedValue([entry(73, 'first')]) }), ci('my-comp', 'key'));
+      await settle();
+      expect([...appHost.querySelectorAll('.error-entry button')].map((button) => button.getAttribute('aria-label'))).toEqual(['Open my-comp.ts:7 in Sources', 'Open my-comp.ts:7 in editor']);
+      await stop(true);
+    });
+
     it('lists the component errors newest first, opens one in Sources and clears them', async () => {
       const host = stubDebugHost({ getErrors: mock().mockResolvedValue([entry(1, 'first'), entry(2, 'AUR0000: second')]) });
       const { appHost, vm, stop } = await render(host, ci('my-comp', 'key'));
@@ -1482,7 +1491,7 @@ describe('InspectorView (rendered)', () => {
         properties: [{ name: 'name', value: 'Alice', type: 'string' }, { name: 'count', value: 3, type: 'number' }],
       } as IControllerInfo);
       expect(appHost.querySelectorAll('.property-row mark').length).toBe(0);
-      const calls = () => Object.values(host).reduce((total, fn: any) => total + fn.mock.calls.length, 0);
+      const calls = () => Object.values(host).reduce((total, fn: any) => total + (fn.mock?.calls.length ?? 0), 0);
       const before = calls();
       await type(appHost.querySelector<HTMLInputElement>('input[aria-label="Filter properties"]')!, 'alic');
       expect(rows(appHost)).toEqual(['name']);

@@ -10,9 +10,10 @@ import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
 import { formatNumber } from '../../shared/notation';
+import { siteText } from '../../shared/stack';
 import { stringifyHidden } from '../../shared/hide-secrets';
 import type { DependencyOwner, ElementBinding, EnhancedDependencyInfo, PluginActionResult, PluginInfo, PluginResult } from '../../shared/types';
-import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties, siteLabel } from '../format';
+import { BINDING_TYPE_LABELS, formatExpandedValue, formatPath, formatTimestamp, updateLine, type UpdateLine, propertyMatches, serializeProperties } from '../format';
 import { writtenBinding } from '../../shared/written-binding';
 import { matchesText } from '../text-match';
 import { FlowChains, fromViewOnly, NOT_BOUND, type FlowStep } from '../../shared/flow-chains';
@@ -131,7 +132,6 @@ interface UpdateGroup {
 interface ErrorItem {
   entry: ErrorEntry;
   time: string;
-  siteName: string;
 }
 
 const DEFAULT_SECTIONS: Record<SectionId, boolean> = {
@@ -951,8 +951,12 @@ export class InspectorView {
 
   /** Entries come oldest first, like the hook's log */
   private addErrors(entries: ErrorEntry[]): void {
-    const added = entries.map((entry) => ({ entry, time: formatTimestamp(entry.t), siteName: entry.site ? siteLabel(entry.site) : '' })).reverse();
+    const added = entries.map((entry) => ({ entry, time: formatTimestamp(entry.t) })).reverse();
     this.errorItems = [...added, ...this.errorItems].slice(0, ERROR_CAP);
+  }
+
+  get errorRows(): Array<ErrorItem & { id: number; siteName: string }> {
+    return this.errorItems.map((item) => ({ ...item, id: item.entry.id, siteName: item.entry.site ? siteText(this.debugHost.sites.shown(item.entry.site)) : '' }));
   }
 
   get hasErrors(): boolean {

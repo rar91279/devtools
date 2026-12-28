@@ -1,11 +1,10 @@
-import { bindable } from 'aurelia';
-import { FRAMEWORK_URL, parseStack } from '../../shared/stack';
+import { bindable, resolve } from 'aurelia';
+import { FRAMEWORK_URL, parseStack, siteText, type StackFrame } from '../../shared/stack';
 import type { SourceSite } from '../../shared/types';
+import { IDebugHost } from '../di';
 
 const MAX_FRAMES = 50;
 const isExtensionFrame = (url: string) => url.startsWith('chrome-extension://') || url.split(/[?#]/)[0].endsWith('/build/hook.js');
-const fileOf = (url: string) => url.split(/[?#]/)[0].split('/').pop() ?? url;
-const isFramework = (frame: FrameRow) => !!frame.site && FRAMEWORK_URL.test(frame.site.url);
 
 interface FrameRow { fn: string; site: SourceSite | null; label: string; ariaLabel: string; subject: string }
 /** A frame, or the button of a folded run of framework frames starting at `at` */
@@ -22,24 +21,34 @@ export class StackTrace {
   /** Folded runs the user opened, by the index of their first frame */
   expanded: Record<number, boolean> = {};
 
+  private readonly debugHost = resolve(IDebugHost);
+
   stackChanged(): void {
     this.expanded = {};
   }
 
-  private get allFrames(): FrameRow[] {
-    return parseStack(this.stack)
-      .filter(({ site }) => !site || !isExtensionFrame(site.url))
-      .map(({ fn, site }) => ({
-        fn: fn ?? '(anonymous)',
-        site,
-        label: site ? `${fileOf(site.url)}:${site.line}` : '',
-        ariaLabel: site ? `Open ${fileOf(site.url)} line ${site.line} in Sources` : '',
-        subject: site ? `${fileOf(site.url)} line ${site.line}` : '',
-      }));
+  private get allFrames(): StackFrame[] {
+    return parseStack(this.stack).filter(({ site }) => !site || !isExtensionFrame(site.url));
+  }
+
+  /** By the original file once it is known: a bundle holds Aurelia in the app's own file. A frame that folds by its URL is off the screen and asks for nothing. */
+  private isFramework({ site }: StackFrame): boolean {
+    if (!site) return false;
+    const { sites } = this.debugHost;
+    const place = FRAMEWORK_URL.test(site.url) ? sites.known(site) : sites.shown(site);
+    return FRAMEWORK_URL.test(place?.url ?? site.url);
+  }
+
+  private frameRow({ fn, site }: StackFrame): FrameRow {
+    const name = fn ?? '(anonymous)';
+    if (!site) return { fn: name, site, label: '', ariaLabel: '', subject: '' };
+    const place = this.debugHost.sites.shown(site);
+    const subject = place.line === null ? place.file : `${place.file} line ${place.line}`;
+    return { fn: name, site, label: siteText(place), ariaLabel: `Open ${subject} in Sources`, subject };
   }
 
   private get noAppFrame(): boolean {
-    return !this.allFrames.some((frame) => frame.site && !isFramework(frame));
+    return !this.allFrames.some((frame) => frame.site && !this.isFramework(frame));
   }
 
   get offerRecord(): boolean {
@@ -53,15 +62,15 @@ export class StackTrace {
     const noApp = !!this.noAppText && this.noAppFrame;
     for (let i = 0; i < frames.length; ) {
       let end = noApp ? frames.length : i;
-      while (end < frames.length && isFramework(frames[end])) end++;
+      while (end < frames.length && this.isFramework(frames[end])) end++;
       if (end - i < 2 && !noApp) {
-        rows.push({ key: String(i), frame: frames[i], at: i, foldText: '', open: false, folded: false });
+        rows.push({ key: String(i), frame: this.frameRow(frames[i]), at: i, foldText: '', open: false, folded: false });
         i++;
         continue;
       }
       const open = !!this.expanded[i];
       rows.push({ key: `fold-${i}`, frame: null, at: i, foldText: noApp ? this.noAppText : `${end - i} framework frames`, open, folded: false });
-      if (open) for (let j = i; j < end; j++) rows.push({ key: String(j), frame: frames[j], at: j, foldText: '', open: false, folded: true });
+      if (open) for (let j = i; j < end; j++) rows.push({ key: String(j), frame: this.frameRow(frames[j]), at: j, foldText: '', open: false, folded: true });
       i = end;
     }
     return rows;

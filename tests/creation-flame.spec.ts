@@ -73,25 +73,26 @@ describe('framework-only stacks and the creator', () => {
       { kind: 'view', count: 1, stack: stack(at('App.addUser', 'src/app.ts', 50), at('main', 'src/main.ts', 1)) },
     ], { kind: 'all', hideFramework: true });
     const [main] = root.children;
-    expect(main.creator).toBe('created by App.toggleProfile() (app.ts:42)');
-    expect(main.children.map((c) => c.creator)).toEqual(['created by App.toggleProfile() (app.ts:42)', 'created by App.addUser() (app.ts:50)']);
+    expect(main.creator).toBe('created by App.toggleProfile() (app.ts)');
+    expect(main.children.map((c) => c.creator)).toEqual(['created by App.toggleProfile() (app.ts)', 'created by App.addUser() (app.ts)']);
   });
 
   it('tells framework frames in a bundle apart by their source map origin', () => {
     const origins = new Map([
-      ['http://localhost:4192/assets/index.js:10:5', 'http://localhost:4192/node_modules/@aurelia/runtime/dist/esm/index.mjs'],
-      ['http://localhost:4192/assets/index.js:20:5', 'http://localhost:4192/src/app.ts'],
+      ['http://localhost:4192/assets/index.js:10:5', { url: 'http://localhost:4192/node_modules/@aurelia/runtime/dist/esm/index.mjs', file: 'index.mjs', line: 7 }],
+      ['http://localhost:4192/assets/index.js:20:5', { url: 'http://localhost:4192/src/app.ts', file: 'app.ts', line: 50 }],
     ]);
     const stacks: CreationStack[] = [{ kind: 'binding', count: 2, stack: stack(bundle('a', 10), bundle('addUser', 20)) }];
     const root = mergeCreations(stacks, { kind: 'all', hideFramework: true, origins });
     expect(root.children.map((c) => [c.name, c.children.length])).toEqual([['addUser', 0]]);
+    expect([root.children[0].file, root.children[0].creator]).toEqual(['app.ts:50', 'created by addUser() (app.ts:50)']);
     const onlyFramework = mergeCreations([{ kind: 'binding', count: 1, stack: stack(bundle('a', 10)) }], { kind: 'all', hideFramework: true, origins });
     expect(onlyFramework.children.map((c) => c.name)).toEqual(['Framework (binding)']);
   });
 
   it('Dev server deps stack names its area', () => {
     const chunk = 'http://localhost:4194/node_modules/.vite/deps/chunk-OXGKXWHN.js?v=4ab66e1b';
-    const mapped = (file: string) => `http://localhost:4194/node_modules/@aurelia/${file}`;
+    const mapped = (file: string) => ({ url: `http://localhost:4194/node_modules/@aurelia/${file}`, file: 'x.ts', line: 1 });
     const origins = new Map([
       [`${chunk}:7:3`, mapped('platform/src/index.ts')],
       [`${chunk}:10:5`, mapped('runtime-html/src/templating/view.ts')],
@@ -179,7 +180,7 @@ describe('creation-flame', () => {
     expect(t.kindButton('Views').getAttribute('aria-pressed')).toBe('true');
     expect(t.cells().map((c) => c.dataset.name)).toEqual(['main', 'show']);
     expect(t.cell('main').style.width).toBe('100%');
-    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts:1 · 4 created (100 %) · created by show() (panel.ts:7)');
+    expect(t.cell('main').getAttribute('title')).toBe('main · main.ts · 4 created (100 %) · created by show() (panel.ts)');
   });
 
   it('greys a kind whose creation point was not found', async () => {
@@ -213,7 +214,7 @@ describe('creation-flame', () => {
   it('names the creator of the selected frame', async () => {
     const t = await render(STACKS);
     await t.click(t.cell('main'));
-    expect(t.el.querySelector('.flame-detail-creator')!.textContent!.trim()).toBe('created by show() (panel.ts:7)');
+    expect(t.el.querySelector('.flame-detail-creator')!.textContent!.trim()).toBe('created by show() (panel.ts)');
   });
 
   it('leaves the creator out when the selected frame is the creator, and puts each name in a label a narrow cell hides', async () => {

@@ -1,12 +1,14 @@
 import { bindable } from 'aurelia';
 import { formatNumber, percent } from '../../shared/notation';
-import { FRAMEWORK_URL, frameworkArea, parseStack, siteKey } from '../../shared/stack';
+import { FRAMEWORK_URL, fileOf, frameworkArea, parseStack, siteKey, siteText, type ShownSite } from '../../shared/stack';
 import type { CreationKind, CreationStack, SourceSite } from '../../shared/types';
 
 export type KindFilter = 'all' | CreationKind;
 
 export interface FlameNode {
   name: string;
+  /** Where the frame is, as shown; empty for a node that is no frame */
+  file: string;
   site: SourceSite | null;
   framework: boolean;
   /** "created by …": the innermost app frame of the heaviest stack through this node, or the framework area */
@@ -48,9 +50,8 @@ export const KIND_OPTIONS: Array<{ kind: KindFilter; label: string; one: string;
 ];
 
 const emptyKinds = (): Record<CreationKind, number> => ({ component: 0, view: 0, binding: 0, subscription: 0 });
-const newNode = (name: string, site: SourceSite | null, framework: boolean): FlameNode => ({ name, site, framework, creator: '', count: 0, byKind: emptyKinds(), children: [] });
+const newNode = (name: string, site: SourceSite | null, framework: boolean, file = ''): FlameNode => ({ name, file, site, framework, creator: '', count: 0, byKind: emptyKinds(), children: [] });
 const sumOf = (byKind: Record<CreationKind, number>, kind: KindFilter): number => (kind === 'all' ? KINDS.reduce((sum, k) => sum + byKind[k], 0) : byKind[kind]);
-const fileOf = (site: SourceSite | null): string => (site ? `${site.url.split(/[?#]/)[0].split('/').pop()}:${site.line}` : '');
 
 export const MAX_MAPPED_SITES = 2000;
 
@@ -66,10 +67,10 @@ export function creationSites(stacks: CreationStack[], max = MAX_MAPPED_SITES): 
   return [...sites.values()];
 }
 
-interface PathStep { key: string; name: string; site: SourceSite | null; framework: boolean }
+interface PathStep { key: string; name: string; file: string; site: SourceSite | null; framework: boolean }
 
-/** The recorded stacks as one tree, outermost frame first, children widest first. `origins` maps a site to its original file, so bundle frames can be told apart. */
-export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean; origins?: Map<string, string> | null }): FlameNode {
+/** The recorded stacks as one tree, outermost frame first, children widest first. `origins` holds what to show of a site and its original file, which tells the frames of a bundle apart. */
+export function mergeCreations(stacks: CreationStack[], options: { kind: KindFilter; hideFramework: boolean; origins?: Map<string, ShownSite> | null }): FlameNode {
   const root = newNode('All creations', null, false);
   const index = new Map<FlameNode, Map<string, FlameNode>>();
   const weight = new Map<FlameNode, number>();
@@ -78,22 +79,24 @@ export function mergeCreations(stacks: CreationStack[], options: { kind: KindFil
     root.count += count;
     root.byKind[kind] += count;
     const frames = parseStack(stack).map(({ fn, site }) => {
-      const where = site ? options.origins?.get(siteKey(site)) ?? site.url : '';
-      return { key: `${fn}@${site && siteKey(site)}`, name: fn ?? '(anonymous)', site, where, framework: !!where && FRAMEWORK_URL.test(where) };
+      const place = site && options.origins?.get(siteKey(site));
+      const where = site ? place?.url ?? site.url : '';
+      const file = place ? siteText(place) : where && fileOf(where);
+      return { key: `${fn}@${site && siteKey(site)}`, name: fn ?? '(anonymous)', file, site, where, framework: !!where && FRAMEWORK_URL.test(where) };
     });
     const app = frames.find((frame) => frame.site && !frame.framework);
     const area = frames.map((frame) => frame.framework && frameworkArea(frame.where)).find(Boolean) || null;
-    const creator = app ? `created by ${app.name}() (${fileOf(app.site)})` : `created by the framework${area ? ` (${area})` : ''}`;
+    const creator = app ? `created by ${app.name}() (${app.file})` : `created by the framework${area ? ` (${area})` : ''}`;
     const path: PathStep[] = !options.hideFramework ? frames.reverse()
       : app ? frames.filter((frame) => !frame.framework).reverse()
-        : [{ key: `framework:${area}`, name: area ? `Framework (${area})` : 'Framework', site: null, framework: true }];
+        : [{ key: `framework:${area}`, name: area ? `Framework (${area})` : 'Framework', file: '', site: null, framework: true }];
     let node = root;
-    for (const { key, name, site, framework } of path) {
+    for (const { key, name, file, site, framework } of path) {
       let children = index.get(node);
       if (!children) index.set(node, (children = new Map()));
       let child = children.get(key);
       if (!child) {
-        children.set(key, (child = newNode(name, site, framework)));
+        children.set(key, (child = newNode(name, site, framework, file)));
         node.children.push(child);
       }
       child.count += count;
@@ -125,7 +128,7 @@ export function layoutFlame(root: FlameNode): FlameCell[] {
   const push = (parentId: string | null, depth: number, left: number, node: FlameNode, merged: boolean): FlameCell => {
     const width = (node.count / total) * 100;
     const share = percent(node.count, total);
-    const file = fileOf(node.site);
+    const { file } = node;
     const kind = dominant(node.byKind);
     const creator = node.creator === `created by ${node.name}() (${file})` ? '' : node.creator;
     const cell: FlameCell = {
@@ -174,7 +177,7 @@ export class CreationFlame {
   @bindable stacks: CreationStack[] = [];
   @bindable unavailable: CreationKind[] = [];
   @bindable totals: Record<CreationKind, number> | null = null;
-  @bindable origins: Map<string, string> | null = null;
+  @bindable origins: Map<string, ShownSite> | null = null;
   @bindable open: ((site: SourceSite) => void) | null = null;
   @bindable openInEditor: ((site: SourceSite) => void) | null = null;
 

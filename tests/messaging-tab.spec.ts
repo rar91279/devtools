@@ -17,7 +17,8 @@ import { TabBar } from '@/sidebar/components/tab-bar';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, MessageLogEntry, MessagingApp, MessagingListeners, MessagingSnapshot, RouterNavigationEvent } from '@/shared/types';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
-import { checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
+import type { Located } from '@/sidebar/source-locator';
+import { original, stubSites, checkColumns, controlNames, defineElement, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { IEditorOpener } from '@/sidebar/editor-opener';
@@ -53,6 +54,7 @@ const LISTENERS: Record<string, MessagingListeners> = {
 
 function makeHost(snapshot: unknown = snap()) {
   return {
+    sites: stubSites(),
     getMessagingSnapshot: mock(async (): Promise<unknown> => snapshot),
     getMessagingListeners: mock(async (_app: number, _group: string, name: string, _containerId?: string): Promise<unknown> => LISTENERS[name] ?? { error: 'gone' }),
     dispatchSignal: mock(async (_app: number, _name: string): Promise<unknown> => ({ ok: true })),
@@ -958,7 +960,7 @@ describe('MessagingTab messages', () => {
 
   it('opens on Messages, starts recording and lists the newest message first', async () => {
     const host = withLog([
-      entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] }),
+      entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved' }, { label: 'app.ts:41', site: 'app.ts:41', src: { url: 'http://localhost/src/app.ts', line: 41, column: 3 }, once: true }] }),
       entry(2, 'counter:changed', { preview: '5', payload: 5 }),
     ]);
     const { root, messages, subTab, stop } = await render(host);
@@ -1117,11 +1119,25 @@ describe('MessagingTab messages', () => {
     await stop(true);
   });
 
+  it('names an arrow function by the line of its original, with the file alone before that is known', async () => {
+    let answer!: (located: Located) => void;
+    const src = { url: 'http://localhost/src/app.ts', line: 41, column: 3 };
+    const host = Object.assign(withLog([entry(1, 'user:saved', { delivered: [{ label: 'app.ts:41', site: 'app.ts:41', src }] })]), { sites: stubSites(() => new Promise((done) => { answer = done; })) });
+    const { root, messages, click, stop } = await render(host);
+    await click(messages()[0]);
+    const label = () => root.querySelector('.messaging-delivered-row .messaging-label')!.textContent;
+    expect(label()).toBe('app.ts');
+    answer(original('src/app.ts', 12));
+    await settle();
+    expect(label()).toBe('app.ts:12');
+    await stop(true);
+  });
+
   it('shows payload and delivery in the detail, logs the payload and copies it as JSON', async () => {
     const writeText = mock(async (_text: string) => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const src = { url: 'http://localhost:4173/src/app.ts', line: 39, column: 5 };
-    const host = withLog([entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved', site: 'app.ts:39', src, ownerId: 'aui-1', ownerName: 'app' }, { label: 'app.ts:41', site: 'app.ts:41', once: true }] })]);
+    const host = withLog([entry(1, 'user:saved', { delivered: [{ label: 'onUserSaved', site: 'app.ts:39', src, ownerId: 'aui-1', ownerName: 'app' }, { label: 'app.ts:41', site: 'app.ts:41', src: { url: 'http://localhost/src/app.ts', line: 41, column: 3 }, once: true }] })]);
     const { root, messages, click, announcer, stop } = await render(host);
     await click(messages()[0]);
     const detail = root.querySelector('.messaging-message-detail')!;
@@ -1132,7 +1148,7 @@ describe('MessagingTab messages', () => {
     expect(detail.querySelector('property-list')).not.toBeNull();
     expect([...detail.querySelectorAll('.messaging-delivered-row')].map((r) => r.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['onUserSaved app', 'app.ts:41 subscribeOnce']);
     expect(detail.querySelector<HTMLButtonElement>('.messaging-delivered-row button.nav-sources')!.title).toBe('Open onUserSaved in Sources (app.ts:39)');
-    expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor']);
+    expect([...detail.querySelectorAll('.messaging-delivered-row .open-actions button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Open onUserSaved in Sources', 'Open onUserSaved in editor', 'Open app.ts:41 in Sources', 'Open app.ts:41 in editor']);
     const actions = () => [...detail.querySelectorAll<HTMLButtonElement>('.detail-actions button')];
     const action = (text: string) => actions().find((b) => (b.textContent!.trim() || b.title) === text)!;
     expect(actions().map((b) => [b.textContent!.trim(), b.title])).toEqual([['Log to console', 'Log the payload to console (Alt+L)'], ['', 'More actions']]);
@@ -1295,7 +1311,7 @@ describe('MessagingTab subscribers', () => {
 
   it('disables Open in Sources with the reason for a subscriber without a source', async () => {
     const host = makeHost();
-    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' }, { label: 'onStep', once: true, site: 'wizard.ts:12' }] });
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'subscribeOnce (made before recording started)', sourceless: 'Source unknown: this subscribeOnce was made before AureliaDevTools could record it. Reload the page to record it from the start.' }, { label: 'onStep', once: true, site: 'wizard.ts:12', src: { url: 'http://localhost/src/wizard.ts', line: 12, column: 3 } }] });
     const { row, options, button, click, stop } = await render(host);
     await click(row('user:saved'));
     await click(options()[0]);
@@ -1720,7 +1736,7 @@ describe('MessagingTab columns', () => {
 
   it('gives the subscriber list a header and hides Subscribed at when no owner is known', async () => {
     const host = makeHost();
-    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onStep', once: true, site: 'wizard.ts:12' }, { label: 'onSaved', bound: true }] });
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onStep', once: true, site: 'wizard.ts:12', src: { url: 'http://localhost/src/wizard.ts', line: 12, column: 3 } }, { label: 'onSaved', bound: true }] });
     const { row, click, root, stop } = await render(host);
     await click(row('user:saved'));
     expect([...root.querySelectorAll('.messaging-listeners .messaging-owner')].map((c) => c.textContent)).toEqual(['wizard.ts:12', '']);
@@ -1733,7 +1749,7 @@ describe('MessagingTab columns', () => {
 
   it('heads the column Owner when a subscriber has an owner', async () => {
     const host = makeHost();
-    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onSaved', site: 'user-list.ts:20', ownerId: 'aui-4', ownerName: 'user-list' }, { label: 'onStep', site: 'wizard.ts:12' }] });
+    host.getMessagingListeners.mockResolvedValue({ opaque: false, rows: [{ label: 'onSaved', site: 'user-list.ts:20', ownerId: 'aui-4', ownerName: 'user-list' }, { label: 'onStep', site: 'wizard.ts:12', src: { url: 'http://localhost/src/wizard.ts', line: 12, column: 3 } }] });
     const { row, click, root, stop } = await render(host);
     await click(row('user:saved'));
     expect(root.querySelector('.messaging-listener-columns .messaging-owner [aria-hidden="true"]')!.textContent).toBe('Owner');

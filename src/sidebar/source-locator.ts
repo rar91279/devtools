@@ -40,6 +40,13 @@ export type Located = LocatedFile | { error: string };
 export const NO_SOURCE_MAP = 'No source map for';
 export const MAP_NOT_LOADED = couldNot('load the source map for');
 
+export const hasNoSourceMap = (located: Located): boolean => 'error' in located && located.error.startsWith(NO_SOURCE_MAP);
+
+/** The original's URL, else its path as one */
+export const originalUrlOf = (located: LocatedFile): string => located.url ?? `/${pathKey(located.file)}`;
+
+const pathKey = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
+
 // DevTools resolves sources like the URL parser (dot segments dropped); Windows paths parse as a one-letter scheme
 function originalUrl(source: string, sourceRoot: string, base: string): string | null {
   try {
@@ -79,7 +86,6 @@ function inlineBlocks(html: string): InlineBlock[] {
 const NEEDLE_LENGTH = 400;
 // `.$au.ts` is the name the Aurelia Vite plugin gives an `.html` module in a build; the file on disk is the `.html`
 const TEMPLATE_SOURCE = /\.(?:html|\$au\.ts)$/;
-const pathKey = (path: SourcePath) => ('relative' in path ? path.relative : path.absolute);
 const fileName = (url: string) => url.replace(/[?#].*$/, '').split('/').pop() || url;
 
 /** Finds page code in the inspected page's scripts and maps it to original sources; texts and maps are cached per page. */
@@ -258,6 +264,8 @@ export class SourceLocator {
   /** The comment first; only a script without one is requested, once, for its header */
   private async loadMap(url: string, text: string | null, header: boolean): Promise<LoadedMap | { error: string }> {
     const reference = sourceMappingUrl(text ?? '') ?? (header ? await this.sourceMapHeader(url) : null);
+    // Without its text nobody knows whether the script has one
+    if (!reference && text === null) return { error: `${MAP_NOT_LOADED} ${fileName(url)}.` };
     if (!reference) return { error: `${NO_SOURCE_MAP} ${fileName(url)}. Turn on source maps in your build to open the original file.` };
     try {
       // Inside the try: a malformed reference must fail this script only, not every later lookup through a rejected cache entry

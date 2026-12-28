@@ -15,8 +15,9 @@ import { SplitPane } from '@/sidebar/components/split-pane';
 import { StackTrace } from '@/sidebar/components/stack-trace';
 import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
-import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow } from '@/shared/types';
-import { controlNames, defineElement, typeAndPress, useButtonKeys } from './helpers';
+import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow, SourceSite } from '@/shared/types';
+import type { Located } from '@/sidebar/source-locator';
+import { stubSites, controlNames, defineElement, typeAndPress, useButtonKeys } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { IEditorOpener } from '@/sidebar/editor-opener';
 import { saveTimelineFile } from '@/panel/timeline-file';
@@ -47,6 +48,7 @@ const runFrame = () => {
 
 function makeHost() {
   return {
+    sites: stubSites(),
     configureTimeline: mock(async (cfg: Partial<TimelineConfig>) => config({ ...cfg })),
     getTimeline: mock(async (_since?: number) => ({ rows: [] as TimelineRow[], dropped: 0, config: config() })),
     clearTimeline: mock(async () => true),
@@ -2231,9 +2233,10 @@ describe('timeline-tab watched changes', () => {
 
   describe('the line that wrote the value', () => {
     const site = { url: 'http://localhost/assets/index.js', line: 1, column: 100 };
-    const show = async (located: unknown, added: Partial<TimelineRow> = { site }) => {
-      const host = Object.assign(makeHost(), { locateForEditor: mock(async () => located), openSourceSite: mock(async () => ({ ok: true, message: 'Opened' })) });
-      const f = { ...(await render({ host })), host };
+    const show = async (located: Located, added: Partial<TimelineRow> = { site }) => {
+      const locate = mock((_site: SourceSite) => located);
+      const host = Object.assign(makeHost(), { sites: stubSites(locate), openSourceSite: mock(async () => ({ ok: true, message: 'Opened' })) });
+      const f = { ...(await render({ host })), host, locate };
       f.shell.push({ ...change('1', '2'), ...added });
       await settle();
       options(f.appHost)[0].click();
@@ -2244,8 +2247,8 @@ describe('timeline-tab watched changes', () => {
     const actions = (root: Element) => [...root.querySelectorAll('.open-actions .nav-sources, .open-actions .nav-editor')].map((b) => b.getAttribute('aria-label'));
 
     it('names the original file and line, with Sources and Editor', async () => {
-      const { appHost, host, stop } = await show({ file: { relative: 'src/app.ts' }, url: 'http://localhost/src/app.ts', line: 101, column: 7 });
-      expect(host.locateForEditor).toHaveBeenCalledWith({ kind: 'site', site });
+      const { appHost, host, locate, stop } = await show({ file: { relative: 'src/app.ts' }, url: 'http://localhost/src/app.ts', line: 101, column: 7 });
+      expect(locate).toHaveBeenCalledWith(site);
       expect(setFrom(appHost)).toBe('Set from app.ts:101');
       expect(actions(appHost)).toEqual(['Open app.ts:101 in Sources', 'Open app.ts:101 in editor']);
       byLabel(appHost, 'Open app.ts:101 in Sources').click();
@@ -2259,6 +2262,12 @@ describe('timeline-tab watched changes', () => {
       await stop(true);
     });
 
+    it('names the file alone when its source map cannot be read', async () => {
+      const { appHost, stop } = await show({ error: 'Could not load the source map for index.js.' });
+      expect(setFrom(appHost)).toBe('Set from index.js');
+      await stop(true);
+    });
+
     it('says nothing when the original is Aurelia itself', async () => {
       const bundled = await show({ file: { relative: 'node_modules/@aurelia/runtime/dist/esm/index.mjs' }, line: 5, column: 1 });
       expect([setFrom(bundled.appHost), actions(bundled.appHost)]).toEqual([null, []]);
@@ -2268,7 +2277,7 @@ describe('timeline-tab watched changes', () => {
     it('says nothing when the writer is not known', async () => {
       const unknown = await show({ error: 'x' }, {});
       expect([setFrom(unknown.appHost), actions(unknown.appHost)]).toEqual([null, []]);
-      expect(unknown.host.locateForEditor).not.toHaveBeenCalled();
+      expect(unknown.locate).not.toHaveBeenCalled();
       await unknown.stop(true);
     });
 
@@ -2679,7 +2688,7 @@ describe('timeline-tab save and load', () => {
     await settle();
     expect(tab.selectedId).toBe(click.id);
     expect(q(appHost, '.open-actions')).toBeNull();
-    expect(q(appHost, '.timeline-loaded-site')!.textContent).toContain('app.ts:3');
+    expect(q(appHost, '.timeline-loaded-site')!.textContent).toBe('Recorded at app.ts');
     expect(host.getComponentTreeV2).not.toHaveBeenCalled();
     await stop(true);
   });

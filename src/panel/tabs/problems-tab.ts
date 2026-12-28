@@ -13,7 +13,7 @@ import { selectTitle } from '../select-title';
 import { facts, type Fact } from '../facts';
 import { detailKeydown, focusRow, listKeydown } from '../../sidebar/list-keys';
 import type { ProblemLog } from '../problem-log';
-import type { Problem, Severity } from '../../shared/problems';
+import { placed, type Problem, type Severity } from '../../shared/problems';
 import { COMPONENT_GONE, couldNot, noMatch } from '../../shared/sentences';
 
 export interface ProblemsShell {
@@ -68,7 +68,11 @@ export class ProblemsTab {
   }
 
   get problems(): Problem[] {
-    return this.shell?.problems.rows ?? [];
+    const { sites } = this.debugHost;
+    return (this.shell?.problems.rows ?? []).map((problem) => {
+      const place = problem.site && sites.known(problem.site);
+      return place ? placed(problem, place) : problem;
+    });
   }
 
   /** One kind alone needs no choice */
@@ -95,7 +99,9 @@ export class ProblemsTab {
 
   get visible(): Problem[] {
     const { view } = this;
-    return this.matches.filter((problem) => inView(problem, view));
+    const visible = this.matches.filter((problem) => inView(problem, view));
+    for (const { site } of visible) if (site) this.debugHost.sites.ask(site);
+    return visible;
   }
 
   get chips(): Array<{ view: ProblemView; label: string; count: number; title: string }> {

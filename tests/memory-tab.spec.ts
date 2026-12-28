@@ -1,3 +1,4 @@
+import type { ShownSite } from '@/shared/stack';
 import { describe, it, expect, mock, jest, afterEach, beforeEach } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
@@ -288,7 +289,7 @@ describe('MemoryTab creations', () => {
   });
   const STACK = { kind: 'binding' as const, count: 31, stack: '    at render (http://localhost/src/app.ts:20:5)' };
 
-  function creationsHost(first = recording(), last = recording({ on: false, stacks: [STACK] }), origins = new Map<string, string>()) {
+  function creationsHost(first = recording(), last = recording({ on: false, stacks: [STACK] }), origins = new Map<string, ShownSite>()) {
     return Object.assign(makeHost([]), {
       originsOf: mock(async (_sites: unknown[]) => origins),
       startCreations: mock(async () => first as CreationRecording | { error: string }),
@@ -425,7 +426,7 @@ describe('MemoryTab creations', () => {
 
   it('maps the sampled sites after Stop, so a bundle frame from Aurelia counts as framework', async () => {
     const bundled = { kind: 'binding' as const, count: 4, stack: '    at bind (http://localhost/assets/index.js:1:100)' };
-    const host = creationsHost(recording(), recording({ on: false, stacks: [bundled] }), new Map([['http://localhost/assets/index.js:1:100', 'http://localhost/node_modules/@aurelia/runtime/dist/esm/index.mjs']]));
+    const host = creationsHost(recording(), recording({ on: false, stacks: [bundled] }), new Map([['http://localhost/assets/index.js:1:100', { url: 'http://localhost/node_modules/@aurelia/runtime/dist/esm/index.mjs', file: 'index.mjs', line: 5 }]]));
     const t = await render(host);
     await t.tab.toggleCreations();
     await t.tab.toggleCreations();

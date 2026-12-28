@@ -5,6 +5,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { creationSites } from './creation-flame';
+import type { ShownSite } from '../../shared/stack';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
 import { TableColumns } from '../table-columns';
 import { couldNot } from '../../shared/sentences';
@@ -140,7 +141,7 @@ export class MemoryTab {
   /** Collect garbage needs the DevTools Command Line API, which a bridged panel does not have */
   canCollectGarbage = false;
   creations: CreationRecording | null = null;
-  creationOrigins: Map<string, string> | null = null;
+  creationOrigins: Map<string, ShownSite> | null = null;
   finishingCreations = false;
   @observable recordingCreations = false;
   creationsMessage = '';

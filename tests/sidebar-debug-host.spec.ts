@@ -1269,9 +1269,12 @@ describe('SidebarDebugHost', () => {
       expect(fetchMock).toHaveBeenCalledWith('http://localhost:63342/api/file/C:/dev/app/src/components/user-card.html:1:1', expect.anything());
     });
 
-    it('maps creation sites to their original files, leaving out sites without a map', async () => {
+    it('says what to show of each creation site, one without a map by its own line', async () => {
       const origins = await host.originsOf([SITE.site, { url: 'http://app.test/plain.js', line: 1, column: 1 }]);
-      expect([...origins]).toEqual([[`${B}:2:3`, 'http://app.test/src/components/user-card.ts']]);
+      expect([...origins]).toEqual([
+        [`${B}:2:3`, { url: 'http://app.test/src/components/user-card.ts', file: 'user-card.ts', line: 12 }],
+        ['http://app.test/plain.js:1:1', { url: 'http://app.test/plain.js', file: 'plain.js', line: 1 }],
+      ]);
     });
 
     describe('open a site in Sources', () => {
@@ -1331,7 +1334,7 @@ describe('SidebarDebugHost', () => {
 
       it('reports a failure when the bundle does not open either', async () => {
         statuses = [FAILED, FAILED];
-        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
+        expect(await host.openSourceSite(SITE.site)).toEqual({ ok: false, message: 'Could not open user-card.ts:12 in Sources. Reload the page with DevTools open and try again.' });
       });
 
       it('turns a script character position into a line and column, line 1 for an unknown script', async () => {
@@ -1353,7 +1356,7 @@ describe('SidebarDebugHost', () => {
         expect(opened()[0]).toEqual([ORIGINAL, 11, 2]);
         statuses = [FAILED, FAILED];
         ChromeTest.setEvalToReturn([{ result: { site: SITE.site } }]);
-        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toEqual({ error: 'Could not open index.js:2 in Sources. Reload the page with DevTools open and try again.' });
+        expect(await host.openMessagingSource(0, 'type', 'CounterChanged', 0)).toEqual({ error: 'Could not open user-card.ts:12 in Sources. Reload the page with DevTools open and try again.' });
       });
     });
 

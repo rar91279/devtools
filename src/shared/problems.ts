@@ -1,5 +1,6 @@
-import { formatTimestamp, siteLabel } from '../sidebar/format';
+import { formatTimestamp } from '../sidebar/format';
 import { times, withoutWarningPrefix } from './notation';
+import { fileOf, siteText, type ShownSite } from './stack';
 import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from './types';
 
 export type Severity = 'error' | 'warning';
@@ -21,7 +22,7 @@ export interface Problem {
   site: SourceSite | null;
   siteName: string;
   siteFile: string;
-  /** ":42", which stays readable when the file name is cut */
+  /** ":42" once a line of that file is known, which stays readable when the file name is cut */
   siteLine: string;
   /** What to do, for a problem without a stack */
   advice: string;
@@ -89,11 +90,18 @@ const ofMixed = (message: string): Found => ({
 function toProblem(key: string, found: Found, dropped: boolean): Problem {
   const { severity, kind, message, t = null, count = 1, componentId = null, componentName = '', site = null, advice = '', stack = '', causes = [], route = '', docsUrl = '', code = '', rowId = null } = found;
   const time = t === null ? '' : formatTimestamp(t);
-  const siteName = site ? siteLabel(site) : '';
-  const siteFile = siteName.replace(/:\d+$/, '');
   const countText = count > 1 ? times(count, dropped && severity === 'error' ? '+' : '') : '';
+  return placed({ key, severity, kind, message, t, time, count, countText, componentId, componentName, site, advice, stack, causes, route, docsUrl, code, rowId }, { file: site ? fileOf(site.url) : '', line: null });
+}
+
+type Unplaced = Omit<Problem, 'siteName' | 'siteFile' | 'siteLine' | 'label' | 'search'>;
+
+/** The problem with its site as it is shown; label and search use the same text */
+export function placed(problem: Unplaced, place: Pick<ShownSite, 'file' | 'line'>): Problem {
+  const { kind, message, countText, componentName, time } = problem;
+  const siteName = siteText(place);
   return {
-    key, severity, kind, message, t, time, count, countText, componentId, componentName, site, siteName, siteFile, siteLine: siteName.slice(siteFile.length), advice, stack, causes, route, docsUrl, code, rowId,
+    ...problem, siteName, siteFile: place.file, siteLine: siteName.slice(place.file.length),
     label: [kind, message, countText, componentName, siteName, time].filter(Boolean).join(', '),
     search: [message, kind, componentName, siteName].filter(Boolean).join('\n'),
   };
@@ -111,5 +119,5 @@ export function mergeProblems({ errors, unknown, mixed, warnings }: Omit<Problem
   return [...merged].reverse().sort(([, a], [, b]) => (b.t ?? 0) - (a.t ?? 0));
 }
 
-/** The merged problems as the Problems tab shows them */
+/** The merged problems for the Problems tab, which adds the line of a site when it is known */
 export const problemRows = (sources: ProblemSources): Problem[] => mergeProblems(sources).map(([key, found]) => toProblem(key, found, sources.dropped));

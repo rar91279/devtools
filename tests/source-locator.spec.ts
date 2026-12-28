@@ -1,5 +1,5 @@
 import { describe, it, expect, mock } from 'bun:test';
-import { NOT_FOUND, SourceLocator } from '@/sidebar/source-locator';
+import { MAP_NOT_LOADED, NOT_FOUND, SourceLocator, hasNoSourceMap } from '@/sidebar/source-locator';
 
 const B = 'http://app.test/assets/index.js';
 // line 0 maps to user-card.ts 1:1, line 1 col 2 maps to user-card.ts 12:3
@@ -55,6 +55,17 @@ class B { ${hook} }` });
     expect(await l.locate(B, 0, 0)).toEqual({ file: { relative: 'src/components/user-card.ts' }, url: ORIGINAL, line: 1, column: 1 });
     expect(fetchScript).toHaveBeenCalledTimes(1);
     expect(fetchScript).toHaveBeenCalledWith(B);
+  });
+
+  it('tells a script without a map from one whose map or text cannot be read, and from a place the map does not hold', async () => {
+    const plain = 'http://app.test/plain.js';
+    const { locator: l } = locator({ [plain]: 'var a=1;' }, [B, plain]);
+    expect(hasNoSourceMap(await l.locate(plain, 0, 0))).toBe(true);
+    const place = await l.locate(B, 7, 0);
+    const lostMap = await locator({ [`${B}.map`]: null }).locator.locate(B, 1, 2);
+    const lostText = await locator({ [B]: null }).locator.locate(B, 1, 2);
+    expect([place, lostMap, lostText]).toEqual([{ error: NOT_FOUND }, { error: `${MAP_NOT_LOADED} index.js.` }, { error: `${MAP_NOT_LOADED} index.js.` }]);
+    expect([place, lostMap, lostText].map(hasNoSourceMap)).toEqual([false, false, false]);
   });
 
   describe('index maps', () => {

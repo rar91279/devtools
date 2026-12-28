@@ -1,7 +1,7 @@
 import { describe, it, expect, mock } from 'bun:test';
 import './setup';
 import { MAX_ERRORS, ProblemLog } from '@/panel/problem-log';
-import { problemRows } from '@/shared/problems';
+import { placed, problemRows } from '@/shared/problems';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ErrorEntry, TimelineRow, UnknownElement } from '@/shared/types';
 
@@ -16,8 +16,11 @@ describe('problemRows', () => {
   it('Three times: the same error is one row with its number, the newest time and the newest component', () => {
     const rows = problemRows({ ...none, errors: [error(1), error(2), error(3, { componentId: 'aui-9' })] });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ countText: '3 times', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts:42', siteFile: 'app.ts', siteLine: ':42' });
-    expect(rows[0].label).toBe(`Error in a lifecycle hook, boom, 3 times, counter, app.ts:42, ${formatTimestamp(T0 + 3)}`);
+    expect(rows[0]).toMatchObject({ countText: '3 times', time: formatTimestamp(T0 + 3), componentId: 'aui-9', kind: 'Error in a lifecycle hook', siteName: 'app.ts', siteFile: 'app.ts', siteLine: '' });
+    expect(rows[0].label).toBe(`Error in a lifecycle hook, boom, 3 times, counter, app.ts, ${formatTimestamp(T0 + 3)}`);
+    const mapped = placed(rows[0], { file: 'app.ts', line: 7 });
+    expect(mapped).toMatchObject({ siteName: 'app.ts:7', siteFile: 'app.ts', siteLine: ':7', label: rows[0].label.replace('app.ts', 'app.ts:7') });
+    expect(mapped.search).toContain('app.ts:7');
   });
 
   it('keeps another kind, message, component or line apart', () => {

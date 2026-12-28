@@ -3,8 +3,11 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
+import type { SourceSite } from '@/shared/types';
+import type { Located } from '@/sidebar/source-locator';
 import { StackTrace } from '@/sidebar/components/stack-trace';
-import { defineElement } from './helpers';
+import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
+import { defineElement, nextTick, original, stubSites } from './helpers';
 
 const StackTraceElement = await defineElement('stack-trace', StackTrace, 'src/sidebar/components/stack-trace.html');
 
@@ -16,7 +19,7 @@ const STACK = [
   '    at Array.map (<anonymous>)',
 ].join('\n');
 
-async function render(stack: string, noAppText = '', recordTimeline: (() => Promise<void>) | null = null) {
+async function render(stack: string, noAppText = '', recordTimeline: (() => Promise<void>) | null = null, sites = stubSites()) {
   const open = mock();
   const openInEditor = mock();
   const App = class {
@@ -26,9 +29,16 @@ async function render(stack: string, noAppText = '', recordTimeline: (() => Prom
     noAppText = noAppText;
     recordTimeline = recordTimeline;
   };
-  const fixture = createFixture('<section><button class="section-header">Origin</button><stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" record-timeline.bind="recordTimeline"></stack-trace></section>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM)]);
+  const fixture = createFixture('<section><button class="section-header">Origin</button><stack-trace stack.bind="stack" open.bind="open" open-in-editor.bind="openInEditor" no-app-text.bind="noAppText" record-timeline.bind="recordTimeline"></stack-trace></section>', App, [StackTraceElement, Registration.instance(IPlatform, PLATFORM), Registration.instance(SidebarDebugHost, { sites })]);
   await fixture.startPromise;
+  await settle();
   return Object.assign(fixture, { open, openInEditor });
+}
+
+async function settle() {
+  await tasksSettled();
+  await nextTick();
+  await tasksSettled();
 }
 
 const items = (host: Element) => [...host.querySelectorAll('ol.stack-trace > li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
@@ -91,12 +101,12 @@ describe('stack-trace', () => {
     const fold = appHost.querySelector<HTMLButtonElement>('ol.stack-trace button[aria-expanded]')!;
     expect(fold.getAttribute('aria-expanded')).toBe('false');
     fold.click();
-    await tasksSettled();
+    await settle();
     expect(fold.getAttribute('aria-expanded')).toBe('true');
     expect(items(appHost)).toHaveLength(11);
     expect(items(appHost)[2]).toBe('f0 aurelia.js:1');
     fold.click();
-    await tasksSettled();
+    await settle();
     expect(items(appHost)).toHaveLength(4);
     await stop(true);
   });
@@ -107,10 +117,10 @@ describe('stack-trace', () => {
     expect(items(appHost)).toEqual(['framework code']);
     const fold = appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
     fold.click();
-    await tasksSettled();
+    await settle();
     expect(items(appHost)).toEqual(['framework code', 'dispatch @aurelia_state.js:1', 'Array.map', 'dispatch @aurelia_state.js:1']);
     (component as unknown as { stack: string }).stack = `Error\n    at app (http://localhost:4173/src/app.ts:3:1)\n${framework}\n${framework}`;
-    await tasksSettled();
+    await settle();
     expect(items(appHost)).toEqual(['app app.ts:3', '2 framework frames']);
     await stop(true);
   });
@@ -125,19 +135,54 @@ describe('stack-trace', () => {
     expect(link.textContent).toBe('Record the Timeline');
     link.focus();
     link.click();
-    await tasksSettled();
+    await settle();
     expect(record).toHaveBeenCalledTimes(1);
     expect(document.activeElement?.className).toBe('section-header');
     (component as unknown as { stack: string }).stack = STACK;
-    await tasksSettled();
+    await settle();
     expect(appHost.querySelectorAll('.stack-record').length).toBe(0);
+    await stop(true);
+  });
+
+  it('shows the file alone, then the line of the original, never the line of the generated file', async () => {
+    let answer!: (located: Located) => void;
+    const { appHost, stop } = await render('Error\n    at increment (http://x/src/counter.ts:73:5)', '', null, stubSites(() => new Promise((done) => { answer = done; })));
+    const names = () => [...appHost.querySelectorAll('ol button')].map((button) => button.getAttribute('aria-label'));
+    expect(items(appHost)).toEqual(['increment counter.ts']);
+    expect(names()).toEqual(['Open counter.ts in Sources', 'Open counter.ts in editor']);
+    const link = appHost.querySelector<HTMLButtonElement>('ol button')!;
+    answer(original('src/counter.ts', 23));
+    await settle();
+    expect(items(appHost)).toEqual(['increment counter.ts:23']);
+    expect(names()).toEqual(['Open counter.ts line 23 in Sources', 'Open counter.ts line 23 in editor']);
+    expect(link.isConnected).toBe(true);
+    await stop(true);
+  });
+
+  it('folds the frames of a bundle by their original file', async () => {
+    const frame = (fn: string, line: number) => `    at ${fn} (http://x/app.js:${line}:1)`;
+    const locate = ({ line }: SourceSite) => (line === 3 ? original('src/counter.ts', 9) : original('node_modules/aurelia-framework/dist/aurelia-framework.js', line));
+    const { appHost, stop } = await render(['Error', frame('publish', 1), frame('call', 2), frame('increment', 3), frame('a', 4), frame('b', 5)].join('\n'), '', null, stubSites(locate));
+    expect(items(appHost)).toEqual(['2 framework frames', 'increment counter.ts:9', '2 framework frames']);
+    await stop(true);
+  });
+
+  it('asks nothing for a frame that folds by its URL until it is on the screen', async () => {
+    const locate = mock((_site: SourceSite): Located => original('node_modules/@aurelia/state/dist/index.mjs', 8));
+    const framework = '    at dispatch (http://x/node_modules/.vite/deps/@aurelia_state.js:1:1)';
+    const { appHost, stop } = await render(`Error\n${framework}\n${framework}`, '', null, stubSites(locate));
+    expect(locate).not.toHaveBeenCalled();
+    appHost.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+    await settle();
+    expect(locate).toHaveBeenCalledTimes(1);
+    expect(items(appHost)[1]).toBe('dispatch index.mjs:8');
     await stop(true);
   });
 
   it('follows a new stack', async () => {
     const { appHost, component, stop } = await render(STACK);
     (component as unknown as { stack: string }).stack = 'Error\n    at g (http://x/b.js:4:1)';
-    await tasksSettled();
+    await settle();
     expect(items(appHost)).toEqual(['g b.js:4']);
     await stop(true);
   });
