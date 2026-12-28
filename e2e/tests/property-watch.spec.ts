@@ -25,8 +25,8 @@ async function setup(page: Page, url: string) {
 const subsCount = (page: Page, id: string, prop: string) =>
   page.evaluate(([i, p]) => (window as any).__vmOf(i).$observers[p].subs.count, [id, prop]);
 
-const setWatch = (page: Page, id: string, prop: string, state: { log: boolean; break: boolean }) =>
-  page.evaluate(([i, p, s]) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setPropertyWatch(i, p, s), [id, prop, state] as const);
+const setWatch = (page: Page, id: string, prop: string, state: { log: boolean; break: boolean }, create?: boolean) =>
+  page.evaluate(([i, p, s, c]) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.setPropertyWatch(i, p, s, c), [id, prop, state, create] as const);
 
 for (const [build, url] of [['default build', 'http://localhost:4192/'], ['production build', 'http://localhost:4174/']]) {
   test.describe(`Property watch hook contract (${build})`, () => {
@@ -57,7 +57,7 @@ for (const [build, url] of [['default build', 'http://localhost:4192/'], ['produ
       expect(await subsCount(page, counterId, 'value')).toBe(before);
     });
 
-    test('an unobserved field is reported and left a data property', async ({ context }) => {
+    test('an unobserved field is left a data property until the user asks for its watch', async ({ context }) => {
       const page = await context.newPage();
       const ids = await setup(page, url);
       const counterId = ids.counter[0];
@@ -68,6 +68,11 @@ for (const [build, url] of [['default build', 'http://localhost:4192/'], ['produ
         return { data: !!d && 'value' in d, getter: typeof d?.get };
       }, counterId);
       expect(descriptor).toEqual({ data: true, getter: 'undefined' });
+
+      expect(await setWatch(page, counterId, 'note', { log: true, break: false }, true)).toEqual({ log: true, break: false });
+      expect(await subsCount(page, counterId, 'note')).toBe(1);
+      await setWatch(page, counterId, 'note', { log: false, break: false });
+      expect(await subsCount(page, counterId, 'note')).toBe(0);
     });
 
     test('snapshot rows carry the watch fields', async ({ context }) => {
@@ -85,9 +90,9 @@ for (const [build, url] of [['default build', 'http://localhost:4192/'], ['produ
       expect(rows).toContainEqual({ name: 'value', watchable: true, watch: { log: true, break: false }, watchReason: undefined });
       expect(rows).toContainEqual({
         name: 'note',
-        watchable: false,
+        watchable: true,
         watch: null,
-        watchReason: 'note is not observed yet. Watch works once a binding reads it or it is @observable.',
+        watchReason: undefined,
       });
     });
 
@@ -217,8 +222,9 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await clickInPage(app, 'counter .increment');
     await expect.poll(() => lines.length).toBe(1);
 
+    // nothing observes note, but a click may create its observer
     await moreActions(panel, 'note').click();
-    await expect(menuItem(panel, 'Log changes to console')).toHaveCount(0);
+    await expect(menuItem(panel, 'Log changes to console')).toHaveCount(1);
     await expect(menuItem(panel, 'Log to console')).toHaveCount(1);
   });
 
@@ -262,24 +268,25 @@ test.describe('Row actions in the inspector (panel bridge)', () => {
     await expect(panel.locator('.watched-count')).toHaveCount(0);
   });
 
-  test('keying W and B on an unobserved row makes no hook call', async ({ context, extensionId }) => {
-    const { app, panel, ids } = await openPanel(context, extensionId);
-    await app.evaluate(() => {
-      const w = window as any;
-      const hook = w.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
-      const original = hook.setPropertyWatch;
-      w.__watchCalls = 0;
-      hook.setPropertyWatch = (...args: unknown[]) => (w.__watchCalls++, original.apply(hook, args));
-    });
+  test('W and B work on a field that nothing observes, which keeps its mark', async ({ context, extensionId }) => {
+    const { panel, ids } = await openPanel(context, extensionId);
     await panel.locator(`#tree-${ids.counter[0]}`).click();
-    const row = propertyRow(panel, 'note');
-    await row.focus();
-    await panel.keyboard.press('w');
-    await panel.keyboard.press('b');
-    // a check that the keys watch nothing on this row: give a late watch time to show
-    await panel.waitForTimeout(300);
+    const note = propertyRow(panel, 'note');
+    await expect(note.locator('.property-name')).toHaveClass(/not-observed/);
+    // the keys do nothing while the page has not answered the last one
+    const press = async (key: string, said: string) => {
+      await panel.keyboard.press(key);
+      await expect(panel.locator('[role=status][aria-live=polite]')).toHaveText(said);
+    };
+    await note.focus();
+    await press('w', 'Watching counter.note. Changes are logged in the page console.');
+    await expect(badge(panel, 'note')).toHaveText('logs changes');
+    await press('b', 'Pause when it changes set for counter.note.');
+    await expect(badge(panel, 'note')).toHaveText('logs changes, pauses on change');
+    await press('b', 'Pause when it changes removed from counter.note.');
+    await press('w', 'Stopped watching counter.note.');
     await expect(badge(panel, 'note')).toHaveCount(0);
-    expect(await app.evaluate(() => (window as any).__watchCalls)).toBe(0);
+    await expect(note.locator('.property-name')).toHaveClass(/not-observed/);
   });
 
   test('detaching a watched component drops the badge and announces the stop', async ({ context, extensionId }) => {
