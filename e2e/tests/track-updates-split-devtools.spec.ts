@@ -26,7 +26,7 @@ const misalignment = (scope: string) => `(() => {
   return Math.abs((box.top + box.bottom) / 2 - (text.top + text.bottom) / 2);
 })()`;
 const turnOn = (scope: string) => `(document.querySelector('${scope} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`;
-const RESULT = /^(No updates yet\. They appear here when a binding of this component writes to the page\.|\d\d:\d\d:\d\d\.\d{3} .+)/;
+const RESULT = /^(Repeat the action to see its updates\.|\d\d:\d\d:\d\d\.\d{3} .+)/;
 
 async function openPanel(port: string): Promise<Cdp> {
   const panel = await showPanel(port, 'Aurelia', '/panel.html');

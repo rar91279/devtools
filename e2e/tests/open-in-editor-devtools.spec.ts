@@ -224,7 +224,7 @@ test.describe('Open in editor in real DevTools', () => {
   });
 
   // The inspected-tab opener is replaced by a recorder, so no editor ever starts; window.open is recorded to prove it is unused
-  for (const [preset, name] of [['vscode', 'VS Code'], ['zed', 'Zed']] as const) {
+  for (const [preset, name] of [['vscode', 'VS Code'], ['cursor', 'Cursor'], ['windsurf', 'Windsurf'], ['zed', 'Zed']] as const) {
     test(`the ${name} chosen in Settings opens two components in a row through the inspected tab, with no new tab`, async () => {
       const panel = await openPanel(context, port, 'http://localhost:4192/', (app) => expect(app.locator('user-card').first()).toBeVisible());
       await originKnown(panel);

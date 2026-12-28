@@ -173,6 +173,10 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('forms-page');
     const header = `document.querySelector('#panel-components [data-section="plugin:au:validation"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+    await panel.eval(`(${row.replace("'forms-page'", "'nav-bar'")}.querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(false);
+    await panel.eval(`(${row}.querySelector('.node-name').click(), true)`);
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
     await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
     const section = '#panel-components section.plugin-section';
     await expect.poll(() => panel.eval<string>(`document.querySelector('${section} .plugin-summary')?.textContent.trim() ?? ''`)).toBe('Not validated yet.');

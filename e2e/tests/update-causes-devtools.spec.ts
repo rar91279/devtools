@@ -106,7 +106,7 @@ test.describe('Update causes in real DevTools', () => {
       panel.close();
     });
 
-    test(`Updates list one click under one head line, with the new value and the old one in the title, on Aurelia ${version}`, async () => {
+    test(`Updates list one click under one head line, with the old and the new value, on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
       await expect(app.locator('counter').first()).toBeVisible();
@@ -115,14 +115,15 @@ test.describe('Update causes in real DevTools', () => {
       await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
       const increment = app.locator('counter .increment').first();
       const rows = `[...(document.querySelector('${INSPECTOR} .recent-update-group')?.querySelectorAll('.recent-update') ?? [])].map((row) => [row.textContent.replace(/\\s+/g, ' ').trim(), row.title])`;
-      const valueRow = `${rows}.find(([text]) => text.startsWith('value → text: ')) ?? []`;
+      const valueRow = `${rows}.find(([text]) => text.startsWith('value in text: ')) ?? []`;
       // the first click may land before the page turned tracking on, so it only waits for a recorded write
       await expect.poll(async () => (await increment.click(), panel.eval<string[]>(valueRow)), { timeout: 10000 }).toHaveLength(2);
       await increment.click();
       const count = Number(await app.locator('counter .counter-value').first().textContent());
-      await expect.poll(() => panel.eval<string[]>(valueRow), { timeout: 10000 }).toEqual([`value → text: ${count}`, `Before: ${count - 1}`]);
-      if (version === 2) expect(await panel.eval<string[][]>(rows)).toContainEqual([`span.title: "Doubled: ${count * 2}"`, `Doubled: \${doubled}\nBefore: "Doubled: ${(count - 1) * 2}"`]);
-      else expect(await panel.eval<string[][]>(rows)).toContainEqual([`doubled → span.title: ${count * 2}`, `Before: ${(count - 1) * 2}`]);
+      await expect.poll(() => panel.eval<string[]>(valueRow), { timeout: 10000 }).toEqual([`value in text: ${count - 1} → ${count}`, `value in text: ${count - 1} → ${count}`]);
+      const title = version === 2 ? `span.title: "Doubled: ${(count - 1) * 2}" → "Doubled: ${count * 2}"` : `doubled in span.title: ${(count - 1) * 2} → ${count * 2}`;
+      if (version === 2) expect(await panel.eval<string[][]>(rows)).toContainEqual([title, `Doubled: \${doubled}\n${title}`]);
+      else expect(await panel.eval<string[][]>(rows)).toContainEqual([title, title]);
       panel.close();
     });
 

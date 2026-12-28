@@ -88,12 +88,12 @@ test.describe('Update highlighting in real DevTools', () => {
     await panel.eval(`(${header}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe('Track updates is off. Turn on');
     await panel.eval(`(document.querySelector('${INSPECTOR} .recent-updates button[aria-label="Turn on Track updates"]').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('No updates yet.');
+    await expect.poll(() => panel.eval<string>(`${UPDATES}?.textContent ?? ''`)).toContain('Repeat the action to see its updates.');
 
     await expect.poll(async () => {
       await clickIncrement(app);
-      return panel.eval<string[]>(`[...document.querySelectorAll('${INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().replace(/\\d+$/, ''))`);
-    }, { timeout: 10000 }).toContain('value → text: ');
+      return panel.eval<string[]>(`[...document.querySelectorAll('${INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().replace(/(\\d+ → )?\\d+$/, ''))`);
+    }, { timeout: 10000 }).toContain('value in text: ');
     expect(await panel.eval<string>(`${UPDATES}.textContent`)).toContain('click → increment()');
     expect(await panel.eval<string>(`${UPDATES}.textContent`)).not.toContain('Record the Timeline');
     const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update-head time').textContent`);

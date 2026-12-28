@@ -529,7 +529,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     panel.close();
   });
 
-  test('Track updates flashes counter, counts it, lists value → text in Updates, and Alt+U turns it off', async () => {
+  test('Track updates flashes counter, counts it, lists value in text in Updates, and Alt+U turns it off', async () => {
     const app = await openV1(context);
     const errors: string[] = [];
     app.on('pageerror', (e) => errors.push(e.message));
@@ -558,8 +558,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${ROW('counter')}.querySelector('.node-kind.count')?.textContent.trim() ?? ''`)).toMatch(/^\d+ updates?$/);
     await expect.poll(async () => {
       await increment();
-      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().replace(/\\d+$/, ''))`);
-    }, { timeout: 10000 }).toContain('value → text: ');
+      return panel.eval<string[]>(`[...document.querySelectorAll('${PANEL_INSPECTOR} .recent-update')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim().replace(/(\\d+ → )?\\d+$/, ''))`);
+    }, { timeout: 10000 }).toContain('value in text: ');
     expect(await panel.eval<string>(`document.querySelector('${PANEL_INSPECTOR} .recent-updates').textContent`)).toContain('click → increment()');
 
     await panel.eval(`(document.querySelector('[role=tab]').focus(), true)`);
@@ -1175,6 +1175,10 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await showTab(panel, 'Components');
     await selectRow(panel, 'plugin-demo');
     const header = `document.querySelector('${PANEL_INSPECTOR} [data-section="plugin:au:validation"]')`;
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
+    await selectRow(panel, 'nav-bar');
+    await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(false);
+    await selectRow(panel, 'plugin-demo');
     await expect.poll(() => panel.eval<boolean>(`!!${header}`)).toBe(true);
     await panel.eval(`(${header}.getAttribute('aria-expanded') === 'false' && ${header}.click(), true)`);
     const section = `${PANEL_INSPECTOR} section.plugin-section`;

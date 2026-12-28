@@ -66,6 +66,29 @@ for (const [label, url] of [['Aurelia 1', 'http://localhost:4175/'], ['Aurelia 2
       panel.close();
     });
 
+    test('logs the created service with Alt+L and from the menu, and keeps the container tree as high as its rows', async () => {
+      const { app, panel } = await openAuthState(context, port, url);
+      const logs: string[] = [];
+      app.on('console', (message) => logs.push(message.text()));
+      const logged = () => logs.filter((text) => text.includes('Services › ')).length;
+      await panel.eval(`(document.activeElement?.blur(), window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', altKey: true, bubbles: true, cancelable: true })), true)`);
+      await expect.poll(logged).toBe(1);
+      await expect.poll(() => panel.eval<string>(STATUS)).toMatch(/^Logged .+ to console$/);
+      await panel.eval(`(document.querySelector('#panel-services .services-detail .more-actions > button').click(), true)`);
+      const item = `document.querySelector('#panel-services .services-detail .more-menu [role=menuitem]')`;
+      await expect.poll(() => panel.eval<string>(`${item}?.textContent.trim() ?? ''`)).toBe('Log to console');
+      await panel.eval(`(${item}.click(), true)`);
+      await expect.poll(logged).toBe(2);
+
+      const heights = await panel.eval<{ start: number; rows: number; pane: number }>(`(() => {
+        const start = document.querySelector('#panel-services .services-tree').parentElement;
+        const px = (el) => el.getBoundingClientRect().height;
+        return { start: px(start), rows: px(start.querySelector('.tree-body')), pane: px(start.parentElement) };
+      })()`);
+      expect(Math.abs(heights.start - Math.max(Math.min(heights.rows, heights.pane * 0.35), Math.min(heights.rows, 60)))).toBeLessThanOrEqual(1);
+      panel.close();
+    });
+
     test('a filter that matches nothing says so and Clear filter lists the services again with focus in the filter', async () => {
       const { panel } = await openAuthState(context, port, url);
       const OPTIONS = `document.querySelectorAll('#panel-services [role=option]').length`;
