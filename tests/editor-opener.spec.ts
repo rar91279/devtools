@@ -106,9 +106,9 @@ describe('EditorOpener', () => {
       expect(await noteOf(TARGET, gone)).toStartWith('Could not open user-card in your editor: ');
     });
 
-    it('keeps the question for same-named files as it is', async () => {
+    it('names same-named files as the reason and does not ask to pick where nothing can be picked', async () => {
       const message = 'Several files are named user-card. Pick one:';
-      expect(await noteOf(TARGET, { ok: false, message, choices: [] })).toBe(message);
+      expect(await noteOf(TARGET, { ok: false, message, choices: [] })).toBe('Could not open user-card in your editor: Several files are named user-card.');
     });
 
     it('says nothing for an opened file or a missing project folder', async () => {

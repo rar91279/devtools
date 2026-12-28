@@ -109,10 +109,10 @@ export class EditorOpener {
     if (!this.handOverTimer) this.note = null;
   }
 
-  private setNote(subject: string, { ok, message, file, choices }: EditorOpenResult): void {
+  private setNote(subject: string, { ok, message, file }: EditorOpenResult): void {
     this.dropNote();
     if (ok && message.startsWith('Opened ')) return;
-    this.note = ok || choices ? message : couldNotOpenInEditor(file ?? subject, withoutNotOpened(message));
+    this.note = ok ? message : couldNotOpenInEditor(file ?? subject, withoutNotOpened(message));
     if (ok) this.handOverTimer = setTimeout(() => this.dropNote(), HAND_OVER_MS);
   }
 

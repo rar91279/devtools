@@ -18,7 +18,7 @@ Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
 - The announcement stays as it is; the note is no live region, so nothing is read twice.
 - Where a line of its own shows the same failure (Router, inspector in the panel), that line stays and the status bar stays empty.
 - Without a project folder or template the click still opens Settings; no note.
-- A same-named file that has to be chosen gets the note with the message of today; the choice buttons stay in the inspector.
+- Several files of the same name are a failure like any other: "Could not open user-card in your editor: Several files are named user-card." The note leaves out "Pick one:", because only the inspector has the choice buttons; there its own notice keeps the full message.
 
 ## Risks
 

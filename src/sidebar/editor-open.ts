@@ -63,9 +63,10 @@ export interface EditorOpenResult {
 
 export const JETBRAINS_REFUSED = 'Your JetBrains IDE did not open the file.';
 const NOT_OPENED = ' and did not open the file';
+const PICK_ONE = ' Pick one:';
 
-/** The reason alone, for a sentence that already says that the file did not open */
-export const withoutNotOpened = (message: string): string => message.replace(`${JETBRAINS_REFUSED} `, '').replace(NOT_OPENED, '');
+/** The reason alone, for a sentence that already says that the file did not open and has no files to pick from */
+export const withoutNotOpened = (message: string): string => message.replace(`${JETBRAINS_REFUSED} `, '').replace(NOT_OPENED, '').replace(PICK_ONE, '');
 
 export type OpenExternal = (link: string) => Promise<boolean>;
 
