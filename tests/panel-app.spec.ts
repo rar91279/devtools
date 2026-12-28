@@ -576,6 +576,16 @@ describe('PanelApp', () => {
       expect(app.componentsTab.selectComponent).toHaveBeenCalledWith('aui-3');
     });
 
+    it('a component entry keeps its frame while an iframe is selected', () => {
+      app.selectedFrame = 'http://f/';
+      for (const name of ['counter', 'app']) {
+        ctrlK();
+        run(name);
+        jest.runOnlyPendingTimers();
+      }
+      expect(app.componentsTab.selectComponent.mock.calls).toEqual([['aui-3'], ['aui-1@http://f/']]);
+    });
+
     it('Record a profile and Record the Timeline show the tab and press its button, named by what it will do', () => {
       app.timelineTab = { recording: false, loaded: null, toggleRecording: mock(), onTabActive: mock() };
       app.profilerTab = { recording: false, toggleRecording: mock(), readRecordingEnd: mock() };
@@ -797,6 +807,16 @@ describe('PanelApp', () => {
       await tasksSettled();
       expect(app.componentsTab.selectComponent).toHaveBeenLastCalledWith('aui-2');
       expect(app.inspector.openPickedInEditor).toHaveBeenCalledTimes(1);
+    });
+
+    it('a link of another tab selects the component of the selected iframe, also before the Components tab exists', () => {
+      app.selectedFrame = 'https://shop.test/frame';
+      app.selectComponent('aui-2');
+      expect(app.pendingComponentId).toBe('aui-2@https://shop.test/frame');
+      app.componentsTab = { selectComponent: mock() };
+      app.selectComponent('aui-2');
+      app.selectComponent('aui-2@https://shop.test/frame');
+      expect(app.componentsTab.selectComponent.mock.calls).toEqual([['aui-2@https://shop.test/frame'], ['aui-2@https://shop.test/frame']]);
     });
 
     it('a pick in an iframe selects the component of that frame, not the one of the top page with the same id', () => {

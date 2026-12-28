@@ -19,7 +19,7 @@ import { type AppSummary, ContainerLookup, HookEvent, InspectedFrame, OPEN_REQUE
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards, type AppCard } from './tabs/overview-tab';
 import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from '../sidebar/components/property-list';
-import { frameKey } from '../shared/frame-key';
+import { frameKey, splitFrameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
 import { ProfilerTab, type OpenedProfile } from './tabs/profiler-tab';
 import { readProfileFile } from './profile-file';
@@ -190,7 +190,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       action('Show keyboard shortcuts', () => this.openSettings(SHORTCUTS_FOCUS), keys('Show the keyboard shortcuts (not while typing in a text field)')),
       ...(this.selectedElement && !this.componentsTab?.inspectorReadonly ? [action('Show reactivity graph', () => this.showReactivityGraph())] : []),
       ...this.recordEntries(action),
-      ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail, whenTyped }): PaletteEntry => ({ group: 'Components', label: name, detail, ...(whenTyped && { whenTyped }), run: () => this.selectComponent(id) })),
+      ...(this.componentsTab?.paletteRows() ?? []).map(({ id, name, detail, whenTyped }): PaletteEntry => ({ group: 'Components', label: name, detail, ...(whenTyped && { whenTyped }), run: () => this.selectComponent(splitFrameKey(id).frame ? id : `${id}@`) })),
     ];
   }
 
@@ -783,15 +783,17 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   protected override selectPicked(componentId: string): void {
-    this.selectComponent(frameKey(componentId, this.selectedFrame));
+    this.selectComponent(componentId);
   }
 
-  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. */
+  /** Cross-tab entry point: shows the Components tab and selects, reveals and focuses the row; an unknown id waits for one more tree read. A plain id is one of the selected frame, which the other tabs read. */
   readonly selectComponent = (componentId: string): void => {
+    const { id, frame = this.selectedFrame } = splitFrameKey(componentId);
+    const key = frameKey(id, frame);
     this.activeTab = 'components';
-    this.widenScopeFor(componentId);
-    if (this.componentsTab) this.componentsTab.selectComponent(componentId);
-    else this.pendingComponentId = componentId;
+    this.widenScopeFor(key);
+    if (this.componentsTab) this.componentsTab.selectComponent(key);
+    else this.pendingComponentId = key;
   };
 
   /** Cross-tab entry point: shows the Components tab with the search set to the text */
@@ -868,6 +870,6 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private async onOpenPanel(message: OpenPanelMessage): Promise<void> {
     if (message.tabId !== this.debugHost.getInspectedTabId()) return;
     if (message.frameUrl !== undefined && message.frameUrl !== this.selectedFrame && !(await this.enterFrame(message.frameUrl))) return;
-    if (message.componentId) this.selectComponent(frameKey(message.componentId, message.frameUrl ?? null));
+    if (message.componentId) this.selectComponent(`${message.componentId}@${message.frameUrl ?? ''}`);
   }
 }
