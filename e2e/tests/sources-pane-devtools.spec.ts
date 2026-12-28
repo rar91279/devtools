@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
-import { connect, frontend, launchWithDevTools, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { connect, frontend, launchWithDevTools, realKey, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia pane in the Sources sidebar in real DevTools: it shows the component last selected in the panel,
 // and while the page is paused in a component's method it shows that component, with the values at the pause. The test pauses through its own CDP connection to the page.
@@ -141,6 +141,11 @@ test.describe('Aurelia pane in Sources in real DevTools', () => {
       await expect.poll(() => pane.eval<string>(PANE_NAME), { timeout: 10000 }).toBe('user-card');
       expect(await pane.eval<string[]>(PANE_NOTES)).toEqual(['Last selected']);
       expect(await pane.eval<number>(`document.querySelectorAll('sources-app .property-value.editable').length`)).toBe(0);
+
+      await realKey(pane, 'Minus', '?', 8, { target: `document.querySelector('sources-app .toolbar button')` });
+      await realKey(pane, 'KeyP', 'p', 1);
+      await pane.eval('new Promise((r) => setTimeout(() => r(true), 300))');
+      expect(await pane.eval<boolean[]>(`(({ settingsOpen, isElementPickerActive }) => [settingsOpen, isElementPickerActive])(document.querySelector('sources-app').$au['au:resource:custom-element'].viewModel)`)).toEqual([false, false]);
 
       const rootName = await readRootName(panel);
       (await showPanel(port, 'Aurelia', '/panel.html')).close();

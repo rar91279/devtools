@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { SELECTED_PANEL, connectSidebar, expectAppSource, expectFindFocus, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { DRAWER_VISIBLE, SELECTED_PANEL, connectSidebar, expectAppSource, expectFindFocus, frontend, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // The Components inspector in real DevTools: selection goes through inspectedWindow.eval and getCustomElementInfo on the host.
@@ -123,8 +123,7 @@ test.describe('Components inspector in real DevTools', () => {
       await expect(app.locator('counter').first()).toBeVisible();
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       const devtools = await frontend(port);
-      const drawerVisible = `(async () => (await import('./ui/legacy/legacy.js')).InspectorView.InspectorView.instance().drawerVisible())()`;
-      expect(await devtools.eval<boolean>(drawerVisible)).toBe(false);
+      expect(await devtools.eval<boolean>(DRAWER_VISIBLE)).toBe(false);
       await select(panel, 'counter');
       await panel.eval(`(document.querySelector(${js(`${INSPECTOR} button[aria-label="More actions"]`)}).click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('menuitem');
@@ -132,7 +131,7 @@ test.describe('Components inspector in real DevTools', () => {
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector(${js(`${INSPECTOR} [role=menu]`)})`)).toBe(false);
       expect(await panel.eval<string>(`document.activeElement?.getAttribute('aria-label') ?? ''`)).toBe('More actions');
       await panel.eval('new Promise((r) => setTimeout(() => r(true), 300))');
-      expect(await devtools.eval<boolean>(drawerVisible)).toBe(false);
+      expect(await devtools.eval<boolean>(DRAWER_VISIBLE)).toBe(false);
       devtools.close();
       panel.close();
     });

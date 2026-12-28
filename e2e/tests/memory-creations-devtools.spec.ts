@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { frontend, launchWithDevTools, showPanel, SOURCES_SELECTION, type Cdp } from '../helpers/devtools-cdp';
+import { frontend, launchWithDevTools, pressArrow, pressSpace, showPanel, SOURCES_SELECTION, type Cdp } from '../helpers/devtools-cdp';
 import { misplaced, sectionIndents, type SectionIndent } from '../helpers/indent';
 
 // Record creations samples where Aurelia creates components, views, bindings and subscriptions (round 51 item 8)
@@ -102,6 +102,21 @@ test.describe('Memory tab Record creations in real DevTools', () => {
       const devtools = await frontend(port);
       await expect.poll(() => devtools.eval<string>(SOURCES_SELECTION), { timeout: 10000 }).toMatch(opened);
       devtools.close();
+      panel.close();
+    });
+
+    test(`${name}: Space and the arrows do not scroll the tab around the graph`, async () => {
+      const { app, panel } = await openMemory(url);
+      await recordAddUser(app, panel);
+      const body = `document.querySelector('${TAB} .memory-body')`;
+      const state = `({ top: ${body}.scrollTop, focused: ${CELLS}.indexOf(document.activeElement) })`;
+      await panel.eval(`(${CELLS}[0].click(), ${body}.querySelector('.flame-graph').style.marginBottom = '2000px', true)`);
+      await expect.poll(() => panel.eval<boolean>(`${body}.scrollHeight > ${body}.clientHeight`)).toBe(true);
+      await panel.eval(`(${CELLS}[0].focus(), ${body}.scrollTop = 20, true)`);
+      await pressSpace(panel);
+      expect(await panel.eval(state)).toEqual({ top: 20, focused: 0 });
+      await pressArrow(panel, 'ArrowUp');
+      expect(await panel.eval(state)).toEqual({ top: 20, focused: 0 });
       panel.close();
     });
 

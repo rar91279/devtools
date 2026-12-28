@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
+import { DRAWER_VISIBLE, SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: Open in Sources runs inspect() through inspectedWindow.eval, and Ctrl+F
 // arrives as a trusted key event inside the extension panel.
@@ -170,6 +170,22 @@ test.describe('Router tab in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${navigate}?.value ?? 'no field'`), { timeout: 10000 }).toBe('');
     panel.close();
   });
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`Esc in the empty Navigate field goes to the routes and leaves the drawer closed on ${name}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      const panel = await openRouterTab(port, app);
+      const devtools = await frontend(port);
+      expect(await devtools.eval<boolean>(DRAWER_VISIBLE)).toBe(false);
+      await realKey(panel, 'Escape', 'Escape', 0, { target: `document.querySelector('#panel-router input[aria-label="Navigate to path"]')` });
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.getAttribute('role') ?? ''`)).toBe('treeitem');
+      await panel.eval('new Promise((r) => setTimeout(() => r(true), 300))');
+      expect(await devtools.eval<boolean>(DRAWER_VISIBLE)).toBe(false);
+      devtools.close();
+      panel.close();
+    });
+  }
 
   test('Ctrl+F in the Router tab focuses Find route', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());

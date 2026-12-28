@@ -286,6 +286,25 @@ export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1
   if (!(await options.effect())) await press();
 }
 
+/** A real Space with its character, which is what scrolls a page; returns once a scroll it started had time to run */
+export async function pressSpace(cdp: Cdp) {
+  const base = { code: 'Space', key: ' ', windowsVirtualKeyCode: 32 };
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', text: ' ', ...base });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  await cdp.eval('new Promise((r) => setTimeout(() => r(true), 300))');
+}
+
+/** A real arrow key; returns once a scroll it started had time to run */
+export async function pressArrow(cdp: Cdp, key: 'ArrowUp' | 'ArrowDown') {
+  const base = { code: key, key, windowsVirtualKeyCode: key === 'ArrowUp' ? 38 : 40 };
+  await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...base });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  await cdp.eval('new Promise((r) => setTimeout(() => r(true), 300))');
+}
+
+/** Whether the drawer of DevTools is open, asked in its own window */
+export const DRAWER_VISIBLE = `(async () => (await import('./ui/legacy/legacy.js')).InspectorView.InspectorView.instance().drawerVisible())()`;
+
 /** Presses a real Ctrl+F on the focused tree row of `#panel-<tab>` and expects focus to land, and stay, on the field named `label` */
 export async function expectFindFocus(panel: Cdp, tab: string, label: string) {
   const focused = () => panel.eval<string>(`document.hasFocus() ? document.activeElement?.getAttribute('aria-label') ?? '' : 'DevTools took focus'`);

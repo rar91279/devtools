@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, expectAppSource, frontend, launchWithDevTools, pressArrow, pressSpace, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // The Profiler inside real DevTools: Open in Sources goes through the page's scripts and a source map, and Ctrl+wheel
 // arrives as trusted input in the extension panel, where DevTools must not zoom itself instead.
@@ -139,6 +139,21 @@ test.describe('Profiler tab in real DevTools', () => {
       expect(await panel.eval(nameStyle)).toMatchObject({ opaque: true, tinted: true, onTop: true });
       await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
       await expect.poll(() => panel.eval(nameStyle)).toEqual({ opaque: true, tinted: false, onTop: true, outline: 'solid 1px -1px' });
+      panel.close();
+    });
+
+    test(`Space and the arrows move the Waterfall row without scrolling its pane on ${name}`, async () => {
+      const { panel } = await record(url, async (app) => app.locator('.add-user-btn').click());
+      await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${ROWS}').length`), { timeout: 10000 }).toBeGreaterThan(1);
+      const scroller = `document.querySelector('#panel-profiler .wf-scroll')`;
+      const rows = `[...document.querySelectorAll('${ROWS}')]`;
+      const state = `({ top: ${scroller}.scrollTop, focused: ${rows}.indexOf(document.activeElement), selected: ${rows}.findIndex((r) => r.getAttribute('aria-selected') === 'true') })`;
+      await panel.eval(`(${scroller}.querySelector('.wf-grid').style.paddingBottom = '2000px', ${rows}[0].click(), ${rows}[0].focus(), ${scroller}.scrollTop = 0, true)`);
+      expect(await panel.eval<boolean>(`${scroller}.scrollHeight > ${scroller}.clientHeight`)).toBe(true);
+      await pressArrow(panel, 'ArrowDown');
+      expect(await panel.eval(state)).toEqual({ top: 0, focused: 1, selected: 0 });
+      await pressSpace(panel);
+      expect(await panel.eval(state)).toEqual({ top: 0, focused: 1, selected: 1 });
       panel.close();
     });
 
