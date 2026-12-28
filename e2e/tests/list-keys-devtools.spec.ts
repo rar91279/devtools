@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
 import { launchWithDevTools, openPanelReady, PANEL_VM, type Cdp } from '../helpers/devtools-cdp';
+import { stable } from '../helpers/stable';
 
 // Every list and value works with the same keys: arrows, Home, End and PgDn select, Enter goes to the details and Esc back,
 // → and ← open and close values, ↓ opens a menu, and no key changes the page
@@ -79,7 +80,8 @@ test.describe('List and value keys in real DevTools', () => {
         const buttons = `[...document.querySelectorAll(${JSON.stringify(`${detail} [aria-expanded]`)})].map((el) => el.getAttribute('aria-expanded')).join()`;
         await press(panel, 'Enter');
         await expect.poll(() => focusedIn(detail), { message: `${tab}: Enter` }).toBe(true);
-        const before = await panel.eval<string>(buttons);
+        // the sections of the details arrive one after the other
+        const before = await stable(() => panel.eval<string>(buttons));
         await press(panel, 'Enter');
         expect([await focusedIn(detail), await panel.eval<string>(`${PANEL_VM}.activeTab`), await panel.eval<string>(buttons)]).toEqual([true, tab, before]);
         await press(panel, 'Escape');

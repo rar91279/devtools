@@ -32,8 +32,12 @@ for (const { name, url } of [
 
       (await inspectInElements(port, 'user-card')).close();
       const sidebar: Cdp = await connectSidebar(port);
-      await sidebar.eval(type('component-search input', 'UserCard'));
-      await expect.poll(() => sidebar.eval<string[]>(OPTIONS), { timeout: 10000 }).toEqual(expect.arrayContaining(['user-card']));
+      // Chrome can load the pane's page once more right after it opened, and the text is gone with the first one
+      const search = async () => {
+        if ((await sidebar.eval<string | undefined>(`document.querySelector('component-search input')?.value`)) === '') await sidebar.eval(type('component-search input', 'UserCard'));
+        return sidebar.eval<string[]>(OPTIONS);
+      };
+      await expect.poll(search, { timeout: 10000 }).toEqual(expect.arrayContaining(['user-card']));
       sidebar.close();
     } finally {
       await context.close();

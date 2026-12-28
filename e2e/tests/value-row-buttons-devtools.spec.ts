@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage } from '@playwright/test';
-import { chooseRowAction, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { chooseRowAction, launchWithDevTools, openInternals, openPanelReady, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Every value row has Copy and then More actions at its right end, and a right-click opens that menu.
 
@@ -96,7 +96,7 @@ test.describe('Buttons on value rows in real DevTools', () => {
       app.on('console', (message) => message.text().includes('[Aurelia DevTools]') && logs.push(message));
       await app.goto(url);
       await expect(app.locator('counter .increment').first()).toBeVisible();
-      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const panel = await openPanelReady(port, app, ['getMessageLog']);
       await panel.eval(`(${VM}.activeTab = 'messaging', true)`);
       await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording as boolean), { timeout: 10000 }).toBe(true);
       await app.locator('counter .increment').first().click();

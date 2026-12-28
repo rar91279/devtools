@@ -79,9 +79,11 @@ test.describe('Open template in real DevTools', () => {
     });
 
     test('Aurelia 2 dev server: Open template in Sources shows the user-card.html markup, not the compiled module', async () => {
+      test.setTimeout(60000);
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(DEV_URL);
-      await expect(app.locator('user-card').first()).toBeVisible();
+      // the first page of a cold dev server waits for its dependencies
+      await expect(app.locator('user-card').first()).toBeVisible({ timeout: 30000 });
       const panel = await showPanel(port, 'Aurelia', '/panel.html');
       await selectWithMenu(panel, 'user-card');
       await expect.poll(() => panel.eval<string[]>(MENU_ITEMS), { timeout: 10000 }).toContain('Open template in editor');
