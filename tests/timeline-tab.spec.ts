@@ -1913,6 +1913,44 @@ describe('timeline-tab links', () => {
       expect(tab.eventFacts[0]).toMatchObject({ term: 'Path', value: '/about' });
       await stop(true);
     });
+
+    it('keeps its facts in the page while other rows arrive and drops only From with the row it names', async () => {
+      const { appHost, shell, tab, stop } = await render();
+      tab.bufferSize = 50;
+      shell.push(nav(4, 'Navigated to /'), nav(5, 'Navigated to /about'));
+      await settle();
+      tab.select(tab.items[1]);
+      await settle();
+      const values = () => [...appHost.querySelectorAll<HTMLElement>('.timeline-detail .facts dd')];
+      const texts = () => values().map((dd) => dd.textContent);
+      const [from, path] = values();
+      expect(texts().slice(0, 2)).toEqual(['/', '/about']);
+
+      shell.push(row());
+      await settle();
+      expect([values()[0] === from, values()[1] === path]).toEqual([true, true]);
+
+      shell.push(...Array.from({ length: 48 }, () => row()));
+      await settle();
+      expect(tab.items[0].title).toBe('Navigated to /about');
+      expect(texts()[0]).toBe('/about');
+      expect(values()[0] === path).toBe(true);
+      await stop(true);
+    });
+
+    it('shows the facts of the navigation that is selected next', async () => {
+      const { appHost, shell, tab, stop } = await render();
+      shell.push(nav(4, 'Navigated to /'), nav(5, 'Navigated to /about'), nav(6, 'Navigated to /users'));
+      await settle();
+      const shown = async (index: number) => {
+        tab.select(tab.items[index]);
+        await settle();
+        return [...appHost.querySelectorAll('.timeline-detail .facts dd')].slice(0, 2).map((dd) => dd.textContent);
+      };
+      expect(await shown(1)).toEqual(['/', '/about']);
+      expect(await shown(2)).toEqual(['/about', '/users']);
+      await stop(true);
+    });
   });
 
   it('starts with a closed Payload on a navigation and keeps the state apart from other rows', async () => {
