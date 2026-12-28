@@ -58,7 +58,7 @@ import { createComponentExtras } from './component-extras';
 import { createComponentInfo, detectControllerVersion } from './component-info';
 import { createScopeChain, scopeOf } from './scope-chain';
 import { installAgentTools, lineOf } from './agent-tools';
-import { DETACHED, errorOf, errorText } from './error-text';
+import { DETACHED, errorText, guarded } from './error-text';
 import { appFrame, writerFrame } from '../shared/stack';
 import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
@@ -602,14 +602,6 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const { extractDependencies, extractEnhancedDISnapshot } = createDISnapshots({ detectControllerVersion, getInstanceId, overlay, services, errorMessage: errorText });
   const { extractLifecycleHooks, extractComputedProperties, readComputedProperty, extractRouteInfo } = createComponentExtras({ detectControllerVersion, formatPreview, getInstanceId, pre, routerDeps, setValueOnDebugInfo });
   const byKey = <T,>(read: (controller: any) => T) => (componentKey: string) => read(findControllerByKey(componentKey));
-  /** A read that throws answers { error } */
-  const guarded = <A extends unknown[], T>(read: (...args: A) => T) => (...args: A) => {
-    try {
-      return read(...args);
-    } catch (error) {
-      return errorOf(error);
-    }
-  };
   const hooks = {
     getApps: () => getApps(window, pre, (r, c = r.aurelia?.root) => ({ rootId: (c = c?.controller ?? (c?.behavior && c)) && getInstanceId(c), router: (router.findRouter([r]) as { status?: string }).status != 'no-router', stores: appStores(r, getByName).map(([n]) => n), plugins: builtInPlugins([r]).map((p) => p.label), hydrated: !!c?.ssrScope || undefined })),
     setStreaming: (on: boolean) => {

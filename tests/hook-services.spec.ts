@@ -406,6 +406,22 @@ describe('services: containers', () => {
   });
 });
 
+describe('services: a page that throws', () => {
+  it('answers { error } from every read of a container', () => {
+    const throws = (): never => { throw new Error('kaboom'); };
+    const services = createServices({ getAppRecords: throws, getControllerByInstanceId: throws } as any);
+    const answers = {
+      listContainers: services.listContainers(),
+      listRegistrations: services.listRegistrations('root:0'),
+      getServiceState: services.getServiceState('root:0', 'A'),
+      getServiceSource: services.getServiceSource('root:0', 'A'),
+      getRegistrationConsumers: services.getRegistrationConsumers('root:0', 'A'),
+      findContainerId: services.findContainerId('aui-1'),
+    };
+    for (const [name, answer] of Object.entries(answers)) expect({ name, answer }).toEqual({ name, answer: { error: 'kaboom' } });
+  });
+});
+
 describe('services: state', () => {
   const auth = Object.assign(new AuthService(), { loggedIn: true });
   const setup2 = () => {
