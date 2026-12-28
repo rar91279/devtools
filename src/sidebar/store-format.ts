@@ -14,6 +14,16 @@ export function actionLabel(action: unknown): string {
   return formatValue(action);
 }
 
+/** The action without what its label says already; undefined when nothing else is left */
+export function actionPayload(action: unknown): unknown {
+  if (!action || typeof action !== 'object' || Array.isArray(action)) return Array.isArray(action) ? action : undefined;
+  const label = actionLabel(action);
+  const entries = Object.entries(action);
+  const labelKey = ['type', 'name'].find((key) => entries.some(([name, value]) => name === key && value === label));
+  const rest = entries.filter(([name, value]) => name !== labelKey && !(name === 'type' && value === undefined) && !(name === 'pipedActions' && Array.isArray(value) && value.length === 1));
+  return rest.length ? Object.fromEntries(rest) : undefined;
+}
+
 const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
 
 /** Plain JSON as nested read-only rows; a closed row builds its children when opened (`expandedValue.build`), and no row carries a debugId, so expanding never calls the host. */

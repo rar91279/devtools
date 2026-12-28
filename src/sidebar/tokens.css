@@ -61,6 +61,7 @@
   --layer-events: var(--accent);
   --layer-bus: var(--syntax-tag);
   --layer-nav: var(--syntax-number);
+  --layer-store: var(--syntax-attr);
 
   /* Profiler waterfall rows: DevTools Performance colours, Aurelia magenta for Aurelia's own work */
   --wf-navigation: #00796b;

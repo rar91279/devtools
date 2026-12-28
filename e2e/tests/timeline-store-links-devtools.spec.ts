@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
-// Links from Timeline rows to Elements and the Router, and from a Store action to the Timeline, in real DevTools.
+// Links from Timeline rows to Elements and the Router, and between Store actions and their Timeline rows, in real DevTools.
 
 const js = JSON.stringify;
 const V1_URL = 'http://localhost:4175/';
@@ -109,7 +109,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     panel.close();
   });
 
-  test('Show in Timeline on a Store action selects the row of that moment', async ({ baseURL }) => {
+  test('Show in Timeline on a Store action selects its row', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/`);
     await expect(app.locator('.store-count')).toHaveText('0');
@@ -124,18 +124,56 @@ test.describe('Timeline and Store links in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
     const show = `document.querySelector('#panel-store button[aria-label="Show in Timeline: increment"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${show} && !${show}.disabled`)).toBe(true);
-    const actionTime = await panel.eval<number>(`document.querySelector('store-tab').$au['au:resource:custom-element'].viewModel.selected.t`);
     await panel.eval(`(${show}.click(), true)`);
 
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
     const selected = `${VM}.timelineTab.selected?.row`;
     await expect.poll(() => panel.eval<boolean>(`!!${selected} && document.querySelector('#panel-timeline [role=option][aria-selected="true"]')?.id === ${VM}.timelineTab.selected.domId`)).toBe(true);
-    expect(Math.abs((await panel.eval<number>(`${selected}.t`)) - actionTime)).toBeLessThanOrEqual(1000);
+    expect(await panel.eval<string>(`${selected}.id`)).toBe('store:default:1');
     await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`${VM}.timelineTab.selected.domId`));
     const names = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => [el.textContent.trim(), el.title])`;
     expect(await panel.eval<string[][]>(names)).toContainEqual(['click → dispatch increment', "click → {'type':'increment'}\nDouble-click or Alt+Enter: Select in Components"]);
     panel.close();
   });
+
+  for (const { version, url, button, action, click, cause } of [
+    { version: 2, url: 'http://localhost:4174/', button: '.store-add-btn', action: 'addItem', click: 'click → dispatch addItem', cause: 'Caused by click → dispatch addItem in store-panel' },
+    { version: 1, url: V1_URL, button: '.add-todo-btn', action: 'addTodo', click: 'click → addTodo()', cause: 'Caused by click → app.addTodo()' },
+  ])
+    test(`A Store action has a row with its click as cause, and one after a timer has a row too, on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator(button)).toBeVisible();
+      const panel = await openPanel(port);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .layer-chip:last-child')?.textContent.trim()`), { timeout: 15000 }).toBe('Store');
+      const rows = `[...document.querySelectorAll('#panel-timeline [role=option]')].map((o) => o.querySelector('.timeline-tag').textContent.trim() + ' ' + o.querySelector('.timeline-title').textContent.trim()).filter((text) => /^Store |^DOM event /.test(text))`;
+      await record(panel, app);
+      await app.locator(button).click();
+      await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual([`Store ${action}`, `DOM event ${click}`]);
+
+      await panel.eval(`(${OPTION(`^${action}$`)}.click(), true)`);
+      const causeLine = `document.querySelector('#panel-timeline .timeline-detail .cause-line')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`;
+      await expect.poll(() => panel.eval<string>(causeLine)).toBe(cause);
+      await panel.eval(`(${DETAIL_BUTTON('Show in Store')}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('store');
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store [role=option][aria-selected="true"] .store-label')?.textContent.trim()`)).toBe(action);
+      await expect.poll(() => panel.eval<string | null>(`document.activeElement?.getAttribute('aria-selected')`)).toBe('true');
+
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      await app.evaluate(
+        (v) =>
+          void setTimeout(() => {
+            if (v === 2) (document.querySelector('store-panel') as any).$au['au:resource:custom-element'].viewModel.addFromCode();
+            else (document.querySelector('.add-todo-btn') as any).closest('[aurelia-app]').aurelia.root.viewModel.addTodo();
+          }),
+        version
+      );
+      await expect.poll(() => panel.eval<string[]>(rows), { timeout: 10000 }).toEqual([`Store ${action}`, `Store ${action}`, `DOM event ${click}`]);
+      await panel.eval(`(${OPTION(`^${action}$`)}.click(), true)`);
+      await expect.poll(() => panel.eval<number>(`${VM}.timelineTab.selected?.row.seq`)).toBe(2);
+      expect(await panel.eval<string>(causeLine)).toBe('');
+      panel.close();
+    });
 
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4174/'], ['Aurelia 1', V1_URL]])
     test(`keeps one row selected when the page reloads and numbers its rows again on ${name}`, async () => {

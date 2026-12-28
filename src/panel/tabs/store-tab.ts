@@ -7,10 +7,11 @@ import { formatTimestamp, formatValue } from '../../sidebar/format';
 import { formatNumber, formatSize, plural } from '../../shared/notation';
 import { HIDDEN, stringifyHidden } from '../../shared/hide-secrets';
 import { diffStates, statePath, type StateChange } from '../../shared/state-diff';
-import { FIND_LIMIT, actionLabel, expandedPaths, findInState, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
+import { FIND_LIMIT, actionLabel, actionPayload, expandedPaths, findInState, stateSize, storeActionTest, toProperties, type StateSize } from '../../sidebar/store-format';
 import { matchesText, type StatusItem } from '../status';
 import { downloadJson } from '../download';
 import { MAX_PROFILE_BYTES, TOO_LARGE as FILE_TOO_LARGE } from '../profile-file';
+import { storeRowId } from '../store-rows';
 import { TableColumns } from '../table-columns';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './navigation-retry';
@@ -48,6 +49,7 @@ const STATE_DROPPED = 'State not kept: the Store tab keeps at most 8 MB of state
 const EARLIER = 'From before the reload';
 export const DISPATCHED_BY_FRAMEWORK = 'a template binding or other framework code';
 const HIDDEN_VALUES = `Some values were hidden when this was saved. Replace ${HIDDEN} first.`;
+const ACTION_GONE = 'The Store log no longer has this action.';
 const BOTH_STATES_NOT_KEPT = 'The state before or after this action was not kept';
 const SIGNS: Record<StateChange['kind'], string> = { added: '+', removed: '−', changed: '~' };
 
@@ -61,7 +63,6 @@ export interface StoreShell {
   onPageNavigated(listener: () => void): () => void;
   timelineTab?: { hasRowNear(t: number): boolean } | null;
   selectComponent?(componentId: string): void;
-  showTimelineAt?(t: number): void;
   showTimelineRow?(rowId: string, t: number, pagesAgo?: number): void;
   recordOrigins?: boolean;
   openSettings?(fieldId: string): void;
@@ -577,11 +578,7 @@ export class StoreTab {
   }
 
   get payloadProperties(): Property[] {
-    const action = this.selected?.action as Record<string, unknown> | null | undefined;
-    const labelKey = ['type', 'name'].find((key) => action?.[key] === this.selectedLabel);
-    const told = ({ name, value }: Property) =>
-      name === labelKey || (name === 'type' && value === undefined) || (name === 'pipedActions' && Array.isArray(value) && value.length === 1);
-    return toProperties(action).filter((property) => !told(property));
+    return toProperties(actionPayload(this.selected?.action));
   }
 
   get payloadLogLabel(): string {
@@ -629,7 +626,7 @@ export class StoreTab {
 
   showInTimeline(): void {
     const record = this.selected;
-    if (record && !this.isInitial) this.shell?.showTimelineAt?.(record.t);
+    if (record && !this.isInitial) this.shell?.showTimelineRow?.(storeRowId(record.store, record.index), record.t);
   }
 
   get causePrefix(): string {
@@ -915,6 +912,17 @@ export class StoreTab {
   }
 
   // Selection and state
+
+  /** Cross-tab entry point: selects an action of the page shown now */
+  async showAction(store: string, index: number): Promise<void> {
+    if (store !== this.storeName) await this.selectStore(store);
+    const record = this.storeName === store && this.records.find((candidate) => candidate.index === index);
+    if (!record) return this.announcer.announce(ACTION_GONE);
+    if (!this.matcher.test(actionLabel(record.action))) this.filterText = '';
+    this.select(index);
+    // A task later than the panel's own, which unhides this tab first
+    setTimeout(() => this.focusSelected());
+  }
 
   select(index: number, page = this.page): void {
     if (!this.findQuery) expandedPaths(this.stateProperties, this.expanded);

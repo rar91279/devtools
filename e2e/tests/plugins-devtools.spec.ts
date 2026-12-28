@@ -311,7 +311,7 @@ test.describe('Plugins tab in real DevTools', () => {
     await expect.poll(() => rowValue(panel, '#panel-plugins', 'Items')).toBe('7');
 
     await showTab(panel, 'Timeline');
-    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins', 'Store']);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await showTab(panel, 'Plugins');
@@ -336,7 +336,7 @@ test.describe('Plugins tab in real DevTools', () => {
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
     await expect.poll(() => panel.eval<string>(`${TABS}.at(-1)`), { timeout: 15000 }).toBe('Plugins');
     await showTab(panel, 'Timeline');
-    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await expect.poll(() => panel.eval<string[]>(CHIPS)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins', 'Store']);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     // the panel turns the rows on right after it evaluates the script

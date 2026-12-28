@@ -649,8 +649,11 @@ export type SourceNavResult = boolean | HookCallError;
 // app-timeline-tab
 export const TIMELINE_LAYERS = ['events', 'event-bus', 'navigation', 'errors', 'warnings', 'plugins'] as const;
 export type TimelineLayer = (typeof TIMELINE_LAYERS)[number];
-export interface TimelineRow {
-  id: string; layer: TimelineLayer; t: number; duration?: number;
+/** The panel makes the rows of a store itself; the hook knows no such layer */
+export type PanelTimelineLayer = TimelineLayer | 'store';
+export type PanelTimelineRow = TimelineRow<PanelTimelineLayer>;
+export interface TimelineRow<Layer = TimelineLayer> {
+  id: string; layer: Layer; t: number; duration?: number;
   title: string;
   componentId?: string; componentName?: string; causes?: string[];
   payload?: unknown;
@@ -673,8 +676,8 @@ export interface ErrorEntry {
 }
 /** agent: an agent began this recording, so its stop may end it */
 export interface TimelineConfig { recording: boolean; layers: TimelineLayer[]; bufferSize: number; agent?: boolean }
-/** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive */
-export type ExcludeRule = { on: 'event'; layer: TimelineLayer; title: string } | { on: 'component'; name: string } | { on: 'message'; name: string };
+/** Saved rules the hook applies before a Timeline row or a message enters its buffer; exact, case-sensitive. The panel applies those for store rows */
+export type ExcludeRule = { on: 'event'; layer: PanelTimelineLayer; title: string } | { on: 'component'; name: string } | { on: 'message'; name: string };
 /** Set by "Reload and record" before the hook installs on the reloaded page. */
 export const RECORD_ON_START_KEY = '__AURELIA_DEVTOOLS_RECORD_ON_START__' as const;
 export type RecordOnStart = Partial<Pick<TimelineConfig, 'layers' | 'bufferSize'>> & { profile?: boolean; /** The recording is an agent's */ agent?: true };
@@ -891,7 +894,7 @@ export interface LongFrame { start: number; duration: number; blocking: number; 
 /** One interaction of 200 ms or more (Event Timing), in the profile clock. */
 export interface SlowInteraction { type: string; target: string; componentId?: string; componentName?: string; start: number; duration: number; inputDelay: number; processing: number; presentation: number; script?: InteractionScript }
 export interface SavedProfile { format: 'aurelia-devtools-profile'; version: 1; savedAt: string; page: { url: string; aureliaVersion: 1 | 2 | null }; profile: ProfileSnapshotV3 }
-export interface SavedTimeline { format: 'aurelia-devtools-timeline'; version: 1; savedAt: string; page: SavedProfile['page']; dropped: number; rows: TimelineRow[] }
+export interface SavedTimeline { format: 'aurelia-devtools-timeline'; version: 1; savedAt: string; page: SavedProfile['page']; dropped: number; rows: PanelTimelineRow[] }
 export interface ProfilingStatus { recording: boolean; activities: number; spans: number; truncated: false | 'activities' | 'spans' }
 
 // creation-sampling

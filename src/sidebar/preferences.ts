@@ -1,5 +1,5 @@
 import type { ExcludeRule } from '../shared/types';
-import { parseExcludeRules } from '../shared/exclude-rules';
+import { parsePanelExcludeRules } from '../shared/exclude-rules';
 import { DEFAULT_EDITOR, parseEditorPrefs, type EditorPrefs } from '../shared/editor-link';
 import { DEFAULT_HIDE_KEYS, secretPattern } from '../shared/hide-secrets';
 
@@ -211,7 +211,7 @@ export const PREF_EXCLUDE_RULES = 'au-devtools.excludeRules';
 export const readExcludeRules = (): ExcludeRule[] =>
   readPref(PREF_EXCLUDE_RULES, (raw) => {
     try {
-      return parseExcludeRules(JSON.parse(raw));
+      return parsePanelExcludeRules(JSON.parse(raw));
     } catch {
       return undefined;
     }

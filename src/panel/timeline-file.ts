@@ -1,4 +1,4 @@
-import type { SavedTimeline, TimelineLayer, TimelineRow } from '../shared/types';
+import type { PanelTimelineLayer, PanelTimelineRow, SavedTimeline } from '../shared/types';
 import { TIMELINE_LAYERS } from '../shared/types';
 import { stringifyHidden } from '../shared/hide-secrets';
 import { readHidePattern } from '../sidebar/preferences';
@@ -7,37 +7,39 @@ import { MAX_PROFILE_BYTES, TOO_LARGE, isRecord, isTime, stampedFileName } from 
 export const NOT_A_TIMELINE = 'This file is not an Aurelia DevTools Timeline.';
 export const NEWER_TIMELINE = 'This Timeline was saved by a newer version of the extension.';
 
-const LAYERS = new Set<TimelineLayer>(TIMELINE_LAYERS);
+const LAYERS = new Set<PanelTimelineLayer>([...TIMELINE_LAYERS, 'store']);
 
 export const timelineFileName = (url: string, at: Date): string => stampedFileName('timeline', url, at);
 
-export function saveTimelineFile(rows: TimelineRow[], page: SavedTimeline['page'], dropped: number, at: Date): string {
+export function saveTimelineFile(rows: PanelTimelineRow[], page: SavedTimeline['page'], dropped: number, at: Date): string {
   const saved: SavedTimeline = { format: 'aurelia-devtools-timeline', version: 1, savedAt: at.toISOString(), page, dropped, rows };
   return stringifyHidden(saved, readHidePattern());
 }
 
-const isRow = (row: unknown): row is TimelineRow =>
-  isRecord(row) && typeof row.id === 'string' && LAYERS.has(row.layer as TimelineLayer) && isTime(row.t) && typeof row.title === 'string';
+const isRow = (row: unknown): row is PanelTimelineRow =>
+  isRecord(row) && typeof row.id === 'string' && LAYERS.has(row.layer as PanelTimelineLayer) && isTime(row.t) && typeof row.title === 'string';
 
 const isPrimitive = (value: unknown): boolean => value === null || ['string', 'number', 'boolean'].includes(typeof value);
 
 const isString = (value: unknown): boolean => typeof value === 'string';
 
-const OPTIONAL: Partial<Record<keyof TimelineRow, (value: unknown) => boolean>> = {
+const isOptionalString = (value: unknown): boolean => value === undefined || isString(value);
+
+const OPTIONAL: Partial<Record<keyof PanelTimelineRow, (value: unknown) => boolean>> = {
   duration: isTime,
   count: isTime,
   stack: isString,
   componentId: isString,
   componentName: isString,
   site: (site) => isRecord(site) && isString(site.url) && isTime(site.line) && isTime(site.column),
-  cause: (cause) => isRecord(cause) && isString(cause.rowId) && isString(cause.label) && (cause.parent === undefined || isString(cause.parent)),
+  cause: (cause) => isRecord(cause) && isString(cause.rowId) && isString(cause.label) && [cause.parent, cause.event, cause.componentId, cause.componentName].every(isOptionalString),
 };
 
-function readRow(row: TimelineRow, index: number): TimelineRow {
+function readRow(row: PanelTimelineRow, index: number): PanelTimelineRow {
   const detail = isRecord(row.detail) ? Object.fromEntries(Object.entries(row.detail).filter(([, value]) => isPrimitive(value))) : undefined;
-  const read: TimelineRow = { ...row, seq: isTime(row.seq) ? row.seq : index + 1, detail: detail as TimelineRow['detail'] };
+  const read: PanelTimelineRow = { ...row, seq: isTime(row.seq) ? row.seq : index + 1, detail: detail as PanelTimelineRow['detail'] };
   for (const [key, valid] of Object.entries(OPTIONAL)) {
-    if (key in read && !valid(read[key as keyof TimelineRow])) delete read[key as keyof TimelineRow];
+    if (key in read && !valid(read[key as keyof PanelTimelineRow])) delete read[key as keyof PanelTimelineRow];
   }
   return read;
 }

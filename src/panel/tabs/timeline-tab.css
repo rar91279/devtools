@@ -77,6 +77,7 @@ timeline-tab {
 .layer-chip.layer-errors[aria-pressed="true"] { border-bottom-color: var(--danger); }
 .layer-chip.layer-warnings[aria-pressed="true"] { border-bottom-color: var(--warn); }
 .layer-chip.layer-plugins[aria-pressed="true"] { border-bottom-color: var(--text-muted); }
+.layer-chip.layer-store[aria-pressed="true"] { border-bottom-color: var(--layer-store); }
 
 .timeline-progress {
   height: 2px;
@@ -132,6 +133,7 @@ timeline-tab {
 .timeline-row.layer-warnings { --stripe: var(--warn); }
 .timeline-row.layer-warnings :is(.timeline-tag, .timeline-title) { color: var(--warn); }
 .timeline-row.layer-plugins { --stripe: var(--text-muted); }
+.timeline-row.layer-store { --stripe: var(--layer-store); }
 
 .timeline-time {
   flex: 0 0 var(--col-time, 12ch);

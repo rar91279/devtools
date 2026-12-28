@@ -69,15 +69,15 @@ const timelinePanel = (panel: Page) => panel.locator('#panel-timeline');
 const rows = (app: Page): Promise<any[]> => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows);
 
 test.describe('Timeline tab', () => {
-  test('AC1: record, clear, filter and the five layer toggles are reachable by role', async ({ context, extensionId }) => {
+  test('AC1: record, clear, filter and the six layer toggles are reachable by role', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId);
     const tab = timelinePanel(panel);
     await expect(tab.getByRole('button', { name: 'Record', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(tab.getByRole('button', { name: 'Clear timeline' })).toBeVisible();
     await expect(tab.getByRole('searchbox', { name: 'Filter events' })).toBeVisible();
     const layers = tab.getByRole('toolbar', { name: 'Types' });
-    await expect(layers.getByRole('button')).toHaveText(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
-    for (const name of ['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']) {
+    await expect(layers.getByRole('button')).toHaveText(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Store']);
+    for (const name of ['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Store']) {
       await expect(layers.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     }
     await expect(tab.locator('.timeline-count')).toHaveCount(0);

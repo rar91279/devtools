@@ -13,9 +13,9 @@ import { HighlightSource } from '@/sidebar/components/highlight-source';
 import { PropertyList } from '@/sidebar/components/property-list';
 import { SplitPane } from '@/sidebar/components/split-pane';
 import { StackTrace } from '@/sidebar/components/stack-trace';
-import { PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
+import { PREF_HIDE_KEYS, PREF_TIMELINE_BUFFER, PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF } from '@/sidebar/preferences';
 import { formatTimestamp } from '@/sidebar/format';
-import type { ProfileSnapshotV3, TimelineConfig, TimelineLayer, TimelineRow, SourceSite } from '@/shared/types';
+import type { HookEvent, PanelTimelineRow, ProfileSnapshotV3, StoreActionRecord, StoreSnapshot, TimelineConfig, TimelineLayer, TimelineRow, SourceSite } from '@/shared/types';
 import type { Located } from '@/sidebar/source-locator';
 import { stubSites, controlNames, defineElement, nextTick, original, typeAndPress, useButtonKeys } from './helpers';
 import { NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
@@ -55,19 +55,27 @@ function makeHost() {
     getComponentTreeV2: mock(async () => ({ version: 2, apps: [{ componentId: 'aui-3', name: 'counter', kind: 'custom-element', containerless: false, inShadowRoot: false, appIndex: 0, children: [] }], generatedAt: 0 })),
     highlight: mock(async (_id: string | null) => true),
     hasMethod: mock(async (_componentId: string, _member: string) => false),
+    getStoreSnapshot: mock(async (_name?: string): Promise<unknown> => ({ error: 'x' })),
   };
 }
 
 function makeShell(overrides: Record<string, unknown> = {}) {
   let listener: ((rows: TimelineRow[], dropped?: number) => void) | null = null;
   let page: (() => void) | null = null;
-  let recordingListener: ((recording: boolean, agent?: boolean) => void) | null = null;
+  let recordingListener: ((recording: boolean, agent?: boolean, at?: number) => void) | null = null;
+  let actionListener: ((events: HookEvent<StoreActionRecord>[]) => void) | null = null;
   return {
-    onTimelineRecording: mock((fn: (recording: boolean, agent?: boolean) => void) => {
+    onStoreActions: mock((fn: (events: HookEvent<StoreActionRecord>[]) => void) => {
+      actionListener = fn;
+      return mock();
+    }),
+    dispatched: (...records: StoreActionRecord[]) => actionListener?.(records.map((payload, seq) => ({ kind: 'store-action', seq, t: Date.now(), payload }))),
+    dispatchedAt: (at: number, ...records: StoreActionRecord[]) => actionListener?.(records.map((payload, seq) => ({ kind: 'store-action', seq, t: at, payload }))),
+    onTimelineRecording: mock((fn: (recording: boolean, agent?: boolean, at?: number) => void) => {
       recordingListener = fn;
       return mock();
     }),
-    pushRecording: (recording: boolean, agent?: boolean) => recordingListener?.(recording, agent),
+    pushRecording: (recording: boolean, agent?: boolean, at?: number) => recordingListener?.(recording, agent, at),
     onPageNavigated: mock((fn: () => void) => {
       page = fn;
       return mock();
@@ -3396,7 +3404,7 @@ describe('timeline-tab rows of two pages', () => {
   });
 
   it('saves the ids of the page script, and a loaded file of two pages selects one row', async () => {
-    const saved = (rows: TimelineRow[]) => new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(T0).toISOString(), page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows })], 'two.json');
+    const saved = (rows: PanelTimelineRow[]) => new File([JSON.stringify({ format: 'aurelia-devtools-timeline', version: 1, savedAt: new Date(T0).toISOString(), page: { url: 'http://localhost/', aureliaVersion: 2 }, dropped: 0, rows })], 'two.json');
     const { appHost, tab, stop } = await twoPages();
     const rows = tab.items.map((item) => item.row);
     expect(rows.map((r) => r.id)).toEqual(['tl-1', 'tl-2', 'tl-3', 'tl-1', 'tl-2', 'tl-3']);
@@ -3435,5 +3443,268 @@ describe('timeline-tab rows of two pages', () => {
     tab.showInRouter();
     expect(showNavigation.mock.calls).toEqual([[{ id: 4, path: 'a', pagesAgo: 1 }]]);
     await stop(true);
+  });
+});
+
+describe('timeline-tab rows of a store', () => {
+  const action = (index: number, type: string, t: number, extra: Partial<StoreActionRecord> = {}): StoreActionRecord => ({ store: 'default', index, t, action: { type }, ...extra });
+  const titles = (tab: TimelineTab) => tab.items.map((item) => item.title);
+  const button = (root: Element, text: string) => [...root.querySelectorAll<HTMLElement>('.timeline-detail button')].find((b) => b.textContent!.trim() === text);
+  const chip = (root: Element) => chips(root).find((c) => c.textContent!.trim().startsWith('Store'));
+
+  async function recording(options: Parameters<typeof render>[0] = {}) {
+    const f = await render({ shell: makeShell({ hasStore: true }), ...options });
+    await f.tab.setRecording(true);
+    await settle();
+    return f;
+  }
+
+  it('Action of a click: the row stands after the click and names it as cause', async () => {
+    const { appHost, tab, shell, stop } = await recording();
+    const click = row({ t: T0, detail: { handler: 'add()', target: 'button.add' } });
+    shell.push(click, row({ layer: 'event-bus', title: 'added', t: T0 + 2 }));
+    shell.dispatched(action(1, 'addItem', T0 + 1, { action: { type: 'addItem', text: 'x' }, cause: { rowId: click.id, label: 'click button.add', event: 'click → add()', componentName: 'counter' } }));
+    await settle();
+    expect(titles(tab)).toEqual(['click → add()', 'addItem', 'added']);
+    options(appHost)[1].click();
+    await settle();
+    expect([options(appHost)[1].querySelector('.timeline-tag')!.textContent, tab.payloadProperties.map((p) => [p.name, p.value])]).toEqual(['Store', [['text', 'x']]]);
+    expect(q(appHost, '.cause-line')!.textContent!.trim()).toBe('Caused by click → counter.add()');
+    tab.showCause();
+    expect(tab.selected!.row.id).toBe(click.id);
+    await stop(true);
+  });
+
+  it('Action of a timer, or of a click without a row: no cause', async () => {
+    const { tab, shell, stop } = await recording();
+    shell.dispatched(action(1, 'tick', T0), action(2, 'add', T0 + 1, { cause: { label: 'click button.add', event: 'click → add()' } }));
+    expect(tab.items.map((item) => [item.title, item.row.cause])).toEqual([['tick', undefined], ['add', undefined]]);
+    await stop(true);
+  });
+
+  it('Not recording: adds no row', async () => {
+    const { tab, shell, stop } = await render({ shell: makeShell({ hasStore: true }) });
+    shell.dispatched(action(1, 'tick', T0));
+    expect(tab.items).toHaveLength(0);
+    await stop(true);
+  });
+
+  it('counts an action to the recording it ran in, when it arrives after Stop or after Record', async () => {
+    const { tab, shell, stop } = await render({ shell: makeShell({ hasStore: true }) });
+    shell.pushRecording(true, undefined, 1000);
+    shell.dispatchedAt(999, action(1, 'before', T0));
+    shell.dispatchedAt(1000, action(2, 'in', T0 + 1));
+    shell.pushRecording(false, undefined, 2000);
+    shell.dispatchedAt(1999, action(3, 'late', T0 + 2));
+    shell.dispatchedAt(2000, action(4, 'after', T0 + 3));
+    expect(titles(tab)).toEqual(['in', 'late']);
+    await stop(true);
+  });
+
+  it('Hidden value: shows [hidden] and does not find it', async () => {
+    const { tab, shell, stop } = await recording();
+    shell.dispatched(action(1, 'login', T0, { action: { type: 'login', token: 'abc' } }), action(2, '', T0 + 1, { action: { token: 'abc' } }));
+    expect(tab.items[0].row.payload).toEqual({ token: '[hidden]' });
+    tab.filter = 'abc';
+    expect(tab.visibleItems).toHaveLength(0);
+    localStorage.setItem(PREF_HIDE_KEYS, '');
+    shell.dispatched(action(3, 'login', T0 + 2, { action: { type: 'login', token: 'abc' } }));
+    expect(tab.items[2].row.payload).toEqual({ token: 'abc' });
+    await stop(true);
+  });
+
+  it('Buffer: keeps the newest rows of every type and searches for no lost row', async () => {
+    const { host, tab, shell, stop } = await recording();
+    shell.push(row({ t: T0 }));
+    host.getTimeline.mockClear();
+    shell.dispatched(...Array.from({ length: 600 }, (_, i) => action(i * 2 + 1, 'tick', T0 + 1 + i)));
+    shell.push(row({ t: T0 + 700 }));
+    await settle();
+    expect([tab.items.length, tab.items.at(-1)!.title, tab.dropped]).toEqual([500, 'click', 102]);
+    expect(host.getTimeline).not.toHaveBeenCalled();
+    await stop(true);
+  });
+
+  it('puts a row of the page that comes late before the later actions, and keeps the order of its own rows', async () => {
+    const { tab, shell, stop } = await recording();
+    shell.dispatched(action(1, 'a', T0 + 10), action(2, 'b', T0 + 30));
+    shell.push(row({ layer: 'event-bus', title: 'm20', t: T0 + 20 }), row({ layer: 'event-bus', title: 'm15', t: T0 + 15 }));
+    expect(titles(tab)).toEqual(['a', 'm20', 'm15', 'b']);
+    await stop(true);
+  });
+
+  it('keeps the rows in view when an action arrives above them, and does not move for one below', async () => {
+    const { appHost, tab, shell, stop } = await recording({ shell: makeShell({ hasStore: true, timelineBufferSize: 5000 }) });
+    shell.push(...Array.from({ length: 1000 }, (_, i) => row({ t: T0 + i * 10 })));
+    await settle();
+    const list = q(appHost, '.timeline-list')!;
+    let top = 0;
+    Object.defineProperty(list, 'scrollTop', { get: () => top, set: (v: number) => (top = v), configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: 400, configurable: true });
+    list.scrollTop = 2000;
+    list.dispatchEvent(new Event('scroll'));
+    runFrame();
+    await settle();
+    shell.dispatched(action(1, 'above', T0 + 10_000));
+    await settle();
+    expect([top, tab.newCount]).toEqual([2020, 1]);
+    shell.dispatched(action(2, 'below', T0 + 5));
+    await settle();
+    expect(top).toBe(2020);
+    await stop(true);
+  });
+
+  it('Chip: stands last, only with a store or such rows, and has no number key', async () => {
+    const without = await render();
+    expect(chip(without.appHost)).toBeUndefined();
+    await without.stop(true);
+    nextSeq = 0;
+    const { appHost, tab, shell, stop } = await recording();
+    shell.push(row());
+    shell.dispatched(action(1, 'tick', T0));
+    await settle();
+    expect(chips(appHost).at(-1)!.textContent!.trim()).toBe('Store 1');
+    expect(chip(appHost)!.title).toBe('Show or hide store actions');
+    key(options(appHost)[0], '6');
+    await settle();
+    expect([tab.layerOn.store, tab.layerOn.plugins]).toEqual([true, true]);
+    await stop(true);
+  });
+
+  it('Chip: says that none are recorded while the Store is paused', async () => {
+    const { appHost, stop } = await render({ shell: makeShell({ hasStore: true, storeTab: { paused: true } }) });
+    expect(chip(appHost)!.title).toBe('Show or hide store actions. None are recorded while the Store is paused');
+    await stop(true);
+  });
+
+  it('Chip off: hides the rows, records none, stays off after the answer of the hook and is never sent', async () => {
+    const { appHost, host, tab, shell, stop } = await recording();
+    shell.dispatched(action(1, 'tick', T0));
+    await settle();
+    chip(appHost)!.click();
+    await settle();
+    await tab.catchUp();
+    shell.dispatched(action(2, 'tick', T0 + 1));
+    await settle();
+    expect([tab.layerOn.store, options(appHost).length, tab.items.length]).toEqual([false, 0, 1]);
+    expect(host.configureTimeline.mock.calls.flatMap(([cfg]) => cfg.layers ?? [])).not.toContain('store' as TimelineLayer);
+    expect(JSON.parse(localStorage.getItem(PREF_TIMELINE_LAYERS_OFF)!)).toEqual(['store']);
+    chip(appHost)!.click();
+    await settle();
+    expect(options(appHost)).toHaveLength(1);
+    await stop(true);
+  });
+
+  it('Exclude: offers a rule for the action and records it no more', async () => {
+    const addExcludeRule = mock((rule: unknown) => (shell as any).excludeRules.push(rule));
+    const shell = makeShell({ hasStore: true, excludeRules: [], addExcludeRule });
+    const { tab, stop } = await recording({ shell });
+    shell.dispatched(action(1, 'tick', T0));
+    tab.select(tab.items[0]);
+    expect(tab.excludeEventTitle).toBe('Stop recording tick (Store)');
+    tab.excludeEvent();
+    shell.dispatched(action(2, 'tick', T0 + 1), action(3, 'tock', T0 + 2));
+    expect(addExcludeRule.mock.calls).toEqual([[{ on: 'event', layer: 'store', title: 'tick' }]]);
+    expect(titles(tab)).toEqual(['tick', 'tock']);
+    expect(tab.excludeChips.map(({ name, kind }) => [name, kind])).toEqual([['tick', 'Store']]);
+    await stop(true);
+  });
+
+  it('Show in Store names the store and the action, not for a page before or a loaded file', async () => {
+    const showStoreAction = mock((_store: string, _index: number) => undefined);
+    const { appHost, tab, shell, stop } = await recording({ shell: makeShell({ showStoreAction }) });
+    shell.dispatched(action(4, 'addLine', T0, { store: 'cart' }));
+    await settle();
+    options(appHost)[0].click();
+    await settle();
+    expect(tab.eventFacts.map((fact) => [fact.term, fact.value])).toEqual([['Store', 'cart']]);
+    button(appHost, 'Show in Store')!.click();
+    expect(showStoreAction.mock.calls).toEqual([['cart', 4]]);
+    shell.navigate();
+    await settle();
+    expect(button(appHost, 'Show in Store')).toBeUndefined();
+    await stop(true);
+  });
+
+  it('Saved file: a loaded row keeps its cause, and the pages stay apart', async () => {
+    const { appHost, tab, shell, stop } = await recording();
+    const page = () => {
+      nextSeq = 0;
+      const click = row({ t: T0, title: 'click' });
+      shell.push(click);
+      shell.dispatched(action(1, 'add', T0 + 1, { cause: { rowId: click.id, label: 'click' } }), action(2, 'tick', T0 + 2));
+    };
+    page();
+    shell.navigate();
+    page();
+    await settle();
+    const text = saveTimelineFile(tab.items.map((item) => item.row), { url: 'http://localhost/', aureliaVersion: 2 }, 0, new Date(T0));
+    await tab.loadFile(new File([text], 'store.json'));
+    await settle();
+    expect(tab.shownItems.map((item) => [item.page, item.title])).toEqual([[0, 'click'], [0, 'add'], [0, 'tick'], [1, 'click'], [1, 'add'], [1, 'tick']]);
+    options(appHost)[1].click();
+    await settle();
+    expect(button(appHost, 'Show in Store')).toBeUndefined();
+    tab.showCause();
+    expect(tab.selectedId).toBe('1-tl-1');
+    await stop(true);
+  });
+
+  describe('after a reload', () => {
+    const snapshot = (store: string, actions: StoreActionRecord[], extra: Partial<StoreSnapshot> = {}) =>
+      ({ status: 'ok', stores: [{ name: 'default', source: 'state' }, { name: 'cart', source: 'state' }], store, state: {}, actions, currentIndex: 0, timeTravel: true, ...extra }) as StoreSnapshot;
+    const withStores = (read: (name?: string) => unknown) => Object.assign(makeHost(), {
+        configureTimeline: mock(async (cfg: Partial<TimelineConfig>) => config({ recording: true, ...cfg })),
+        getTimeline: mock(async () => ({ rows: [], dropped: 0, config: config({ recording: true }) })),
+        getStoreSnapshot: mock(async (name?: string) => read(name)),
+      });
+
+    it('reads the first actions of every store once, without the entries of the extension', async () => {
+      const host = withStores((name) =>
+        name === 'cart' ? snapshot('cart', [action(1, 'addLine', T0 + 3, { store: 'cart' })]) : snapshot('default', [action(0, '@init', T0), action(1, '@attached', T0 + 1), action(2, 'start', T0 + 2)]));
+      const { tab, shell, stop } = await recording({ host });
+      shell.navigate();
+      shell.dispatched(action(2, 'start', T0 + 2));
+      await settle();
+      await settle();
+      expect(titles(tab)).toEqual(['start', 'addLine']);
+      await stop(true);
+    });
+
+    it('waits for the store, and Clear or Stop ends the wait', async () => {
+      jest.useFakeTimers();
+      let ready = false;
+      const host = withStores((name) => (ready && name !== 'cart' ? snapshot('default', [action(1, 'start', T0)]) : ready ? { error: 'x' } : { status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false }));
+      const { tab, shell, stop } = await recording({ host });
+      shell.navigate();
+      await settle();
+      ready = true;
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await settle();
+      await settle();
+      expect(titles(tab)).toEqual(['start']);
+      ready = false;
+      shell.navigate();
+      await settle();
+      await tab.clear();
+      ready = true;
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      await settle();
+      expect(titles(tab)).toEqual([]);
+      await stop(true);
+    });
+
+    it('reads no store while the Timeline does not record or the page has none', async () => {
+      const host = Object.assign(withStores(() => snapshot('default', [])), { getTimeline: mock(async () => ({ rows: [], dropped: 0, config: config() })) });
+      const idle = await render({ host, shell: makeShell({ hasStore: true }) });
+      idle.shell.navigate();
+      await settle();
+      await idle.stop(true);
+      const none = await recording({ host, shell: makeShell({ hasStore: false }) });
+      none.shell.navigate();
+      await settle();
+      expect(host.getStoreSnapshot).not.toHaveBeenCalled();
+      await none.stop(true);
+    });
   });
 });

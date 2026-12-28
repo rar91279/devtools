@@ -843,13 +843,19 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   };
 
 
-  /** Cross-tab entry point from the Store: shows the Timeline tab at the moment of an action. */
+  /** Cross-tab entry point from the Timeline: shows the Store tab with a recorded action. */
+  readonly showStoreAction = (store: string, index: number): void => {
+    this.activeTab = 'store';
+    void this.storeTab?.showAction(store, index);
+  };
+
+  /** Cross-tab entry point from the Profiler: shows the Timeline tab at a moment. */
   readonly showTimelineAt = (t: number): void => {
     this.activeTab = 'timeline';
     this.timelineTab?.showMoment(t);
   };
 
-  /** Cross-tab entry point from Recent updates: shows the Timeline row that caused an update, or the update's moment when the buffer dropped the row. pagesAgo: reloads since the page that recorded it. */
+  /** Cross-tab entry point: shows a Timeline row, such as the one that caused an update or the one of a store action, or the moment when the Timeline does not hold the row. pagesAgo: reloads since the page that recorded it. */
   readonly showTimelineRow = (rowId: string, t: number, pagesAgo = 0): void => {
     this.activeTab = 'timeline';
     if (!this.timelineTab?.showRow(rowId, pagesAgo)) this.timelineTab?.showMoment(t);

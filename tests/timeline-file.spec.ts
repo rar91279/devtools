@@ -3,7 +3,7 @@ import './setup';
 import { MAX_PROFILE_BYTES, TOO_LARGE, saveProfileFile } from '@/panel/profile-file';
 import { NEWER_TIMELINE, NOT_A_TIMELINE, parseTimelineFile, saveTimelineFile, timelineFileName } from '@/panel/timeline-file';
 import { PREF_HIDE_KEYS } from '@/sidebar/preferences';
-import type { ProfileSnapshotV3, TimelineRow } from '@/shared/types';
+import type { PanelTimelineRow, ProfileSnapshotV3, TimelineRow } from '@/shared/types';
 
 const PAGE = { url: 'http://localhost:4173/users/1', aureliaVersion: 2 as const };
 const AT = new Date(2026, 11, 6, 14, 12);
@@ -46,6 +46,19 @@ describe('timeline file', () => {
     expect(parsed.dropped).toBe(2);
     expect(parsed.rows.map((r) => r.id)).toEqual(['tl-1', 'tl-2']);
     expect(parsed.rows[1].cause).toEqual({ rowId: 'tl-1', label: 'click button.save' });
+  });
+
+  it('keeps a row of a store and its cause', () => {
+    const row: PanelTimelineRow = { id: 'store:default:3', seq: 3, t: 1002, layer: 'store', title: 'addItem', payload: { text: 'x', token: 'p3' }, cause: { rowId: 'tl-1', label: 'click button.save', event: 'click → add()' } };
+    const parsed = parseTimelineFile(saveTimelineFile([...ROWS, row], PAGE, 0, AT));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect(parsed.rows[2]).toMatchObject({ ...row, payload: { text: 'x', token: '[hidden]' } });
+  });
+
+  it('drops a cause whose words are no text', () => {
+    const parsed = parseTimelineFile(file({ rows: [{ ...ROWS[1], cause: { rowId: 'tl-1', label: 'click', event: 5 } }] }));
+    if ('error' in parsed) throw new Error(parsed.error);
+    expect('cause' in parsed.rows[0]).toBe(false);
   });
 
   it('refuses other files', () => {

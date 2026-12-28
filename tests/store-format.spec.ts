@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { actionLabel, expandedPaths, findInState, stateSize, storeActionTest, toProperties } from '@/sidebar/store-format';
+import { actionLabel, actionPayload, expandedPaths, findInState, stateSize, storeActionTest, toProperties } from '@/sidebar/store-format';
 import { flattenProperties } from '@/sidebar/format';
 import { statePath } from '@/shared/state-diff';
 import type { Property } from '@/shared/types';
@@ -246,5 +246,17 @@ describe('storeActionTest', () => {
     const text = storeActionTest(v2, { big: 'x'.repeat(1_200_000) }, {}, false, null);
     expect(text.length).toBeLessThan(1_000_100);
     expect(text).toEndWith('\n// cut at 1 MB');
+  });
+});
+
+describe('actionPayload', () => {
+  it('leaves out what the label says and what says nothing', () => {
+    expect(actionPayload({ type: 'addItem', text: 'x' })).toEqual({ text: 'x' });
+    expect(actionPayload({ name: 'addTodo', params: ['a'], type: undefined, pipedActions: [{}] })).toEqual({ params: ['a'] });
+    expect(actionPayload({ name: 'both', pipedActions: [{}, {}] })).toEqual({ pipedActions: [{}, {}] });
+  });
+
+  it('is undefined when nothing else is left', () => {
+    for (const action of [{ type: 'increment' }, 'increment', null, undefined, 3]) expect(actionPayload(action)).toBeUndefined();
   });
 });

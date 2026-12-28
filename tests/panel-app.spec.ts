@@ -337,7 +337,15 @@ describe('PanelApp', () => {
     expect(tab.showNavigation.mock.calls).toEqual([[{ id: 4, path: 'users' }]]);
   });
 
-  it('shows a Store moment in the Timeline tab', () => {
+  it('shows a store action of the Timeline in the Store tab', () => {
+    const tab = { showAction: mock(), onTabActive: mock() };
+    app.storeTab = tab as any;
+    app.showStoreAction('cart', 3);
+    expect(app.activeTab).toBe('store');
+    expect(tab.showAction.mock.calls).toEqual([['cart', 3]]);
+  });
+
+  it('shows a moment in the Timeline tab', () => {
     const tab = { showMoment: mock(), showRow: mock(), onBufferSizeChanged: mock(), onTabActive: mock() };
     app.timelineTab = tab;
     app.showTimelineAt(1234.5);

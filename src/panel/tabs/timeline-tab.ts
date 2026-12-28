@@ -6,10 +6,10 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatTimestamp, toProperties } from '../../sidebar/format';
-import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
+import { PREF_TIMELINE_LAYERS, PREF_TIMELINE_LAYERS_OFF, parseBoolean, readHidePattern, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, parseDurationFilter, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { BUFFER_FIELD_ID } from '../../sidebar/components/settings-page';
-import { type ExcludeRule, HookCallError, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, TimelineConfig, TimelineLayer, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
+import { type ExcludeRule, HookCallError, HookEvent, type PanelTimelineLayer, type PanelTimelineRow, ProfileSnapshotV3, Property, SavedTimeline, SourceSite, StoreActionRecord, TIMELINE_LAYERS, TimelineConfig, TimelineRow, UpdateCause, isHookCallError } from '../../shared/types';
 import { CalledMethod, activityAt, calledMethodOf } from '../../shared/profile';
 import { causeText, rowCause, shortHandler } from '../../shared/cause-text';
 import { isAureliaDocsUrl } from '../../shared/docs-url';
@@ -21,6 +21,7 @@ import { TableColumns } from '../table-columns';
 import { downloadJson } from '../download';
 import { causeElement, causeParent } from './origin-note';
 import { savedAtText } from '../profile-file';
+import { isOwnEntry, storeOfRow, storeRow } from '../store-rows';
 import { readTimelineFile, saveTimelineFile, timelineFileName } from '../timeline-file';
 import { matchesText } from '../status';
 import { formatMs, formatNumber, joined, plural, times, withoutWarningPrefix } from '../../shared/notation';
@@ -39,21 +40,22 @@ const MOMENT_MS = 1000;
 const FILTER_HINT = 'Filter by text; >20 keeps events that took 20 ms or more';
 const NO_MOMENT = 'The Timeline has no events from this moment. Record in the Timeline, then dispatch again.';
 
-const LAYERS: Array<{ layer: TimelineLayer; label: string; tag: string; hint: string }> = [
+const LAYERS: Array<{ layer: PanelTimelineLayer; label: string; tag: string; hint: string }> = [
   { layer: 'events', label: 'DOM events', tag: 'DOM event', hint: 'DOM events handled by event bindings, and watched property changes' },
   { layer: 'event-bus', label: 'Messages', tag: 'Message', hint: 'event aggregator messages' },
   { layer: 'navigation', label: 'Navigation', tag: 'Navigation', hint: 'router navigations' },
   { layer: 'errors', label: 'Errors', tag: 'Error', hint: 'uncaught errors, failed lifecycle hooks and navigations' },
   { layer: 'warnings', label: 'Warnings', tag: 'Warning', hint: 'Aurelia warnings printed by development builds' },
   { layer: 'plugins', label: 'Plugins', tag: 'Plugin', hint: 'rows added by Aurelia plugins' },
+  { layer: 'store', label: 'Store', tag: 'Store', hint: 'store actions' },
 ];
-const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<TimelineLayer, (typeof LAYERS)[number]>;
+const LAYER_INFO = Object.fromEntries(LAYERS.map((info) => [info.layer, info])) as Record<PanelTimelineLayer, (typeof LAYERS)[number]>;
 const ALL_LAYERS = LAYERS.map((info) => info.layer);
 // items.length sees the in-place push and evict; items sees a new list
 const LIST_DEPS = ['items', 'items.length', 'loaded', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'];
-const LEGACY_LAYERS: TimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
+const LEGACY_LAYERS: PanelTimelineLayer[] = ['events', 'event-bus', 'navigation', 'errors'];
 
-const parseLayers = (raw: string): TimelineLayer[] | undefined => {
+const parseLayers = (raw: string): PanelTimelineLayer[] | undefined => {
   try {
     const value = JSON.parse(raw);
     return Array.isArray(value) ? ALL_LAYERS.filter((layer) => value.includes(layer)) : undefined;
@@ -62,7 +64,7 @@ const parseLayers = (raw: string): TimelineLayer[] | undefined => {
   }
 };
 
-function readOffLayers(): TimelineLayer[] {
+function readOffLayers(): PanelTimelineLayer[] {
   const off = readPref(PREF_TIMELINE_LAYERS_OFF, parseLayers, undefined);
   if (off) return off;
   const legacyOn = readPref(PREF_TIMELINE_LAYERS, parseLayers, undefined);
@@ -94,7 +96,8 @@ export interface TimelineShell {
   activeTab?: string;
   onTimelineRows(listener: (rows: TimelineRow[], dropped?: number) => void): () => void;
   /** The hook's recording flag, pushed whenever it turns, an agent's start or stop included */
-  onTimelineRecording?(listener: (recording: boolean, agent?: boolean) => void): () => void;
+  onTimelineRecording?(listener: (recording: boolean, agent?: boolean, at?: number) => void): () => void;
+  onStoreActions?(listener: (events: HookEvent<StoreActionRecord>[]) => void): () => void;
   onPageNavigated(listener: () => void): () => void;
   selectComponent(componentId: string): void;
   openSettings(fieldId: string): void;
@@ -109,6 +112,10 @@ export interface TimelineShell {
   showProfilerAt?(t: number, navigation: boolean): void;
   /** A registered plugin adds Timeline rows: the Plugins chip is shown */
   hasTimelinePlugins?: boolean;
+  /** An app of the page has a store: the Store chip is shown */
+  hasStore?: boolean | null;
+  storeTab?: { paused: boolean } | null;
+  showStoreAction?(store: string, index: number): void;
   /** The built-in plugins whose Timeline rows the page script adds while recording */
   hasI18n?: boolean | null;
   hasValidation?: boolean | null;
@@ -118,7 +125,7 @@ export interface TimelineShell {
 }
 
 export interface TimelineItem {
-  row: TimelineRow;
+  row: PanelTimelineRow;
   /** Which page of the list the row belongs to: a reload starts the next one */
   page: number;
   /** The hook numbers the rows of every page from 1, so row.id alone can name two rows */
@@ -142,14 +149,14 @@ export interface TimelineItem {
 }
 
 interface Chip {
-  layer: TimelineLayer;
+  layer: PanelTimelineLayer;
   label: string;
   count: number;
   pressed: boolean;
   title: string;
 }
 
-function navigationFields(detail: NonNullable<TimelineRow['detail']>, from: string | null): Record<string, unknown> {
+function navigationFields(detail: NonNullable<PanelTimelineRow['detail']>, from: string | null): Record<string, unknown> {
   const { path, trigger, components, redirectedFrom, error } = detail;
   return {
     ...(from === null ? {} : { From: from }),
@@ -164,13 +171,13 @@ function navigationFields(detail: NonNullable<TimelineRow['detail']>, from: stri
 const RAISED_IN: Record<string, string> = { lifecycle: 'lifecycle hook', navigation: 'navigation', promise: 'unhandled promise rejection', error: 'uncaught error' };
 
 /** A warning's message without the first line when that line is the title, or '' when nothing else is left */
-function warningRest(row: TimelineRow, message: string): string {
+function warningRest(row: PanelTimelineRow, message: string): string {
   const [first, ...rest] = withoutWarningPrefix(message).split('\n');
   return first === row.title ? rest.join('\n') : message;
 }
 
 /** The hook's own keys in sentence case, without what the title already says; a plugin's keys stay as it wrote them */
-function ownFields(row: TimelineRow, detail: Record<string, unknown>): Record<string, unknown> {
+function ownFields(row: PanelTimelineRow, detail: Record<string, unknown>): Record<string, unknown> {
   if (row.layer === 'plugins') return detail;
   const fields: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(detail)) {
@@ -195,11 +202,11 @@ function latestOf(fresh: TimelineRow[]): TimelineRow[] {
   return fresh.filter((row, index) => latest.get(row.id) === index);
 }
 
-const isWarning = (row: TimelineRow): boolean => row.layer === 'warnings';
+const isWarning = (row: PanelTimelineRow): row is TimelineRow => row.layer === 'warnings';
 
-const isNavigationStart = (row: TimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
+const isNavigationStart = (row: PanelTimelineRow): boolean => row.layer === 'navigation' && row.detail?.id != null && row.title.startsWith('Navigating to ');
 
-const isNavigationEnd = (row: TimelineRow): boolean => /^(Navigated to|Page loaded at) /.test(row.title);
+const isNavigationEnd = (row: PanelTimelineRow): boolean => /^(Navigated to|Page loaded at) /.test(row.title);
 
 /** The path the page was on before items[at], or null when a navigation between the two is not in the list. The router counts its navigations, so a missing number is one that nobody recorded */
 function pageBefore(items: TimelineItem[], at: number): string | null {
@@ -225,7 +232,7 @@ function pageBefore(items: TimelineItem[], at: number): string | null {
 const rowKey = (id: string, page: number): string => `${page}-${id}`;
 
 /** Folds a navigation's end row into its start row in the list, which keeps its id, time and place */
-function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<string, string>, page: number): TimelineItem | null {
+function foldNavigation(list: TimelineItem[], end: PanelTimelineRow, folded: Map<string, string>, page: number): TimelineItem | null {
   for (let i = list.length - 1; i >= 0; i--) {
     if (list[i].page !== page) break;
     const start = list[i].row;
@@ -237,7 +244,7 @@ function foldNavigation(list: TimelineItem[], end: TimelineRow, folded: Map<stri
 }
 
 /** Rows to items, one row per navigation; kept items a fold replaced are returned in replaced */
-function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, string>, page: number): { added: TimelineItem[]; replaced: TimelineItem[] } {
+function toItems(rows: PanelTimelineRow[], kept: TimelineItem[], folded: Map<string, string>, page: number): { added: TimelineItem[]; replaced: TimelineItem[] } {
   const added: TimelineItem[] = [];
   const replaced: TimelineItem[] = [];
   for (const row of rows) {
@@ -254,32 +261,37 @@ function toItems(rows: TimelineRow[], kept: TimelineItem[], folded: Map<string, 
   return { added, replaced };
 }
 
-/** The rows of a saved file by page. A joined or repeated row keeps its id but has a later seq, so its place says nothing */
-function splitPages(rows: TimelineRow[]): TimelineRow[][] {
-  const pages: TimelineRow[][] = [[]];
+/** Of two rows of a page, whether the first one belongs before the second, which came earlier. Rows of a store and rows of the hook come in two streams, so their times decide; rows of the hook keep their order */
+const goesBefore = ({ row, page }: TimelineItem, other: TimelineItem): boolean =>
+  other.page === page && other.row.t > row.t && (row.layer === 'store' || other.row.layer === 'store');
+
+/** The rows of a saved file by page. A joined or repeated row keeps its id but has a later seq, so its place says nothing. Each store counts its rows itself */
+function splitPages(rows: PanelTimelineRow[]): PanelTimelineRow[][] {
+  const pages: PanelTimelineRow[][] = [[]];
   let ids = new Set<string>();
-  let last = 0;
+  let last = new Map<string, number>();
   for (const row of rows) {
-    const inOrder = row.id === `tl-${row.seq}`;
-    if (ids.has(row.id) || (inOrder && row.seq < last)) {
+    const source = row.layer === 'store' ? `store ${storeOfRow(row)}` : '';
+    const inOrder = !!source || row.id === `tl-${row.seq}`;
+    if (ids.has(row.id) || (inOrder && row.seq < (last.get(source) ?? 0))) {
       pages.push([]);
       ids = new Set();
-      last = 0;
+      last = new Map();
     }
     ids.add(row.id);
-    if (inOrder) last = row.seq;
+    if (inOrder) last.set(source, row.seq);
     pages.at(-1)!.push(row);
   }
   return pages;
 }
 
 /** The name shown for a DOM event row; row.title stays the event type, which exclude rules, saved files and copies use */
-function eventName({ title, detail }: TimelineRow): string {
+function eventName({ title, detail }: PanelTimelineRow): string {
   const name = detail?.handler ? `${title} → ${shortHandler(String(detail.handler))}` : detail?.target ? `${title} ${detail.target}` : title;
   return detail?.error == null ? name : `${name}: handler threw`;
 }
 
-function toItem(row: TimelineRow, page: number): TimelineItem {
+function toItem(row: PanelTimelineRow, page: number): TimelineItem {
   const key = rowKey(row.id, page);
   const time = formatTimestamp(row.t);
   const info = LAYER_INFO[row.layer] ?? LAYER_INFO.events;
@@ -315,7 +327,7 @@ export class TimelineTab {
   shell: TimelineShell | null = null;
 
   items: TimelineItem[] = [];
-  layerOn: Record<TimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true, warnings: true, plugins: true };
+  layerOn: Record<PanelTimelineLayer, boolean> = { events: true, 'event-bus': true, navigation: true, errors: true, warnings: true, plugins: true, store: true };
   recording = false;
   bufferSize = 500;
   dropped = 0;
@@ -323,7 +335,7 @@ export class TimelineTab {
   filter = '';
   regex = readPref(regexPrefKey('timeline'), parseBoolean, false);
   selected: TimelineItem | null = null;
-  private filterCounts: Partial<Record<TimelineLayer, number>> = {};
+  private filterCounts: Partial<Record<PanelTimelineLayer, number>> = {};
   revealNote: { key: string; text: string } | null = null;
   selectedDropped = false;
   focusId: string | null = null;
@@ -377,6 +389,8 @@ export class TimelineTab {
   private stopRows: (() => void) | null = null;
   private stopPage: (() => void) | null = null;
   private stopRecordingEvents: (() => void) | null = null;
+  private stopActions: (() => void) | null = null;
+  private actionsTimer: ReturnType<typeof setTimeout> | null = null;
   private resumeTimer: ReturnType<typeof setTimeout> | null = null;
   private quietTimer: ReturnType<typeof setTimeout> | null = null;
   /** Shown tab of a shown panel; while false rows are kept but nothing scrolls or counts */
@@ -398,7 +412,8 @@ export class TimelineTab {
   attaching(): void {
     this.stopRows = this.shell?.onTimelineRows((rows, dropped) => this.onRows(rows, dropped)) ?? null;
     this.stopPage = this.shell?.onPageNavigated(() => this.onPageNavigated()) ?? null;
-    this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording, agent) => this.onRecordingEvent(recording, agent)) ?? null;
+    this.stopRecordingEvents = this.shell?.onTimelineRecording?.((recording, agent, at) => this.onRecordingEvent(recording, agent, at)) ?? null;
+    this.stopActions = this.shell?.onStoreActions?.((events) => this.onActions(events)) ?? null;
     void this.syncAndCatchUp();
   }
 
@@ -416,8 +431,10 @@ export class TimelineTab {
     this.stopRows?.();
     this.stopPage?.();
     this.stopRecordingEvents?.();
-    this.stopRows = this.stopPage = this.stopRecordingEvents = null;
+    this.stopActions?.();
+    this.stopRows = this.stopPage = this.stopRecordingEvents = this.stopActions = null;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
+    if (this.actionsTimer) clearTimeout(this.actionsTimer);
     this.typing.cancel();
     if (this.quietTimer) clearTimeout(this.quietTimer);
     if (this.frame) cancelAnimationFrame(this.frame);
@@ -433,27 +450,38 @@ export class TimelineTab {
     return this.loaded?.items ?? this.items;
   }
 
-  get activeLayers(): TimelineLayer[] {
-    return ALL_LAYERS.filter((layer) => this.layerOn[layer]);
+  /** The layers the page records, as the hook knows them */
+  get activeLayers(): TimelineConfig['layers'] {
+    return TIMELINE_LAYERS.filter((layer) => this.layerOn[layer]);
   }
 
-  /** The Plugins chip only shows while a plugin adds Timeline rows; the hidden layer still records when on */
-  get shownLayers(): TimelineLayer[] {
-    return this.shell?.hasTimelinePlugins ? ALL_LAYERS : ALL_LAYERS.filter((layer) => layer !== 'plugins');
+  @computed({ deps: ['items', 'items.length', 'loaded'] })
+  get hasStoreRows(): boolean {
+    return this.shownItems.some((item) => item.row.layer === 'store');
+  }
+
+  /** The Plugins chip only shows while a plugin adds Timeline rows, the Store chip while the page has a store or the list its rows; a hidden layer still records when on */
+  get shownLayers(): PanelTimelineLayer[] {
+    const hidden = { plugins: !this.shell?.hasTimelinePlugins, store: !this.shell?.hasStore && !this.hasStoreRows };
+    return ALL_LAYERS.filter((layer) => !((layer === 'plugins' || layer === 'store') && hidden[layer]));
+  }
+
+  private hintOf(layer: PanelTimelineLayer): string {
+    return `Show or hide ${LAYER_INFO[layer].hint}${layer === 'store' && this.shell?.storeTab?.paused ? '. None are recorded while the Store is paused' : ''}`;
   }
 
   // Explicit deps: the list is read raw, so no row gets an observer
-  @computed({ deps: ['visibleItems', 'filter', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins'] })
+  @computed({ deps: ['visibleItems', 'filter', ...ALL_LAYERS.map((layer) => `layerOn['${layer}']`), 'shell.hasTimelinePlugins', 'shell.hasStore', 'shell.storeTab.paused', 'hasStoreRows'] })
   get chips(): Chip[] {
     const counts = this.filterCounts;
     const filtered = this.filter.trim() !== '';
     const shown = this.shownLayers;
-    return LAYERS.filter(({ layer }) => shown.includes(layer)).map(({ layer, label, hint }) => ({
+    return LAYERS.filter(({ layer }) => shown.includes(layer)).map(({ layer, label }) => ({
       layer,
       label,
       count: counts[layer] ?? 0,
       pressed: this.layerOn[layer],
-      title: filtered ? `Show or hide ${hint}. ${formatNumber(counts[layer] ?? 0)} shown with the current filter` : `Show or hide ${hint}`,
+      title: filtered ? `${this.hintOf(layer)}. ${formatNumber(counts[layer] ?? 0)} shown with the current filter` : this.hintOf(layer),
     }));
   }
 
@@ -481,7 +509,7 @@ export class TimelineTab {
     const { min, rest } = parseDurationFilter(this.filter);
     const matcher = textMatcher(rest, this.regex);
     const layerOn = this.layerOn;
-    const counts: Partial<Record<TimelineLayer, number>> = {};
+    const counts: Partial<Record<PanelTimelineLayer, number>> = {};
     const visible: TimelineItem[] = [];
     const items = this.shownItems;
     for (let i = items.length - 1; i >= 0; i--) {
@@ -759,6 +787,16 @@ export class TimelineTab {
     return this.revealNote && this.revealNote.key === this.selected?.key ? this.revealNote.text : '';
   }
 
+  /** The Store tab keeps no action of a page before, unless it preserves its log */
+  get isStoreRow(): boolean {
+    return this.selected?.row.layer === 'store' && !this.loaded && !this.isOfOldPage(this.selected);
+  }
+
+  showInStore(): void {
+    const row = this.selected?.row;
+    if (row && this.isStoreRow) this.shell?.showStoreAction?.(storeOfRow(row), row.seq);
+  }
+
   get navigationTarget(): NavigationTarget | null {
     const { row, page = 0 } = this.selected ?? {};
     if (row?.layer !== 'navigation' || this.loaded) return null;
@@ -947,7 +985,7 @@ export class TimelineTab {
   // A reload brings a new hook that numbers rows from 1 and does not record until told to
   private onPageNavigated(): void {
     // The rows of the new page are read again from the first
-    if (this.turnedEarly) this.items = this.items.filter((item) => item.page < this.page);
+    if (this.turnedEarly) this.items = this.items.filter((item) => item.page < this.page || item.row.layer === 'store');
     else this.page++;
     this.turnedEarly = false;
     this.lastSeq = 0;
@@ -956,7 +994,10 @@ export class TimelineTab {
     this.timeOrigin = undefined;
     this.pluginRows = false;
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
-    if (this.recording) void this.resumeRecording(NAVIGATION_RETRIES);
+    this.stopReadingActions();
+    if (!this.recording) return;
+    void this.resumeRecording(NAVIGATION_RETRIES);
+    void this.readFirstActions(NAVIGATION_RETRIES);
   }
 
   private async resumeRecording(retries: number): Promise<void> {
@@ -1023,11 +1064,25 @@ export class TimelineTab {
   private agentRecording = false;
 
   private adopt(config: TimelineConfig): void {
-    this.recording = config.recording;
+    this.turnRecording(config.recording);
     this.agentRecording = !!config.agent;
     this.shell?.setRecording('timeline', config.recording);
     this.followWhenQuiet();
-    for (const layer of ALL_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
+    for (const layer of TIMELINE_LAYERS) this.layerOn[layer] = config.layers.includes(layer);
+  }
+
+  /** When the recording last turned, on the clock of the hook's events: an action can arrive after the recording it belongs to has ended, or one from before after it began */
+  private turnedAt = 0;
+
+  private turnRecording(on: boolean, at = Date.now()): void {
+    if (on === this.recording) return;
+    this.recording = on;
+    this.turnedAt = at;
+    if (!on) this.stopReadingActions();
+  }
+
+  private wasRecorded(at: number): boolean {
+    return this.recording ? at >= this.turnedAt : at < this.turnedAt;
   }
 
   /** Whether the page script adds the built-in i18n and Validation rows; a reloaded page starts without it */
@@ -1076,7 +1131,7 @@ export class TimelineTab {
     const snapshot = await this.debugHost.getTimeline(Number.MAX_SAFE_INTEGER);
     this.following = false;
     if (!isHookCallError(snapshot) && calls === this.recordCalls && snapshot.config.recording !== this.recording) {
-      this.recording = snapshot.config.recording;
+      this.turnRecording(snapshot.config.recording);
       this.agentRecording = !!snapshot.config.agent;
       this.shell?.setRecording('timeline', this.recording);
       this.syncPluginRows();
@@ -1085,11 +1140,11 @@ export class TimelineTab {
   }
 
   // The hook pushes every recording change; counting it as a call drops a follow read sent before it
-  private onRecordingEvent(recording: boolean, agent = false): void {
+  private onRecordingEvent(recording: boolean, agent = false, at = Date.now()): void {
     this.recordCalls++;
     this.agentRecording = agent;
     if (recording === this.recording) return;
-    this.recording = recording;
+    this.turnRecording(recording, at);
     this.shell?.setRecording('timeline', recording);
     this.syncPluginRows();
     this.followWhenQuiet();
@@ -1103,9 +1158,10 @@ export class TimelineTab {
 
   async setRecording(on: boolean): Promise<void> {
     this.recordCalls++;
+    const at = Date.now();
     const result = await this.debugHost.configureTimeline({ recording: on, layers: this.activeLayers, bufferSize: this.bufferSize });
     if (!this.ok(result, couldNot(`${on ? 'start' : 'stop'} recording`), () => void this.setRecording(on))) return;
-    this.recording = result.recording;
+    this.turnRecording(result.recording, on ? at : undefined);
     this.agentRecording = false;
     this.shell?.setRecording('timeline', result.recording);
     this.syncPluginRows();
@@ -1125,7 +1181,7 @@ export class TimelineTab {
     this.error = null;
     this.retryAction = null;
     this.resetList();
-    this.recording = true;
+    this.turnRecording(true);
     this.agentRecording = false;
     this.shell?.setRecording('timeline', true);
     this.announcer.announce('Reloading the page and recording');
@@ -1141,6 +1197,7 @@ export class TimelineTab {
   }
 
   private resetList(): void {
+    this.stopReadingActions();
     this.items = [];
     this.reportWarnings();
     this.folded.clear();
@@ -1213,7 +1270,7 @@ export class TimelineTab {
     if (this.ok(result, couldNot('change the types'), () => void this.sendLayers())) this.syncPluginRows();
   }
 
-  toggleLayer(layer: TimelineLayer): void {
+  toggleLayer(layer: PanelTimelineLayer): void {
     this.layerOn[layer] = !this.layerOn[layer];
     void this.sendLayers();
   }
@@ -1249,27 +1306,101 @@ export class TimelineTab {
     const fresh = rows.filter((row) => row.seq > this.lastSeq);
     if (!fresh.length) return;
     this.lastSeq = fresh[fresh.length - 1].seq;
+    const first = this.firstInView;
     const movedFromAbove = this.removeRepeats(fresh);
     const { added, replaced } = toItems(latestOf(fresh), this.items, this.folded, this.page);
     // a fold replaced a kept item in place, which the list's observers do not see
     if (replaced.length) this.items = this.items.slice();
-    this.items.push(...added);
+    this.insert(added);
     if (this.selected && !this.loaded) this.selected = [...added, ...replaced].find((item) => item.key === this.selected!.key) ?? this.selected;
     this.evict();
     this.reportWarnings(fresh.some(isWarning));
+    this.followAdded(added, first, movedFromAbove);
+  }
+
+  private insert(added: TimelineItem[]): void {
+    const { items } = this;
+    for (const item of added) {
+      let at = items.length;
+      while (at > 0 && goesBefore(item, items[at - 1])) at--;
+      if (at === items.length) items.push(item);
+      else items.splice(at, 0, item);
+    }
+  }
+
+  private followAdded(added: TimelineItem[], first: TimelineItem | undefined, movedFromAbove = 0): void {
     if (this.loaded || !added.length) return;
     if (!this.active) this.hiddenRows += added.length;
     else if (this.atTop) queueMicrotask(() => this.scrollToTop());
     else {
       this.newCount += added.length;
-      this.keepPlace(added, movedFromAbove);
+      this.keepPlace(added, first, movedFromAbove);
     }
   }
 
+  // Rows of the store, which the panel makes itself
+
+  private onActions(events: HookEvent<StoreActionRecord>[]): void {
+    this.addActions(events.filter((event) => this.wasRecorded(event.t)).map((event) => event.payload));
+  }
+
+  private addActions(records: StoreActionRecord[]): void {
+    if (!this.layerOn.store || !records.length) return;
+    const excluded = new Set((this.shell?.excludeRules ?? []).flatMap((rule) => (rule.on === 'event' && rule.layer === 'store' ? [rule.title] : [])));
+    const hide = readHidePattern();
+    const held = new Set(this.items.filter((item) => item.page === this.page && item.row.layer === 'store').map((item) => item.key));
+    const added = records
+      .map((record) => toItem(storeRow(record, hide), this.page))
+      .filter((item) => !excluded.has(item.row.title) && !held.has(item.key));
+    if (!added.length) return;
+    const first = this.firstInView;
+    this.insert(added);
+    this.evict();
+    this.reportWarnings();
+    this.followAdded(added, first);
+  }
+
+  private stopReadingActions(): void {
+    if (this.actionsTimer) clearTimeout(this.actionsTimer);
+    this.actionsTimer = null;
+    this.actionReads++;
+  }
+
+  private actionReads = 0;
+
+  /** The first actions of a reloaded page can run before its events reach the panel, but its store log has them */
+  private async readFirstActions(retries: number): Promise<void> {
+    this.actionsTimer = null;
+    if (!this.recording) return;
+    const read = this.actionReads;
+    const stale = () => read !== this.actionReads || !this.recording;
+    if (this.shell?.hasStore) {
+      const snapshot = await this.debugHost.getStoreSnapshot();
+      if (stale()) return;
+      if (!isHookCallError(snapshot) && snapshot.status === 'ok') {
+        this.addActions(snapshot.actions.filter((record) => !isOwnEntry(record)));
+        for (const { name } of snapshot.stores) {
+          if (name === snapshot.store) continue;
+          const other = await this.debugHost.getStoreSnapshot(name);
+          if (stale()) return;
+          if (!isHookCallError(other)) this.addActions(other.actions.filter((record) => !isOwnEntry(record)));
+        }
+        return;
+      }
+    }
+    if (retries > 0) this.actionsTimer = setTimeout(() => void this.readFirstActions(retries - 1), NAVIGATION_RETRY_MS);
+  }
+
+  /** The row at the top of the view while rows can arrive above it */
+  private get firstInView(): TimelineItem | undefined {
+    return this.atTop || !this.active || this.loaded ? undefined : this.visibleItems[Math.max(0, Math.floor(this.viewTop / this.rowHeight))];
+  }
+
   // A long list has no rows for the browser's scroll anchoring to hold on to, so it moves down by the rows added above.
-  // A repeat moved up from above the view was already above it.
-  private keepPlace(added: TimelineItem[], movedFromAbove: number): void {
-    const shown = added.filter(this.shows).length - movedFromAbove;
+  // A repeat moved up from above the view was already above it, and a late row can belong below the first one in view.
+  private keepPlace(added: TimelineItem[], first: TimelineItem | undefined, movedFromAbove: number): void {
+    const above = first ? new Set(this.items.slice(this.items.lastIndexOf(first) + 1)) : null;
+    const shown = added.filter((item) => this.shows(item) && (!above || above.has(item))).length - movedFromAbove;
     if (shown <= 0) return;
     const shift = shown * this.rowHeight;
     // after the spacer has grown, or the browser would clamp the new position; a list still plain is anchored by the browser
@@ -1317,7 +1448,7 @@ export class TimelineTab {
 
   private reportWarnings(changed = false): void {
     if (!changed && !this.warningsHeld) return;
-    const warnings = this.items.filter((item) => item.page === this.page && isWarning(item.row)).map((item) => item.row);
+    const warnings = this.items.filter((item) => item.page === this.page).map((item) => item.row).filter(isWarning);
     if (!changed && warnings.length === this.warningsHeld) return;
     this.warningsHeld = warnings.length;
     this.shell?.onTimelineWarnings?.(warnings);
@@ -1461,6 +1592,11 @@ export class TimelineTab {
     if (id) this.focusRow(id);
   }
 
+  /** The Store chip has no key, so 6 stays with Plugins */
+  private get numberedLayers(): PanelTimelineLayer[] {
+    return this.shownLayers.filter((layer) => layer !== 'store');
+  }
+
   private onListKey(event: KeyboardEvent, mod: boolean): boolean {
     const visible = this.visibleItems;
     const index = visible.findIndex((item) => item.key === this.tabStopId);
@@ -1479,7 +1615,7 @@ export class TimelineTab {
     if (used) return false;
     if (mod && event.key.toLowerCase() === 'c' && current) {
       void writeClipboard([current.time, current.layerLabel, current.row.title, current.component].join('\t'), 'the row').then((failure) => this.announcer.announce(failure ?? 'Copied the row'));
-    } else if (!mod && !event.altKey && /^[1-6]$/.test(event.key) && Number(event.key) <= this.shownLayers.length) this.toggleLayer(this.shownLayers[Number(event.key) - 1]);
+    } else if (!mod && !event.altKey && /^[1-6]$/.test(event.key) && Number(event.key) <= this.numberedLayers.length) this.toggleLayer(this.numberedLayers[Number(event.key) - 1]);
     else return true;
     event.preventDefault();
     return false;

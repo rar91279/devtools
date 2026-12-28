@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { createExcludeRules } from '@/hook/exclude-rules';
-import { MAX_EXCLUDE_RULES, parseExcludeRules } from '@/shared/exclude-rules';
+import type { ExcludeRule } from '@/shared/types';
+import { MAX_EXCLUDE_RULES, parseExcludeRules, parsePanelExcludeRules } from '@/shared/exclude-rules';
 
 const row = (layer: any, title: string, componentName?: string) => ({ layer, title, componentName });
 
@@ -8,6 +9,13 @@ describe('exclude rules', () => {
   it('drops malformed entries', () => {
     expect(parseExcludeRules([{ on: 'event', layer: 'events' }, { on: 'component', name: 'clock' }, 'x', { on: 'event', layer: 'nope', title: 'a' }, { on: 'message', name: 3 }, null])).toEqual([{ on: 'component', name: 'clock' }]);
     expect(parseExcludeRules('x')).toEqual([]);
+  });
+
+  it('keeps a rule for store rows in the panel only', () => {
+    const rules = [{ on: 'event', layer: 'store', title: 'tick' }, { on: 'message', name: 'm' }];
+    expect(parsePanelExcludeRules([...rules, { on: 'event', layer: 'store' }, { on: 'event', layer: 'nope', title: 'a' }])).toEqual(rules as ExcludeRule[]);
+    expect(parseExcludeRules(rules)).toEqual([{ on: 'message', name: 'm' }]);
+    expect(parsePanelExcludeRules('x')).toEqual([]);
   });
 
   it('keeps at most 50 rules', () => {

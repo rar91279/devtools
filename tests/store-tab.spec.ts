@@ -1856,8 +1856,8 @@ describe('StoreTab rendered', () => {
 describe('StoreTab Show in Timeline', () => {
   const showButton = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Show in Timeline') ?? null;
 
-  it('opens the Timeline at the moment of the selected action', async () => {
-    const shell = Object.assign(makeShell(), { showTimelineAt: mock((_t: number) => undefined), timelineTab: { hasRowNear: () => true } });
+  it('opens the Timeline at the row of the selected action, with its moment for when there is none', async () => {
+    const shell = Object.assign(makeShell(), { showTimelineRow: mock((_rowId: string, _t: number) => undefined), timelineTab: { hasRowNear: () => true } });
     const { root, stop } = await render(makeHost(), shell);
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
@@ -1865,7 +1865,7 @@ describe('StoreTab Show in Timeline', () => {
     expect(button.getAttribute('aria-label')).toBe('Show in Timeline: increment');
     expect([button.disabled, button.title]).toEqual([false, 'Show the event nearest to this action']);
     button.click();
-    expect(shell.showTimelineAt.mock.calls).toEqual([[rec(1, 'increment', undefined).t]]);
+    expect(shell.showTimelineRow.mock.calls as unknown[][]).toEqual([['store:default:1', rec(1, 'increment', undefined).t]]);
     await stop(true);
   });
 
@@ -1891,6 +1891,46 @@ describe('StoreTab Show in Timeline', () => {
   });
 });
 
+describe('StoreTab an action from the Timeline', () => {
+  async function open() {
+    const host = makeHost();
+    host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', {}), rec(1, 'increment', {}), rec(2, 'add', {})], currentIndex: 2 }));
+    const rendered = await render(host);
+    document.body.appendChild(rendered.root);
+    const tab = (rendered.shell as unknown as { storeTab: StoreTab }).storeTab;
+    return { ...rendered, tab, stop: rendered.stop };
+  }
+
+  it('selects the action, focuses its row and clears a filter that hides it', async () => {
+    const { root, tab, stop } = await open();
+    tab.filterText = 'zzz';
+    await tab.showAction('default', 1);
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+    expect([tab.selectedIndex, tab.filterText]).toEqual([1, '']);
+    expect(document.activeElement?.getAttribute('aria-selected')).toBe('true');
+    expect(root.querySelector('[role="option"][aria-selected="true"] .store-label')!.textContent!.trim()).toBe('increment');
+    await stop(true);
+  });
+
+  it('shows the store of the action first', async () => {
+    const { tab, host, stop } = await open();
+    host.getStoreSnapshot.mockClear();
+    await tab.showAction('cart', 1);
+    expect((host.getStoreSnapshot.mock.calls as unknown[][])[0]).toEqual(['cart']);
+    await stop(true);
+  });
+
+  it('says so when the log no longer has the action, and keeps the selection', async () => {
+    const { tab, stop } = await open();
+    const announcer = (tab as unknown as { announcer: Announcer }).announcer;
+    const before = tab.selectedIndex;
+    await tab.showAction('default', 99);
+    expect([announcer.message, tab.selectedIndex]).toEqual(['The Store log no longer has this action.', before]);
+    await stop(true);
+  });
+});
+
 describe('StoreTab Dispatched from', () => {
   const APP = 'at StorePanel.addFromCode (http://localhost:4173/src/components/store-panel.ts:9:16)';
   const FRAMEWORK = 'at dispatch (http://localhost:4173/node_modules/.vite/deps/@aurelia_state.js:1:1)';
@@ -1900,7 +1940,7 @@ describe('StoreTab Dispatched from', () => {
   async function renderWith(extra: Partial<StoreActionRecord>, recordOrigins = false) {
     const host = Object.assign(makeHost(), { openSourceSite: mock(async (_site: unknown) => ({ ok: true, message: 'Opened store-panel.ts:9 in Sources' })) });
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
-    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), showTimelineAt: mock(), timelineTab: { hasRowNear: () => false } });
+    const shell: any = Object.assign(makeShell(), { recordOrigins, openSettings: mock((_id: string) => undefined), timelineTab: { hasRowNear: () => false } });
     shell.applySetting = mock((key: string, value: unknown) => { if (key === 'recordOrigins') shell.recordOrigins = value; });
     const rendered = await render(host, shell);
     return Object.assign(rendered, { host, shell });

@@ -454,8 +454,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const panel = await openPanel(port, app, ['configureTimeline', 'getTimeline']);
 
     await showTab(panel, 'Timeline');
-    const chips = await panel.eval<string[]>(`[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`);
-    expect(chips).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings']);
+    const chips = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
+    await expect.poll(() => panel.eval<string[]>(chips), { timeout: 15000 }).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Store']);
     const timelineText = await visiblePanelText(panel, 'panel-timeline');
     expect(timelineText).not.toContain('Aurelia 1:');
     expect(timelineText).toContain('Press Record, use the app, then press Stop. DOM events, messages and navigations show up here.');
@@ -1027,7 +1027,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await showTab(panel, 'Timeline');
     const chips = `[...document.querySelectorAll('.timeline-layers .layer-chip')].map((c) => c.textContent.replace('✓', '').trim())`;
-    await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins']);
+    await expect.poll(() => panel.eval<string[]>(chips)).toEqual(['DOM events', 'Messages', 'Navigation', 'Errors', 'Warnings', 'Plugins', 'Store']);
     await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]').click(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .record-btn[aria-pressed="true"]')`)).toBe(true);
     await showTab(panel, 'Plugins');
