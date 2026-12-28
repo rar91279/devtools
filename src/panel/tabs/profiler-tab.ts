@@ -12,7 +12,7 @@ import { ProfileComparisonRow, compareActivities, matchActivity } from '../../sh
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { FrameSpan, MostTime, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
+import { FrameSpan, MostTime, STILL_WAITING, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, stillWaiting, updatedIn, waitedFor, waterfallRows, workingTime } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -316,7 +316,7 @@ export class ProfilerTab {
         domId: `profiler-activity-${index}`,
         text,
         ms,
-        msTitle: `${ms} from the first event to the last update. The rows on the right show each part.${longest ? ` ${formatWholeMs(longest)} frame.` : ''}`,
+        msTitle: `${ms} from the first event to the end of the last row. The rows on the right show each part.${longest ? ` ${formatWholeMs(longest)} frame.` : ''}`,
         slow,
         label: `${text}, ${ms}${activity.cut ? ', cut at 30 s' : ''}${slow ? `, longest frame ${formatWholeMs(longest)}` : ''}`,
       });
@@ -829,7 +829,7 @@ export class ProfilerTab {
     const parsed = await this.readFile(file);
     if (!parsed) return;
     // a comparison is of one activity
-    if (this.showingAll) this.selectActivity(longestActivity(this.profile.activities));
+    if (this.showingAll) this.selectActivity(longestActivity(this.profile));
     const after = this.currentActivity;
     this.comparison = { line: `Comparing with ${file.name} (saved ${savedAtText(parsed.savedAt)} from ${parsed.page.url}).`, profile: parsed.profile };
     this.comparedIndex = after ? (matchActivity(after, parsed.profile.activities) ?? -1) : -1;
@@ -906,13 +906,19 @@ export class ProfilerTab {
   selectActivity(index: number): void {
     if (!this.activityItems.some((item) => item.index === index)) return;
     this.selectedActivity = index;
-    const frame = this.currentFrames[0];
-    const frameIsLongest = frame && this.currentSpans.every((span) => duration(span) < duration(frame));
-    this.selectedSpanId = (frameIsLongest ? frame : waterfallRows(this.currentSpans, {})[0]?.span)?.id ?? null;
+    this.selectedSpanId = this.longestRow?.id ?? null;
     this.selectedRankedKey = null;
     this.selectedInteraction = 0;
     const activity = this.currentActivity;
     if (this.comparison && activity) this.comparedIndex = matchActivity(activity, this.comparison.profile.activities) ?? -1;
+  }
+
+  /** The long frame unless a row worked as long; else the row with the longest bar, the outer one of equal ones */
+  private get longestRow(): WaterfallSpan | FrameSpan | undefined {
+    const frame = this.currentFrames[0];
+    const rows = waterfallRows(this.currentSpans, {}).map(({ span }) => span);
+    if (frame && rows.every((span) => workingTime(span, this.profile!.stoppedAt) < duration(frame))) return frame;
+    return rows.length ? rows.reduce((longest, span) => (duration(span) > duration(longest) ? span : longest)) : undefined;
   }
 
   selectInteraction(index: number): void {
@@ -1189,6 +1195,12 @@ export class ProfilerTab {
   }
 
   private spanDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {
+    const detail = this.rowDetail(span, spans);
+    const [first, ...rest] = detail.lines;
+    return stillWaiting(span, this.profile!.stoppedAt) ? { ...detail, lines: [`${first} · ${STILL_WAITING}`, ...rest] } : detail;
+  }
+
+  private rowDetail(span: WaterfallSpan, spans: WaterfallSpan[]): Detail {
     const time = formatMs(duration(span));
     const byId = new Map(spans.map((s) => [s.id, s]));
     const component = { componentId: span.componentId, name: span.name };
@@ -1219,7 +1231,7 @@ export class ProfilerTab {
       case 'request':
         return this.requestDetail(span, byId);
       case 'navigation':
-        return { lines: [`${rowName(span)} · ${time} · ${!span.error ? 'ended' : span.error === 'cancelled' ? 'cancelled' : `failed: ${span.error}`}`] };
+        return { lines: [[rowName(span), time, ...(span.error ? [span.error === 'cancelled' ? 'cancelled' : `failed: ${span.error}`] : stillWaiting(span, this.profile!.stoppedAt) ? [] : ['ended'])].join(' · ')] };
       case 'update':
         return { lines: [`${span.name} · ${plural(span.count ?? 0, 'binding update')} · ${time}`, ...(span.bindings ?? []).map(bindingLine), ...(span.moreBindings ? [`and ${formatNumber(span.moreBindings)} more`] : [])], ...component };
       case 'compile':
@@ -1248,7 +1260,7 @@ export class ProfilerTab {
   private show(profile: ProfileSnapshotV3, message?: string): void {
     this.comparison = null;
     this.profile = profile;
-    this.selectActivity(Math.max(0, longestActivity(profile.activities)));
+    this.selectActivity(Math.max(0, longestActivity(profile)));
     const count = profile.activities.length;
     this.announcer.announce(message ?? (this.hasResults ? `Recording stopped, ${plural(count, 'activity', 'activities')}` : NOTHING_RECORDED));
   }

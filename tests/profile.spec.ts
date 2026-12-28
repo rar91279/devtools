@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, mostTimeIn, onlyInteractionOf, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, mostTimeIn, onlyInteractionOf, stillWaiting, untilLastRow, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const over = (spans: WaterfallSpan[]) => ({ start: Math.min(...spans.map((span) => span.start)), end: Math.max(...spans.map((span) => span.end)), spans });
@@ -184,6 +184,11 @@ describe('names of slow events', () => {
   it('finds the activity at the interaction\'s start, else the first one that began in it', () => {
     const list = [act(0, 99), act(150, 170), act(300, 310), act(900, 901)];
     expect([click(90), click(160), click(180), click(500)].map((i) => activityOf(list, i))).toEqual([0, 1, 2, -1]);
+  });
+
+  it('finds the activity a click opened while an older one still waited', () => {
+    const list = [act(0, 2000), act(504, 900), act(1000, 1010)];
+    expect([click(500), click(950), click(1500)].map((i) => activityOf(list, i))).toEqual([1, 0, 0]);
   });
 
   it('counts only the updates and activations from the interaction\'s start on', () => {
@@ -460,17 +465,57 @@ describe('rankComponents over several activities', () => {
 });
 
 describe('activity helpers', () => {
+  const holding = (start: number, end: number, ...spans: WaterfallSpan[]): Activity => ({ index: 0, start, end, trigger: { kind: 'updates', text: 'Updates' }, spans });
+  const worked = (start: number, ...work: Array<[number, number]>) => holding(start, Math.max(...work.map(([, end]) => end)), ...work.map(([from, to]) => s('hook', from, to)));
+  const longest = (...activities: Activity[]) => longestActivity({ activities, stoppedAt: 10_000 });
+
   it('picks the longest activity', () => {
-    const act = (index: number, ms: number): Activity => ({ index, start: index * 1000, end: index * 1000 + ms, trigger: { kind: 'updates', text: 'Updates' }, spans: [] });
-    expect(longestActivity([act(0, 9), act(1, 412), act(2, 30)])).toBe(1);
-    expect(longestActivity([])).toBe(-1);
+    expect(longest(worked(0, [0, 9]), worked(1000, [1000, 1412]), worked(2000, [2000, 2030]))).toBe(1);
+    expect(longest()).toBe(-1);
   });
 
   it('counts an activity as long as its longest frame, and of two in one frame the one that took longer', () => {
-    const act = (start: number, ms: number, ...frames: number[]): Activity => ({ index: 0, start, end: start + ms, trigger: { kind: 'updates', text: 'Updates' }, spans: [], frames: frames.map((duration) => ({ start, duration, blocking: 0 })) });
-    expect(longestActivity([act(0, 40), act(100, 0.5, 302)])).toBe(1);
-    expect(longestActivity([act(0, 412), act(500, 0.5, 302)])).toBe(0);
-    expect(longestActivity([act(0, 0.5, 302), act(10, 290, 302)])).toBe(1);
+    const act = (start: number, ms: number, frame?: number): Activity => ({ ...worked(start, [start, start + ms]), ...(frame ? { frames: [{ start, duration: frame, blocking: 0 }] } : {}) });
+    expect(longest(act(0, 40), act(100, 0.5, 302))).toBe(1);
+    expect(longest(act(0, 412), act(500, 0.5, 302))).toBe(0);
+    expect(longest(act(0, 0.5, 302), act(10, 290, 302))).toBe(1);
+  });
+
+  it('picks the click that worked 301 ms, not the timer that waited 987 ms', () => {
+    const timer = holding(0, 989, s('hook', 0, 989, null, { waiting: 987 }));
+    expect(longest(timer, worked(2000, [2000, 2301]))).toBe(1);
+    expect(longest(worked(2000, [2000, 2301]), timer)).toBe(0);
+  });
+
+  it('counts work inside a wait, but no navigation or request', () => {
+    const page = holding(0, 900, s('navigation', 0, 900), s('request', 10, 890), s('activate', 0, 900, null, { waiting: 880 }), s('hook', 890, 900));
+    expect(longest(page, worked(2000, [2000, 2029]))).toBe(0);
+    expect(longest(page, worked(2000, [2000, 2031]))).toBe(1);
+  });
+
+  it('lets waiting decide between activities that worked as long', () => {
+    expect(longest(worked(0, [0, 2]), holding(100, 902, s('hook', 100, 902, null, { waiting: 800 })))).toBe(1);
+    expect(longest(holding(100, 902, s('hook', 100, 902, null, { waiting: 800 })), worked(1000, [1000, 1002]))).toBe(0);
+  });
+
+  it('does not take an Aurelia 1 activation that never ended for work', () => {
+    const bound = holding(0, 9000, s('activate', 0, 9000), s('hook', 0, 5));
+    expect(longestActivity({ activities: [bound, worked(500, [500, 540])], stoppedAt: 9000 })).toBe(1);
+  });
+
+  it('ends an activity where its last row ends, never earlier than it ended', () => {
+    expect(untilLastRow(holding(0, 987, s('hook', 0, 987), s('request', 5, 1601))).end).toBe(1601);
+    expect(untilLastRow(holding(0, 987, s('hook', 0, 40))).end).toBe(987);
+    expect(untilLastRow(holding(0, 987)).end).toBe(987);
+  });
+
+  it('tells a row that still waited at Stop from one that had finished or was running', () => {
+    const open = (span: WaterfallSpan) => stillWaiting(span, 1000);
+    expect([s('hook', 0, 1000, null, { waiting: 900 }), s('request', 0, 1000), s('navigation', 0, 1000), s('hook', 0, 1200, null, { waiting: 1100 })].map(open)).toEqual([true, true, true, true]);
+    expect([s('hook', 0, 999, null, { waiting: 900 }), s('request', 0, 999), s('navigation', 0, 999)].map(open)).toEqual([false, false, false]);
+    // running when a limit stopped the recording; one of them returned a promise after that
+    expect([s('hook', 0, 1000), s('activate', 0, 1300), s('hook', 0, 1000, null, { waiting: -20 }), s('hook', 0, 1300, null, { waiting: 200 })].map(open)).toEqual([false, false, false, false]);
+    expect(stillWaiting(s('hook', 0, 1000, null, { waiting: 900 }), undefined as unknown as number)).toBe(false);
   });
 
   it('puts ruler ticks at round values that get finer when zoomed', () => {
@@ -487,6 +532,8 @@ describe('activityAt and spanAt', () => {
   it('finds the activity holding a Timeline time, with a millisecond of slack for the end row', () => {
     expect([1_001_000, 1_001_200, 1_001_412.5, 1_002_050, 1_005_000].map((t) => activityAt(profile, t))).toEqual([0, 0, 0, 1, -1]);
     expect(activityAt(null, 1_001_000)).toBe(-1);
+    const waited = { ...profile, activities: [{ ...profile.activities[0], end: 5000 }, profile.activities[1]] };
+    expect([1_001_000, 1_002_050, 1_004_000].map((t) => activityAt(waited, t))).toEqual([0, 1, 0]);
   });
 
   it('picks the deepest row holding a time, or the nearest navigation for a navigation row', () => {

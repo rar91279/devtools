@@ -2,6 +2,7 @@ import { describe, it, expect, mock } from 'bun:test';
 import { createProfiler, MAX_ACTIVITIES, MAX_SPANS } from '@/hook/profiler';
 import type { ProfileSnapshotV3, ProfilingStatus, WaterfallSpan } from '@/shared/types';
 import type { RequestPage } from '@/hook/requests';
+import { stillWaiting } from '@/shared/profile';
 
 const resolver = (instance: unknown) => ({ $isResolver: true, _strategy: 0, _state: instance });
 const containerWith = (entries: Record<string, unknown>) => ({
@@ -198,6 +199,41 @@ describe('profiler activities', () => {
     expect(snap.activities).toHaveLength(1);
     expect(s.spans(snap).map((x) => x.name)).toEqual(['counter', 'app']);
     expect(byLabel(s.spans(snap), 'activate')).toMatchObject({ start: 100, end: 400, waiting: 300 });
+  });
+
+  it('ends a row that still waits at Stop there, so it can be told from a finished one', async () => {
+    const s = setup();
+    const done = deferred();
+    s.profiler.start();
+    s.profiler.navigation('navigation-start', 1, '/users/1');
+    s.activate(s.app, () => done.promise);
+    s.tick(20);
+    done.resolve();
+    await flush();
+    s.activate(s.counter, () => (s.tick(5), new Promise(() => {})));
+    s.tick(500);
+    const snap = s.stop();
+    expect(snap.stoppedAt).toBe(625);
+    expect(s.spans(snap).map((span) => [span.name ?? span.label, span.end, stillWaiting(span, snap.stoppedAt)])).toEqual([['/users/1', 625, true], ['app', 120, false], ['counter', 625, true]]);
+  });
+
+  it('knows a row that waited at the limit from one that ran then, also when they ended before the profile was read', async () => {
+    const s = setup();
+    const waits = deferred();
+    s.profiler.start();
+    s.activate(s.counter, () => waits.promise);
+    s.tick(10);
+    s.activate(s.app, () => {
+      for (let i = 0; i < MAX_SPANS; i++) s.activate(s.counter, () => 0);
+      return s.tick(30);
+    });
+    s.tick(50);
+    waits.resolve();
+    await flush();
+    const snap = s.stop();
+    const [waited, ran] = s.spans(snap);
+    expect([snap.stoppedAt, waited.end, ran.end]).toEqual([110, 190, 140]);
+    expect([waited, ran].map((span) => stillWaiting(span, snap.stoppedAt))).toEqual([true, false]);
   });
 
   it('cuts an activity at 30 s', () => {

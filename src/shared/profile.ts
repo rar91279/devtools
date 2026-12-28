@@ -78,6 +78,16 @@ export const isHookRow = (span: WaterfallSpan): boolean => span.kind === 'hook' 
 export const duration = (span: { start: number; end: number }): number => span.end - span.start;
 /** Where a row's work ended and its waiting began */
 const workEnd = (span: WaterfallSpan): number => span.end - (span.waiting ?? 0);
+/** Navigations and requests only wait: the work in them has rows of its own */
+const onlyWaits = ({ kind }: WaterfallSpan): boolean => kind === 'navigation' || kind === 'request';
+
+export const STILL_WAITING = 'still waiting at Stop';
+
+/** The hook ends an open row at Stop, or later when it settled after a limit had stopped the recording. A call that was running at that limit had not waited yet. */
+export const stillWaiting = (span: WaterfallSpan, stoppedAt: number): boolean => span.end >= stoppedAt && (onlyWaits(span) || (!!span.waiting && workEnd(span) <= stoppedAt));
+
+/** The hook closes an activity at its last event, but rows can go on after that: the activity then ends with the last of them */
+export const untilLastRow = (activity: Activity): Activity => ({ ...activity, end: activity.spans.reduce((end, span) => Math.max(end, span.end), activity.end) });
 
 function addTo<K, V>(lists: Map<K, V[]>, key: K, value: V): void {
   const list = lists.get(key);
@@ -172,9 +182,11 @@ export function onlyInteractionOf(frame: LongFrame, interactions: SlowInteractio
   return overlapping.length === 1 ? overlapping[0] : null;
 }
 
-/** The activity that ran at the interaction's start, else the first one that began in it, or -1 */
-export function activityOf(activities: Activity[], { start, duration }: SlowInteraction): number {
-  const running = activities.findIndex((a) => a.start <= start && a.end >= start);
+const lastWhere = (activities: Activity[], test: (activity: Activity) => boolean): number => activities.reduce((last, activity, i) => (test(activity) ? i : last), -1);
+
+/** The activity that ran when the interaction's first handler did, else the first one that began in it, or -1. An older activity can still wait at that time, so the one that began last counts. */
+export function activityOf(activities: Activity[], { start, duration, inputDelay }: SlowInteraction): number {
+  const running = lastWhere(activities, (a) => a.start <= start + inputDelay + CLOCK_MS && a.end >= start);
   return running >= 0 ? running : activities.findIndex((a) => a.start >= start && a.start <= start + duration);
 }
 
@@ -508,7 +520,7 @@ export function sortRanked(items: RankedComponent[], column: RankedColumn, desce
 }
 
 /** How long the request was open during the span's waiting tail. */
-const waitOverlap = (span: WaterfallSpan, request: WaterfallSpan): number => (span.waiting ? Math.max(0, Math.min(span.end, request.end) - Math.max(workEnd(span), request.start)) : 0);
+const waitOverlap = (span: WaterfallSpan, request: WaterfallSpan): number => Math.max(0, Math.min(span.end, request.end) - Math.max(workEnd(span), request.start));
 
 /** Requests started in the span that were still open while it waited, longest overlap first; probably started ones are left out. */
 export function waitedFor(span: WaterfallSpan, spans: WaterfallSpan[]): Array<{ request: WaterfallSpan; overlap: number }> {
@@ -522,13 +534,22 @@ export function waitedFor(span: WaterfallSpan, spans: WaterfallSpan[]): Array<{ 
 
 export const longestFrame = (activity: Activity): number => Math.max(0, ...(activity.frames ?? []).map((frame) => frame.duration));
 
-/** The activity that took longest, its longest frame included; activities that share that frame count by their own time */
-export function longestActivity(activities: Activity[]): number {
-  const total = (activity: Activity) => Math.max(duration(activity), longestFrame(activity));
+/** How long a row worked, without its waiting. Aurelia 1 has activations that never ended because the component was not attached: what they did is unknown, their steps have rows of their own. */
+export const workingTime = (span: WaterfallSpan, stoppedAt: number): number =>
+  onlyWaits(span) || (isActivation(span) && span.waiting === undefined && span.end >= stoppedAt) ? 0 : Math.min(span.end, workEnd(span)) - span.start;
+
+/** The activity that worked longest, its long frames included; activities that share a frame count by their rows, and only equal ones by their waiting */
+export function longestActivity({ activities, stoppedAt }: Pick<ProfileSnapshotV3, 'activities' | 'stoppedAt'>): number {
+  const shown = (ms: number) => Math.round(ms * 10);
+  const weights = activities.map((activity) => {
+    const rows = activity.spans.map((span): [number, number] => [span.start, span.start + workingTime(span, stoppedAt)]);
+    const frames = (activity.frames ?? []).map((frame): [number, number] => [frame.start, frame.start + frame.duration]);
+    return [unionLength([...rows, ...frames]), unionLength(rows), duration(activity)].map(shown);
+  });
   let best = -1;
-  activities.forEach((activity, i) => {
-    const longer = best < 0 ? 1 : total(activity) - total(activities[best]) || duration(activity) - duration(activities[best]);
-    if (longer > 0) best = i;
+  weights.forEach((weight, i) => {
+    const differs = best < 0 ? 0 : weight.findIndex((value, at) => value !== weights[best][at]);
+    if (best < 0 || (differs >= 0 && weight[differs] > weights[best][differs])) best = i;
   });
   return best;
 }
@@ -547,11 +568,11 @@ export function rulerTicks(range: number, zoom: number): number[] {
 // A Timeline row is stamped just after the profiler saw the same call, so a row ending an activity can lie a hair past its end
 const SLACK_MS = 1;
 
-/** The activity of a profile that holds a Timeline time (epoch ms), or -1. */
+/** The activity of a profile that holds a Timeline time (epoch ms), or -1; of several the one that began last, as the others only wait then */
 export function activityAt(profile: { timeOrigin: number; activities: Activity[] } | null, t: number): number {
   if (!profile) return -1;
   const at = t - profile.timeOrigin;
-  return profile.activities.findIndex((activity) => activity.start - SLACK_MS <= at && at <= activity.end + SLACK_MS);
+  return lastWhere(profile.activities, (activity) => activity.start - SLACK_MS <= at && at <= activity.end + SLACK_MS);
 }
 
 /** The deepest row holding a time, or for a navigation the navigation row nearest to it. */

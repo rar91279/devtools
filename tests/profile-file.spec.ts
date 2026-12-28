@@ -37,6 +37,12 @@ describe('profile file', () => {
     expect(savedAtText(parsed.savedAt)).toBe('2026-12-06 14:12');
   });
 
+  it('ends an activity of an older file where its last row ends', () => {
+    const [activity] = PROFILE.activities;
+    const parsed = parseProfileFile(file({ profile: { ...PROFILE, activities: [{ ...activity, spans: [...activity.spans, { ...activity.spans[0], id: 2, end: 1601 }] }] } }));
+    expect('profile' in parsed && parsed.profile.activities[0].end).toBe(1601);
+  });
+
   it('round-trips slow interactions and refuses broken ones', () => {
     const interaction = { type: 'click', target: 'button "Slow click"', start: 100, duration: 312, inputDelay: 4, processing: 300, presentation: 8, script: { name: 'slowClick', url: 'http://x/app.js', charPosition: 3, duration: 298 } };
     const withInteractions = { ...PROFILE, interactions: [interaction] };

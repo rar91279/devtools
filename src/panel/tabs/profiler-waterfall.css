@@ -70,6 +70,7 @@ profiler-waterfall {
 }
 
 .wf-row {
+  scroll-margin-top: var(--row);
   cursor: default;
 }
 

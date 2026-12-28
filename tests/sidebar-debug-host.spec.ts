@@ -1759,7 +1759,15 @@ describe('SidebarDebugHost', () => {
       expect(await host.setDatePath('aui-1', ['createdAt'], 0)).toEqual({ error: 'The page did not answer. Reload the page.' });
     });
 
-    it.each(['startProfiling', 'stopProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
+    it('stopProfiling ends each activity where its last row ends', async () => {
+      ChromeTest.setEvalToReturn([{ result: { version: 3, activities: [{ start: 0, end: 987, spans: [{ start: 0, end: 1601 }, { start: 0, end: 5 }] }], otherRequests: [] } }]);
+      expect((await host.stopProfiling()).activities[0].end).toBe(1601);
+      expect(lastCode()).toContain('hook.stopProfiling()');
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.stopProfiling()).toEqual({ error: 'The page did not answer. Reload the page.' });
+    });
+
+    it.each(['startProfiling', 'getProfilingStatus'])('%s calls the hook and reports a missing hook', async (method) => {
       ChromeTest.setEvalToReturn([{ result: { recording: true, activities: 0, spans: 0, truncated: false } }]);
       expect(await host[method]()).toEqual({ recording: true, activities: 0, spans: 0, truncated: false });
       expect(lastCode()).toContain(`hook.${method}()`);

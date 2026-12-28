@@ -413,6 +413,63 @@ describe('profiler-tab activities', () => {
     await f.stop(true);
   });
 
+  const SLOW_PANEL = { componentId: 'aui-7', name: 'slow-panel' };
+  const FROZEN = snapshot(
+    [
+      activity(0, 0, 989, 'click → load()', [span(1, 'hook', 0, 989, null, { ...SLOW_PANEL, label: 'attaching', waiting: 987 })]),
+      activity(1, 400, 1000, 'click → freeze()', [
+        span(2, 'activate', 400, 402, null, { componentId: 'aui-3', name: 'user-card' }),
+        span(3, 'update', 402, 701, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' }),
+        span(4, 'hook', 990, 1000, null, { ...SLOW_PANEL, label: 'binding', waiting: 10 }),
+      ]),
+    ],
+    [span(20, 'request', 700, 1000, null, { label: 'GET /poll', request: request() })]
+  );
+  const chosen = (root: Element) => [...activities(root), ...rows(root)].filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label'));
+
+  it('selects the click that worked after Stop, not the timer that waited, and in it the longest row', async () => {
+    const f = await shown(FROZEN);
+    expect(chosen(f.appHost)).toEqual(['click → freeze(), 600 ms', 'app: 1 update, 299 ms']);
+    await f.stop(true);
+  });
+
+  it('selects the long frame unless a row worked as long, whatever only waited longer', async () => {
+    const frozen = { ...FROZEN.activities[0], frames: [{ start: 300, duration: 301, blocking: 250 }] };
+    const f = await shown(snapshot([frozen]));
+    expect(chosen(f.appHost)).toEqual(['click → load(), 989 ms', 'Long frame, 301 ms']);
+    await f.stop(true);
+  });
+
+  it('says in the detail, title and name of a row that it still waited at Stop', async () => {
+    const f = await shown(FROZEN);
+    const titles = () => rows(f.appHost).map((r) => r.querySelector('.wf-name')!.getAttribute('title'));
+    expect(titles()).toEqual(['user-card activate', 'app: 1 update', 'slow-panel binding() · still waiting at Stop']);
+    expect(rowNames(f.appHost)[2]).toBe('slow-panel binding(), 10 ms, waiting 10 ms, still waiting at Stop');
+    await click(row(f.appHost, 'slow-panel'));
+    expect(detail(f.appHost)).toEqual(['slow-panel · binding() · 10 ms · waiting 10 ms · still waiting at Stop']);
+    await click(activities(f.appHost).at(-1)!);
+    expect(titles()).toEqual(['GET /poll · still waiting at Stop']);
+    expect(detail(f.appHost)[0]).toMatch(/^GET \/poll · .* · still waiting at Stop$/);
+    await f.stop(true);
+  });
+
+  it('does not say that an unfinished navigation ended', async () => {
+    const f = await shown(snapshot([activity(0, 100, 1000, 'Navigation to /users/1', [span(1, 'navigation', 100, 1000, null, { label: '/users/1' })])]));
+    expect(detail(f.appHost)).toEqual(['Navigation to /users/1 · 900 ms · still waiting at Stop']);
+    await f.stop(true);
+  });
+
+  it('draws the longest row of a large activity and scrolls to it', async () => {
+    const scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const many = Array.from({ length: 1200 }, (_, i) => span(i + 1, 'update', i, i + (i === 1100 ? 50 : 1), null, { componentId: 'aui-1', name: `row-${i}`, count: 1, label: 'updates' }));
+    const f = await shown(snapshot([activity(0, 0, 1200, 'click → fill()', many)]));
+    await settle();
+    expect(chosen(f.appHost)).toEqual(['click → fill(), 1,200 ms', 'row-1100: 1 update, 50 ms']);
+    expect(rows(f.appHost).length).toBe(1101);
+    expect((scrolled.mock.contexts.at(-1) as Element).id).toBe('wf-row-1101');
+    await f.stop(true);
+  });
+
   it('moves with Up, Down, Home and End', async () => {
     const f = await shown();
     const selected = () => activities(f.appHost).findIndex((o) => o.getAttribute('aria-selected') === 'true');
@@ -2268,8 +2325,8 @@ describe('profiler-tab long frames', () => {
       const time = a.querySelector('.profiler-activity-ms')!;
       return [time.textContent, time.classList.contains('slow'), time.getAttribute('title'), a.getAttribute('aria-label')];
     })).toEqual([
-      ['9.0 ms', true, '9.0 ms from the first event to the last update. The rows on the right show each part. 180 ms frame.', 'click → increment(), 9.0 ms, longest frame 180 ms'],
-      ['412 ms', false, '412 ms from the first event to the last update. The rows on the right show each part. 180 ms frame.', 'Navigation to /users/1, 412 ms'],
+      ['9.0 ms', true, '9.0 ms from the first event to the end of the last row. The rows on the right show each part. 180 ms frame.', 'click → increment(), 9.0 ms, longest frame 180 ms'],
+      ['412 ms', false, '412 ms from the first event to the end of the last row. The rows on the right show each part. 180 ms frame.', 'Navigation to /users/1, 412 ms'],
       ['', false, '', 'Other requests (3)'],
     ]);
     expect(activities(f.appHost)[0].textContent).not.toContain('180');

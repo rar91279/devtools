@@ -1,9 +1,10 @@
+import { tasksSettled } from '@aurelia/runtime';
 import { bindable } from 'aurelia';
 import { movedTo } from '../../sidebar/list-keys';
 import { formatMs } from '../../shared/notation';
 import type { WaterfallSpan } from '../../shared/types';
 import { TableColumns } from '../table-columns';
-import { FrameSpan, ROW_TYPES, RowType, WaterfallRow, duration, rowName, rowType, rulerTicks, spansMatching, waterfallRows } from '../../shared/profile';
+import { FrameSpan, ROW_TYPES, RowType, STILL_WAITING, WaterfallRow, duration, rowName, rowType, rulerTicks, spansMatching, stillWaiting, waterfallRows } from '../../shared/profile';
 
 export const ROW_CAP = 1000;
 export const ROW_STEP = 500;
@@ -14,6 +15,7 @@ type Row = WaterfallRow<WaterfallSpan | FrameSpan>;
 export interface WaterfallItem extends Row {
   domId: string;
   name: string;
+  title: string;
   msText: string;
   label: string;
   type: RowType | 'frame';
@@ -35,6 +37,8 @@ export class ProfilerWaterfall {
   @bindable spans: WaterfallSpan[] = [];
   /** The rows before the spans: panel only, without a row type to switch off */
   @bindable frames: FrameSpan[] = [];
+  /** When the recording stopped, on the profile's clock */
+  @bindable stoppedAt = Infinity;
   @bindable start = 0;
   @bindable end = 0;
   @bindable selectedId: number | null = null;
@@ -68,6 +72,7 @@ export class ProfilerWaterfall {
   attached(): void {
     this.scroller?.addEventListener('wheel', this.onWheel, { passive: false });
     this.ruler?.addEventListener('pointerdown', this.onDragStart);
+    this.showSelected();
   }
 
   detaching(): void {
@@ -84,6 +89,19 @@ export class ProfilerWaterfall {
     this.zoom = 1;
     this.limit = ROW_CAP;
     this.focusId = null;
+    this.showSelected();
+  }
+
+  /** The longest row of an activity can be far down, or behind Show more */
+  private showSelected(): void {
+    const drawn = (run: () => void) => tasksSettled().then(run, run);
+    const scroll = () => this.root?.querySelector('.wf-row.selected')?.scrollIntoView?.({ block: 'nearest' });
+    void drawn(() => {
+      const at = this.selectedId === null ? -1 : this.openRows.findIndex((row) => row.span.id === this.selectedId);
+      if (at < 0) return;
+      if (at >= this.limit) this.limit = at + 1;
+      void drawn(scroll);
+    });
   }
 
   get legend(): Array<{ type: RowType; word: string; pressed: boolean }> {
@@ -132,12 +150,14 @@ export class ProfilerWaterfall {
       const read = span.request?.read ? Math.min(span.request.read.end - span.request.read.start, ms - waiting) : 0;
       const isFrame = span.kind === 'frame';
       const name = isFrame ? span.label : rowName(span, this.v1);
+      const open = span.kind !== 'frame' && stillWaiting(span, this.stoppedAt);
       return {
         ...row,
         domId: `wf-row-${span.id}`,
         name,
+        title: open ? `${name} · ${STILL_WAITING}` : name,
         msText: formatMs(ms),
-        label: `${name}, ${formatMs(ms)}${waiting ? `, waiting ${formatMs(waiting)}` : ''}${span.request?.read ? `, read ${formatMs(read)}` : ''}`,
+        label: `${name}, ${formatMs(ms)}${waiting ? `, waiting ${formatMs(waiting)}` : ''}${span.request?.read ? `, read ${formatMs(read)}` : ''}${open ? `, ${STILL_WAITING}` : ''}`,
         type: isFrame ? 'frame' : rowType(span.kind),
         indent: `${(row.level - 1) * 12 + 4}px`,
         expanded: row.children ? !this.collapsed[span.id] : null,

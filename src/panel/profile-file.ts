@@ -1,4 +1,5 @@
 import type { Activity, ProfileSnapshotV3, SavedProfile, WaterfallSpan } from '../shared/types';
+import { untilLastRow } from '../shared/profile';
 
 export const MAX_PROFILE_BYTES = 20_000_000;
 export const NOT_A_PROFILE = 'This file is not an Aurelia DevTools profile.';
@@ -105,5 +106,5 @@ export function parseProfileFile(text: string, bytes = 0): SavedProfile | { erro
   const profile = saved.profile;
   if (profile?.version !== 3 || !Array.isArray(profile.activities) || !profile.activities.every(isActivity) || !isSpanList(profile.otherRequests)) return { error: NOT_A_PROFILE };
   if (!isListOf(profile.interactions, isInteraction)) return { error: NOT_A_PROFILE };
-  return { format: saved.format, version: 1, savedAt: String(saved.savedAt ?? ''), page: { url: String(saved.page?.url ?? ''), aureliaVersion: saved.page?.aureliaVersion ?? null }, profile };
+  return { format: saved.format, version: 1, savedAt: String(saved.savedAt ?? ''), page: { url: String(saved.page?.url ?? ''), aureliaVersion: saved.page?.aureliaVersion ?? null }, profile: { ...profile, activities: profile.activities.map(untilLastRow) } };
 }

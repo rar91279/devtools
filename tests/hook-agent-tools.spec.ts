@@ -703,6 +703,22 @@ describe('aurelia_profiler', () => {
     expect((await run('stop')).error).toContain('Aurelia panel');
   });
 
+  it('gives an activity the time until its last row ends, as the Activities list does', async () => {
+    const { hooks, api, run } = (() => {
+      const hooks = {
+        getHostElement: () => null,
+        startProfiling: () => ({ recording: true }),
+        getProfilingStatus: () => ({ recording: false }),
+        stopProfiling: () => ({ version: 3, truncated: false, activities: [{ index: 0, start: 0, end: 987, trigger: { kind: 'event', text: 'click' }, spans: [{ id: 1, parent: null, kind: 'hook', label: 'binding', start: 0, end: 1601, waiting: 1600 }] }], otherRequests: [] }),
+      };
+      return { hooks, ...discover({ hooks }) };
+    })();
+    Object.assign(hooks, api);
+    run('aurelia_profiler', { action: 'start' });
+    const [activity] = (await run('aurelia_profiler', { action: 'stop' })).activities;
+    expect([activity.ms, activity.slowest.ms]).toEqual([1601, 1601]);
+  });
+
   it('adds the slow interactions when there are any', async () => {
     const { state, run } = profiler();
     state.interactions = [{ type: 'click', target: 'button', componentName: 'counter', start: 1, duration: 250, inputDelay: 0, processing: 0, presentation: 0 }];

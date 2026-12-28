@@ -93,6 +93,7 @@ import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts, resou
 import type { PackageVersions } from '../shared/package-versions';
 import { createVersionProof } from '../shared/version-proof';
 import { NO_ANSWER, couldNot, couldNotOpen } from '../shared/sentences';
+import { untilLastRow } from '../shared/profile';
 
 // The Aurelia build plugins serve a template as a JS module (`export const template = …`), which helps nobody in Sources
 const isCompiledModule = (content: string) => /^\s*(?:import|export)\b/.test(content) || content.includes('CustomElement.define');
@@ -1441,7 +1442,7 @@ export class SidebarDebugHost {
   }
 
   stopProfiling(): Promise<ProfileSnapshotV3 | HookCallError> {
-    return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable);
+    return this.evalHook<ProfileSnapshotV3>('stopProfiling').then(orUnavailable).then((read) => (isHookCallError(read) ? read : { ...read, activities: read.activities.map(untilLastRow) }));
   }
 
   /** Exact package versions proven for the inspected frame's app */
