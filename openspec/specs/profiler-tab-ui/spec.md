@@ -886,12 +886,20 @@ When one component took at least half of a long frame, its detail SHALL read "Mo
 - **WHEN** a component updated several times in an activity that goes on after the frame
 - **THEN** these updates do not make the line
 
+#### Scenario: Slow method in a longer activity [unit]
+- **WHEN** `binding()` takes 100 ms of a frame of 120 ms, sets state, and its component goes on updating after the frame
+- **THEN** the line names the component with the whole time of `binding()`, however long the updates took
+
 ### Requirement: From a ranked component to its code
 The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. A constructor SHALL open the class. A row by component SHALL open an instance that is still on the page when there is one. "Average update" SHALL be left out when updates are less than a tenth of the total.
 
 #### Scenario: Slow binding [unit]
 - **WHEN** `price-tag` spent 147 of 149 ms in 30 calls of `binding()`
 - **THEN** the detail names `binding()`, has no Average update, and Sources asks for that method
+
+#### Scenario: Updates after the slow method [unit]
+- **WHEN** the first of several updates of a component ran in its `binding()` and the others later in the same activity
+- **THEN** the later updates take no time from `binding()` in "Slowest step"
 
 #### Scenario: No single step [unit]
 - **WHEN** no method took half of the time

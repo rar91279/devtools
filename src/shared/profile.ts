@@ -355,7 +355,8 @@ function keysOf(spans: WaterfallSpan[], known?: Map<string, string>): (span: Wat
 /** The method that took at least half of the own time; compile, render and the rest of an activation are no method */
 function slowestStep(steps: Map<string, { ms: number; calls: number }>, own: number): Pick<RankedComponent, 'step'> {
   const [method, step] = [...steps].reduce((a, b) => (b[1].ms > a[1].ms ? b : a), ['', { ms: 0, calls: 0 }]);
-  return step.ms > 0 && step.ms >= own / 2 ? { step: { method, ...step } } : {};
+  const ms = Math.min(step.ms, own);
+  return ms > 0 && ms >= own / 2 ? { step: { method, ms, calls: step.calls } } : {};
 }
 
 const byTotal = (a: Pick<ComponentTime, 'total' | 'name'>, b: Pick<ComponentTime, 'total' | 'name'>) => b.total - a.total || compareNames(a, b);
@@ -387,6 +388,15 @@ export function rankInstances({ spans, start, end }: Worked, keyOf = keysOf(span
     .sort(byTotal);
 }
 
+const isJoined = (row: WorkRow): boolean => isUpdate(row) && row.span.count !== 1;
+
+/** The time of each row when joined updates take none from the rows of their own component they began in: most of them ran later. Those of other components keep their place. */
+function timesWithoutJoined(ranked: ComponentTime[], from: number, to: number): Map<WaterfallSpan, number> {
+  const kept = ranked.flatMap(({ rows }) => rows.filter((row) => !(isJoined(row) && row.base && rows.includes(row.base))).map((row) => ({ ...row, time: 0 })));
+  shareTime(kept, from, to);
+  return new Map(kept.map(({ span, time }) => [span, time]));
+}
+
 /** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
 export function rankComponents(activities: Worked[], byName: boolean): RankedComponent[] {
   const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string>; steps: Map<string, { ms: number; calls: number }> }>();
@@ -396,7 +406,9 @@ export function rankComponents(activities: Worked[], byName: boolean): RankedCom
     const keyOf = keysOf(spans, known);
     const children = childrenOf(spans);
     const itemOf = new Map<string, RankedComponent>();
-    for (const { key: instance, componentId, name, own, update, rows } of rankInstances(activity, keyOf)) {
+    const ranked = rankInstances(activity, keyOf);
+    const times = timesWithoutJoined(ranked, activity.start, activity.end);
+    for (const { key: instance, componentId, name, own, update, rows } of ranked) {
       const key = byName ? `name:${name}` : instance;
       let item = items.get(key);
       if (!item) items.set(key, (item = { key, ...(byName || !componentId ? {} : { componentId }), name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: Infinity, waiting: 0, requests: 0, waitsFor: 0, count: 0, ids: [], waits: [], instances: new Set(), steps: new Map() }));
@@ -406,11 +418,12 @@ export function rankComponents(activities: Worked[], byName: boolean): RankedCom
       item.own += own;
       item.update += update;
       for (const wait of waitsOf(rows)) item.waits.push(wait);
+      const corrected = rows.some(({ span }) => span.ownUpdates);
       for (const { span, time } of rows) {
         item.start = Math.min(item.start, span.start);
         if (isHookRow(span)) {
           const step = item.steps.get(span.label) ?? { ms: 0, calls: 0 };
-          item.steps.set(span.label, { ms: step.ms + Math.min(time, ownTime(span, children)), calls: step.calls + 1 });
+          item.steps.set(span.label, { ms: step.ms + Math.min(corrected ? times.get(span)! : time, ownTime(span, children)), calls: step.calls + 1 });
         }
         if (span.kind !== 'update') continue;
         item.updates += span.count ?? 0;
@@ -442,13 +455,17 @@ export interface MostTime {
   count: number;
 }
 
-/** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when the whole activity ran in the frame. */
+/** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when the whole activity ran in the frame, and else take no time from their component either. */
 export function mostTimeIn({ start, duration }: LongFrame, activity: Worked, byName: boolean): MostTime | null {
   const end = start + duration;
+  const from = Math.max(start, activity.start);
+  const to = Math.min(end, activity.end);
   const whole = activity.start >= start - CLOCK_MS && activity.end <= end + CLOCK_MS;
   const items = new Map<string, MostTime>();
-  for (const { key: instance, name, total, rows } of rankInstances({ spans: activity.spans, start: Math.max(start, activity.start), end: Math.min(end, activity.end) })) {
-    const ms = whole ? total : sum(rows.filter((row) => !isUpdate(row) || row.span.count === 1), timeOf);
+  const ranked = rankInstances({ spans: activity.spans, start: from, end: to });
+  const times = timesWithoutJoined(ranked, from, to);
+  for (const { key: instance, name, total, rows } of ranked) {
+    const ms = whole ? total : sum(rows.filter((row) => !isJoined(row)), ({ span }) => times.get(span)!);
     if (ms <= 0) continue;
     const key = byName ? `name:${name}` : instance;
     const item = items.get(key) ?? { key, name, ms: 0, count: 0 };

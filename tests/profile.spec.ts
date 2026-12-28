@@ -544,6 +544,42 @@ describe('the step and the component that took the time', () => {
     expect(mostTimeIn(frame(0, 100), { ...joined, end: 95 }, true)?.ms).toBe(89);
     expect(mostTimeIn(frame(0, 100), { ...joined, spans: [update(1, 90, 1)] }, true)?.ms).toBe(89);
   });
+
+  // binding() works for 100 ms and sets state; the component goes on updating, and all updates are one row where the first began
+  const slowBinding = (updates: number, ownUpdates: number | undefined = 0.5) => {
+    const act = s('activate', 0, 102, null, { ...TAG, ownUpdates });
+    return [act, s('hook', 0, 100, act.id, { ...TAG, label: 'binding', ownUpdates }), update(1, 1 + updates, 4)];
+  };
+
+  it('gives a method the time that joined updates of its component only seem to take', () => {
+    for (const updates of [5, 40, 60]) {
+      const row = rankComponents([{ start: 0, end: 300, spans: slowBinding(updates) }], false)[0];
+      expect([updates, row.own, row.step]).toEqual([updates, 101, { method: 'binding', ms: 99.5, calls: 1 }]);
+    }
+  });
+
+  it('keeps the place of joined updates when nothing says how much ran in the method', () => {
+    const row = rankComponents([{ start: 0, end: 300, spans: slowBinding(40).map(({ ownUpdates: _ownUpdates, ...span }) => span) }], false)[0];
+    expect([row.own, row.step?.ms]).toEqual([62, 60]);
+  });
+
+  it('names no method with more than the own time', () => {
+    const row = rankComponents([{ start: 0, end: 102, spans: slowBinding(60) }], false)[0];
+    expect(row.step!.ms).toBeLessThanOrEqual(row.own);
+  });
+
+  it('keeps the time of a slow method in a frame when its component goes on updating after it', () => {
+    for (const updates of [5, 40, 60]) {
+      const spans = slowBinding(updates);
+      for (const byName of [true, false]) expect([updates, mostTimeIn(frame(0, 120), { start: 0, end: 300, spans }, byName)?.ms]).toEqual([updates, 102]);
+    }
+  });
+
+  it('gives a component no time of another whose joined updates began in its method', () => {
+    const other = s('update', 1, 41, null, { ...at('aui-3', 'other'), count: 4 });
+    const [act, hook] = slowBinding(0);
+    expect(mostTimeIn(frame(0, 120), { start: 0, end: 300, spans: [act, hook, other] }, true)).toMatchObject({ name: 'price-tag', ms: 62 });
+  });
 });
 
 describe('waitedFor', () => {
