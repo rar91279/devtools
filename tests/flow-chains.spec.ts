@@ -26,13 +26,13 @@ const cart = (): DataFlowChain[] => [
 
 describe('Reactivity steps', () => {
   it('follows a chain of getters to its end', () => {
-    expect(tree(open(cart(), 'items').reacts)).toEqual(['itemsChanged()', 'get subtotal', '> get total', '> > <span> text', '> > pay-button · amount']);
-    expect(tree(open(cart(), 'items').to)).toEqual(['order-list · items']);
+    expect(tree(open(cart(), 'items').reacts)).toEqual(['itemsChanged()', 'get subtotal', '> get total', '> > <span> text', '> > pay-button.amount']);
+    expect(tree(open(cart(), 'items').to)).toEqual(['order-list.items']);
   });
 
   it('goes down to the source under a getter, with the reasons on the way', () => {
     const { from, reason } = open(cart(), 'total');
-    expect(tree(from)).toEqual(['reads subtotal', '> reads items', '> > app · cart', 'reads rate']);
+    expect(tree(from)).toEqual(['reads subtotal', '> reads items', '> > app.cart', 'reads rate']);
     expect(reason).toBeNull();
     const rate = from!.steps[1];
     expect([rate.notObserved, rate.reason]).toEqual([true, 'Not observed: changing rate does not update the view.']);
@@ -57,7 +57,7 @@ describe('Reactivity steps', () => {
     const chains = [oneTimeRate(), getter('tax', ['rate'], { to: [{ ...part('tax'), mode: 'oneTime' }] })];
     const own = open(chains, 'rate');
     expect(own.oneTime).toBe(ONE_TIME);
-    expect(own.from!.steps.map((s) => [s.text, s.reason])).toEqual([['app · rate', null], ['root · rate', ONE_TIME]]);
+    expect(own.from!.steps.map((s) => [s.text, s.reason])).toEqual([['app.rate', null], ['root.rate', ONE_TIME]]);
     expect(own.reacts!.steps[0].list!.steps[0].reason).toBe(ONE_TIME);
     const tax = open(chains, 'tax');
     expect(tax.oneTime).toBeNull();
@@ -80,7 +80,7 @@ describe('Reactivity steps', () => {
       chain('service.count', { to: [input('service.count')] }),
     ];
     const { from, to } = open(chains, 'name');
-    expect(tree(from)).toEqual(['app · cart', '<input> value', '<input> value']);
+    expect(tree(from)).toEqual(['app.cart', '<input> value', '<input> value']);
     expect(from!.steps[1].modeTitle).toBe('twoWay: parent ⇄ element');
     expect(tree(to).filter((line) => line.endsWith(' value') || line.endsWith('· value'))).toHaveLength(4);
     expect(tree(open(chains, 'label').from)).toEqual(['reads nick', '> <input> value']);
@@ -130,25 +130,25 @@ describe('Reactivity steps', () => {
     it('is one step with the path to the item, and keeps the repeat in its tooltip and name', () => {
       const [step, ...rest] = steps(read('user.email'), items('user', 'users', 0));
       expect(rest).toHaveLength(0);
-      expect(step).toMatchObject({ text: 'app · users[0].email', binding: 'email.bind="user.email"', note: '', link: 'component', componentId: 'aui-1', property: 'users' });
+      expect(step).toMatchObject({ text: 'app.users[0].email', binding: 'email.bind="user.email"', note: '', link: 'component', componentId: 'aui-1', property: 'users' });
       expect(step.lineTitle).toBe('repeat.for="user of users", item 1 of 3\ntoView: parent → component');
-      expect(step.label).toBe('app · users[0].email, repeat.for="user of users", item 1 of 3');
+      expect(step.label).toBe('app.users[0].email, repeat.for="user of users", item 1 of 3');
     });
 
     it('goes through nested repeats, a bare item, a keyed read and a path of the owner', () => {
-      expect(texts(read('user.email'), items('user', 'group.users', 0), items('group', 'groups', 1))).toEqual(['app · groups[1].users[0].email']);
-      expect(steps(read('user.email'), items('user', 'group.users', 0), items('group', 'groups', 1))[0].label).toBe('app · groups[1].users[0].email, repeat.for="group of groups", item 2 of 3, repeat.for="user of group.users", item 1 of 3');
-      expect(texts(read('user'), items('user', 'users', 0))).toEqual(['app · users[0]']);
-      expect(texts(read("user['name']"), items('user', 'users', 2))).toEqual(["app · users[2]['name']"]);
+      expect(texts(read('user.email'), items('user', 'group.users', 0), items('group', 'groups', 1))).toEqual(['app.groups[1].users[0].email']);
+      expect(steps(read('user.email'), items('user', 'group.users', 0), items('group', 'groups', 1))[0].label).toBe('app.groups[1].users[0].email, repeat.for="group of groups", item 2 of 3, repeat.for="user of group.users", item 1 of 3');
+      expect(texts(read('user'), items('user', 'users', 0))).toEqual(['app.users[0]']);
+      expect(texts(read("user['name']"), items('user', 'users', 2))).toEqual(["app.users[2]['name']"]);
       const [owned] = steps(read('user.email'), items('user', 'state.users', 0));
-      expect([owned.text, owned.property]).toEqual(['app · state.users[0].email', 'state']);
+      expect([owned.text, owned.property]).toEqual(['app.state.users[0].email', 'state']);
       const [optional] = steps(read('user?.email'), items('user', 'state?.users', 0));
-      expect([optional.text, optional.property]).toEqual(['app · state?.users[0]?.email', 'state']);
+      expect([optional.text, optional.property]).toEqual(['app.state?.users[0]?.email', 'state']);
     });
 
     it('goes on above the repeat, and shortens only the part that is a path', () => {
-      expect(texts(read('user.email'), items('user', 'users', 0), read('list', { componentName: 'main', componentId: 'aui-0' }))).toEqual(['app · users[0].email', 'main · list']);
-      expect(texts(read('role'), items('[role, n]', 'team.roles', undefined, 'key of item 1 of 2'), items('team', 'teams', 1))).toEqual(['app · role', 'app · teams[1].roles']);
+      expect(texts(read('user.email'), items('user', 'users', 0), read('list', { componentName: 'main', componentId: 'aui-0' }))).toEqual(['app.users[0].email', 'main.list']);
+      expect(texts(read('role'), items('[role, n]', 'team.roles', undefined, 'key of item 1 of 2'), items('team', 'teams', 1))).toEqual(['app.role', 'app.teams[1].roles']);
     });
 
     it('keeps two steps when the result is no path', () => {
@@ -166,7 +166,7 @@ describe('Reactivity steps', () => {
 
     it('is one step below a reads step, and keeps its key when the item moves', () => {
       const at = (index: number) => [chain('email', { bindable: true, mode: 'toView', from: [read('user.email'), items('user', 'users', index)] }), getter('mail', ['email'])];
-      expect(tree(open(at(0), 'mail').from)).toEqual(['reads email', '> app · users[0].email']);
+      expect(tree(open(at(0), 'mail').from)).toEqual(['reads email', '> app.users[0].email']);
       expect(open(at(0), 'email').from!.steps[0].key).toBe(open(at(1), 'email').from!.steps[0].key);
     });
   });

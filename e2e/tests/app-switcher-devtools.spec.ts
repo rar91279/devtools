@@ -76,7 +76,7 @@ test.describe('App switcher in real DevTools', () => {
       await expect.poll(() => panel.eval<string[]>(TOP('services')), { timeout: 15000 }).toEqual(['1 Root container (app 2)']);
 
       await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
-      await expect.poll(() => panel.eval<string[]>(TOP('messaging')), { timeout: 15000 }).toEqual(['1 App 2']);
+      await expect.poll(() => panel.eval<string[]>(TOP('messaging')), { timeout: 15000 }).toEqual(['1 second-app']);
 
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       await expect.poll(() => panel.eval<boolean>(`!document.getElementById('panel-timeline').hidden`)).toBe(true);
@@ -99,7 +99,7 @@ test.describe('App switcher in real DevTools', () => {
     await pickApp(panel, 'second-app');
     await new Promise((resolve) => setTimeout(resolve, 2000));
     await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
-    await expect.poll(() => panel.eval<string[]>(TOP('messaging')), { timeout: 15000 }).toEqual(['1 App 2']);
+    await expect.poll(() => panel.eval<string[]>(TOP('messaging')), { timeout: 15000 }).toEqual(['1 second-app']);
     expect(await panel.eval<number | null>(`${VM}.appScope`)).toBe(1);
     panel.close();
   });

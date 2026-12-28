@@ -2601,20 +2601,20 @@ describe('timeline-tab save and load', () => {
     const items = () => [...appHost.querySelectorAll<HTMLElement>('.timeline-toolbar [role="menuitem"]')];
     more()!.click();
     await settle();
-    expect(items().map((item) => item.textContent!.trim())).toEqual(['Load']);
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Load…']);
     more()!.click();
     shell.push(row());
     await settle();
     more()!.click();
     await settle();
-    expect(items().map((item) => item.textContent!.trim())).toEqual(['Save', 'Load']);
+    expect(items().map((item) => item.textContent!.trim())).toEqual(['Save', 'Load…']);
     const opened = spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     items()[1].click();
     await settle();
     expect([opened.mock.calls.length, items().length]).toEqual([1, 0]);
     await tab.loadFile(saved([row({ title: 'old-a' })]));
     await settle();
-    expect([more() === null, !!toolbarButton(appHost, 'Load')]).toEqual([true, true]);
+    expect([more() === null, !!toolbarButton(appHost, 'Load…')]).toEqual([true, true]);
     await stop(true);
   });
 
@@ -2668,8 +2668,9 @@ describe('timeline-tab save and load', () => {
     await settle();
     expect(options(appHost).map((o) => q(o, '.timeline-title')!.textContent)).toEqual(['old-c', 'old-b', 'old-a']);
     expect(q(appHost, '.timeline-loaded [role="status"]')!.textContent!.trim()).toBe(`Loaded from old.json, saved 2026-12-06 14:12 from ${PAGE_URL}.`);
-    expect(toolbarButton(appHost, 'Back to live')).toBeUndefined();
-    expect(q(appHost, '.timeline-loaded button')!.textContent!.trim()).toBe('Back to live');
+    expect(toolbarButton(appHost, 'Close')).toBeUndefined();
+    expect(q(appHost, '.timeline-loaded button')!.textContent!.trim()).toBe('Close');
+    expect(q(appHost, '.timeline-loaded button')!.title).toBe('Close the file and show the live Timeline');
     for (const text of ['Record', 'Reload and record', 'Clear', 'Save']) expect(toolbarButton(appHost, text)).toBeUndefined();
     shell.push(row({ title: 'live-2', seq: 2 }));
     await settle();

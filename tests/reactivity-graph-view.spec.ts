@@ -118,7 +118,7 @@ describe('reactivity-graph', () => {
   it('opens on the chain of one property with its box focused, and the details closed', async () => {
     view = await render(v2.counter, { property: 'value' });
     expect(view.focused()).toBe('value');
-    expect(view.boxes().map(view.nameOf).sort()).toEqual(['<span class="counter-va… text', '<span class="counter-va… title', 'app · counter', 'counter-badge · count', 'doubled', 'logValue()', 'value', 'valueChanged()'].sort());
+    expect(view.boxes().map(view.nameOf).sort()).toEqual(['<span class="counter-va… text', '<span class="counter-va… title', 'app.counter', 'counter-badge.count', 'doubled', 'logValue()', 'value', 'valueChanged()'].sort());
     expect(view.one('.graph-canvas').getAttribute('aria-label')).toBe('Chain of value');
     expect(view.one<HTMLSelectElement>('select').value).toBe('value');
     expect([view.box('value').getAttribute('aria-pressed'), view.isOpen()]).toEqual(['true', false]);
@@ -375,9 +375,9 @@ describe('reactivity-graph', () => {
     await view.click(view.box('value'));
     expect(view.box('value').getAttribute('aria-pressed')).toBe('true');
     expect(view.texts('.graph-details h4')).toEqual(['Comes from', 'Goes to']);
-    expect(view.texts('.graph-from li')).toEqual(['app · counter twoWay']);
+    expect(view.texts('.graph-from li')).toEqual(['app.counter twoWay']);
     expect(view.texts('.graph-to li')).toContain('doubled');
-    expect(view.texts('.graph-to li')).toContain('app · counter twoWay');
+    expect(view.texts('.graph-to li')).toContain('app.counter twoWay');
     expect(view.texts('.graph-leads')).toEqual(['Leads to 1 getter, 2 callbacks, 2 page parts, 1 child property, 1 parent property.']);
     await view.click(view.button('doubled')!);
     expect([view.focused(), view.one('h3').textContent]).toEqual(['doubled', 'doubled']);
@@ -457,7 +457,7 @@ describe('reactivity-graph', () => {
 
   it('gives left-out hops no link', async () => {
     view = await render({ chains: [chain('name', { bindable: true, mode: 'toView', from: [part('name', { componentId: 'aui-1', componentName: 'app', property: 'name', binding: 'name.bind="name"' })], more: 4 })] }, { property: 'name' });
-    await view.click(view.box('app · name'));
+    await view.click(view.box('app.name'));
     expect(view.texts('.graph-from li')).toEqual(['and 4 more']);
     expect(view.appHost.querySelectorAll('.graph-from button')).toHaveLength(0);
   });
@@ -638,7 +638,7 @@ describe('reactivity-graph', () => {
   it('moves the focus with the arrow keys along the arrows and keeps one tab stop', async () => {
     view = await render(v2.counter, { property: 'value' });
     await view.press('ArrowLeft');
-    expect(view.focused()).toBe('app · counter');
+    expect(view.focused()).toBe('app.counter');
     await view.press('ArrowRight');
     expect(view.focused()).toBe('value');
     await view.press('ArrowRight');
@@ -692,7 +692,7 @@ describe('reactivity-graph', () => {
     expect(view.calls).toEqual(['close', 'row doubled']);
     await view.stop(true);
     view = await render(v2.counter);
-    await view.click(view.box('app · counter'));
+    await view.click(view.box('app.counter'));
     expect(view.button('Show row') === undefined).toBe(true);
     await view.click(view.button('Select in Components')!);
     expect(view.calls).toEqual(['close', 'component aui-1']);
@@ -881,7 +881,7 @@ describe('reactivity-graph', () => {
   it('draws the Aurelia 1 snapshot the same way', async () => {
     view = await render((snapshots.v1 as unknown as Record<string, DataFlowSnapshot>).counter, { property: 'value' });
     expect(view.focused()).toBe('value');
-    expect(view.boxes().map(view.nameOf)).toContain('app · counter');
+    expect(view.boxes().map(view.nameOf)).toContain('app.counter');
   });
 });
 

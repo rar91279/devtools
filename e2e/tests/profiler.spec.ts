@@ -185,7 +185,7 @@ test.describe('Profiler tab', () => {
 
     await tab.getByRole('button', { name: 'Clear' }).click();
     await expect(names).toHaveCount(0);
-    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), pressFile(tab, 'Load')]);
+    const [chooser] = await Promise.all([panel.waitForEvent('filechooser'), pressFile(tab, 'Load…')]);
     await chooser.setFiles({ name, mimeType: 'application/json', buffer: readFileSync(await download.path()) });
     await expect(names).toHaveText(recorded);
     const line = (await tab.locator('.profiler-loaded [role="status"]').textContent())!;

@@ -17,7 +17,7 @@ import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
 import { type AppSummary, ContainerLookup, HookEvent, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
 import { ComponentsTab } from './tabs/components-tab';
-import { OverviewTab, TREE_COALESCE_MS, appCards } from './tabs/overview-tab';
+import { OverviewTab, TREE_COALESCE_MS, appCards, type AppCard } from './tabs/overview-tab';
 import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from '../sidebar/components/property-list';
 import { frameKey } from '../shared/frame-key';
 import { TimelineTab } from './tabs/timeline-tab';
@@ -194,6 +194,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** The apps of the selected frame, from the last app list read */
   apps: AppSummary[] = [];
+  /** What the switcher calls each app; empty while not known */
+  appNames: string[] = [];
   /** The app the switcher picked, as its index in `apps`; null shows every app. Not saved. */
   appScope: number | null = null;
   private scopeRoot: string | null = null;
@@ -228,14 +230,26 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       this.appMenu = null;
       return;
     }
-    const tree = await this.debugHost.getComponentTreeV2();
-    const roots = tree && !isHookCallError(tree) ? tree.apps : [];
-    const cards = appCards(this.apps, roots);
+    const cards = await this.readAppCards();
     this.appMenu = [
       { index: null, name: 'All apps', facts: '' },
       ...cards.map((card, index) => ({ index, name: card.name, facts: [card.counts, ...(card.router ? ['router'] : []), ...(card.stores ? [card.stores] : [])].join(' · ') })),
     ];
     queueTask(() => document.querySelector<HTMLElement>('.app-menu [aria-checked="true"]')?.focus());
+  }
+
+  private async readAppCards(): Promise<AppCard[]> {
+    const { apps } = this;
+    const tree = await this.debugHost.getComponentTreeV2();
+    const roots = tree && !isHookCallError(tree) ? tree.apps : [];
+    const cards = appCards(apps, roots);
+    if (roots.length && apps === this.apps) this.appNames = cards.map((card) => card.name);
+    return cards;
+  }
+
+  /** The other tabs name the apps as the switcher does; one app has no name there */
+  private readAppNames(): void {
+    if (this.apps.length > 1) void this.readAppCards();
   }
 
   onAppButtonKeydown(event: KeyboardEvent): boolean {
@@ -378,6 +392,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     if (url === this.selectedFrame && url === (this.debugHost.frameURL ?? null)) return;
     this.selectedFrame = url;
     this.resetScope();
+    this.appNames = [];
     this.clearSelection();
     this.resetProblems();
     await this.debugHost.selectFrame(url, 'panel');
@@ -441,6 +456,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override onInspectedPageNavigated(): void {
     super.onInspectedPageNavigated();
     this.resetScope();
+    this.appNames = [];
     this.clearSelection();
     this.resetProblems();
     this.selectedFrame = null;
@@ -500,6 +516,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
       if (this.hasRouter) void this.routerTab?.refresh();
       this.hasStore = apps.some((app) => !!app.stores?.length);
       this.apps = apps;
+      this.readAppNames();
       if (this.appScope !== null && apps[this.appScope]?.rootId !== this.scopeRoot) this.showAllApps('The picked app is gone. ');
     }
     this.closeMissingTab();
@@ -584,6 +601,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   activeTabChanged(id: string): void {
     writePref(PREF_PANEL_TAB, id);
+    if (id === 'messaging') this.readAppNames();
     this.syncTabActivity();
   }
 

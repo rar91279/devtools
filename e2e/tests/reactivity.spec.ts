@@ -205,9 +205,9 @@ test.describe('Reactivity section (panel, production build)', () => {
     await expect(head.locator('.binding-mode')).toHaveText('twoWay');
     await expect(head.locator('.binding-mode')).toHaveAttribute('title', 'twoWay: parent ⇄ component');
     await expect(flowRow(panel, 'value').locator('dt')).toHaveText(['Comes from', 'Reacts here', 'Goes to']);
-    await expect(group(panel, 'value', 'Comes from').locator('.flow-link')).toHaveText('app · counter');
+    await expect(group(panel, 'value', 'Comes from').locator('.flow-link')).toHaveText('app.counter');
     await expect(group(panel, 'value', 'Reacts here').locator('button')).toHaveText(['valueChanged()', '@watch logValue()', 'get doubled']);
-    const badge = group(panel, 'value', 'Goes to').locator('.flow-hop', { hasText: 'counter-badge · count' });
+    const badge = group(panel, 'value', 'Goes to').locator('.flow-hop', { hasText: 'counter-badge.count' });
     await expect(badge.locator('.binding-mode')).toHaveText('toView');
     await expect(badge.locator('.flow-reacts-note')).toHaveText('reacts: countChanged()');
 
@@ -228,8 +228,8 @@ test.describe('Reactivity section (panel, production build)', () => {
     if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
     const hop = group(panel, 'name', 'Comes from').locator('.flow-hop');
     await expect(hop).toHaveCount(1);
-    await expect(hop.locator('.flow-link')).toHaveText('app · users[1].name');
-    await expect(hop.locator('.flow-link')).toHaveAccessibleName('app · users[1].name, repeat.for="user of users", item 2 of 2');
+    await expect(hop.locator('.flow-link')).toHaveText('app.users[1].name');
+    await expect(hop.locator('.flow-link')).toHaveAccessibleName('app.users[1].name, repeat.for="user of users", item 2 of 2');
     await expect(hop.locator('.flow-binding')).toHaveText('name.bind="user.name"');
     await expect(hop.locator('.flow-note-item')).toHaveCount(0);
     await hop.locator('.flow-link').click();
@@ -239,7 +239,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     await panel.close();
   });
 
-  test("app's users goes to the repeat as plain text and to user-card · name one 12px step in", async ({ context, extensionId }) => {
+  test("app's users goes to the repeat as plain text and to user-card.name one 12px step in", async ({ context, extensionId }) => {
     const { app, panel } = await openPanelOn(context, extensionId);
     await select(panel, 'app');
     await expandReactivity(panel);
@@ -249,7 +249,7 @@ test.describe('Reactivity section (panel, production build)', () => {
     const repeat = goesTo.locator('.flow-hop').first();
     await expect(repeat.locator('.flow-target')).toHaveText('repeat · user of users');
     await expect(repeat.locator('button')).toHaveCount(0);
-    const name = goesTo.locator('.flow-hop', { hasText: 'user-card · name' });
+    const name = goesTo.locator('.flow-hop', { hasText: 'user-card.name' });
     await expect(name.locator('.flow-note-item')).toHaveText('in each of 2 items');
     await expect(name.locator('.flow-reacts-note')).toHaveText(/^reacts: /);
     const [outer, inner] = await Promise.all([repeat.boundingBox(), name.boundingBox()]);
@@ -328,7 +328,7 @@ test.describe('Reactivity section (narrow sidebar)', () => {
     }, id);
     await sidebar.locator('[data-section="reactivity"]').click();
     const from = group(sidebar, 'value', 'Comes from');
-    await expect(from.locator('.flow-link')).toHaveText('app · counter');
+    await expect(from.locator('.flow-link')).toHaveText('app.counter');
     const [label, hop] = await Promise.all([from.locator('dt').boundingBox(), from.locator('dd').first().boundingBox()]);
     expect(hop!.y).toBeGreaterThan(label!.y);
     await expect(reactivity(sidebar).locator('reactivity-graph-view, .reactivity-switch')).toHaveCount(0);

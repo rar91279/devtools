@@ -3,6 +3,7 @@ import { answer, filled, first } from './answer';
 import { firstSentence, FlowChains, NOT_BOUND, type FlowRow, type FlowStep, type FlowStepList } from '../shared/flow-chains';
 import { HIDDEN } from '../shared/hide-secrets';
 import { isCodeField, observeTitle } from '../shared/observe-text';
+import { joined } from '../shared/notation';
 import type { DataFlowSnapshot, EnhancedDISnapshot, IControllerInfo } from '../shared/types';
 
 /** One way to a source or a target, in the words of the Reactivity section; reason and componentId belong to its last step */
@@ -17,7 +18,7 @@ const MAX_TEXT = 20_000;
 const MAX_NAMES = 100;
 
 const wordsOf = ({ text, binding, note, reacts, end }: FlowStep) => {
-  const how = [binding, note, reacts, end].filter(Boolean).join(', ');
+  const how = joined([binding, note, reacts, end], ', ');
   return how ? `${text} (${how})` : text;
 };
 
@@ -42,7 +43,7 @@ function propertyOf(flow: FlowChains, row: FlowRow) {
   return {
     property: row.property,
     kind: row.kind,
-    reason: [reason, oneTime].filter(Boolean).join(' ') || undefined,
+    reason: joined([reason, oneTime], ' ') || undefined,
     fix,
     comesFrom: capped([...(row.notBound ? [{ text: NOT_BOUND }] : []), ...waysOf(from)]),
     leadsTo: capped([...waysOf(reacts), ...waysOf(to)]),

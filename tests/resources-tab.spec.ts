@@ -349,7 +349,7 @@ describe('ResourcesTab', () => {
     expect(shell.selectComponent.mock.calls).toEqual([['aui-7']]);
   });
 
-  it('closes Used in with none when nothing rendered uses the resource, and never says unused', async () => {
+  it('closes Used by components with none when nothing rendered uses the resource, and never says unused', async () => {
     host.getResourceUsage.mockResolvedValue({ key: 'value-converter:spare@root:0', components: [], total: 0, instances: 0, more: 0 });
     await start();
     tab.select('value-converter:spare@root:0');
@@ -566,7 +566,7 @@ describe('ResourcesTab rendering', () => {
     return { fixture, root, view: shell.resourcesTab! };
   }
 
-  it('shows Called by after Used in, with links to the calling components and no separator without one', async () => {
+  it('shows Called by after Used by components, with links to the calling components and no separator without one', async () => {
     const host = makeHost();
     host.getConverterCalls.mockResolvedValue({
       recording: false,
@@ -580,7 +580,7 @@ describe('ResourcesTab rendering', () => {
     view.select('value-converter:money@root:0');
     await settle();
     await settle();
-    expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used in', 'Called by']);
+    expect([...root.querySelectorAll('.resources-detail .section')].map((s) => s.getAttribute('aria-label'))).toEqual(['Used by components', 'Called by']);
     const header = root.querySelector<HTMLButtonElement>('.resources-calls .section-header')!;
     expect([header.textContent!.replace(/\s+/g, ' ').trim(), header.title]).toEqual(['Called by 2', 'Bindings that called money while the Timeline recorded.']);
     expect([...root.querySelectorAll('.resources-calls li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['user-card · born | money → text · 2 calls', 'value | money · fromView · 1 call']);

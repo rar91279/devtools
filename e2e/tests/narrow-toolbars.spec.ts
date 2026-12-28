@@ -2,15 +2,15 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/extension-fixture';
 import { clickInPage, openBridgedPanel } from '../helpers/panel-bridge';
 
-// The Timeline's Save and Load and the Profiler's Save, Load and Compare… stand in More actions at every width, and no control of the head lies over another
+// The Timeline's Save and Load… and the Profiler's Save, Load… and Compare… stand in More actions at every width, and no control of the head lies over another
 
 const FIXTURES = [
   { version: 2, url: '/' },
   { version: 1, url: 'http://localhost:4175/' },
 ];
 const TABS = [
-  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load'] },
-  { tab: 'profiler', record: 'Record', reload: 'Reload and record', clear: 'Clear', files: ['Save', 'Load', 'Compare…'] },
+  { tab: 'timeline', record: 'Start recording', reload: 'Reload and record', clear: 'Clear timeline', files: ['Save', 'Load…'] },
+  { tab: 'profiler', record: 'Record', reload: 'Reload and record', clear: 'Clear', files: ['Save', 'Load…', 'Compare…'] },
 ];
 
 const shownButtons = (toolbar: Locator) =>

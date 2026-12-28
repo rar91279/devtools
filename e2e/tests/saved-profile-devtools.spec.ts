@@ -33,7 +33,7 @@ test.describe('Saved profile without an app in real DevTools', () => {
     await context.close();
   });
 
-  test('Open a saved profile on a plain page lists its activities and Close profile returns to the notice', async ({ baseURL }) => {
+  test('Load… on a plain page lists its activities and Close profile returns to the notice', async ({ baseURL }) => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto(`${baseURL}/non-aurelia.html`);
     const panel = await showPanel(port, 'Aurelia', '/panel.html');
@@ -45,7 +45,7 @@ test.describe('Saved profile without an app in real DevTools', () => {
     await panel.eval(chooseFile(PROFILE, 'saved-profile.json'));
     await expect.poll(() => panel.eval<string[]>(ACTIVITIES), { timeout: 5000 }).toEqual(['All activities', 'click → increment()', 'Navigation to /users']);
     expect(await panel.eval<string[]>(TABS)).toEqual(['Profiler']);
-    expect(await panel.eval<string[]>(BUTTONS)).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
+    expect(await panel.eval<string[]>(BUTTONS)).toEqual(['Load…', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
     expect(await panel.eval<string>(`document.querySelector('.profiler-loaded [role="status"]').textContent.trim()`)).toMatch(/^Loaded from saved-profile.json/);
 
     // a file saved by an older version has everything the Ranked table shows

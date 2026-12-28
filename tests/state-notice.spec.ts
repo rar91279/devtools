@@ -142,22 +142,22 @@ describe('state-notice', () => {
     await fixture.stop(true);
   });
 
-  it('offers Open a saved profile only with an openProfile action and only on the two not-found notices', async () => {
+  it('offers Load… only with an openProfile action and only on the two not-found notices', async () => {
     const openProfile = mock(async () => null);
     for (const state of ['not-found', 'not-found-reload']) {
       const { appHost, stop } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
-      const button = [...appHost.querySelectorAll('button')].find((b) => b.textContent === 'Open a saved profile')!;
+      const button = [...appHost.querySelectorAll('button')].find((b) => b.textContent === 'Load…')!;
       expect(button.getAttribute('title')).toBe("Open a profile saved with the Profiler's Save");
       expect(appHost.querySelector('input[type="file"]')!.getAttribute('accept')).toBe('application/json,.json');
       await stop(true);
     }
     for (const state of ['detecting', 'disabled', 'invalidated']) {
       const { appHost, stop } = await render(`<state-notice state="${state}" open-profile.bind="openProfile"></state-notice>`, { openProfile });
-      expect(text(appHost)).not.toContain('Open a saved profile');
+      expect(text(appHost)).not.toContain('Load…');
       await stop(true);
     }
     const { appHost, stop } = await render('<state-notice state="not-found"></state-notice>', {});
-    expect(text(appHost)).not.toContain('Open a saved profile');
+    expect(text(appHost)).not.toContain('Load…');
     await stop(true);
   });
 

@@ -3,7 +3,7 @@ import { launchWithDevTools, openPanelReady } from '../helpers/devtools-cdp';
 import { stable } from '../helpers/stable';
 
 // Record clicks, Save the Timeline (the panel's blob link is caught), Load the file through the file input:
-// the loaded rows match, Caused by selects a loaded row, and Back to live shows the live rows again
+// the loaded rows match, Caused by selects a loaded row, and Close shows the live rows again
 
 const js = JSON.stringify;
 const VM = `document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel`;
@@ -57,7 +57,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
       await expect.poll(() => panel.eval<boolean>(`!!${MORE}`)).toBe(true);
       await panel.eval(`(${MORE}.click(), true)`);
-      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Load']);
+      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Load…']);
       await panel.eval(`(${MORE}.click(), true)`);
       await expect.poll(() => panel.eval<string[]>(FILES)).toEqual([]);
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
@@ -74,7 +74,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       const liveIds = await stable(() => panel.eval<string[]>(`${TIMELINE}.items.map((item) => item.row.id)`), { settle: 1000, timeout: 10000 });
       await panel.eval(CATCH_DOWNLOAD);
       await panel.eval(`(${MORE}.click(), true)`);
-      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Save', 'Load']);
+      await expect.poll(() => panel.eval<string[]>(FILES)).toEqual(['Save', 'Load…']);
       await panel.eval(`(${TOOLBAR_BUTTON('Save')}.click(), true)`);
       await expect.poll(() => panel.eval<boolean>('!!window.__saved'), { timeout: 10000 }).toBe(true);
       const saved = await panel.eval<{ name: string; text: string }>('window.__saved');
@@ -90,7 +90,7 @@ test.describe('Timeline save and load in real DevTools', () => {
         new RegExp(`^Loaded from ${saved.name.replaceAll('.', '\\.')}, saved .+ from ${url.replaceAll('.', '\\.')}`)
       );
       expect(await panel.eval<string[]>(`${TIMELINE}.shownItems.map((item) => item.row.id)`)).toEqual(liveIds);
-      expect(await panel.eval<boolean>(`!${MORE} && !!${TOOLBAR_BUTTON('Load')} && !${TOOLBAR_BUTTON('Clear')} && !document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
+      expect(await panel.eval<boolean>(`!${MORE} && !!${TOOLBAR_BUTTON('Load…')} && !${TOOLBAR_BUTTON('Clear')} && !document.querySelector('#panel-timeline .record-btn')`)).toBe(true);
 
       const publish = file.rows.find((row: { layer: string; cause?: unknown }) => row.layer === 'event-bus' && row.cause);
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.shownItems.find((item) => item.row.id === ${js(publish.id)})), true)`);

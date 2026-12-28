@@ -84,7 +84,7 @@ describe('Validation tab', () => {
 
   it('lists the controllers and selects the first, with its trigger, renderers, fields and rules', async () => {
     const { appHost, tab, stop } = await render();
-    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '0']]);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page.validation', '1', '0']]);
     expect(tab().selectedId).toBe('aui-3:validation');
     expect([...appHost.querySelectorAll('.validation-detail .facts > *')].map((el) => el.textContent!.trim())).toEqual(['Default trigger', 'focusout', 'Renderers', 'validation-container']);
     expect(rows(appHost, '.validation-fields')).toEqual([['name', 'input.forms-name', 'focusout', 'required', '']]);
@@ -109,7 +109,7 @@ describe('Validation tab', () => {
     const { appHost, stop } = await render(makeHost(snapshotOf([controller('aui-3', 'forms-page', 'validation', { validated: false, ...extra })])));
     expect(appHost.querySelector('.validation-no-errors')!.textContent!.trim()).toBe(text);
     expect(appHost.querySelector('.section[aria-label="Errors"] .section-count')).toBeNull();
-    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '']]);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page.validation', '1', '']]);
     await stop(true);
   });
 
@@ -135,7 +135,7 @@ describe('Validation tab', () => {
     await settle();
     expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'validate');
     expect(rows(appHost, '.validation-errors')).toEqual([['name', 'Name is required.', 'required', '']]);
-    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '1']]);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page.validation', '1', '1']]);
     button(appHost, 'Reset')!.click();
     await settle();
     expect(host.validationRun).toHaveBeenCalledWith('aui-3:validation', 'reset');
@@ -152,7 +152,7 @@ describe('Validation tab', () => {
     await settle();
     expect(tab().selectedId).toBe('aui-7:rules');
     expect(options().map((o) => o.getAttribute('tabindex'))).toEqual(['-1', '0']);
-    expect(appHost.querySelector('.detail-name')!.textContent).toBe('sign-up › rules');
+    expect(appHost.querySelector('.detail-name')!.textContent).toBe('sign-up.rules');
     await stop(true);
   });
 
@@ -242,7 +242,7 @@ describe('Validation tab', () => {
     await tab().showController('aui-7');
     await settle();
     expect(tab().selectedId).toBe('aui-7:rules');
-    expect(appHost.querySelector('.validation-list tr.selected')!.textContent).toContain('sign-up › rules');
+    expect(appHost.querySelector('.validation-list tr.selected')!.textContent).toContain('sign-up.rules');
     await stop(true);
   });
 
@@ -303,7 +303,7 @@ describe('Validation tab follows the page', () => {
     jest.advanceTimersByTime(300);
     await settle();
     expect(host.validationSnapshot).toHaveBeenCalledTimes(2);
-    expect(rows(appHost, '.validation-list')).toEqual([['forms-page › validation', '1', '1']]);
+    expect(rows(appHost, '.validation-list')).toEqual([['forms-page.validation', '1', '1']]);
     await stop(true);
   });
 

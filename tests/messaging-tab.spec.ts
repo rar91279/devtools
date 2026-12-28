@@ -202,10 +202,14 @@ describe('MessagingTab rendered: tree and states', () => {
     await stop(true);
   });
 
-  it('adds one top level per app when there are two apps', async () => {
-    const { root, stop } = await render(makeHost(snap(app(), app({}, 1))));
+  it('adds one top level per app when there are two apps, named as in the app switcher once that is known', async () => {
+    const shell = Object.assign(makeShell(), { appNames: [] as string[] });
+    const { root, stop } = await render(makeHost(snap(app(), app({}, 1))), shell);
     const top = [...root.querySelectorAll('[role="treeitem"][aria-level="1"]')].map((r) => r.getAttribute('aria-label'));
     expect(top).toEqual(['App 1', 'App 2']);
+    shell.appNames = ['app', 'second-app'];
+    await settle();
+    expect([...root.querySelectorAll('[role="treeitem"][aria-level="1"]')].map((r) => r.getAttribute('aria-label'))).toEqual(['app', 'second-app']);
     expect(root.querySelectorAll('[role="treeitem"][aria-level="2"][aria-label="Channels in Root container"]')).toHaveLength(2);
     await stop(true);
   });
@@ -1002,17 +1006,17 @@ describe('MessagingTab messages', () => {
   });
 
   it('Messaging scoped: gives hints and filter matches for the picked app only', async () => {
-    const shell = Object.assign(makeShell(), { appScope: 0 as number | null });
+    const shell = Object.assign(makeShell(), { appScope: 0 as number | null, appNames: ['app', 'second-app'] });
     const { root, vm, stop } = await render(makeHost(snap(app(), app({ types: [], signals: null, channels: [{ name: 'second:ping', count: 1, framework: false, opaque: false }] }, 1))), shell);
-    expect(root.textContent).not.toContain('App 2');
+    expect(root.textContent).not.toContain('second-app');
     vm.filter = 'second:ping';
     await settle();
     expect(vm.noMatches).toBe(true);
     vm.filter = '';
     shell.appScope = 1;
     await settle();
-    expect(root.textContent).toContain('App 2: No message types yet.');
-    expect(root.textContent).toContain('App 2: No signals yet.');
+    expect(root.textContent).toContain('second-app: No message types yet.');
+    expect(root.textContent).toContain('second-app: No signals yet.');
     await stop(true);
   });
 

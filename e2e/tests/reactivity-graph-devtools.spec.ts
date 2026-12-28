@@ -58,7 +58,7 @@ for (const fixture of FIXTURES) {
       await showGraphOf(panel, 'value');
       await expect.poll(() => panel.eval<string>(TITLE)).toBe('Reactivity of counter');
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
-      expect(await panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['app · counter', 'value', 'doubled', 'valueChanged()', 'counter-badge · count']));
+      expect(await panel.eval<string[]>(BOXES)).toEqual(expect.arrayContaining(['app.counter', 'value', 'doubled', 'valueChanged()', 'counter-badge.count']));
       expect(await panel.eval<string[]>(BOXES)).not.toContain('parity');
       expect(await panel.eval<boolean>(`(() => { const { width, height } = ${DIALOG}.getBoundingClientRect(); const { clientWidth, clientHeight } = document.documentElement; return Math.abs(width - clientWidth) < 1 && Math.abs(height - clientHeight) < 1; })()`)).toBe(true);
       await press(panel, 'Escape');
@@ -129,7 +129,7 @@ for (const fixture of FIXTURES) {
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
       await press(panel, 'Enter');
       await expect.poll(() => panel.eval<string>(DETAILS)).toBe('value');
-      for (const side of ['from', 'to']) expect(await panel.eval<string[]>(`[...document.querySelectorAll('.graph-${side} li button')].map((b) => b.textContent.trim())`)).toContain('app · counter');
+      for (const side of ['from', 'to']) expect(await panel.eval<string[]>(`[...document.querySelectorAll('.graph-${side} li button')].map((b) => b.textContent.trim())`)).toContain('app.counter');
       const text = (property: string) => `${BOX(property)}?.querySelector('.graph-value')?.textContent ?? ''`;
       const value = Number(await panel.eval<string>(text('value')));
       await expect.poll(() => panel.eval<string>(text('doubled')), { timeout: 10000 }).toBe(String(value * 2));

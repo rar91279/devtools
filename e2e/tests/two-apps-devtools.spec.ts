@@ -61,14 +61,14 @@ test.describe('Two apps in one document in real DevTools', () => {
       panel.close();
     });
 
-    test(`Two apps (${label}): Messaging shows one top level per app and second:ping under App 2`, async () => {
+    test(`Two apps (${label}): Messaging shows one top level per app and second:ping under second-app`, async () => {
       const app = await openApp(context, base, '?twoApps');
       const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'messaging', ${VM}.messagingTab.subTab = 'subscribers', true)`);
       const rows = () => panel.eval<string[]>(ROWS('messaging'));
-      await expect.poll(async () => (await rows()).filter((r) => r.startsWith('1 ')), { timeout: 15000 }).toEqual(['1 App 1', '1 App 2']);
-      await expect.poll(async () => subtree(await rows(), 'App 2').some((r) => r.endsWith(' second:ping')), { timeout: 10000 }).toBe(true);
-      expect(subtree(await rows(), 'App 1').some((r) => r.endsWith(' second:ping'))).toBe(false);
+      await expect.poll(async () => (await rows()).filter((r) => r.startsWith('1 ')), { timeout: 15000 }).toEqual(['1 app', '1 second-app']);
+      await expect.poll(async () => subtree(await rows(), 'second-app').some((r) => r.endsWith(' second:ping')), { timeout: 10000 }).toBe(true);
+      expect(subtree(await rows(), 'app').some((r) => r.endsWith(' second:ping'))).toBe(false);
       panel.close();
     });
 

@@ -31,13 +31,13 @@
         </button>
         <more-menu>
           <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Save this profile as a JSON file. It contains this page's component names and request URLs." click.trigger="save()">Save</button>
-          <button type="button" role="menuitem" class="more-item" title="Load a profile saved with Save" aria-disabled.bind="recording" click.trigger="openLoad()">Load</button>
+          <button type="button" role="menuitem" class="more-item" title="Load a profile saved with Save" aria-disabled.bind="recording" click.trigger="openLoad()">Load…</button>
           <button if.bind="hasResults" type="button" role="menuitem" class="more-item" title="Compare this profile with a saved one" aria-disabled.bind="recording" click.trigger="openCompare()">Compare…</button>
         </more-menu>
       </template>
       <template else>
         <button type="button" class="text-btn" data-icon="import" title="Load a profile saved with Save" click.trigger="openLoad()">
-          <span class="btn-text">Load</span>
+          <span class="btn-text">Load…</span>
         </button>
         <button if.bind="hasResults" type="button" class="text-btn" data-icon="compare" title="Compare this profile with a saved one" click.trigger="openCompare()">
           <span class="btn-text">Compare…</span>
@@ -68,7 +68,7 @@
     </div>
     <div if.bind="loaded" class="profiler-loaded">
       <span role="status">${loaded.line}</span>
-      <button if.bind="!fileOnly" type="button" class="text-btn" data-icon="close" click.trigger="closeLoaded()">Close</button>
+      <button if.bind="!fileOnly" type="button" class="text-btn" data-icon="close" title.bind="closeTitle" click.trigger="closeLoaded()">Close</button>
     </div>
     <div if.bind="comparison && hasResults" class="profiler-loaded profiler-comparing">
       <span role="status">${comparison.line}</span>

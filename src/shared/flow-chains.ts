@@ -1,5 +1,6 @@
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from './types';
 import { modeTitle, observeTitle } from './observe-text';
+import { joined } from './notation';
 
 export const FLOW_MAX_DEPTH = 8;
 export const FLOW_MAX_STEPS = 20;
@@ -127,7 +128,8 @@ function tagText({ componentName, mark }: DataFlowHop, max = Infinity): string {
 
 export function hopText(hop: SourceHop): string {
   if (isPagePart(hop)) return `${tagText(hop, MARK_LENGTH)} ${hop.property}`;
-  return [hop.componentName, hop.path ?? (hop.property || hop.expression)].filter(Boolean).join(' · ');
+  const what = hop.path ?? (hop.property || hop.expression);
+  return joined([hop.componentName, what], hop.componentId && !/^\W|\s/.test(what) ? '.' : ' · ');
 }
 
 /** What a page part does with the value, in a sentence; its whole tag first when the line shortens it */
@@ -307,7 +309,7 @@ export class FlowChains {
     for (const { step } of kept) texts.set(step.text, (texts.get(step.text) ?? 0) + 1);
     const keys = new Map<string, number>();
     const steps = kept.map(({ step, expression, chain, expand }) => {
-      if (expression && texts.get(step.text)! > 1) step.lineTitle = [expression, step.lineTitle].filter(Boolean).join('\n');
+      if (expression && texts.get(step.text)! > 1) step.lineTitle = joined([expression, step.lineTitle], '\n');
       const nth = keys.get(step.key) ?? 0;
       keys.set(step.key, nth + 1);
       if (nth) step.key = `${step.key}#${nth}`;
@@ -349,7 +351,7 @@ function hopStep(hop: SourceHop, downstream: boolean, rowMode: string | null): F
     mode: sameMode ? '' : hop.mode,
     modeTitle: mode,
     label: hop.repeats ? [text, ...hop.repeats].join(', ') : null,
-    lineTitle: [...(hop.repeats ?? []), isPagePart(hop) && partTitle(hop), sameMode && mode].filter(Boolean).join('\n') || null,
+    lineTitle: joined([...(hop.repeats ?? []), isPagePart(hop) && partTitle(hop), sameMode && mode], '\n') || null,
     reacts: downstream && hop.componentId && hop.listeners.length ? `reacts: ${hop.listeners.join(', ')}` : null,
   };
 }

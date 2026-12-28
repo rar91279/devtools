@@ -65,6 +65,8 @@ const UNREGISTERED = 'an unregistered event aggregator';
 export interface MessagingShell {
   /** The app the toolbar switcher picked, as its index; null or absent shows every app */
   appScope?: number | null;
+  /** What the switcher calls each app; empty while not known */
+  appNames?: string[];
   status: { version: number | null };
   activeTab?: string;
   settingsOpen?: boolean;
@@ -815,7 +817,7 @@ export class MessagingTab {
     return entries;
   }
 
-  @computed({ deps: ['snapshot', 'growth', 'showFramework', 'shell.appScope'], flush: 'sync' })
+  @computed({ deps: ['snapshot', 'growth', 'showFramework', 'shell.appScope', 'shell.appNames'], flush: 'sync' })
   get treeItems(): TreeItem[] {
     const growth = this.growth;
     const nameItem = (appIndex: number, group: MessagingGroup, item: MessagingName, containerId?: string): TreeItem => {
@@ -859,7 +861,11 @@ export class MessagingTab {
     };
     const apps = this.apps;
     if (apps.length === 1) return groupsOf(apps[0]);
-    return apps.flatMap((app, i) => (this.inScope(app.appIndex) ? [group(`app:${app.appIndex}`, `App ${i + 1}`, groupsOf(app))] : []));
+    return apps.flatMap((app, i) => (this.inScope(app.appIndex) ? [group(`app:${app.appIndex}`, this.appName(app, i), groupsOf(app))] : []));
+  }
+
+  private appName(app: MessagingApp, i: number): string {
+    return this.shell?.appNames?.[app.appIndex] ?? `App ${i + 1}`;
   }
 
   get emptyMessages(): string[] {
@@ -867,7 +873,7 @@ export class MessagingTab {
     const multi = this.apps.length > 1;
     return this.apps.flatMap((app, i) => {
       if (!this.inScope(app.appIndex)) return [];
-      const prefix = multi ? `App ${i + 1}: ` : '';
+      const prefix = multi ? `${this.appName(app, i)}: ` : '';
       const lines: string[] = [];
       const part = (value: MessagingPart<unknown>, title: string, empty: string | null) => {
         if (value === 'unavailable') lines.push(`${title}: ${UNAVAILABLE}`);

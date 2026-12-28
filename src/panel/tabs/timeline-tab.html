@@ -35,11 +35,11 @@
           </button>
           <more-menu>
             <button if.bind="items.length" type="button" role="menuitem" class="more-item" title.bind="saveTitle" click.trigger="save()">Save</button>
-            <button type="button" role="menuitem" class="more-item" title="Load a Timeline saved with Save" click.trigger="openLoad()">Load</button>
+            <button type="button" role="menuitem" class="more-item" title="Load a Timeline saved with Save" click.trigger="openLoad()">Load…</button>
           </more-menu>
           </template>
           <button else type="button" class="text-btn" data-icon="import" title="Load a Timeline saved with Save" click.trigger="openLoad()">
-            <span class="btn-text">Load</span>
+            <span class="btn-text">Load…</span>
           </button>
         </div>
         <div class="timeline-layers" role="toolbar" aria-label="Layers">
@@ -58,7 +58,7 @@
         <input type="file" accept="application/json,.json" hidden ref="fileInput" change.trigger="onFileChosen($event)">
         <div if.bind="loaded" class="timeline-loaded">
           <span role="status">${loaded.line}</span>
-          <button type="button" class="text-btn" data-icon="back" click.trigger="closeLoaded()">Back to live</button>
+          <button type="button" class="text-btn" data-icon="close" title="Close the file and show the live Timeline" click.trigger="closeLoaded()">Close</button>
         </div>
         <div if.bind="fileError" class="notice notice-error" role="alert">
           <p class="notice-title">${fileError}</p>

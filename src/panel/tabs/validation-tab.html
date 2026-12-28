@@ -27,7 +27,7 @@
                 aria-selected="${row.id === selectedId}"
                 tabindex="${row.id === selectedId ? 0 : -1}"
                 click.trigger="select(row)">
-              <td class="validation-name">${row.component} › ${row.property}</td>
+              <td class="validation-name">${row.component}.${row.property}</td>
               <td class="num">${row.fieldCount}</td>
               <td class="num ${row.errors.length ? 'validation-has-errors' : ''}">${row.validated ? row.errors.length : ''}</td>
             </tr>
@@ -37,7 +37,7 @@
       <div au-slot="end" ref="detail" tabindex="-1" keydown.trigger="onDetailKeydown($event)" class="validation-body validation-detail" role="region" aria-label="Controller detail">
         <p if.bind="!selected" class="empty">Select a controller to see its fields, rules and errors.</p>
         <template else>
-          <detail-head heading="${selected.component} › ${selected.property}">
+          <detail-head heading="${selected.component}.${selected.property}">
             <button type="button" class="text-btn" data-icon="select" aria-label="Select in Components: ${selected.component}" aria-keyshortcuts="Alt+C" title="Select ${selected.component} in Components (Alt+C)" click.trigger="selectComponent()">Select in Components</button>
             <button type="button" class="text-btn" data-icon="run" title="Validate every field and object of this controller" click.trigger="run('validate')">Validate</button>
             <button type="button" class="text-btn" data-icon="clear" title="Clear this controller's results" click.trigger="run('reset')">Reset</button>

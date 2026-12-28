@@ -22,7 +22,7 @@ async function openApp(context: BrowserContext, url: string, ready: string): Pro
   return app;
 }
 
-// A value converter's Used in names the routed page that uses it; its link selects that page in Components
+// A value converter's Used by components names the routed page that uses it; its link selects that page in Components
 async function expectConverterUsedIn(panel: Cdp): Promise<void> {
   await panel.eval(`(${ITEM('probeLocale,')}.click(), true)`);
   await expect.poll(() => panel.eval<string[]>(USED_IN)).toEqual(['home-page · used 1 time']);
@@ -153,7 +153,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Used in names app as a plain link that selects it, and a query that matches nothing offers Clear filter', async () => {
+  test('Aurelia 2: Used by components names app as a plain link that selects it, and a query that matches nothing offers Clear filter', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'user-card,');
     const filter = `document.querySelector('#panel-resources input[aria-label="Filter resources"]')`;
@@ -173,7 +173,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 2: Used in on a value converter selects its component, and local-tag is local to service-scope', async () => {
+  test('Aurelia 2: Used by components on a value converter selects its component, and local-tag is local to service-scope', async () => {
     await openApp(context, PROD_URL, 'p.home-page');
     const panel = await openResources(port, 'probeLocale,');
     const labels = await panel.eval<string[]>(LABELS);
@@ -185,7 +185,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: Used in on a value converter selects its component, and local-tag is local to service-scope', async () => {
+  test('Aurelia 1: Used by components on a value converter selects its component, and local-tag is local to service-scope', async () => {
     await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'probeLocale,');
     const labels = await panel.eval<string[]>(LABELS);
@@ -256,7 +256,7 @@ test.describe('Resources tab in real DevTools', () => {
     panel.close();
   });
 
-  test('Aurelia 1: highlight is listed once with its alias hl, and Used in counts the use through hl', async () => {
+  test('Aurelia 1: highlight is listed once with its alias hl, and Used by components counts the use through hl', async () => {
     await openApp(context, V1_URL, 'counter');
     const panel = await openResources(port, 'highlight,');
     const labels = await panel.eval<string[]>(LABELS);

@@ -25,3 +25,6 @@ export const formatSize = (bytes: number): string =>
   : `${(bytes / 1_000_000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 
 export const withoutWarningPrefix = (message: string): string => message.replace(/^\[DEV:aurelia\] /, '');
+
+/** The parts that say something, in one line */
+export const joined = (parts: unknown[], separator: string): string => parts.filter(Boolean).join(separator);

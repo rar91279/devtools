@@ -35,41 +35,41 @@ describe('Reactivity graph model', () => {
       'bindable: label',
       'property: parity',
       'getter: doubled',
-      'source: app · counter',
+      'source: app.counter',
       'callback: valueChanged()',
       'watcher: logValue()',
       'page part: <span class="counter-value"> text',
-      'child component: counter-badge · count',
+      'child component: counter-badge.count',
       'page part: <span class="counter-label"> text',
-      'child component: counter-badge · parity',
+      'child component: counter-badge.parity',
       'page part: <span class="counter-value"> title',
     ]);
     expect(arrows(model)).toEqual([
-      'app · counter -twoWay-> value',
+      'app.counter -twoWay-> value',
       'value -> valueChanged()',
       'value -> logValue()',
       'value -> doubled',
       'value -toView-> <span class="counter-value"> text',
-      'value -toView-> counter-badge · count',
+      'value -toView-> counter-badge.count',
       'label -toView-> <span class="counter-label"> text',
-      'counter-badge · parity -fromView-> parity',
+      'counter-badge.parity -fromView-> parity',
       'doubled -toView-> <span class="counter-value"> title',
     ]);
     expect(box(model, 'value')).toMatchObject({ property: 'value', value: '0', reason: '', note: '' });
     expect(box(model, 'label').note).toBe('not bound');
     expect(box(model, 'parity').reason).toBe('Written by the view (fromView); changing it in code updates nothing.');
-    expect(box(model, 'counter-badge · count')).toMatchObject({ componentId: 'aui-6', component: 'counter-badge', note: 'reacts: countChanged()', binding: '', detail: '' });
-    expect(box(model, 'app · counter')).toMatchObject({ componentId: 'aui-1', component: 'app', binding: 'value.two-way="counter"' });
+    expect(box(model, 'counter-badge.count')).toMatchObject({ componentId: 'aui-6', component: 'counter-badge', note: 'reacts: countChanged()', binding: '', detail: '' });
+    expect(box(model, 'app.counter')).toMatchObject({ componentId: 'aui-1', component: 'app', binding: 'value.two-way="counter"' });
     expect(box(model, '<span class="counter-value"> title')).toMatchObject({ binding: 'Doubled: ${doubled}', detail: 'The title of this element follows the value.' });
   });
 
   it('names a value read through a repeat by its path, on Aurelia 1 and 2, and keeps its box when the item moves', () => {
     for (const { 'user-card': card } of [snapshots.v1, snapshots.v2]) {
       const model = graphOf(card as DataFlowSnapshot);
-      const email = box(model, 'app · users[0].email');
+      const email = box(model, 'app.users[0].email');
       expect(email).toMatchObject({ kind: 'source', binding: 'email.bind="user.email"', note: '', detail: 'repeat.for="user of users", item 1 of 2' });
       const moved = JSON.parse(JSON.stringify(card).replaceAll('"index":0', '"index":1'));
-      expect(box(graphOf(moved), 'app · users[1].email').id).toBe(email.id);
+      expect(box(graphOf(moved), 'app.users[1].email').id).toBe(email.id);
     }
   });
 
@@ -82,7 +82,7 @@ describe('Reactivity graph model', () => {
 
   it('shows left-out hops as a box that leads nowhere', () => {
     const model = graph(chain('name', { bindable: true, mode: 'toView', from: [source('name'), source('title', { componentId: 'aui-0', componentName: 'root' })], more: 4, to: [controller('repeat', 'n of name'), part('n', { depth: 1 }), { ...controller('', '', 1), controller: undefined, more: 7 }] }));
-    expect(arrows(model)).toEqual(['app · name -toView-> name', 'root · title -toView-> app · name', 'and 4 more -> root · title', 'name -toView-> <span> text', 'name -> and 7 more']);
+    expect(arrows(model)).toEqual(['app.name -toView-> name', 'root.title -toView-> app.name', 'and 4 more -> root.title', 'name -toView-> <span> text', 'name -> and 7 more']);
     for (const name of ['and 4 more', 'and 7 more']) expect(box(model, name)).toMatchObject({ kind: 'more', componentId: null, property: '' });
     expect(KIND_WORDS.more).toBe('');
   });
@@ -96,8 +96,8 @@ describe('Reactivity graph model', () => {
       getter('idle', [], { observe: 'none' }),
     );
     expect(box(model, 'rate').reason).toBe(ONE_TIME);
-    expect(box(model, 'app · rate').reason).toBe('');
-    expect(box(model, 'root · tax').reason).toBe(ONE_TIME);
+    expect(box(model, 'app.rate').reason).toBe('');
+    expect(box(model, 'root.tax').reason).toBe(ONE_TIME);
     expect(box(model, 'note').reason).toBe('Not observed: changing note does not update the view.');
     expect(box(model, 'note').advice).toContain('make it @observable');
     expect(box(model, 'sum').reason).toStartWith('Dirty-checked:');
@@ -115,7 +115,7 @@ describe('Reactivity graph model', () => {
     const model = graphOf(snapshots.madeUp['order-editor'] as DataFlowSnapshot);
     const shown = chainOf(model, ownId('discount'));
     const names = shown.nodes.map((node) => node.name);
-    for (const name of ['checkout-page · order.lines', 'lines', 'subtotal', 'coupon', 'total', '<strong> text', 'pay-button · enabled']) expect(names).toContain(name);
+    for (const name of ['checkout-page.order.lines', 'lines', 'subtotal', 'coupon', 'total', '<strong> text', 'pay-button.enabled']) expect(names).toContain(name);
     for (const name of ['taxRate', 'shipping', 'lastSaved', 'checkCoupon()']) expect(names).not.toContain(name);
     expect([...shown.up].filter((id) => shown.down.has(id))).toEqual([]);
   });
@@ -132,31 +132,31 @@ describe('Reactivity graph model', () => {
   it('counts a two-way source in both directions, on every hop and on both versions', () => {
     for (const { counter } of [snapshots.v1, snapshots.v2]) {
       const model = graphOf(counter as DataFlowSnapshot);
-      const parent = box(model, 'app · counter').id;
+      const parent = box(model, 'app.counter').id;
       const { to, from } = neighbours(model);
       expect([to.get(ownId('value'))!.includes(parent), from.get(ownId('value'))]).toEqual([true, [parent]]);
-      expect(arrows(model).filter((arrow) => arrow.includes('app · counter'))).toEqual(['app · counter -twoWay-> value']);
+      expect(arrows(model).filter((arrow) => arrow.includes('app.counter'))).toEqual(['app.counter -twoWay-> value']);
       expect(chainOf(model, ownId('value')).down.has(parent)).toBe(true);
     }
     const model = graph(chain('value', { bindable: true, mode: 'twoWay', from: [source('count', { mode: 'twoWay' }), source('total', { componentId: 'aui-0', componentName: 'root', mode: 'twoWay' })] }));
-    expect([...chainOf(model, ownId('value')).down]).toEqual([box(model, 'app · count').id, box(model, 'root · total').id]);
-    expect([...chainOf(model, box(model, 'root · total').id).down].sort()).toEqual([box(model, 'app · count').id, ownId('value')].sort());
+    expect([...chainOf(model, ownId('value')).down]).toEqual([box(model, 'app.count').id, box(model, 'root.total').id]);
+    expect([...chainOf(model, box(model, 'root.total').id).down].sort()).toEqual([box(model, 'app.count').id, ownId('value')].sort());
   });
 
   it('turns the arrow of a from-view source, on every hop, and lets the values that go down alone', () => {
     const selected = chain('selected', { bindable: true, mode: 'fromView', from: [source('current', { mode: 'fromView' }), source('picked', { componentId: 'aui-0', componentName: 'root', mode: 'fromView' })] });
     const model = graph(selected, chain('label', { bindable: true, mode: 'toView', from: [source('current')] }));
-    expect(arrows(model)).toEqual(['selected -fromView-> app · current', 'app · current -fromView-> root · picked', 'app · current -toView-> label']);
+    expect(arrows(model)).toEqual(['selected -fromView-> app.current', 'app.current -fromView-> root.picked', 'app.current -toView-> label']);
     expect(neighbours(model).from.get(ownId('selected'))).toEqual([]);
-    expect([...chainOf(model, ownId('selected')).down].map((id) => model.nodes.find((node) => node.id === id)!.name).sort()).toEqual(['app · current', 'label', 'root · picked']);
+    expect([...chainOf(model, ownId('selected')).down].map((id) => model.nodes.find((node) => node.id === id)!.name).sort()).toEqual(['app.current', 'label', 'root.picked']);
     const layout = lay(model);
     const x = (name: string) => layout.nodes.find((node) => node.name === name)!.x;
     expect(problems(layout)).toEqual([]);
-    expect(x('selected') < x('app · current') && x('app · current') < x('root · picked') && x('app · current') < x('label')).toBe(true);
+    expect(x('selected') < x('app.current') && x('app.current') < x('root.picked') && x('app.current') < x('label')).toBe(true);
 
     const fed = lay(graph(chain('selected', { bindable: true, mode: 'fromView', from: [source('current', { mode: 'fromView' }), source('first', { componentName: 'root' })] })));
     expect(problems(fed)).toEqual([]);
-    expect(fed.nodes.find((node) => node.name === 'root · first')!.x).toBeLessThan(fed.nodes.find((node) => node.name === 'app · current')!.x);
+    expect(fed.nodes.find((node) => node.name === 'root.first')!.x).toBeLessThan(fed.nodes.find((node) => node.name === 'app.current')!.x);
   });
 
   it('names the method or getter to open for callbacks, watchers and getters only', () => {

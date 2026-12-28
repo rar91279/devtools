@@ -1042,7 +1042,7 @@ describe('PanelApp saved profile without an app', () => {
   it('shows only the Profiler with the file, closes back to the notice, and keeps the file when an app is detected', async () => {
     const { appHost, vm, host, stop } = await renderPanel();
     expect(appHost.querySelector('state-notice .notice-title')!.textContent).toBe('No Aurelia app on this page yet');
-    expect(buttonNamed(appHost, 'Open a saved profile')).toBeDefined();
+    expect(buttonNamed(appHost, 'Load…')).toBeDefined();
     expect(appHost.querySelector('.panel-bar tab-bar')).toBeNull();
 
     expect(await vm.openProfile(new File(['nope'], 'x.json'))).toBe('This file is not an Aurelia DevTools profile.');
@@ -1074,7 +1074,7 @@ describe('PanelApp saved profile without an app', () => {
     await stop(true);
   });
 
-  it('moves focus to the Profiler tab on open, and back to Open a saved profile with an announcement on close', async () => {
+  it('moves focus to the Profiler tab on open, and back to Load… with an announcement on close', async () => {
     const { appHost, vm, stop } = await renderPanel();
     const tick = () => new Promise((done) => setTimeout(done, 0));
     await vm.openProfile(savedFile());
@@ -1086,7 +1086,7 @@ describe('PanelApp saved profile without an app', () => {
     buttonNamed(appHost, 'Close profile')!.click();
     await settle();
     await tick();
-    expect(document.activeElement?.textContent?.trim()).toBe('Open a saved profile');
+    expect(document.activeElement?.textContent?.trim()).toBe('Load…');
     expect(vm.announcer.message).toBe('No Aurelia app on this page yet');
     await stop(true);
   });
@@ -2260,6 +2260,7 @@ describe('PanelApp app switcher', () => {
     vm.pickApp(vm.appMenu[2]);
     await tasksSettled();
     expect([vm.appScope, vm.scopeRootId, vm.appMenu]).toEqual([1, 'r2', null]);
+    expect(vm.appNames).toEqual(['app', 'second-app']);
     expect(text(button())).toBe('second-app ▾ 2 of 2');
     expect(button()!.getAttribute('aria-label')).toBe('App: second-app, 2 of 2');
     expect(vm.announcer.message).toBe('Components, Services and Messaging now show second-app.');
@@ -2281,6 +2282,21 @@ describe('PanelApp app switcher', () => {
       await app.refreshOptionalTabs();
       await app.toggleAppMenu();
       app.pickApp(app.appMenu[2]);
+    });
+
+    it('names the apps for the other tabs before the menu was open, and forgets the names of a page that is gone', async () => {
+      app.onInspectedPageNavigated();
+      expect(app.appNames).toEqual([]);
+      await app.refreshOptionalTabs();
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+      expect([app.appMenu, app.appNames]).toEqual([null, ['app', 'second-app']]);
+    });
+
+    it('reads the names again when Messaging opens, for an app that started late', async () => {
+      app.appNames = ['app', '<div>'];
+      app.activeTab = 'messaging';
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+      expect(app.appNames).toEqual(['app', 'second-app']);
     });
 
     it('Reset on navigation: the switcher reads All apps again', () => {

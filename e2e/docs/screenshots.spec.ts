@@ -161,7 +161,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const section = panel.locator('#panel-components section.reactivity');
     const header = section.locator('[data-section="reactivity"]');
     if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
-    await expect(section.locator('[data-flow-property="value"] .flow-from .flow-link')).toHaveText('app · counter');
+    await expect(section.locator('[data-flow-property="value"] .flow-from .flow-link')).toHaveText('app.counter');
     await panel.waitForTimeout(300);
     await section.screenshot({ path: path.join(IMAGES, 'reactivity.png') });
     await section.locator('[data-flow-property="value"]').getByRole('button', { name: 'Show graph of value' }).click();

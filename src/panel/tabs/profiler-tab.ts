@@ -886,6 +886,13 @@ export class ProfilerTab {
     this.shell?.closeFileOnly?.();
   }
 
+  /** Says what Close brings back: the file or recording it covered */
+  get closeTitle(): string {
+    const { loaded, profile } = this.recorded ?? {};
+    if (loaded) return `Close this profile and show ${loaded.name}`;
+    return profile ? 'Close this profile and show the recorded one' : 'Close this profile. Nothing is recorded.';
+  }
+
   closeLoaded(): void {
     const recorded = this.recorded;
     if (!this.loaded || !recorded) return;

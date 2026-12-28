@@ -488,8 +488,8 @@ describe('aurelia_read updates and reactivity', () => {
       chain('b', { from: [hop({ note: 'item 1 of 2, key "k1"' })] }),
     ]);
     expect(properties.map((p: any) => p.comesFrom)).toEqual([
-      [{ text: 'app · users (repeat.for="t of tokens", item 1 of 2, key [hidden])', componentId: 'aui-1' }],
-      [{ text: 'app · users (repeat.for="user of users", item 1 of 2, key "k1")', componentId: 'aui-1' }],
+      [{ text: 'app.users (repeat.for="t of tokens", item 1 of 2, key [hidden])', componentId: 'aui-1' }],
+      [{ text: 'app.users (repeat.for="user of users", item 1 of 2, key "k1")', componentId: 'aui-1' }],
     ]);
   });
 
@@ -545,8 +545,8 @@ describe('aurelia_read updates and reactivity', () => {
       chain('total', { getter: true, reads: ['items', 'rate'], to: [to(null, 'span', 'text'), to('aui-9', 'pay-button', 'amount')] }),
     ]);
     const of = (name: string) => properties.find((p: any) => p.property === name);
-    expect(of('items').leadsTo).toEqual([{ text: 'itemsChanged()' }, { text: 'get total → <span> text' }, { text: 'get total → pay-button · amount (reacts: amountChanged())', componentId: 'aui-9' }]);
-    expect(of('total').comesFrom).toEqual([{ text: 'reads items → app · cart (items.bind="cart")', componentId: 'aui-1' }, { text: 'reads rate', reason: 'Not observed: changing it does not update the view.' }]);
+    expect(of('items').leadsTo).toEqual([{ text: 'itemsChanged()' }, { text: 'get total → <span> text' }, { text: 'get total → pay-button.amount (reacts: amountChanged())', componentId: 'aui-9' }]);
+    expect(of('total').comesFrom).toEqual([{ text: 'reads items → app.cart (items.bind="cart")', componentId: 'aui-1' }, { text: 'reads rate', reason: 'Not observed: changing it does not update the view.' }]);
   });
 
   it('lists 20 ways, then how many more there are', async () => {

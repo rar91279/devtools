@@ -57,7 +57,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel);
     await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
     expect(await panel.eval<string[]>(GROUP_TEXTS('value'))).toEqual([
-      'Comes from app · counter value.two-way="counter"',
+      'Comes from app.counter value.two-way="counter"',
       expect.stringContaining('Reacts here'),
       expect.stringContaining('Goes to'),
     ]);
@@ -67,7 +67,7 @@ test.describe('Reactivity section in real DevTools', () => {
       [0, 'get doubled'],
       [1, '<span class="counter-value"> title toView'],
     ]);
-    expect(await panel.eval<string>(GROUP_TEXTS('value') + '[2]')).toContain('counter-badge · count toView reacts: countChanged()');
+    expect(await panel.eval<string>(GROUP_TEXTS('value') + '[2]')).toContain('counter-badge.count toView reacts: countChanged()');
 
     await panel.eval(`(${ROW('value')}.querySelector('.flow-from .flow-link').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent`)).toBe('app');
@@ -89,7 +89,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await expect.poll(() => panel.eval<boolean>(`!!${HEAD('parity')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(() => { const h = ${HEAD('parity')}; if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
     const written = 'Written by the view (fromView); changing it in code updates nothing.';
-    await expect.poll(() => panel.eval<string[]>(GROUP_TEXTS('parity'))).toEqual(['Comes from counter-badge · parity fromView']);
+    await expect.poll(() => panel.eval<string[]>(GROUP_TEXTS('parity'))).toEqual(['Comes from counter-badge.parity fromView']);
     expect(await panel.eval<string[]>(OWN_REASONS('parity'))).toEqual([written]);
     expect(await panel.eval<string>(`${HEAD('parity')}.querySelector('.flow-name').title`)).toBe(written);
     const propertyTitle = `[...document.querySelectorAll('#panel-components inspector-view .property-row .property-name')].find((n) => n.textContent.trim() === 'parity')?.title ?? null`;
@@ -105,13 +105,13 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel);
     await expect.poll(() => panel.eval<string>(`${HEAD('value')}?.textContent.replace(/\\s+/g, ' ').trim()`), { timeout: 10000 }).toBe('value bindable twoWay');
     const groups = await panel.eval<string[]>(GROUP_TEXTS('value'));
-    expect(groups[0]).toBe('Comes from app · counter value.two-way="counter"');
+    expect(groups[0]).toBe('Comes from app.counter value.two-way="counter"');
     expect(await panel.eval<[number, string][]>(STEPS('value', 'reacts'))).toEqual([
       [0, 'valueChanged()'],
       [0, 'get doubled'],
       [1, '<span class="counter-value"> title toView'],
     ]);
-    expect(groups[2]).toContain('counter-badge · count toView reacts: countChanged()');
+    expect(groups[2]).toContain('counter-badge.count toView reacts: countChanged()');
     expect(await panel.eval<string>(`document.querySelector('section.reactivity .flow-note')?.textContent.trim()`)).toBe('@watch and getter dependencies need Aurelia 2.');
     panel.close();
   });
@@ -132,7 +132,7 @@ test.describe('Reactivity section in real DevTools', () => {
 
     expect(await panel.eval<[number, string][]>(STEPS('doubled', 'from'))).toEqual([
       [0, expect.stringMatching(/^reads value -?\d+$/)],
-      [1, 'app · counter value.two-way="counter" twoWay'],
+      [1, 'app.counter value.two-way="counter" twoWay'],
     ]);
     const readsLink = `[...${ROW('doubled')}.querySelectorAll('.flow-from .flow-link')].find((b) => b.textContent.trim() === 'reads value')`;
     await panel.eval(`(${HEAD('value')}.getAttribute('aria-expanded') === 'true' && ${HEAD('value')}.click(), true)`);
@@ -164,9 +164,9 @@ test.describe('Reactivity section in real DevTools', () => {
     await openCounterReactivity(panel, 'user-card');
     await expect.poll(() => panel.eval<boolean>(`!!${HEAD('email')}`), { timeout: 10000 }).toBe(true);
     await panel.eval(OPEN_ROW('email'));
-    await expect.poll(() => panel.eval<[number, string][]>(STEPS('email', 'from'))).toEqual([[0, 'app · users[0].email email.bind="user.email"']]);
+    await expect.poll(() => panel.eval<[number, string][]>(STEPS('email', 'from'))).toEqual([[0, 'app.users[0].email email.bind="user.email"']]);
     expect(await panel.eval<string>(`${ROW('email')}.querySelector('.flow-from .flow-hop').title`)).toContain('repeat.for="user of users", item 1 of 2');
-    expect(await panel.eval<string>(`${ROW('email')}.querySelector('.flow-from .flow-link').getAttribute('aria-label')`)).toBe('app · users[0].email, repeat.for="user of users", item 1 of 2');
+    expect(await panel.eval<string>(`${ROW('email')}.querySelector('.flow-from .flow-link').getAttribute('aria-label')`)).toBe('app.users[0].email, repeat.for="user of users", item 1 of 2');
     expect(await panel.eval<[number, string][]>(STEPS('email', 'to'))).toEqual([[0, '<p class="user-email"> text']]);
     expect(await panel.eval<string>(`${ROW('email')}.querySelector('.flow-to .flow-hop').title`)).toContain('The text of this element shows the value.');
     await panel.eval(OPEN_ROW('name'));
@@ -185,7 +185,7 @@ test.describe('Reactivity section in real DevTools', () => {
     await panel.eval(OPEN_ROW('name'));
     await expect.poll(() => panel.eval<string[]>(OWN_REASONS('name'))).toEqual(['One time: later changes in the parent do not arrive.']);
     expect(await panel.eval<[number, string][]>(STEPS('name', 'from'))).toEqual([
-      [0, 'app · users[0].name name.one-time="users[0].name"'],
+      [0, 'app.users[0].name name.one-time="users[0].name"'],
       [0, '<input class="flow-chain-name"> value twoWay'],
     ]);
     expect(await panel.eval<[number, string][]>(STEPS('name', 'to'))).toEqual([[0, '<input class="flow-chain-name"> value twoWay']]);
@@ -196,7 +196,7 @@ test.describe('Reactivity section in real DevTools', () => {
     const value = `${ROW('upper')}.querySelector('.flow-from .flow-value')?.textContent.trim()`;
     await expect.poll(() => panel.eval<string>(value)).toBe(js(await app.locator('.flow-chain-name').inputValue()));
     const nested = await panel.eval<[number, string][]>(STEPS('upper', 'from'));
-    expect(nested[1]).toEqual([1, 'app · users[0].name name.one-time="users[0].name" oneTime One time: later changes in the parent do not arrive.']);
+    expect(nested[1]).toEqual([1, 'app.users[0].name name.one-time="users[0].name" oneTime One time: later changes in the parent do not arrive.']);
     await app.locator('.flow-chain-name').fill('Grace');
     await expect.poll(() => panel.eval<string>(value), { timeout: 10000 }).toBe('"Grace"');
     panel.close();

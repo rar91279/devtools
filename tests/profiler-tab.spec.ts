@@ -1819,7 +1819,7 @@ describe('profiler-tab save and load', () => {
   it('holds Load, and with a profile Save and Compare…, in More actions, off while recording', async () => {
     const f = await render();
     const items = () => fileItems(f.appHost).map((item) => [item.textContent!.trim(), item.title, item.getAttribute('aria-disabled')]);
-    const load = (disabled: string) => ['Load', 'Load a profile saved with Save', disabled];
+    const load = (disabled: string) => ['Load…', 'Load a profile saved with Save', disabled];
     await openFileMenu(f.appHost);
     expect(items()).toEqual([load('false')]);
     await openFileMenu(f.appHost);
@@ -1914,6 +1914,7 @@ describe('profiler-tab save and load', () => {
     expect(f.host.getComponentTreeV2).not.toHaveBeenCalled();
     await click(row(f.appHost, 'GET /users/1.json'));
     expect(button(f.appHost, 'Copy URL').getAttribute('aria-disabled')).toBeNull();
+    expect(button(f.appHost, 'Close').title).toBe('Close this profile. Nothing is recorded.');
     await click(button(f.appHost, 'Close'));
     expect(f.appHost.querySelector('.profiler-loaded')).toBeNull();
     expect(text(f.appHost)).toContain(EMPTY_TEXT);
@@ -1951,8 +1952,10 @@ describe('profiler-tab save and load', () => {
     expect(line()).toBe('Startup of user-detail, measured 2026-12-06 14:12.');
     expect(activities(f.appHost).findIndex((a) => a.getAttribute('aria-selected') === 'true')).toBe(1);
     expect(detail(f.appHost)[0]).toStartWith('user-detail · activate · ');
+    expect(button(f.appHost, 'Close').title).toBe(`Close this profile and show ${NAME}`);
     await click(button(f.appHost, 'Close'));
     expect(line()).toStartWith(`Loaded from ${NAME} `);
+    expect(button(f.appHost, 'Close').title).toBe('Close this profile and show the recorded one');
     await click(button(f.appHost, 'Close'));
     expect(f.tab.loaded).toBeNull();
     expect(activities(f.appHost)).toHaveLength(1);
@@ -2006,7 +2009,7 @@ describe('profiler-tab save and load', () => {
     const shell = makeShell({ status: { version: null }, fileOnly: true, openedProfile: opened, closeFileOnly: mock() });
     const f = await render({ shell });
     expect(shell.openedProfile).toBeNull();
-    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
+    expect(controlNames(f.appHost, '.profiler-toolbar')).toEqual(['Load…', 'Compare…', 'Close profile', 'Waterfall', 'Ranked']);
     expect(button(f.appHost, 'Close profile').title).toBe('Close the profile and go back');
     expect(f.appHost.querySelector('.profiler-loaded [role="status"]')!.textContent).toBe(`Loaded from ${NAME} (saved 2026-12-06 14:12 from http://localhost:4173/users/1).`);
     expect(f.appHost.querySelector('.profiler-loaded button')).toBeNull();

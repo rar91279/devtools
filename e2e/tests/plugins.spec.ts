@@ -162,7 +162,7 @@ test.describe('Plugin inspector sections', () => {
     await expect(section.locator('.property-name', { hasText: /^name$/ })).toBeVisible();
     await section.getByRole('button', { name: 'Show in Validation: forms-page' }).click();
     await expect(panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { selected: true })).toHaveText('Validation');
-    await expect(panel.locator('#panel-validation .validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
+    await expect(panel.locator('#panel-validation .validation-list tr.selected .validation-name')).toHaveText('forms-page.validation');
     await app.close();
     await panel.close();
   });
@@ -174,8 +174,8 @@ test.describe('Validation tab', () => {
     await panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { name: 'Validation' }).click();
     const validation = panel.locator('#panel-validation');
     const cells = (table: string) => validation.locator(`${table} tbody tr`).first().locator('td');
-    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '']);
-    await expect(validation.locator('.validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
+    await expect(cells('.validation-list')).toHaveText(['forms-page.validation', '1', '']);
+    await expect(validation.locator('.validation-list tr.selected .validation-name')).toHaveText('forms-page.validation');
     await expect(cells('.validation-fields')).toHaveText(['name', 'input.forms-name', 'focusout', 'required', '']);
     await validation.locator('.section[aria-label="Rules"] .section-header').click();
     await expect(cells('.validation-rules')).toHaveText(['name', '1. required', '', '']);
@@ -184,9 +184,9 @@ test.describe('Validation tab', () => {
     await expect(panel.locator('.status-bar .status-item')).toHaveCount(0);
     await validation.getByRole('button', { name: 'Validate', exact: true }).click();
     await expect(cells('.validation-errors')).toHaveText(['name', /\S/, 'required', '']);
-    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '1']);
+    await expect(cells('.validation-list')).toHaveText(['forms-page.validation', '1', '1']);
     await validation.getByRole('button', { name: 'Reset', exact: true }).click();
-    await expect(cells('.validation-list')).toHaveText(['forms-page › validation', '1', '']);
+    await expect(cells('.validation-list')).toHaveText(['forms-page.validation', '1', '']);
     await expect(validation.getByRole('listbox', { name: 'Validation controllers' }).getByRole('option', { selected: true })).toHaveAttribute('tabindex', '0');
     // the bridge has no Elements selection, so a selected row reaches the inspector the way a pick does
     await panel.evaluate(() => {

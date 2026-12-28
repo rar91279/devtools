@@ -1760,10 +1760,10 @@ describe('StoreTab Dispatched from', () => {
     return Object.assign(rendered, { host, shell, timeline });
   }
 
-  it('lists the stack after Action payload with the app frame first, opening Sources on click', async () => {
+  it('lists the stack after Payload with the app frame first, opening Sources on click', async () => {
     const { root, host, stop } = await renderWith({ stack: `${FRAMEWORK}\n${APP}` }, true);
     const sections = [...root.querySelectorAll('.store-detail [role="region"], [role="region"]')].map((s) => s.getAttribute('aria-label'));
-    expect(sections.indexOf('Dispatched from')).toBe(sections.indexOf('Action payload') + 1);
+    expect(sections.indexOf('Dispatched from')).toBe(sections.indexOf('Payload') + 1);
     const frames = [...region(root)!.querySelectorAll('ol.stack-trace li .stack-fn')].map((el) => el.textContent);
     expect(frames).toEqual(['StorePanel.addFromCode', 'dispatch']);
     region(root)!.querySelector<HTMLButtonElement>('ol.stack-trace button')!.click();
@@ -1916,10 +1916,10 @@ describe('StoreTab state editing', () => {
     expect(selected.getAttribute('aria-current')).toBe('true');
     expect(selected.querySelector('.store-label')!.textContent).toBe('@edit count');
     expect(announce.mock.calls).toContainEqual(['Page state changed: count']);
-    expect(root.querySelector('[aria-label="Action payload"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Payload"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Dispatched from"]')).toBeNull();
-    const order = [...root.querySelectorAll('[aria-label="Changes"], [aria-label="Action payload"], .store-pane property-list, .store-state-not-kept')].map((el) => el.getAttribute('aria-label') ?? 'state');
-    expect(order.indexOf('Action payload')).toBeLessThan(order.indexOf('state'));
+    const order = [...root.querySelectorAll('[aria-label="Changes"], [aria-label="Payload"], .store-pane property-list, .store-state-not-kept')].map((el) => el.getAttribute('aria-label') ?? 'state');
+    expect(order.indexOf('Payload')).toBeLessThan(order.indexOf('state'));
     announce.mockRestore();
     await stop(true);
   });

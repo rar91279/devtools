@@ -220,10 +220,10 @@
             <p if.bind="changesNote" class="empty store-changes-note">${changesNote}</p>
           </div>
         </section>
-        <section if.bind="showPayload" class="section" role="region" aria-label="Action payload">
+        <section if.bind="showPayload" class="section" role="region" aria-label="Payload">
           <button type="button" class="section-header" aria-expanded="${payloadOpen}" click.trigger="togglePayload()">
             <span class="disclosure ${payloadOpen ? 'open' : ''}"></span>
-            <span class="section-title">Action payload</span>
+            <span class="section-title">Payload</span>
           </button>
           <div if.bind="payloadOpen" class="section-body">
             <property-list properties.bind="payloadProperties" owner.bind="null" editable.bind="false" copyable.bind="true" loggable.bind="true" log-label.bind="payloadLogLabel"></property-list>

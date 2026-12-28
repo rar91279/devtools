@@ -1,5 +1,5 @@
 import { formatTimestamp } from '../sidebar/format';
-import { times, withoutWarningPrefix } from './notation';
+import { joined, times, withoutWarningPrefix } from './notation';
 import { fileOf, siteText, type ShownSite } from './stack';
 import type { ErrorEntry, ErrorSource, SourceSite, TimelineRow, UnknownElement } from './types';
 
@@ -102,8 +102,8 @@ export function placed(problem: Unplaced, place: Pick<ShownSite, 'file' | 'line'
   const siteName = siteText(place);
   return {
     ...problem, siteName, siteFile: place.file, siteLine: siteName.slice(place.file.length),
-    label: [kind, message, countText, componentName, siteName, time].filter(Boolean).join(', '),
-    search: [message, kind, componentName, siteName].filter(Boolean).join('\n'),
+    label: joined([kind, message, countText, componentName, siteName, time], ', '),
+    search: joined([message, kind, componentName, siteName], '\n'),
   };
 }
 
