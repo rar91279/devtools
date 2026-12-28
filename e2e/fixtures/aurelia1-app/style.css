@@ -120,3 +120,9 @@ button:hover { border-color: var(--accent); }
 .nav-bar a { color: var(--accent); cursor: pointer; text-decoration: underline; }
 .current-path { color: var(--muted); }
 .current-path::before { content: 'path: '; }
+
+.order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.order-form h3 { grid-column: 1 / -1; }
+.order-form fieldset { border: 1px solid var(--border); border-radius: 6px; }
+.order-form label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.order-form p { margin: 4px 0; }

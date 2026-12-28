@@ -91,6 +91,7 @@ export class App {
       { route: 'about', name: 'about', moduleId: PLATFORM.moduleName('pages/about-page'), title: 'About', nav: true },
       { route: 'users/:id', name: 'user', moduleId: PLATFORM.moduleName('pages/user-detail'), title: 'User', settings: { section: 'users' } },
       { route: 'reports', name: 'reports', moduleId: PLATFORM.moduleName('pages/report-page', 'reports'), title: 'Reports' },
+      { route: 'order', name: 'order', moduleId: PLATFORM.moduleName('pages/order-form'), title: 'Order' },
       { route: 'old-users', redirect: 'users/1' },
       ...(leakOn ? [{ route: 'leaky', name: 'leaky-page', moduleId: PLATFORM.moduleName('pages/leaky-page'), title: 'Leaky page' }] : []),
       ...(collectionsOn ? [{ route: 'collections', name: 'collections', moduleId: PLATFORM.moduleName('pages/collections-page'), title: 'Collections' }] : []),

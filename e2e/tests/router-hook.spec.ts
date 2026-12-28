@@ -60,6 +60,7 @@ test.describe('Router hook (getRouterSnapshot, routerLoad, navigation events)', 
       ['', false],
       ['about', false],
       ['reports', false],
+      ['order', false],
       ['old-users', false],
     ]);
     expect((await snapshot(page)).current).toMatchObject({ path: 'users/1', url: expect.stringMatching(/\/users\/1$/) });

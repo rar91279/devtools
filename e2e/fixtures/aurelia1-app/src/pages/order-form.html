@@ -1,0 +1,62 @@
+<template>
+  <section class="order-form">
+    <h3>Order</h3>
+    <fieldset>
+      <legend>Customer</legend>
+      <label>Name <input class="customer-name" value.bind="customerName"></label>
+      <label>Email <input class="customer-email" type="email" value.bind="customerEmail"></label>
+      <label>Phone <input class="customer-phone" type="tel" value.bind="customerPhone"></label>
+      <label>Company <input class="company" value.bind="company"></label>
+      <label>VAT number <input class="vat-number" value.bind="vatNumber" disabled.bind="!company"></label>
+      <p class="customer-line">${customerLine}</p>
+      <p if.bind="!hasCustomer">Name and email are missing.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Address</legend>
+      <label>Street <input class="street" value.bind="street"></label>
+      <label>House number <input class="house-number" value.bind="houseNumber"></label>
+      <label>Postal code <input class="postal-code" value.bind="postalCode"></label>
+      <label>City <input class="city" value.bind="city"></label>
+      <label>Country <select class="country" value.bind="country"><option value="DE">Germany</option><option value="FR">France</option></select></label>
+      <p class="full-address">${fullAddress}</p>
+      <p if.bind="!hasAddress">Street, postal code and city are missing.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Product</legend>
+      <label>Product <input class="product-name" value.bind="productName"></label>
+      <label>Quantity <input class="quantity" type="number" value.bind="quantity"></label>
+      <label>Unit price <input class="unit-price" type="number" value.bind="unitPrice"></label>
+      <label>Weight in kg <input class="weight" type="number" value.bind="weight"></label>
+      <p class="subtotal">${quantity} &times; ${productName}: ${subtotal.toFixed(2)} EUR</p>
+    </fieldset>
+    <fieldset>
+      <legend>Delivery</legend>
+      <label>Method <select class="delivery-method" value.bind="deliveryMethod"><option value="standard">Standard</option><option value="express">Express</option></select></label>
+      <label>Date <input class="delivery-date" type="date" value.bind="deliveryDate"></label>
+      <label><input class="gift-wrap" type="checkbox" checked.bind="giftWrap"> Gift wrap</label>
+      <label>Gift message <input class="gift-message" value.bind="giftMessage" disabled.bind="!giftWrap"></label>
+      <p class="shipping">Shipping by ${deliveryMethod}: ${shipping.toFixed(2)} EUR</p>
+      <p class="gift-cost">Gift wrap: ${giftCost.toFixed(2)} EUR</p>
+    </fieldset>
+    <fieldset>
+      <legend>Payment</legend>
+      <label>Voucher <input class="voucher-code" value.bind="voucherCode"></label>
+      <label>Voucher rate <input class="voucher-rate" type="number" value.bind="voucherRate" disabled.bind="!voucherCode"></label>
+      <label>Loyalty points <input class="loyalty-points" type="number" value.bind="loyaltyPoints"></label>
+      <label>Pay by <select class="payment-method" value.bind="paymentMethod"><option value="transfer">Bank transfer</option><option value="card">Card</option></select></label>
+      <label>Card holder <input class="card-holder" value.bind="cardHolder" disabled.bind="paymentMethod === 'transfer'"></label>
+      <label>IBAN <input class="iban" value.bind="iban"></label>
+      <p if.bind="!hasPayment">Card holder and IBAN are missing.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Overview</legend>
+      <p class="discount">Discount: ${discount.toFixed(2)} EUR</p>
+      <p class="tax">Tax (${taxRate} %): ${tax.toFixed(2)} EUR</p>
+      <p class="total"><b>Total: ${total.toFixed(2)} EUR</b></p>
+      <p class="summary">${summary}</p>
+      <label><input class="newsletter" type="checkbox" checked.bind="newsletter"> Newsletter</label>
+      <label><input class="accept-terms" type="checkbox" checked.bind="acceptTerms"> Accept the terms</label>
+      <button type="button" class="submit-order" disabled.bind="!canSubmit" click.trigger="submit()">Order for ${total.toFixed(2)} EUR</button>
+    </fieldset>
+  </section>
+</template>

@@ -3,6 +3,7 @@ import { AuthService } from './services';
 import { HomePage } from './pages/home-page';
 import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
+import { OrderForm } from './pages/order-form';
 import { FormsPage } from './pages/forms-page';
 import { finishLoading } from './components/slow-panel';
 import { pluginsHref, pluginsOn } from './plugins-switch';
@@ -27,6 +28,7 @@ export class App {
     { path: 'about', component: AboutPage, title: 'About' },
     { path: 'users/:id', component: UserDetail, title: 'User', data: { section: 'users' } },
     { path: 'reports', component: () => import('./pages/report-page'), title: 'Reports' },
+    { path: 'order', component: OrderForm, title: 'Order' },
     { path: 'old-users', redirectTo: 'users/1' },
     ...(pluginsOn ? [{ path: 'forms', component: FormsPage, title: 'Forms' }] : []),
   ];

@@ -137,7 +137,7 @@ test.describe('Aurelia 1 hook', () => {
     const snapshot = (await hook(page, 'getRouterSnapshot')) as RouterSnapshot;
     expect(snapshot).toMatchObject({ status: 'ok', version: 1, current: { path: '' } });
     expect(snapshot.tree!.children.map((n) => [n.path, n.active, n.config.redirectTo ?? null])).toEqual([
-      ['', true, null], ['home', false, null], ['about', false, null], ['users/:id', false, null], ['reports', false, null], ['old-users', false, 'users/1'],
+      ['', true, null], ['home', false, null], ['about', false, null], ['users/:id', false, null], ['reports', false, null], ['order', false, null], ['old-users', false, 'users/1'],
     ]);
 
     const rows = (await hook(page, 'listRegistrations', 'root:0')) as ServiceRegistration[];

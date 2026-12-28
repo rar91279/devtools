@@ -1,6 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { PANEL_VM, SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
-import { waitForRow } from '../helpers/row-wait';
+import { TREE_ROW, waitForRow } from '../helpers/row-wait';
 
 // The Reactivity graph over the whole Aurelia panel in real DevTools: opening, focus return, keys, live refresh, reload and size.
 
@@ -276,6 +276,28 @@ test.describe('Reactivity graph of a large component', () => {
   test.afterEach(async () => {
     await context.close();
   });
+
+  for (const { name, url } of FIXTURES) {
+    test(`draws the whole order-form, the real large graph of the test app (${name})`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(`${url}order`);
+      await expect(app.locator('.order-form .summary')).toContainText('Ada Lovelace, Analytical Engines: ');
+      const panel = await openPanelReady(port, app, ['getDataFlow']);
+      await waitForRow(panel, 'order-form');
+      await panel.eval(`(${TREE_ROW('order-form')}.querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent ?? ''`)).toBe('order-form');
+      await panel.eval(`(() => { const h = document.querySelector('[data-section="reactivity"]'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); return true; })()`);
+      const button = `document.querySelector('section.reactivity .section-header-row [data-icon="branch"]')`;
+      await expect.poll(() => panel.eval<boolean>(`!!${button}`), { timeout: 10000 }).toBe(true);
+      await activate(panel, button);
+      await expect.poll(() => panel.eval<string[]>(BOXES), { timeout: 10000 }).toEqual(expect.arrayContaining(['customerName', 'subtotal', 'discount', 'shipping', 'tax', 'total', 'canSubmit']));
+      const boxes = await panel.eval<string[]>(BOXES);
+      expect(boxes.length).toBeGreaterThan(60);
+      expect(boxes.length).toBeLessThan(300);
+      expect(boxes).not.toContain('internalNote');
+      panel.close();
+    });
+  }
 
   test('draws 150 and 300 boxes at once and offers the properties above that', async () => {
     const app = context.pages()[0] ?? (await context.newPage());

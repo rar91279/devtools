@@ -27,3 +27,11 @@ Try it on the fixture: select Main Counter. Its `value` comes from
 `app.counter` (`twoWay`), reacts with `valueChanged()`, `@watch
 logValue()` and `get doubled`, and goes to `counter-badge.count` (`toView`,
 "reacts: countChanged()").
+
+## Trying a large reactivity graph
+
+`/order` on either fixture shows `order-form`, with 26 fields and 14 getters that
+lead to `canSubmit`: select it and open the graph from the Reactivity header.
+Nothing observes `internalNote`, which **Order for …** writes once the terms are
+accepted, nor `limits`, which is frozen. Change the component in both apps;
+`tests/order-form-fixture.spec.ts` compares them.
