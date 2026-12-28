@@ -30,6 +30,7 @@
                     class="text-btn store-pause"
                     data-icon.bind="paused ? 'resume' : 'pause'"
                     aria-pressed="${paused}"
+                    aria-keyshortcuts="Control+E"
                     title.bind="pauseTitle"
                     click.trigger="togglePause()">${pauseText}</button>
             <button type="button"

@@ -245,7 +245,7 @@
                         click.trigger="showInComponents()">Select in Components</button>
                 <button if.bind="detail.instancesOf" type="button" class="text-btn" data-icon="list" title="List each instance of ${detail.instancesOf}" click.trigger="showInstances()">Show instances</button>
                 <button if.bind="canShowActivity" type="button" class="text-btn" data-icon="go-to" title="Select the activity this interaction started" click.trigger="showActivity()">Show activity</button>
-                <button if.bind="showTimelineButton" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${timelineTarget.name} in Timeline" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
+                <button if.bind="showTimelineButton" type="button" class="text-btn" data-icon="go-to" aria-label="Show in Timeline: ${timelineTarget.name}" aria-disabled="${!!loaded}" title.bind="showInTimelineTitle" click.trigger="showInTimeline()">Show in Timeline</button>
                 <button if.bind="detail.url" type="button" class="text-btn" data-icon="copy" click.trigger="copyUrl()">Copy URL</button>
                 <span if.bind="method" class="open-actions">
                   <nav-action kind="sources" subject.bind="method.text" tip.bind="methodTitle" shortcut="Alt+O" disabled.bind="!!loaded" action.bind="() => openMethodInSources()"></nav-action>

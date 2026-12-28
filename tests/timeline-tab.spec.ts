@@ -1831,7 +1831,7 @@ describe('timeline-tab Show in Profiler', () => {
     options(appHost)[1].click();
     await settle();
     const show = button(appHost)!;
-    expect(show.getAttribute('aria-label')).toBe('Show navigation-start in Profiler');
+    expect(show.getAttribute('aria-label')).toBe('Show in Profiler: navigation-start');
     show.click();
     expect(showProfilerAt.mock.calls).toEqual([[1000, true]]);
     options(appHost)[0].click();
@@ -1850,7 +1850,7 @@ describe('timeline-tab Show in Profiler', () => {
     expect(button(appHost)).toBeNull();
     (shell as unknown as { profilerTab: { profile: ProfileSnapshotV3 | null } }).profilerTab.profile = profile();
     await settle();
-    expect(button(appHost)?.getAttribute('aria-label')).toBe('Show click in Profiler');
+    expect(button(appHost)?.getAttribute('aria-label')).toBe('Show in Profiler: click');
     await stop(true);
   });
 });

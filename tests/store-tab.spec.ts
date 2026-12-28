@@ -865,12 +865,12 @@ describe('StoreTab view model', () => {
     it('pauses and resumes recording in the page and announces it', async () => {
       await start();
       expect(tab.pauseText).toBe('Pause');
-      expect(tab.pauseTitle).toBe('Pause recording actions');
+      expect(tab.pauseTitle).toBe('Pause recording actions (Ctrl+E)');
       tab.togglePause();
       expect(host.configureStoreLog.mock.calls.at(-1)).toEqual([{ recording: false }]);
       expect(tab.paused).toBe(true);
       expect(tab.pauseText).toBe('Resume');
-      expect(tab.pauseTitle).toBe('Resume recording actions');
+      expect(tab.pauseTitle).toBe('Resume recording actions (Ctrl+E)');
       expect(announcer.message).toBe('Action recording paused');
       expect(options()).toHaveLength(3);
       tab.togglePause();
@@ -1423,10 +1423,11 @@ describe('StoreTab rendered', () => {
     expect(clear.getAttribute('aria-keyshortcuts')).toBe('Control+L');
     expect([clear.disabled, clear.title]).toEqual([false, 'Clear action log (Ctrl+L)']);
     const pause = root.querySelector<HTMLButtonElement>('.store-pause')!;
-    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Pause', 'Pause recording actions', 'false']);
+    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Pause', 'Pause recording actions (Ctrl+E)', 'false']);
+    expect(pause.getAttribute('aria-keyshortcuts')).toBe('Control+E');
     pause.click();
     await settle();
-    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Resume', 'Resume recording actions', 'true']);
+    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-pressed')]).toEqual(['Resume', 'Resume recording actions (Ctrl+E)', 'true']);
     await stop(true);
   });
 
@@ -1713,7 +1714,7 @@ describe('StoreTab Show in Timeline', () => {
     (root.querySelectorAll('[role="option"]')[1] as HTMLElement).click();
     await settle();
     const button = showButton(root)!;
-    expect(button.getAttribute('aria-label')).toBe('Show increment in Timeline');
+    expect(button.getAttribute('aria-label')).toBe('Show in Timeline: increment');
     expect([button.disabled, button.title]).toEqual([false, 'Show the event nearest to this action']);
     button.click();
     expect(shell.showTimelineAt.mock.calls).toEqual([[rec(1, 'increment', undefined).t]]);
@@ -2143,7 +2144,7 @@ describe('StoreTab pinned path', () => {
     const { root, stop } = await render(host);
     expect(!!root.querySelector('.store-pin-chip')).toBe(false);
     host.getStoreSnapshot.mockResolvedValue(snapshot({ pin: ['count'] }));
-    await chooseItem(root, 'count', 'Pin count in the log');
+    await chooseItem(root, 'count', 'Pin in log: count');
     expect(host.storePin.mock.calls.at(-1)).toEqual(['default', ['count']]);
     expect(JSON.parse(localStorage.getItem(PINS)!)).toEqual({ default: ['count'] });
     expect(root.querySelector('.store-pin-chip .store-pin-path')!.textContent!.trim()).toBe('count');
@@ -2165,7 +2166,7 @@ describe('StoreTab pinned path', () => {
     const { root, host, stop } = await render();
     root.querySelector<HTMLButtonElement>('button[aria-label="Toggle todos"]')!.click();
     await settle();
-    await chooseItem(root, '0', 'Pin todos[0] in the log');
+    await chooseItem(root, '0', 'Pin in log: todos[0]');
     expect(host.storePin.mock.calls.at(-1)).toEqual(['default', ['todos', 0]]);
     await stop(true);
   });

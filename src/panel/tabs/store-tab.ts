@@ -601,7 +601,7 @@ export class StoreTab {
   }
 
   get showTimelineLabel(): string {
-    return `Show ${this.selectedLabel} in Timeline`;
+    return `Show in Timeline: ${this.selectedLabel}`;
   }
 
   get showTimelineButton(): boolean {
@@ -1031,7 +1031,7 @@ export class StoreTab {
   }
 
   get pauseTitle(): string {
-    return this.paused ? 'Resume recording actions' : 'Pause recording actions';
+    return this.paused ? 'Resume recording actions (Ctrl+E)' : 'Pause recording actions (Ctrl+E)';
   }
 
   openDispatch(): void {

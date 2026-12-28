@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { Glob } from 'bun';
 import { SHORTCUTS, isClearShortcut, isFindShortcut } from '@/shared/shortcuts';
 
 const plain = (cell: string) =>
@@ -36,6 +37,50 @@ describe('SHORTCUTS', () => {
   it('lists ? for the shortcuts list and Alt+Shift+O for the editor', () => {
     expect(SHORTCUTS.some((s) => s.keys.startsWith('? ') && s.action.startsWith('Show the keyboard shortcuts'))).toBe(true);
     expect(SHORTCUTS.some((s) => s.keys === 'Alt+Shift+O' && s.action.startsWith('Open in editor'))).toBe(true);
+  });
+});
+
+describe('the table and the templates', () => {
+  const files = (dir: string) => [...new Glob('**/*.html').scanSync(dir)].map((file) => ({ name: `${dir}/${file}`, html: readFileSync(`${dir}/${file}`, 'utf8') }));
+  const tabs = files('src/panel/tabs');
+  const where = (action: string) => SHORTCUTS.filter((s) => s.action.startsWith(action)).map((s) => s.where).join(', ');
+  // The tab a template belongs to, as the table writes it
+  const tabOf = (name: string) => {
+    const word = name.split('/').pop()!.split('-')[0];
+    return word === 'i18n' ? word : word[0].toUpperCase() + word.slice(1);
+  };
+  const tabsWith = (part: string) => [...new Set(tabs.filter(({ html }) => html.includes(part)).map(({ name }) => tabOf(name)))].sort();
+  const named = (text: string) => text.split(', ').map((place) => place.split(' ')[0]).sort();
+
+  it('names every tab whose button has the key', () => {
+    expect(named(where('Start or stop recording'))).toEqual(tabsWith('aria-keyshortcuts="Control+E"'));
+    expect(named(where('Reload the page and record'))).toEqual(tabsWith('aria-keyshortcuts="Control+Shift+E"'));
+    expect(named(where('Clear the recording'))).toEqual(tabsWith('aria-keyshortcuts="Control+L"'));
+    expect(named(where('Dispatch the action'))).toEqual(tabsWith('aria-keyshortcuts="Control+Enter Meta+Enter"'));
+  });
+
+  it('names every tab with a search row, the Elements pane and the inspector for the Find key', () => {
+    expect(named(where('Focus the search or filter')).sort()).toEqual([...tabsWith('<search-row'), 'Elements', 'inspector'].sort());
+  });
+
+  it('names every list that opens a row with Alt+Enter', () => {
+    const places = SHORTCUTS.filter((s) => s.keys === 'Alt+Enter').map((s) => s.where).join(' ');
+    const opening = tabs.filter(({ html }) => /on-open\.bind|dblclick\.trigger/.test(html)).map(({ name }) => tabOf(name));
+    expect(opening.filter((tab) => !places.includes(tab))).toEqual([]);
+    expect(places).not.toMatch(/Any tree|Resources|Services/);
+  });
+
+  it('every button with visible words has them in its name', () => {
+    const words = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<(?:"[^"]*"|[^>"])*>/g, ' ').replace(/[^\p{L}\p{N}${}().\s]/gu, '').replace(/\s+/g, ' ').trim();
+    const missing: string[] = [];
+    for (const { name, html } of [...files('src/panel'), ...files('src/sidebar'), ...files('src/sources')]) {
+      for (const [, attributes, content] of html.matchAll(/<button\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)<\/button>/g)) {
+        const label = /aria-label="([^"]*)"/.exec(attributes)?.[1];
+        const text = words(content);
+        if (label && /\p{L}/u.test(text) && !text.startsWith('${') && !words(label).toLowerCase().includes(text.toLowerCase())) missing.push(`${name}: ${text} / ${label}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });
 

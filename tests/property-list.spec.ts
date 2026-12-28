@@ -1333,6 +1333,28 @@ describe('PropertyList log to console', () => {
     await stop(true);
   });
 
+  it('logs the live value of a row that no target names, and the shown text once the page dropped it', async () => {
+    const logValue = logged();
+    const logCopy = logged();
+    const list = prop({ name: 'items', value: 'Array(200)', type: 'array', canExpand: true, isExpanded: true, debugId: 7, expandedValue: { properties: [prop({ name: '[0 … 99]', type: 'group', groupOf: 'array', debugId: 8, canExpand: true } as any)] } as any });
+    const { appHost, startPromise, stop } = render(Object.assign(stubDebugHost(), { logValue, logCopy }), [list, prop({ name: 'count', value: 3, debugId: 9 })], 'loggable.bind="true" log-label="app"', { owner: null });
+    await startPromise;
+    document.body.append(appHost);
+    for (const at of [0, 1]) {
+      rowsOf(appHost)[at].focus();
+      altL();
+      await settle();
+    }
+    expect(logValue.mock.calls).toEqual([[7, 'app.items'], [7, 'app.items']]);
+    logValue.mockResolvedValue({ ok: true, found: false });
+    rowsOf(appHost)[2].focus();
+    altL();
+    await settle();
+    expect([logValue.mock.calls[2], logCopy.mock.calls]).toEqual([[9, 'app.count'], [[3, 'app.count']]]);
+    appHost.remove();
+    await stop(true);
+  });
+
   it('uses the bound target and label prefix', async () => {
     const host = stubDebugHost({ logToConsole: logged() });
     const target = { kind: 'store', name: 'default' };

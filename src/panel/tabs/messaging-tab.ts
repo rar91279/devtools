@@ -717,7 +717,7 @@ export class MessagingTab {
   }
 
   get pauseTitle(): string {
-    return this.paused ? 'Resume recording messages' : 'Pause recording messages';
+    return this.paused ? 'Resume recording messages (Ctrl+E)' : 'Pause recording messages (Ctrl+E)';
   }
 
   async clearMessages(): Promise<void> {

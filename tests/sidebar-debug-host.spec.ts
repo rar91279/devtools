@@ -203,6 +203,34 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('logValue', () => {
+    const w = window as any;
+    afterEach(() => delete w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__);
+
+    it('logs what a row of the page stands for, not its shown text', async () => {
+      const items = [1, 2];
+      const instance = { items, when: new Date(0), none: null, gone: undefined };
+      const entry = (name: string, type: string, extra = {}) => ({ name, type, value: 'shown', instance, ...extra });
+      w.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__ = { 1: entry('items', 'array', { expandableValue: items }), 2: entry('when', 'date'), 3: entry('none', 'null'), 4: entry('gone', 'undefined'), 5: entry('[0]', 'string') };
+      const log = spyOn(console, 'log').mockImplementation(() => {});
+      log.mockClear();
+      ChromeTest.setEvalImplementation((expression, callback) => callback((0, eval)(expression)));
+      for (const id of [1, 2, 3, 4, 5]) expect(await host.logValue(id, 'app.x')).toEqual({ ok: true, found: true });
+      expect(await host.logValue(6, 'app.x')).toEqual({ ok: true, found: false });
+      const values = log.mock.calls.map((call) => call[3]);
+      const head = log.mock.calls[0][0];
+      log.mockRestore();
+      expect(head).toBe('%c[Aurelia DevTools]%c app.x');
+      expect(values.length).toBe(5);
+      expect([values[0] === items, values[1] === instance.when, ...values.slice(2)]).toEqual([true, true, null, undefined, 'shown']);
+    });
+
+    it('answers unavailable without the page hook', async () => {
+      ChromeTest.setEvalImplementation((_expression, callback) => callback(undefined));
+      expect(await host.logValue(1, 'x')).toHaveProperty('error');
+    });
+  });
+
   describe('logExpression', () => {
     it('calls the hook with JSON literals and opens the Console drawer after a log', async () => {
       const keys: string[] = [];

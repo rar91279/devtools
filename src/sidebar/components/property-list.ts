@@ -134,7 +134,7 @@ export class PropertyList implements ICustomElementViewModel {
   /** Runs the getter of an unread row */
   @bindable read: ((name: string) => void) | null = null;
   @bindable loggable = false;
-  /** What the page still holds; rows without a target and an owner log the copy they show */
+  /** What the page still holds; rows without a target and an owner log the page's value behind them, else the copy they show */
   @bindable logTarget: ConsoleLogTarget | null = null;
   @bindable logLabel = '';
   /** When set, each row whose path is plain keys offers Pin in log */
@@ -237,7 +237,7 @@ export class PropertyList implements ICustomElementViewModel {
     const value = row.property.value;
     const markedValue = this.marked(this.rowText(row.property), value === null || typeof value !== 'object');
     const placeholder = TYPE_CHANGING.has(row.property.type) ? NEW_VALUE_HINT : null;
-    const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin ${statePath(row.path as Array<string | number>)} in the log` : '';
+    const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin in log: ${statePath(row.path as Array<string | number>)}` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
     const nameTitle = observed ?? row.property.name;
@@ -773,13 +773,25 @@ ${this.readOnlyTitle}` : value;
     });
   }
 
+  /** A range of items stands for the whole list, as its path does */
+  private valueRow(row: PropertyListRow): PropertyListRow {
+    return row.isGroup ? this.rows.find((other) => !other.isGroup && samePath(other.path, row.path)) ?? row : row;
+  }
+
   async logRow(row: PropertyListRow): Promise<void> {
     const instanceId = this.owner?.instanceId;
     const target: ConsoleLogTarget | null = this.logTarget ?? (instanceId ? { kind: 'component', componentId: instanceId } : null);
     if (!target && this.owner) return;
     const label = formatPath(this.logLabel || (this.owner?.name ?? ''), row.path);
     const { name, value } = row.property;
-    let result = target ? await this.debugHost.logToConsole(target, row.path, label) : await this.debugHost.logCopy(value, label);
+    const debugId = target ? undefined : this.valueRow(row).property.debugId;
+    let result = target
+      ? await this.debugHost.logToConsole(target, row.path, label)
+      : debugId === undefined
+        ? await this.debugHost.logCopy(value, label)
+        : await this.debugHost.logValue(debugId, label);
+    // another surface that shows the same scope reads it anew, and the page then drops the values behind these rows
+    if (debugId !== undefined && !isHookCallError(result) && !result.found && !row.property.canExpand) result = await this.debugHost.logCopy(value, label);
     // the page holds a payload weakly and can free it while its message is still listed
     if (target?.kind === 'message' && isHookCallError(result) && result.error === 'not-found') result = await this.debugHost.logCopy(value, label);
     if (isHookCallError(result)) {

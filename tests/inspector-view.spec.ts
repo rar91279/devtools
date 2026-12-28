@@ -11,7 +11,7 @@ import { PropertyList } from '@/sidebar/components/property-list';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
-import { original, stubSites, defineElement, useButtonKeys } from './helpers';
+import { controlNames, original, stubSites, defineElement, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
@@ -1190,7 +1190,7 @@ describe('InspectorView (rendered)', () => {
     vm.expressionInput = 'this.value';
     await vm.evaluateExpression();
     await settle();
-    const log = body().querySelector<HTMLButtonElement>('button[aria-label="Log the result of the expression to console"]')!;
+    const log = body().querySelector<HTMLButtonElement>('button[aria-label="Log to console: the result of the expression"]')!;
     expect(log.textContent!.trim()).toBe('Log to console');
     log.click();
     await settle();
@@ -3403,13 +3403,13 @@ describe('InspectorView links to other tabs (rendered)', () => {
   it('shows the route in the Router only in the panel', async () => {
     const showInRouter = mock();
     const panel = await render({ showInRouter });
-    const show = panel.button('Show users/2 in Router')!;
+    const show = panel.button('Show in Router: users/2')!;
     expect(show.textContent!.trim()).toBe('Show in Router');
     show.click();
     expect(showInRouter.mock.calls).toEqual([['aui-4']]);
     await panel.stop(true);
     const pane = await render();
-    expect(pane.button('Show users/2 in Router')).toBeNull();
+    expect(pane.button('Show in Router: users/2')).toBeNull();
     await pane.stop(true);
   });
 
@@ -3420,14 +3420,14 @@ describe('InspectorView links to other tabs (rendered)', () => {
     });
     const showValidation = mock();
     const panel = await render({ showValidation, overrides: validation() });
-    const show = panel.button('Show user-card in Validation')!;
+    const show = panel.button('Show in Validation: user-card')!;
     expect(show.textContent!.trim()).toBe('Show in Validation');
     show.click();
     expect(showValidation.mock.calls).toEqual([['aui-4']]);
     await panel.stop(true);
     const pane = await render({ overrides: validation() });
     expect(pane.appHost.querySelector('[data-section="plugin:au:validation"]')).not.toBeNull();
-    expect(pane.button('Show user-card in Validation')).toBeNull();
+    expect(pane.button('Show in Validation: user-card')).toBeNull();
     await pane.stop(true);
   });
 
@@ -3516,9 +3516,32 @@ describe('InspectorView Scope chain (rendered)', () => {
     const hidden = frames[2].querySelector('.row-tag')!;
     expect(hidden.textContent).toBe('hidden');
     expect(hidden.getAttribute('title')).toBe('A nearer scope also has user; bindings read that one.');
-    expect(frames[2].querySelector('[aria-label="More actions for user"]')).toBeNull();
+    expect(controlNames(frames[2], '.scope-rows')).toEqual(['Copy user', 'More actions for user']);
     frames[2].querySelector<HTMLButtonElement>('.scope-select')!.click();
     expect(selectComponent.mock.calls).toEqual([['aui-1']]);
+    await stop(true);
+  });
+
+  it('copies a value and logs the focused one with Alt+L, by the scope it is in', async () => {
+    const rows = [{ name: 'user', value: 'Object {}', type: 'object', canExpand: true, debugId: 7 }];
+    const logValue = mock().mockResolvedValue({ ok: true, found: true });
+    const copyValue = mock().mockResolvedValue('{"a":1}');
+    const writeText = mock().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const host = stubDebugHost({ getScopeChain: mock().mockResolvedValue({ frames: [chain.frames[0], { ...chain.frames[2], rows }, { ...chain.frames[3], rows: [{ ...rows[0], debugId: 8 }] }] }), logValue, copyValue });
+    const { appHost, section, stop } = await render(host);
+    document.body.append(appHost);
+    const [inApp, outside] = [...section()!.querySelectorAll<HTMLElement>('.scope-rows .property-row')];
+    for (const row of [inApp, outside]) {
+      row.focus();
+      row.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', altKey: true, bubbles: true, cancelable: true }));
+      await settle();
+    }
+    expect(logValue.mock.calls).toEqual([[7, 'app.user'], [8, 'Scope chain user']]);
+    inApp.querySelector<HTMLButtonElement>('[aria-label="Copy user"]')!.click();
+    await settle();
+    expect([copyValue.mock.calls, writeText.mock.calls]).toEqual([[[7]], [['{\n  "a": 1\n}']]]);
+    appHost.remove();
     await stop(true);
   });
 

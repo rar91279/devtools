@@ -1100,7 +1100,7 @@ describe('MessagingTab messages', () => {
   it('Pause stops recording and is not undone by the next read', async () => {
     const { host, vm, root, click, announcer, stop } = await render();
     const pause = root.querySelector<HTMLButtonElement>('.messaging-log-toolbar button[aria-pressed]')!;
-    expect(pause.textContent!.trim()).toBe('Pause');
+    expect([pause.textContent!.trim(), pause.title, pause.getAttribute('aria-keyshortcuts')]).toEqual(['Pause', 'Pause recording messages (Ctrl+E)', 'Control+E']);
     await click(pause);
     expect(host.configureMessageLog.mock.calls.at(-1)).toEqual([{ recording: false }]);
     expect(pause.getAttribute('aria-pressed')).toBe('true');

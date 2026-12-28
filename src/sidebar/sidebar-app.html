@@ -1,7 +1,7 @@
 <template>
   <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">${announcer.message}</div>
 
-  <div class="sidebar">
+  <div class="sidebar" data-find="tab">
     <div class="toolbar" role="toolbar" aria-label="Aurelia inspector">
       <template if.bind="status.isDetected">
         <button if.bind="!settingsOpen"

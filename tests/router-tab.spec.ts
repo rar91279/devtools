@@ -1130,7 +1130,7 @@ describe('RouterTab rendered', () => {
     const host = Object.assign(makeHost(), { testRoute: mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} })) });
     const { root, stop } = await render(host);
     const input = root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
-    const test = root.querySelector('button[aria-label="Check which route matches without navigating"]') as HTMLButtonElement;
+    const test = root.querySelector('button[aria-label="Check match without navigating"]') as HTMLButtonElement;
     expect(test.textContent!.trim()).toBe('Check match');
     expect(test.disabled).toBe(true);
     input.value = '/about';

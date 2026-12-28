@@ -269,7 +269,7 @@
         <div if.bind="expandedSections.route" class="section-body route">
           <div class="route-path">
             <span>${routeInfo.currentRoute}</span>
-            <button if.bind="canShowInRouter" type="button" class="text-btn route-show" data-icon="go-to" aria-label="Show ${routeInfo.currentRoute} in Router" click.trigger="showRouteInRouter()">Show in Router</button>
+            <button if.bind="canShowInRouter" type="button" class="text-btn route-show" data-icon="go-to" aria-label="Show in Router: ${routeInfo.currentRoute}" click.trigger="showRouteInRouter()">Show in Router</button>
           </div>
           <div if.bind="routeInfo.params.length" class="route-params">
             <span repeat.for="param of routeInfo.params" class="route-param">
@@ -392,7 +392,7 @@
                           edit-value.bind="(editId, value) => editPluginValue(plugin.id, editId, value)"
                           editable.bind="canEdit"
                           refresh.bind="() => loadPluginSections([plugin.id])"></plugin-content>
-          <p if.bind="plugin.id === 'au:validation' && canShowValidation" class="plugin-show-tab"><button type="button" class="text-btn validation-show" data-icon="go-to" aria-label="Show ${component.name} in Validation" click.trigger="showInValidation()">Show in Validation</button></p>
+          <p if.bind="plugin.id === 'au:validation' && canShowValidation" class="plugin-show-tab"><button type="button" class="text-btn validation-show" data-icon="go-to" aria-label="Show in Validation: ${component.name}" click.trigger="showInValidation()">Show in Validation</button></p>
         </div>
       </section>
 
@@ -467,7 +467,7 @@
                   <button if.bind="frame.canSelect" type="button" class="link-btn scope-select" aria-label="Select ${frame.label}${selectSuffix}" click.trigger="selectFrame(frame)">Select</button>
                 </div>
                 <div if.bind="frame.canExpand && scopeExpanded[frame.key]" class="scope-rows">
-                  <property-list properties.bind="frame.rows" copyable.bind="false"></property-list>
+                  <property-list properties.bind="frame.rows" loggable.bind="true" log-label.bind="frame.logLabel"></property-list>
                 </div>
               </li>
             </ul>
@@ -631,7 +631,7 @@
             <span class="result-type">${expressionResultType}</span>
             <pre class="result-value">${expressionResult}</pre>
           </div>
-          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" data-icon="console" aria-label="Log the result of the expression to console" click.trigger="logExpression()">Log to console</button>
+          <button if.bind="expressionResult" type="button" class="text-btn log-expression-btn" data-icon="console" aria-label="Log to console: the result of the expression" click.trigger="logExpression()">Log to console</button>
           <div if.bind="expressionHistory.length" class="expression-history">
             <button repeat.for="expr of expressionHistory"
                     type="button"

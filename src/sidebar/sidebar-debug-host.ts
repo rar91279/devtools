@@ -1803,6 +1803,24 @@ export class SidebarDebugHost {
       });
   }
 
+  /** Logs the page's own value behind a shown row */
+  logValue(debugId: number, label: string): Promise<ConsoleLogResult> {
+    const head = JSON.stringify(pageLogHead(label));
+    return this.evalExpression<ConsoleLogResult | null>(`(() => { try {
+      const row = window.__AURELIA_DEVTOOLS_DEBUG_LOOKUP__[${debugId}];
+      if (!row) return { ok: true, found: false };
+      const { instance, name, expandableValue } = row;
+      const held = expandableValue === undefined && Object(instance) === instance && name in instance;
+      console.log(...${head}, expandableValue !== undefined ? expandableValue : held ? instance[name] : row.type === 'null' ? null : row.type === 'undefined' ? undefined : row.value);
+      return { ok: true, found: true };
+    } catch (e) { return { error: String((e && e.message) || e) }; } })()`, null)
+      .then(orUnavailable)
+      .then((result) => {
+        if (!isHookCallError(result) && result.found) showConsoleDrawer();
+        return result;
+      });
+  }
+
   /** The devtools page keeps an accepted watch to set it again after a reload */
   async setPropertyWatch(instanceId: string, prop: string | string[], state: PropertyWatchState): Promise<SetPropertyWatchResult> {
     const frameURL = this.selectedFrame;

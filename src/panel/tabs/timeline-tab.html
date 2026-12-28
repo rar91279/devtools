@@ -138,7 +138,7 @@
             <a if.bind="docsUrl" class="text-btn timeline-docs" data-icon="go-to" href.bind="docsUrl" target="_blank" rel="noopener noreferrer">${docsLabel}</a>
             <button if.bind="isBusRow" type="button" class="text-btn timeline-show-listeners" data-icon="go-to" title="Show the subscribers of ${busChannel} in Messaging" click.trigger="showListeners()">Show in Messaging</button>
             <button if.bind="navigationTarget" type="button" class="text-btn" data-icon="go-to" title="Show this navigation in the Router tab" click.trigger="showInRouter()">Show in Router</button>
-            <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show ${profilerTitle} in Profiler" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
+            <button if.bind="profilerTitle" type="button" class="text-btn" data-icon="go-to" aria-label="Show in Profiler: ${profilerTitle}" title="Show this moment in the Profiler" click.trigger="showInProfiler()">Show in Profiler</button>
             <span if.bind="hasOpenActions" class="open-actions">
               <nav-action if.bind="targetName" kind="elements" subject.bind="targetName" shortcut="Alt+E" action.bind="() => revealTarget()"></nav-action>
               <nav-action if.bind="site && !loaded" kind="sources" subject.bind="siteName" shortcut="Alt+O" action.bind="() => openSite()"></nav-action>

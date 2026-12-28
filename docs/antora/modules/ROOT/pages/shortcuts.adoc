@@ -62,8 +62,8 @@
 |Show the component's container in Services
 
 |kbd:[Alt+Enter]
-|Any tree (Components, ...)
-|Open the focused row, same as a double click (Components: Reveal in Elements)
+|Components tree
+|Reveal in Elements, same as a double click
 
 |kbd:[Enter] / kbd:[Esc]
 |Any list with details
@@ -86,7 +86,7 @@
 |Log changes to console / Pause when it changes
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F] or kbd:[/]
-|Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, inspector
+|Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, Elements pane, inspector
 |Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)
 
 |kbd:[Shift+click]
@@ -98,8 +98,8 @@
 |Zoom in / zoom out / show everything
 
 |kbd:[Ctrl+E] / kbd:[Cmd+E]
-|Timeline, Profiler, Memory, i18n (Missing)
-|Start or stop recording
+|Timeline, Profiler, Memory, Messaging (Messages), Store, i18n (Missing)
+|Start or stop recording; in Messaging and Store pause or resume it
 
 |kbd:[Ctrl+Shift+E] / kbd:[Cmd+Shift+E]
 |Timeline
@@ -118,12 +118,20 @@
 |Toggle a layer (6: Plugins, when shown)
 
 |kbd:[Alt+Enter]
-|Timeline list
+|Timeline list, Problems
 |Select the row's component
 
 |kbd:[Ctrl+C] / kbd:[Cmd+C]
 |Timeline list
 |Copy the row
+
+|kbd:[Alt+Enter]
+|Messaging names
+|Go to the subscribers of the name
+
+|kbd:[Alt+Enter]
+|Messaging subscribers
+|Open the subscriber's code, or select its component
 
 |kbd:[Alt+Enter]
 |Router routes
@@ -138,8 +146,8 @@
 |Check which route matches without navigating
 
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
-|Store editor
-|Dispatch the action, or apply the imported state
+|Store editor, Messaging payload
+|Dispatch the action, apply the imported state, or publish the message
 |===
 
 The Settings page lists the same table: press kbd:[?], or open Settings with the gear and choose *Keyboard shortcuts*.
@@ -182,6 +190,10 @@ Every double-click is a shortcut for a visible control and a key:
 |The component link in Details
 |kbd:[Alt+Enter] on the row, kbd:[Alt+C]
 
+|A row in Problems
+|Select in Components in Details
+|kbd:[Alt+Enter] on the row, kbd:[Alt+C]
+
 |A property value
 |Edit value in the row's ⋯ menu
 |kbd:[Enter] or kbd:[F2] on the row
@@ -189,6 +201,10 @@ Every double-click is a shortcut for a visible control and a key:
 |A divider between two panes
 |The divider itself: drag it
 |kbd:[Enter] on the focused divider
+
+|An edge between two columns
+|The edge itself: drag it
+|kbd:[Enter] on the focused edge
 |===
 
 == Why Alt+[ and Alt+]

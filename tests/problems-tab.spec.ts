@@ -302,7 +302,12 @@ describe('ProblemsTab', () => {
     expect(selected()).toEqual(['false', 'true']);
     expect(document.activeElement?.getAttribute('aria-label')).toContain('boom');
     key(options()[1], 'Enter', { altKey: true });
-    expect(shell.selectComponent).toHaveBeenCalledWith('aui-3');
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
+    options()[0].click();
+    options()[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(shell.selectComponent).toHaveBeenCalledTimes(2);
+    options()[1].click();
+    await settle();
     key(options()[1], 'Enter');
     await settle();
     const detail = root.querySelector('[aria-label="Problem details"]')!;

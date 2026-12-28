@@ -111,7 +111,7 @@ describe('column-handle', () => {
     await stop(true);
   });
 
-  it('steps 8 px per arrow, 32 px with Shift, and Home resets', async () => {
+  it('steps 8 px per arrow, 32 px with Shift, Enter resets and Home goes to the smallest width', async () => {
     const { appHost, stop } = await render();
     const handle = handleOf(appHost, 'type');
     const row = appHost.querySelector<HTMLElement>('.row')!;
@@ -124,10 +124,14 @@ describe('column-handle', () => {
     await tasksSettled();
     expect(handle.getAttribute('aria-valuenow')).toBe('56');
     expect(JSON.parse(localStorage.getItem('au-devtools.columns.timeline')!).w).toEqual({ type: 56 });
-    key(handle, 'Home');
+    key(handle, 'Enter');
     await tasksSettled();
     expect(handle.getAttribute('aria-valuenow')).toBe('72');
     expect(row.style.getPropertyValue('--col-type')).toBe('');
+    key(handle, 'Home');
+    await tasksSettled();
+    expect(handle.getAttribute('aria-valuenow')).toBe(handle.getAttribute('aria-valuemin'));
+    expect(row.style.getPropertyValue('--col-type')).toBe('32px');
     await stop(true);
   });
 

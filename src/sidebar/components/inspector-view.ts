@@ -189,6 +189,7 @@ export interface ScopeFrameView {
   beyond: boolean;
   dividerBefore: boolean;
   rows: Property[];
+  logLabel: string;
 }
 
 function scopeFrameView(frame: ScopeFrame, index: number, previous: ScopeFrame | undefined, own: boolean, canSelect: boolean): ScopeFrameView {
@@ -204,6 +205,7 @@ function scopeFrameView(frame: ScopeFrame, index: number, previous: ScopeFrame |
     canSelect: boundary && canSelect && !!frame.componentId,
     beyond: frame.beyondBoundary,
     dividerBefore: frame.beyondBoundary && !previous?.beyondBoundary,
+    logLabel: frame.kind === 'component' ? frame.label.replace(/ view-model$/, '') : 'Scope chain ',
     rows: frame.rows.map((row) => (frame.hidden.includes(row.name) ? { ...row, tag: { text: 'hidden', title: `A nearer scope also has ${row.name}; bindings read that one.` } } : row)),
   };
 }

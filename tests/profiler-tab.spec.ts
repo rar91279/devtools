@@ -866,7 +866,7 @@ describe('profiler-tab detail', () => {
     f = await shown(snapshot([activity(0, 0, 9, 'click → increment()', [span(30, 'update', 2, 7, null, { componentId: 'aui-4', name: 'counter', count: 121, bindings, moreBindings: 2 })])]));
     await click(rows(f.appHost)[0]);
     expect(detail(f.appHost)).toEqual(['counter · 121 binding updates · 5.0 ms', 'user.name → textContent · 120 times · 4.2 ms', 'count · 1 time · 0.1 ms', 'and 2 more']);
-    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show click → increment() in Timeline']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show in Timeline: click → increment()']);
     await f.stop(true);
     f = await shown(snapshot([nav('cancelled')]));
     expect(detail(f.appHost)).toEqual(['Navigation to /x · 5.0 ms · cancelled']);
@@ -944,7 +944,7 @@ describe('profiler-tab detail', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const f = await shown();
     await click(row(f.appHost, 'GET /users/1.json'));
-    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show Navigation to /users/1 in Timeline', 'Copy URL']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show in Timeline: Navigation to /users/1', 'Copy URL']);
     button(f.appHost, 'Copy URL').click();
     await settle();
     expect(writeText).toHaveBeenCalledWith('http://localhost:4173/users/1.json');
@@ -956,7 +956,7 @@ describe('profiler-tab detail', () => {
     localStorage.setItem('au-devtools.editor', JSON.stringify({ root: 'C:/app', preset: 'jetbrains', template: '' }));
     const f = await shown();
     await click(row(f.appHost, 'user-detail loading()'));
-    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show Navigation to /users/1 in Timeline', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Select in Components', 'Show in Timeline: Navigation to /users/1', 'Open user-detail.loading() in Sources', 'Open user-detail.loading() in editor']);
     f.appHost.querySelector<HTMLButtonElement>('button[aria-label="Open user-detail.loading() in Sources"]')!.click();
     await settle();
     expect(f.host.openLifecycleHook).toHaveBeenCalledWith('aui-2', 'loading');
@@ -1267,7 +1267,7 @@ describe('profiler-tab ranked by component', () => {
     expect(detail(f.appHost)).toEqual(['2 instances of user-card in this activity.']);
     const show = button(f.appHost, 'Show instances');
     expect(show.getAttribute('title')).toBe('List each instance of user-card');
-    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show instances', 'Show app activate in Timeline', 'Open user-card in Sources', 'Open user-card in editor']);
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show instances', 'Show in Timeline: app activate', 'Open user-card in Sources', 'Open user-card in editor']);
     await click(show);
     expect(pressed(button(f.appHost, 'By instance'))).toBe('true');
     expect(filter(f.appHost).value).toBe('user-card');
@@ -1656,13 +1656,13 @@ describe('profiler-tab links to the Timeline', () => {
     const showTimelineAt = mock((_t: number) => undefined);
     const f = await render({ host: makeHost(timed), shell: makeShell({ showTimelineAt }) });
     await recordAndStop(f);
-    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label$=" in Timeline"]');
-    expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
+    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label^="Show in Timeline"]');
+    expect(show()!.getAttribute('aria-label')).toBe('Show in Timeline: Navigation to /users/1');
     await click(show()!);
     await click(row(f.appHost, 'user-detail loading()'));
-    expect(show()!.getAttribute('aria-label')).toBe('Show Navigation to /users/1 in Timeline');
+    expect(show()!.getAttribute('aria-label')).toBe('Show in Timeline: Navigation to /users/1');
     await click(activities(f.appHost)[2]);
-    expect(show()!.getAttribute('aria-label')).toBe('Show user-card activate in Timeline');
+    expect(show()!.getAttribute('aria-label')).toBe('Show in Timeline: user-card activate');
     await click(show()!);
     expect(showTimelineAt.mock.calls).toEqual([[1100], [1600]]);
     await f.stop(true);
@@ -1672,7 +1672,7 @@ describe('profiler-tab links to the Timeline', () => {
     const hasRowNear = mock((t: number) => t === 1600);
     const f = await render({ host: makeHost(timed), shell: makeShell({ timelineTab: { hasRowNear } }) });
     await recordAndStop(f);
-    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label$=" in Timeline"]');
+    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label^="Show in Timeline"]');
     expect(show() === null).toBe(true);
     expect(hasRowNear).toHaveBeenLastCalledWith(1100);
     await click(activities(f.appHost)[2]);
@@ -2141,7 +2141,7 @@ describe('profiler-tab slow interactions', () => {
 
     const g = await shown({ ...snapshot([{ ...twice, frames: [{ start: 62, duration: 305, blocking: 250, script: ONCLICK }] }], []), interactions: [{ ...SLOW, start: 60, script: ONCLICK }] });
     expect(activities(g.appHost).map((a) => a.getAttribute('aria-label'))).toEqual(['click → increment() and more, 370 ms', 'Slow interactions (1)']);
-    expect(button(g.appHost, 'Show click → increment() and more in Timeline')).toBeDefined();
+    expect(button(g.appHost, 'Show in Timeline: click → increment() and more')).toBeDefined();
     await click(row(g.appHost, 'Long frame'));
     expect(detail(g.appHost)).toEqual(['Long frame · 305 ms', 'Longest script: click on button "Slow click" (301 ms)']);
     await click(last(g.appHost));

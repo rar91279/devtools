@@ -46,8 +46,11 @@ export class ColumnHandle {
     if (direction) {
       this.measure();
       this.set(this.valueNow + direction * this.sign * (event.shiftKey ? SHIFT_STEP_PX : STEP_PX), true);
-    } else if (event.key === 'Home') this.reset();
-    else return;
+    } else if (event.key === 'Enter') this.reset();
+    else if (event.key === 'Home') {
+      this.measure();
+      this.set(this.min, true);
+    } else return;
     event.preventDefault();
   }
 

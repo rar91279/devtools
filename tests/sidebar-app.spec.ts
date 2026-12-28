@@ -1033,6 +1033,47 @@ describe('SidebarApp live region (rendered)', () => {
   });
 });
 
+describe('SidebarApp Find key (rendered)', () => {
+  it('goes to Find component from outside the inspector and to Filter properties inside it', async () => {
+    const { createFixture } = await import('@aurelia/testing');
+    const { tasksSettled } = await import('@aurelia/runtime');
+    const { CustomElement, IPlatform, PLATFORM } = await import('aurelia');
+    const { defineElement } = await import('./helpers');
+    const elements = [
+      await defineElement('sidebar-app', SidebarApp, 'src/sidebar/sidebar-app.html'),
+      await defineElement('search-row', (await import('@/sidebar/components/search-row')).SearchRow, 'src/sidebar/components/search-row.html'),
+      await defineElement('component-search', (await import('@/sidebar/components/component-search')).ComponentSearch, 'src/sidebar/components/component-search.html'),
+      await defineElement('property-list', (await import('@/sidebar/components/property-list')).PropertyList, 'src/sidebar/components/property-list.html'),
+      await defineElement('inspector-view', (await import('@/sidebar/components/inspector-view')).InspectorView, 'src/sidebar/components/inspector-view.html'),
+    ];
+    localStorage.clear();
+    const { appHost, startPromise, stop } = createFixture('<sidebar-app></sidebar-app>', class {}, [
+      ...elements,
+      Registration.instance(IPlatform, PLATFORM),
+      Registration.instance(SidebarDebugHost, stubSidebarDebugHost()),
+    ]);
+    await startPromise;
+    document.body.append(appHost);
+    const vm = CustomElement.for(appHost.querySelector('sidebar-app')!).viewModel as any;
+    vm.status.state = 'detected';
+    vm.selectedElement = { name: 'counter', key: 'counter', instanceId: 'aui-4', aliases: [], bindables: [{ name: 'count', value: 1, type: 'number' }], properties: [], controller: { properties: [] } };
+    await tasksSettled();
+    const from = (selector: string, init: KeyboardEventInit) => {
+      const start = appHost.querySelector<HTMLElement>(selector)!;
+      start.focus();
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      start.dispatchEvent(event);
+      return [event.defaultPrevented, (document.activeElement as HTMLInputElement).placeholder];
+    };
+    const pick = '[aria-label="Pick a component on the page"]';
+    expect(from(pick, { key: 'f', ctrlKey: true })).toEqual([true, 'Find component']);
+    expect(from(pick, { key: '/' })).toEqual([true, 'Find component']);
+    expect(from('.inspector .section-header', { key: 'f', metaKey: true })).toEqual([true, 'Filter properties']);
+    appHost.remove();
+    await stop(true);
+  });
+});
+
 describe('SidebarApp picker (rendered)', () => {
   it('shows the strip while picking and focuses the inspector header after a pick', async () => {
     const { createFixture } = await import('@aurelia/testing');
