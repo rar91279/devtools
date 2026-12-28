@@ -88,7 +88,7 @@ test.describe('Update causes in real DevTools', () => {
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.items.find((item) => item.row.id === ${js(publish.id)})), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .cause-line')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause!.label}`);
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
-      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(inc.id);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(inc.id);
 
       await selectCounter(panel);
       await app.locator('counter .increment').first().click();
@@ -99,7 +99,7 @@ test.describe('Update causes in real DevTools', () => {
       expect(await panel.eval<string>(`${CAUSE_LINK}.title`)).toBe(`${publish.cause!.label}\nShow this event in the Timeline`);
       await panel.eval(`(${CAUSE_LINK}.click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
-      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(newestClick.id);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(newestClick.id);
 
       await panel.eval(`(document.querySelector('#panel-timeline .record-btn').click(), true)`);
       await expect.poll(() => isRecording(app)).toBe(false);
@@ -154,7 +154,7 @@ test.describe('Update causes in real DevTools', () => {
       await expect.poll(() => listed(panel, incClick.id), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('#panel-messaging .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
-      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(incClick.id);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(incClick.id);
 
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => panel.eval<boolean>(`${STORE}.records.some((r) => r.cause)`), { timeout: 10000 }).toBe(true);
@@ -163,7 +163,7 @@ test.describe('Update causes in real DevTools', () => {
       await expect.poll(() => listed(panel, storeClick.id), { timeout: 10000 }).toBe(true);
       await panel.eval(`(document.querySelector('#panel-store .cause-line button').click(), true)`);
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('timeline');
-      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(storeClick.id);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(storeClick.id);
       panel.close();
     });
   }

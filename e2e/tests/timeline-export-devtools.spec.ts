@@ -96,7 +96,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       await panel.eval(`(${TIMELINE}.select(${TIMELINE}.shownItems.find((item) => item.row.id === ${js(publish.id)})), true)`);
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .cause-line')?.textContent.trim() ?? ''`)).toBe(`Caused by ${publish.cause.label}`);
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-cause-link').click(), true)`);
-      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selectedId`)).toBe(publish.cause.rowId);
+      await expect.poll(() => panel.eval<string>(`${TIMELINE}.selected?.row.id`)).toBe(publish.cause.rowId);
 
       await panel.eval(`(document.querySelector('#panel-timeline .timeline-loaded button').click(), true)`);
       await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-timeline .timeline-loaded')`)).toBe(false);
