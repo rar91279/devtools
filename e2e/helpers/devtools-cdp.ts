@@ -274,7 +274,7 @@ export async function openPanelReady(port: string, app: Page, methods: string[] 
  * with `options.effect` (resolves true once the key worked) it sends the key once more if DevTools swallowed the first press.
  */
 export async function realKey(cdp: Cdp, code: string, key: string, modifiers = 1, options: { target?: string; effect?: () => Promise<boolean> } = {}) {
-  const keyCode = key.toUpperCase().charCodeAt(0);
+  const keyCode = key === 'Escape' ? 27 : key.toUpperCase().charCodeAt(0);
   const press = async () => {
     await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', modifiers, code, key, windowsVirtualKeyCode: keyCode });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', modifiers, code, key, windowsVirtualKeyCode: keyCode });
