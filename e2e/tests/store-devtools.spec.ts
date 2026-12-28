@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext } from '@playwright/test';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { lineIn } from '../helpers/fixture-line';
 import { stable } from '../helpers/stable';
 import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
 
@@ -75,6 +76,7 @@ test.describe('Store tab in real DevTools', () => {
     await expect.poll(() => labels(panel)).toEqual(['addItem', '@init']);
     const frames = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Dispatched from"] ol.stack-trace li')]`;
     await expect.poll(() => panel.eval<string>(`${frames}[0]?.querySelector('.stack-fn').textContent ?? ''`)).toContain('addFromCode');
+    await expect.poll(() => panel.eval<string>(`${frames}[0].querySelector('.link-btn').textContent`)).toBe(`store-panel.ts:${lineIn('aurelia-app/src/components/store-panel.ts', "type: 'addItem', text: 'code'")}`);
     await panel.eval(`(${frames}[0].querySelector('button').click(), true)`);
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

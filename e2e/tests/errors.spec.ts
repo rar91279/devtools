@@ -34,7 +34,7 @@ test.describe('Errors', () => {
     await expect(layers.getByRole('button', { name: 'Errors 2' })).toHaveAttribute('aria-pressed', 'true');
     await timeline.getByRole('option', { name: /AUR0000: fixture failure/ }).click();
     await expect(timeline.locator('ol.stack-trace')).toContainText('BrokenWidget.binding');
-    await expect(timeline.getByRole('button', { name: /^Open index-.+\.js:\d+ in Sources$/ })).toBeVisible();
+    await expect(timeline.getByRole('button', { name: /^Open broken-widget\.ts:3 in Sources$/ })).toBeVisible();
     const frame = timeline.locator('ol.stack-trace li').filter({ has: panel.locator('button.nav-action') }).first();
     await expect(frame.locator('button.nav-action')).toHaveCSS('opacity', '0');
     await frame.locator('.link-btn').focus();

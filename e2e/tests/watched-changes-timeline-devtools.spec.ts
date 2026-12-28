@@ -1,6 +1,5 @@
 import { test, expect, type BrowserContext } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { lineIn } from '../helpers/fixture-line';
 import { chooseRowAction, expectAppSource, frontend, launchWithDevTools, showPanel } from '../helpers/devtools-cdp';
 
 // Log changes on the counter's value, then record: each + click adds a Change row with the old and new value next to its click row
@@ -12,7 +11,7 @@ const COUNTER_ID = `[...document.querySelectorAll('[role=treeitem][id^="tree-aui
 const VALUE_ROW = `[...document.querySelectorAll(${js(`${INSPECTOR} .property-row`)})].find((r) => r.querySelector('.property-name').textContent === 'value')`;
 const CHANGE_ROWS = `[...document.querySelectorAll('#panel-timeline [role=option]')].filter((r) => r.querySelector('.timeline-tag').textContent.trim() === 'Change').map((r) => r.querySelector('.timeline-title').textContent.trim()).reverse()`;
 
-const WRITTEN_AT = readFileSync(path.join(__dirname, '../fixtures/aurelia-app/src/components/counter.ts'), 'utf8').split('\n').findIndex((line) => line.includes('this.value++')) + 1;
+const WRITTEN_AT = lineIn('aurelia-app/src/components/counter.ts', 'this.value++');
 
 test.describe('Watched changes in the Timeline in real DevTools', () => {
   let context: BrowserContext;

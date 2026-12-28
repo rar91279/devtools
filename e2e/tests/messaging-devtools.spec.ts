@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { lineIn } from '../helpers/fixture-line';
 import { SELECTED_PANEL, SOURCES_SELECTION, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 
 // Real chrome.devtools path: snapshots go through inspectedWindow.eval, Open in Sources runs inspect(),
@@ -195,7 +196,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await panel.eval(`(${VM}.messagingTab.refresh(), true)`);
     await expect.poll(() => panel.eval<boolean>(`!!${ROW('about:ready')}`), { timeout: 10000 }).toBe(true);
     await selectFirstSubscriber(panel, 'about:ready');
-    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once(, about-page)?$/);
+    await expect.poll(() => panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(new RegExp(`^about-page\\.ts:${lineIn('aurelia-app/src/pages/about-page.ts', "subscribeOnce('about:ready'")}, once(, about-page)?$`));
     await panel.eval(`(${OPEN}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -210,7 +211,7 @@ test.describe('Messaging tab in real DevTools', () => {
     const app = await openApp(context, '/');
     const panel = await openMessaging(port, app, 'wizard:step');
     await selectFirstSubscriber(panel, 'wizard:step');
-    expect(await panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toMatch(/^index-[\w-]+\.js:\d+, once$/);
+    await expect.poll(() => panel.eval<string>(`${FIRST_LISTENER}.getAttribute('aria-label')`)).toBe(`app.ts:${lineIn('aurelia-app/src/app.ts', "subscribeOnce('wizard:step'")}, once`);
     await panel.eval(`(${OPEN}.click(), true)`);
 
     const devtools = await frontend(port);
@@ -299,6 +300,7 @@ test.describe('Messaging tab in real DevTools', () => {
     await panel.eval(`(${message}.click(), true)`);
     const first = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li')`;
     await expect.poll(() => panel.eval<string>(`${first}?.querySelector('.stack-fn').textContent ?? ''`), { timeout: 15000 }).toContain('increment');
+    await expect.poll(() => panel.eval<string>(`${first}.querySelector('.link-btn').textContent`)).toBe(`counter.ts:${lineIn('aurelia-app/src/components/counter.ts', "publish('counter:changed'")}`);
     await panel.eval(`(${first}.querySelector('button').click(), true)`);
     const devtools = await frontend(port);
     await expect.poll(() => devtools.eval<string>(SELECTED_PANEL)).toBe('sources');

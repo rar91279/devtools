@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { lineIn } from '../helpers/fixture-line';
 import { stable } from '../helpers/stable';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
 import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, openPanelReady, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
@@ -1468,7 +1469,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     }
     await app.locator('.add-todo-btn').click();
     await expect.poll(() => storeLabels()).toEqual(['addTodo', '@init']);
-    // The v1 fixture bundles aurelia-store with the app, so its Store.dispatch frame cannot be told apart and comes first
+    // The v1 fixture bundles aurelia-store with the app; its frames fold once the source map is read
     const storeFrames = `[...document.querySelectorAll('#panel-store [role="region"][aria-label="Dispatched from"] ol.stack-trace li .stack-fn')].map((el) => el.textContent)`;
     await expect.poll(() => panel.eval<string[]>(storeFrames)).toEqual(expect.arrayContaining([expect.stringContaining('addTodo')]));
 
@@ -1480,6 +1481,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`(${message}.click(), true)`);
     const messageFrame = `document.querySelector('#panel-messaging [role="region"][aria-label="Published from"] ol.stack-trace li .stack-fn')`;
     await expect.poll(() => panel.eval<string>(`${messageFrame}?.textContent ?? ''`)).toContain('increment');
+    await expect.poll(() => panel.eval<string>(`${messageFrame}.closest('li').querySelector('.link-btn').textContent`)).toBe(`counter.js:${lineIn('aurelia1-app/src/components/counter.js', "publish('counter:changed'")}`);
 
     await panel.eval(`(document.querySelector('panel-app').$au['au:resource:custom-element'].viewModel.applySetting('recordOrigins', false), true)`);
     await showTab(panel, 'Store');
