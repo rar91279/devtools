@@ -17,8 +17,11 @@ Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
 - The check waits until typing rests, as the searches do; an answer to an older text is dropped. The empty field shows nothing.
 - Selecting the matching row while typing would move the tree: the row is only selected on ArrowDown or not at all; default: not at all.
 - The line shows on Routes only, it is not shown again after a normal navigation.
+- A guard is named only after the panel has read the component's class: no hook class of its own with `canLoad`, no `canLoad` set on the instance, no child routes and no viewport below it.
+- Aurelia 1 is never named: `canDeactivate` of the page that was left and pipeline steps can redirect too, and the hooks of a closed route are not known.
+- A redirect that the app's routes ask for is no news and has no line. A page load says that it was redirected and names nobody.
 - Agents keep area `route`.
 
 ## Risks
 
-- Two lines under one field (last navigation, check): while the field has text only the check shows.
+- Two lines under one field (last navigation, check): the line of the field, a check or a result, goes first.

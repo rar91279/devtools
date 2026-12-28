@@ -10,12 +10,13 @@ image::router.png["Router tab: current path /about, the route tree with old-user
 * The Navigate row starts with the current path, followed by "navigating" while a navigation runs. Hover the path to read the URL (only when it differs from the path, for example with a query) and the title; click it to select the current route in the tree.
 * *Navigate*: type a path (for example `/users/2`) and press kbd:[Enter] or *Go*.
 A cancelled or failed navigation shows a message with the reason under the field, for example "Navigation to /foo was cancelled: no route matches"; if the page lost its router meanwhile, it says "This page has no router.".
-* *Check match* (or kbd:[Shift+Enter] in the field) shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo"; when the page cannot answer it says "Could not check …".
+When the last navigation was redirected, cancelled or failed, one line under the field says so: "/invoices redirected to orders by canLoad of invoice-list".
+Click it to open its row in History; it goes with the next normal navigation.
+* While you type, a line under the field shows which route the path matches, without navigating: "Matches users/:id · id = 2 · query tab = info", "Redirects to /users/1" or "No route matches /foo"; when the page cannot answer it says "Could not check …".
 A path into a child route names every level, on Aurelia 1 and Aurelia 2: "Matches reports/:quarter · quarter = q1".
 Child routes can only be asked while their parent route is open, so from another page the line reads "Matches reports · open reports to check q1"; a route without child routes says "Matches about · x is ignored: about has no child routes" on Aurelia 1, and "Matches about · no route in about matches x" on Aurelia 2, whose router fails that navigation.
 If a child route cannot check its part of the path, the line says why.
-The deepest matched route is selected in Routes.
-*Use in Navigate* in the route detail (or kbd:[Alt+Enter] or a double-click on a route) copies the selected route's path into the field without navigating.
+* *Use in Navigate* in the route detail (or kbd:[Alt+Enter] or a double-click on a route) copies the selected route's path into the field without navigating.
 A route that is not open gives its pattern with the first parameter selected: for `/users/:id` type `2` and press kbd:[Enter].
 
 == Routes
@@ -74,6 +75,7 @@ Hover a cut-off Details to read all of it.
 Every path starts with a slash; "/" is the home route.
 A failed navigation is red and says "failed: <message>"; on Aurelia 2 the router then goes back to the old route, which is a row of its own.
 A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected to about by a guard" when a guard returned another route; that navigation has its own row.
+Instead of "a guard" it names the hook, "by canLoad of user-detail", when only that one can have redirected. It stays "a guard" when the route or a parent has a second `canLoad`, when the component registers its own hook classes or has child routes, and always on Aurelia 1, where the page you left can redirect too.
 It says "redirected by a guard" when the target has no single path, for example with several viewports.
 It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know.
 The clear button empties the list.
@@ -88,7 +90,8 @@ Selecting a row shows the route that navigation went to: the active route, or fo
 A Timeline navigation row's *Show in Router* opens History with the same navigation marked and focused.
 If History no longer has it, the Routes view selects the route its path matches, or the current route with "This navigation is no longer in the Router history. Showing the current route."
 
-A full page load (a reload or a typed URL) adds a row with the path the app settled on and "Page loaded" in Details ("Page loaded · redirected from /old-users" when a redirect route moved it).
+A full page load (a reload or a typed URL) adds a row with the path the app settled on and "Page loaded" in Details ("Page loaded · redirected from /old-users" when a redirect route or a guard moved it).
+Nothing tells who redirected this early, so its line on *Routes* says only "/invoices redirected to orders"; a redirect route has no such line.
 The router finishes this first navigation before DevTools can listen, so it is captured at page start and shown when the panel connects.
 
 The tab updates itself after every navigation.

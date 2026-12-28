@@ -2689,7 +2689,7 @@ Checked against HEAD:
 | Audit 6 Names | true | 99/10 `one-name`, built; "Root container (app 2)" in Services stays |
 | Audit 7 Words | true, "Origin res" too: the row and the detail of a resource shown from Resources | 99/11 `true-words`, built |
 | Audit 9 Looks, and the small differences of the QA of round 98 | the small words and the 24 px rows true by their style rules, the numbers come from the QA | 99/12 `small-words-on-the-line`, built; 99/13 `alignment-and-air`, built |
-| Review 5 Router | true | 99/14 `router-says-redirect` |
+| Review 5 Router | true; the route tree leaves out hook classes of a closed component, instance hooks and child routes, so the panel reads the component's class before it names a guard; Aurelia 1 is never named | 99/14 `router-says-redirect`, built; agents still read "by a guard" |
 | Review 6 Timeline to the handler | true | 99/15 `timeline-click-to-handler` |
 | Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search` |
 | Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things` |
