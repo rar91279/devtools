@@ -76,7 +76,7 @@ export interface Timeline {
   causes(on: boolean): void;
   /** The cause for an update: without rowId when its event, publish or navigation has no row; none while causes are off */
   updateCause(): UpdateCause | undefined;
-  /** The cause for a store action or message: updateCause, but a recorded one comes before what the recording leaves out */
+  /** The cause for a store action or message: updateCause, but a recorded one comes before what the recording leaves out, and a message only while its subscribers run */
   actionCause(): UpdateCause | undefined;
   /** The element whose lifecycle or recorded handler runs now, as id and name; empty outside one */
   owner(): { componentId?: string; componentName?: string };
@@ -167,22 +167,32 @@ function createCauses(later: (fn: () => void) => void) {
   let ending = false;
   // followed event and publish handlers running now; a cause started inside one is nested
   let depth = 0;
+  // the cause of a publish that has returned, and what the next action or message of the task gets instead
+  let ended: UpdateCause | undefined;
+  let before: UpdateCause | undefined;
+  const action = () => (cause && cause === ended ? before : cause);
   return {
     now: () => cause,
+    /** Like now, but a publish is one only for what its subscribers do */
+    action,
     drop() {
       cause = undefined;
     },
     // A top-level handler starts without a cause, so one it does not follow never inherits an earlier one of the task
     enter(): UpdateCause | undefined {
-      if (!depth) cause = undefined;
+      if (!depth) {
+        before = action();
+        cause = undefined;
+      }
       return cause;
     },
     run() {
       depth++;
     },
     // Back in an outer handler, its own cause applies again; the outermost keeps its cause until the task ends
-    leave(outer: UpdateCause | undefined) {
+    leave(outer: UpdateCause | undefined, message?: boolean) {
       if (--depth) cause = outer;
+      else if (message) ended = cause;
     },
     /** Returns the cause it runs inside, if any. */
     start(label: string, rowId?: string, event?: string, owner?: Pick<UpdateCause, 'componentId' | 'componentName'>): UpdateCause | undefined {
@@ -431,7 +441,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     });
   }
 
-  function recordPublish(ea: any, channel: any, message: unknown): void {
+  /** Returns true for a message, nothing for a navigation */
+  function recordPublish(ea: any, channel: any, message: unknown): true | undefined {
     const byName = isString(channel);
     if (byName && channel.startsWith(V1_NAVIGATION_PREFIX)) {
       v1.recordNavigation(channel.slice(V1_NAVIGATION_PREFIX.length), message);
@@ -461,11 +472,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     }
     if (track.on) spanMessage(ea, channel);
     const title = byName ? channel : String(channel?.constructor?.name ?? typeof channel);
-    if (!rec.bus) return void note('event-bus', title);
+    if (!rec.bus) {
+      note('event-bus', title);
+      return true;
+    }
     const detail: Record<string, string | number> = byName
       ? { channel, subscribers: ea.eventLookup?.[channel]?.length ?? 0 }
       : { channel: title };
     push({ layer: 'event-bus', t: deps.now(), title, payload: deps.sanitize(byName ? message : channel), detail });
+    return true;
   }
 
   const eventWrapper = (owner: (binding: object) => Controller | undefined) => (orig: (...args: any[]) => any) =>
@@ -536,18 +551,19 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         publishTap?.(this, channel, message);
       } catch {}
+      let isMessage: true | undefined;
       const outer = open ? causes.enter() : undefined;
       const outerUpdate = updateCauses.enter();
       try {
-        recordPublish(this, channel, message);
+        isMessage = recordPublish(this, channel, message);
       } catch {}
       if (open) causes.run();
       updateCauses.run();
       try {
         return orig.apply(this, arguments as any);
       } finally {
-        if (open) causes.leave(outer);
-        updateCauses.leave(outerUpdate);
+        if (open) causes.leave(outer, isMessage);
+        updateCauses.leave(outerUpdate, isMessage);
       }
     });
     return true;
@@ -669,8 +685,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     cause: causes.now,
     updateCause: updateCauses.now,
     actionCause() {
-      const held = updateCauses.now();
-      return held?.rowId ? held : causes.now() ?? held;
+      const held = updateCauses.action();
+      return held?.rowId ? held : causes.action() ?? held;
     },
     causes(on) {
       rec.why = on;

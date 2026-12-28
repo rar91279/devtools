@@ -37,7 +37,7 @@ async function setup(more = '') {
     // a cause ends with its task
     await new Promise((resolve) => setTimeout(resolve, 5));
   };
-  return { hooks, appId, publishing, button: fixture.appHost.querySelector('.save')!, save, stop };
+  return { hooks, appId, bus, publishing, button: fixture.appHost.querySelector('.save')!, save, stop };
 }
 
 describe('hook getRecentUpdates', () => {
@@ -87,6 +87,18 @@ describe('the cause of a message while nothing records and Track updates is off'
     hooks.setStreaming(true);
     await publishing(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(hooks.getMessageLog().entries.map((entry: any) => !!entry.cause)).toEqual([true, false, true]);
+    hooks.configureMessageLog({ recording: false });
+    await stop();
+  });
+});
+
+describe('the cause of a message published from a timer', () => {
+  it('is never the message before it', async () => {
+    const { hooks, bus, stop } = await setup();
+    hooks.configureMessageLog({ recording: true });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    for (const name of ['a', 'b', 'c']) bus.publish(name);
+    expect(hooks.getMessageLog().entries.map((entry: any) => [entry.name, entry.cause?.label])).toEqual([['a', undefined], ['b', undefined], ['c', undefined]]);
     hooks.configureMessageLog({ recording: false });
     await stop();
   });

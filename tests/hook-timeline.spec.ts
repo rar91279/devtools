@@ -978,6 +978,62 @@ describe('timeline recorder: causes of updates without a recording', () => {
     expect(s.timeline.actionCause()).toBeUndefined();
   });
 
+  describe('actionCause after a publish has ended', () => {
+    // what the message log and the store read for each publish and dispatch
+    const following = () => {
+      const s = setup();
+      s.timeline.causes(true);
+      const seen: [string, string | undefined][] = [];
+      const read = (name: string) => seen.push([name, s.timeline.actionCause()?.label]);
+      s.timeline.tapPublish((_ea, channel) => read(String(channel)));
+      return { s, seen, read };
+    };
+
+    it('is none for the next publish or dispatch, with and without a recording', () => {
+      for (const layers of [null, ['event-bus'], ['events', 'event-bus']] as const) {
+        const { s, seen, read } = following();
+        if (layers) s.record([...layers]);
+        s.ea.publish('a');
+        s.ea.publish('b');
+        read('dispatch');
+        expect(seen).toEqual([['a', undefined], ['b', undefined], ['dispatch', undefined]]);
+        // the writes of its subscribers land after it
+        expect(s.timeline.updateCause()?.label).toBe('publish b');
+      }
+    });
+
+    it('is still the publish for what its subscribers publish and dispatch', () => {
+      const { s, seen, read } = following();
+      s.ea.subscribe('outer', () => {
+        s.ea.publish('inner');
+        s.ea.publish('second');
+        read('dispatch');
+      });
+      s.ea.publish('outer');
+      read('after');
+      expect(seen).toEqual([['outer', undefined], ['inner', 'publish outer'], ['second', 'publish outer'], ['dispatch', 'publish outer'], ['after', undefined]]);
+    });
+
+    it('is the click again when its handler goes on after an await', () => {
+      const { s, seen, read } = following();
+      s.binding.handleEvent(click(s.button));
+      s.ea.publish('a');
+      s.ea.publish('b');
+      read('dispatch');
+      s.run();
+      s.ea.publish('later');
+      read('next');
+      expect(seen).toEqual([['a', 'click button.increment'], ['b', 'click button.increment'], ['dispatch', 'click button.increment'], ['later', undefined], ['next', undefined]]);
+    });
+
+    it('is a navigation until its task ends', () => {
+      const { s, seen, read } = following();
+      s.ea.publish('au:router:navigation-end', { id: 1, instructions: 'users/1' });
+      read('dispatch');
+      expect(seen.at(-1)).toEqual(['dispatch', 'Navigated to /users/1']);
+    });
+  });
+
   it('an excluded event, message or component is no cause', () => {
     const exclude = createExcludeRules();
     const s = setup({ exclude });
