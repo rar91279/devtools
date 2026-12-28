@@ -33,7 +33,7 @@ Lists and tables look the same in every tab: a grey header, rows of one height a
 
 Every list works with the same keys, in every tab: kbd:[↑] and kbd:[↓] select the previous or next row, kbd:[Home] and kbd:[End] the first and last one, and kbd:[PgUp] and kbd:[PgDn] move by a page.
 kbd:[Enter] goes to the details and kbd:[Esc] back to the row.
-In a tree, such as Components or the Profiler's waterfall, these keys only move, and kbd:[Enter] selects.
+In a tree, such as Components or the Profiler's waterfall, these keys only move; kbd:[Enter] selects the row and goes to its details.
 While you hold an arrow key down, the details are read for the row you stop on.
 No key of a list changes the page.
 kbd:[↓] on *More actions*, *Columns* or the app switcher opens its menu on the first item, and *Clear filter* puts the cursor back into the field.

@@ -1748,3 +1748,10 @@ The name of a property that is marked as not observed or not read SHALL be a but
 #### Scenario: By keyboard and mouse [e2e]
 - **WHEN** the user clicks the name `note` of `counter`, or presses Enter on it, on the v2 and the v1 fixture
 - **THEN** Reactivity is expanded and the sentence for `note` has the focus
+
+### Requirement: Arrows run through Computed
+ArrowDown and ArrowUp SHALL move through all rows of the Computed section as through the rows of Properties, across its getters, and in the same way across the attributes of Custom attributes. Aurelia 1 and Aurelia 2.
+
+#### Scenario: Next getter [unit]
+- **WHEN** the last row of one getter has the focus and the user presses ArrowDown
+- **THEN** the row of the next getter has the focus

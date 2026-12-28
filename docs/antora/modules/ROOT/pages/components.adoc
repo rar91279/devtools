@@ -66,6 +66,7 @@ A file named `index` counts by its folder: `user-card/index.ts` is `<user-card>`
 Without source maps the tree says "file: needs source maps; none were found on this page."
 The Elements pane's Find component has no `file:` word.
 Keyboard:: kbd:[↑] and kbd:[↓] move between rows, kbd:[→] expands or moves to the first child, kbd:[←] collapses or moves to the parent, kbd:[Home] and kbd:[End] go to the first and last row, kbd:[PgUp] and kbd:[PgDn] by a page, kbd:[*] expands all siblings, and kbd:[Enter] or kbd:[Space] selects.
+kbd:[Enter] also goes to the inspector, and kbd:[Esc] there comes back to the row; an open editor, menu or text field keeps kbd:[Esc] for itself.
 kbd:[Alt+Enter] on the focused row does the same as a double click.
 Typing letters jumps to the next row whose name starts with them.
 Breadcrumb:: Above the inspector, the ancestors of the selected component (the inspector header names the component itself).
@@ -661,7 +662,7 @@ Copy copies the value.
 On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`), with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] written as `"[hidden]"`; a row whose own name matches copies `"[hidden]"`.
 If the value cannot be turned into JSON, the preview text is copied instead and the button says so.
 If the clipboard refuses, the row says "Could not copy <name>" with the reason.
-kbd:[↑] and kbd:[↓] move between rows.
+kbd:[↑] and kbd:[↓] move between the rows of a section, in *Computed* from one getter to the next.
 
 A value that is a DOM element (a `ref`, an injected element, an element kept for a widget) shows its type, for example `HTMLDivElement`.
 While *Highlight on hover* is on, pointing at the row draws the page box around that element, labelled `tag#id`, else `tag.firstClass`, else `tag`.
