@@ -284,7 +284,7 @@ With forced colours every icon, the active tab, and every pressed switch or butt
 - **THEN** the triangle of a row is in the system button text colour and its other edges stay transparent
 
 ### Requirement: Marks and lines in forced colours
-With forced colours disabled buttons SHALL use the system's grey; dots, dividers and progress lines SHALL take a system colour; bars that show waiting SHALL keep their hatching; marked letters of a search SHALL stay readable; and an invalid pattern SHALL draw the outline of its search row dashed.
+With forced colours disabled buttons SHALL use the system's grey; dots, dividers and progress lines SHALL take a system colour; bars that show waiting SHALL keep their hatching; marked letters of a search SHALL stay readable; and an invalid pattern SHALL draw the outline of its search row dashed and any other invalid field its own.
 
 #### Scenario: Backgrounds that carry a meaning [unit]
 - **WHEN** the stylesheets are read

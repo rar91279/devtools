@@ -27,3 +27,4 @@
 - Left as it is: in a narrow component header the name and its kind are still cut together; tables inside a section stay on the edge of that section; the palette's rows keep a transparent border, which forced colours draw.
 - Bytes: hook.js 258,936, hook-plugins.js 19,856, hook-agents.js 29,972, prehook.js 3,714, all unchanged.
 - Nothing was seen or measured in a browser. `e2e/tests/alignment-devtools.spec.ts` does that in the QA.
+- Checkpoint: the shared field rule had lost the mark of an invalid field in forced colours, where the colour of the danger border is the one of every border. It has a dashed outline there now.

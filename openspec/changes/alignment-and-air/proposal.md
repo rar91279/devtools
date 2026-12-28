@@ -31,6 +31,7 @@ None.
 - `devtools-settings`: Shortcuts page heads its groups; Keyboard shortcuts view
 - `timeline-tab-ui`: Timeline toolbar; Hook config synced on show
 - `ui-states`: One position for empty texts
+- `ui-theme`: Marks and lines in forced colours
 
 ## Impact
 

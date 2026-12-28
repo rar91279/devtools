@@ -69,6 +69,11 @@ describe('Alignment and air', () => {
     expect(own).not.toMatch(/\.setting[^{}]*\[aria-invalid="true"\]/);
   });
 
+  it('marks an invalid field in forced colours, where the red of its border is the colour of every border', () => {
+    const forced = read('sidebar/styles/base.css').split('@media (forced-colors: active) {')[1];
+    expect(forced).toMatch(/:is\(input\[type="text"\], textarea\)\[aria-invalid="true"\] \{\s*outline: 2px dashed Highlight;/);
+  });
+
   it('cuts the state of a detail head before its name', () => {
     expect(look('<span class="detail-state"></span>', 'span').flex).toMatch(/^1 1 0(px|%)?$/);
     expect(look('<h3 class="detail-name"></h3>', 'h3').flex).not.toMatch(/^1 1 0/);

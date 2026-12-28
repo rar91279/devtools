@@ -427,6 +427,11 @@ code,
     opacity: 1;
   }
 
+  :is(input[type="text"], textarea)[aria-invalid="true"] {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
+  }
+
   :where([aria-selected="true"], button[aria-pressed="true"], .tool-btn.active) {
     outline: 1px solid Highlight;
     outline-offset: -1px;
