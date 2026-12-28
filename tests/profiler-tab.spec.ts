@@ -75,7 +75,7 @@ function makeHost(profile: ProfileSnapshotV3 | { error: string } = PROFILE) {
 }
 
 function makeShell<T extends object>(overrides: T = {} as T) {
-  return { status: { version: 2 as number | null }, profilerTab: null as unknown, selectComponent: mock(), showTab: mock(), ...overrides };
+  return { status: { version: 2 as number | null }, profilerTab: null as unknown, timelineTab: { hasRowNear: (_t: number) => true }, selectComponent: mock(), showTab: mock(), ...overrides };
 }
 
 async function render(options: { host?: ReturnType<typeof makeHost>; shell?: ReturnType<typeof makeShell> } = {}) {
@@ -945,7 +945,7 @@ describe('profiler-tab ranked waits for', () => {
     expect(ranked(f.appHost)[0].getAttribute('aria-label')).toBe('poller, 1 instance, total 10 ms, own 10 ms, waiting 90 ms, 1 request, waits for 1 request');
     await click(button(f.appHost, 'By instance'));
     await click(ranked(f.appHost)[0]);
-    expect(detail(f.appHost)).toEqual(['poller · waits for 1 request']);
+    expect(detail(f.appHost)).toEqual(['poller · waits for 1 request', 'Slowest step: attached(), 10 ms in 1 call']);
     expect(numbers(f.appHost)).toEqual(['Own time 10 ms', 'Waiting 90 ms', 'Requests 1']);
     await f.stop(true);
   });
@@ -1000,6 +1000,96 @@ describe('profiler-tab ranked counts each component once', () => {
     await click(ranked(f.appHost)[0]);
     expect(numbers(f.appHost)).toEqual(['Own time 12 ms', 'Waiting 101 ms']);
     expect(share(f.appHost)).toBeUndefined();
+    await f.stop(true);
+  });
+});
+
+describe('profiler-tab from the slow component to its code', () => {
+  const FRAME = { start: 0, duration: 160, blocking: 110 };
+  /** `count` price-tags of `each` ms inside one update of app, nearly all of it in `hook` */
+  const sale = (count: number, each: number, hook = 'binding', frame = FRAME, extra: WaterfallSpan[] = []) => {
+    const tags = Array.from({ length: count }, (_, i) => {
+      const tag = { componentId: `aui-${i + 10}`, name: 'price-tag' };
+      const at = 2 + i * each;
+      return [span(100 + i * 2, 'activate', at, at + each, null, tag), span(101 + i * 2, 'hook', at, at + each * 0.98, 100 + i * 2, { ...tag, label: hook })];
+    }).flat();
+    return snapshot([activity(0, 0, 157, 'click → toggleSale()', [span(1, 'update', 0, 157, null, { componentId: 'aui-1', name: 'app', count: 1, label: 'updates' }), ...tags, ...extra], { frames: [frame] })]);
+  };
+  const line = (root: Element) => root.querySelector('.profiler-most-time');
+  const lineText = (root: Element) => line(root)?.textContent!.replace(/\s+/g, ' ').trim();
+  const openLabels = (root: Element) => controlNames(root, '.detail-actions').filter((name) => name!.startsWith('Open '));
+  const selectedRow = (root: Element) => ranked(root).filter((o) => o.getAttribute('aria-selected') === 'true').map((o) => o.getAttribute('aria-label')!.split(', total')[0]);
+
+  it('names the component behind a long frame and opens its row in Ranked', async () => {
+    const f = await shown(sale(30, 5));
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances');
+    f.tab.filterText = 'long';
+    await settle();
+    await click(line(f.appHost)!.querySelector('button')!);
+    for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done));
+    expect([f.tab.view, f.tab.filterText, selectedRow(f.appHost)]).toEqual(['ranked', '', ['price-tag, 30 instances']]);
+    expect(document.activeElement?.id).toBe('profiler-ranked-name:price-tag');
+    await f.stop(true);
+  });
+
+  it('says one instance in the singular, and has no line below half of the frame', async () => {
+    const f = await shown(sale(1, 80));
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 80 ms in 1 instance');
+    await f.stop(true);
+    const g = await shown(sale(1, 78.5));
+    expect(line(g.appHost) === null).toBe(true);
+    await g.stop(true);
+  });
+
+  it('With By instance names the one instance without a count, and many together as a component', async () => {
+    localStorage.setItem('au-devtools.profiler.group', 'false');
+    const f = await shown(sale(1, 150));
+    expect(lineText(f.appHost)).toBe('Most time in: price-tag, 150 ms');
+    await click(line(f.appHost)!.querySelector('button')!);
+    expect([f.tab.grouped, selectedRow(f.appHost)]).toEqual([false, ['price-tag']]);
+    await f.stop(true);
+    const g = await shown(sale(30, 5));
+    expect(lineText(g.appHost)).toBe('Most time in: price-tag, 150 ms in 30 instances');
+    await click(line(g.appHost)!.querySelector('button')!);
+    expect([g.tab.grouped, selectedRow(g.appHost)]).toEqual([true, ['price-tag, 30 instances']]);
+    await g.stop(true);
+  });
+
+  it('names the slowest step of a component, leaves Average update out and opens that step of an instance on the page', async () => {
+    const own = span(900, 'update', 153, 154, null, { componentId: 'aui-10', name: 'price-tag', count: 4, label: 'updates' });
+    const host = makeHost(sale(30, 5, 'binding', FRAME, [own]));
+    const tree = await host.getComponentTreeV2();
+    tree.apps[0].children[0].componentId = 'aui-12';
+    host.getComponentTreeV2.mockResolvedValue(tree);
+    const f = await render({ host });
+    await recordAndStop(f);
+    await click(line(f.appHost)!.querySelector('button')!);
+    expect(detail(f.appHost)).toEqual(['30 instances of price-tag in this activity.', 'Slowest step: binding(), 147 ms in 30 calls']);
+    expect(numbers(f.appHost)).toEqual(['Own time 150 ms', 'Updates 4']);
+    expect(openLabels(f.appHost)).toEqual(['Open price-tag.binding() in Sources', 'Open price-tag.binding() in editor']);
+    await click(button(f.appHost, 'Open price-tag.binding() in Sources'));
+    expect(host.openLifecycleHook.mock.calls as unknown[]).toEqual([['aui-12', 'binding']]);
+    await f.stop(true);
+  });
+
+  it('shows Average update from a tenth of the total on', async () => {
+    const f = await shown(snapshot([activity(0, 0, 10, 'click', [span(1, 'activate', 0, 9, null, UD), span(2, 'update', 9, 10, null, { ...UD, count: 2, label: 'updates' })])]));
+    await click(button(f.appHost, 'Ranked'));
+    await click(ranked(f.appHost)[0]);
+    expect(numbers(f.appHost)).toEqual(['Own time 9.0 ms', 'Updates 2', 'Average update 0.5 ms']);
+    expect([detail(f.appHost).length, openLabels(f.appHost)]).toEqual([1, ['Open user-detail in Sources', 'Open user-detail in editor']]);
+    await f.stop(true);
+  });
+
+  it('opens the class for a slow constructor, by component and by instance', async () => {
+    const f = await shown(sale(1, 150, 'constructor'));
+    await click(line(f.appHost)!.querySelector('button')!);
+    expect(detail(f.appHost)[1]).toBe('Slowest step: constructor(), 147 ms in 1 call');
+    expect(openLabels(f.appHost)).toEqual(['Open price-tag in Sources', 'Open price-tag in editor']);
+    await click(button(f.appHost, 'By instance'));
+    await click(ranked(f.appHost)[0]);
+    expect(detail(f.appHost)[1]).toBe('Slowest step: constructor(), 147 ms in 1 call');
+    expect(openLabels(f.appHost)).toEqual(['Open price-tag in Sources', 'Open price-tag in editor']);
     await f.stop(true);
   });
 });
@@ -1105,7 +1195,7 @@ describe('profiler-tab ranked by component', () => {
     expect(detail(f.appHost)).toEqual(['2 instances of user-card in this activity.']);
     const show = button(f.appHost, 'Show instances');
     expect(show.getAttribute('title')).toBe('List each instance of user-card');
-    expect(f.appHost.querySelector('.profiler-detail [aria-label^="Open "]')).toBeNull();
+    expect(controlNames(f.appHost, '.detail-actions')).toEqual(['Show instances', 'Show app activate in Timeline', 'Open user-card in Sources', 'Open user-card in editor']);
     await click(show);
     expect(pressed(button(f.appHost, 'By instance'))).toBe('true');
     expect(filter(f.appHost).value).toBe('user-card');
@@ -1503,6 +1593,23 @@ describe('profiler-tab links to the Timeline', () => {
     expect(show()!.getAttribute('aria-label')).toBe('Show user-card activate in Timeline');
     await click(show()!);
     expect(showTimelineAt.mock.calls).toEqual([[1100], [1600]]);
+    await f.stop(true);
+  });
+
+  it('hides Show in Timeline when the Timeline has no row near, and keeps it off for a loaded profile', async () => {
+    const hasRowNear = mock((t: number) => t === 1600);
+    const f = await render({ host: makeHost(timed), shell: makeShell({ timelineTab: { hasRowNear } }) });
+    await recordAndStop(f);
+    const show = () => f.appHost.querySelector<HTMLButtonElement>('.profiler-detail [aria-label$=" in Timeline"]');
+    expect(show() === null).toBe(true);
+    expect(hasRowNear).toHaveBeenLastCalledWith(1100);
+    await click(activities(f.appHost)[2]);
+    expect(show()?.getAttribute('aria-disabled')).toBe('false');
+    await click(activities(f.appHost)[0]);
+    expect(show() === null).toBe(true);
+    f.tab.loaded = { name: 'p.json', line: '' };
+    await settle();
+    expect([show()?.getAttribute('aria-disabled'), show()?.title]).toEqual(['true', LOADED_TITLE]);
     await f.stop(true);
   });
 

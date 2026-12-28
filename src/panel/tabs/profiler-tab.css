@@ -251,6 +251,10 @@ profiler-tab {
   color: var(--text-muted);
 }
 
+.profiler-most-time {
+  margin: 0;
+}
+
 .profiler-detail-text {
   overflow: hidden;
   text-overflow: ellipsis;

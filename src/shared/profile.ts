@@ -67,6 +67,10 @@ export interface RankedComponent {
   waitsFor: number;
   /** Instances summed into this row: 1 unless grouped by name */
   count: number;
+  /** The component ids of those instances */
+  ids: string[];
+  /** The lifecycle method that took at least half of the own time */
+  step?: { method: string; ms: number; calls: number };
 }
 
 export const isActivation = (span: WaterfallSpan): boolean => span.kind === 'activate' || span.kind === 'deactivate';
@@ -348,6 +352,12 @@ function keysOf(spans: WaterfallSpan[], known?: Map<string, string>): (span: Wat
   return ({ kind, componentId, name }) => (kind === 'navigation' || kind === 'request' ? '' : (componentId ?? (name ? (local.get(name) ?? known?.get(name) ?? `name:${name}`) : '')));
 }
 
+/** The method that took at least half of the own time; compile, render and the rest of an activation are no method */
+function slowestStep(steps: Map<string, { ms: number; calls: number }>, own: number): Pick<RankedComponent, 'step'> {
+  const [method, step] = [...steps].reduce((a, b) => (b[1].ms > a[1].ms ? b : a), ['', { ms: 0, calls: 0 }]);
+  return step.ms > 0 && step.ms >= own / 2 ? { step: { method, ...step } } : {};
+}
+
 const byTotal = (a: Pick<ComponentTime, 'total' | 'name'>, b: Pick<ComponentTime, 'total' | 'name'>) => b.total - a.total || compareNames(a, b);
 
 type Worked = Pick<Activity, 'start' | 'end' | 'spans'>;
@@ -379,23 +389,29 @@ export function rankInstances({ spans, start, end }: Worked, keyOf = keysOf(span
 
 /** The components of one or several activities: one row per instance, or per name with `byName`. Times, updates and requests are summed, waiting is the union of all waits; largest total first. */
 export function rankComponents(activities: Worked[], byName: boolean): RankedComponent[] {
-  const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string> }>();
+  const items = new Map<string, RankedComponent & { waits: Array<[number, number]>; instances: Set<string>; steps: Map<string, { ms: number; calls: number }> }>();
   const known = idsByName(activities.flatMap(({ spans }) => spans));
   for (const activity of activities) {
     const { spans } = activity;
     const keyOf = keysOf(spans, known);
+    const children = childrenOf(spans);
     const itemOf = new Map<string, RankedComponent>();
     for (const { key: instance, componentId, name, own, update, rows } of rankInstances(activity, keyOf)) {
       const key = byName ? `name:${name}` : instance;
       let item = items.get(key);
-      if (!item) items.set(key, (item = { key, ...(byName || !componentId ? {} : { componentId }), name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: Infinity, waiting: 0, requests: 0, waitsFor: 0, count: 0, waits: [], instances: new Set() }));
+      if (!item) items.set(key, (item = { key, ...(byName || !componentId ? {} : { componentId }), name, own: 0, update: 0, total: 0, updates: 0, average: 0, start: Infinity, waiting: 0, requests: 0, waitsFor: 0, count: 0, ids: [], waits: [], instances: new Set(), steps: new Map() }));
       itemOf.set(instance, item);
+      if (componentId && !item.instances.has(instance)) item.ids.push(componentId);
       item.count = item.instances.add(instance).size;
       item.own += own;
       item.update += update;
       for (const wait of waitsOf(rows)) item.waits.push(wait);
       for (const { span, time } of rows) {
         item.start = Math.min(item.start, span.start);
+        if (isHookRow(span)) {
+          const step = item.steps.get(span.label) ?? { ms: 0, calls: 0 };
+          item.steps.set(span.label, { ms: step.ms + Math.min(time, ownTime(span, children)), calls: step.calls + 1 });
+        }
         if (span.kind !== 'update') continue;
         item.updates += span.count ?? 0;
         if ((span.count ?? 0) > 1 && duration(span) - time > CLOCK_MS / 2) item.approximate = true;
@@ -413,8 +429,32 @@ export function rankComponents(activities: Worked[], byName: boolean): RankedCom
     }
   }
   return [...items.values()]
-    .map(({ waits, instances: _instances, ...item }) => ({ ...item, total: item.own + item.update, average: item.updates ? item.update / item.updates : 0, waiting: unionLength(waits) }))
+    .map(({ waits, instances: _instances, steps, ...item }) => ({ ...item, ...slowestStep(steps, item.own), total: item.own + item.update, average: item.updates ? item.update / item.updates : 0, waiting: unionLength(waits) }))
     .sort(byTotal);
+}
+
+export interface MostTime {
+  /** Its row in Ranked */
+  key: string;
+  name: string;
+  ms: number;
+  /** Its instances that worked in the frame */
+  count: number;
+}
+
+/** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when the whole activity ran in the frame. */
+export function mostTimeIn({ start, duration }: LongFrame, activity: Worked, byName: boolean): MostTime | null {
+  const end = start + duration;
+  const whole = activity.start >= start - CLOCK_MS && activity.end <= end + CLOCK_MS;
+  const items = new Map<string, MostTime>();
+  for (const { key: instance, name, total, rows } of rankInstances({ spans: activity.spans, start: Math.max(start, activity.start), end: Math.min(end, activity.end) })) {
+    const ms = whole ? total : sum(rows.filter((row) => !isUpdate(row) || row.span.count === 1), timeOf);
+    if (ms <= 0) continue;
+    const key = byName ? `name:${name}` : instance;
+    const item = items.get(key) ?? { key, name, ms: 0, count: 0 };
+    items.set(key, { ...item, ms: item.ms + ms, count: item.count + 1 });
+  }
+  return [...items.values()].find(({ ms }) => ms >= duration / 2) ?? null;
 }
 
 /** The part of a time range that no component's hook, render or update covers */

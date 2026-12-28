@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, onlyInteractionOf, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
+import { activityAt, activityOf, activityText, calledMethod, aureliaTime, childrenOf, spanAt, longestActivity, longestUnranked, mostTimeIn, onlyInteractionOf, waitedFor, ownTime, rankComponents, sortRanked, rowName, rowType, frameScriptText, frameSpans, interactionScriptText, MAX_EVENTS, updatedIn, rulerTicks, spansMatching, waterfallRows } from '@/shared/profile';
 import type { Activity, InteractionScript, SlowInteraction, WaterfallKind, WaterfallSpan } from '@/shared/types';
 
 const over = (spans: WaterfallSpan[]) => ({ start: Math.min(...spans.map((span) => span.start)), end: Math.max(...spans.map((span) => span.end)), spans });
@@ -500,6 +500,49 @@ describe('activityAt and spanAt', () => {
     expect(spanAt(spans, 50, true)?.id).toBe(nav.id);
     expect(spanAt(spans, 410, true)?.id).toBe(later.id);
     expect(spanAt(spans, 500)).toBeUndefined();
+  });
+});
+
+describe('the step and the component that took the time', () => {
+  const at = (id: string, name: string) => ({ componentId: id, name });
+  const TAG = at('aui-2', 'price-tag');
+  const stepOf = (spans: WaterfallSpan[], byName = false) => rankLists([spans], byName).find((r) => r.name === 'price-tag')!.step;
+
+  it('is a method with at least half of the own time', () => {
+    const activation = (hook: number, label = 'binding') => {
+      const act = s('activate', 0, 100, null, TAG);
+      return [act, s('hook', 0, hook, act.id, { ...TAG, label })];
+    };
+    expect(stepOf(activation(50))).toEqual({ method: 'binding', ms: 50, calls: 1 });
+    expect(stepOf(activation(50, 'bind'))).toEqual({ method: 'bind', ms: 50, calls: 1 });
+    expect(stepOf(activation(49))).toBeUndefined();
+    const act = s('activate', 0, 100, null, TAG);
+    expect(stepOf([act, s('compile', 0, 90, act.id, TAG)])).toBeUndefined();
+  });
+
+  it('adds up all calls and leaves out updates and waiting', () => {
+    const calls = [0, 100].flatMap((start, i) => {
+      const tag = at(`aui-${i + 2}`, 'price-tag');
+      return [s('hook', start, start + 40, null, { ...tag, label: 'binding', waiting: 10, ownUpdates: 5 })];
+    });
+    expect(stepOf(calls, true)).toEqual({ method: 'binding', ms: 50, calls: 2 });
+    expect(rankLists([calls], true)[0].ids).toEqual(['aui-2', 'aui-3']);
+  });
+
+  const frame = (start: number, duration: number) => ({ start, duration, blocking: 0 });
+  const update = (start: number, end: number, count: number) => s('update', start, end, null, { ...TAG, count });
+
+  it('counts only the time inside the frame', () => {
+    const spans = [s('activate', 0, 60, null, at('aui-1', 'app')), s('activate', 60, 200, null, TAG)];
+    expect(mostTimeIn(frame(0, 100), { start: 0, end: 200, spans }, true)).toEqual({ key: 'name:app', name: 'app', ms: 60, count: 1 });
+    expect(mostTimeIn(frame(100, 100), { start: 0, end: 200, spans }, false)).toEqual({ key: 'aui-2', name: 'price-tag', ms: 100, count: 1 });
+  });
+
+  it('does not place joined updates in a frame that holds only a part of the activity', () => {
+    const joined = { start: 0, end: 500, spans: [update(1, 90, 3)] };
+    expect(mostTimeIn(frame(0, 100), joined, true)).toBeNull();
+    expect(mostTimeIn(frame(0, 100), { ...joined, end: 95 }, true)?.ms).toBe(89);
+    expect(mostTimeIn(frame(0, 100), { ...joined, spans: [update(1, 90, 1)] }, true)?.ms).toBe(89);
   });
 });
 

@@ -1,4 +1,5 @@
 import { computed, resolve, watch } from 'aurelia';
+import { tasksSettled } from '@aurelia/runtime';
 import { detailKeydown, focusLater, focusRow, listKeydown } from '../../sidebar/list-keys';
 import { IDebugHost } from '../../sidebar/di';
 import { downloadJson } from '../download';
@@ -11,7 +12,7 @@ import { ProfileComparisonRow, compareActivities, matchActivity } from '../../sh
 import { PREF_PROFILER_GROUP, parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { TableColumns } from '../table-columns';
 import { selectTitle } from '../select-title';
-import { FrameSpan, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
+import { FrameSpan, MostTime, RankedColumn, RankedComponent, activityAt, activityOf, aureliaTime, activityText, calledMethod, childrenOf, kindWord, spanAt, duration, frameScriptText, frameSpans, interactionScriptText, isActivation, isHookRow, limitText, longestActivity, longestFrame, longestUnranked, mostTimeIn, onlyInteractionOf, ownTime, rankComponents, rowName, sortRanked, spansMatching, updatedIn, waitedFor, waterfallRows } from '../../shared/profile';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import { matchesText } from '../status';
 import { causeParent } from './origin-note';
@@ -47,6 +48,7 @@ export interface ProfilerShell {
   measuringStartup?: boolean;
   selectComponent(componentId: string): void;
   showTab?(id: string): void;
+  timelineTab?: { hasRowNear(t: number): boolean } | null;
   showTimelineAt?(t: number): void;
   showTimelineRow?(rowId: string, t: number): void;
   setRecording?(tabId: string, recording: boolean): void;
@@ -98,6 +100,8 @@ export interface Detail {
   url?: string;
   /** A grouped Ranked row: the component name whose instances Show instances lists. */
   instancesOf?: string;
+  /** A long frame: the component that took most of it, a link to Ranked, and the words after its name */
+  mostTime?: MostTime & { text: string };
   /** A Ranked row: its key numbers and its part of the component time. */
   numbers?: { label: string; value: string }[];
   share?: string;
@@ -172,6 +176,8 @@ const methodOf = (handler: string | null | undefined, owner: SlowInteraction | n
   const { componentId, componentName } = owner;
   return { componentId, componentName, member: called.member, text: `${called.call} of ${componentName}` };
 };
+/** A constructor is no method the page can look up: the class is where it stands */
+const hookSource = (method: string | undefined): Pick<Detail, 'hook'> => (method && method !== 'constructor' ? { hook: method } : {});
 const part = (n: number | undefined, text: (n: number) => string): string[] => (n ? [text(n)] : []);
 
 function collectNames(nodes: ComponentNode[], into: Record<string, string>): void {
@@ -438,6 +444,12 @@ export class ProfilerTab {
     return span ? { t: this.profile.timeOrigin + span.start, name: rowName(span) } : { t: this.profile.timeOrigin + activity.start, name: activityText(activity, this.v1, this.interactions) };
   }
 
+  /** A loaded profile has another page's times, so its button stays and says why it is off */
+  get showTimelineButton(): boolean {
+    const target = this.timelineTarget;
+    return !!target && (!!this.loaded || !!this.shell?.timelineTab?.hasRowNear(target.t));
+  }
+
   get matcher(): TextMatcher {
     return textMatcher(this.filterText.trim(), this.regex);
   }
@@ -470,6 +482,17 @@ export class ProfilerTab {
   get ranking(): { items: RankedComponent[]; time: number; largest: number } {
     const items = rankComponents(this.rankedActivities, this.grouped);
     return { items, time: items.reduce((sum, item) => sum + item.total, 0), largest: items[0]?.total ?? 0 };
+  }
+
+  /** Who took most of the selected long frame: with By instance one instance, when a single one did */
+  @computed({ deps: ['profile', 'selectedActivity', 'selectedSpanId', 'grouped'], flush: 'sync' })
+  get mostTime(): Detail['mostTime'] {
+    const activity = this.currentActivity;
+    const frame = this.currentFrames.find((f) => f.id === this.selectedSpanId)?.frame;
+    if (!activity || !frame) return undefined;
+    const instance = this.grouped ? null : mostTimeIn(frame, activity, false);
+    const most = instance ?? mostTimeIn(frame, activity, true);
+    return most ? { ...most, text: `, ${formatMs(most.ms)}${instance ? '' : ` in ${plural(most.count, 'instance')}`}` } : undefined;
   }
 
   /** A handler or long frame of the ranked activities that took longer than the first component */
@@ -561,13 +584,15 @@ export class ProfilerTab {
     if (this.shownView === 'ranked') {
       const item = this.rankedItems.find((r) => r.key === this.selectedRankedKey);
       if (!item) return null;
-      const key = this.keyNumbers(item);
-      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this ${this.scope}.`], instancesOf: item.name, ...key };
+      const { step } = item;
+      const stepLines = step ? [`Slowest step: ${step.method}(), ${formatMs(step.ms)} in ${plural(step.calls, 'call')}`] : [];
+      const key = { ...this.keyNumbers(item), ...hookSource(step?.method), name: item.name, code: true };
+      if (this.grouped) return { lines: [`${plural(item.count, 'instance')} of ${item.name} in this ${this.scope}.`, ...stepLines], instancesOf: item.name, componentId: item.ids.find((id) => id in this.presentNames) ?? item.ids[0], ...key };
       const head = [item.name, ...part(item.waitsFor, (n) => `waits for ${plural(n, 'request')}`)].join(' · ');
       const activation = spans.find((s) => isActivation(s) && s.componentId === item.componentId);
-      if (!activation) return { lines: [head], componentId: item.componentId, name: item.name, code: true, ...key };
+      if (!activation) return { lines: [head, ...stepLines], componentId: item.componentId, ...key };
       const spanDetail = this.spanDetail(activation, spans);
-      return { ...spanDetail, lines: [head, ...spanDetail.lines], ...key };
+      return { ...spanDetail, lines: [head, ...stepLines, ...spanDetail.lines], ...key };
     }
     const frame = this.currentFrames.find((f) => f.id === this.selectedSpanId);
     if (frame) return this.frameDetail(frame);
@@ -598,6 +623,11 @@ export class ProfilerTab {
 
   get liveDisabled(): boolean {
     return this.liveUnavailable !== null;
+  }
+
+  /** A grouped row has Show instances instead */
+  get canSelectComponent(): boolean {
+    return !!this.detail?.componentId && !this.detail.instancesOf;
   }
 
   get showInTimelineTitle(): string {
@@ -939,6 +969,22 @@ export class ProfilerTab {
     this.focusById(`profiler-activity-${target.activity}`);
   }
 
+  showMostTime(): void {
+    const most = this.mostTime;
+    if (!most) return;
+    this.view = 'ranked';
+    if (!this.ranking.items.some((item) => item.key === most.key)) this.setGrouped(true);
+    if (!this.rankedItems.some((item) => item.key === most.key)) {
+      this.filterText = '';
+      this.instancesOf = null;
+      this.sort = TOTAL_FIRST;
+    }
+    this.selectRanked(most.key);
+    // Ranked is drawn a task later than the switch to it
+    const focus = () => this.root?.querySelector<HTMLElement>(`[id="profiler-ranked-${most.key}"]`)?.focus();
+    void tasksSettled().then(focus, focus);
+  }
+
   selectRanked(key: string): void {
     this.selectedRankedKey = key;
   }
@@ -1123,6 +1169,7 @@ export class ProfilerTab {
       lines: [`${label} · ${formatWholeMs(frame.duration)}`, script ? `Longest script: ${frameScriptText(script, frame, this.interactions, this.currentActivity!)} (${formatWholeMs(script.duration)})` : 'no script attribution'],
       script,
       method: methodOf(handler, onlyInteractionOf(frame, this.interactions)),
+      mostTime: this.mostTime,
       scriptFacts: [`blocking ${formatWholeMs(blocking)}`, ...(script?.url ? [fileOf(script.url)] : [])].join(' · '),
     };
   }
@@ -1131,7 +1178,8 @@ export class ProfilerTab {
     const numbers = [
       ...part(item.own, formatMs).map((value) => ({ label: 'Own time', value })),
       ...part(item.updates, formatNumber).map((value) => ({ label: 'Updates', value })),
-      ...part(item.average, formatMs).map((value) => ({ label: 'Average update', value })),
+      // beside a total from elsewhere it would point away from the cause
+      ...part(item.update < item.total / 10 ? 0 : item.average, formatMs).map((value) => ({ label: 'Average update', value })),
       ...part(item.waiting, formatMs).map((value) => ({ label: 'Waiting', value })),
       ...part(item.requests, formatNumber).map((value) => ({ label: 'Requests', value })),
     ];
@@ -1166,7 +1214,7 @@ export class ProfilerTab {
         const started = spans.filter((s) => s.request?.by?.spanId === span.id && !waited.has(s)).length;
         const line = [span.name, `${span.label}()`, time, ...part(ownTime(span, childrenOf(spans)), (n) => `own ${formatMs(n)}`), ...part(span.ownUpdates, (n) => `updates inside ${formatMs(n)}`), ...part(span.waiting, (n) => `waiting ${formatMs(n)}`), ...part(started, (n) => `started ${plural(n, 'request')}`)];
         const waitLines = waits.slice(0, 3).map((w) => `waits for ${w.request.label} (${formatMs(w.overlap)})`);
-        return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${formatNumber(waits.length - 3)} more`] : [])], ...component, hook: span.label, code: true };
+        return { lines: [line.join(' · '), ...waitLines, ...(waits.length > 3 ? [`and ${formatNumber(waits.length - 3)} more`] : [])], ...component, ...hookSource(span.label), code: true };
       }
       case 'request':
         return this.requestDetail(span, byId);
