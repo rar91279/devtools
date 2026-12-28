@@ -554,6 +554,60 @@ describe('SidebarDebugHost', () => {
         expect(consumer.onInspectedUrlChanged).toHaveBeenCalledTimes(1);
       });
 
+      describe('batches of a new document', () => {
+        const inspected = () => (global as any).chrome.devtools.inspectedWindow;
+        let calls: string[];
+        const send = (name: string, documentId: string) =>
+          ChromeTest.triggerRuntimeMessage(
+            { type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'navigation', seq: 1, t: 0, payload: name }] } },
+            { tab: { id: 42 }, frameId: 0, documentId }
+          );
+        beforeEach(() => {
+          inspected().tabId = 42;
+          calls = [];
+          consumer.onInspectedPageNavigated = mock(() => void calls.push('page'));
+          consumer.onHookEvents = mock((events: any[]) => void calls.push(events[0].payload));
+        });
+        afterEach(() => {
+          delete inspected().tabId;
+        });
+
+        it('reach the consumer after the page change, which is told once', () => {
+          send('old', 'A');
+          origin = 1733480099999.25;
+          send('start', 'B');
+          ChromeTest.triggerNavigated();
+          send('end', 'B');
+          expect(calls).toEqual(['old', 'page', 'start', 'end']);
+        });
+
+        it('tell a page change that is the first to send events', () => {
+          origin = 1733480099999.25;
+          send('start', 'B');
+          expect(calls).toEqual(['page', 'start']);
+        });
+
+        it('wait in order for the check, one per document', () => {
+          const answers: Array<() => void> = [];
+          ChromeTest.setEvalImplementation((_expression: string, callback: Function) => void answers.push(() => callback(1733480099999.25)));
+          send('start', 'B');
+          send('end', 'B');
+          expect(calls).toEqual([]);
+          expect(answers).toHaveLength(1);
+          answers[0]();
+          expect(calls).toEqual(['page', 'start', 'end']);
+        });
+
+        it('are passed on when the page does not answer, and the report of Chrome still counts', () => {
+          origin = undefined;
+          send('start', 'B');
+          expect(calls).toEqual(['start']);
+          origin = 1733480099999.25;
+          ChromeTest.triggerNavigated();
+          expect(calls).toEqual(['start', 'page']);
+        });
+      });
+
       it('an unreadable timeOrigin is a page change', () => {
         origin = undefined;
         ChromeTest.triggerNavigated();

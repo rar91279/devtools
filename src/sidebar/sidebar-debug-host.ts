@@ -358,6 +358,10 @@ export class SidebarDebugHost {
   private findingFrame = false;
   private surface: FrameSurface = 'sidebar';
   private timeOrigin: number | null = null;
+  /** The top document the last batch came from */
+  private batchDocument: string | null = null;
+  /** Batches of a document that is not known yet, until its page change is checked */
+  private heldBatches: Array<[RuntimeHookBatch, chrome.runtime.MessageSender]> | null = null;
 
   get frameURL(): string | null {
     return this.selectedFrame;
@@ -671,7 +675,30 @@ export class SidebarDebugHost {
 
   private onHookBatch(message: RuntimeHookBatch, sender?: chrome.runtime.MessageSender): void {
     // runtime.sendMessage reaches every extension page, so only the inspected tab's selected frame counts
-    if (sender?.tab?.id !== this.getInspectedTabId()) return;
+    if (!sender || sender.tab?.id !== this.getInspectedTabId()) return;
+    if (this.heldBatches) return void this.heldBatches.push([message, sender]);
+    if (sender.frameId === 0 && sender.documentId && sender.documentId !== this.batchDocument) {
+      this.batchDocument = sender.documentId;
+      this.heldBatches = [[message, sender]];
+      return this.turnPageEarly();
+    }
+    this.takeHookBatch(message, sender);
+  }
+
+  /** A reloaded page can send events before Chrome reports the navigation; they reach the consumer after the page change, never as events of the old page */
+  private turnPageEarly(): void {
+    this.evalAt<unknown>(null, 'performance.timeOrigin', (origin) => {
+      if (typeof origin === 'number' && this.timeOrigin !== null && origin !== this.timeOrigin) {
+        this.timeOrigin = origin;
+        this.onNavigated();
+      }
+      const held = this.heldBatches ?? [];
+      this.heldBatches = null;
+      for (const [message, sender] of held) this.takeHookBatch(message, sender);
+    });
+  }
+
+  private takeHookBatch(message: RuntimeHookBatch, sender: chrome.runtime.MessageSender): void {
     if (!this.fromSelectedFrame(sender)) {
       const frame = this.readFrameOf(sender);
       if (frame !== undefined && message.batch?.events?.some((event) => event.kind === 'tree-changed')) this.consumer?.onFrameTreeChanged?.(frame);
