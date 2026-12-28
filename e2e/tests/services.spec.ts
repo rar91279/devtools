@@ -241,7 +241,7 @@ test.describe('Services tab', () => {
     await option(panel, names.AuthService).focus();
     await panel.keyboard.press('Enter');
     await expect(servicesTab(panel).getByRole('region', { name: 'State', exact: true })).toBeVisible();
-    expect(await servicesTab(panel).locator('.services-detail').evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await expect(servicesTab(panel).locator('.services-detail')).toBeFocused();
     await app.close();
     await panel.close();
   });

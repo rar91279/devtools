@@ -231,6 +231,9 @@ test.describe('Aurelia panel', () => {
     await tabUntil(focused('[role="treeitem"]'));
     await page.keyboard.press('Enter');
     await expect(page.locator('[role="treeitem"][aria-selected="true"]')).toHaveCount(1);
+    await expect.poll(focused('.inspector-pane')).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(focused('[role="treeitem"][aria-selected="true"]')).toBe(true);
 
     await tabUntil(focused('#panel-components [role="separator"]'));
     const before = Number(await separator(page).getAttribute('aria-valuenow'));

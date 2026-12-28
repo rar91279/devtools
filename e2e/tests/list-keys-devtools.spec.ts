@@ -70,6 +70,54 @@ test.describe('List and value keys in real DevTools', () => {
       panel.close();
     });
 
+    test(`Enter goes to the details pane itself and Esc back to the row in Components, Services and Timeline on Aurelia ${v.version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(v.url);
+      const panel = await openPanelReady(port, app);
+      const focusedIn = (selector: string) => panel.eval<boolean>(`!!document.activeElement?.matches(${JSON.stringify(selector)})`);
+      const thereAndBack = async (tab: string, row: string, detail: string) => {
+        const buttons = `[...document.querySelectorAll(${JSON.stringify(`${detail} [aria-expanded]`)})].map((el) => el.getAttribute('aria-expanded')).join()`;
+        await press(panel, 'Enter');
+        await expect.poll(() => focusedIn(detail), { message: `${tab}: Enter` }).toBe(true);
+        const before = await panel.eval<string>(buttons);
+        await press(panel, 'Enter');
+        expect([await focusedIn(detail), await panel.eval<string>(`${PANEL_VM}.activeTab`), await panel.eval<string>(buttons)]).toEqual([true, tab, before]);
+        await press(panel, 'Escape');
+        await expect.poll(() => focusedIn(`${row}[aria-selected="true"]`), { message: `${tab}: Esc` }).toBe(true);
+      };
+
+      await panel.eval(`(${PANEL_VM}.activeTab = 'components', true)`);
+      const card = `[...document.querySelectorAll('#component-tree [role="treeitem"]')].find((el) => el.getAttribute('aria-label').startsWith('user-card'))`;
+      const getters = `[...document.querySelectorAll('#panel-components .computed-row .property-row')]`;
+      await expect.poll(() => panel.eval<boolean>(`!!${card}`), { timeout: 10000 }).toBe(true);
+      await panel.eval(`(${card}.focus(), true)`);
+      await press(panel, 'Enter');
+      await expect.poll(() => panel.eval<number>(`${getters}.length`)).toBeGreaterThan(2);
+      await press(panel, 'Escape');
+      await thereAndBack('components', '#component-tree [role="treeitem"]', '#panel-components .inspector-pane');
+      await panel.eval(`(${getters}[0].focus(), true)`);
+      for (const [key, at] of [['ArrowDown', 1], ['ArrowDown', 2], ['ArrowUp', 1]] as const) {
+        await press(panel, key);
+        await expect.poll(() => panel.eval<number>(`${getters}.indexOf(document.activeElement)`), { message: key }).toBe(at);
+      }
+      await press(panel, 'Escape');
+      await expect.poll(() => focusedIn('#component-tree [role="treeitem"][aria-selected="true"]')).toBe(true);
+
+      for (const [tab, detail] of [['services', '#panel-services .services-detail'], ['timeline', '#panel-timeline .timeline-detail']] as const) {
+        await panel.eval(`(${PANEL_VM}.activeTab = '${tab}', true)`);
+        const row = `#panel-${tab} [role="listbox"] [role="option"]`;
+        if (tab === 'timeline') {
+          await panel.eval(`(document.querySelector('#panel-timeline .record-btn[aria-pressed="false"]')?.click(), true)`);
+          await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-timeline .record-btn').getAttribute('aria-pressed')`)).toBe('true');
+          await app.locator(v.button).click();
+        }
+        await expect.poll(() => panel.eval<number>(`document.querySelectorAll('${row}').length`), { timeout: 10000 }).toBeGreaterThan(0);
+        await panel.eval(`(document.querySelector('${row}').focus(), true)`);
+        await thereAndBack(tab, row, detail);
+      }
+      panel.close();
+    });
+
     test(`the arrow key opens More actions, and Clear search gives the cursor back on Aurelia ${v.version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(v.url);
