@@ -6,6 +6,12 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Added
 
+- **Ctrl+K** also offers *Record a profile* and *Record the Timeline*, and finds services once something is typed. Aurelia 1 and 2.
+
+- **Profiler**: a long frame names the component that took at least half of it, "Most time in: price-tag, 149 ms in 30 instances", with a link to its row in Ranked. Aurelia 1 and 2.
+
+- **Router**: the routes say how the last navigation ended. Aurelia 1 and 2.
+
 - **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details after a click, zoom and arrow keys. It opens at 100 %. The parts with a reason come first, and callbacks, watchers and getters open in Sources or your editor. *Find in graph* (Ctrl+F) marks the boxes whose name or binding holds a text, and Enter steps through them. It follows the page while it is open. Aurelia 1 and 2.
 
 - **Measure startup** in Components, at the end of Lifecycle hooks, reloads the page once and shows how the selected component starts: constructor, hooks, template, children and total, each with its time and what it waited for. It waits for a component behind a route or button, and *Show in Profiler* opens the recording beside your own. The Profiler times the constructor, `created`, `hydrating` and `hydrated` too. Aurelia 1 and 2.
@@ -111,6 +117,9 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Fixed
 
+- **Profiler**: *Ranked* counts each moment for one component only, so a parent no longer carries the time of the slow child that rendered inside its update. After Stop the activity that kept the page busy longest is selected, not one that only waited. Aurelia 1 and 2.
+- The lines in **Messaging**, **Store**, **Problems**, **Errors** and creations are those of your source file. While the line is not known, the file name stands alone. Aurelia 1 and 2.
+- While an iframe is selected, a component link in any tab selects the component of that iframe, not the one of the top page with the same id.
 - *Measure startup* pressed for another component while the tree is still being read no longer jumps back to the first one. Aurelia 1 and 2.
 - After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
 - **Profiler**: the second of two quick clicks no longer gets the name of the first one's handler. A long frame and a slow interaction name the handler that ran in their longest script, the activity reads "click → increment() and more", and *Updated* and *Show activity* of a slow interaction look only at what happened from its start on. `aurelia_profiler` uses the same names. Aurelia 1 and 2.
