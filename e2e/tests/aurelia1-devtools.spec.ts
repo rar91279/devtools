@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type ConsoleMessage, type Page } fro
 import { lineIn } from '../helpers/fixture-line';
 import { stable } from '../helpers/stable';
 import { countTreeChanges, waitForRow } from '../helpers/row-wait';
-import { builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, openPanelReady, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
+import { PANEL_VM, builtVersion, chooseRowAction, connectSidebar, expectAppSource, frontend, inspectInElements, launchWithDevTools, openInternals, openPanelReady, realKey, SELECTED_PANEL, showPanel, targets, type Cdp } from '../helpers/devtools-cdp';
 
 // The Aurelia 1 fixture (e2e/fixtures/aurelia1-app, a webpack build of aurelia-framework 1.4) in real DevTools: devtools.ts injects the hook
 // and every call goes through inspectedWindow.eval, so the v1 branches run exactly as a user sees them.
@@ -651,6 +651,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
     await expect(app).toHaveURL(/\/about$/);
     await expect.poll(() => panel.eval<string | null>(`${route('about')}?.getAttribute('aria-describedby') ?? null`), { timeout: 10000 }).not.toBeNull();
+    // the routes are read right after Go, some time before the event of the navigation; History chooses its row as it opens
+    await expect.poll(() => panel.eval<string>(`${PANEL_VM}.routerTab.history[0]?.path`)).toBe('/about');
     await showTab(panel, 'History');
     const history = `[...document.querySelectorAll('#panel-history [role="option"]')].map((row) => row.textContent.replace(/\\s+/g, ' ').trim())`;
     await expect.poll(() => panel.eval<string[]>(history), { timeout: 10000 }).toContainEqual(expect.stringMatching(/\/about [\d,]+ ms/));
