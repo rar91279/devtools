@@ -53,6 +53,5 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+Enter', where: 'Messaging subscribers', action: "Open the subscriber's code, or select its component" },
   { keys: 'Alt+Enter', where: 'Router routes', action: 'Use in Navigate for the focused route' },
   { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },
-  { keys: 'Shift+Enter', where: 'Router Navigate field', action: 'Check which route matches without navigating' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor, Messaging payload', action: 'Dispatch the action, apply the imported state, or publish the message' },
 ];

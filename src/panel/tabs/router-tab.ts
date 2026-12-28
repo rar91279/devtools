@@ -12,7 +12,7 @@ import { selectTitle } from '../select-title';
 import { formatNumber, formatWholeMs, plural } from '../../shared/notation';
 import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
-import { cancelText } from '../../shared/cancel-text';
+import { cancelText, redirectText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
 import { rootedPath } from '../../shared/route-path';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -67,6 +67,8 @@ export interface HistoryItem {
   instructions: string;
   path: string;
   extra: string;
+  /** What became of it in full when it did not arrive where it was sent: "/admin redirected to orders by a guard" */
+  sentence: string | null;
   isError: boolean;
   isCancel: boolean;
 }
@@ -94,7 +96,15 @@ export interface NavigationTarget {
 export interface NavigateResult {
   kind: 'cancel' | 'error' | 'test';
   text: string;
+  /** Of the check while typing, which stays until the next answer */
+  check?: true;
 }
+
+/** A navigation that ended elsewhere, whose route is asked once the route tree is read again */
+interface Redirect { item: HistoryItem; path: string; reason?: string }
+
+/** The router's part of an address: behind #/ with hash routing, without query and fragment */
+const routeOf = (address: string): string => rootedPath(address.replace(/^[^#]*#(?=\/)/, '').replace(/[?#].*/, '').replace(/\/+$/, ''));
 
 function levelsOf(result: RouteTestResult): RouteTestResult[] {
   const levels = [result];
@@ -257,6 +267,12 @@ export class RouterTab {
   private stopPage: (() => void) | null = null;
   private pageOrigin: string | null = null;
   readonly typing = new TypingPause((text) => this.applyFilter(text));
+  private readonly checking = new TypingPause((path) => void this.check(path));
+  /** Counts checks and edits of the field; the answer to an older one is dropped */
+  private checks = 0;
+  private redirects: Redirect[] = [];
+  /** The cancelled Navigate call the result line tells of */
+  private cancelled: { item: HistoryItem; path: string; result: NavigateResult } | null = null;
   private originTimer: ReturnType<typeof setTimeout> | null = null;
   /** Each snapshot read takes the next number; an answer whose number is no longer the latest is dropped */
   private snapshotRead = 0;
@@ -291,6 +307,7 @@ export class RouterTab {
     for (const timer of [this.refreshTimer, this.loadingTimer, this.loadTimer, this.originTimer]) if (timer) clearTimeout(timer);
     this.refreshTimer = this.loadingTimer = this.loadTimer = this.originTimer = null;
     this.typing.cancel();
+    this.dropCheck();
   }
 
   // Derived view state
@@ -401,8 +418,18 @@ export class RouterTab {
 
   /** What became of the selected navigation when it did not arrive */
   get outcome(): string | null {
-    const item = this.selectedNavigation;
-    return item && (item.isError || item.isCancel) ? `${item.path} ${item.extra}` : null;
+    return this.selectedNavigation?.sentence ?? null;
+  }
+
+  /** The navigation that ended last; a redirected one rather than the navigation to its target */
+  private get lastNavigation(): HistoryItem | null {
+    const [newest, before] = this.history;
+    return before?.isCancel && before.extra.startsWith('redirected') && before.page === newest.page ? before : (newest ?? null);
+  }
+
+  get lastTrouble(): HistoryItem | null {
+    const last = this.lastNavigation;
+    return last?.sentence && !this.result && !this.historyShown ? last : null;
   }
 
   private get openPath(): string {
@@ -604,10 +631,6 @@ export class RouterTab {
     return !this.canGo;
   }
 
-  get testTitle(): string {
-    return this.canGo ? 'Show which route matches this path without navigating (Shift+Enter)' : 'Type a path to check';
-  }
-
   get goTitle(): string {
     return this.canGo ? 'Navigate the app to this path (Enter)' : 'Type a path to navigate to';
   }
@@ -679,6 +702,7 @@ export class RouterTab {
     this.error = null;
     this.snapshot = result;
     this.reconcile();
+    void this.explainRedirects();
     return true;
   }
 
@@ -760,7 +784,7 @@ export class RouterTab {
     this.revealSelected();
   }
 
-  private showHistoryItem(item: HistoryItem): void {
+  showHistoryItem(item: HistoryItem): void {
     void this.selectHistory(item);
     this.subTab = 'history';
     setTimeout(() => focusRow(this.historyList));
@@ -852,11 +876,11 @@ export class RouterTab {
   }
 
   private openHistory(): void {
-    const [newest, before] = this.history;
-    if (!newest || this.selectedNavigation) return;
+    const last = this.lastNavigation;
+    if (!last || this.selectedNavigation) return;
     const { selectedId, lastSelected, manualSelection } = this;
     this.beforeHistory = { selectedId, lastSelected, manualSelection };
-    void this.explain(before?.isCancel && before.extra.startsWith('redirected') ? before : newest);
+    void this.explain(last);
   }
 
   /** A row the user did not choose leaves no trace in Routes */
@@ -872,11 +896,63 @@ export class RouterTab {
     let refresh = false;
     for (const event of events) {
       const item = this.addHistory(event);
-      if (item) this.correlate(item, event.payload);
-      refresh ||= !item || REFRESH_KINDS.includes(item.kind);
+      if (item) {
+        this.correlate(item, event.payload);
+        this.noteRedirect(item, event.payload);
+      }
+      refresh ||= !item || REFRESH_KINDS.includes(item.kind) || !!event.payload.redirectedFrom;
     }
     this.evict();
     if (refresh) this.scheduleRefresh();
+  }
+
+  private noteRedirect(item: HistoryItem, { redirectedFrom, reason }: RouterNavigationEvent): void {
+    if (redirectedFrom) this.redirects.push({ item, path: routeOf(redirectedFrom) });
+    else if (item.isCancel && item.extra.startsWith('redirected')) this.redirects.push({ item, path: item.instructions, reason });
+  }
+
+  /** The route tree knows the guards on the way and which redirects the app's routes ask for themselves */
+  private async explainRedirects(): Promise<void> {
+    for (const { item, path, reason } of this.redirects.splice(0)) {
+      if (item.page !== this.page) continue;
+      if (item.isCancel) await this.nameGuard(item, path, reason);
+      else await this.explainArrival(item, path);
+    }
+  }
+
+  private async nameGuard(item: HistoryItem, path: string, reason?: string): Promise<void> {
+    const guard = await this.guardOf(path);
+    if (!guard) return;
+    item.extra = cancelText(reason, false, guard);
+    item.sentence = `${item.path} ${item.extra}`;
+    if (this.cancelled?.item === item && this.cancelled.result === this.result) this.result = { kind: 'cancel', text: `Navigation to ${this.cancelled.path} was ${item.extra}` };
+  }
+
+  /** The only canLoad that can have run on the way to a path. Null on Aurelia 1, where the page that was left can redirect too and the hooks of a route that is not open are not known */
+  private async guardOf(path: string): Promise<string | null> {
+    if (this.isV1Router) return null;
+    const result = await this.debugHost.testRoute(path);
+    const tree = this.snapshot?.tree;
+    if (isHookCallError(result) || !tree) return null;
+    const levels = levelsOf(result);
+    const nodes = this.nodesOf(result);
+    if (nodes.length < levels.length || levels[levels.length - 1].rest != null) return null;
+    // a second viewport may have run a guard of its own
+    if ([tree, ...nodes].some(({ children }) => children.filter(({ active }) => active).length > 1)) return null;
+    if (nodes.some(({ hooks, hooksError }) => !hooks || hooksError)) return null;
+    const owners = new Set(nodes.flatMap(({ hooks }) => hooks!.filter(({ name }) => name === 'canLoad').map(({ owner }) => owner)));
+    if (owners.size !== 1 || !(await this.debugHost.listsEveryGuard(nodes.map(({ id }) => id)))) return null;
+    return `canLoad of ${[...owners][0]}`;
+  }
+
+  /** On Aurelia 1 a guard's redirect arrives like that of a redirect route. After a page load nothing tells who redirected */
+  private async explainArrival(item: HistoryItem, path: string): Promise<void> {
+    const target = routeOf(item.instructions);
+    const pageLoad = item.kind === 'page load';
+    if (path === target || (!pageLoad && !this.isV1Router)) return;
+    const result = await this.debugHost.testRoute(path);
+    if (isHookCallError(result) || levelsOf(result).some(({ route, redirectTo }) => route === null || redirectTo != null)) return;
+    item.sentence = `${path} ${redirectText(target, pageLoad ? '' : 'a guard')}`;
   }
 
   /** One row per navigation, newest first: its end, cancel or error updates the start's row. Null for the cancel that follows an error, with which the router restores the old route */
@@ -905,14 +981,16 @@ export class RouterTab {
       : kind === 'cancel' ? cancelText(reason, false)
       : [started ? formatWholeMs(event.t - started.t) : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
     const start = started && this.history.find((item) => item.id === id && item.page === this.page && item.kind === 'start');
-    const fields = { ...target, kind, extra, isError: kind === 'error', isCancel: kind === 'cancel' };
+    const isError = kind === 'error';
+    const isCancel = kind === 'cancel';
+    const fields = { ...target, kind, extra, sentence: isError || isCancel ? `${target.path} ${extra}` : null, isError, isCancel };
     // the row stays the same object, so it keeps the focus
     return start ? Object.assign(start, fields) : this.pushHistory(event, fields);
   }
 
   private pushHistory(event: HookEvent<RouterNavigationEvent>, fields: Pick<HistoryItem, 'id' | 'kind' | 'channel' | 'instructions' | 'path' | 'extra'> & Partial<HistoryItem>): HistoryItem {
     const time = formatTimestamp(event.t);
-    const item: HistoryItem = { isError: false, isCancel: false, ...fields, page: this.page, key: `nav-${++this.historyRows}`, time, shortTime: time.slice(0, 8) };
+    const item: HistoryItem = { sentence: null, isError: false, isCancel: false, ...fields, page: this.page, key: `nav-${++this.historyRows}`, time, shortTime: time.slice(0, 8) };
     this.history.unshift(item);
     return item;
   }
@@ -956,6 +1034,7 @@ export class RouterTab {
     this.selectedId = this.lastSelected = this.result = this.load = this.beforeHistory = null;
     this.manualSelection = false;
     this.navigateValue = '';
+    this.dropCheck();
     void this.refresh();
   }
 
@@ -975,6 +1054,7 @@ export class RouterTab {
   /** Shows the route a navigation went to and, when it did not arrive, why */
   private async explain(item: HistoryItem): Promise<void> {
     this.historyKey = this.historyFocusKey = item.key;
+    this.dropCheck();
     this.result = null;
     const match = (node: RouteNodeInfo | null | undefined): RouteNodeInfo | null =>
       !node ? null : node.active && node.finalPath === item.instructions ? node : node.children.map(match).find(Boolean) ?? null;
@@ -1010,6 +1090,7 @@ export class RouterTab {
   async go(): Promise<void> {
     const path = this.navigateValue.trim();
     if (!path) return;
+    this.dropCheck();
     this.result = null;
     this.clearLoad();
     this.load = { path, id: null };
@@ -1025,28 +1106,38 @@ export class RouterTab {
     else if (started === false) this.finishLoad({ kind: 'cancel', text: `Navigation to ${path} was cancelled` });
   }
 
-  async test(): Promise<void> {
-    const path = this.navigateValue.trim();
-    if (!path) return;
-    const result = await this.debugHost.testRoute(path);
-    if (isHookCallError(result)) {
-      this.result = { kind: 'error', text: couldNot(`check ${path}`, result.error) };
+  private async check(path: string): Promise<void> {
+    if (!path) {
+      this.result = null;
       return;
     }
-    let node: RouteNodeInfo | undefined;
+    const check = ++this.checks;
+    const result = await this.debugHost.testRoute(path);
+    if (check !== this.checks) return;
+    if (isHookCallError(result)) {
+      this.result = { kind: 'error', text: couldNot(`check ${path}`, result.error), check: true };
+      return;
+    }
+    this.result = { kind: 'test', text: describeTest(result, path, !!this.nodesOf(result).at(-1)?.active), check: true };
+    this.announcer.announce(this.result.text);
+  }
+
+  private dropCheck(): void {
+    this.checking.cancel();
+    this.checks++;
+  }
+
+  /** The rows of the levels a path matches, from the outermost down to the first that is not in the tree */
+  private nodesOf(result: RouteTestResult): RouteNodeInfo[] {
+    const nodes: RouteNodeInfo[] = [];
     let rows = this.snapshot?.tree?.children;
-    for (const level of levelsOf(result)) {
-      const found = level.route === null ? undefined : rows?.find((child) => child.path.replace(/^\/+/, '') === level.route);
+    for (const { route } of levelsOf(result)) {
+      const found = route === null ? undefined : rows?.find((child) => child.path.replace(/^\/+/, '') === route);
       if (!found) break;
-      node = found;
+      nodes.push(found);
       rows = found.children;
     }
-    this.result = { kind: 'test', text: describeTest(result, path, !!node?.active) };
-    this.announcer.announce(this.result.text);
-    if (!node) return;
-    this.subTab = 'routes';
-    this.select(node.id);
-    queueTask(() => this.treeView?.scrollToRow(node.id));
+    return nodes;
   }
 
   private correlate(item: HistoryItem, payload: RouterNavigationEvent): void {
@@ -1063,7 +1154,9 @@ export class RouterTab {
       this.finishLoad(null);
       this.announcer.announce(`Navigated to ${load.path}`);
     } else if (item.kind === 'cancel') {
-      this.finishLoad({ kind: 'cancel', text: `Navigation to ${load.path} was ${item.extra}` });
+      const result: NavigateResult = { kind: 'cancel', text: `Navigation to ${load.path} was ${item.extra}` };
+      this.cancelled = { item, path: load.path, result };
+      this.finishLoad(result);
       this.announcer.announce(`Navigation ${item.extra}`);
     } else if (item.kind === 'error') {
       this.finishLoad({ kind: 'error', text: `Navigation to ${load.path} failed: ${payload.error ?? ''}` });
@@ -1071,7 +1164,7 @@ export class RouterTab {
   }
 
   private finishLoad(result: NavigateResult | null): void {
-    this.result = result;
+    if (!this.result?.check) this.result = result;
     this.clearLoad();
   }
 
@@ -1083,16 +1176,18 @@ export class RouterTab {
   }
 
   onNavigateInput(): void {
-    this.result = null;
+    this.dropCheck();
+    if (!this.result?.check) this.result = null;
+    this.checking.run(this.navigateValue);
   }
 
   onNavigateKeydown(event: KeyboardEvent): boolean {
     // The field loses the focus before the event reaches the document, where DevTools takes Escape to open the drawer
     if (event.key === 'Escape') event.stopPropagation();
-    if (event.key === 'Enter') void (event.shiftKey ? this.test() : this.go());
+    if (event.key === 'Enter') void this.go();
     else if (event.key === 'Escape' && this.navigateValue) {
       this.navigateValue = '';
-      this.result = null;
+      this.onNavigateInput();
     } else if (event.key === 'Escape') {
       this.input?.blur();
       this.root?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')?.focus();
@@ -1106,6 +1201,7 @@ export class RouterTab {
     if (!node) return;
     const chain = chainTo(this.snapshot?.tree, node.id).slice(1);
     const path = (this.navigateValue = routePath(chain.length ? chain : [node]));
+    this.dropCheck();
     this.result = null;
     // only an inactive route gives its pattern; a value such as 12:30 is no parameter
     const param = node.finalPath ? null : PARAM.exec(path);

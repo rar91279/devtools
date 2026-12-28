@@ -200,6 +200,23 @@ const sourceTextVia = (lookup: 'getComponentType' | 'getRouteSource' | 'getMessa
 const HAS_METHOD = (componentId: string, member: string) =>
   `(() => { try { return typeof globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMemberSource(${JSON.stringify(componentId)}, ${JSON.stringify(member)}) === 'function'; } catch { return false; } })()`;
 
+/** Whether the route tree lists every canLoad that a navigation to these routes runs, outermost first. A hook class the component registers, a canLoad set on the instance and child routes show only in the component's class */
+const LISTS_EVERY_GUARD = (routeIds: string[]) =>
+  `(() => { try {
+    const guards = (value) => typeof value === 'function' ? 'canLoad' in (value.prototype ?? {}) : typeof value?.register === 'function';
+    return ${JSON.stringify(routeIds)}.every((id, index, all) => {
+      const Type = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getRouteSource(id);
+      if (typeof Type !== 'function') return false;
+      const metadata = Type[Symbol.metadata ?? Symbol.for('Symbol.metadata')];
+      const definition = metadata?.['au:resource:custom-element'];
+      if (!definition || (definition.dependencies ?? []).some((item) => guards(item) || (item && typeof item === 'object' && Object.values(item).some(guards)))) return false;
+      if (!('canLoad' in Type.prototype)) for (let base = Type; base && base !== Function.prototype; base = Object.getPrototypeOf(base)) if (Function.prototype.toString.call(base).includes('canLoad')) return false;
+      if (index < all.length - 1) return true;
+      const template = definition.template;
+      return !Type.routes?.length && !metadata['au:resource:route-configuration']?.routes?.length && !Type.prototype.getRouteConfig && !/au-viewport/i.test(typeof template === 'string' ? template : template?.outerHTML ?? '');
+    });
+  } catch { return false; } })()`;
+
 // A root aggregator call carries no containerId at all, so its page code stays what it was
 const childArg = (containerId?: string): string[] => (containerId ? [containerId] : []);
 const classArg = (classIndex?: number): number[] => (classIndex === undefined ? [] : [classIndex]);
@@ -1689,6 +1706,10 @@ export class SidebarDebugHost {
 
   testRoute(path: string): Promise<RouteTestResult | HookCallError> {
     return this.evalHook<RouteTestResult>('testRoute', path).then(orUnavailable);
+  }
+
+  async listsEveryGuard(routeIds: string[]): Promise<boolean> {
+    return (await this.evalPage<boolean>(LISTS_EVERY_GUARD(routeIds))) === true;
   }
 
   listResources(): Promise<ResourceList | HookCallError> {

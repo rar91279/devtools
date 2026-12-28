@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { cancelText } from '@/shared/cancel-text';
+import { cancelText, redirectText } from '@/shared/cancel-text';
 
 describe('cancelText', () => {
   it.each([
@@ -27,6 +27,12 @@ describe('cancelText', () => {
     [undefined, 'cancelled'],
   ])('turns %p into words', (reason, words) => {
     expect(cancelText(reason, false)).toBe(words);
+  });
+
+  it('names the guard when it is known, and nobody when nobody is', () => {
+    expect(cancelText("guardsResult is [VPI(c:'orders')]", false, 'canLoad of invoice-list')).toBe('redirected to orders by canLoad of invoice-list');
+    expect(cancelText('guardsResult is false', false, 'canLoad of invoice-list')).toBe('cancelled: canLoad or canUnload returned false');
+    expect(redirectText('/orders', '')).toBe('redirected to orders');
   });
 
   it.each([['guardsResult is true'], ['guardsResult is false'], ["guardsResult is [VPI(c:'about')]"]])('gives no reason for %p when the navigation failed before', (reason) => {

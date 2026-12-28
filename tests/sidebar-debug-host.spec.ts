@@ -2049,6 +2049,53 @@ describe('SidebarDebugHost', () => {
     });
   });
 
+  describe('listsEveryGuard', () => {
+    const METADATA = (Symbol as { metadata?: symbol }).metadata ?? Symbol.for('Symbol.metadata');
+    const CE = 'au:resource:custom-element';
+    const component = (Type: any, definition: object = {}, routes?: unknown[]) =>
+      Object.defineProperty(Type, METADATA, { value: { [CE]: { template: '<p></p>', dependencies: [], ...definition }, ...(routes ? { 'au:resource:route-configuration': { routes } } : {}) } });
+    const ask = async (...types: unknown[]) => {
+      ChromeTest.setEvalToReturn([{ result: true }]);
+      await host.listsEveryGuard(types.map((_, index) => `//${index}`));
+      const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;
+      const page = globalThis as any;
+      const before = page.__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+      page.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = { getRouteSource: (id: string) => types[Number(id.slice(2))] };
+      try {
+        return (0, eval)(calls[calls.length - 1][0]);
+      } finally {
+        page.__AURELIA_DEVTOOLS_GLOBAL_HOOK__ = before;
+      }
+    };
+    class AuthHook { canLoad() {} }
+
+    it('says yes for a component whose hooks are all methods', async () => {
+      expect(await ask(component(class { canLoad() {} }))).toBe(true);
+      expect(await ask(component(class {}, { dependencies: [class Child {}, { Helper: class {} }], template: null }))).toBe(true);
+      expect(await ask(component(class {}, { template: '<au-viewport></au-viewport>' }, [{}]), component(class { canLoad() {} }))).toBe(true);
+    });
+
+    it.each<[string, () => unknown]>([
+      ['a class that cannot be read', () => ({ error: 'Component is not loaded yet' })],
+      ['a class that is no component', () => class {}],
+      ['a hook class of the component', () => component(class {}, { dependencies: [AuthHook] })],
+      ['a hook class in an imported module', () => component(class {}, { dependencies: [{ AuthHook }] })],
+      ['a registration of unknown content', () => component(class {}, { dependencies: [{ register() {} }] })],
+      ['a canLoad set on the instance', () => component(class { canLoad = () => true; })],
+      ['child routes', () => component(class { static routes = [{}]; canLoad() {} })],
+      ['child routes of the decorator', () => component(class {}, {}, [{}])],
+      ['child routes of getRouteConfig', () => component(class { getRouteConfig() {} })],
+      ['a viewport', () => component(class {}, { template: '<au-viewport default="a"></au-viewport>' })],
+    ])('says no for %s', async (_what, make) => {
+      expect(await ask(make())).toBe(false);
+    });
+
+    it('is not sure when the page gives no answer', async () => {
+      ChromeTest.setEvalToReturn([{ result: null }]);
+      expect(await host.listsEveryGuard(['//a'])).toBe(false);
+    });
+  });
+
   describe('messaging', () => {
     const lastCode = () => {
       const calls = (global as any).chrome.devtools.inspectedWindow.eval.mock.calls;

@@ -29,17 +29,10 @@
                 title.bind="goTitle"
                 aria-busy="${loadPending}"
                 click.trigger="go()">Go</button>
-        <button type="button"
-                class="text-btn navigate-test"
-                data-icon="check"
-                aria-label="Check match without navigating"
-                aria-keyshortcuts="Shift+Enter"
-                disabled.bind="goDisabled"
-                title.bind="testTitle"
-                click.trigger="test()">Check match</button>
       </div>
       <div if.bind="busy" class="router-progress" aria-hidden="true"></div>
       <p if.bind="result" id="router-navigate-result" class="navigate-result ${result.kind}" role.attr="resultRole">${result.text}</p>
+      <p if.bind="lastTrouble" class="last-navigation"><button type="button" class="link-btn" title="Show this navigation in History" click.trigger="showHistoryItem(lastTrouble)">${lastTrouble.sentence}</button></p>
 
       <split-pane storage-key="router" label="Resize route tree">
         <div au-slot="start" class="router-pane">

@@ -91,11 +91,23 @@ router-tab {
   flex: 0 0 auto;
 }
 
-.navigate-result {
+.navigate-result,
+.last-navigation {
   flex: 0 0 auto;
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--divider-soft);
+}
+
+.last-navigation {
+  display: flex;
+}
+
+.last-navigation .link-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .navigate-result.cancel { color: var(--text-muted); }

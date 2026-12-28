@@ -17,6 +17,7 @@ import { StateNotice } from '@/sidebar/components/state-notice';
 import { RefreshButton } from '@/sidebar/components/refresh-button';
 import { PANEL_VISIBILITY_EVENT } from '@/shared/types';
 import type { HookEvent, RouteHookInfo, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '@/shared/types';
+import { TYPING_PAUSE_MS } from '@/sidebar/typing-pause';
 import { InspectorView } from '@/sidebar/components/inspector-view';
 import { checkColumns, controlNames, defineElement, stubDebugHost, typeAndPress, enterAndLeave, useButtonKeys } from './helpers';
 import { IEditorOpener, type EditorOpener } from '@/sidebar/editor-opener';
@@ -76,6 +77,7 @@ function makeHost() {
     highlight: mock(async () => true),
     getPageUrl: mock(async () => 'http://localhost:4193/'),
     testRoute: async (_path: string): Promise<unknown> => ({ route: null, params: {}, query: {} }),
+    listsEveryGuard: mock(async (_routeIds: string[]) => true),
   };
 }
 
@@ -200,6 +202,14 @@ describe('RouterTab view model', () => {
     expect(tab.selectedId).toBe('//about');
     expect(tab.isStale).toBe(false);
   });
+
+  /** Types a text into Navigate and waits for the answer of the check */
+  const type = async (text: string) => {
+    tab.navigateValue = text;
+    tab.onNavigateInput();
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    await flush();
+  };
 
   it('releases each start time when its navigation ends or fails', async () => {
     await start();
@@ -449,8 +459,7 @@ describe('RouterTab view model', () => {
     await start();
     const texts: Array<string | undefined> = [];
     for (const path of ['/users/2?tab=info', '/old-users', '/foo', '/x']) {
-      tab.navigateValue = path;
-      await tab.test();
+      await type(path);
       texts.push(tab.result?.text);
     }
     expect(texts).toEqual([
@@ -479,8 +488,7 @@ describe('RouterTab view model', () => {
     await start();
     const texts: Array<string | undefined> = [];
     for (const [path] of cases) {
-      tab.navigateValue = path;
-      await tab.test();
+      await type(path);
       texts.push(tab.result?.text);
     }
     expect(texts).toEqual([
@@ -495,15 +503,54 @@ describe('RouterTab view model', () => {
     ]);
   });
 
-  it('selects the deepest matching row of a nested match', async () => {
-    const tree = snapshot();
-    tree.tree!.children[0].children = [node('users/:id/posts/:pid', { id: '//users/:id/posts/:pid', path: 'posts/:pid' })];
-    host.getRouterSnapshot.mockResolvedValue(tree);
-    Object.assign(host, { testRoute: mock(async () => ({ route: 'users/:id', params: { id: '2' }, query: {}, child: { route: 'posts/:pid', params: { pid: '5' }, query: {} } })) });
+  it('leaves the selection of the tree alone and does not navigate while typing', async () => {
+    Object.assign(host, { testRoute: mock(async () => ({ route: 'about', params: {}, query: {} })) });
     await start();
-    tab.navigateValue = '/users/2/posts/5';
-    await tab.test();
-    expect(tab.selectedId).toBe('//users/:id/posts/:pid');
+    await type('/about');
+    expect([tab.result?.text, tab.selectedId, tab.subTab]).toEqual(['Matches about', '//users/:id', 'routes']);
+    expect(host.routerLoad).not.toHaveBeenCalled();
+  });
+
+  it('checks once typing rests, keeps the line until the next answer, and shows nothing for an empty field', async () => {
+    const testRoute = mock(async (path: string) => ({ route: path.slice(1), params: {}, query: {} }));
+    Object.assign(host, { testRoute });
+    await start();
+    for (const text of ['/a', '/ab', ' /abc ']) {
+      tab.navigateValue = text;
+      tab.onNavigateInput();
+      jest.advanceTimersByTime(TYPING_PAUSE_MS - 1);
+    }
+    expect([testRoute.mock.calls.length, tab.result]).toEqual([0, null]);
+    jest.advanceTimersByTime(1);
+    await flush();
+    expect(testRoute.mock.calls).toEqual([['/abc']]);
+    expect(tab.result?.text).toBe('Matches abc');
+    tab.navigateValue = '/abcd';
+    tab.onNavigateInput();
+    expect(tab.result?.text).toBe('Matches abc');
+    tab.navigateValue = '';
+    tab.onNavigateInput();
+    expect(tab.result).toBeNull();
+    jest.advanceTimersByTime(TYPING_PAUSE_MS);
+    expect(testRoute).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an answer to an older text, and one that comes after Go', async () => {
+    const answers: Record<string, (value: unknown) => void> = {};
+    Object.assign(host, { testRoute: mock((path: string) => new Promise((resolve) => (answers[path] = resolve))) });
+    await start();
+    await type('/us');
+    await type('/users/2');
+    answers['/users/2']({ route: 'users/:id', params: { id: '2' }, query: {} });
+    await flush();
+    answers['/us']({ route: null, params: {}, query: {} });
+    await flush();
+    expect(tab.result?.text).toBe('Matches users/:id · id = 2');
+    await type('/about');
+    await tab.go();
+    answers['/about']({ route: 'about', params: {}, query: {} });
+    await flush();
+    expect(tab.result).toBeNull();
   });
 
   it('finds a leading-slash Aurelia 1 row for a route test without the slash', async () => {
@@ -512,9 +559,7 @@ describe('RouterTab view model', () => {
     host.getRouterSnapshot.mockResolvedValue(tree);
     Object.assign(host, { testRoute: mock(async () => ({ route: 'reports', params: {}, query: {}, rest: 'q1' })) });
     await start();
-    tab.navigateValue = '/reports/q1';
-    await tab.test();
-    expect(tab.selectedId).toBe('//reports');
+    await type('/reports/q1');
     expect(tab.result?.text).toBe('Matches reports · q1 is ignored: reports has no child routes');
   });
 
@@ -712,6 +757,160 @@ describe('RouterTab view model', () => {
       tab.result = { kind: 'cancel', text: 'Navigation to /nope was cancelled: no route matches' };
       await tab.selectHistory(tab.history[0]);
       expect(tab.result).toBeNull();
+    });
+  });
+
+  describe('Routes says how the last navigation ended', () => {
+    const line = () => tab.lastTrouble?.sentence ?? null;
+    const redirect = (id = 1, path = 'invoices') => [
+      nav('start', id, 0, { instructions: path }), nav('cancel', id, 1, { instructions: path, reason: "guardsResult is [VPI(c:'orders')]" }),
+      nav('start', id + 1, 2, { instructions: 'orders' }), nav('end', id + 1, 3, { instructions: 'orders' }),
+    ];
+    const canLoad = (owner: string, source: RouteHookInfo['source'] = 'component'): RouteHookInfo => ({ name: 'canLoad', owner, source });
+    const invoices = (extra: Partial<RouteNodeInfo> = {}) => node('invoices', { component: 'invoice-list', hooks: [{ name: 'loading', owner: 'invoice-list', source: 'component' }, canLoad('invoice-list')], ...extra });
+    /** The tree and the answer of the route check after the redirect */
+    const on = (children: RouteNodeInfo[], result: unknown = { route: 'invoices', params: {}, query: {} }, extra: Partial<RouterSnapshot> = {}) => {
+      const shot = snapshot('none', extra);
+      shot.tree!.children = [node('orders', { active: true }), ...children];
+      host.getRouterSnapshot.mockResolvedValue(shot);
+      Object.assign(host, { testRoute: mock(async () => result) });
+    };
+    const read = async () => {
+      jest.advanceTimersByTime(REFRESH_COALESCE_MS);
+      await flush();
+      await flush();
+    };
+
+    it('names the only canLoad on the way, on Routes and in History', async () => {
+      on([invoices()]);
+      await start();
+      shell.push(...redirect());
+      expect(line()).toBe('/invoices redirected to orders by a guard');
+      await read();
+      expect(line()).toBe('/invoices redirected to orders by canLoad of invoice-list');
+      expect(host.listsEveryGuard.mock.calls).toEqual([[['//invoices']]]);
+      const item = tab.lastTrouble!;
+      expect(item.extra).toBe('redirected to orders by canLoad of invoice-list');
+      tab.showHistoryItem(item);
+      jest.advanceTimersByTime(1);
+      await flush();
+      expect([tab.subTab, tab.historyKey, tab.outcome, line()]).toEqual(['history', item.key, '/invoices redirected to orders by canLoad of invoice-list', null]);
+    });
+
+    it('names the guard in the result of Go too', async () => {
+      on([invoices()]);
+      await start();
+      tab.navigateValue = '/invoices';
+      await tab.go();
+      shell.push(...redirect());
+      await read();
+      expect([tab.result?.text, line()]).toEqual(['Navigation to /invoices was redirected to orders by canLoad of invoice-list', null]);
+    });
+
+    const parent = (hooks: RouteHookInfo[], extra: Partial<RouteNodeInfo> = {}) => node('admin', { active: true, hooks, children: [node('admin/secret', { path: 'secret', hooks: [canLoad('secret-page')] })], ...extra });
+    const nested = { route: 'admin', params: {}, query: {}, rest: 'secret', child: { route: 'secret', params: {}, query: {} } };
+    it.each<[string, () => void]>([
+      ['two hooks of one route', () => on([invoices({ hooks: [canLoad('invoice-list'), canLoad('AuthHook', 'lifecycle')] })])],
+      ['no hook', () => on([invoices({ hooks: [] })])],
+      ['hooks that are not known', () => on([invoices({ hooks: null })])],
+      ['hooks that could not be read', () => on([invoices({ hooks: [], hooksError: 'boom' })])],
+      ['a route and its parent', () => on([], nested)],
+      ['a rest that was not checked', () => on([invoices()], { route: 'invoices', params: {}, query: {}, rest: 'x' })],
+      ['a second viewport', () => on([invoices(), node('side', { active: true })])],
+      ['a hook the tree does not list', () => (on([invoices()]), void host.listsEveryGuard.mockResolvedValue(false))],
+      ['no matching route', () => on([invoices()], { route: null, params: {}, query: {} })],
+    ])('says "by a guard" for %s', async (what, setUp) => {
+      setUp();
+      if (what === 'a route and its parent') {
+        const shot = snapshot('none');
+        shot.tree!.children = [parent([canLoad('admin-page')])];
+        host.getRouterSnapshot.mockResolvedValue(shot);
+      }
+      await start();
+      shell.push(...redirect(1, what === 'a route and its parent' ? 'admin/secret' : 'invoices'));
+      await read();
+      expect(line()).toEndWith(' redirected to orders by a guard');
+    });
+
+    it('names one hook class that stands on the route and its parent', async () => {
+      on([], nested);
+      const shot = snapshot('none');
+      shot.tree!.children = [parent([canLoad('AuthHook', 'lifecycle')])];
+      shot.tree!.children[0].children[0].hooks = [canLoad('AuthHook', 'lifecycle')];
+      host.getRouterSnapshot.mockResolvedValue(shot);
+      await start();
+      shell.push(...redirect(1, 'admin/secret'));
+      await read();
+      expect(line()).toBe('/admin/secret redirected to orders by canLoad of AuthHook');
+      expect(host.listsEveryGuard.mock.calls).toEqual([[['//admin', '//admin/secret']]]);
+    });
+
+    it('says that a hook returned false without naming one, and what an error said', async () => {
+      on([invoices()]);
+      await start();
+      shell.push(nav('cancel', 1, 0, { instructions: 'invoices', reason: 'guardsResult is false' }));
+      await read();
+      expect(line()).toBe('/invoices cancelled: canLoad or canUnload returned false');
+      shell.push(nav('error', 2, 1, { instructions: 'users/fail', error: 'no user' }));
+      expect(line()).toBe('/users/fail failed: no user');
+    });
+
+    it('goes with the next normal navigation, and while the field shows its own line', async () => {
+      on([invoices()]);
+      await start();
+      shell.push(...redirect());
+      await read();
+      await type('/invoices');
+      expect([tab.result?.text, line()]).toEqual(['Matches invoices', null]);
+      await type('');
+      expect(line()).toBe('/invoices redirected to orders by canLoad of invoice-list');
+      shell.push(nav('end', 3, 4, { instructions: 'about' }));
+      expect(line()).toBeNull();
+    });
+
+    it('is empty after a reload', async () => {
+      on([invoices()]);
+      await start();
+      shell.push(...redirect());
+      shell.pageListener!();
+      shell.push(nav('', null, 5, { channel: 'page-load', instructions: '/orders' }));
+      await read();
+      expect(line()).toBeNull();
+    });
+
+    it('says on Aurelia 1 that a guard redirected, and nothing for a redirect route', async () => {
+      on([], { route: 'invoices', params: {}, query: {} }, { version: 1 });
+      await start();
+      shell.push(nav('start', 1, 0, { instructions: 'invoices' }), nav('end', 1, 9, { instructions: 'orders', redirectedFrom: '/invoices' }));
+      await read();
+      expect(line()).toBe('/invoices redirected to orders by a guard');
+      expect(tab.history[0].extra).toBe('9 ms · redirected from /invoices · by link or code');
+      expect(host.listsEveryGuard).not.toHaveBeenCalled();
+      Object.assign(host, { testRoute: mock(async () => ({ route: 'old', params: {}, query: {}, redirectTo: 'orders' })) });
+      shell.push(nav('end', 2, 10, { instructions: 'orders', redirectedFrom: '/old' }));
+      await read();
+      expect(line()).toBeNull();
+    });
+
+    it.each([
+      ['/invoices?a=1', '/orders?a=1', '/invoices redirected to orders'],
+      ['/?a=1#/invoices', '/?a=1#/orders', '/invoices redirected to orders'],
+      ['/orders/', '/orders', null],
+      ['/orders?a=1', '/orders', null],
+    ])('names nobody for a page load from %p to %p', async (redirectedFrom, instructions, words) => {
+      on([invoices()]);
+      await start();
+      shell.push(nav('', null, 0, { channel: 'page-load', instructions, redirectedFrom }));
+      await read();
+      expect(line()).toBe(words);
+    });
+
+    it('leaves a redirect route of Aurelia 2 alone', async () => {
+      on([invoices()]);
+      await start();
+      shell.push(nav('end', 1, 0, { instructions: 'orders', redirectedFrom: '/invoices' }));
+      await read();
+      expect(line()).toBeNull();
     });
   });
 
@@ -1126,27 +1325,34 @@ describe('RouterTab rendered', () => {
     }
   });
 
-  it('checks a path with Shift+Enter or the Check match button without navigating and selects the matched route', async () => {
+  it('checks a path while it is typed, without a button or a key', async () => {
     const host = Object.assign(makeHost(), { testRoute: mock(async (_path: string): Promise<unknown> => ({ route: 'about', params: {}, query: {} })) });
     const { root, stop } = await render(host);
     const input = root.querySelector('input[aria-label="Navigate to path"]') as HTMLInputElement;
-    const test = root.querySelector('button[aria-label="Check match without navigating"]') as HTMLButtonElement;
-    expect(test.textContent!.trim()).toBe('Check match');
-    expect(test.disabled).toBe(true);
+    expect([...root.querySelectorAll('.navigate-bar button')].map((button) => button.textContent!.trim())).toEqual(['/users/2', 'Go']);
     input.value = '/about';
     input.dispatchEvent(new Event('input'));
-    await settle();
-    expect(test.getAttribute('title')).toBe('Show which route matches this path without navigating (Shift+Enter)');
-    key(input, 'Enter', { shiftKey: true });
+    await new Promise((resolve) => setTimeout(resolve, TYPING_PAUSE_MS + 20));
     await settle();
     expect(host.testRoute.mock.calls).toEqual([['/about']]);
     expect(host.routerLoad).not.toHaveBeenCalled();
     expect(root.querySelector('#router-navigate-result')!.textContent).toBe('Matches about');
-    expect(root.querySelector('[role="treeitem"][aria-selected="true"]')!.textContent).toContain('about');
-    host.testRoute.mockResolvedValue({ route: null, params: {}, query: {} });
-    test.click();
+    expect(root.querySelector('[role="treeitem"][aria-selected="true"]')!.textContent).toContain('users/:id');
+    await stop(true);
+  });
+
+  it('leads from the line of a redirect to its History row', async () => {
+    const { root, shell, stop } = await render();
+    expect(root.querySelector('.last-navigation')).toBeNull();
+    shell.push(nav('start', 1, 0, { instructions: 'admin' }), nav('cancel', 1, 1, { instructions: 'admin', reason: "guardsResult is [VPI(c:'about')]" }), nav('end', 2, 2, { instructions: 'about' }));
     await settle();
-    expect(root.querySelector('#router-navigate-result')!.textContent).toBe('No route matches /about');
+    const link = root.querySelector('.last-navigation button') as HTMLButtonElement;
+    expect([link.textContent, link.getAttribute('title')]).toEqual(['/admin redirected to about by a guard', 'Show this navigation in History']);
+    link.click();
+    await settle();
+    await settle();
+    expect(root.querySelector('.last-navigation')).toBeNull();
+    expect(root.querySelector('.router-history-row[aria-selected="true"] .router-path')!.textContent).toBe('/admin');
     await stop(true);
   });
 

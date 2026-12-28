@@ -141,10 +141,6 @@
 |Find component (Components), Find route
 |Next / previous match
 
-|kbd:[Shift+Enter]
-|Router Navigate field
-|Check which route matches without navigating
-
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]
 |Store editor, Messaging payload
 |Dispatch the action, apply the imported state, or publish the message
