@@ -31,6 +31,7 @@ export class ServiceScope {
   }
 
   ping() {
+    this.counter.count++;
     this.events.publish('scope:ping', {});
   }
 }
