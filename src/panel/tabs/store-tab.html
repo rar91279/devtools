@@ -8,7 +8,7 @@
     </div>
 
     <split-pane if.bind="isReady" storage-key="store" label="Resize action log">
-      <div au-slot="start" class="store-pane ${dimClass} ${columns.hiddenClass}" style.bind="columns.style" ref="pane" scroll.trigger="updateView()">
+      <div au-slot="start" class="store-pane ${dimClass} ${columns.hiddenClass}" style.bind="columns.style">
         <div if.bind="pending || busy" class="store-progress" aria-hidden="true"></div>
         <div class="store-head">
           <div class="pane-toolbar toolbar-wrap store-toolbar">
@@ -107,6 +107,7 @@
              role="listbox"
              aria-label.bind="logLabel"
              ref="log"
+             scroll.trigger="updateView()"
              tabindex.attr="listTabIndex"
              focus.trigger="onLogFocus($event)"
              keydown.trigger="onLogKeydown($event)">

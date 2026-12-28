@@ -81,7 +81,7 @@ test('a 5000-action Store log and a 500-message log render a window of rows and 
     await expectWindowed(panel, STORE_ROWS, 5000);
 
     // a row a thousand rows down: its moment is still in the Timeline's buffer
-    await panel.eval(`(document.querySelector('#panel-store .store-pane').scrollTop = 1000 * ${STORE}.rowHeight, true)`);
+    await panel.eval(`(document.querySelector('#panel-store .store-log').scrollTop = 1000 * ${STORE}.rowHeight, true)`);
     const far = `[...${STORE_ROWS}].find((r) => r.getAttribute('aria-posinset') === '1001')`;
     await expect.poll(() => panel.eval<boolean>(`!!${far}`)).toBe(true);
     await panel.eval(`(${far}.click(), true)`);

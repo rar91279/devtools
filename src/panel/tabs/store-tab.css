@@ -31,12 +31,30 @@ store-tab {
   opacity: 0.6;
 }
 
-/* The pane scrolls as a whole, so both lines stay together */
-.store-head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.store-head,
+.store-columns {
   flex: 0 0 auto;
+}
+
+/* the header keeps the same room for a scrollbar, so labels stand above their columns */
+.store-log,
+.store-columns { scrollbar-gutter: stable; }
+
+.store-columns {
+  overflow: hidden;
+}
+
+/* As high as its rows, so what follows stands below them, until the pane is full */
+.store-log {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* An open Dispatch form in a low pane leaves two rows; the pane scrolls then */
+.store-log:has(.store-row ~ .store-row) {
+  min-height: calc(2 * var(--row));
 }
 
 .store-progress {
@@ -231,7 +249,7 @@ store-tab {
 
 .store-log.virtual {
   position: relative;
-  /* keepPlace moves the pane itself when rows arrive above the view */
+  /* keepPlace moves the log itself when rows arrive above the view */
   overflow-anchor: none;
 }
 

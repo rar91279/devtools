@@ -2203,17 +2203,17 @@ describe('StoreTab long action log', () => {
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: many(count), currentIndex: count - 1 }));
     const shell = Object.assign(makeShell(), { timelineBufferSize: 5000 });
     const fixture = await render(host, shell);
-    const pane = fixture.root.querySelector<HTMLElement>('.store-pane')!;
+    const list = fixture.root.querySelector<HTMLElement>('.store-log')!;
     const scroll = { top: 0 };
-    Object.defineProperty(pane, 'scrollTop', { get: () => scroll.top, set: (v: number) => { scroll.top = Math.max(0, v); }, configurable: true });
-    Object.defineProperty(pane, 'clientHeight', { value: height, configurable: true });
+    Object.defineProperty(list, 'scrollTop', { get: () => scroll.top, set: (v: number) => { scroll.top = Math.max(0, v); }, configurable: true });
+    Object.defineProperty(list, 'clientHeight', { value: height, configurable: true });
     const scrollTo = async (top: number) => {
-      pane.scrollTop = top;
-      pane.dispatchEvent(new Event('scroll'));
+      list.scrollTop = top;
+      list.dispatchEvent(new Event('scroll'));
       await settle();
     };
     await scrollTo(0);
-    return Object.assign(fixture, { pane, scrollTo });
+    return Object.assign(fixture, { list, scrollTo });
   }
 
   it('renders all 299 rows of a short log without a spacer', async () => {
@@ -2238,13 +2238,13 @@ describe('StoreTab long action log', () => {
   });
 
   it('reaches unrendered rows with End and Home, selected and focused', async () => {
-    const { root, pane, host, stop } = await longLog(5000);
+    const { root, list, host, stop } = await longLog(5000);
     const listbox = root.querySelector('[role="listbox"]')!;
     root.querySelector<HTMLElement>('[role="option"]')!.focus();
     listbox.dispatchEvent(key('End'));
     await settle();
     await settle();
-    expect(pane.scrollTop).toBeGreaterThan(4000 * 20);
+    expect(list.scrollTop).toBe(5000 * 20 - 400);
     const last = root.querySelector('[role="option"][aria-selected="true"]')!;
     expect(last.querySelector('.store-index')!.textContent).toBe('0');
     expect(document.activeElement?.getAttribute('aria-label')).toBe(last.getAttribute('aria-label'));
@@ -2254,15 +2254,15 @@ describe('StoreTab long action log', () => {
     listbox.dispatchEvent(key('Home'));
     await settle();
     await settle();
-    expect(pane.scrollTop).toBe(0);
+    expect(list.scrollTop).toBe(0);
     expect(document.activeElement?.querySelector('.store-index')?.textContent).toBe('4999');
     await stop(true);
   });
 
-  it('pages by the rows the pane shows', async () => {
-    const { root, pane, stop } = await longLog(5000, 300);
-    pane.style.overflowY = 'auto';
-    Object.defineProperty(pane, 'scrollHeight', { value: 5000 * 20 });
+  it('pages by the rows the list shows', async () => {
+    const { root, list, stop } = await longLog(5000, 300);
+    list.style.overflowY = 'auto';
+    Object.defineProperty(list, 'scrollHeight', { value: 5000 * 20 });
     Object.defineProperty(root.querySelector('[role="option"]')!, 'offsetHeight', { value: 20 });
     const listbox = root.querySelector('[role="listbox"]')!;
     listbox.dispatchEvent(key('PageDown'));
@@ -2273,14 +2273,14 @@ describe('StoreTab long action log', () => {
   });
 
   it('keeps the rows in view in place when actions arrive above them', async () => {
-    const { root, pane, shell, scrollTo, stop } = await longLog(5000);
+    const { root, list, shell, scrollTo, stop } = await longLog(5000);
     await scrollTo(2000 * 20);
     const before = optionIndexes(root)[25];
     shell.push([rec(5000, 'late', { count: 5000 }), rec(5001, 'later', { count: 5001 })]);
     await settle();
     await settle();
-    expect(pane.scrollTop).toBe(2002 * 20);
-    pane.dispatchEvent(new Event('scroll'));
+    expect(list.scrollTop).toBe(2002 * 20);
+    list.dispatchEvent(new Event('scroll'));
     await settle();
     expect(optionIndexes(root)[25]).toBe(before);
     await stop(true);

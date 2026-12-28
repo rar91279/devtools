@@ -214,7 +214,7 @@ export class StoreTab {
   /** The selected state's size; a field, set on select like showFind */
   stateSize: StateSize | null = null;
   regex = readPref(regexPrefKey('store'), parseBoolean, false);
-  /** The pane's scroll position above the log, its height and the row height: the inputs of the rendered window */
+  /** The log's scroll position, its height and the row height: the inputs of the rendered window */
   viewTop = 0;
   viewHeight = 0;
   rowHeight = ROW_HEIGHT;
@@ -225,8 +225,7 @@ export class StoreTab {
     { id: 'time', label: 'Time' },
   ]);
 
-  log: HTMLElement | null = null;
-  @observable pane: HTMLElement | null = null;
+  @observable log: HTMLElement | null = null;
   dispatchInput: HTMLTextAreaElement | null = null;
   filterInput: HTMLInputElement | null = null;
   importInput: HTMLTextAreaElement | null = null;
@@ -290,21 +289,21 @@ export class StoreTab {
     this.resizeObserver = null;
   }
 
-  // The scrolling pane exists only while a store is shown
-  paneChanged(pane: HTMLElement | null): void {
+  // The log exists only while a store is shown
+  logChanged(log: HTMLElement | null): void {
     this.resizeObserver?.disconnect();
-    this.resizeObserver = pane && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.updateView()) : null;
-    if (pane) this.resizeObserver?.observe(pane);
+    this.resizeObserver = log && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.updateView()) : null;
+    if (log) this.resizeObserver?.observe(log);
     this.updateView();
   }
 
   updateView(): void {
-    const { pane, log } = this;
-    if (!pane || !log) return;
+    const { log } = this;
+    if (!log) return;
     const measured = log.querySelector<HTMLElement>('.store-row')?.offsetHeight;
     if (measured) this.rowHeight = measured;
-    this.viewTop = pane.scrollTop - log.offsetTop;
-    this.viewHeight = pane.clientHeight;
+    this.viewTop = log.scrollTop;
+    this.viewHeight = log.clientHeight;
   }
 
   // Derived view state
@@ -800,15 +799,15 @@ export class StoreTab {
     this.keepPlace(firstKey);
   }
 
-  // A long log has no rows for the browser's scroll anchoring to hold on to, so the pane moves down by the rows added above
+  // A long log has no rows for the browser's scroll anchoring to hold on to, so it moves down itself by the rows added above
   private keepPlace(firstKey: string | undefined): void {
-    const pane = this.pane;
-    if (!firstKey || !pane || pane.scrollTop <= 0) return;
+    const { log } = this;
+    if (!firstKey || !log || log.scrollTop <= 0) return;
     // in a task: the rows are rebuilt and the spacer has grown, or the browser would clamp the new position
     queueTask(() => {
       const added = this.rows.findIndex((row) => row.key === firstKey);
       if (added <= 0) return;
-      pane.scrollTop += added * this.rowHeight;
+      log.scrollTop += added * this.rowHeight;
       this.updateView();
     });
   }
@@ -1272,10 +1271,10 @@ export class StoreTab {
 
   /** Scrolls the selected row of a long log into the rendered window, then focuses it */
   private focusSelected(): void {
-    const { pane, log } = this;
+    const { log } = this;
     const at = this.rows.findIndex((row) => row.isOption && row.index === this.selectedIndex && row.page === this.selectedPage);
-    if (this.virtual && pane && log && at >= 0) {
-      scrollRowIntoView(pane, at, this.rowHeight, log.offsetTop, 'nearest');
+    if (this.virtual && log && at >= 0) {
+      scrollRowIntoView(log, at, this.rowHeight, 0, 'nearest');
       this.updateView();
     }
     if (at < 0) return;

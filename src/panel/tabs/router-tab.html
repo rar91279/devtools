@@ -80,7 +80,7 @@
               <span class="history-extra"><column-handle columns.bind="historyColumns" column="extra" edge="start"></column-handle><span aria-hidden="true">Details</span></span>
               <column-menu columns.bind="historyColumns" component.ref="historyColumnMenu"></column-menu>
             </div>
-            <div role="listbox" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
+            <div role="listbox" class="router-history-list" aria-label="Navigation history" ref="historyList" keydown.trigger="onHistoryKeydown($event)">
               <div repeat.for="item of history"
                    role="option"
                    class="list-row timeline-row layer-navigation router-history-row ${item.key === historyKey ? 'selected' : ''} ${item.isError ? 'failed' : ''}"

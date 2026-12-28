@@ -189,14 +189,15 @@ refresh-button {
 
 .tree-pane {
   container: tree-pane / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-/* These panes scroll as a whole */
-.tree-pane > search-row,
-.router-pane > search-row {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.tree-scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .tree-pane .tree-body {

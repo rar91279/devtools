@@ -11,6 +11,8 @@
   border-radius: var(--radius);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
   font-size: var(--size-ui);
+  /* as in .more-menu; without it the rows take the line height of the header */
+  line-height: 1.35;
 }
 
 .column-menu-separator {

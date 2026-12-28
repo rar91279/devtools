@@ -25,7 +25,7 @@ router-tab {
   gap: var(--space-3);
   min-width: 0;
   height: 26px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   background: var(--bg-toolbar);
   border-bottom: 1px solid var(--divider);
   white-space: nowrap;
@@ -121,6 +121,11 @@ router-tab {
   min-width: 0;
 }
 
+/* only the rows below the search row scroll */
+.router-pane {
+  height: 100%;
+}
+
 .router-panel {
   flex: 1 1 auto;
   min-height: 0;
@@ -211,12 +216,25 @@ router-tab {
   color: var(--text-muted);
 }
 
-#panel-history { scroll-padding-top: var(--row); }
+#panel-history:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* the header keeps the same room for a scrollbar, so labels stand above their columns */
+.router-history-list,
+.router-history-columns { scrollbar-gutter: stable; }
+
+.router-history-list {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 
 .router-history-columns {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex: 0 0 auto;
+  overflow: hidden;
 }
 
 /* the Time column is sized in the row font, so the time fits on every font and the header resolves the same width */
