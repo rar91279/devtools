@@ -2895,9 +2895,10 @@ describe('InspectorView watch and break (rendered)', () => {
 
   it('watches a Computed getter that has an observer, counts it and announces it', async () => {
     const doubled = { name: 'doubled', value: 2, type: 'number', hasGetter: true, hasSetter: false, watchable: true, watch: null };
-    const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, watchable: false, watchReason: 'getter', watch: null };
+    const plain = { name: 'label', value: 'a', type: 'string', hasGetter: true, hasSetter: false, observe: 'none', watchable: false, watchReason: 'getter', watch: null };
     const { appHost, host, announcer, stop } = await render([doubled, plain]);
     await settle();
+    expect([...appHost.querySelectorAll('.computed-row .property-name')].map((name) => name.getAttribute('title'))).toEqual(['doubled', 'label is a getter that nothing observes. Its changes can be logged once a binding reads it.']);
     const more = (name: string) => appHost.querySelector<HTMLButtonElement>(`.computed-row button[aria-label="More actions for ${name}"]`)!;
     const items = () => [...appHost.querySelectorAll('.row-menu [role^="menuitem"]')].map((item) => item.textContent!.trim());
     more('label').click();

@@ -238,9 +238,9 @@ const ownerLabel = (owner: DependencyOwner) => owner.ownerName ?? 'a parent cont
 /** Every accessor as a property row, its kind as the tag right after the value; a getter nothing reads is not marked, since no view expects it to update */
 export function kindTagged({ observe: raw, ...computed }: ComputedPropertyInfo): ComputedPropertyInfo & { row: Property } {
   const observe = raw === 'none' ? undefined : raw;
-  const { name, value, type = 'unknown', hasSetter, pending, watchable, watch } = computed;
+  const { name, value, type = 'unknown', hasSetter, pending, watchable, watchReason, watch } = computed;
   const tag = hasSetter ? { text: 'get set', title: 'Getter and setter' } : { text: 'get', title: 'Getter' };
-  const row = { ...(computed.row ?? { name, value, type, canEdit: false, preview: true, unread: pending }), tag, observe, watchable, watch };
+  const row = { ...(computed.row ?? { name, value, type, canEdit: false, preview: true, unread: pending }), tag, observe, watchable, watchReason, watch };
   return { ...computed, ...(observe && { observe }), row };
 }
 

@@ -27,7 +27,7 @@ Decided while building:
 
 - The flag is a fourth argument, `create`. The panel always sends it, because only a click, W, B or Retry call the debug host. The restore in the devtools page does not send it.
 - The hook sends `watchReason` as `getter` or `fixed`; the words are in `src/shared/observe-text.ts`. As texts in the hook they cost 220 bytes more.
-- A getter of a component that is not observed keeps the title "Not observed: …", as the requirement says. Its reason shows in Services and on nested rows.
+- A getter in Computed that nothing observes has no "Not observed" mark, on purpose. Its title gives the reason instead ("total is a getter that nothing observes. …"), as in Services and on nested rows.
 - A parent on a nested path gets no observer. When nothing observes it, the watch does not notice that it is replaced, as before.
 - The hint of the setting "Let AI agents change the app" in Settings does not name this case, because no visible text was asked for. The guide does.
 

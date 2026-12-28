@@ -76,6 +76,10 @@ A row with `watchable: false` SHALL not offer "Log changes to console" or "Pause
 - **WHEN** the inspector shows a getter that is not observed, with `watchable: false`
 - **THEN** its menu has no watch items, and pressing W on the row calls no host method
 
+#### Scenario: Getter in Computed [unit]
+- **WHEN** Computed shows `label`, a getter with `observe: 'none'` and `watchReason: 'getter'`
+- **THEN** its name has the title "label is a getter that nothing observes. Its changes can be logged once a binding reads it." and no "Not observed" mark
+
 #### Scenario: Value of a service [unit]
 - **WHEN** State shows `total`, a getter that nothing observes
 - **THEN** its name has the title "total is a getter that nothing observes. Its changes can be logged once a binding reads it.", and the name `maxTotal` of an expanded frozen object "Changes of maxTotal cannot be logged: it is read-only, not enumerable or in a frozen object."
