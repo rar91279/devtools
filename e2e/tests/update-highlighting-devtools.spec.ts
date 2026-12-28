@@ -98,7 +98,7 @@ test.describe('Update highlighting in real DevTools', () => {
     expect(await panel.eval<string>(`${UPDATES}.textContent`)).not.toContain('Record the Timeline');
     const time = await panel.eval<string>(`document.querySelector('${INSPECTOR} .recent-update-head time').textContent`);
     expect(time).toMatch(/^\d\d:\d\d:\d\d\.\d{3}$/);
-    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (value → \S+: \d+|span\.title: "Doubled: \d+") after click button\.increment/);
+    await expect.poll(() => panel.eval<string>(`document.querySelector(${js(`#tree-${id} .node-kind.count`)})?.getAttribute('title') ?? ''`)).toMatch(/^Updated \d+ times?\. Last: (value in \S+: (\d+ → )?\d+|span\.title: ("Doubled: \d+" → )?"Doubled: \d+") after click button\.increment/);
     panel.close();
   });
 

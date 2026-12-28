@@ -3,6 +3,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { CustomElement, IPlatform, PLATFORM, Registration } from 'aurelia';
 import { install } from '@/hook/install';
+import { methodOwner } from '@/hook/patch';
 
 const SaveBox = CustomElement.define({ name: 'save-box', template: '<button class="own" click.trigger="save()"></button><au-slot></au-slot>' }, class { save() {} });
 
@@ -27,6 +28,9 @@ describe('component of an event row', () => {
     const { hooks } = install({});
     const { appHost, stop, startPromise } = createFixture(TEMPLATE, App, [SaveBox, Registration.instance(IPlatform, PLATFORM)]);
     await startPromise;
+    // only the first hook patches the listeners of the framework, so they are put back for the files after it
+    const listener: any = methodOwner((appHost as any).$au['au:resource:custom-element'].bindings.find((binding: any) => 'targetEvent' in binding), 'handleEvent');
+    const { handleEvent } = listener;
     const app = (appHost as any).$au['au:resource:custom-element'].definition.name;
     hooks.configureTimeline({ recording: true });
     const ownersOf = (selector: string) => {
@@ -43,6 +47,8 @@ describe('component of an event row', () => {
       expect([projected, host, row[0] !== 'save-box', row[2]]).toEqual([projected, [app, 'save()', true], true, false]);
     }
     hooks.configureTimeline({ recording: false });
+    listener.handleEvent = handleEvent;
+    listener[Symbol.for('au-devtools:timeline')]?.delete('handleEvent');
     await stop(true);
   });
 });
