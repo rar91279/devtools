@@ -27,10 +27,12 @@ None.
 
 ### Modified Capabilities
 
-- `devtools-panel`: One edge and one field style; One name for Record
-- `devtools-settings`: Shortcuts page heads its groups
+- `devtools-panel`: One edge and one field style; One name for Record; Component header like the other heads
+- `devtools-settings`: Shortcuts page heads its groups; Keyboard shortcuts view
+- `timeline-tab-ui`: Timeline toolbar; Hook config synced on show
+- `ui-states`: One position for empty texts
 
 ## Impact
 
-- `src/sidebar/styles/*.css`, `src/panel/**/*.css`, `keyboard-shortcuts.html`, `timeline-tab.html`
+- `src/sidebar/styles/*.css`, `src/panel/**/*.css`, `settings-page.html`, `timeline-tab.html`
 - Bytes: 0 in the hook files.

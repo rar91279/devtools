@@ -6,7 +6,7 @@ The tab stays open underneath: *Back*, kbd:[Esc] or the gear bring it back with 
 kbd:[?] (on a German keyboard kbd:[Shift+ß]) opens the Keyboard shortcuts view straight away, except while you type in a text field; its *Back* returns to the tab.
 Changes apply at once, are stored per browser profile, and sync live between the panel and the pane.
 
-The page starts with a *Keyboard shortcuts* button that opens every shortcut, one table per area (see xref:shortcuts.adoc[Keyboard shortcuts]), in its own view; its *Back* returns to Settings.
+The page starts with a *Keyboard shortcuts* button that opens every shortcut, grouped by area (see xref:shortcuts.adoc[Keyboard shortcuts]), in its own view; its *Back* returns to Settings.
 Then it groups the settings by what they change: *Components* (selection, hover, in the panel, *Hide in the tree*, then Track updates), *Recording* (what else is recorded), *Privacy* (Hide values, AI agents) and *Editor*, then the About line.
 The picker button is hidden while Settings is open.
 In a wide panel the groups sit in two columns.

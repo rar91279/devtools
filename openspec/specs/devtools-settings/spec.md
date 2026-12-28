@@ -228,11 +228,11 @@ Back (`aria-label` "Back to <tab name>" in the panel, "Back to inspector" in the
 - **THEN** Settings stays open
 
 ### Requirement: Keyboard shortcuts view
-The "Keyboard shortcuts" link on the Settings page SHALL open a view with the heading "Keyboard shortcuts" (`h2`, `tabindex="-1"`), a "Back to Settings" button, and every shortcut from `src/shared/shortcuts.ts`, one table per area in the order the areas first appear (caption = area, columns "Keys" and "Action", keys in `<kbd>`). A unit test SHALL fail when the tables and the rows of the Antora `shortcuts.adoc` differ.
+The "Keyboard shortcuts" link on the Settings page SHALL open a view with the heading "Keyboard shortcuts" (`h2`, `tabindex="-1"`), a "Back to Settings" button, and every shortcut from `src/shared/shortcuts.ts`, in one table with a heading per area in the order the areas first appear (columns "Keys" and "Action", keys in `<kbd>`). A unit test SHALL fail when the table and the rows of the Antora `shortcuts.adoc` differ.
 
 #### Scenario: Link opens the view [unit]
 - **WHEN** the user activates "Keyboard shortcuts" on the Settings page
-- **THEN** the view shows the table "Any details with the button" with the row "Alt+Shift+O" / "Open in editor", and "Back to Settings" returns to Settings
+- **THEN** the view shows the group "Any details with the button" with the row "Alt+Shift+O" / "Open in editor", and "Back to Settings" returns to Settings
 
 ### Requirement: Editor hints per preset
 The Editor group SHALL show the line "Placeholders: {path}, {relativePath}, {line}, {column}" only when "Open with" is Custom URL. With JetBrains IDEs selected it SHALL show 'Turn on "Allow unsigned requests" in the IDE's Settings (search for it). Each running JetBrains IDE uses its own port from 63342.'. The Link handling sentence SHALL not be shown in Settings.
@@ -490,3 +490,10 @@ When the inspected frame loaded a Vite dev client (`<base>/@vite/client`) or a p
 #### Scenario: Other origin, two apps, iframe [unit]
 - **WHEN** the client comes from another origin, or the frame holds two apps of the major, or only an iframe loaded it
 - **THEN** nothing is asked for that frame
+
+### Requirement: Shortcuts page heads its groups
+The shortcuts page SHALL show the column names "Keys" and "Action" once, and the groups under headings.
+
+#### Scenario: Column names [unit]
+- **WHEN** the page of keyboard shortcuts renders
+- **THEN** "Keys" and "Action" occur once as column names and every group has a heading

@@ -236,7 +236,7 @@ Each of these states SHALL have one sentence, held once in `src/shared` and used
 - **THEN** the message ends with "It is no longer on the page."
 
 ### Requirement: One position for empty texts
-Empty texts and notices SHALL stand at the same position in every pane, on the edge of the names in the lists. The Overview keeps them in its centred column.
+Empty texts and notices SHALL stand at the same position in every pane, on the edge of the names in the detail heads. The Overview keeps them in its centred column.
 
 #### Scenario: One position [unit]
 - **WHEN** the padding of empty texts and notices is read from the stylesheets
