@@ -199,6 +199,7 @@ describe('ProblemsTab', () => {
     expect(select.getAttribute('aria-disabled')).toBe('true');
     expect(select.title).toBe('This component is no longer on the page.');
     select.click();
+    for (const type of ['click', 'click', 'dblclick']) options()[0].dispatchEvent(new MouseEvent(type, { bubbles: true }));
     expect(shell.selectComponent).not.toHaveBeenCalled();
     await stop(true);
   });

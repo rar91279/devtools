@@ -183,8 +183,12 @@ export class ProblemsTab {
 
   /** A repeat of the selected problem can come from another instance */
   @watch((tab: ProblemsTab) => JSON.stringify([tab.selected?.key, tab.selected?.componentId]))
-  async checkComponent(): Promise<void> {
+  componentChanged(): void {
     this.gone = false;
+    void this.checkComponent();
+  }
+
+  private async checkComponent(): Promise<void> {
     const { key, componentId } = this.selected ?? {};
     const gone = !!componentId && (await componentGone(this.debugHost, componentId));
     if (this.selected?.key === key && this.selected?.componentId === componentId) this.gone = gone;
