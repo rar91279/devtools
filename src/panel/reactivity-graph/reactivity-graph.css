@@ -248,6 +248,15 @@
   stroke-width: 2;
 }
 
+.graph-box.match .graph-shape {
+  fill: var(--graph-match);
+}
+
+/* Value and reason colours are made for the box's own surface */
+.graph-box.match text {
+  color: var(--text);
+}
+
 .graph-dot {
   fill: var(--kind);
 }
@@ -355,6 +364,12 @@
   }
 
   .graph-canvas .graph-box { --kind: CanvasText; }
+
+  .graph-canvas .graph-box.match {
+    --graph-match: Mark;
+    --kind: MarkText;
+    --text: MarkText;
+  }
 
   .graph-canvas text,
   .graph-details li::before { forced-color-adjust: none; }

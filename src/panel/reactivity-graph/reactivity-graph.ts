@@ -1,13 +1,17 @@
-import { bindable, watch } from 'aurelia';
+import { bindable, observable, watch } from 'aurelia';
 import { formatNumber, percent, plural } from '../../shared/notation';
 import { HIDDEN, previewHolds } from '../../shared/hide-secrets';
 import type { ComputedPropertyInfo, IControllerInfo } from '../../shared/types';
 import { shortReason, type FlowRow } from '../../shared/flow-chains';
+import type { SearchRow } from '../../sidebar/components/search-row';
+import { nextMatch } from '../../sidebar/components/tree-search';
 import { shownValue } from '../../sidebar/format';
 import { modeTitle } from '../../shared/observe-text';
 import { readHidePattern } from '../../sidebar/preferences';
+import { matchesText } from '../../sidebar/text-match';
 import { GraphCanvas, ZOOM_IN, ZOOM_OUT } from './graph-canvas';
 import { valueClass } from './graph-drawing';
+import { FIND_FROM, findBoxes } from './graph-find';
 import { KIND_WORDS, buildGraph, chainOf, cutChain, isOwn, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode, type GraphNodeKind, type Neighbours } from './graph-model';
 
 interface GraphNeighbour {
@@ -105,6 +109,18 @@ export class ReactivityGraph {
   /** Null until the user opens a box */
   details: GraphDetails | null = null;
   openError: string | null = null;
+  searchRow: SearchRow | null = null;
+  @observable findText = '';
+  matches: string[] = [];
+  /** The match of the last step */
+  match: string | null = null;
+  /** The last step for screen readers, which hear nothing from outside a modal dialog */
+  stepText = '';
+  /** Opened by its key, or in use: stays when the boxes get fewer */
+  searchOpened = false;
+  private searchable = 0;
+  /** The match a step opened this chain for, in a component too large to draw. The search goes on through the whole component until the user picks a chain */
+  private held: string | null = null;
   private readonly hide = readHidePattern();
   private structure: string | null = null;
   private model: GraphModel = NOTHING;
@@ -206,9 +222,56 @@ export class ReactivityGraph {
     return this.loading || !this.live;
   }
 
-  /** Draws one property's chain, or the whole component for an empty name */
-  show(property: string): void {
+  get isSearchShown(): boolean {
+    return this.searchable > FIND_FROM || this.searchOpened || !!this.findText;
+  }
+
+  get matchText(): string {
+    if (!this.findText.trim()) return '';
+    const total = this.matches.length;
+    return this.match ? `${formatNumber(this.matches.indexOf(this.match) + 1)} of ${formatNumber(total)}` : matchesText(total);
+  }
+
+  findTextChanged(): void {
+    this.match = null;
+    this.find();
+  }
+
+  /** What is drawn, or every box of a component too large to draw */
+  private find(): void {
+    const { canvas, isTooLarge, message, held, model } = this;
+    if (!canvas) return;
+    const boxes = isTooLarge && (message || held) ? model.nodes : canvas.drawn;
+    this.searchable = boxes.length;
+    this.matches = findBoxes(boxes, this.findText);
+    if (this.match && !this.matches.includes(this.match)) this.match = null;
+    canvas.mark(this.matches);
+  }
+
+  step(direction: 1 | -1): void {
+    const { canvas, matches, details } = this;
+    const id = nextMatch(matches, this.match, direction);
+    if (!canvas || !id) return;
+    if (!canvas.has(id)) this.show(this.chainWith(id), id);
+    this.match = id;
+    canvas.stepTo(id);
+    if (details) this.describe(id);
+    this.stepText = `Match ${formatNumber(matches.indexOf(id) + 1)} of ${formatNumber(matches.length)}: ${this.model.nodes.find((node) => node.id === id)!.name}`;
+  }
+
+  /** From the search back to the graph: to the match, or to where the user was */
+  leaveSearch(): void {
+    if (!this.findText) this.searchOpened = false;
+    const id = this.match ?? this.matches[0];
+    if (id && this.canvas?.has(id)) this.canvas.moveTo(id);
+    else this.canvas?.focus(this.canvas.selection);
+  }
+
+  /** Draws one property's chain, or the whole component for an empty name. `held` is a box a long chain must not cut away */
+  show(property: string, held: string | null = null): void {
     this.scope = this.canShow(property) ? property : '';
+    this.held = held;
+    this.match = null;
     this.draw();
     this.describe(null);
   }
@@ -223,14 +286,16 @@ export class ReactivityGraph {
     this.message = '';
     if (!model.nodes.length) this.message = 'This component has no bound or observed properties.';
     else if (!centre && this.isTooLarge) this.message = `This component has ${formatNumber(model.nodes.length)} boxes. Pick a property to see its chain.`;
-    const shown = this.message ? NOTHING : centre ? cutChain(chainOf(model, centre, joined), centre, MAX_BOXES) : model;
+    const shown = this.message ? NOTHING : centre ? cutChain(chainOf(model, centre, joined), centre, MAX_BOXES, this.held) : model;
     this.canvas?.draw({ model, joined, centre, shown }, keep);
+    this.find();
   }
 
-  /** A property whose chain holds the box, for a component too large to show whole */
+  /** The nearest property whose chain holds the box, for a component too large to show whole */
   private chainWith(id: string): string {
-    const near = chainOf(this.model, id, this.joined).nodes.filter((node) => isOwn(node) && this.hasRow(node.property));
-    return (near.find((node) => node.id === id) ?? near[0])?.property ?? '';
+    const { nodes, up, down } = chainOf(this.model, id, this.joined);
+    const properties = new Map(nodes.filter((node) => isOwn(node) && this.hasRow(node.property)).map((node) => [node.id, node.property]));
+    return properties.get([id, ...up, ...down].find((box) => properties.has(box)) ?? '') ?? '';
   }
 
   narrow(property: string): void {
@@ -272,7 +337,9 @@ export class ReactivityGraph {
     if (event.key !== 'Escape') return true;
     event.preventDefault();
     event.stopPropagation();
-    this.finish();
+    // The field keeps its Escape; this one comes from a button beside it
+    if ((event.target as Element).closest('search-row')) this.searchRow!.onEscape();
+    else this.finish();
     return false;
   }
 

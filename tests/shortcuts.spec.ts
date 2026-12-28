@@ -59,8 +59,8 @@ describe('the table and the templates', () => {
     expect(named(where('Dispatch the action'))).toEqual(tabsWith('aria-keyshortcuts="Control+Enter Meta+Enter"'));
   });
 
-  it('names every tab with a search row, the Elements pane and the inspector for the Find key', () => {
-    expect(named(where('Focus the search or filter')).sort()).toEqual([...tabsWith('<search-row'), 'Elements', 'inspector'].sort());
+  it('names every tab with a search row, the graph, the Elements pane and the inspector for the Find key', () => {
+    expect(named(where('Focus the search or filter')).sort()).toEqual([...tabsWith('<search-row'), 'reactivity', 'Elements', 'inspector'].sort());
   });
 
   it('names every list that opens a row with Alt+Enter', () => {

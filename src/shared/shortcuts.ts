@@ -39,7 +39,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'F2', where: 'Focused property row', action: 'Edit the value' },
   { keys: 'Shift+F10', where: 'Focused property row', action: 'Open the menu of the row' },
   { keys: 'W / B', where: 'Focused property row', action: 'Log changes to console / Pause when it changes' },
-  { keys: 'Ctrl+F / Cmd+F or /', where: 'Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, Elements pane, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)' },
+  { keys: 'Ctrl+F / Cmd+F or /', where: 'Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, reactivity graph, Elements pane, inspector', action: 'Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)' },
   { keys: 'Shift+click', where: 'A stack frame', action: 'Open the frame in your editor' },
   { keys: '+ / - / 0', where: 'Profiler Waterfall, reactivity graph', action: 'Zoom in / zoom out / show everything' },
   { keys: 'Ctrl+E / Cmd+E', where: 'Timeline, Profiler, Memory, Messaging (Messages), Store, i18n (Missing)', action: 'Start or stop recording; in Messaging and Store pause or resume it' },
@@ -52,6 +52,6 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: 'Alt+Enter', where: 'Messaging names', action: 'Go to the subscribers of the name' },
   { keys: 'Alt+Enter', where: 'Messaging subscribers', action: "Open the subscriber's code, or select its component" },
   { keys: 'Alt+Enter', where: 'Router routes', action: 'Use in Navigate for the focused route' },
-  { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route', action: 'Next / previous match' },
+  { keys: 'Enter / Shift+Enter', where: 'Find component (Components), Find route, Find in graph', action: 'Next / previous match' },
   { keys: 'Ctrl+Enter / Cmd+Enter', where: 'Store editor, Messaging payload', action: 'Dispatch the action, apply the imported state, or publish the message' },
 ];

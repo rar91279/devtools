@@ -86,7 +86,7 @@
 |Log changes to console / Pause when it changes
 
 |kbd:[Ctrl+F] / kbd:[Cmd+F] or kbd:[/]
-|Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, Elements pane, inspector
+|Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, Problems, reactivity graph, Elements pane, inspector
 |Focus the search or filter (inside the inspector: Filter properties; / not while typing in a text field)
 
 |kbd:[Shift+click]
@@ -138,7 +138,7 @@
 |Use in Navigate for the focused route
 
 |kbd:[Enter] / kbd:[Shift+Enter]
-|Find component (Components), Find route
+|Find component (Components), Find route, Find in graph
 |Next / previous match
 
 |kbd:[Ctrl+Enter] / kbd:[Cmd+Enter]

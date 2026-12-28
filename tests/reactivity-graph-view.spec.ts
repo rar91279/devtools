@@ -698,6 +698,212 @@ describe('reactivity-graph', () => {
     expect(view.calls).toEqual(['close', 'component aui-1']);
   });
 
+  describe('Find in graph', () => {
+    const line = (count: number) => ({ chains: Array.from({ length: count }, (_, i) => chain(`field${i}`)) });
+    const cust: DataFlowSnapshot = { chains: [
+      ...['custName', 'custMail', 'custCity'].map((name) => chain(name, { to: [part(name)] })),
+      chain('total', { getter: true, reads: ['custName'] }),
+      ...line(20).chains,
+    ] };
+    const row = () => view.one('search-row');
+    const field = () => view.one<HTMLInputElement>('.search-field');
+    const count = () => view.one('.search-count')?.textContent ?? '';
+    const type = async (text: string) => {
+      field().focus();
+      field().value = text;
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+      await tasksSettled();
+    };
+    const marked = () => view.boxes().filter((box) => box.classList.contains('match')).map(view.nameOf);
+    const pressed = () => view.boxes().filter((box) => box.getAttribute('aria-pressed') === 'true').map(view.nameOf);
+    const places = () => view.boxes().map((box) => box.getAttribute('transform'));
+    const find = () => view.press('f', { ctrlKey: true });
+
+    it('stands under the bar above 20 boxes; with 20 or fewer Ctrl+F or / opens it and Escape hides it', async () => {
+      view = await render(line(21));
+      expect(row().hasAttribute('hidden')).toBe(false);
+      expect(view.one('.graph-bar').nextElementSibling === row()).toBe(true);
+      await view.stop(true);
+      view = await render(line(20));
+      expect(row().hasAttribute('hidden')).toBe(true);
+      for (const [key, init] of [['f', { ctrlKey: true }], ['f', { metaKey: true }], ['/', {}]] as const) {
+        await view.press(key, init);
+        expect([row().hasAttribute('hidden'), document.activeElement === field(), field().placeholder]).toEqual([false, true, 'Find in graph']);
+        await view.press('Escape');
+        expect([row().hasAttribute('hidden'), view.focused()]).toEqual([true, 'graph-canvas']);
+      }
+      expect(view.calls).toEqual([]);
+    });
+
+    it('marks every box whose name or binding holds the text and moves nothing', async () => {
+      view = await render(cust);
+      const [before, camera] = [places(), view.camera()];
+      await type('cust');
+      expect(marked().sort()).toEqual(['custCity', 'custMail', 'custName']);
+      expect(count()).toBe('3 matches');
+      expect([places(), view.camera(), pressed(), view.lit().length]).toEqual([before, camera, [], view.boxes().length]);
+      await type('zzz');
+      expect([marked(), count(), view.one('[aria-label="Next match"]').getAttribute('aria-disabled')]).toEqual([[], 'No matches', 'true']);
+    });
+
+    it('never finds a value, hidden or not', async () => {
+      view = await render({ chains: [chain('password'), chain('note')] }, { values: [value('password', 'hunter2'), value('note', 'hello')] });
+      await find();
+      for (const text of ['hunter', 'hello', 'hidden']) {
+        await type(text);
+        expect([count(), marked()]).toEqual(['No matches', []]);
+      }
+    });
+
+    it('steps with Enter and Shift+Enter, wraps, keeps focus, zoom and closed details, and says where it is', async () => {
+      view = await render(cust);
+      await type('cust');
+      const order = marked();
+      const zoom = view.camera()[2];
+      for (const [shiftKey, at] of [[false, 0], [false, 1], [false, 2], [false, 0], [true, 2]] as const) {
+        await view.press('Enter', { shiftKey });
+        expect([count(), pressed(), view.isOpen(), document.activeElement === field(), view.camera()[2]]).toEqual([`${at + 1} of 3`, [order[at]], false, true, zoom]);
+      }
+      expect(view.one('.sr-only[role="status"]').textContent).toBe(`Match 3 of 3: ${order[2]}`);
+      await type('custN');
+      expect(count()).toBe('1 match');
+    });
+
+    it('brings the match into view', async () => {
+      Element.prototype.getBoundingClientRect = () => ({ ...CANVAS, width: 300, height: 200 }) as DOMRect;
+      view = await render(cust);
+      await type('field19');
+      await view.press('Enter');
+      const [x, y, zoom] = view.camera();
+      const [left, top] = view.box('field19').getAttribute('transform')!.match(/[\d.]+/g)!.map(Number);
+      expect([x + left * zoom >= 24, x + left * zoom < 300, y + top * zoom >= 24, y + top * zoom < 200]).toEqual([true, true, true, true]);
+    });
+
+    it('lights the chain of the match and never dims another one', async () => {
+      view = await render(cust);
+      await type('cust');
+      await view.press('Enter');
+      const lit = view.lit();
+      for (const name of ['custName', 'total', 'custMail', 'custCity']) expect(lit).toContain(name);
+      expect(lit).not.toContain('field0');
+      expect(view.on()).not.toContain('custMail');
+    });
+
+    it('open details follow a step', async () => {
+      view = await render(cust);
+      await view.click(view.box('total'));
+      await type('custMail');
+      await view.press('Enter');
+      expect([view.one('h3').textContent, document.activeElement === field()]).toEqual(['custMail', true]);
+    });
+
+    it('Down goes to the current match, else to the first', async () => {
+      view = await render(cust);
+      await type('cust');
+      const order = marked();
+      await view.press('ArrowDown');
+      expect(view.focused()).toBe(order[0]);
+      field().focus();
+      await view.press('Enter');
+      await view.press('Enter');
+      await view.press('ArrowDown');
+      expect([view.focused(), count()]).toEqual([order[1], '2 of 3']);
+    });
+
+    it('Escape clears the text, goes back to the graph and then closes it, also from a button of the row', async () => {
+      view = await render(cust);
+      await type('cust');
+      await view.press('Escape');
+      expect([field().value, marked(), document.activeElement === field(), view.calls]).toEqual(['', [], true, []]);
+      await view.press('Escape');
+      expect([view.focused(), row().hasAttribute('hidden'), view.calls]).toEqual(['graph-canvas', false, []]);
+      await type('cust');
+      const next = view.one<HTMLButtonElement>('[aria-label="Next match"]');
+      next.focus();
+      await view.press('Escape');
+      expect([field().value, document.activeElement === field(), view.calls]).toEqual(['', true, []]);
+      await view.press('Escape');
+      await view.press('Escape');
+      expect(view.calls).toEqual(['close']);
+    });
+
+    it('searches only the drawn chain, and never "and n more"', async () => {
+      view = await render({ chains: [chain('name', { bindable: true, mode: 'toView', from: [part('name', { componentId: 'aui-1', componentName: 'app', property: 'name', binding: 'name.bind="name"' })], more: 4 }), chain('surname')] }, { property: 'name' });
+      await find();
+      await type('name');
+      expect(marked().sort()).toEqual(['app.name', 'name']);
+      await type('more');
+      expect(count()).toBe('No matches');
+      await type('name');
+      const select = view.one<HTMLSelectElement>('select');
+      select.value = '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await tasksSettled();
+      expect([marked().sort(), count()]).toEqual([['app.name', 'name', 'surname'], '3 matches']);
+    });
+
+    it('stays through a refresh, and counts anew when the current match is gone', async () => {
+      view = await render(cust, { values: [value('custMail', 'a')] });
+      await type('cust');
+      const order = marked();
+      await view.press('Enter');
+      await view.press('Enter');
+      view.component.source = sourceOf(cust, 'counter', [value('custMail', 'a text that needs a wider box')]);
+      await tasksSettled();
+      expect([marked().sort(), count(), pressed(), field().value]).toEqual([[...order].sort(), '2 of 3', [order[1]], 'cust']);
+      const camera = view.camera();
+      view.component.source = sourceOf({ chains: cust.chains.filter((item) => item.property !== order[1]) }, 'counter', []);
+      await tasksSettled();
+      expect([marked(), count(), pressed(), view.camera()]).toEqual([order.filter((name) => name !== order[1]), '2 matches', [], camera]);
+    });
+
+    it('keeps the row while it has the focus and the boxes get fewer', async () => {
+      view = await render(line(21));
+      field().focus();
+      view.component.source = sourceOf(line(5), 'counter');
+      await tasksSettled();
+      expect([row().hasAttribute('hidden'), document.activeElement === field()]).toEqual([false, true]);
+    });
+
+    describe('above the limit', () => {
+      const parts = (property: string, count: number) => chain(property, { to: Array.from({ length: count }, (_, i) => part(`${property} + ${i}`)) });
+      const bindings = () => view.boxes().filter((box) => box.classList.contains('match')).map((box) => box.querySelector('.graph-quiet')?.textContent ?? '');
+
+      it('opens a chain that holds the match, also one the chain had cut away', async () => {
+        view = await render({ chains: [parts('hub', 397), parts('name', 1)] });
+        expect([view.boxes().length, row().hasAttribute('hidden')]).toEqual([0, false]);
+        await type('hub + 396');
+        expect(count()).toBe('1 match');
+        await view.press('Enter');
+        expect([view.one<HTMLSelectElement>('select').value, view.boxes().length <= 300, count(), document.activeElement === field()]).toEqual(['hub', true, '1 of 1', true]);
+        expect(bindings()).toEqual(['text hub + 396']);
+        expect(pressed()).toHaveLength(1);
+        view.component.source = sourceOf({ chains: [parts('hub', 398), parts('name', 1)] }, 'counter');
+        await tasksSettled();
+        expect([bindings(), count(), pressed().length]).toEqual([['text hub + 396'], '1 of 1', 1]);
+      });
+
+      it('goes on through all matches from chain to chain, until the user picks a chain', async () => {
+        view = await render({ chains: [parts('hub', 397), parts('custName', 2), chain('custMail')] });
+        await type('cust');
+        const total = Number(count().split(' ')[0]);
+        expect(total).toBe(4);
+        const scopes: string[] = [];
+        for (let i = 0; i < total; i++) {
+          await view.press('Enter');
+          expect([count(), pressed().length]).toEqual([`${i + 1} of ${total}`, 1]);
+          scopes.push(view.one<HTMLSelectElement>('select').value);
+        }
+        expect(new Set(scopes)).toEqual(new Set(['custName', 'custMail']));
+        const select = view.one<HTMLSelectElement>('select');
+        select.value = 'custName';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await tasksSettled();
+        expect(count()).toBe('3 matches');
+      });
+    });
+  });
+
   describe('while it stays open', () => {
     const copy = (snapshot: DataFlowSnapshot): DataFlowSnapshot => JSON.parse(JSON.stringify(snapshot));
     const counter = (content: unknown = 1) => sourceOf(copy(v2.counter), 'counter', [value('value', content)]);
@@ -898,6 +1104,12 @@ describe('reactivity-graph styles', () => {
   it('uses magenta only for the selection, the focus and the lit chain', () => {
     const magenta = rules.filter(([, body]) => /var\(--(accent|wf-component)/.test(body)).map(([selector]) => selector);
     expect(magenta).toEqual(['.graph-canvas:focus-visible', '.graph-box[aria-pressed="true"] .graph-shape', '.graph-box:focus-visible .graph-ring', '.graph-edge.on path']);
+  });
+
+  it('marks a match in a colour of its own, with plain texts, also in forced colours', () => {
+    expect(css).toMatch(/\.graph-box\.match \.graph-shape \{\s*fill: var\(--graph-match\);/);
+    expect(css).toMatch(/\.graph-box\.match text \{\s*color: var\(--text\);/);
+    expect(css).toMatch(/forced-colors: active\) \{[\s\S]*\.graph-box\.match \{[^}]*--graph-match: Mark;[^}]*--text: MarkText;/);
   });
 
   it('colours the kinds by four roles, and has no shadow, gradient or glow', () => {

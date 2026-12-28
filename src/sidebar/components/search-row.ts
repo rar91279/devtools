@@ -23,7 +23,7 @@ const rows = new Set<SearchRow>();
 
 /**
  * Ctrl+F and / go to the row whose `data-find` area holds the focus, else to the visible tab's (`data-find="tab"`).
- * A details pane around a shared view is its area too (`data-find="pane"`).
+ * A details pane around a shared view is its area too (`data-find="pane"`). A modal dialog keeps the key from the tab behind it.
  * One window capture listener for all rows, so a handled key never reaches the DevTools keyboard forwarder on document.
  */
 function onFind(event: KeyboardEvent): void {
@@ -31,7 +31,7 @@ function onFind(event: KeyboardEvent): void {
   const usable = [...rows].filter((row) => row.canFind);
   const target = event.target instanceof Node ? event.target : null;
   const around = usable.filter((row) => row.area!.contains(target));
-  const row = around.find((r) => !around.some((other) => other !== r && r.area!.contains(other.area))) ?? usable.find((r) => r.area!.getAttribute('data-find') === 'tab');
+  const row = around.find((r) => !around.some((other) => other !== r && r.area!.contains(other.area))) ?? usable.find((r) => r.area!.matches('dialog')) ?? usable.find((r) => r.area!.getAttribute('data-find') === 'tab');
   if (!row) return;
   event.preventDefault();
   event.stopPropagation();
@@ -129,14 +129,19 @@ export class SearchRow {
   onKeydown(event: KeyboardEvent): void {
     this.onKey?.(event);
     if (event.defaultPrevented || event.isComposing) return;
-    if (event.key === 'Escape' && this.hasText) this.clear();
-    else if (event.key === 'Escape' || event.key === 'ArrowDown') this.whenApplied(() => this.focusList?.(false));
+    if (event.key === 'Escape') this.onEscape();
+    else if (event.key === 'ArrowDown') this.whenApplied(() => this.focusList?.(false));
     else if (event.key === 'Enter' && !event.altKey) {
       if (this.step) this.stepTo(event.shiftKey ? -1 : 1);
       else this.whenApplied(() => this.focusList?.(true));
     } else return;
     event.preventDefault();
     event.stopPropagation();
+  }
+
+  onEscape(): void {
+    if (this.hasText) this.clear();
+    else this.whenApplied(() => this.focusList?.(false));
   }
 
   stepTo(direction: 1 | -1): void {

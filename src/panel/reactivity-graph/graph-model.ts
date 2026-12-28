@@ -236,14 +236,22 @@ export function chainOf(model: GraphModel, id: string, { to, from } = neighbours
   };
 }
 
-/** The chain's nearest boxes; the others become one "and <n> more" box on each side */
-export function cutChain(chain: GraphChain, id: string, max: number): GraphModel {
+/** The chain's nearest boxes; the others become one "and <n> more" box on each side. `hold` stays too, with the boxes that lead to it */
+export function cutChain(chain: GraphChain, id: string, max: number, hold: string | null = null): GraphModel {
   if (chain.nodes.length <= max) return chain;
   const { to, from } = neighbours(chain);
   // A Set keeps growing while it is walked, so this goes outwards from the box, step by step
   const near = new Set([id]);
-  for (const at of near) for (const next of [...from.get(at)!, ...to.get(at)!]) near.add(next);
-  const kept = new Set([...near].slice(0, max - 2));
+  const reachedFrom = new Map<string, string>();
+  for (const at of near) {
+    for (const next of [...from.get(at)!, ...to.get(at)!]) {
+      if (!near.has(next)) reachedFrom.set(next, at);
+      near.add(next);
+    }
+  }
+  const path: string[] = [];
+  for (let at = hold; at && near.has(at); at = reachedFrom.get(at) ?? null) path.push(at);
+  const kept = new Set([...new Set([...path, ...near])].slice(0, max - 2));
   const nodes = chain.nodes.filter((node) => kept.has(node.id));
   const edges = chain.edges.filter((edge) => kept.has(edge.from) && kept.has(edge.to));
   const left = chain.nodes.filter((node) => !kept.has(node.id));

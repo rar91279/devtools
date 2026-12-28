@@ -6,7 +6,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ### Added
 
-- **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details after a click, zoom and arrow keys. It opens at 100 %. The parts with a reason come first, and callbacks, watchers and getters open in Sources or your editor. It follows the page while it is open. Aurelia 1 and 2.
+- **Reactivity graph**: *Show graph* in the Reactivity section of the Aurelia panel draws one property's chain, or the whole component, as boxes and arrows over the panel, with values, reasons, highlighting, details after a click, zoom and arrow keys. It opens at 100 %. The parts with a reason come first, and callbacks, watchers and getters open in Sources or your editor. *Find in graph* (Ctrl+F) marks the boxes whose name or binding holds a text, and Enter steps through them. It follows the page while it is open. Aurelia 1 and 2.
 
 - **Measure startup** in Components, at the end of Lifecycle hooks, reloads the page once and shows how the selected component starts: constructor, hooks, template, children and total, each with its time and what it waited for. It waits for a component behind a route or button, and *Show in Profiler* opens the recording beside your own. The Profiler times the constructor, `created`, `hydrating` and `hydrated` too. Aurelia 1 and 2.
 

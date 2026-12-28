@@ -1,5 +1,5 @@
 <template>
-  <dialog ref="dialog" class="graph-dialog" aria-labelledby="graph-title" keydown.trigger="onKeydown($event)" close.trigger="finish()">
+  <dialog ref="dialog" class="graph-dialog" data-find aria-labelledby="graph-title" keydown.trigger="onKeydown($event)" close.trigger="finish()">
     <div class="graph-view" tabindex="-1">
       <div class="graph-bar">
         <h2 id="graph-title">${title}</h2>
@@ -17,6 +17,18 @@
         <span class="graph-rule"></span>
         <button type="button" class="text-btn" data-icon="close" aria-label="Close" title="Close the graph (Esc)" click.trigger="finish()"></button>
       </div>
+      <search-row class="list-search"
+                  component.ref="searchRow"
+                  hidden.bind="!isSearchShown"
+                  placeholder="Find in graph"
+                  shortcuts="Control+F Meta+F"
+                  value.two-way="findText"
+                  count.bind="matchText"
+                  focus-list.bind="() => leaveSearch()"
+                  before-find.bind="() => searchOpened = true"
+                  step.bind="(direction) => step(direction)"
+                  step-disabled.bind="!matches.length"
+                  focusin.trigger="searchOpened = true"></search-row>
       <div if.bind="isLoading" class="loading-bar" aria-hidden="true"></div>
       <p class="graph-notice" role="status">${notice}</p>
       <div class="graph-main ${isDimmed ? 'graph-old' : ''}">
@@ -67,7 +79,8 @@
           <p if.bind="details.leadsTo" class="graph-muted graph-leads">Leads to ${details.leadsTo}.</p>
         </aside>
       </div>
-      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Enter opens and closes the details, Esc closes.</p>
+      <span class="sr-only" role="status">${stepText}</span>
+      <p id="graph-keys" class="sr-only">Arrow keys move between boxes, Shift and arrow keys move the graph, plus and minus zoom, 0 fits, Ctrl+F finds a box, Enter opens and closes the details, Esc closes.</p>
     </div>
   </dialog>
 </template>

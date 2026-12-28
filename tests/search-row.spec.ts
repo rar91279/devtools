@@ -213,6 +213,17 @@ describe('search-row', () => {
     expect(document.activeElement!.getAttribute('aria-label')).toBe('detail');
   });
 
+  it('in a dialog goes to the search of the dialog, also when nothing has the focus', async () => {
+    const element = await defineElement('search-row', SearchRow, 'src/sidebar/components/search-row.html');
+    const fixture = createFixture('<div data-find="tab"><search-row placeholder="tab"></search-row></div><dialog data-find><search-row placeholder="dialog"></search-row></dialog>', class {}, [element]);
+    await fixture.startPromise;
+    stop = () => fixture.stop(true);
+    fixture.appHost.querySelector('dialog')!.showModal();
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement!.getAttribute('placeholder')).toBe('dialog');
+  });
+
   it('leaves Ctrl+F to Chrome where only a detail pane has a search and the focus is outside', async () => {
     const { root, input } = await render('');
     expect([press(root, 'f', { ctrlKey: true }).defaultPrevented, document.activeElement === input]).toEqual([false, false]);

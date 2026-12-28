@@ -12,6 +12,7 @@ const templates = (dir: string): string[] =>
 
 describe('Search row', () => {
   const rows: Record<string, string[]> = {
+    'panel/reactivity-graph/reactivity-graph.html': ['Find in graph'],
     'panel/tabs/components-tab.html': ['Find component'],
     'panel/tabs/i18n-tab.html': ['Filter keys'],
     'panel/tabs/messaging-tab.html': ['Filter messages', 'Filter channels and signals'],
@@ -65,7 +66,7 @@ describe('Search row', () => {
     for (const file of Object.keys(rows)) {
       if (file.includes('component-search')) continue;
       expect([file, read(file).match(/focus-list\.bind=/g)?.length]).toEqual([file, rows[file].length]);
-      expect([file, read(file).includes(file.startsWith('panel/') ? 'data-find="tab"' : 'data-find')]).toEqual([file, true]);
+      expect([file, read(file).includes(file.startsWith('panel/tabs/') ? 'data-find="tab"' : 'data-find')]).toEqual([file, true]);
     }
   });
 });

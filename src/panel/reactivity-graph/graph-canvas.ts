@@ -1,5 +1,5 @@
 import { layoutGraph, type GraphLayout, type Size } from './graph-layout';
-import { chainOf, neighbours, type GraphModel, type Neighbours } from './graph-model';
+import { chainOf, neighbours, type GraphModel, type GraphNode, type Neighbours } from './graph-model';
 import { arrowElements, arrowMarker, boxElement, fitsValue, measureBox, svg, updateValue, type Box, type BoxSize } from './graph-drawing';
 
 /** Only Fit goes below it, for a graph that needs it */
@@ -95,6 +95,8 @@ export class GraphCanvas {
   /** The clicked box, until the details have taken their room */
   private chosen: string | null = null;
   private tabStop: string | null = null;
+  /** What Find in graph found: marked and never dimmed */
+  private matches: ReadonlySet<string> = new Set();
   private drag: { x: number; y: number; far: boolean } | null = null;
 
   constructor(
@@ -188,6 +190,11 @@ export class GraphCanvas {
     return this.selected;
   }
 
+  /** In the order of Home, End and Find in graph */
+  get drawn(): readonly GraphNode[] {
+    return this.layout?.nodes ?? [];
+  }
+
   has(id: string): boolean {
     return this.boxes.has(id);
   }
@@ -198,6 +205,19 @@ export class GraphCanvas {
     this.selected = id;
     if (id) this.boxes.get(id)?.setAttribute('aria-pressed', 'true');
     this.highlight(this.resting(), this.hovered);
+  }
+
+  mark(ids: readonly string[]): void {
+    this.matches = new Set(ids);
+    this.highlight(this.pinned, this.hovered);
+  }
+
+  /** Selects a box and shows its chain, while the focus stays where it is */
+  stepTo(id: string): void {
+    this.moved = true;
+    this.setTabStop(id);
+    this.select(id);
+    this.revealChain(id);
   }
 
   focus(id: string | null = null): void {
@@ -278,8 +298,10 @@ export class GraphCanvas {
     for (const element of [...this.boxes.values(), ...(this.edges.children as Iterable<SVGGElement>)]) {
       const id = element.dataset.id!;
       const on = !!lit?.has(id);
+      const match = this.matches.has(id);
       element.classList.toggle('on', on);
-      element.classList.toggle('dim', !!bright && !on && !bright.has(id));
+      element.classList.toggle('match', match);
+      element.classList.toggle('dim', !!bright && !on && !match && !bright.has(id));
     }
   }
 

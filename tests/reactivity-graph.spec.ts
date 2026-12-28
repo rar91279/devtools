@@ -2,6 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import type { DataFlowChain, DataFlowHop, DataFlowSnapshot } from '@/shared/types';
 import { FlowChains } from '@/shared/flow-chains';
 import { layoutGraph, type GraphLayout, type Size } from '@/panel/reactivity-graph/graph-layout';
+import { FIND_FROM, findBoxes } from '@/panel/reactivity-graph/graph-find';
 import { KIND_WORDS, buildGraph, chainOf, cutChain, neighbours, ownId, structureOf, trackedGetters, type GraphModel, type GraphNode } from '@/panel/reactivity-graph/graph-model';
 import snapshots from './fixtures/data-flow.json';
 
@@ -293,6 +294,17 @@ describe('Reactivity graph limits and refresh', () => {
     expect(cutChain(whole, ownId('g10'), 21) === whole).toBe(true);
   });
 
+  it('keeps one box in a cut chain, with the boxes that lead to it, and stays within the limit', () => {
+    const model = graph(chain('hub', { to: Array.from({ length: 20 }, (_, i) => part(`hub + ${i}`)) }), getter('far', ['hub']), getter('farther', ['far']));
+    const last = model.nodes.find((node) => node.binding === 'hub + 19')!.id;
+    const whole = chainOf(model, ownId('hub'));
+    const names = (hold?: string) => cutChain(whole, ownId('hub'), 6, hold).nodes.map((node) => node.id);
+    expect(names()).not.toContain(last);
+    expect([names(last).includes(last), names(last).length]).toEqual([true, names().length]);
+    expect(names(ownId('farther'))).toEqual(expect.arrayContaining(['hub', 'far', 'farther'].map(ownId)));
+    expect(names('gone')).toEqual(names());
+  });
+
   it('never draws more than the limit, also with cycles', () => {
     const model = generated(300, 7);
     for (const node of model.nodes.slice(0, 40)) {
@@ -310,6 +322,25 @@ describe('Reactivity graph limits and refresh', () => {
     expect(at({ a: '1' })).toBe(at({ a: '2' }));
     expect(at({ a: '1' })).toBe(at({}));
     expect(at({ a: '1' })).not.toBe(at({ a: '1' }, 'none'));
+  });
+});
+
+describe('Find in graph', () => {
+  const model = graphOf({ chains: [
+    chain('customerName', { bindable: true, mode: 'toView', from: [part('user', { componentId: 'aui-1', componentName: 'app', property: 'user', binding: 'customer-name.bind="user"' })], more: 4, to: [part('customerName'), part('customerName + suffix', { property: 'title' })] }),
+    getter('total', ['customerName']),
+  ] }, { total: '"customer 7"', customerName: '"Ada"' });
+  const found = (text: string) => findBoxes(model.nodes, text).map((id) => model.nodes.find((node) => node.id === id)!.name);
+
+  it('finds the names and the bindings, ignoring case, in the order of the boxes', () => {
+    expect(FIND_FROM).toBe(20);
+    expect(found('TOTAL')).toEqual(['total']);
+    expect(found('suffix')).toEqual(['<span> title']);
+    expect(found(' customername ')).toEqual(['customerName', '<span> title']);
+  });
+
+  it('finds no value, no box for the rest and nothing for an empty text', () => {
+    expect([found('ada'), found('customer 7'), found('more'), found(''), found('  ')]).toEqual([[], [], [], [], []]);
   });
 });
 

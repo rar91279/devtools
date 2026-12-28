@@ -152,6 +152,9 @@ describe('design tokens', () => {
       const low = (names: string[], least: number) => names.filter((token) => contrast(color(token), color('--graph-surface')) < least);
       expect(low(['--text', '--text-muted', '--warn', '--syntax-string', '--syntax-number', '--syntax-boolean'], 4.5)).toEqual([]);
       expect(low(['--wf-request', '--text-muted', '--wf-template', '--wf-navigation', '--accent'], 3)).toEqual([]);
+      const onMatch = (names: string[], least: number) => names.filter((token) => contrast(color(token), color('--graph-match')) < least);
+      expect(onMatch(['--text'], 4.5)).toEqual([]);
+      expect(onMatch(['--wf-request', '--text-muted', '--wf-template', '--wf-navigation', '--accent'], 3)).toEqual([]);
       const [r, g, b] = color('--text-faint');
       expect(contrast(over([r, g, b, arrowShare], color('--bg')), color('--bg'))).toBeGreaterThanOrEqual(3);
     });
