@@ -21,6 +21,11 @@ const WATCH_OFF: PropertyWatchState = { log: false, break: false };
 let listSeq = 0;
 
 export type WatchKind = keyof PropertyWatchState;
+/** id: what setPropertyWatch takes; name: what the Console line begins with */
+export interface WatchTarget { id: string; name: string }
+
+export const countWatched = (rows: Array<Pick<Property, 'watch' | 'expandedValue'>> | null | undefined): number =>
+  rows?.reduce((total, row) => total + (row.watch?.log || row.watch?.break ? 1 : 0) + countWatched(row.expandedValue?.properties), 0) ?? 0;
 
 /** What a confirmed Log changes or Pause when it changes toggle says */
 export function watchAnnouncement(label: string, previous: PropertyWatchState, result: PropertyWatchState): string | null {
@@ -140,6 +145,8 @@ export class PropertyList implements ICustomElementViewModel {
   /** When set, each row whose path is plain keys offers Pin in log */
   @bindable pin: ((path: Array<string | number>) => void) | null = null;
   @bindable watchable = false;
+  /** Whose values the rows are when no component owns them */
+  @bindable watchTarget: WatchTarget | null = null;
   @bindable detached = false;
   /** Picks the dirty-check fix to name: @computedFrom on Aurelia 1 */
   @bindable aureliaVersion: number | null = null;
@@ -240,7 +247,7 @@ export class PropertyList implements ICustomElementViewModel {
     const pinLabel = this.pin && row.path.every((key) => typeof key !== 'object') ? `Pin in log: ${statePath(row.path as Array<string | number>)}` : '';
     const modeLabel = row.property.bindingMode ?? (this.showUnbound && row.depth === 0 ? NOT_BOUND : '');
     const observed = row.depth === 0 && !isCodeField(row.property, this.injectedFields) ? observeTitle(row.property.name, row.property.observe, this.aureliaVersion, row.property.observe === 'none' && this.fromViewFields.includes(row.property.name)) : null;
-    const nameTitle = observed ?? row.property.name;
+    const nameTitle = observed ?? ((showWatch && !this.detached && row.property.watchReason) || row.property.name);
     return { ...row, editable, addKind, canDelete, showWatch, canWatch, canReveal, title, placeholder, pinLabel, isGroup: false, modeLabel, nameTitle, observeTitle: observed, nameClass: observed ? 'not-observed' : '', markedName: this.marked(row.property.name), markedValue, hasMenu: editable || this.loggable || canWatch || canReveal || !!addKind || canDelete || !!pinLabel };
   }
 
@@ -705,7 +712,12 @@ ${this.readOnlyTitle}` : value;
   }
 
   canWatch(property: Property): boolean {
-    return property.watchable === true && !this.detached && !property.watchPending && !!this.owner?.instanceId;
+    return property.watchable === true && !this.detached && !property.watchPending && !!this.watched;
+  }
+
+  private get watched(): WatchTarget | null {
+    const { owner } = this;
+    return this.watchTarget ?? (owner?.instanceId ? { id: owner.instanceId, name: owner.name ?? '' } : null);
   }
 
   toggleWatch(property: Property, kind: WatchKind): Promise<void> {
@@ -720,11 +732,12 @@ ${this.readOnlyTitle}` : value;
   }
 
   private async requestWatch(property: Property, pair: PropertyWatchState): Promise<void> {
+    const { id, name } = this.watched!;
     const previous = property.watch ?? WATCH_OFF;
     property.watch = pair;
     property.watchPending = true;
     const path = this.watchPaths.get(property) ?? [property.name];
-    const result = await withinTimeout(this.debugHost.setPropertyWatch(this.owner!.instanceId!, path.length > 1 ? path : property.name, pair));
+    const result = await withinTimeout(this.debugHost.setPropertyWatch(id, path.length > 1 ? path : property.name, pair));
     property.watchPending = false;
     if (isHookCallError(result)) {
       property.watch = previous.log || previous.break ? previous : null;
@@ -734,7 +747,7 @@ ${this.readOnlyTitle}` : value;
     }
     property.watch = result.log || result.break ? result : null;
     property.watchError = null;
-    const message = watchAnnouncement(`${this.owner?.name ?? ''}.${path.join('.')}`, previous, result);
+    const message = watchAnnouncement(`${name}.${path.join('.')}`, previous, result);
     if (message) this.announcer.announce(message);
   }
 

@@ -9,10 +9,11 @@ export interface FrameTree { document: number; apps?: ComponentNode[] }
 
 interface KeptWatch {
   frame: Frame;
-  /** null while it is looked for on the reloaded page */
+  /** A component, or service#<container>#<name>; null while it is looked for on the reloaded page */
   id: string | null;
+  target: Target;
   document: number;
-  /** Empty while no tree could be read since the watch was set */
+  /** To the component, or to the one that owns the container of the service. Empty for a root container, and while no tree could be read since the watch was set */
   steps: PathStep[];
   path: Property;
   state: PropertyWatchState;
@@ -34,6 +35,19 @@ export const REFRESH_MS = 1000;
 
 const sameFrame = (a: Frame, b: Frame) => a?.split('#')[0] === b?.split('#')[0];
 const keyOf = (path: Property) => JSON.stringify([path].flat());
+
+/** What stays the same on the next document; component: the id that does not, null for a service in a root container */
+interface Target { component: string | null; container?: string; service?: string }
+
+function targetOf(id: string): Target {
+  const [kind, container, ...name] = id.split('#');
+  if (kind !== 'service') return { component: id };
+  const service = name.join('#');
+  return container.startsWith('root:') ? { component: null, container, service } : { component: container, service };
+}
+const idOn = ({ container, service }: Target, component: string | undefined) => (service === undefined ? component! : `service#${container ?? component}#${service}`);
+const sameTarget = (a: Target, b: Target) => a.container === b.container && a.service === b.service;
+const pathTo = (apps: ComponentNode[], { component }: Target): PathStep[] | null => (component === null ? [] : selectionPath(apps, component));
 
 /** Log and Pause watches of the open DevTools, set again by name path on the next document; memory only, so they end with DevTools */
 export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, readOrigin }: WatchKeeperOptions) {
@@ -57,11 +71,12 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
     if (current !== load) return;
     origin = from;
     const known = watches.find((w) => w.frame === frame && w.id === componentId)?.steps ?? [];
-    const steps = tree && (tree.apps ? selectionPath(tree.apps, componentId) : known);
+    const target = targetOf(componentId);
+    const steps = tree && (tree.apps ? pathTo(tree.apps, target) : known);
     const at = JSON.stringify(steps);
-    drop((w) => w.frame === frame && keyOf(w.path) === keyOf(path) && (w.id === componentId || (!w.id && JSON.stringify(w.steps) === at)));
+    drop((w) => w.frame === frame && keyOf(w.path) === keyOf(path) && (w.id === componentId || (!w.id && sameTarget(w.target, target) && JSON.stringify(w.steps) === at)));
     if (!tree || !steps || !(state.log || state.break)) return;
-    watches.push({ frame, id: componentId, document: tree.document, steps, path, state });
+    watches.push({ frame, id: componentId, target, document: tree.document, steps, path, state });
     if (!tree.apps) refreshSoon();
   }
 
@@ -78,7 +93,7 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
       if (frame) drop((w) => w.frame === frame && !!w.id && w.document !== tree.document);
       if (!tree.apps) continue;
       for (const watch of watches.filter((w) => w.frame === frame && w.id && w.document === tree.document)) {
-        const steps = selectionPath(tree.apps, watch.id!);
+        const steps = pathTo(tree.apps, watch.target);
         if (steps) watch.steps = steps;
         else drop((w) => w === watch);
       }
@@ -86,7 +101,7 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
   }
 
   function treeChanged(frame: Frame, removed: TreeChangedPayload['removed']): void {
-    drop((w) => sameFrame(w.frame, frame) && !!w.id && removed.includes(w.id));
+    drop((w) => sameFrame(w.frame, frame) && !!w.id && removed.includes(w.target.component!));
     if (watches.some((w) => sameFrame(w.frame, frame) && w.id)) refreshSoon();
   }
 
@@ -124,17 +139,20 @@ export function createWatchKeeper({ readTree, setWatch, installIn, onRestored, r
       installIn(frame);
     }
     for (const watch of tree?.apps ? waiting() : []) {
-      const found = watches.includes(watch) ? matchPath(tree!.apps!, watch.steps) : null;
-      if (found?.depth !== watch.steps.length) continue;
-      const result = await setWatch(frame, found.id, watch.path, watch.state);
+      if (!watches.includes(watch)) continue;
+      const found = matchPath(tree!.apps!, watch.steps);
+      if (!watch.target.container && found?.depth !== watch.steps.length) continue;
+      const id = idOn(watch.target, found?.id);
+      const result = await setWatch(frame, id, watch.path, watch.state);
       if (current !== load) return;
-      // Not observed yet: observers appear while the bindings bind
+      // Not observed yet: observers appear while the bindings bind. A service may not be created yet, and is never created for this
       if (!result || isHookCallError(result)) continue;
-      watch.id = found.id;
+      watch.id = id;
+      watch.target = targetOf(id);
       watch.document = tree!.document;
       // The answer came after the deadline: the watch is on, so it is kept
-      if (!watches.some((w) => w.frame === frame && w.id === found.id && keyOf(w.path) === keyOf(watch.path))) watches.push(watch);
-      onRestored(frame, found.id);
+      if (!watches.some((w) => w.frame === frame && w.id === id && keyOf(w.path) === keyOf(watch.path))) watches.push(watch);
+      onRestored(frame, id);
     }
     if (waiting().length) setTimeout(() => current === load && void look(frame, current, installed, Math.min(2 * wait, MAX_RETRY_MS)), wait);
   }

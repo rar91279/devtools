@@ -60,6 +60,74 @@ describe('watch keeper', () => {
     expect(onRestored.mock.calls).toEqual([[null, 'new']]);
   });
 
+  describe('of services', () => {
+    const LAZY = { error: 'not-instantiated' };
+
+    it('sets a watch of the root container again once the service exists', async () => {
+      await watch('service#root:0#SessionStore', 'user', LOG);
+      setWatch.mockResolvedValue(LAZY);
+      await reload(page(2));
+      await pass(2000);
+      expect(onRestored).not.toHaveBeenCalled();
+      setWatch.mockImplementation(async (_frame: unknown, _id: unknown, _path: unknown, state: unknown) => state);
+      await pass(1000);
+      const calls = setWatch.mock.calls.length;
+      expect(setWatch.mock.calls.at(-1)).toEqual([null, 'service#root:0#SessionStore', 'user', LOG]);
+      await pass(RESTORE_MS);
+      expect(setWatch).toHaveBeenCalledTimes(calls);
+      expect(onRestored).toHaveBeenCalledTimes(1);
+      await reload(page(3));
+      expect(onRestored).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops a watch of a service that is created after 5 seconds', async () => {
+      await watch('service#root:0#SessionStore', 'user', LOG);
+      setWatch.mockResolvedValue(LAZY);
+      await reload(page(2));
+      await pass(RESTORE_MS);
+      const calls = setWatch.mock.calls.length;
+      setWatch.mockResolvedValue(LOG);
+      await pass(RESTORE_MS);
+      expect(setWatch).toHaveBeenCalledTimes(calls);
+      await reload(page(3));
+      expect(setWatch).toHaveBeenCalledTimes(calls);
+    });
+
+    it('finds the container of a component by its path, and keeps a # in the name', async () => {
+      await watch('service#old#Store#2', ['user', 'name'], LOG);
+      await reload(page(2, node('new', 'counter')));
+      expect(setWatch.mock.calls).toEqual([[null, 'service#new#Store#2', ['user', 'name'], LOG]]);
+      expect(onRestored.mock.calls).toEqual([[null, 'service#new#Store#2']]);
+    });
+
+    it('forgets a watch when the owner of the container goes, and not when another component does', async () => {
+      await watch('service#old#Store', 'user', LOG);
+      await watch('service#root:0#Store', 'user', LOG);
+      keeper.treeChanged(null, ['old']);
+      await reload(page(2, node('new', 'counter')));
+      expect(setWatch.mock.calls.map((call) => call[1])).toEqual(['service#root:0#Store']);
+    });
+
+    it('keeps the same property of two services, two containers and a component apart', async () => {
+      const ids = ['service#root:0#A', 'service#root:0#B', 'service#root:1#A', 'service#old#A', 'old'];
+      for (const id of ids) await watch(id, 'user', LOG);
+      await watch('service#root:0#B', 'user', OFF);
+      await reload(page(2, node('new', 'counter')));
+      expect(setWatch.mock.calls.map((call) => call[1])).toEqual(['service#root:0#A', 'service#root:1#A', 'service#new#A', 'new']);
+    });
+
+    it('replaces a watch that is still looked for', async () => {
+      await watch('service#root:0#A', 'user', LOG);
+      await watch('service#root:0#B', 'user', LOG);
+      setWatch.mockResolvedValue(LAZY);
+      await reload(page(2));
+      await watch('service#root:0#A', 'user', BOTH);
+      setWatch.mockClear();
+      await pass(1000);
+      expect(new Set(setWatch.mock.calls.map((call) => call[1]))).toEqual(new Set(['service#root:0#B']));
+    });
+  });
+
   it('comes back after every further reload', async () => {
     await watch('old', ['user', 'name'], LOG);
     await reload(page(2, node('b', 'counter')));

@@ -1922,6 +1922,22 @@ describe('PropertyList watch and break', () => {
     });
   });
 
+  it('watches the value of a target that is no component, and says why a row has no watch', async () => {
+    const host = watchHost();
+    const { appHost, startPromise, announcer, stop } = render(host, [value(), note()], 'watchable.bind="true" owner.bind="null" watch-target.bind="{ id: \'service#root:0#SessionStore\', name: \'SessionStore\' }"');
+    await startPromise;
+    await press(row(appHost), 'b');
+    await settle();
+    expect(host.setPropertyWatch.mock.calls).toEqual([['service#root:0#SessionStore', 'value', { log: false, break: true }]]);
+    expect(badge(appHost)).toBe('pauses on change');
+    expect(announcer.message).toBe('Pause when it changes set for SessionStore.value.');
+    await press(row(appHost, 1), 'w');
+    await settle();
+    expect(host.setPropertyWatch).toHaveBeenCalledTimes(1);
+    expect(row(appHost, 1).querySelector('.property-name')!.getAttribute('title')).toBe('note is not observed yet. Watch works once a binding reads it or it is @observable.');
+    await stop(true);
+  });
+
   describe('unavailable and detached', () => {
     it('ignores the keys on unobserved rows', async () => {
       const host = watchHost();

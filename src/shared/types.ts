@@ -626,6 +626,7 @@ export interface PropertyWatchReport {
   type: 'au-devtools:property-watch';
   tabId: number;
   frameURL: string | null;
+  /** or service#<container>#<name> */
   componentId: string;
   path: string | string[];
   state: PropertyWatchState;

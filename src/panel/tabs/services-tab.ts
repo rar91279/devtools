@@ -10,7 +10,7 @@ import { parseBoolean, readPref, writePref } from '../../sidebar/preferences';
 import { INVALID_REGEX, regexPrefKey, textMatcher, TextMatcher } from '../../sidebar/text-match';
 import type { TreeItem, TreeView } from '../../sidebar/components/tree-view';
 import { TableColumns } from '../table-columns';
-import { isLogShortcut, keepProperties } from '../../sidebar/components/property-list';
+import { countWatched, isLogShortcut, keepProperties, type WatchTarget } from '../../sidebar/components/property-list';
 import { formatNumber, plural } from '../../shared/notation';
 import { matchesText, withHidden } from '../status';
 import { Fact, facts } from '../facts';
@@ -593,6 +593,11 @@ export class ServicesTab {
     return containerId && name ? { kind: 'service', containerId, name } : null;
   }
 
+  get stateWatchTarget(): WatchTarget | null {
+    const { selectedContainerId: container, selectedName: name } = this;
+    return container && name ? { id: `service#${container}#${name}`, name } : null;
+  }
+
   get stateLogLabel(): string {
     return `Services › ${this.selectedName ?? ''}`;
   }
@@ -618,6 +623,10 @@ export class ServicesTab {
     if (!r || this.showStateSection) return null;
     if (r.lifetime === 'singleton') return 'Not created yet. It is created the first time something resolves it.';
     return STATE_NOTES[r.lifetime] ?? null;
+  }
+
+  get stateWatched(): number {
+    return countWatched(this.stateProperties);
   }
 
   get stateCount(): number {

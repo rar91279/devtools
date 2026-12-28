@@ -2396,6 +2396,15 @@ describe('SidebarDebugHost', () => {
       ]);
     });
 
+    it('setPropertyWatch reports the watch under the row that switched it on', async () => {
+      const chrome = (global as any).chrome;
+      const sendMessage = (chrome.runtime.sendMessage = mock());
+      const setBy = { id: 'aui-3', path: ['session', 'user'] };
+      ChromeTest.setEvalToReturn([{ result: { log: false, break: false, setBy } }]);
+      await host.setPropertyWatch('service#root:0#SessionStore', 'user', { log: false, break: false });
+      expect(sendMessage.mock.calls.map((call: any[]) => [call[0].componentId, call[0].path, call[0].state])).toEqual([['aui-3', ['session', 'user'], { log: false, break: false }]]);
+    });
+
     it('setPropertyWatch passes hook errors through and maps a missing hook', async () => {
       ChromeTest.setEvalToReturn([{ result: { error: 'value is not observed yet' } }, { result: null }]);
       expect(await host.setPropertyWatch('aui-3', 'value', { log: true, break: false })).toEqual({ error: 'value is not observed yet' });

@@ -823,6 +823,34 @@ describe('ServicesTab rendering', () => {
     await stop(true);
   });
 
+  it('watches a value of State with W, counts it in the header and keeps the badge of the page at every read', async () => {
+    const setPropertyWatch = mock(async (_id: string, _path: unknown, state: unknown) => state);
+    const host = Object.assign(makeHost(), { setPropertyWatch });
+    const rows = (watch: unknown) => async () => [{ name: 'user', type: 'string', value: 'Ada', watchable: true, watch }, { name: 'note', type: 'string', value: '', watchable: false, watch: null }];
+    host.getServiceState.mockImplementation(rows(null));
+    const { root, shell, stop } = await render(host);
+    (root.querySelector('[role="option"][aria-label^="IAppConfig"]') as HTMLElement).click();
+    await settle();
+    await settle();
+    const state = root.querySelector('[role="region"][aria-label="State"]')!;
+    const count = () => state.querySelector('.watched-count')?.textContent ?? null;
+    const badge = () => state.querySelector('.watch-badge')?.textContent ?? null;
+    expect([count(), badge()]).toEqual([null, null]);
+    await key(state.querySelector('.property-row')!, 'w');
+    expect(setPropertyWatch.mock.calls).toEqual([['service#root:0#IAppConfig', 'user', { log: true, break: false }]]);
+    expect([count(), badge()]).toEqual(['1 watched', 'logs changes']);
+    host.getServiceState.mockImplementation(rows({ log: true, break: false }));
+    await shell.servicesTab!.loadRegistrations();
+    await settle();
+    expect([count(), badge()]).toEqual(['1 watched', 'logs changes']);
+    // ended by another row of the same value
+    host.getServiceState.mockImplementation(rows(null));
+    await shell.servicesTab!.loadRegistrations();
+    await settle();
+    expect([count(), badge()]).toEqual([null, null]);
+    await stop(true);
+  });
+
   it('keeps an open State field and an open More actions menu across a re-read', async () => {
     const host = makeHost();
     host.getServiceState.mockImplementation(async () => [{ name: 'count', type: 'number', value: 1 }, { name: 'label', type: 'string', value: 'a' }]);

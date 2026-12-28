@@ -5,7 +5,7 @@ import { IDebugHost } from '../di';
 import { IHighlightService } from '../highlight-service';
 import { IAnnouncer } from '../announcer';
 import { IEditorOpener } from '../editor-opener';
-import { focusLeavesMenu, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
+import { countWatched, focusLeavesMenu, isLogShortcut, keepProperties, menuButtonKeydown, menuKeydown } from './property-list';
 import type { EditorFileChoice } from '../editor-open';
 import type { LocatedFile } from '../source-locator';
 import { withinTimeout, type MemberName, type SidebarDebugHost } from '../sidebar-debug-host';
@@ -51,10 +51,6 @@ import {
 } from '../../shared/types';
 import { COMPONENT_GONE, couldNot, couldNotOpen, noMatch } from '../../shared/sentences';
 import { writeClipboard } from '../clipboard';
-
-type WatchedRow = Pick<Property, 'watch' | 'expandedValue'>;
-const countWatched = (rows: WatchedRow[] | undefined): number =>
-  rows?.reduce((total, row) => total + (row.watch?.log || row.watch?.break ? 1 : 0) + countWatched(row.expandedValue?.properties), 0) ?? 0;
 
 export type SelectedNodeType = 'custom-element' | 'custom-attribute';
 // shortcut: built-in names plus forceable ones, since the selection carries no template-controller flag; upgrade with a flag from the hook if a custom template controller reads "custom attribute"
