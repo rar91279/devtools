@@ -22,6 +22,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Overview** also names the plugin panels that your app registered, `Plugins  Cart  Dialogs`, and a name selects that plugin in the Plugins tab. A navigation in the **Timeline** says where it came from, `From /` above Path, when the page before is in the recording, and its Payload starts closed, because it holds only router internals. Aurelia 1 and 2.
 
+- **Log to console** stands in one place, first in the `⋯` menu of a component, service, message, subscriber, leak and value; only the result of Evaluate keeps its button. Alt+L still works while the menu is closed. The shortcut list has one line for Alt+Enter, *Any list row*, *Same as a double-click*, and the tooltip of a row says where that leads. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

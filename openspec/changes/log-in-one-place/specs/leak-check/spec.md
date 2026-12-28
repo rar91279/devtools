@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Check results
-While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name, "<name>" for one instance and "<name> (<count> instances)" for more, with its reasons, then "Open in Sources", "Open in editor" and "More actions" with "Log to console" (see "Weak console log") at the row's end.
+While checking the guide SHALL say "Collecting garbage and counting…". With no leak it SHALL say "No leaks found. Everything the second round trip removed was freed." Otherwise it SHALL show "<n> removed components are still in memory" and one row per name, "<name>" for one instance and "<name> (<count> instances)" for more, with its reasons, then "Open in Sources", "Open in editor" and "More actions for <name>" with "Log to console" (see "Weak console log") at the row's end.
 
 #### Scenario: Leaky fixture [e2e]
 - **WHEN** on the v2 fixture with `?leak` the user presses Start, toggles the leaky panel twice, Next, toggles it twice and Check in real DevTools

@@ -45,3 +45,16 @@ The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subs
 #### Scenario: Timeline link (CDP e2e)
 - **WHEN** "Show in Messaging" is used on a Timeline Message row
 - **THEN** the Messaging tab opens on Subscribers, filtered to that channel, with it selected
+
+### Requirement: Tab-scoped keyboard shortcuts
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O and Alt+C SHALL press Open in Sources and Select in Components of the selected listener, and Alt+L SHALL log it; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action is not shown, the key SHALL do nothing and not be prevented.
+
+#### Scenario: Alt+C with focus on the tab bar (panel e2e)
+- **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar
+- **WHEN** the user presses Alt+C
+- **THEN** the Components tab shows the owner selected
+
+#### Scenario: Hidden tab ignores keys (unit)
+- **GIVEN** the Messaging tab is hidden
+- **WHEN** Alt+O is pressed
+- **THEN** no source call is made and the event is not prevented

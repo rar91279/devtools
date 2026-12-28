@@ -33,7 +33,7 @@ A subscriber that subscribed while a custom element's lifecycle hook or recorded
 Owners are kept only for subscriptions made while DevTools was open.
 A subscriber with a known subscribe line also gets *Sources*, which opens that line and names it in its title ("Open onUserSaved in Sources (app.ts:39)"), and *Editor*, which opens it in your editor, both as icons at the right end while you hover the row or it holds focus; without one the row shows the file where it subscribed as muted text.
 Aurelia 1 and 2. A payload is a copy of at most 2,000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
-* *Log to console* (kbd:[Alt+L]) logs the payload to console, and *Copy as JSON* in *More actions* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
+* In *More actions* (`⋯`), *Log to console* (kbd:[Alt+L], also while the menu is closed) logs the payload to console and *Copy as JSON* copies it as JSON, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]).
 Each payload row has *Copy* and *More actions* with *Log to console*, which logs that value alone: the live value, or the copy you see once the app has dropped the payload.
 The log holds object payloads weakly, so once the app drops a payload both say it is no longer in memory; the payload shown in the tab stays.
 * *Published from* (after Payload) lists the code that published the message: each frame has a Sources link with the line of your source file and an *Editor* button; see xref:timeline.adoc#errors[the stack in the Timeline].
@@ -91,7 +91,7 @@ Only subscriptions made before the extension was loaded (it was installed or ena
 *Open in editor* opens the same function in your editor (see xref:open-in-editor.adoc[Open in editor]).
 When neither is possible the button is disabled and its tooltip says why, instead of opening Aurelia's code.
 * *Select in Components* (kbd:[Alt+C]) selects a signal subscriber's component in the Components tab.
-* *Log to console* (kbd:[Alt+L]) logs the subscriber or binding.
+* *Log to console* in *More actions* (`⋯`; kbd:[Alt+L], also while the menu is closed) logs the subscriber or binding.
 * *Dispatch* fires the selected signal in the page.
 * *Publish…* on a channel opens a "Payload (JSON)" field prefilled with `{}`.
 *Publish* (or kbd:[Ctrl+Enter] in the field) publishes the payload on that channel in the page, on Aurelia 2 and Aurelia 1, and the message appears in Messages like any other publish.

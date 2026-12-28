@@ -333,7 +333,7 @@ When Reveal in Elements or Scroll into view fails because the component is gone,
 - **THEN** the notice says "Its parent is no longer on the page either. Select a component on the page."
 
 ### Requirement: Header actions in words
-The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements", "Open in Sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Scroll into view", "Log to console", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 320 px inspector width the shown buttons SHALL move into the menu as its first items.
+The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" with icon and text (accessible names "Reveal in Elements", "Open in Sources", "Open in editor"), followed by "More actions" (`⋯`) whose menu holds "Log to console", "Scroll into view", "Copy as JSON" and, in the panel, "Show in Services". The Elements pane SHALL leave out "Elements" and the Sources pane "Sources". Below 320 px inspector width the shown buttons SHALL move into the menu, right after "Log to console".
 
 #### Scenario: Pane header [e2e]
 - **WHEN** a component is inspected in the Elements pane at the default width
@@ -341,7 +341,7 @@ The inspector header SHALL show the buttons "Elements", "Sources" and "Editor" w
 
 #### Scenario: Menu items [unit]
 - **WHEN** the user opens "More actions" in the panel at 600 px
-- **THEN** the menu lists exactly "Scroll into view", "Log to console", "Copy as JSON", "Show in Services"
+- **THEN** the menu lists exactly "Log to console", "Scroll into view", "Copy as JSON", "Show in Services"
 
 ### Requirement: Inspector section order
 The inspector SHALL show, in order: Errors (only when present), Bindables, Properties, Computed (if any), Dependency injection, Custom attributes, Context, Route, Slots, Updates, Reactivity, plugin sections, a group "Internals" and Evaluate. Default states are in "Default section states". "Internals" SHALL name its sections in the header title and contain Controller, Lifecycle hooks, Scope chain, Definition and Template. The order SHALL be the same on every surface.

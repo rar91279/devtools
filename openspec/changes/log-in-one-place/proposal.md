@@ -20,9 +20,11 @@ None.
 ### Modified Capabilities
 
 - `console-references`: Log to console is the first menu entry; Log targets per surface
-- `messaging-tab`: Listener actions; Message detail; Messages and Subscribers views
+- `messaging-tab`: Listener actions; Message detail; Messages and Subscribers views; Tab-scoped keyboard shortcuts
 - `leak-check`: Check results
-- `devtools-panel`: Every double-click has a visible action and a key
+- `devtools-panel`: Every double-click has a visible action and a key; A key presses the visible button; Keys in the graph and in More actions
+- `component-inspector`: Header actions in words
+- `property-watch-and-break`: Row actions menu; Row actions menu by keyboard
 
 ## Impact
 

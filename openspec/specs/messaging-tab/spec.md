@@ -7,7 +7,7 @@ The Messaging tab of the Aurelia panel shows the messages published on the event
 ## Requirements
 
 ### Requirement: Messages and Subscribers views
-The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right. Subscribers SHALL have no "More actions" menu.
+The Messaging tab SHALL have two sub-tabs, **Messages** (the default) and **Subscribers**, in a tab bar like the Router tab's Routes | History. Each view is a split pane: Messages has the message log on the left and the selected message on the right; Subscribers has a search row and one tree named "Channels and signals" with names and counts on the left and the selected name's header, action buttons and listener list on the right.
 
 #### Scenario: Default view (unit)
 - **WHEN** the Messaging tab is first shown
@@ -71,7 +71,7 @@ Pause SHALL stop recording in the page (and stay paused when a read finds record
 - **THEN** recording is off in the page, Pause shows pressed, the live region says "Message recording paused", and no new row appears
 
 ### Requirement: Message detail
-Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. **Log to console** (Alt+L, title "Log the payload to console (Alt+L)") SHALL log the payload to the console and **Copy as JSON** in "More actions" SHALL copy the hook's JSON of the payload.
+Selecting a message SHALL show its name, time and subscriber count, the payload (object payloads in the shared property list, other values as text), and "Received by" with one row per subscriber as "Received by rows" says. "More actions" SHALL hold **Log to console** (Alt+L, title "Log the payload to console"), then **Copy as JSON**, which copies the hook's JSON of the payload.
 
 #### Scenario: Detail and actions (unit)
 - **WHEN** a `user:saved` message delivered to `onUserSaved` (site `app.ts:39`, owner `app`) and to a subscribeOnce arrow (site `app.ts:41`) is selected
@@ -180,7 +180,7 @@ For a channel the snapshot marks opaque, the detail SHALL show no listener rows 
 - **THEN** the explanation with 6 is shown and no Open in Sources button exists
 
 ### Requirement: Listener actions
-The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select in Components (signal listener with an owner) and Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
+The detail SHALL offer, for the selected listener row, Open in Sources (channel or type subscriber), Select in Components (signal listener with an owner) and, in "More actions", Log to console, for a selected signal, Dispatch, and for a selected channel, Publish…. Buttons without a valid target SHALL be disabled with the reason as title.
 
 #### Scenario: No row selected (unit)
 - **WHEN** a channel is selected but no subscriber row
@@ -246,7 +246,7 @@ Channels starting with `au:` SHALL show the note "This channel belongs to Aureli
 - **THEN** the note "This channel belongs to Aurelia. Publishing can change app state." is shown
 
 ### Requirement: Tab-scoped keyboard shortcuts
-While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O, Alt+C and Alt+L SHALL run Open in Sources, Select in Components and Log on the selected listener; in Messages, Alt+L SHALL log the selected message's payload. They SHALL press the buttons as "A key presses the visible button" says: when the tab is hidden or the button is not shown the key SHALL do nothing and not be prevented.
+While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F SHALL focus the filter of the shown sub-tab. In Subscribers, Alt+O and Alt+C SHALL press Open in Sources and Select in Components of the selected listener, and Alt+L SHALL log it; in Messages, Alt+L SHALL log the selected message's payload. When the tab is hidden or the action is not shown, the key SHALL do nothing and not be prevented.
 
 #### Scenario: Alt+C with focus on the tab bar (panel e2e)
 - **GIVEN** an owned `refresh` listener is selected and focus is on the tab bar

@@ -204,11 +204,11 @@ Component info from the hook SHALL carry `watchable: boolean`, `watchReason?: st
 - **THEN** the `name` row has `watchable: true`, and a key of a frozen object has `watchable: false` and `watchReason: 'fixed'`
 
 ### Requirement: Row actions menu
-`<property-list>` rows SHALL show at most two buttons: Copy and "More actions" (`⋯`, `aria-label` "More actions for <key>", `aria-haspopup="menu"`), visible on hover and always on the focused row, at the right end. The menu SHALL list, when they apply to the row, "Edit value", "Log to console", "Log changes to console" and "Pause when it changes"; the last two are `menuitemcheckbox` items that set the existing Watch and Break state. Items that cannot apply SHALL not be rendered.
+`<property-list>` rows SHALL show at most two buttons: Copy and "More actions" (`⋯`, `aria-label` "More actions for <key>", `aria-haspopup="menu"`), visible on hover and always on the focused row, at the right end. The menu SHALL list, when they apply to the row, "Log to console", "Edit value", "Log changes to console" and "Pause when it changes"; the last two are `menuitemcheckbox` items that set the existing Watch and Break state. Items that cannot apply SHALL not be rendered.
 
 #### Scenario: Eligible row menu
 - **WHEN** the user opens "More actions for value" on Main Counter's Bindables
-- **THEN** the menu lists "Edit value", "Log to console", "Log changes to console" and "Pause when it changes", and no eye or tag icon exists in the row
+- **THEN** the menu lists "Log to console", "Edit value", "Log changes to console" and "Pause when it changes", and no eye or tag icon exists in the row
 
 #### Scenario: Pause from the menu
 - **WHEN** the user activates "Pause when it changes" for `value`
@@ -339,14 +339,14 @@ The row "More actions" menu SHALL be fully usable by keyboard: Tab from a focuse
 
 #### Scenario: Shift+F10 [unit]
 - **WHEN** the `value` row of Main Counter has focus and the user presses Shift+F10
-- **THEN** the menu is open and "Edit value" has focus
+- **THEN** the menu is open and "Log to console" has focus
 
 #### Scenario: Escape returns focus [unit]
 - **WHEN** the menu is open and the user presses Escape
 - **THEN** the menu is closed and "More actions for value" has focus
 
 #### Scenario: Real DevTools [e2e]
-- **WHEN** the user tabs to "More actions for value" in the panel inspector and presses Enter then ArrowDown then Enter
+- **WHEN** the user tabs to "More actions for value" in the panel inspector and presses Enter twice
 - **THEN** "Log to console" runs
 
 ### Requirement: Nested and getter watches

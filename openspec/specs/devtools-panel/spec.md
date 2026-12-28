@@ -406,7 +406,7 @@ The soak check SHALL read the page and panel heap after a full garbage collectio
 - **THEN** each heap reading is compared with the lowest earlier reading, not with the first
 
 ### Requirement: Every double-click has a visible action and a key
-Every double-click gesture in the panel and the Elements pane SHALL do the same as a visible, named control and a key on the focused row or element; a double-click SHALL NOT be the only way to an action. The guide's Keyboard shortcuts section SHALL list every double-click with its control and key.
+Every double-click gesture in the panel and the Elements pane SHALL do the same as a visible, named control and a key on the focused row or element; a double-click SHALL NOT be the only way to an action. The shortcut list SHALL hold one line for all lists, "Alt+Enter", "Any list row", "Same as a double-click"; the title of a row, or of its name, SHALL say where it leads.
 
 #### Scenario: Control and key run the double-click's action [unit]
 - **WHEN** a row whose double-click had no visible control is rendered and the user activates the new control, then presses the row's key
@@ -419,6 +419,10 @@ Every double-click gesture in the panel and the Elements pane SHALL do the same 
 #### Scenario: Changed tab in real DevTools [e2e]
 - **WHEN** the user activates a new visible control in a tab the inventory changed, on the Aurelia 2 fixture
 - **THEN** the same result appears as after a double-click on the row
+
+#### Scenario: One line [unit]
+- **WHEN** the keyboard shortcuts are shown
+- **THEN** exactly one line for "Any list row" names Alt+Enter
 
 ### Requirement: One Find shortcut
 Ctrl+F (Cmd+F on macOS) and `/` SHALL focus the active tab's Find or Filter field where it has one (Components, Timeline, Services, Router, Messaging, Profiler, Resources, Store, i18n, the inspector's property filter), or "Find in graph" while the graph is open, through one `isFindShortcut` check in `src/shared/shortcuts.ts`. `/` SHALL do nothing special in a text field, select or editable element, or while Ctrl, Cmd or Alt is held. The keyboard shortcut list SHALL read "Ctrl+F / Cmd+F or /".
@@ -1036,7 +1040,7 @@ ArrowDown on a "More actions" button SHALL open its menu with the focus on the f
 - **THEN** the menu is open and its first entry has the focus
 
 ### Requirement: A key presses the visible button
-Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components), Alt+E (Elements) and Alt+L (Log to console) SHALL press the visible button of that name in the details of the shown tab, in every tab that has it, with the focus anywhere in the panel. Ctrl+E (also Pause and Resume), Ctrl+Shift+E and Ctrl+L SHALL press the recording buttons of the shown tab. Without the button nothing SHALL happen; a disabled button SHALL only keep the key from Chrome.
+Alt+O (Sources), Alt+Shift+O (Editor), Alt+C (Select in Components) and Alt+E (Elements) SHALL press the visible button of that name in the details of the shown tab, in every tab that has it, with the focus anywhere in the panel. Ctrl+E (also Pause and Resume), Ctrl+Shift+E and Ctrl+L SHALL press the recording buttons of the shown tab. Without the button nothing SHALL happen; a disabled button SHALL only keep the key from Chrome.
 
 #### Scenario: Profiler [unit]
 - **WHEN** a component is selected in the Profiler and the user presses Alt+C
@@ -1070,7 +1074,7 @@ A button SHALL name its key in `aria-keyshortcuts` and in its title, unless the 
 - **THEN** no button is pressed and the key is not prevented
 
 ### Requirement: Keys in the graph and in More actions
-While the reactivity graph is open, only its buttons SHALL have keys. In the inspector Alt+L (Log to console) and Alt+S (Show in Services) SHALL work while their menu "More actions" is closed, and Alt+E, Alt+O and Alt+Shift+O also in a pane so narrow that their buttons stand in that menu. In Services Alt+L SHALL log the selected created service while its menu is closed.
+While the reactivity graph is open, only its buttons SHALL have keys. In the inspector Alt+L (Log to console) and Alt+S (Show in Services) SHALL work while their menu "More actions" is closed, and Alt+E, Alt+O and Alt+Shift+O also in a pane so narrow that their buttons stand in that menu. In Services and Messaging Alt+L SHALL log what is selected while its menu is closed.
 
 #### Scenario: Reactivity graph [unit]
 - **WHEN** the graph is open with the details of a getter and the user presses Alt+O

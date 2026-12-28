@@ -206,6 +206,7 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Select in Components | Show in Components, Select component |
 | Show in <Tab> (Services, Router, Timeline) | Open in Services, Show container |
 | Reveal in Elements, Open in Sources, Open in editor, Log to console | other variants |
+| Log to console as the first entry of `⋯` (only the result of Evaluate has a button) | a button in one tab and a menu entry in another |
 | Loading … (the `…` character, U+2026), e.g. "Loading routes…" | `...` |
 | Filter <things> for list filters ("Filter events"), Find <thing> for tree search ("Find component") | a bare "Filter" |
 | Clear the recording: Ctrl+L (Cmd+L on macOS) | Ctrl+K |

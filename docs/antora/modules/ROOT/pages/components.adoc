@@ -182,6 +182,7 @@ Aurelia 1 shows none either: its tree already follows the template that declared
 *More actions* (`⋯`) holds the rest, with each item's shortcut on the right.
 Opening it moves the focus to its first item; kbd:[Up], kbd:[Down], kbd:[Home] and kbd:[End] move between items, and kbd:[Escape] or kbd:[Tab] closes it and goes back to More actions (kbd:[Escape] does not open the Console drawer):
 
+* *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 * *Scroll into view* scrolls the page so the component is visible: its host element, or the first element a containerless component or template controller renders.
 Aurelia 1 and 2.
 * *Open template in Sources* and *Open template in editor* open the component's HTML template at line 1.
@@ -189,13 +190,12 @@ They are shown only when the template file is among the page's source-map source
 No other path is guessed, so an inline template, a page without source maps or two same-named templates show neither.
 *Open template in Sources* is shown only when DevTools has the template's HTML at that address.
 The Aurelia build plugins often serve the template as a compiled JavaScript module (`export const template = "…"`, in a Vite build named `user-card.$au.ts`); then only *Open template in editor* is shown, and it opens `user-card.html`.
-* *Log to console* (kbd:[Alt+L]) logs the live view-model in the page console.
 * *Copy as JSON* copies the inspected data to the clipboard, with secret keys hidden (see xref:settings.adoc#hide[Hide values of keys matching]). If the clipboard refuses, a message under the header says why.
 * *Show in Services* (kbd:[Alt+S], panel only, custom elements, Aurelia 1 and 2) opens the xref:services.adoc[Services tab] on the component's nearest DI container.
 
-image::more-actions.png["More actions of user-card open: Open template in editor, Scroll into view, Log to console, Copy as JSON and Show in Services"]
+image::more-actions.png["More actions of user-card open: Log to console, Open template in editor, Scroll into view, Copy as JSON and Show in Services"]
 
-When the inspector is narrower than 320 px, Elements, Sources and Editor move to the top of the More actions menu.
+When the inspector is narrower than 320 px, Elements, Sources and Editor move into the More actions menu, below Log to console.
 In a property row the value gives way first; when the row is still too narrow, a long property name is cut with an ellipsis, so the value and the row buttons stay in view.
 
 Every tab and pane uses this same button for Reveal in Elements, Open in Sources and Open in editor: the `<>`, `{}` or pencil icon with the short label *Elements*, *Sources* or *Editor*.
@@ -675,7 +675,7 @@ The preview never runs getters and is cut off with `…` after about 80 characte
 
 On hover, and always on the focused row, each row shows two buttons at its right end: *Copy* and *More actions* (`⋯`).
 A right-click on the row opens the same menu. In an open value field, on selected text and on a link you get Chrome's own menu.
-The menu holds *Edit value*, *Add item*, *Add property*, *Add entry*, *Delete*, *Log to console*, *Reveal in Elements*, *Log changes to console* and *Pause when it changes*, each only where it applies.
+The menu holds *Log to console*, *Edit value*, *Add item*, *Add property*, *Add entry*, *Delete*, *Reveal in Elements*, *Log changes to console* and *Pause when it changes*, each only where it applies.
 A check mark stands before the last two while they are on.
 Copy copies the value.
 On objects, arrays, Maps and Sets it copies the value as formatted JSON (Maps as objects, Sets as arrays, cycles as `"[Circular]"`), with the values of keys matching xref:settings.adoc#hide[Hide values of keys matching] written as `"[hidden]"`; a row whose own name matches copies `"[hidden]"`.
