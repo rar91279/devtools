@@ -23,6 +23,7 @@
 - Activities can now overlap, because one can end while another runs. "Show activity" and "Show in Profiler" therefore take the one that began last.
 - Words corrected: the title of the time said "to the last update", which is wrong for a row that only waited; it says "to the end of the last row". An unfinished navigation said "ended".
 - An activity that was cut at 30 s also ends with its last row, so it can show more than 30 s.
-- Agents get the corrected time, not the words "still waiting at Stop": hook-agents.js has 6 bytes left. Room for the time came from merging code in `src/hook-agents/profile.ts`.
+- Agents get the corrected time, not the words "still waiting at Stop": hook-agents.js has 2 bytes left. Room for the time came from merging code in `src/hook-agents/profile.ts`.
 - Unit tests were written after the first version of the code. The e2e specs were changed and not run.
-- Bytes: hook.js 258,936, hook-plugins.js 19,856, hook-agents.js 29,994, prehook.js 3,714.
+- When the end moves, `lastEvent` keeps the one the hook gave, also in a saved file. "Most time in", "Show activity" and "and more" ask when something last happened, so they use it.
+- Bytes: hook.js 258,936, hook-plugins.js 19,856, hook-agents.js 29,998, prehook.js 3,714.

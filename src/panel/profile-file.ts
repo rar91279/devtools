@@ -80,7 +80,7 @@ const isEvent = (event: unknown): boolean => isRecord(event) && isTime(event.sta
 const isListOf = (list: unknown, test: (item: unknown) => boolean): boolean => list === undefined || (Array.isArray(list) && list.every(test));
 
 function isActivity(activity: unknown): activity is Activity {
-  if (!isRecord(activity) || !isTime(activity.index) || !isTime(activity.start) || !isTime(activity.end)) return false;
+  if (!isRecord(activity) || !isTime(activity.index) || !isTime(activity.start) || !isTime(activity.end) || (activity.lastEvent !== undefined && !isTime(activity.lastEvent))) return false;
   const trigger = activity.trigger;
   return isRecord(trigger) && TRIGGER_KINDS.has(trigger.kind as string) && typeof trigger.text === 'string' && isSpanList(activity.spans) && isListOf(activity.frames, isFrame) && isListOf(activity.events, isEvent);
 }

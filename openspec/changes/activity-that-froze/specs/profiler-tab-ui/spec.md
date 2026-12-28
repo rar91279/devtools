@@ -41,7 +41,7 @@ After a recording the tab SHALL show a `role=listbox` "Activities" with one opti
 - **THEN** the one whose rows worked longer is selected after Stop
 
 ### Requirement: Slow interaction actions
-The selected interaction SHALL offer "Show activity" (selects the activity that ran when its first handler did, of several the one that began last, else the first one after it that overlaps), "Select in Components" (with an owner), "Open in Sources" and "Open in editor" (with a script URL; both open the script's line).
+The selected interaction SHALL offer "Show activity" (selects the activity that ran when its first handler did, of several the one that began last, else the first one after it that overlaps; one that only waited on after its last event did not run), "Select in Components" (with an owner), "Open in Sources" and "Open in editor" (with a script URL; both open the script's line).
 
 #### Scenario: Show activity [unit]
 - **WHEN** the user presses "Show activity"
@@ -50,6 +50,14 @@ The selected interaction SHALL offer "Show activity" (selects the activity that 
 #### Scenario: Older activity still waiting [unit]
 - **WHEN** a click opened its own activity while a row of an older one still waited
 - **THEN** "Show activity" selects the one the click opened
+
+#### Scenario: Older activity waiting for a request [unit]
+- **WHEN** an older activity had its last event at 100 ms and its request is open until 9,000 ms, and an interaction at 1,000 ms opens an activity at 1,010 ms
+- **THEN** "Show activity" selects the one that began at 1,010 ms
+
+#### Scenario: Request after a slow click [unit]
+- **WHEN** 200 joined updates of `big-list` ran in the frame of a click and a request of it ends after the frame
+- **THEN** the frame still names `big-list` as "Most time in"
 
 ### Requirement: Long frame row
 Each long frame of the shown activity SHALL be a row of the Waterfall, before the spans, longest first, named "Long frame · <handler>" when an Aurelia handler is certain ("One longest script format") and "Long frame" otherwise, with its duration. The time axis SHALL hold it. It SHALL have no row type button, the filter SHALL find it by its name, and Ranked SHALL not list it. After Stop it SHALL be selected when no row worked as long.

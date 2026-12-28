@@ -43,6 +43,16 @@ describe('profile file', () => {
     expect('profile' in parsed && parsed.profile.activities[0].end).toBe(1601);
   });
 
+  it('keeps the last event of an activity through Save and Load, and refuses a broken one', () => {
+    const [activity] = PROFILE.activities;
+    const withLastEvent = (lastEvent: unknown) => file({ profile: { ...PROFILE, activities: [{ ...activity, end: 1601, lastEvent }] } });
+    const parsed = parseProfileFile(withLastEvent(9));
+    if ('error' in parsed) throw new Error(parsed.error);
+    const again = parseProfileFile(saveProfileFile(parsed.profile, PAGE, AT));
+    expect('profile' in again && [again.profile.activities[0].end, again.profile.activities[0].lastEvent]).toEqual([1601, 9]);
+    expect(parseProfileFile(withLastEvent('9'))).toEqual({ error: NOT_A_PROFILE });
+  });
+
   it('round-trips slow interactions and refuses broken ones', () => {
     const interaction = { type: 'click', target: 'button "Slow click"', start: 100, duration: 312, inputDelay: 4, processing: 300, presentation: 8, script: { name: 'slowClick', url: 'http://x/app.js', charPosition: 3, duration: 298 } };
     const withInteractions = { ...PROFILE, interactions: [interaction] };

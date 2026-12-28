@@ -1,5 +1,5 @@
 import type { Judgement } from '../hook/agent-tools';
-import type { Activity, ProfileSnapshotV3, SlowInteraction } from '../shared/types';
+import type { Activity, ProfileSnapshotV3 } from '../shared/types';
 import { activityText, duration, limitText, rankInstances, untilLastRow, waitedFor } from '../shared/profile';
 import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/profile-compare';
 import { filled } from './answer';
@@ -10,6 +10,7 @@ const MAX_BINDINGS = 3;
 const MAX_WAITS = 3;
 const MAX_CHANGES = 10;
 const NO_PREVIOUS = 'Nothing to compare with: no earlier recording of an agent on this origin, or it was too large to keep.';
+const longestFirst = (a: { ms: number }, b: { ms: number }) => b.ms - a.ms;
 const round = (ms: number) => Math.round(ms * 10) / 10;
 
 function bindingsOf(activity: Activity) {
@@ -17,16 +18,18 @@ function bindingsOf(activity: Activity) {
   for (const span of activity.spans) {
     for (const { expression, target, time, count } of span.bindings ?? []) {
       const key = `${expression}|${target}`;
-      const before = bindings.get(key);
-      bindings.set(key, { expression, target, ms: time + (before?.ms ?? 0), count: count + (before?.count ?? 0) });
+      const binding = bindings.get(key) ?? { expression, target, ms: 0, count: 0 };
+      binding.ms += time;
+      binding.count += count;
+      bindings.set(key, binding);
     }
   }
-  return [...bindings.values()].sort((a, b) => b.ms - a.ms).slice(0, MAX_BINDINGS).map((binding) => ({ ...binding, ms: round(binding.ms) }));
+  return [...bindings.values()].sort(longestFirst).slice(0, MAX_BINDINGS).map((binding) => ({ ...binding, ms: round(binding.ms) }));
 }
 
 function waitsOf({ spans }: Activity) {
   const waits = spans.flatMap((span) => waitedFor(span, spans).map(({ request: { label, request }, overlap }) => ({ request: label, ms: round(overlap), status: request!.status, failed: request!.failed, by: span.name })));
-  return waits.sort((a, b) => b.ms - a.ms).slice(0, MAX_WAITS);
+  return waits.sort(longestFirst).slice(0, MAX_WAITS);
 }
 
 function startupSteps(recorded: ProfileSnapshotV3, component: string, v1: boolean) {
@@ -61,13 +64,13 @@ function changesSince(before: Activity[], after: Activity[], nameOf: (activity: 
 
 function report(activity: Activity) {
   const { spans, cause } = activity;
-  const [slowest] = spans.map(({ kind, label, name, componentId, start, end }) => ({ kind, label, name, componentId, ms: end - start })).sort((a, b) => b.ms - a.ms);
+  const [slowest] = spans.map((span) => ({ kind: span.kind, label: span.label, name: span.name, componentId: span.componentId, ms: duration(span) })).sort(longestFirst);
   return {
     ms: duration(activity),
     spans: spans.length,
     slowest,
     cause: cause?.label,
-    components: filled(rankInstances(activity).slice(0, MAX_COMPONENTS).map(({ componentId, name, total, own, waiting }) => ({ componentId, name, ms: round(total), own: round(own), waiting: round(waiting) }))),
+    components: filled(rankInstances(activity).slice(0, MAX_COMPONENTS).map((item) => ({ componentId: item.componentId, name: item.name, ms: round(item.total), own: round(item.own), waiting: round(item.waiting) }))),
     bindings: filled(bindingsOf(activity)),
     waitedFor: filled(waitsOf(activity)),
   };
@@ -88,7 +91,7 @@ export const profile: Judgement['profile'] = (deps, recorded, { component, compa
       startup,
       changes: compare && previous ? changesSince(JSON.parse(previous), activities, nameOf) : undefined,
       activities: activities.map((activity) => ({ ...report(activity), trigger: { kind: activity.trigger.kind, text: nameOf(activity) } })),
-      interactions: filled(interactions.map(({ type, target, componentId, componentName, duration: ms }: SlowInteraction) => ({ type, target, componentId, componentName, ms }))),
+      interactions: filled(interactions.map((slow) => ({ type: slow.type, target: slow.target, componentId: slow.componentId, componentName: slow.componentName, ms: slow.duration }))),
     },
     kept: kept.length > MAX_KEPT ? '' : kept,
   };

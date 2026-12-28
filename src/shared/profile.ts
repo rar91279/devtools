@@ -87,7 +87,11 @@ export const STILL_WAITING = 'still waiting at Stop';
 export const stillWaiting = (span: WaterfallSpan, stoppedAt: number): boolean => span.end >= stoppedAt && (onlyWaits(span) || (!!span.waiting && workEnd(span) <= stoppedAt));
 
 /** The hook closes an activity at its last event, but rows can go on after that: the activity then ends with the last of them */
-export const untilLastRow = (activity: Activity): Activity => ({ ...activity, end: activity.spans.reduce((end, span) => Math.max(end, span.end), activity.end) });
+export const untilLastRow = (activity: Activity): Activity => {
+  const end = activity.spans.reduce((last, span) => Math.max(last, span.end), activity.end);
+  return end > activity.end ? { ...activity, end, lastEvent: activity.end } : activity;
+};
+const lastEvent = (activity: Pick<Activity, 'end' | 'lastEvent'>): number => activity.lastEvent ?? activity.end;
 
 function addTo<K, V>(lists: Map<K, V[]>, key: K, value: V): void {
   const list = lists.get(key);
@@ -119,7 +123,7 @@ const handledIn = (frame: LongFrame, interactions: SlowInteraction[]): SlowInter
 export function activityText(activity: Activity, v1: boolean, interactions: SlowInteraction[]): string {
   const { kind, text } = activity.trigger;
   if (kind === 'activation' && v1) return text.replace(/ activate$/, ' attach');
-  const later = (interaction?: SlowInteraction) => interaction && ranIn(activity, interaction, CLOCK_MS, duration(activity));
+  const later = (interaction?: SlowInteraction) => interaction && ranIn(activity, interaction, CLOCK_MS, lastEvent(activity) - activity.start);
   return kind === 'event' && activity.frames?.some((frame) => later(handledIn(frame, interactions))) ? `${text} and more` : text;
 }
 
@@ -184,9 +188,9 @@ export function onlyInteractionOf(frame: LongFrame, interactions: SlowInteractio
 
 const lastWhere = (activities: Activity[], test: (activity: Activity) => boolean): number => activities.reduce((last, activity, i) => (test(activity) ? i : last), -1);
 
-/** The activity that ran when the interaction's first handler did, else the first one that began in it, or -1. An older activity can still wait at that time, so the one that began last counts. */
+/** The activity that ran when the interaction's first handler did, else the first one that began in it, or -1. An activity that only waited on after its last event did not run; of several the one that began last counts. */
 export function activityOf(activities: Activity[], { start, duration, inputDelay }: SlowInteraction): number {
-  const running = lastWhere(activities, (a) => a.start <= start + inputDelay + CLOCK_MS && a.end >= start);
+  const running = lastWhere(activities, (a) => a.start <= start + inputDelay + CLOCK_MS && lastEvent(a) >= start);
   return running >= 0 ? running : activities.findIndex((a) => a.start >= start && a.start <= start + duration);
 }
 
@@ -373,7 +377,7 @@ function slowestStep(steps: Map<string, { ms: number; calls: number }>, own: num
 
 const byTotal = (a: Pick<ComponentTime, 'total' | 'name'>, b: Pick<ComponentTime, 'total' | 'name'>) => b.total - a.total || compareNames(a, b);
 
-type Worked = Pick<Activity, 'start' | 'end' | 'spans'>;
+type Worked = Pick<Activity, 'start' | 'end' | 'lastEvent' | 'spans'>;
 
 /** The time of each instance in one activity, largest total first. Each moment counts for one component, so the totals never add up to more than the activity. */
 export function rankInstances({ spans, start, end }: Worked, keyOf = keysOf(spans)): ComponentTime[] {
@@ -467,12 +471,12 @@ export interface MostTime {
   count: number;
 }
 
-/** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when the whole activity ran in the frame, and else take no time from their component either. */
+/** The component, or instance, that took at least half of a long frame of the activity. Joined updates have no place of their own, so they count only when all events of the activity ran in the frame, and else take no time from their component either. */
 export function mostTimeIn({ start, duration }: LongFrame, activity: Worked, byName: boolean): MostTime | null {
   const end = start + duration;
   const from = Math.max(start, activity.start);
   const to = Math.min(end, activity.end);
-  const whole = activity.start >= start - CLOCK_MS && activity.end <= end + CLOCK_MS;
+  const whole = activity.start >= start - CLOCK_MS && lastEvent(activity) <= end + CLOCK_MS;
   const items = new Map<string, MostTime>();
   const ranked = rankInstances({ spans: activity.spans, start: from, end: to });
   const times = timesWithoutJoined(ranked, from, to);

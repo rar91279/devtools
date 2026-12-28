@@ -191,6 +191,18 @@ describe('names of slow events', () => {
     expect([click(500), click(950), click(1500)].map((i) => activityOf(list, i))).toEqual([1, 0, 0]);
   });
 
+  it('finds the activity that began in the interaction, not an older one that only waited for a request', () => {
+    const waiting = untilLastRow(act(0, 100, undefined, { spans: [s('request', 5, 9000)] }));
+    const slow = click(1000, { inputDelay: 2 });
+    expect(activityOf([waiting, act(1010, 1300)], slow)).toBe(1);
+    expect(activityOf([waiting, act(1500, 1600)], slow)).toBe(-1);
+  });
+
+  it('does not add "and more" for a click after the last event of an activity that only waited on', () => {
+    const waiting = untilLastRow(act(0, 100, undefined, { spans: [s('request', 5, 9000)], frames: [frame(90, 400)] }));
+    expect(activityText(waiting, false, [click(250)])).toBe('click → increment()');
+  });
+
   it('counts only the updates and activations from the interaction\'s start on', () => {
     const spans = [s('update', 100, 101, null, { name: 'counter' }), s('update', 170, 171, null, { name: 'app' }), s('activate', 172, 173, null, { name: 'row' }), s('activate', 174, 175, null, { name: 'row' }), s('hook', 172, 173, null, { name: 'late' })];
     expect(updatedIn({ spans }, click(160))).toEqual(['app', 'row (2 times)']);
@@ -509,6 +521,13 @@ describe('activity helpers', () => {
     expect(untilLastRow(holding(0, 987)).end).toBe(987);
   });
 
+  it('keeps the last event of an activity whose end it moves, also the second time', () => {
+    const moved = untilLastRow(holding(0, 987, s('request', 5, 1601)));
+    expect(moved.lastEvent).toBe(987);
+    expect(untilLastRow(moved)).toEqual(moved);
+    expect(untilLastRow(holding(0, 987, s('hook', 0, 987))).lastEvent).toBeUndefined();
+  });
+
   it('tells a row that still waited at Stop from one that had finished or was running', () => {
     const open = (span: WaterfallSpan) => stillWaiting(span, 1000);
     expect([s('hook', 0, 1000, null, { waiting: 900 }), s('request', 0, 1000), s('navigation', 0, 1000), s('hook', 0, 1200, null, { waiting: 1100 })].map(open)).toEqual([true, true, true, true]);
@@ -590,6 +609,12 @@ describe('the step and the component that took the time', () => {
     expect(mostTimeIn(frame(0, 100), joined, true)).toBeNull();
     expect(mostTimeIn(frame(0, 100), { ...joined, end: 95 }, true)?.ms).toBe(89);
     expect(mostTimeIn(frame(0, 100), { ...joined, spans: [update(1, 90, 1)] }, true)?.ms).toBe(89);
+  });
+
+  it('places joined updates in the frame of a slow click whose request ends after it', () => {
+    const clicked = (lastUpdate: number) => untilLastRow({ index: 0, trigger: { kind: 'event', text: 'click → load()' }, start: 1000, end: lastUpdate, spans: [s('request', 1001, 1700), update(1010, 1290, 200)] });
+    expect(mostTimeIn(frame(999, 300), clicked(1290), true)).toMatchObject({ name: 'price-tag', ms: 280 });
+    expect(mostTimeIn(frame(999, 300), clicked(1500), true)).toBeNull();
   });
 
   // binding() works for 100 ms and sets state; the component goes on updating, and all updates are one row where the first began
