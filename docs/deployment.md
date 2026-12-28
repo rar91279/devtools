@@ -114,7 +114,7 @@ node scripts/set-version.mjs 1.2.3
 
 # 3. Run quality checks
 bun run lint
-bun test
+bun run test
 
 # 4. Build extension
 bun run build

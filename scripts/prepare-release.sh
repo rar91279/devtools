@@ -125,7 +125,7 @@ fi
 # Run tests
 echo ""
 print_info "Running tests..."
-if bun test; then
+if bun run test; then
     print_status "Tests passed"
 else
     print_error "Tests failed. Please fix the issues before releasing."

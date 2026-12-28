@@ -1,4 +1,4 @@
-import { describe, it, expect, mock } from 'bun:test';
+import { afterEach, describe, it, expect, mock } from 'bun:test';
 import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
@@ -9,13 +9,26 @@ import { defineElement } from './helpers';
 
 const NavActionElement = await defineElement('nav-action', NavAction, 'src/sidebar/components/nav-action.html');
 
+const running = new Set<() => unknown>();
+// A button left running keeps its shortcut on window, for the spec files after this one too
+afterEach(async () => {
+  for (const stop of running) await stop();
+  running.clear();
+});
+
 async function render(markup: string, state: Record<string, unknown> = {}) {
   const action = mock();
   const App = class { action = action; disabled = false; subject = ''; constructor() { Object.assign(this, state); } };
   const fixture = createFixture(`<div class="row">${markup}</div>`, App, [NavActionElement, Registration.instance(IPlatform, PLATFORM)]);
   await fixture.startPromise;
+  const stop = fixture.stop.bind(fixture);
+  const end = async (dispose?: boolean) => {
+    running.delete(end);
+    await stop(dispose);
+  };
+  running.add(end);
   const button = () => fixture.appHost.querySelector('.row > button') as HTMLButtonElement;
-  return Object.assign(fixture, { action, button });
+  return Object.assign(fixture, { action, button, stop: end });
 }
 
 describe('nav-action', () => {

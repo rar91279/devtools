@@ -14,7 +14,7 @@ import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { formatTimestamp } from '@/sidebar/format';
 import type { ErrorEntry, TimelineRow } from '@/shared/types';
 import type { Located } from '@/sidebar/source-locator';
-import { original, stubSites, defineElement, typeAndPress, useButtonKeys } from './helpers';
+import { nextTick, original, stubSites, defineElement, typeAndPress, useButtonKeys } from './helpers';
 
 useButtonKeys();
 
@@ -32,8 +32,9 @@ const warning: TimelineRow = { id: 'tl-9', seq: 9, t: T0 + 50, layer: 'warnings'
 const node = (componentId: string) => ({ componentId, name: 'x', kind: 'custom-element', children: [] });
 
 async function settle() {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
+  await nextTick();
   await tasksSettled();
+  await nextTick();
 }
 
 async function render({ errors = [] as ErrorEntry[], unknown = [] as unknown[], recording = false, located = undefined as Parameters<typeof stubSites>[0] } = {}) {
