@@ -2696,7 +2696,7 @@ Checked against HEAD:
 | Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, built: `/order` in both test apps, 88 boxes on Aurelia 2 and 84 on Aurelia 1; 99/19 `find-in-reactivity-graph`, built |
 | Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values`, built: `hook.js` 258,982, 47 bytes more than before; an edit on Aurelia 1 paused too, fixed with it |
 | Watches for fields that are not observed | not there; our own listeners also hid the "not observed" mark, fixed with it | 99/21 `watch-unobserved-fields`, built: `hook.js` 259,527, 545 bytes more than before |
-| Review 9 and 10 The cause by name | true | 99/22 `cause-by-name`, built: `hook.js` 259,695, 168 bytes more than before; one event costs 0.6 µs instead of 0.2 µs while DevTools is open, so it is followed always |
+| Review 9 and 10 The cause by name | true | 99/22 `cause-by-name`, built: `hook.js` 259,777, 250 bytes more than before; one event costs 0.6 µs instead of 0.2 µs while DevTools is open, so it is followed always |
 | Review 11 Last writer on the row | true | 99/23 `row-names-last-writer` |
 | Review 12 Shift+click in the picker | true | 99/24 `shift-click-opens-editor` |
 
@@ -2715,6 +2715,7 @@ Checked against HEAD:
 | Pointing at a Timeline row from before a reload can highlight another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
 | "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | open | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |
 | On Aurelia 1 the first event of a binding that a new row brought reads the bindings of the whole app once, now also while nothing records | open | built with 99/22; Track updates and the Timeline did the same; the soak run of the QA measures it |
+| Links to a component in Timeline, Profiler, Services, Resources, Router, Validation and Plugins pass the plain id, so with an iframe selected they can select a component of the top page | open | seen in the review of 99/22; Store, Messaging, the inspector and the reactivity graph add the frame since then |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
 | Agents name a service in `watch`, like `service#root:0#SessionStore.user` | open | `hook-agents.js` has 28 bytes left; an agent watches it through a component that holds the service, `aui-3.session.user` |

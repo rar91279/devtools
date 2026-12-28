@@ -102,6 +102,7 @@ Profiler activities and the Components entries of the Performance panel track ke
 Each event outside a handler starts its own cause, so a double click gives two.
 A cause does not reach work after a timer, a `fetch` or an `await`, and work the browser runs before that timer ends the cause (a due interval or an animation frame) can be counted too.
 Messages in xref:messaging.adoc[Messaging] and actions in xref:store.adoc[Store] keep the cause too. They name the event with its handler and component, also when the Timeline does not record.
+A message is named there only for what its subscribers publish or dispatch while they run, not for what the same code does after it.
 Aurelia 1 and 2.
 * A Message row's Details section
  has *Show in Messaging*, which opens the xref:messaging.adoc#subscribers[Messaging tab] filtered to that channel.

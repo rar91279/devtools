@@ -7,6 +7,14 @@ An action of the app SHALL carry the cause held then, with `rowId` only when the
 - **WHEN** a recorded click on `button.add` dispatches `addItem`
 - **THEN** the recorded action's cause has the click row's id, the label 'click button.add', the event with its handler and the component
 
+#### Scenario: A message before it is no cause [unit]
+- **WHEN** code outside an event publishes `a` and then dispatches in the same task
+- **THEN** the action has no cause; one dispatched by a subscriber of `a` has "publish a"
+
+#### Scenario: Component of an iframe [unit]
+- **WHEN** the panel reads an iframe and the user activates the component's name
+- **THEN** the component of that iframe is selected, not one of the top page with the same id
+
 #### Scenario: Own rows have no cause [unit]
 - **WHEN** the user edits a state value while a cause is held
 - **THEN** the "@edit" row has no cause

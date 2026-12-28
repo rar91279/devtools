@@ -21,7 +21,7 @@
 
 Verified first:
 
-1. Bytes: `hook.js` 259,695 of 260,000, 168 more than before (scratch build: 127). 305 are left for items 23 and 24. `hook-plugins.js` 19,866, `hook-agents.js` 29,972, `prehook.js` 3,714, all unchanged.
+1. Bytes: `hook.js` 259,777 of 260,000, 250 more than before (scratch build: 127; 82 of them came with the review fix below). 223 are left for items 23 and 24. `hook-plugins.js` 19,866, `hook-agents.js` 29,972, `prehook.js` 3,714, all unchanged.
 2. Time of one handled event (`CAUSES_BENCH=1`, three runs): DevTools closed 0.20 µs, followed 0.59 to 0.62 µs, Timeline recording 2.4 to 2.6 µs. This is far below 2 µs, so events are followed always while DevTools is open (ASK USER 3, default). The soak run belongs to the QA.
 3. Profiler texts are the same: activities still take only recorded causes.
 4. An older hook sends no component: the line reads as before, without links and buttons.
@@ -35,6 +35,11 @@ Decided while building:
 - After a reload the component is gone: the line of a kept action or message has no component link and no buttons.
 - The buttons do not ask the page first whether the method exists. That would cost one more read per line at each refresh; a method that is not there is announced, as with other links.
 - With Track updates off the cause of an update is not kept, because updates are not recorded then.
+
+Fixed after the review:
+
+- A message that has returned is no cause for the next action or message of the task, with and without a recording; they get the cause from before it, so two messages after an `await` in a click handler both name the click. Updates still name it, because the writes of its subscribers land after it. A subscriber that goes on after its own `await` gets no message as cause. A navigation keeps its reach.
+- The component link adds the frame that the panel reads, in Store, Messaging (also the subscriber's link), the inspector and the reactivity graph.
 
 Agents: `aurelia_read` for messages and store passes the cause on, so it now has `event`, `componentId` and `componentName`, also without a recording, masked by Hide values. It is the raw handler, not the words of the panel. Rows of `aurelia_timeline` keep the cause without a component, as before.
 
