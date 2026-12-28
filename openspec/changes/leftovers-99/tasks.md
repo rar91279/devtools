@@ -21,7 +21,7 @@
 - Verify 2: an older panel shows the sentence of `fixed` for every reason that is not `getter`. This panel with an older hook works as before.
 - Verify 3: the rows of the Columns menu took the line height of the column header, 18 px, and 8 px of padding; other menus have 1.35 of 12 px, 16.2 px.
 - Verify 4: Components scrolled in the pane of the split, Router too, because its pane was at least, not exactly, as high; in the Store the start pane scrolled. Now `.tree-scroller`, `#panel-routes`, the list of History and `.store-log` scroll. The header of columns in History and Store keeps room for a scrollbar.
-- With an open Dispatch form in a low pane the log keeps two rows, and only then the pane scrolls too.
+- With an open Dispatch form in a low pane the log keeps two rows, or its only one, and only then the pane scrolls too.
 - Flaky test, proven from the log of the run on GitHub (52313194895): the locator was resolved once, and the same button was then "not visible" 60 times. Playwright keeps a found element for as long as it is in the page. Both views of Messaging have a button `Framework`, and a role locator finds only one that is shown. So it had found the button of Messages, which was then hidden. Aurelia yields to a timer after 8 ms of updates, so the view can change after the answer to the line of the test that sets `subTab`.
 - A guess: that this yield, on a slow computer, was the reason for the delay. The trace of the failed run was not kept, only the one of the retry.
 - No fault of the panel. The helper of the spec now waits until Messages is hidden and Subscribers is shown; no timeout was raised.

@@ -52,7 +52,11 @@ store-tab {
   overflow-y: auto;
 }
 
-/* An open Dispatch form in a low pane leaves two rows; the pane scrolls then */
+/* An open Dispatch form in a low pane leaves two rows, or the only one; the pane scrolls then */
+.store-log:has(.store-row) {
+  min-height: var(--row);
+}
+
 .store-log:has(.store-row ~ .store-row) {
   min-height: calc(2 * var(--row));
 }

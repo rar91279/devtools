@@ -668,4 +668,4 @@ A field that cannot be written, as in a frozen object, SHALL offer neither "Edit
 
 #### Scenario: In Chrome [e2e]
 - **WHEN** the frozen `limits` of the order form is opened, on both fixtures
-- **THEN** `max` has no "Edit value"
+- **THEN** `maxQuantity` has no "Edit value"

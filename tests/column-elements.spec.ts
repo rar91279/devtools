@@ -72,6 +72,14 @@ describe('column spacing', () => {
   });
 });
 
+describe('store log in a low pane', () => {
+  it('keeps its only row, such as the initial state, and two rows of a longer log', () => {
+    const store = css('tabs/store-tab.css');
+    expect(store).toMatch(/\.store-log:has\(\.store-row\) \{\s*min-height: var\(--row\);/);
+    expect(store).toMatch(/\.store-log:has\(\.store-row ~ \.store-row\) \{\s*min-height: calc\(2 \* var\(--row\)\);/);
+  });
+});
+
 describe('column divider', () => {
   it('is one line between two columns of a table: the handle of the next column draws it, if it has one', () => {
     expect(css('column-handle.css')).toMatch(/th:has\(\+ th > column-handle\) > column-handle > \.column-handle\.end:not\(:hover, :focus-visible\)::after \{\s*background: none;/);
