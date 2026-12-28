@@ -1441,6 +1441,7 @@ export class ComponentsTab {
   /** The step Enter would do. A match in another frame waits for Enter: going there builds the other tabs again */
   private async selectOnlyMatch(filter: string): Promise<void> {
     await tasksSettled().catch(() => {});
+    if (this.fileSearching || this.dirtySearching) return;
     if (filter !== this.filter || this.selectedKey || this.restore || this.previousTree || this.startup.running) return;
     const [id, ...more] = this.searchMatches;
     if (!id || more.length || isFrameRow(id) || id === FRAMES_MORE) return;

@@ -521,6 +521,28 @@ describe('ComponentsTab', () => {
       await stop(true);
     });
 
+    it.each([
+      ['has:dirty', 'getDirtyChecked', ['panel'], []],
+      ['file:cart', 'sourcesMatching', new Set(['toggledpanel']), new Set(['cart'])],
+    ] as const)('waits for the answer of %s', async (word, read, hit, miss) => {
+      let answer!: (value: unknown) => void;
+      debugHost[read] = mock(() => new Promise((resolve) => (answer = resolve)));
+      const { stop } = await renderTree();
+      const search = async (value: unknown) => {
+        await find(`${word} panel`);
+        const pending = tab.selectedKey;
+        answer(value);
+        await flush();
+        await tasksSettled();
+        await flush();
+        return [pending, tab.selectedKey];
+      };
+      expect(await search(miss)).toEqual([null, null]);
+      await find('');
+      expect(await search(hit)).toEqual([null, 'panel']);
+      await stop(true);
+    });
+
     it('waits for the user when the match is in a frame the other tabs do not read', async () => {
       const { stop } = await renderTree();
       shell.selectedFrame = 'http://f/';
