@@ -23,6 +23,14 @@ async function press(panel: Cdp, key: string) {
   for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, code: key, key, windowsVirtualKeyCode: KEY_CODES[key] });
 }
 
+async function pressFind(panel: Cdp) {
+  for (const type of ['rawKeyDown', 'keyUp']) await panel.send('Input.dispatchKeyEvent', { type, modifiers: 2, code: 'KeyF', key: 'f', windowsVirtualKeyCode: 70 });
+}
+const FIND = `${DIALOG}.querySelector('.search-field')`;
+const FIND_COUNT = `${DIALOG}.querySelector('.search-count-full')?.textContent ?? ''`;
+const MARKED = `[...document.querySelectorAll('.graph-box.match')].map(${NAME})`;
+const PRESSED = `[...document.querySelectorAll('.graph-box[aria-pressed="true"]')].map(${NAME})`;
+
 /** Focuses before the click, as a real press on the button does */
 const activate = (panel: Cdp, button: string) => panel.eval(`(() => { const b = ${button}; b.focus(); b.click(); return true; })()`);
 const showGraphOf = (panel: Cdp, property: string) => activate(panel, `${ROW(property)}.querySelector('[data-icon="branch"]')`);
@@ -64,6 +72,23 @@ for (const fixture of FIXTURES) {
       await press(panel, 'Escape');
       await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
       await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('Show graph of value');
+      panel.close();
+    });
+
+    test('Ctrl+F opens the search of a small graph, and Escape leads back to the graph before it closes', async () => {
+      const { panel } = await openCounter();
+      await showGraphOf(panel, 'value');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      const isShown = `${FIND}.getClientRects().length > 0`;
+      expect(await panel.eval<boolean>(isShown)).toBe(false);
+      await pressFind(panel);
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${FIND}`)).toBe(true);
+      expect(await panel.eval<boolean>(isShown)).toBe(true);
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe('value');
+      expect(await panel.eval<boolean>(isShown)).toBe(false);
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
       panel.close();
     });
 
@@ -278,7 +303,7 @@ test.describe('Reactivity graph of a large component', () => {
   });
 
   for (const { name, url } of FIXTURES) {
-    test(`draws the whole order-form, the real large graph of the test app (${name})`, async () => {
+    async function openOrderForm(): Promise<Cdp> {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(`${url}order`);
       await expect(app.locator('.order-form .summary')).toContainText('Ada Lovelace, Analytical Engines: ');
@@ -291,10 +316,68 @@ test.describe('Reactivity graph of a large component', () => {
       await expect.poll(() => panel.eval<boolean>(`!!${button}`), { timeout: 10000 }).toBe(true);
       await activate(panel, button);
       await expect.poll(() => panel.eval<string[]>(BOXES), { timeout: 10000 }).toEqual(expect.arrayContaining(['customerName', 'subtotal', 'discount', 'shipping', 'tax', 'total', 'canSubmit']));
+      return panel;
+    }
+
+    test(`draws the whole order-form, the real large graph of the test app (${name})`, async () => {
+      const panel = await openOrderForm();
       const boxes = await panel.eval<string[]>(BOXES);
       expect(boxes.length).toBeGreaterThan(60);
       expect(boxes.length).toBeLessThan(300);
       expect(boxes).not.toContain('internalNote');
+      panel.close();
+    });
+
+    test(`Find in graph marks, steps and leaves the search of the tab alone (${name})`, async () => {
+      const panel = await openOrderForm();
+      expect(await panel.eval<boolean>(`${FIND}.getClientRects().length > 0`)).toBe(true);
+      const tabSearch = `document.querySelector('#panel-components .search-field').value`;
+      const before = await panel.eval<string>(tabSearch);
+      await pressFind(panel);
+      await expect.poll(() => panel.eval<boolean>(`document.activeElement === ${FIND}`)).toBe(true);
+      const camera = await panel.eval<string>(CAMERA);
+      await panel.send('Input.insertText', { text: 'cust' });
+      await expect.poll(() => panel.eval<string>(FIND_COUNT)).toMatch(/^\d+ matches$/);
+      const total = Number((await panel.eval<string>(FIND_COUNT)).split(' ')[0]);
+      const marked = await panel.eval<string[]>(MARKED);
+      expect(marked).toHaveLength(total);
+      expect(marked).toEqual(expect.arrayContaining(['customerName', 'customerEmail', 'customerPhone', 'customerLine']));
+      expect(await panel.eval<string>(CAMERA)).toBe(camera);
+      expect(await panel.eval<string>(tabSearch)).toBe(before);
+
+      const zoom = await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`);
+      for (const at of [1, 2]) {
+        await press(panel, 'Enter');
+        await expect.poll(() => panel.eval<string>(FIND_COUNT)).toBe(`${at} of ${total}`);
+        expect(await panel.eval<string[]>(PRESSED)).toEqual([marked[at - 1]]);
+      }
+      expect(await panel.eval<boolean>(`document.activeElement === ${FIND} && !document.querySelector('.graph-details') && !document.querySelector('.graph-box.match.dim')`)).toBe(true);
+      expect(await panel.eval<string>(`document.querySelector('.graph-zoom').textContent.trim()`)).toBe(zoom);
+      // The graph glides to the box
+      await expect.poll(() => panel.eval<boolean>(`(() => {
+        const box = document.querySelector('.graph-box[aria-pressed="true"] .graph-shape').getBoundingClientRect();
+        const view = document.querySelector('.graph-canvas').getBoundingClientRect();
+        return box.left >= view.left && box.top >= view.top && box.right <= view.right && box.bottom <= view.bottom;
+      })()`)).toBe(true);
+
+      await panel.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      const colours = await panel.eval<{ match: string; other: string; mark: string }>(`(() => {
+        const probe = document.body.appendChild(Object.assign(document.createElement('span'), { style: 'forced-color-adjust: none; background: Mark' }));
+        const mark = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        const fill = (selector) => getComputedStyle(document.querySelector(selector + ' .graph-shape')).fill;
+        return { match: fill('.graph-box.match'), other: fill('.graph-box:not(.match)'), mark };
+      })()`);
+      expect(colours.match).toBe(colours.mark);
+      expect(colours.other).not.toBe(colours.mark);
+
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<string>(`${FIND}.value`)).toBe('');
+      expect(await panel.eval<string[]>(MARKED)).toEqual([]);
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<string>(FOCUSED)).toBe(marked[1]);
+      await press(panel, 'Escape');
+      await expect.poll(() => panel.eval<boolean>(`!${DIALOG}`)).toBe(true);
       panel.close();
     });
   }
