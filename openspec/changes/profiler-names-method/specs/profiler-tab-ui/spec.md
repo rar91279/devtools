@@ -1,13 +1,58 @@
 ## ADDED Requirements
 
 ### Requirement: One instance leads to Components
-A Ranked row by component with one instance that is on the page SHALL offer "Select in Components" (Alt+C) in the place of "Show instances". A row with several instances SHALL keep "Show instances".
+A Ranked row by component with one instance that is on the page SHALL offer "Select in Components" (Alt+C) in the place of "Show instances". A row with several instances SHALL keep "Show instances". When the one instance is gone, neither button SHALL show; in a loaded profile "Select in Components" SHALL be disabled with the title "Not available for a loaded profile".
 
 #### Scenario: One instance [unit]
 - **WHEN** `app` with one instance is selected in Ranked
 - **THEN** the detail has "Select in Components" and no "Show instances"
 
+#### Scenario: Gone [unit]
+- **WHEN** the one instance of the selected row is no longer on the page
+- **THEN** the detail has neither button
+
 ## MODIFIED Requirements
+
+### Requirement: What Ranked leaves out
+When a handler or long frame of the activities that Ranked shows lasted longer than its largest row, also without the component work inside it, one line above the table SHALL read "Not ranked: <name> <ms>" with the longest one, its name a link that opens its activity in the Waterfall. Otherwise there SHALL be no line.
+
+#### Scenario: Slow handler [unit]
+- **WHEN** a click ran `slowClick()` for 300 ms and the first ranked component took 0.4 ms
+- **THEN** the line reads "Not ranked: click → slowClick() 300 ms" and its link selects that activity
+
+#### Scenario: Fast handler [unit]
+- **WHEN** the first ranked component took longer than every handler
+- **THEN** there is no such line
+
+#### Scenario: Components did the work [unit]
+- **WHEN** ten components of 29 ms each fill a handler of 300 ms
+- **THEN** there is no such line
+
+#### Scenario: Another activity [unit]
+- **WHEN** Ranked shows only the activity before the slow click
+- **THEN** there is no such line
+
+### Requirement: Group by component
+While Ranked is shown, two toolbar buttons "By component" (title "Add up all instances of each component") and "By instance" (title "List each instance on its own") SHALL choose the rows, one of them pressed (`aria-pressed`), remembered between sessions, "By component" at first. "By component" SHALL list one row per component name with the column "Instances".
+
+#### Scenario: Sums [unit]
+- **WHEN** two `user-card` instances have own 3 ms and 5 ms and requests 1 and 2, and "By component" is pressed
+- **THEN** one `user-card` option is named "user-card, 2 instances, time 8.0 ms, own 8.0 ms, 3 requests" (milliseconds keep one decimal under 10 ms, as everywhere in the Profiler)
+
+#### Scenario: Remembered [unit]
+- **WHEN** the user presses "By instance" and the Profiler is created again
+- **THEN** "By instance" reads `aria-pressed="true"`
+
+#### Scenario: In Chrome [e2e]
+- **WHEN** in real DevTools (Reload and record needs them) the user runs Reload and record on the v2 fixture, selects the startup activity and presses "By component" in Ranked
+- **THEN** the `user-card` row shows at least 2 Instances, and typing `user` in Filter components leaves only `user-*` rows
+
+### Requirement: Grouped row details
+Selecting a grouped row SHALL show "<n> instances of <name> in this activity." (singular "1 instance of <name> in this activity."; "in this recording" for "All activities") and for several instances a button "Show instances" (title "List each instance of <name>") that switches to "By instance" and puts the name in Filter components.
+
+#### Scenario: Show instances [unit]
+- **WHEN** the grouped `user-card` row is selected and the user presses "Show instances"
+- **THEN** "By instance" reads `aria-pressed="true"`, the filter is "user-card" and only `user-card` instances are listed
 
 ### Requirement: Component behind a long frame
 When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and when one step took half of that ", <time> of it in <method>()". The name SHALL open its row in Ranked. "By instance" a single instance SHALL have no count; several together SHALL be a component, whose link turns "By component" on. Joined updates SHALL count only when the frame held every event of the activity. Otherwise the line SHALL be absent.

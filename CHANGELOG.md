@@ -12,6 +12,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Problems** says what it leaves out: while the Timeline does not record and no warning is listed, "Aurelia warnings appear here while the Timeline records." stands below the list, with a button to the Timeline. Before, only the *Warnings* view said so. Aurelia 1 and 2.
 
+- **Profiler**: a long frame also names the method that took most of the time, "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()". The Ranked column *Total* is now called *Time*, because it never held child components. One instance has *Select in Components* (Alt+C) in the place of *Show instances*, and `>1` in the filter keeps what took 1 ms or more. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

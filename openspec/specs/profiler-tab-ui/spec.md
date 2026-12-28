@@ -145,7 +145,7 @@ Selecting a navigation row SHALL show "Navigation to <path> · <ms> ms · ended"
 - **THEN** the detail reads "user-detail template compiled · 3.2 ms · first use only"
 
 ### Requirement: Ranked components
-The Ranked view SHALL list the selected activity's components sorted by own time plus update time as a `role=listbox` "Ranked components" under the header row "Component", "Instances" (by component only), "Updates", "Total", "Own time", "Waiting", "Requests", with "Start" and "Average" off at first in the column menu, each option named "<name>, total <ms> ms, own <ms> ms, <n> updates, waiting <ms> ms, <n> requests" with zero parts left out of the name and shown as "–" in cells.
+The Ranked view SHALL list the selected activity's components sorted by own time plus update time as a `role=listbox` "Ranked components" under the header row "Component", "Instances" (by component only), "Updates", "Time", "Own time", "Waiting", "Requests", with "Start" and "Average" off at first in the column menu, each option named "<name>, time <ms> ms, own <ms> ms, <n> updates, waiting <ms> ms, <n> requests" with zero parts left out of the name and shown as "–" in cells.
 
 #### Scenario: Order [unit]
 - **WHEN** `app` has 1 ms own time and `user-card` 4 ms own time and 2 ms updates
@@ -156,7 +156,7 @@ While Ranked is shown, two toolbar buttons "By component" (title "Add up all ins
 
 #### Scenario: Sums [unit]
 - **WHEN** two `user-card` instances have own 3 ms and 5 ms and requests 1 and 2, and "By component" is pressed
-- **THEN** one `user-card` option is named "user-card, 2 instances, total 8.0 ms, own 8.0 ms, 3 requests" (milliseconds keep one decimal under 10 ms, as everywhere in the Profiler)
+- **THEN** one `user-card` option is named "user-card, 2 instances, time 8.0 ms, own 8.0 ms, 3 requests" (milliseconds keep one decimal under 10 ms, as everywhere in the Profiler)
 
 #### Scenario: Remembered [unit]
 - **WHEN** the user presses "By instance" and the Profiler is created again
@@ -167,7 +167,7 @@ While Ranked is shown, two toolbar buttons "By component" (title "Add up all ins
 - **THEN** the `user-card` row shows at least 2 Instances, and typing `user` in Filter components leaves only `user-*` rows
 
 ### Requirement: Grouped row details
-Selecting a grouped row SHALL show "<n> instances of <name> in this activity." (singular "1 instance of <name> in this activity."; "in this recording" for "All activities") and a button "Show instances" (title "List each instance of <name>") that switches to "By instance" and puts the name in Filter components.
+Selecting a grouped row SHALL show "<n> instances of <name> in this activity." (singular "1 instance of <name> in this activity."; "in this recording" for "All activities") and for several instances a button "Show instances" (title "List each instance of <name>") that switches to "By instance" and puts the name in Filter components.
 
 #### Scenario: Show instances [unit]
 - **WHEN** the grouped `user-card` row is selected and the user presses "Show instances"
@@ -185,7 +185,7 @@ After "Show instances", Ranked SHALL list only rows whose component name equals 
 - **THEN** `user-card` and `user-card-list` instances are listed
 
 ### Requirement: Filter components
-While a profile is shown, a search row "Filter components" above the rows SHALL follow `devtools-panel` "One filter field" and narrow both views: Ranked to names containing its text (case-insensitive) in both modes, Waterfall to rows whose name matches and their ancestors. With no match the view SHALL say "No components match "<text>"."
+While a profile is shown, a search row "Filter components" above the rows SHALL follow `devtools-panel` "One filter field" and narrow Ranked to names containing its text (case-insensitive) and Waterfall to matching rows and their ancestors. Both SHALL read a duration as the Timeline filter does ("Duration threshold in the filter"); the field's title SHALL be "Name, or >1 for rows longer than 1 ms". With no match the view SHALL say "No components match "<text>"."
 
 #### Scenario: Filter [unit]
 - **WHEN** the activity has `app`, `user-list` and `user-card`, Ranked is shown and the user types `USER`
@@ -198,6 +198,10 @@ While a profile is shown, a search row "Filter components" above the rows SHALL 
 #### Scenario: No match [unit]
 - **WHEN** the user types `zzz`
 - **THEN** the view says "No components match "zzz"."
+
+#### Scenario: Duration [unit]
+- **WHEN** the user types `>1`
+- **THEN** the Waterfall shows the rows of at least 1 ms and their ancestors, Ranked the components with at least 1 ms Time
 
 ### Requirement: Profiler narrow layout
 Below 480px tab width the Activities list SHALL stack above the waterfall (sized as "Profiler narrow list size"), the name column SHALL cut with an ellipsis and keep the full name as its title, the legend SHALL wrap, and the lines of the "Selected row" region SHALL wrap instead of being cut. The tab SHALL have no horizontal scroll.
@@ -835,11 +839,11 @@ When a profile has two or more activities, the activity list SHALL start with "A
 - **THEN** it is selected and the list has no "All activities"
 
 ### Requirement: Sortable Ranked columns
-Every column header of Ranked SHALL sort by its column, a second press the other way round, and SHALL say the order in the header button's name ("Total, sorted descending"). When the sorted column is hidden or gone, the order SHALL be Total again. The list SHALL open sorted by Total, descending. Total SHALL be own time plus update time, without child components, with a bar that shows its part of the largest row; forced colors show no bar.
+Every column header of Ranked SHALL sort by its column, a second press the other way round, and SHALL say the order in the header button's name ("Time, sorted descending"). The list SHALL open sorted by Time, descending, and return to it when the sorted column is gone. Time SHALL be own plus update time, with the title "Hooks and updates of this component. Without child components and event handlers." and a bar for its part of the largest row; none in forced colors.
 
 #### Scenario: Order is visible [unit]
 - **WHEN** Ranked opens
-- **THEN** the Total column falls from top to bottom
+- **THEN** the Time column falls from top to bottom
 
 #### Scenario: Sort by updates [unit]
 - **WHEN** the user presses "Updates" twice
@@ -861,7 +865,7 @@ The detail of a Ranked row SHALL show "Own time", "Updates", "Average update", "
 - **THEN** its detail shows Waiting and no share
 
 ### Requirement: Ranked counts each component once
-Ranked SHALL leave the time of component rows that ran inside an update out of the time of that update, nested rows only once. The own times of all components SHALL NOT add up to more than the activity. When several updates were joined in one row and time was left out, the title of its Total SHALL say "Approximate: several updates were joined.". Agents SHALL get the same numbers. Aurelia 1 and Aurelia 2.
+Ranked SHALL leave the time of component rows that ran inside an update out of the time of that update, nested rows only once. The own times of all components SHALL NOT add up to more than the activity. When several updates were joined in one row and time was left out, the title of its Time SHALL say "Approximate: several updates were joined.". Agents SHALL get the same numbers. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Parent around slow children [unit]
 - **WHEN** an update of `app` lasts 157 ms and 30 `price-tag` rows inside it take 149 ms
@@ -873,14 +877,14 @@ Ranked SHALL leave the time of component rows that ran inside an update out of t
 
 #### Scenario: Joined updates [unit]
 - **WHEN** a component wrote three times in one activity around child rows
-- **THEN** its Total has the title about joined updates and is not negative
+- **THEN** its Time has the title about joined updates and is not negative
 
 #### Scenario: Slow child in Chrome [e2e]
 - **WHEN** a parent update with a slow child is recorded on the v2 and the v1 fixture
 - **THEN** the child is the first row of Ranked
 
 ### Requirement: Component behind a long frame
-When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. With "By instance" a single instance that took half SHALL be named without a count; several together SHALL be named as a component, whose link turns "By component" on. Joined updates SHALL count only when the frame held every event of the activity. Otherwise the line SHALL be absent.
+When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and when one step took half of that ", <time> of it in <method>()". The name SHALL open its row in Ranked. "By instance" a single instance SHALL have no count; several together SHALL be a component, whose link turns "By component" on. Joined updates SHALL count only when the frame held every event of the activity. Otherwise the line SHALL be absent.
 
 #### Scenario: One component [unit]
 - **WHEN** 30 `price-tag` take 149 ms of a long frame of 160 ms
@@ -902,6 +906,10 @@ When one component took at least half of a long frame, its detail SHALL read "Mo
 - **WHEN** 200 joined updates of `big-list` ran in the frame of a click and a request of it ends after the frame
 - **THEN** the frame still names `big-list` as "Most time in"
 
+#### Scenario: Slow method [unit]
+- **WHEN** 30 `price-tag` take 177 ms of a frame of 200 ms, 176 ms of it in `binding()`
+- **THEN** the line reads "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()"
+
 ### Requirement: From a ranked component to its code
 The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. A constructor SHALL open the class. A row by component SHALL open an instance that is still on the page when there is one. "Average update" SHALL be left out when updates are less than a tenth of the total.
 
@@ -922,11 +930,11 @@ The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> c
 - **THEN** Sources shows the file of the component
 
 ### Requirement: Ranked in a narrow list
-Below 620 px of list width, with Updates, Total, Own time and Waiting all shown, Instances and Requests SHALL leave the Ranked list; below 460 px every column but Component and Total SHALL. The option's name and the detail SHALL keep them.
+Below 620 px of list width, with Updates, Time, Own time and Waiting all shown, Instances and Requests SHALL leave the Ranked list; below 460 px every column but Component and Time SHALL. The option's name and the detail SHALL keep them.
 
 #### Scenario: Narrow [e2e]
 - **WHEN** the pane is 280 px wide
-- **THEN** only Component and Total show
+- **THEN** only Component and Time show
 
 ### Requirement: Sums of a grouped row
 A row by component SHALL sum own time, update time and requests, and take waiting as the union of the instances' waiting intervals. There SHALL be no checkbox for it.
@@ -976,7 +984,7 @@ When the longest script of a slow interaction or long frame is a plain call of a
 - **THEN** there are no buttons to a method
 
 ### Requirement: What Ranked leaves out
-When a handler or long frame of the activities that Ranked shows lasted longer than its largest row, also without the component work inside it, one line above the table SHALL read "Not ranked: <name> <ms>" with the longest one, its name a link that opens its activity in the Waterfall. Otherwise there SHALL be no line. The Total header SHALL have the title "Hooks and updates. Event handlers are not included."
+When a handler or long frame of the activities that Ranked shows lasted longer than its largest row, also without the component work inside it, one line above the table SHALL read "Not ranked: <name> <ms>" with the longest one, its name a link that opens its activity in the Waterfall. Otherwise there SHALL be no line.
 
 #### Scenario: Slow handler [unit]
 - **WHEN** a click ran `slowClick()` for 300 ms and the first ranked component took 0.4 ms
@@ -1034,3 +1042,14 @@ The name column of the Waterfall SHALL cover the bars below it in every state of
 #### Scenario: Selected and scrolled [e2e]
 - **WHEN** the Waterfall is zoomed, scrolled sideways and a row is selected
 - **THEN** the background of its name is opaque
+
+### Requirement: One instance leads to Components
+A Ranked row by component with one instance that is on the page SHALL offer "Select in Components" (Alt+C) in the place of "Show instances". A row with several instances SHALL keep "Show instances". When the one instance is gone, neither button SHALL show; in a loaded profile "Select in Components" SHALL be disabled with the title "Not available for a loaded profile".
+
+#### Scenario: One instance [unit]
+- **WHEN** `app` with one instance is selected in Ranked
+- **THEN** the detail has "Select in Components" and no "Show instances"
+
+#### Scenario: Gone [unit]
+- **WHEN** the one instance of the selected row is no longer on the page
+- **THEN** the detail has neither button

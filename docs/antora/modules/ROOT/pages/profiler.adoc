@@ -152,7 +152,8 @@ image::profiler-long-frames.png["Profiler with an Updates activity selected: the
 
 The row reads "Long frame · click → slowClick()" with its time when it is certain that this handler ran, else only "Long frame".
 Its details name the script that ran longest, for example `Longest script: busyScript (300 ms)`, with *Open in Sources* and *Open in editor*.
-When one component took at least half of the frame, a line above says so: "Most time in: price-tag, 149 ms in 30 instances".
+When one component took at least half of the frame, a line above says so: "Most time in: price-tag, 177 ms in 30 instances, 176 ms of it in binding()".
+The method is named only when it took at least half of that time.
 Click the name to see it in <<ranked,Ranked>>, whose details lead to its code.
 Hover the script's line for how long the frame blocked input and the script's file.
 Chrome names a handler Aurelia binds only by its element, "BUTTON.onclick". The Profiler records when each handler started, so it names the one that ran in the script, also for the second of two quick clicks. When several handlers ran in one script, the details name the slow interaction that caused the frame: `Longest script: click on button "Slow click" (301 ms)`.
@@ -168,16 +169,16 @@ Long frames need Chrome's Long Animation Frames.
 
 *Ranked* lists the components of the selected activity, or of the whole recording with *All activities*, the slowest first.
 
-* *Total* is own time plus update time: hooks and updates, without child components and without event handlers; its bar shows the part of the largest row.
+* *Time* is own time plus update time: the hooks and updates of this component, without child components and without event handlers; its bar shows the part of the largest row.
 Each moment counts for one component only: the time of a child that was created or updated inside an update of its parent belongs to the child.
-* When a component updated several times in one activity around other components, its Total has the tooltip "Approximate: several updates were joined.", because the recording does not keep where each of these updates ran.
+* When a component updated several times in one activity around other components, its Time has the tooltip "Approximate: several updates were joined.", because the recording does not keep where each of these updates ran.
 * When a handler or long frame took longer than the largest row, and it was not the components that worked in it, a line above the table says so: "Not ranked: click → slowClick() 300 ms".
 Click the name to see it in the Waterfall.
 * *Updates* counts binding updates, *Own time* is the component's own work, *Waiting* the time its hooks waited for promises, and *Requests* the requests its hooks started.
 * *Start* and *Average* (update time per update) are off at first; switch them on in the *Columns* menu.
 * Click a header to sort by it, click it again to turn the order.
 Screen readers hear the order with the header's name.
-* A narrow list drops *Instances* and *Requests* first, then everything but *Component* and *Total*; the details keep all numbers.
+* A narrow list drops *Instances* and *Requests* first, then everything but *Component* and *Time*; the details keep all numbers.
 
 *By component* and *By instance* in the toolbar choose the rows (remembered).
 *By component* adds up all instances of each component and shows their number under *Instances*; time when several instances waited at once counts only once.
@@ -187,14 +188,16 @@ If the recording stopped at its limit, the share says so.
 A component that waited longer than it worked has no share.
 When one lifecycle method took at least half of the own time, the details name it, for example "Slowest step: binding(), 147 ms in 30 calls" (`bind()` on Aurelia 1), and *Sources* and *Editor* open that method.
 Otherwise, and for a constructor, they open the class.
-"Average update" is left out when updates are less than a tenth of the total.
+"Average update" is left out when updates are less than a tenth of the time.
 A row by component says, for example, "24 instances of user-card in this activity."; *Show instances* switches to *By instance* and lists only those (not `user-card-list`); edit the filter text to match parts of names again.
+With one instance, *Select in Components* (kbd:[Alt+C]) stands there instead, as long as the instance is on the page.
 A row by instance shows, for one activity, the details of its activation under the numbers.
 "waits for 2 requests" beside the name means that its hooks waited for requests they started.
 At most 500 rows are drawn; the line below says how many more there are, and *Filter components* finds them.
 
 *Filter components*, the row above the Waterfall and Ranked rows, keeps the rows whose name contains the text, case ignored (`.*` for a regular expression), and stays when you select another activity.
 In the Waterfall it keeps the matching rows and the rows above them.
+As in the Timeline, `>1` keeps what took 1 ms or more, alone or with a text (`>1 card`): in the Waterfall the length of a row, in Ranked its *Time*.
 kbd:[Ctrl+F] (kbd:[Cmd+F]) or kbd:[/] focuses it; kbd:[Esc] empties it and a second kbd:[Esc] moves to the list.
 With no match the Ranked list says "No components match "<text>"." and offers *Clear filter*.
 Loaded profiles work the same; the Compare table is not filtered.
