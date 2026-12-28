@@ -94,14 +94,15 @@ export class TabBar {
     this.frame = requestAnimationFrame(() => this.layout());
   }
 
+  // Fractional widths: rounded ones can add up to more than a bar that is exactly as wide as its tabs, and zoom leaves tiny errors
   layout(): void {
     for (const tab of this.tabs) {
       const element = this.tabElement(tab.id);
-      if (element && !element.hidden) this.widths.set(tab.id, element.offsetWidth);
+      if (element && !element.hidden) this.widths.set(tab.id, element.getBoundingClientRect().width);
     }
     const widths = this.tabs.map((tab) => this.widths.get(tab.id) ?? 0);
     const active = this.tabs.findIndex((tab) => tab.id === this.active);
-    const hidden = overflowingTabs(widths, this.host.clientWidth, MORE_WIDTH, active);
+    const hidden = overflowingTabs(widths, this.host.getBoundingClientRect().width + 0.5, MORE_WIDTH, active);
     this.overflow = Object.fromEntries(hidden.map((index) => [this.tabs[index].id, true]));
     if (!this.hasOverflow) this.isMenuOpen = false;
     const focus = this.focusAfterLayout;

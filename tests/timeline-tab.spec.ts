@@ -2672,7 +2672,7 @@ describe('timeline-tab columns', () => {
 
   it('uses the custom properties with today\'s widths as defaults and keeps the row height', () => {
     const css = readFileSync(resolvePath('src/panel/tabs/timeline-tab.css'), 'utf8');
-    expect(css).toContain('var(--col-time, 84px)');
+    expect(css).toContain('var(--col-time, 12ch)');
     expect(css).toContain('var(--col-type, 72px)');
     expect(css).toContain('var(--col-duration, 64px)');
     expect(css).toContain('var(--col-component, 30%)');

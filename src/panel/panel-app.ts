@@ -647,7 +647,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     // An Overview card of another frame's app can link to a Router or Store tab this frame leaves out
     if (!this.barTabs.some((tab) => tab.id === id)) return;
     this.activeTab = id;
-    setTimeout(() => document.getElementById(`tab-${id}`)?.focus());
+    setTimeout(() => {
+      // Ctrl+K may have opened the palette by now, and losing the focus closes it
+      if (!this.paletteEntries) document.getElementById(`tab-${id}`)?.focus();
+    });
   }
 
   protected override get settingsReturnName(): string {

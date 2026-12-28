@@ -127,6 +127,9 @@ Fourth release candidate for 2.0.0. Changes since 2.0.0-rc.3.
 - *Measure startup* pressed for another component while the tree is still being read no longer jumps back to the first one. Aurelia 1 and 2.
 - After a page reload Components selects the component picked last in Elements, not the tree row clicked before it, and *Measure startup* measures that component.
 - **Profiler**: the second of two quick clicks no longer gets the name of the first one's handler. A long frame and a slow interaction name the handler that ran in their longest script, the activity reads "click → increment() and more", and *Updated* and *Show activity* of a slow interaction look only at what happened from its start on. `aurelia_profiler` uses the same names. Aurelia 1 and 2.
+- **Timeline**: the *Time* column is as wide as its time in every code font, so the columns stand under their headers on Linux too.
+- A tab bar no longer puts its last view into the *»* menu while there is room for it, as **i18n** did with some fonts.
+- Ctrl+K pressed right after a command that opens a tab no longer closes the palette again.
 
 ### Removed
 

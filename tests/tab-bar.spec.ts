@@ -108,7 +108,7 @@ describe('overflowingTabs', () => {
   });
 });
 
-async function renderNarrow(active = 'components') {
+async function renderNarrow(active = 'components', barWidth = 400, tabWidth = 100) {
   const App = class {
     tabs = TABS;
     active = active;
@@ -120,8 +120,8 @@ async function renderNarrow(active = 'components') {
   ]);
   await fixture.startPromise;
   const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
-  Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => 400 });
-  for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
+  host.getBoundingClientRect = () => new DOMRect(0, 0, barWidth, 20);
+  for (const tab of tabs(fixture.appHost)) tab.getBoundingClientRect = () => new DOMRect(0, 0, tabWidth, 20);
   fixture.component.bar!.layout();
   await tasksSettled();
   return fixture;
@@ -142,6 +142,13 @@ describe('tab-bar More tabs menu', () => {
     const items = [...appHost.querySelectorAll('[role="menuitemradio"]')] as HTMLElement[];
     expect(items.map((item) => item.textContent!.trim())).toEqual(['Services', 'Store', 'Messaging']);
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false', 'false']);
+    await stop(true);
+  });
+
+  it('keeps every tab in a bar exactly as wide as its tabs with a fraction of a pixel each', async () => {
+    const { appHost, stop } = await renderNarrow('components', TABS.length * 35.6, 35.6);
+    expect(shown(appHost)).toHaveLength(TABS.length);
+    expect(more(appHost)).toBeNull();
     await stop(true);
   });
 
@@ -226,8 +233,8 @@ describe('tab-bar groups', () => {
     ]);
     await fixture.startPromise;
     const host = fixture.appHost.querySelector('tab-bar') as HTMLElement;
-    Object.defineProperty(host, 'clientWidth', { configurable: true, get: () => width });
-    for (const tab of tabs(fixture.appHost)) Object.defineProperty(tab, 'offsetWidth', { configurable: true, get: () => 100 });
+    host.getBoundingClientRect = () => new DOMRect(0, 0, width, 20);
+    for (const tab of tabs(fixture.appHost)) tab.getBoundingClientRect = () => new DOMRect(0, 0, 100, 20);
     fixture.component.bar!.layout();
     await tasksSettled();
     return fixture;

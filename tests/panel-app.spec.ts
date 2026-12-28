@@ -1220,6 +1220,22 @@ describe('PanelApp saved profile without an app', () => {
     await stop(true);
   });
 
+  it('leaves the focus in a palette that opened before a shown tab took it', async () => {
+    const { host, vm, stop } = await renderPanel();
+    host.getDetectionState.mockResolvedValue({ state: 'detected', version: 2, hasPreHook: true, earlyEvents: { count: 0, dropped: 0 } });
+    await vm.refreshDetectionState();
+    await settle();
+    await new Promise((done) => setTimeout(done, 0));
+    (document.activeElement as HTMLElement | null)?.blur();
+    vm.showTab('profiler');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(document.activeElement?.id).not.toBe('tab-profiler');
+    expect(vm.paletteEntries).not.toBeNull();
+    await stop(true);
+  });
+
   it('moves focus to the Profiler tab on open, and back to Load… with an announcement on close', async () => {
     const { appHost, vm, stop } = await renderPanel();
     const tick = () => new Promise((done) => setTimeout(done, 0));

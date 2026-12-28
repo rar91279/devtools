@@ -134,7 +134,7 @@ timeline-tab {
 .timeline-row.layer-plugins { --stripe: var(--text-muted); }
 
 .timeline-time {
-  flex: 0 0 var(--col-time, 84px);
+  flex: 0 0 var(--col-time, 12ch);
   color: var(--text-muted);
   font-family: var(--font-code);
   font-size: var(--size-code);
