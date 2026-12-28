@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Vite is the default on its pages
-While no editor was chosen, "Open with" SHALL be "Dev server (Vite)" on a page that a Vite dev server serves and JetBrains IDEs on every other page. The default SHALL NOT be stored. A chosen editor SHALL count on every page. The DevTools link handler SHALL use the same editor.
+While no editor was chosen, "Open with" SHALL be "Dev server (Vite)" on a page that a Vite dev server on `http://localhost` or `http://127.0.0.1` serves, and JetBrains IDEs on every other page. The default SHALL NOT be stored, and a saved project root alone SHALL NOT count as a choice. A chosen editor SHALL count on every page. The DevTools link handler SHALL use the same editor.
 
 #### Scenario: Nothing chosen [unit]
 - **WHEN** the page loads `/@vite/client` and nothing is stored
@@ -10,6 +10,10 @@ While no editor was chosen, "Open with" SHALL be "Dev server (Vite)" on a page t
 #### Scenario: Chosen before [unit]
 - **WHEN** VS Code is stored and the page comes from Vite
 - **THEN** VS Code is used
+
+#### Scenario: Only a project root [unit]
+- **WHEN** a project root is saved on a Vite page and no editor was chosen
+- **THEN** no editor is stored and the page keeps "Dev server (Vite)"
 
 #### Scenario: Build [unit]
 - **WHEN** the page is a build served by `vite preview`

@@ -34,6 +34,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. Aurelia 1 and 2.
 
+- **Open in editor** works without a setting on a page that a Vite dev server serves: the new entry *Dev server (Vite)* in *Open with* sends file and line to the server, which starts your editor, and the message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor". An editor you chose counts on every page, and links in DevTools follow the same rule. Only on `http://localhost` and `http://127.0.0.1`. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

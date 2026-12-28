@@ -47,7 +47,7 @@ The manifest declares no API permissions. One row per `host_permissions` and `op
 
 | Permission | Granted | Code that needs it | Why |
 | --- | --- | --- | --- |
-| `http://localhost/*` | at install | `src/shared/editor-link.ts` `openEditorUrl` and `findJetBrainsIdes`, `src/shared/open-resource.ts` `createWorkspaceRoots` | Open in editor and the JetBrains IDE search in Settings ask the developer's own IDE on `http://localhost`; the project folder is read from a local dev server's DevTools workspace file. |
+| `http://localhost/*` | at install | `src/shared/editor-link.ts` `openEditorUrl`, `askVite` and `findJetBrainsIdes`, `src/shared/open-resource.ts` `createWorkspaceRoots` | Open in editor and the JetBrains IDE search in Settings ask the developer's own IDE, or the Vite dev server of the page, on `http://localhost`; the project folder is read from a local dev server's DevTools workspace file. |
 | `http://127.0.0.1/*` | at install | `src/shared/editor-link.ts` `openEditorUrl`, `src/shared/open-resource.ts` `createWorkspaceRoots` | The same for an IDE or dev server reached as `127.0.0.1`. |
 | `file:///*` | optional, not requested | `src/sidebar/source-locator.ts` (reads served by the content scripts' site access) | Reserved for reading source maps of apps opened from a local file. The extension does not ask for it: Chrome already lets the extension pages read every site its content scripts run on (round 42 spike, decision R42-3). |
 | `http://*/*` | optional, not requested | `src/sidebar/source-locator.ts` (reads served by the content scripts' site access) | Reserved for reading the inspected page's source maps on other hosts. Not asked, for the same reason. |

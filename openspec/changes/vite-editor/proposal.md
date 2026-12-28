@@ -21,7 +21,8 @@ None.
 ### Modified Capabilities
 
 - `devtools-settings`: Editor settings; Vite is the default on its pages
-- `component-source-navigation`: Open through the Vite dev server
+- `component-source-navigation`: Open through the Vite dev server; Editor title names the program
+- `devtools-link-handling`: DevTools links through the Vite dev server
 
 ## Impact
 

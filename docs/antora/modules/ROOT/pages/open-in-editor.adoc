@@ -4,8 +4,9 @@
 *Open in editor* opens the original source file in your editor at the right line.
 It sits next to every Open in Sources: the inspector header (*Editor*, kbd:[Alt+Shift+O]), Errors and Lifecycle hooks rows, the Router route detail, Messaging subscribers, the Timeline event detail (the xref:timeline.adoc#handler[method an event called], or the line of an error, a warning or a change) and the details of a slow component in the Profiler.
 In the xref:picker.adoc[picker], kbd:[Shift+click] on the page selects the component and opens its class.
-The tooltip names the program it opens, for example "Open the component class in JetBrains IDEs (Alt+Shift+O)", and until you save an Editor setting also "Change it in Settings > Editor."
-Set it up once in the *Editor* group of the xref:settings.adoc[settings]:
+The tooltip names the program it opens, for example "Open the component class in JetBrains IDEs (Alt+Shift+O)", and until you choose an editor also "Change it in Settings > Editor."
+On a page that a Vite dev server serves it works without a setting (see <<vite>>).
+Elsewhere set it up once in the *Editor* group of the xref:settings.adoc[settings]:
 
 [cols="1,1,3"]
 |===
@@ -13,11 +14,11 @@ Set it up once in the *Editor* group of the xref:settings.adoc[settings]:
 
 |Project root
 |empty
-|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens Settings at this field. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root. The root and the stars stay through a page reload, also while the reloading page does not answer yet.
+|The project folder on disk, for example `C:\dev\my-app`. When it is empty, the folder your dev server publishes is used (see <<dev-server-folder>>). Without either, Open in editor opens Settings at this field; only *Dev server (Vite)* needs no folder. The root is kept per site (the page origin, for example `localhost:5173`), so two apps in two tabs each open in their own project; the field is labelled "Project root for localhost:5173". The other Editor fields apply to every site. A root saved before this version moves to the first site where DevTools finds an Aurelia app. Two projects served one after the other on the same origin share one root. The root and the stars stay through a page reload, also while the reloading page does not answer yet.
 
 |Open with
-|JetBrains IDEs
-|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Cursor, Windsurf, Zed, or Custom URL.
+|Dev server (Vite) on a page that Vite serves, else JetBrains IDEs
+|JetBrains IDEs (WebStorm, IntelliJ IDEA and others), VS Code, Cursor, Windsurf, Zed, Dev server (Vite), or Custom URL. An editor you chose counts on every page. The default is not saved, and a project root alone is no choice.
 
 |IDE
 |the IDE on port 63342
@@ -44,6 +45,7 @@ A chosen IDE that is not running stays selected as "Port 63343 (not answering)";
 Chrome may ask once whether to open Visual Studio Code.
 * *Cursor* and *Windsurf* open the same link with their own scheme, `+cursor://file/{path}:{line}:{column}+` and `+windsurf://file/{path}:{line}:{column}+`.
 * *Zed* opens `+zed://file/{path}:{line}:{column}+`. Chrome may ask once whether to open Zed.
+* *Dev server (Vite)* asks the dev server of the page to open the file (see <<vite>>).
 * VS Code, Cursor, Windsurf, Zed and Custom URL links that are not `http(s)` are handed to the inspected tab, so Chrome asks there; no new tab opens and the page stays where it is, the second time as the first.
 Chrome does not tell the extension whether an app opened such a link, so the message says "Sent src/components/user-card.ts:12 to VS Code. If nothing opens, check that VS Code is installed." ("your editor" for a Custom URL).
 In the inspector this message, and any other hand-over without an answer (for example "… The path is copied."), shows under the header for six seconds.
@@ -70,10 +72,28 @@ The inspector, the reactivity graph and the Router show it in a line of their ow
 ** "Your JetBrains IDE did not open the file. In the IDE open Settings, search for "Allow unsigned requests", turn it on and try again. The path is copied." (the IDE refused the request)
 ** "No JetBrains IDE answers on port 63342. Start the IDE, or choose another IDE in Settings. The path is copied." When another JetBrains IDE answers on a port from 63342 to 63352, the message adds, for example, "RustRover answers on port 63343."
 ** "Your editor answered 500 and did not open the file. The path is copied." (another http editor)
+** "The dev server answered 404 and did not open the file. The path is copied.", "The dev server answered with a page and did not open the file. The path is copied." or "The dev server did not answer. The path is copied." (Dev server (Vite))
+** "This page does not come from a Vite dev server." (Dev server (Vite) is chosen, and the page is a build or has another server)
 ** "Your editor did not answer. The path is copied." (VS Code, Cursor, Windsurf, Zed or a custom scheme that Chrome could not hand over)
 * Other messages: "Open in editor needs your project folder. Set it in Settings, or let your dev server publish it in com.chrome.devtools.json.", "No source map for <file>. Turn on source maps in your build to open the original file.", "Could not find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.", "Several files are named <name>. Pick one:" (with a button per file, see xref:components.adoc#_inspector[Inspector]; the status bar leaves out "Pick one:") and "Unsupported source map (index map)" (a section of an index map whose own file could not be loaded).
 * When two components share the same short method text, such as `detaching() { this.sub.dispose(); }`, Open in editor does not guess between them: it looks the component up by name or says it could not find the code.
 A script whose source map reference is broken gives the source map message for that script only.
+
+[#vite]
+== Vite dev server
+
+The dev server of Vite can start your editor by itself, so on a page it serves *Editor* works without a setting, with Aurelia 1 and 2.
+The extension asks `+/__open-in-editor?file=<path>:<line>:<column>+` of the page's own server, below Vite's `base` when it has one.
+
+* The message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor" for six seconds.
+Vite does not report whether an editor opened, or which one.
+* Vite takes the editor that is running, or the one in the environment variable `LAUNCH_EDITOR` of the server.
+When it takes the wrong one, or none, choose yours under *Open with*; your choice then counts on every page.
+* Without a project folder the path is relative to the folder the server runs in.
+When you start Vite from another folder than the app's, nothing opens: set the *Project root*.
+* The extension asks only servers on `+http://localhost+` and `+http://127.0.0.1+`.
+On another address, or with `https`, the default stays JetBrains IDEs, and *Dev server (Vite)* chosen by hand says "The extension can ask a Vite dev server only on http://localhost and http://127.0.0.1."
+* A build, also one that `vite preview` serves, is no page of the dev server.
 
 [#devtools-links]
 == Open DevTools links in your editor
@@ -82,7 +102,7 @@ Links that DevTools itself draws (Console messages and stack traces, Network ini
 In DevTools Settings (kbd:[F1]) > *Preferences* > *Extensions* > *Link handling*, choose *AureliaDevTools*.
 This is a DevTools setting, so the extension's Settings do not show it.
 
-* A click on such a link opens the file in the editor from the *Editor* group, with the same project folder (saved, else the one your dev server publishes) and the same preset.
+* A click on such a link opens the file in the editor from the *Editor* group, with the same project folder (saved, else the one your dev server publishes) and the same preset, also the default for a Vite dev server.
 A bundle position is followed through its source map; an original file of the page (`/src/app.ts`, `+webpack:///./src/app.js+`) opens at its own path.
 Aurelia 1 and 2, and pages without Aurelia.
 * A link the editor cannot open is revealed in Sources, as DevTools would have done, without a message: no project folder or URL template, compiled code without a source map, files of another site, files outside the project folder.

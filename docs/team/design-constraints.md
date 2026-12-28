@@ -244,4 +244,5 @@ UI copy uses one name per action. New copy follows this table; the Architect's d
 | Navigating to <path>, Navigated to <path>, Navigation to <path> failed: <error>, Navigation to <path> cancelled (Timeline rows) | `navigation-start`, `navigation-end` |
 | Selected row (Profiler details region) | a status line at the bottom |
 | Zoom in (+, or Ctrl+wheel) | wheel zoom without a hint |
+| Dev server (Vite) (Open with); Sent <file>:<line> to the dev server. Nothing opened? Settings > Editor | Vite, Opened … (without an answer) |
 | Could not open <file> in your editor: <reason> (status bar; the sentence of the IDE is the reason, for example: In <IDE> open Settings, search for "Allow unsigned requests", turn it on and try again.) | Opened … (without an answer), the reason without the file |

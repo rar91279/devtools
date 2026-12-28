@@ -112,6 +112,7 @@ If you rebound it in DevTools' settings, press kbd:[Esc] to show the Console dra
 Open in editor says "Opened" or "Sent" but the editor shows nothing::
 Open the project in the editor.
 "Sent … to VS Code" only means Chrome took the link: check that the editor is installed and that you allowed Chrome to open it.
+"Sent … to the dev server" only means that Vite took the request: choose your editor under *Open with* in the settings, or correct the project root (see xref:open-in-editor.adoc#vite[Vite dev server]).
 For JetBrains IDEs, a message that names "Allow unsigned requests" means the IDE refused the request: search its Settings for *Allow unsigned requests* and turn it on.
 "has no open-file service" means the IDE answered but serves no files to the browser: install the *IDE Remote Control* plugin, or allow Chrome to open the jetbrains:// link.
 With several JetBrains IDEs running, pick the right one under *IDE* in the settings (see xref:open-in-editor.adoc[Open in editor]).

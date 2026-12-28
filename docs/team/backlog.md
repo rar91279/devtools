@@ -2790,7 +2790,7 @@ Checked against HEAD:
 | Store actions in the Timeline | the panel gets time and cause already; the list of layers, the exclude rules and the file format know only rows of the hook, and the first two are bundled in `hook.js` | 100/11 `store-rows-in-timeline`, built: no hook byte, a layer of the panel only. Replaces the earlier refusals of store rows in the Timeline |
 | Navigate at once | true | 100/12 `route-navigate`, built: no hook byte |
 | Value in Validation | not there; fits only with bytes of `hook.js` | 100/13 `validation-value`, built: `hook.js` +97, `hook-plugins.js` +101, `hook-agents.js` +15; agents get no value |
-| Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor` |
+| Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor`, built: no hook byte, no new permission; only `http://localhost` and `http://127.0.0.1` |
 | Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99` |
 | Room | true | 100/16 `hook-room` |
 | Review 12 Three answers | true | 100/17 `answers-from-the-hook` |
@@ -2803,6 +2803,7 @@ The flaky `messaging-panel.spec.ts:68`: read, not reproduced. No style rule hide
 |---|---|---|
 | Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | open | the accessor is on the prototype and looks like a getter of the app; found while building 100/13, and there is no room in `hook.js` |
+| The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
 | A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |

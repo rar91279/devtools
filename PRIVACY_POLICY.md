@@ -19,13 +19,13 @@ Aurelia DevTools is a Chrome DevTools extension for inspecting and debugging Aur
 
 - **Settings**: Settings and remembered filters are kept in the extension's local storage on your computer.
 - **Files**: Profiles, Store exports and other files are written only when you save them, as a normal Chrome download.
-- **Network**: Open in editor, and choosing a JetBrains IDE in Settings (or pressing Search again there), ask your own IDE on your computer (localhost) to open the file or to find which JetBrains IDE is running. To find a component's source file for Open in Sources and Open in editor, the extension reads the source maps and the DevTools workspace file from the server of the page you are inspecting. Nothing else is sent anywhere.
+- **Network**: Open in editor, and choosing a JetBrains IDE in Settings (or pressing Search again there), ask your own IDE on your computer (localhost) to open the file or to find which JetBrains IDE is running. On a page that a Vite dev server on your computer serves, Open in editor asks that server to open the file, unless you chose another editor. To find a component's source file for Open in Sources and Open in editor, the extension reads the source maps and the DevTools workspace file from the server of the page you are inspecting. Nothing else is sent anywhere.
 
 ## Permissions
 
 The extension declares no API permissions. Chrome grants these host permissions at install:
 
-- **`http://localhost/*`**: to reach your own IDE on localhost for Open in editor and the JetBrains IDE search in Settings, and to read the project folder a local dev server publishes.
+- **`http://localhost/*`**: to reach your own IDE or Vite dev server on localhost for Open in editor and the JetBrains IDE search in Settings, and to read the project folder a local dev server publishes.
 - **`http://127.0.0.1/*`**: the same for an IDE or dev server reached as 127.0.0.1.
 
 These host permissions are optional, and the extension does not ask for them:
