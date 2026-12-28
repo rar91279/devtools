@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Component behind a long frame
-When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. Otherwise the line SHALL be absent.
+When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. With "By instance" a single instance that took half SHALL be named without a count; several together SHALL be named as a component, whose link turns "By component" on. Joined updates SHALL count only when the whole activity ran in the frame. Otherwise the line SHALL be absent.
 
 #### Scenario: One component [unit]
 - **WHEN** 30 `price-tag` take 149 ms of a long frame of 160 ms
@@ -11,8 +11,12 @@ When one component took at least half of a long frame, its detail SHALL read "Mo
 - **WHEN** no component took half of the frame
 - **THEN** there is no such line
 
+#### Scenario: Joined updates of a longer activity [unit]
+- **WHEN** a component updated several times in an activity that goes on after the frame
+- **THEN** these updates do not make the line
+
 ### Requirement: From a ranked component to its code
-The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. "Average update" SHALL be left out when updates are less than a tenth of the total.
+The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. A constructor SHALL open the class. A row by component SHALL open an instance that is still on the page when there is one. "Average update" SHALL be left out when updates are less than a tenth of the total.
 
 #### Scenario: Slow binding [unit]
 - **WHEN** `price-tag` spent 147 of 149 ms in 30 calls of `binding()`
@@ -29,12 +33,12 @@ The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> c
 ## MODIFIED Requirements
 
 ### Requirement: Show in Timeline from the Profiler
-A selected activity and a selected navigation row SHALL offer a text button "Show in Timeline" (`aria-label` "Show <name> in Timeline") that switches to the Timeline at `timeOrigin + start`, selecting the row at that time or the nearest one after it. Without a row at or after that time it SHALL be hidden.
+A selected activity and a selected navigation row SHALL offer a text button "Show in Timeline" (`aria-label` "Show <name> in Timeline") that switches to the Timeline at `timeOrigin + start`, selecting the row nearest to that time. When the Timeline has no row within a second of it, the button SHALL be hidden. For a loaded profile it SHALL stay, disabled.
 
 #### Scenario: Navigation row [unit]
 - **WHEN** the user selects the row "Navigation to /users/1" and presses "Show in Timeline"
 - **THEN** the panel shows the Timeline at that navigation's start time
 
 #### Scenario: Nothing in the Timeline [unit]
-- **WHEN** the Timeline holds no row of that time or later
+- **WHEN** the Timeline holds no row within a second of that time
 - **THEN** the button is not shown

@@ -2678,7 +2678,7 @@ Checked against HEAD:
 |---|---|---|
 | Review 1 Ranked | true: `rankComponents` adds the whole time of an update row | 99/1 `ranked-own-time`, built |
 | Review 2 Line numbers | true: `siteLabel` prints the line of the generated file | 99/2 `line-of-your-file`, built |
-| Review 3 Slow component to its code | true | 99/3 `slow-component-to-code` |
+| Review 3 Slow component to its code | true | 99/3 `slow-component-to-code`, built |
 | Review 4 Activity after Stop | true; the end of an unfinished row equals the time of Stop, so no hook byte is expected | 99/4 `activity-that-froze` |
 | Audit 1 and 2 Waterfall, two selected rows | true; Router History is only reported | 99/5 `marked-rows-readable` |
 | Audit 3 Enter, Esc, arrows | true | 99/6 `list-keys-everywhere` |
@@ -2704,6 +2704,7 @@ Checked against HEAD:
 |---|---|---|
 | Names of unnamed subscribers in Messaging hold the line of the generated file | built in 99/2 | the hook sends the place beside the name, so the panel can write the line; no hook byte |
 | The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | open | seen while building 99/2; moving the row after the source map is read would make it jump |
+| Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |

@@ -233,11 +233,15 @@ The Profiler toolbar SHALL show "Record" or "Stop" and "Clear" as visible words 
 - **THEN** Record and Clear show their words and neither has an icon-only class
 
 ### Requirement: Show in Timeline from the Profiler
-A selected activity and a selected navigation row SHALL offer a text button "Show in Timeline" (`aria-label` "Show <name> in Timeline") that switches to the Timeline at `timeOrigin + start`, selecting the row at that time or the nearest one after it.
+A selected activity and a selected navigation row SHALL offer a text button "Show in Timeline" (`aria-label` "Show <name> in Timeline") that switches to the Timeline at `timeOrigin + start`, selecting the row nearest to that time. When the Timeline has no row within a second of it, the button SHALL be hidden. For a loaded profile it SHALL stay, disabled.
 
 #### Scenario: Navigation row [unit]
 - **WHEN** the user selects the row "Navigation to /users/1" and presses "Show in Timeline"
 - **THEN** the panel shows the Timeline at that navigation's start time
+
+#### Scenario: Nothing in the Timeline [unit]
+- **WHEN** the Timeline holds no row within a second of that time
+- **THEN** the button is not shown
 
 ### Requirement: Reload and profile
 The Profiler toolbar SHALL have a button "Reload and record" (title "Reload the page and record from the start") after Record. It SHALL reload the page with the record-on-start flag `{ profile: true }`, and the tab SHALL show the recording state until the user presses Stop.
@@ -866,6 +870,36 @@ Ranked SHALL leave the time of component rows that ran inside an update out of t
 #### Scenario: Slow child in Chrome [e2e]
 - **WHEN** a parent update with a slow child is recorded on the v2 and the v1 fixture
 - **THEN** the child is the first row of Ranked
+
+### Requirement: Component behind a long frame
+When one component took at least half of a long frame, its detail SHALL read "Most time in: <component>, <time> in <n> instances", and the name SHALL open Ranked with that row selected. With "By instance" a single instance that took half SHALL be named without a count; several together SHALL be named as a component, whose link turns "By component" on. Joined updates SHALL count only when the whole activity ran in the frame. Otherwise the line SHALL be absent.
+
+#### Scenario: One component [unit]
+- **WHEN** 30 `price-tag` take 149 ms of a long frame of 160 ms
+- **THEN** the line reads "Most time in: price-tag, 149 ms in 30 instances" and the name selects its row in Ranked
+
+#### Scenario: Shared time [unit]
+- **WHEN** no component took half of the frame
+- **THEN** there is no such line
+
+#### Scenario: Joined updates of a longer activity [unit]
+- **WHEN** a component updated several times in an activity that goes on after the frame
+- **THEN** these updates do not make the line
+
+### Requirement: From a ranked component to its code
+The detail of a Ranked row SHALL read "Slowest step: <method>(), <time> in <n> calls" when one lifecycle method took at least half of its own time, and SHALL offer Sources and Editor for that method, else for the class. A constructor SHALL open the class. A row by component SHALL open an instance that is still on the page when there is one. "Average update" SHALL be left out when updates are less than a tenth of the total.
+
+#### Scenario: Slow binding [unit]
+- **WHEN** `price-tag` spent 147 of 149 ms in 30 calls of `binding()`
+- **THEN** the detail names `binding()`, has no Average update, and Sources asks for that method
+
+#### Scenario: No single step [unit]
+- **WHEN** no method took half of the time
+- **THEN** the line is absent and Sources opens the class
+
+#### Scenario: Code in Chrome [e2e]
+- **WHEN** a slow component is recorded and Sources is pressed in its Ranked detail, on both fixtures
+- **THEN** Sources shows the file of the component
 
 ### Requirement: Ranked in a narrow list
 Below 620 px of list width, with Updates, Total, Own time and Waiting all shown, Instances and Requests SHALL leave the Ranked list; below 460 px every column but Component and Total SHALL. The option's name and the detail SHALL keep them.
