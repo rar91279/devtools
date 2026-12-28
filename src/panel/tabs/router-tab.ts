@@ -12,7 +12,7 @@ import { selectTitle } from '../select-title';
 import { formatNumber, formatWholeMs, plural } from '../../shared/notation';
 import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
-import { cancelText, redirectText } from '../../shared/cancel-text';
+import { cancelText, NO_ROUTE_OR_ERROR, redirectText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
 import { rootedPath } from '../../shared/route-path';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -71,6 +71,8 @@ export interface HistoryItem {
   sentence: string | null;
   isError: boolean;
   isCancel: boolean;
+  /** The router's own way back to the old route after the navigation before it failed */
+  wayBack?: boolean;
 }
 
 export interface HookRow {
@@ -257,6 +259,10 @@ export class RouterTab {
   private readonly starts = new Map<number, { t: number; trigger: string | null }>();
   /** Ids of failed navigations; an id counts again from 1 after a reload, so its next start removes it */
   private readonly failed = new Set<number>();
+  /** Whether a navigation of this page ended, so the router has an old route to go back to. Assumed when the page's first one was not seen */
+  private arrived = true;
+  /** The router goes back right after it cancelled a navigation that failed or found no route: the next start is its own */
+  private goesBack = false;
   /** Counts page loads */
   private page = 0;
   private historyRows = 0;
@@ -421,10 +427,17 @@ export class RouterTab {
     return this.selectedNavigation?.sentence ?? null;
   }
 
-  /** The navigation that ended last; a redirected one rather than the navigation to its target */
+  /** The navigation that ended last; the failed one rather than the router's way back, a redirected one rather than its target that arrived */
   private get lastNavigation(): HistoryItem | null {
-    const [newest, before] = this.history;
-    return before?.isCancel && before.extra.startsWith('redirected') && before.page === newest.page ? before : (newest ?? null);
+    const { history } = this;
+    let at = 0;
+    for (; at + 1 < history.length; at++) {
+      const item = history[at];
+      const before = history[at + 1];
+      const isTarget = !item.sentence && before.isCancel && before.extra.startsWith('redirected');
+      if (before.page !== item.page || !(item.wayBack || isTarget)) break;
+    }
+    return history[at] ?? null;
   }
 
   get lastTrouble(): HistoryItem | null {
@@ -962,12 +975,16 @@ export class RouterTab {
     const redirect = redirectedFrom ? `redirected from ${redirectedFrom}` : '';
     if (channel === 'page-load') return this.pushHistory(event, { ...target, kind: 'page load', extra: ['Page loaded', redirect].filter(Boolean).join(' · ') });
     const kind = channel.startsWith(CHANNEL_PREFIX) ? channel.slice(CHANNEL_PREFIX.length) : channel;
+    const wayBack = this.goesBack;
+    if (kind === 'end') this.arrived = true;
+    else if (id === 1) this.arrived = false;
+    this.goesBack = kind === 'cancel' && reason === NO_ROUTE_OR_ERROR && this.arrived;
     if (kind === 'start') {
       if (id != null) {
         this.starts.set(id, { t: event.t, trigger: trigger ?? null });
         this.failed.delete(id);
       }
-      return this.pushHistory(event, { ...target, kind, extra: 'Navigating…' });
+      return this.pushHistory(event, { ...target, kind, extra: 'Navigating…', wayBack });
     }
     if (kind === 'cancel' && id != null && this.failed.has(id)) return null;
     const started = id != null ? this.starts.get(id) : undefined;
@@ -998,7 +1015,8 @@ export class RouterTab {
   private evict(): void {
     const overflow = this.history.length - (this.shell?.timelineBufferSize ?? 500);
     if (overflow <= 0) return;
-    this.history.splice(-overflow);
+    const gone = new Set(this.history.splice(-overflow));
+    this.redirects = this.redirects.filter(({ item }) => !gone.has(item));
     this.dropped += overflow;
   }
 
@@ -1012,6 +1030,8 @@ export class RouterTab {
 
   private turnPage(): void {
     this.page++;
+    this.arrived = true;
+    this.goesBack = false;
     this.starts.clear();
     this.failed.clear();
     void this.onPageNavigated();
@@ -1040,6 +1060,7 @@ export class RouterTab {
 
   clearHistory(): void {
     this.history = [];
+    this.redirects = [];
     this.dropped = 0;
     this.historyKey = this.historyFocusKey = null;
     this.starts.clear();

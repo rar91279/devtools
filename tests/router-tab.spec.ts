@@ -868,6 +868,93 @@ describe('RouterTab view model', () => {
       expect(line()).toBeNull();
     });
 
+    const failure = (id: number, path = 'users/fail') => [
+      nav('start', id, 10, { instructions: path }), nav('error', id, 11, { instructions: path, error: 'no user' }), nav('cancel', id, 12, { instructions: path, reason: 'guardsResult is true' }),
+    ];
+    const unknown = (id: number) => [nav('start', id, 10, { instructions: 'nope' }), nav('cancel', id, 11, { instructions: 'nope', reason: 'guardsResult is true' })];
+    const arrival = (id: number, path = 'users/2') => [nav('start', id, 20, { instructions: path }), nav('end', id, 21, { instructions: path })];
+
+    it.each([
+      ['an error', failure(2), '/users/fail failed: no user'],
+      ['an unknown route', unknown(2), '/nope cancelled: no route matches'],
+    ])('stays while the router goes back to the old route after %s, and goes with the next navigation there', async (_what, events, words) => {
+      await start();
+      shell.push(...arrival(1), ...events);
+      expect(line()).toBe(words);
+      const [back, end] = arrival(3);
+      shell.push(back);
+      expect(line()).toBe(words);
+      shell.push(end);
+      await read();
+      expect(line()).toBe(words);
+      tab.subTab = 'history';
+      expect(tab.outcome).toBe(words);
+      tab.subTab = 'routes';
+      shell.push(...arrival(4));
+      expect(line()).toBeNull();
+    });
+
+    it('stays when the router goes back after the history was cleared', async () => {
+      await start();
+      shell.push(...arrival(1));
+      tab.clearHistory();
+      shell.push(...failure(2), ...arrival(3));
+      expect(line()).toBe('/users/fail failed: no user');
+    });
+
+    it('stays when the way back is refused in its turn', async () => {
+      await start();
+      shell.push(...arrival(1), nav('cancel', 2, 5, { instructions: 'admin', reason: 'guardsResult is false' }), ...unknown(3));
+      shell.push(nav('start', 4, 20, { instructions: 'admin' }), nav('cancel', 4, 21, { instructions: 'admin', reason: 'guardsResult is false' }));
+      expect(line()).toBe('/nope cancelled: no route matches');
+    });
+
+    it('goes with the next navigation when the router does not go back', async () => {
+      await start();
+      const [begin, error] = failure(2);
+      shell.push(...arrival(1), begin, error, ...arrival(3));
+      expect(line()).toBeNull();
+    });
+
+    it.each([['an error', failure(1)], ['an unknown route', unknown(1)]])('goes with the next navigation after %s on the first one, which has no old route', async (_what, events) => {
+      await start();
+      shell.pageListener!();
+      shell.push(...events);
+      expect(line()).not.toBeNull();
+      shell.push(...arrival(2));
+      expect(line()).toBeNull();
+    });
+
+    it('tells how the target of a redirect ended when it did not arrive either', async () => {
+      await start();
+      const refused = () => redirect(2).slice(0, 2);
+      shell.push(...arrival(1), ...refused(), ...failure(3, 'orders'));
+      expect(line()).toBe('/orders failed: no user');
+      shell.push(...arrival(4));
+      expect(line()).toBe('/orders failed: no user');
+      shell.push(...refused(), nav('cancel', 6, 30, { instructions: 'orders', reason: 'guardsResult is false' }));
+      expect(line()).toBe('/orders cancelled: canLoad or canUnload returned false');
+    });
+
+    it('asks nothing about redirects that left the history while the panel was hidden', async () => {
+      on([invoices()]);
+      const testRoute = mock(async () => ({ route: 'invoices', params: {}, query: {} }));
+      Object.assign(host, { testRoute });
+      await start();
+      shell.timelineBufferSize = 4;
+      setVisible(false);
+      for (let id = 1; id < 20; id += 2) shell.push(...redirect(id));
+      setVisible(true);
+      await read();
+      expect(testRoute).toHaveBeenCalledTimes(2);
+      setVisible(false);
+      shell.push(...redirect(21));
+      tab.clearHistory();
+      setVisible(true);
+      await read();
+      expect(testRoute).toHaveBeenCalledTimes(2);
+    });
+
     it('is empty after a reload', async () => {
       on([invoices()]);
       await start();

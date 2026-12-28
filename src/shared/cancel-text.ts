@@ -1,4 +1,6 @@
 const PREFIX = 'guardsResult is ';
+/** No guard refused: the router cancels an unknown route and, to restore the old one, a failed navigation with it */
+export const NO_ROUTE_OR_ERROR = `${PREFIX}true`;
 const REASONS: Record<string, string> = {
   false: 'cancelled: canLoad or canUnload returned false',
   true: 'cancelled: no route matches',

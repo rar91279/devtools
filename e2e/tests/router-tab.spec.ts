@@ -132,6 +132,29 @@ test.describe('Router tab', () => {
     await panel.close();
   });
 
+  test('2e: the line of a failed navigation stays on Routes after the router went back to the old route', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/users/1', tab: 'router' });
+    await expect(route(panel, 'users/:id')).toHaveAttribute('aria-current', 'location');
+    const load = (path: string) => app.evaluate((to) => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.routerLoad(to), path);
+    const newest = () => panel.evaluate(() => {
+      const { history } = (window as any).__vm.routerTab;
+      return [history.length, history[0]?.kind, history[0]?.path];
+    });
+    const line = routerTab(panel).locator('.last-navigation');
+    const [before] = await newest();
+    await load('/users/fail');
+    await expect.poll(newest).toEqual([before + 2, 'end', '/users/1']);
+    await expect(line).toHaveText('/users/fail failed: User fail could not be loaded');
+    await load('/nope');
+    await expect.poll(newest).toEqual([before + 4, 'end', '/users/1']);
+    await expect(line).toHaveText('/nope cancelled: no route matches');
+    await load('/about');
+    await expect(route(panel, 'about')).toHaveAttribute('aria-current', 'location');
+    await expect(line).toHaveCount(0);
+    await app.close();
+    await panel.close();
+  });
+
   test('2c: Use in Navigate selects the parameter, so typing replaces it', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { url: '/', tab: 'router' });
     await route(panel, 'users/:id').click();
