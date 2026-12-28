@@ -2682,7 +2682,7 @@ Checked against HEAD:
 | Review 2 Line numbers | true: `siteLabel` prints the line of the generated file | 99/2 `line-of-your-file`, built |
 | Review 3 Slow component to its code | true | 99/3 `slow-component-to-code`, built |
 | Review 4 Activity after Stop | true; the end of an unfinished row equals the time of Stop, so no hook byte was needed | 99/4 `activity-that-froze`, built |
-| Audit 1 and 2 Waterfall, two selected rows | true; Router History is only reported | 99/5 `marked-rows-readable` |
+| Audit 1 and 2 Waterfall, two selected rows | true, Router History too | 99/5 `marked-rows-readable`, built |
 | Audit 3 Enter, Esc, arrows | true | 99/6 `list-keys-everywhere` |
 | Audit 4 and 5 Stray keys | the missing lines are there; the effect is not tried | 99/7 `stray-keys` |
 | Audit 8 Same control | samples true | 99/8 `memory-and-off-buttons`, 99/9 `missing-shortcuts` |
@@ -2709,6 +2709,7 @@ Checked against HEAD:
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
+| Select in Components and Restore on a Timeline row from before a reload can meet another component of the new page | open | seen while building 99/5; the page counts component ids from 1 again, so the id of the old row is given out a second time |
 | A new activity for each click or navigation while an old one waits | open | "not now" in review point 4; needs hook bytes |
 | Services writes "Root container (app 2)" while the switcher has the name of the app | open | not in the audit; seen while planning 99/10 |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |

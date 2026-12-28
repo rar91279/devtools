@@ -11,6 +11,18 @@ Rows of the page before a reload and rows of the new page SHALL never share an i
 - **WHEN** an action of the new page names the row 4 as its cause and the link is pressed
 - **THEN** the row 4 of the new page is selected
 
+#### Scenario: Link from a kept record [unit]
+- **WHEN** "Caused by" is pressed on a Store action, message or activity from before the reload
+- **THEN** the row of that earlier page is selected
+
+#### Scenario: Saved file [unit]
+- **WHEN** a Timeline with rows of two pages is saved and loaded
+- **THEN** the file has the ids of the page script, and one row is selected
+
+#### Scenario: Element of an old row [unit]
+- **WHEN** Elements is pressed on a row from before the reload
+- **THEN** the note says "This element is no longer on the page." and no other element is revealed
+
 #### Scenario: Reload in Chrome [e2e]
 - **WHEN** the user records, selects a row, reloads and records again on both fixtures
 - **THEN** one row is selected
