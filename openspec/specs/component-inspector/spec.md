@@ -1450,7 +1450,7 @@ Every section header SHALL show its count or state word in parentheses directly 
 - **THEN** the Slots header reads "1 of 2 filled"
 
 ### Requirement: Every bindable tells its binding
-Each row of the Bindables section SHALL show the mode of its binding after the name, `toView` included, or "not bound" with the title "Default value or a plain attribute" when no binding writes it (user, 2026-12-25). Nested rows and other lists SHALL NOT show "not bound".
+Each row of the Bindables section SHALL show the mode of its binding after the name, `toView` included, or "not bound" with the title "Default value or a plain attribute" when no binding writes it (user, 2026-12-25). A narrow Sources pane hides these words. Nested rows and other lists SHALL NOT show "not bound".
 
 #### Scenario: Default toView [unit]
 - **WHEN** a bindable is bound with `value.bind`
@@ -1468,7 +1468,7 @@ Each error in the inspector's Errors section that has `causes` SHALL show one mu
 - **THEN** the error shows the line "Cause: network down" under its message
 
 ### Requirement: Computed kind in one place
-Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions together at the right end, on both surfaces and Aurelia 1 and 2. The actions SHALL be Sources and Editor, then Copy and the row menu of a property row ("More actions", with the same words and shortcuts), all visible only on hover or focus. A row that shows "(…)" SHALL have no Copy.
+Every Computed row SHALL show its accessor kind ("get", "set" or "get set") as muted text right after the name, or after the value when the row shows one, with the row actions together at the right end, on Aurelia 1 and 2 (hidden in a narrow Sources pane). The actions SHALL be Sources and Editor, then Copy and the row menu of a property row ("More actions", with the same words and shortcuts), all visible only on hover or focus. A row that shows "(…)" SHALL have no Copy.
 
 #### Scenario: Order of the buttons [unit]
 - **WHEN** a Computed row shows the value of `total`, and another one shows "(…)"

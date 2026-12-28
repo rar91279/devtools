@@ -24,6 +24,7 @@ On Aurelia 1 the title leaves out "on text", since Aurelia 1 does not pass the b
 Not recording, a pause in a converter shows the last selection, as anywhere else.
 
 The tab does not edit or force values: its toolbar starts with *Refresh*, the icon with the word (hover it: "Read values again from the page"), then only the "Paused in" or "Last selected" note on the same line; its tooltip says the tab is read only. A long name is cut at its end, so "Paused in" stays readable, and the short Sources sidebar keeps its room for the Bindables rows.
+Below 260 px the property rows leave out the binding mode, "not bound" and the kind of a getter, so the value stays readable; the tooltip of the property's name holds these words.
 Reveal in Elements, Open in editor and the watches work as in the other two places; there is no Open in Sources for the component, because you are already in the Sources panel.
 It works the same on Aurelia 1 and 2.
 

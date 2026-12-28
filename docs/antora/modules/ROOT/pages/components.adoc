@@ -240,7 +240,7 @@ When nothing matches, `No properties match "foo".` and a *Clear filter* button a
 Shown only when there are errors, always first.
 
 |Bindables
-|The component's bindable properties. The binding mode stands after the name (`toView`, `fromView`, `twoWay` or `oneTime`; hover it for the direction). "not bound" means that no binding sets it: it has its default value or comes from a plain attribute such as `highlight="gold"`.
+|The component's bindable properties. The binding mode stands after the name (`toView`, `fromView`, `twoWay` or `oneTime`; hover it or the name for the direction). "not bound" means that no binding sets it: it has its default value or comes from a plain attribute such as `highlight="gold"`.
 A name with a dotted underline is one the view does not follow, or follows by polling, see <<why-the-view-does-not-update>>.
 
 |Properties

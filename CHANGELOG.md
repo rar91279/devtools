@@ -18,6 +18,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Problems** and the **Timeline**: an Aurelia warning, its *Sources* and its *Editor* point at the first line of your code, `app.js:143`, also when Aurelia and the app are one bundle; before, they pointed at `aurelia-logging-console.js`. In a stack also a single framework frame above yours is folded. **Store** and **Messaging** show only `click → dispatch addItem in store-panel` when no frame is yours, and the Store's payload on Aurelia 1 leaves out what the row already says. Aurelia 1 and 2.
 
+- **Messaging** starts with a wide list, as Timeline and Problems do, so a row shows more of the message; a width you dragged stays. In a **Sources** pane narrower than 260 px the value takes the place of the binding mode, *not bound* and *get*. The tooltip of a property's name now holds these words, in every pane. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28
