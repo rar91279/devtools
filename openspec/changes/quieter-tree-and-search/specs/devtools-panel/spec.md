@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Entries that need a typed word
-The command palette SHALL list services, and the link attributes of the router, only once something is typed. A service entry SHALL select the service in Services. Besides the two recordings the palette SHALL offer no action of a tab.
+The command palette SHALL list services, and the link attributes of the router, only once something is typed. Services SHALL come last, the app's own before Aurelia's, each with its container, and follow the app switcher. A service entry SHALL select the service in Services. The panel SHALL read them once per opening.
 
 #### Scenario: Empty field [unit]
 - **WHEN** the palette opens
@@ -10,6 +10,17 @@ The command palette SHALL list services, and the link attributes of the router, 
 #### Scenario: A service [unit]
 - **WHEN** the user types "auth" and runs the entry `AuthService`
 - **THEN** Services shows `AuthService` selected
+
+### Requirement: Recordings in the palette
+"Record a profile" and "Record the Timeline" SHALL show their tab and press its Record button, and read "Stop recording the profile" and "Stop recording the Timeline" while it records. They SHALL be left out while that button is: without an app, and for the Timeline while a file is loaded. The palette SHALL offer no other action of a tab.
+
+#### Scenario: While recording [unit]
+- **WHEN** the Profiler records and the palette opens
+- **THEN** its entry reads "Stop recording the profile", and running it stops
+
+#### Scenario: Loaded Timeline [unit]
+- **WHEN** the Timeline shows a loaded file
+- **THEN** the palette has no entry for the Timeline's recording
 
 #### Scenario: Record in Chrome [e2e]
 - **WHEN** the user presses Ctrl+K, types "record a profile" and presses Enter, on both fixtures

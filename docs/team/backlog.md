@@ -2691,7 +2691,7 @@ Checked against HEAD:
 | Audit 9 Looks, and the small differences of the QA of round 98 | the small words and the 24 px rows true by their style rules, the numbers come from the QA | 99/12 `small-words-on-the-line`, built; 99/13 `alignment-and-air`, built |
 | Review 5 Router | true; the route tree leaves out hook classes of a closed component, instance hooks and child routes, so the panel reads the component's class before it names a guard; Aurelia 1 is never named | 99/14 `router-says-redirect`, built; agents still read "by a guard" |
 | Review 6 Timeline to the handler | true; the row names the component whose template holds the binding, and events in projected `au-slot` content name none | 99/15 `timeline-click-to-handler`, built; projected content has no buttons |
-| Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search` |
+| Review 7 Tree and search, decision on Ctrl+K | true | 99/16 `quieter-tree-and-search`, built; the only match in a frame that the other tabs do not read waits for Enter |
 | Review 8 Small things, decision on the old value | true; the hook sends the old value already | 99/17 `old-value-and-small-things` |
 | Find in the reactivity graph | not there; needs a fixture | 99/18 `order-form-fixture`, 99/19 `find-in-reactivity-graph` |
 | Watches for services | not there; two faults of today on the way (two listeners for one value, a nested edit pauses in our own code) | 99/20 `watch-service-values` |

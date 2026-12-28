@@ -469,7 +469,7 @@ The Aurelia panel SHALL hold at most one mounted instance of each tab at any tim
 - **THEN** after every step exactly one `#panel-profiler` exists, and its record button reads "Stop" while the page records
 
 ### Requirement: Command palette
-Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and a list of entries: "Go to <tab>" for each tab the page can use, the panel actions (start or stop the picker, Highlight on hover, Track updates, Open Settings, Show keyboard shortcuts, and Show reactivity graph while a component is selected) labelled by their current state, and one entry per component row the Components tree has loaded. The key SHALL not be handled while Settings is open.
+Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command" with a text field and these entries: "Go to <tab>" for each usable tab, the panel actions labelled by their state (picker, Highlight on hover, Track updates, Settings, keyboard shortcuts, and Show reactivity graph while a component is selected), "Record a profile", "Record the Timeline", and one per loaded component row. The key SHALL not be handled while Settings is open.
 
 #### Scenario: Go to a tab [unit]
 - **WHEN** the palette is open and the user types "mem" and presses Enter
@@ -478,6 +478,32 @@ Ctrl+K (Cmd+K on macOS) in the Aurelia panel SHALL open a dialog "Run a command"
 #### Scenario: Show reactivity graph [unit]
 - **WHEN** a component is selected and the user runs "Show reactivity graph"
 - **THEN** the graph of the whole component opens; without a selected component the entry is not listed
+
+### Requirement: Entries that need a typed word
+The command palette SHALL list services, and the link attributes of the router, only once something is typed. Services SHALL come last, the app's own before Aurelia's, each with its container, and follow the app switcher. A service entry SHALL select the service in Services. The panel SHALL read them once per opening.
+
+#### Scenario: Empty field [unit]
+- **WHEN** the palette opens
+- **THEN** no service and no link attribute is listed
+
+#### Scenario: A service [unit]
+- **WHEN** the user types "auth" and runs the entry `AuthService`
+- **THEN** Services shows `AuthService` selected
+
+### Requirement: Recordings in the palette
+"Record a profile" and "Record the Timeline" SHALL show their tab and press its Record button, and read "Stop recording the profile" and "Stop recording the Timeline" while it records. They SHALL be left out while that button is: without an app, and for the Timeline while a file is loaded. The palette SHALL offer no other action of a tab.
+
+#### Scenario: While recording [unit]
+- **WHEN** the Profiler records and the palette opens
+- **THEN** its entry reads "Stop recording the profile", and running it stops
+
+#### Scenario: Loaded Timeline [unit]
+- **WHEN** the Timeline shows a loaded file
+- **THEN** the palette has no entry for the Timeline's recording
+
+#### Scenario: Record in Chrome [e2e]
+- **WHEN** the user presses Ctrl+K, types "record a profile" and presses Enter, on both fixtures
+- **THEN** the Profiler tab is shown and records
 
 ### Requirement: Command palette filter and run
 Typed words SHALL filter the entries in any order, case-insensitive; at most 50 rows SHALL show, followed by "<n> more, type to narrow" when more match. Enter or a click SHALL run the active entry through the same method as its button or shortcut and close the dialog; Escape SHALL close it. Each opening SHALL start with an empty field. Closing SHALL return focus to where it was, unless the entry moves it (a Go to entry focuses its tab, a component entry its tree row).
@@ -510,7 +536,7 @@ The palette SHALL be a `role="dialog"` with `aria-modal="true"` and the label "R
 - **THEN** the third row has `aria-selected="true"` and the field's `aria-activedescendant` is its id
 
 ### Requirement: Command palette shortcut listed
-The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cmd+K", where "Panel", action "Run a command: go to a tab, run a panel action or select a component".
+The keyboard shortcut list and the Antora shortcuts page SHALL list "Ctrl+K / Cmd+K", where "Panel", action "Run a command: go to a tab, run a panel action, record, or select a component or service".
 
 #### Scenario: Listed in Settings [unit]
 - **WHEN** the shortcut list renders
