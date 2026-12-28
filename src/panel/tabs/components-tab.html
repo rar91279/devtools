@@ -90,7 +90,7 @@
       </div>
       <p if.bind="startup.error" class="inspector-note startup-error">${startup.error}</p>
       <p if.bind="inspectorNote" class="inspector-note">${inspectorNote}</p>
-      <inspector-view show.bind="!frameRowSelected"
+      <inspector-view hidden.bind="frameRowSelected"
                       component.bind="shell.selectedElement"
                       show-container.bind="shell.showContainer"
                       show-registration.bind="shell.showRegistration"

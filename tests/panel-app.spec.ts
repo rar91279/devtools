@@ -2428,6 +2428,24 @@ describe('Reactivity graph in the panel (rendered)', () => {
     expect([focused(), reached.mock.calls.length]).toEqual(['tree-aui-5', 0]);
   });
 
+  it('Components: Ctrl+F and / in the pane go to Find component while an iframe row hides the inspector', async () => {
+    const { vm, one } = panel;
+    const label = () => document.activeElement!.getAttribute('aria-label');
+    const find = async (id: string, init: KeyboardEventInit) => {
+      vm.componentsTab.selectTreeNode(id);
+      await settle();
+      one('.inspector-pane').focus();
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }));
+      await settle();
+      return label();
+    };
+    const ctrlF = { key: 'f', ctrlKey: true };
+    expect(await find('aui-4', ctrlF)).toBe('Filter properties');
+    expect(await find('frame@http://localhost:4173/', ctrlF)).toBe('Find component');
+    expect(await find('frame@http://localhost:4173/', { key: '/' })).toBe('Find component');
+    expect(await find('aui-4', ctrlF)).toBe('Filter properties');
+  });
+
   it('Components: an open value editor and an open menu keep Esc, the next Esc goes to the row', async () => {
     const { appHost, one, texts } = panel;
     one('.property-row').focus();
