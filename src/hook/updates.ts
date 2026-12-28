@@ -1,6 +1,6 @@
 import type { HookCallError, RecentUpdate, UpdateCause, UpdateCountsPayload, UpdateFlash, UpdateHighlightStatus } from '../shared/types';
 import type { BindingOwners } from './binding-owners';
-import { ACCENT, LABEL_CSS, controllerRect, openModals, raise } from './overlay';
+import { ACCENT, LABEL_CSS, closedRoot, controllerRect, openModals, raise } from './overlay';
 import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
@@ -264,12 +264,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   function ensureHost(): ShadowRoot {
     if (host?.isConnected && root) return root;
     host = doc().createElement('au-devtools-updates');
-    host.setAttribute('aria-hidden', 'true');
     host.setAttribute('style', 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646');
-    root = host.attachShadow({ mode: 'closed' });
-    const style = doc().createElement('style');
-    style.textContent = UPDATES_CSS;
-    root.append(style);
+    root = closedRoot(host, UPDATES_CSS);
     doc().documentElement.appendChild(host);
     return root;
   }

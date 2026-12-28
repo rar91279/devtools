@@ -96,6 +96,13 @@ describe('hook overlay', () => {
   const label = () => overlay.root()!.querySelector('.label')!.textContent!.replace(/\s+/g, ' ').trim();
   const boxShown = () => !(overlay.root()!.querySelector('.box') as HTMLElement).hidden;
 
+  it('draws on a host that assistive technology and the page cannot see into', () => {
+    overlay.highlight({ componentId: getInstanceId(ce('user-card')) });
+    expect(overlayHost()!.getAttribute('aria-hidden')).toBe('true');
+    expect(overlayHost()!.shadowRoot === null).toBe(true);
+    expect([...overlay.root()!.children].map((el) => el.className || el.localName)).toEqual(['style', 'box', 'label']);
+  });
+
   describe('rects', () => {
     it('uses the host rect for a custom element', () => {
       const c = ce('user-card');

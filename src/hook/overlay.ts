@@ -119,6 +119,16 @@ export function raise(host: HTMLElement): void {
   host.showPopover();
 }
 
+/** Fills the host with a closed shadow root that holds only the styles, out of reach of the page's own ones */
+export function closedRoot(host: HTMLElement, css: string): ShadowRoot {
+  host.setAttribute('aria-hidden', 'true');
+  const root = host.attachShadow({ mode: 'closed' });
+  const style = host.ownerDocument.createElement('style');
+  style.textContent = css;
+  root.append(style);
+  return root;
+}
+
 export function createOverlay({ getController, getStoredController = getController, parentOf = (c) => c.parent ?? null, getInstanceId, emit }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
   let host: HTMLElement | null = null;
@@ -182,15 +192,12 @@ export function createOverlay({ getController, getStoredController = getControll
   function ensureHost(): void {
     if (host) return;
     host = document.createElement('au-devtools-overlay');
-    host.setAttribute('aria-hidden', 'true');
-    root = host.attachShadow({ mode: 'closed' });
-    const style = document.createElement('style');
-    style.textContent = PICKER_CSS;
+    root = closedRoot(host, PICKER_CSS);
     box = document.createElement('div');
     box.className = 'box';
     label = document.createElement('div');
     label.className = 'label';
-    root.append(style, box, label);
+    root.append(box, label);
   }
 
   function mount(parent: Element): void {
