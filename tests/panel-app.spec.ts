@@ -2700,6 +2700,7 @@ describe('Reactivity graph in the panel (rendered)', () => {
     const openMemberSource = mock().mockResolvedValue({ error: 'gone' });
     Object.assign(host, { openMemberSource });
     await vm.inspector.retry('computed');
+    await settle();
     vm.componentsTab.showGraph('doubled');
     await settle();
     await press('Enter');
