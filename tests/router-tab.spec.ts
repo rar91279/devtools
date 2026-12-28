@@ -447,6 +447,51 @@ describe('RouterTab view model', () => {
     expect(tab.result).toEqual({ kind: 'error', text: 'Navigation to /slow did not start' });
   });
 
+  describe('on Aurelia 1, whose router starts nothing for the open path', () => {
+    const v1 = (path: Parameters<typeof snapshot>[0], extra: Partial<RouterSnapshot> = {}) => ({ ...snapshot(path), version: 1 as const, ...extra });
+    const go = async (path: string) => {
+      tab.navigateValue = path;
+      await tab.go();
+      await flush();
+    };
+
+    it.each(['/about', 'about', '#/about'])('ends at once without an error for %p', async (path) => {
+      host.getRouterSnapshot.mockResolvedValue(v1('about'));
+      await start();
+      await go(path);
+      expect(tab.busy).toBe(false);
+      expect(announcer.message).toBe(`Navigated to ${path}`);
+      jest.advanceTimersByTime(LOAD_START_TIMEOUT_MS);
+      expect(tab.result).toBeNull();
+    });
+
+    it('ends a second quick click when the navigation of the first one arrived', async () => {
+      host.getRouterSnapshot.mockResolvedValue(v1('none'));
+      await start();
+      await go('/about');
+      shell.push(nav('start', 5, 0, { instructions: '/about' }));
+      host.getRouterSnapshot.mockResolvedValue(v1('about', { isNavigating: true }));
+      await go('/about');
+      expect(tab.loadPending).toBe(true);
+      host.getRouterSnapshot.mockResolvedValue(v1('about'));
+      shell.push(nav('end', 5, 1, { instructions: '/about' }));
+      jest.advanceTimersByTime(REFRESH_COALESCE_MS);
+      await flush();
+      expect(tab.loadPending).toBe(false);
+      jest.advanceTimersByTime(LOAD_START_TIMEOUT_MS);
+      expect(tab.result).toBeNull();
+    });
+
+    it('still reports another path that did not start', async () => {
+      host.getRouterSnapshot.mockResolvedValue(v1('about'));
+      await start();
+      await go('/slow');
+      expect(tab.loadPending).toBe(true);
+      jest.advanceTimersByTime(LOAD_START_TIMEOUT_MS);
+      expect(tab.result).toEqual({ kind: 'error', text: 'Navigation to /slow did not start' });
+    });
+  });
+
   it('describes a test result: params and query, a redirect, no match with a fallback, and a hook error', async () => {
     const results: unknown[] = [
       { route: 'users/:id', params: { id: '2' }, query: { tab: 'info' } },

@@ -30,7 +30,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Store**: *Open file…* in the import editor opens the file that *Export* saved. While it holds a value that was hidden, *Apply* is off and the editor says "Some values were hidden when this was saved. Replace [hidden] first." **Alt+Enter** in the log jumps to the state of the selected row; a click, Enter and a double-click still never change the page. The tooltip of *Pin in log* says what it does. Aurelia 1 and 2.
 
-- **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. Aurelia 1 and 2.
+- **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. On Aurelia 1, going to the path that is already open no longer ends in "did not start". Aurelia 1 and 2.
 
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 

@@ -11,6 +11,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [ ] 2.1 [e2e] both fixtures: `about` goes there at once; `users/:id` fills the field with the parameter selected.
+- [ ] 2.2 [e2e] Aurelia 1: "Navigate" on the open `about`, and a double-click on the button, end without an error and without 5 s of a dimmed tree.
 
 ## Results
 
@@ -25,5 +26,7 @@ Decided while building:
 - "A route without a path" in the design means the root row and `(lazy)`, the hook's name for a path that is not known before the import. A home route has a path, the empty one, and gets `Navigate`.
 - A pattern with a leading slash gave `//about` in the field, which Aurelia 1 can open as another site. The path is now built without the outer slashes of its segments, also for `Use in Navigate`.
 - One button changes its words, so it keeps the focus after the click.
+
+After the review: on Aurelia 1 `navigate()` to the open path sends no event, so the tab waited 5 s and then said "did not start". The tab now reads a new snapshot after the call and ends when it shows the path as current. Go and Enter had the same gap.
 
 Bytes: 0. hook.js 259,890; hook-plugins.js 19,866; hook-agents.js 29,972; prehook.js 3,714.

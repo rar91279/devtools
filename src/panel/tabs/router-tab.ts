@@ -722,6 +722,7 @@ export class RouterTab {
     }
     this.error = null;
     this.snapshot = result;
+    this.endLoadOfOpenPath();
     this.reconcile();
     void this.explainRedirects();
     return true;
@@ -1157,6 +1158,16 @@ export class RouterTab {
     if (isHookCallError(started) && started.error === 'no-router') this.finishLoad({ kind: 'error', text: 'This page has no router.' });
     else if (isHookCallError(started)) this.finishLoad({ kind: 'error', text: `Navigation to ${path} failed: ${started.error}` });
     else if (started === false) this.finishLoad({ kind: 'cancel', text: `Navigation to ${path} was cancelled` });
+    else if (this.isV1Router) void this.refresh();
+  }
+
+  /** Aurelia 1 starts no navigation, so sends no event, for the path that is already open */
+  private endLoadOfOpenPath(): void {
+    const load = this.load;
+    if (!load || load.id !== null || !this.isV1Router || !this.current || this.isNavigating) return;
+    if (rootedPath(load.path.replace(/^#/, '')) !== this.currentPath) return;
+    this.finishLoad(null);
+    this.announcer.announce(`Navigated to ${load.path}`);
   }
 
   private async check(path: string): Promise<void> {
