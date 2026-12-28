@@ -133,7 +133,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     expect(Math.abs((await panel.eval<number>(`${selected}.t`)) - actionTime)).toBeLessThanOrEqual(1000);
     await expect.poll(() => panel.eval<string>(`document.activeElement?.id`)).toBe(await panel.eval<string>(`${VM}.timelineTab.selected.domId`));
     const names = `[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => [el.textContent.trim(), el.title])`;
-    expect(await panel.eval<string[][]>(names)).toContainEqual(['click → dispatch increment', "click → {'type':'increment'}"]);
+    expect(await panel.eval<string[][]>(names)).toContainEqual(['click → dispatch increment', "click → {'type':'increment'}\nDouble-click or Alt+Enter: Select in Components"]);
     panel.close();
   });
 
