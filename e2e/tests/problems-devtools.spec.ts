@@ -69,6 +69,10 @@ test.describe('Problems tab in real DevTools', () => {
       await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
       const selected = `document.querySelector('#panel-components [role=treeitem][aria-selected=true]')?.getAttribute('aria-label').split(',')[0].trim() ?? ''`;
       await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toBe('app');
+
+      await panel.eval(`(document.getElementById('tab-problems').click(), true)`);
+      await panel.eval(`(${ROWS}.at(-1).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), true)`);
+      await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('components');
       panel.close();
     });
 

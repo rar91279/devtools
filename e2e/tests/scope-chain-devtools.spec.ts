@@ -1,5 +1,5 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
-import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { connectSidebar, inspectInElements, launchWithDevTools, openInternals, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // Repeat context and Internals > Scope chain for the second user-card, in real DevTools on both fixtures
 
@@ -29,6 +29,16 @@ async function selectSecond(panel: Cdp, name: string) {
   await panel.eval(`(${ROWS(name)}[1].querySelector('.node-name').click(), true)`);
   await expect.poll(() => panel.eval<string>(`${ROWS(name)}[1].getAttribute('aria-selected')`)).toBe('true');
   await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR}:not(:has(.loading-bar)) .component-name')?.textContent.trim()`)).toBe(name);
+}
+
+/** A real Alt+L on a value of the app's scope logs the page's own array */
+async function expectScopeValueLogged(panel: Cdp, app: Page) {
+  const logs: ConsoleMessage[] = [];
+  app.on('console', (message) => void (message.text().includes('app.users') && logs.push(message)));
+  const row = `[...document.querySelectorAll('${INSPECTOR} .scope-frame[data-frame-kind="component"] .property-row')].find((r) => r.querySelector('.property-name').textContent.trim() === 'users')`;
+  expect(await panel.eval<string[]>(`[...${row}.querySelectorAll('.row-action')].map((b) => b.getAttribute('aria-label'))`)).toEqual(['Copy users', 'More actions for users']);
+  await realKey(panel, 'KeyL', 'l', 1, { target: row, effect: async () => logs.length > 0 });
+  await expect.poll(() => logs[0]?.args().at(-1)?.evaluate((value) => Array.isArray(value) && value.length)).toBe(2);
 }
 
 async function expandScopeChain(panel: Cdp, scope = INSPECTOR) {
@@ -65,6 +75,7 @@ test.describe('Scope chain in real DevTools', () => {
       await expandScopeChain(panel);
       await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
       await expectFlagsInScopeChain(panel);
+      await expectScopeValueLogged(panel, app);
       panel.close();
     });
   }
@@ -134,6 +145,7 @@ test.describe('Scope chain in real DevTools', () => {
     await expandScopeChain(panel);
     await expect.poll(() => panel.eval<string[]>(FRAME_LABELS)).toEqual(['user-card view-model', 'repeat.for="user of users" · item 2 of 2', 'app view-model']);
     await expectFlagsInScopeChain(panel);
+    await expectScopeValueLogged(panel, app);
     panel.close();
   });
 

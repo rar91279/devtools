@@ -160,7 +160,7 @@ test.describe('Plugin inspector sections', () => {
     await section.getByRole('button', { name: 'Validate now' }).click();
     await expect(rowValue(section, 'Errors')).toHaveText('1');
     await expect(section.locator('.property-name', { hasText: /^name$/ })).toBeVisible();
-    await section.getByRole('button', { name: 'Show forms-page in Validation' }).click();
+    await section.getByRole('button', { name: 'Show in Validation: forms-page' }).click();
     await expect(panel.getByRole('tablist', { name: 'Aurelia panel' }).getByRole('tab', { selected: true })).toHaveText('Validation');
     await expect(panel.locator('#panel-validation .validation-list tr.selected .validation-name')).toHaveText('forms-page › validation');
     await app.close();

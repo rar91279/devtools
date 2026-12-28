@@ -191,7 +191,7 @@ test.describe('Router tab', () => {
     const historyLength = await app.evaluate(() => history.length);
     const input = routerTab(panel).getByRole('textbox', { name: 'Navigate to path' });
     await input.fill('/users/2?tab=info');
-    await routerTab(panel).getByRole('button', { name: 'Check which route matches without navigating' }).click();
+    await routerTab(panel).getByRole('button', { name: 'Check match without navigating' }).click();
     const result = routerTab(panel).locator('#router-navigate-result');
     await expect(result).toHaveText('Matches users/:id · id = 2 · query tab = info');
     await expect(route(panel, 'users/:id')).toHaveAttribute('aria-selected', 'true');
@@ -553,7 +553,7 @@ test.describe('Router tab', () => {
       const sizes = await routerTab(panel).locator(toolbar).evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client);
     }
-    await expect(routerTab(panel).getByRole('button', { name: 'Check which route matches without navigating' })).toBeVisible();
+    await expect(routerTab(panel).getByRole('button', { name: 'Check match without navigating' })).toBeVisible();
     await app.close();
     await panel.close();
   });

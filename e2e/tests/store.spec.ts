@@ -278,7 +278,7 @@ test.describe('Store acceptance on the production fixture', () => {
     const names = await storeTab(panel).locator('.detail-bar button:not(.more-item)').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent!.trim()));
     expect(names[0]).toBe('Jump to state');
     expect(names.at(-1)).toBe('More actions');
-    expect(names.filter((name) => name !== 'Jump to state' && name !== 'More actions').every((name) => /^Show .+ in Timeline$|^Show in Timeline$/.test(name))).toBe(true);
+    expect(names.filter((name) => name !== 'Jump to state' && name !== 'More actions').every((name) => /^Show in Timeline(: .+)?$/.test(name))).toBe(true);
     await app.close();
     await panel.close();
   });

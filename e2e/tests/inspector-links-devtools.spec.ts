@@ -66,7 +66,7 @@ test.describe('Inspector links in real DevTools', () => {
 
     await select(panel, 'user-detail');
     await expand(panel, 'route');
-    const show = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Show /users/1 in Router"]`)})`;
+    const show = `document.querySelector(${js(`${INSPECTOR} button[aria-label="Show in Router: /users/1"]`)})`;
     await expect.poll(() => panel.eval<boolean>(`!!${show}`), { timeout: 10000 }).toBe(true);
     await panel.eval(`(${show}.click(), true)`);
     await expect.poll(() => panel.eval<string>(`${VM}.activeTab`)).toBe('router');

@@ -256,7 +256,7 @@ test.describe('Profiler tab in real DevTools', () => {
       const detail = `document.querySelector('#panel-profiler .profiler-detail')`;
       const line = `${detail}?.querySelector('.profiler-most-time')`;
       await expect.poll(() => panel.eval<string>(`${line}?.innerText ?? ''`), { timeout: 10000 }).toMatch(/^Most time in: profile-card, \d{3,} ms in 1 instance$/);
-      expect(await panel.eval<boolean>(`!!${detail}.querySelector('[aria-label$=" in Timeline"]')`)).toBe(false);
+      expect(await panel.eval<boolean>(`!!${detail}.querySelector('[aria-label^="Show in Timeline"]')`)).toBe(false);
       await panel.eval(`(${line}.querySelector('button').click(), true)`);
       const row = `document.querySelector('#panel-profiler [aria-label="Ranked components"] [aria-selected=true]')`;
       await expect.poll(() => panel.eval<string>(`${row}?.getAttribute('aria-label') ?? ''`)).toMatch(/^profile-card, 1 instance, total /);

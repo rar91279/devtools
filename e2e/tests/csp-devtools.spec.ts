@@ -46,7 +46,7 @@ test.describe('Strict CSP page in real DevTools', () => {
     await panel.eval(`(document.querySelector('#panel-components .run-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components .evaluate .result-value')?.textContent.trim()`)).toBe('2');
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .evaluate [role=alert]')`)).toBe(false);
-    await panel.eval(`(document.querySelector('#panel-components [aria-label="Log the result of the expression to console"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-components [aria-label="Log to console: the result of the expression"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.querySelector('panel-app [role=status]').textContent.trim()`)).toBe('Logged to console');
 
     await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);

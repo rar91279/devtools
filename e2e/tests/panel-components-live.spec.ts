@@ -225,7 +225,7 @@ test.describe('Panel Components tab on the real fixture hook', () => {
     await expect(promiseRow).toHaveAttribute('aria-label', /promise pending/);
     await expect(promiseRow.locator('.node-kind', { hasText: /^pending$/ })).toHaveAttribute('title', 'Promise state as shown by promise.bind');
 
-    const toggle = panel.getByRole('button', { name: 'Show only components that are still activating' });
+    const toggle = panel.getByRole('button', { name: /^Still activating \(\d+\): show only these components$/ });
     await expect(toggle).toHaveCount(0);
     await app.click('.show-slow-btn');
     const slowRow = panel.locator('[role=treeitem][aria-label^="slow-panel"]');

@@ -334,7 +334,7 @@ test.describe('Console references in real DevTools', () => {
     await panel.eval(`(() => { const h = ${evaluate}; if (h.getAttribute('aria-expanded') === 'false') h.click(); return true; })()`);
     expect(await panel.eval<boolean>(`!!document.querySelector('#panel-components .evaluate-hint')`)).toBe(false);
     await panel.eval(`(() => { const input = document.querySelector('#panel-components .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
-    const log = `document.querySelector('#panel-components [aria-label="Log the result of the expression to console"]')`;
+    const log = `document.querySelector('#panel-components [aria-label="Log to console: the result of the expression"]')`;
     expect(await panel.eval<boolean>(`!!${log}`)).toBe(false);
     await panel.eval(`(document.querySelector('#panel-components .run-btn').click(), true)`);
     await expect.poll(() => panel.eval<string>(`${log}?.textContent.trim()`)).toBe('Log to console');

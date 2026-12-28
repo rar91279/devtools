@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { lineIn } from '../helpers/fixture-line';
 import { stable } from '../helpers/stable';
-import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, openPanelReady, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, connect, expectAppSource, frontend, launchWithDevTools, openPanelReady, realKey, type Cdp } from '../helpers/devtools-cdp';
 
 // Unlike the bridged specs, this drives the real chrome.devtools path: devtools.ts injects the hook and
 // toggles streaming, and pushed batches travel through the content script and runtime messaging.
@@ -98,7 +98,7 @@ test.describe('Store tab in real DevTools', () => {
       await app.locator(v.button).click();
       await expect.poll(() => labels(panel)).toEqual([v.action, '@init']);
       const shown = await app.locator(v.shown).textContent();
-      const timelineButtons = `document.querySelectorAll('#panel-store button[aria-label$=" in Timeline"]').length`;
+      const timelineButtons = `document.querySelectorAll('#panel-store button[aria-label^="Show in Timeline"]').length`;
       expect(await panel.eval<number>(timelineButtons)).toBe(0);
 
       const row = (at: number) => `document.querySelectorAll('#panel-store [role=option]')[${at}]`;
@@ -114,7 +114,7 @@ test.describe('Store tab in real DevTools', () => {
       await expect.poll(() => labels(panel)).toEqual([v.action, v.action, '@init']);
       await panel.eval(`(${row(0)}.click(), true)`);
       await expect.poll(() => panel.eval<number>(timelineButtons)).toBe(1);
-      expect(await panel.eval<string>(`document.querySelector('#panel-store button[aria-label$=" in Timeline"]').title`)).toBe('Show the event nearest to this action');
+      expect(await panel.eval<string>(`document.querySelector('#panel-store button[aria-label^="Show in Timeline"]').title`)).toBe('Show the event nearest to this action');
       panel.close();
     });
   }
@@ -265,6 +265,9 @@ test.describe('Store tab in real DevTools', () => {
   const PAUSE = `document.querySelector('#panel-store .store-pause')`;
   /** The panel's page evals run in order, so once this no-op answers, the Pause setting it sent before has reached the page */
   const pageEvalsDone = (panel: Cdp) => panel.eval<boolean>(`new Promise((resolve) => chrome.devtools.inspectedWindow.eval('0', () => resolve(true)))`);
+  /** A real Ctrl+E on the tab itself, until the button reads `next` */
+  const pressPause = (panel: Cdp, tab: string, button: string, next: string) =>
+    realKey(panel, 'KeyE', 'e', 2, { target: `document.querySelector('${tab}')`, effect: async () => (await panel.eval<string>(`${button}.textContent.trim()`)) === next });
   for (const [fixture, url, button, action] of [
     ['v2', '', '.store-increment-btn', 'increment'],
     ['v1', 'http://localhost:4175/', '.add-todo-btn', 'addTodo'],
@@ -275,18 +278,31 @@ test.describe('Store tab in real DevTools', () => {
       const panel = await openPanelReady(port, app);
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       await expect.poll(() => labels(panel), { timeout: 10000 }).toEqual(['@init']);
-      await panel.eval(`(${PAUSE}.click(), true)`);
+      await pressPause(panel, '#tab-store', PAUSE, 'Resume');
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim() + ' ' + ${PAUSE}.getAttribute('aria-pressed')`)).toBe('Resume true');
       await pageEvalsDone(panel);
       await app.locator(button).click();
       await app.locator(button).click();
-      await panel.eval(`(${PAUSE}.click(), true)`);
+      await pressPause(panel, '#tab-store', PAUSE, 'Pause');
       await expect.poll(() => panel.eval<string>(`${PAUSE}.textContent.trim()`)).toBe('Pause');
       await pageEvalsDone(panel);
       await app.locator(button).click();
       await expect.poll(() => labels(panel)).toEqual([action, '@init']);
       await panel.eval(`(document.querySelector('footer[aria-label="Status"] button[aria-label="Refresh store state"]').click(), true)`);
       expect(await stable(() => labels(panel))).toEqual([action, '@init']);
+      panel.close();
+    });
+
+    test(`Ctrl+E pauses and resumes the messages (${fixture})`, async ({ baseURL }) => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url || baseURL!);
+      const panel = await openPanelReady(port, app);
+      await panel.eval(`(${VM}.activeTab = 'messaging', document.querySelector('#tab-messages').click(), true)`);
+      const pause = `[...document.querySelectorAll('#panel-messages button')].find((b) => /^(Pause|Resume)$/.test(b.textContent.trim()))`;
+      await pressPause(panel, '#tab-messaging', pause, 'Resume');
+      await expect.poll(() => panel.eval<string>(`${pause}.getAttribute('aria-pressed')`)).toBe('true');
+      await pressPause(panel, '#tab-messaging', pause, 'Pause');
+      await expect.poll(() => panel.eval<string>(`${pause}.getAttribute('aria-pressed')`)).toBe('false');
       panel.close();
     });
   }

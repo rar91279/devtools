@@ -45,7 +45,7 @@ test.describe('Components tree settings in real DevTools', () => {
       expect(levelOf(after, 'user-card')).toBe(levelOf(before, 'user-card')! - 1);
       expect(await panel.eval<string>(`document.querySelector('.tree-hidden-note')?.textContent.trim()`)).toBe('The selected component is hidden by a tree setting. Show it');
       await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-components inspector-view .component-name')?.textContent.trim()`)).toBe('repeat');
-      await panel.eval(`(document.querySelector('.tree-hidden-note button[aria-label="Show the selected component in the tree"]').click(), true)`);
+      await panel.eval(`(document.querySelector('.tree-hidden-note button[aria-label="Show it: the selected component in the tree"]').click(), true)`);
       await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.node-name')?.textContent.trim()`)).toBe('repeat');
       expect(await panel.eval<boolean>(`!!document.querySelector('.tree-hidden-note')`)).toBe(false);
       expect(JSON.parse(await panel.eval<string>(`localStorage.getItem('au-devtools.tree.hide')`))).toMatchObject({ templateControllers: false });

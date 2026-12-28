@@ -720,7 +720,7 @@ extensionTest.describe('docs screenshots (Aurelia panel)', () => {
     const store = tab(panel, 'store');
     await expect(store.getByRole('option')).toHaveCount(1);
     await store.getByRole('button', { name: 'More actions for count' }).click();
-    await store.getByRole('menuitem', { name: 'Pin count in the log' }).click();
+    await store.getByRole('menuitem', { name: 'Pin in log: count' }).click();
     await expect(store.locator('.store-pin-chip')).toContainText('count');
     await clickInPage(app, '.store-increment-btn');
     await clickInPage(app, '.store-add-btn');

@@ -85,7 +85,7 @@ test('a 5000-action Store log and a 500-message log render a window of rows and 
     const far = `[...${STORE_ROWS}].find((r) => r.getAttribute('aria-posinset') === '1001')`;
     await expect.poll(() => panel.eval<boolean>(`!!${far}`)).toBe(true);
     await panel.eval(`(${far}.click(), true)`);
-    const show = `document.querySelector('#panel-store button[aria-label="Show increment in Timeline"]')`;
+    const show = `document.querySelector('#panel-store button[aria-label="Show in Timeline: increment"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${show}`)).toBe(true);
     const actionTime = await panel.eval<number>(`${STORE}.selected.t`);
     expect(await panel.eval<number>(`${STORE}.records.at(-1).index - ${STORE}.selected.index`)).toBe(1000);

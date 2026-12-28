@@ -383,7 +383,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expand(panel, PANEL_INSPECTOR, 'Evaluate');
     await panel.eval(`(() => { const input = document.querySelector('${PANEL_INSPECTOR} .expression-input'); input.value = 'this.value'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`(document.querySelector('${PANEL_INSPECTOR} .run-btn').click(), true)`);
-    const log = `document.querySelector('${PANEL_INSPECTOR} [aria-label="Log the result of the expression to console"]')`;
+    const log = `document.querySelector('${PANEL_INSPECTOR} [aria-label="Log to console: the result of the expression"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${log}`)).toBe(true);
     await panel.eval(`(${log}.click(), true)`);
     await expect.poll(() => logs.length).toBe(1);
@@ -684,7 +684,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const historyLength = await app.evaluate(() => history.length);
     await showTab(panel, 'Routes');
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/2'; input.dispatchEvent(new Event('input')); return true; })()`);
-    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check which route matches without navigating"]').click(), true)`);
+    await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check match without navigating"]').click(), true)`);
     await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Matches users/:id · id = 2');
     await expect(app).toHaveURL(/\/old-users$/);
     expect(await app.evaluate(() => history.length)).toBe(historyLength);
@@ -749,7 +749,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect.poll(async () => (await expand(panel, PANEL_INSPECTOR, 'Route'), sectionText(panel, PANEL_INSPECTOR, 'Route')), { timeout: 10000 }).toContain('/users/1');
     expect(await sectionText(panel, PANEL_INSPECTOR, 'Route')).toContain('id: 1');
 
-    const show = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Show /users/1 in Router"]`)})`;
+    const show = `document.querySelector(${js(`${PANEL_INSPECTOR} button[aria-label="Show in Router: /users/1"]`)})`;
     await panel.eval(`(${show}.click(), true)`);
     const selected = `document.querySelector('#panel-router [role="treeitem"][aria-selected="true"]')?.getAttribute('aria-label') ?? ''`;
     await expect.poll(() => panel.eval<string>(selected), { timeout: 10000 }).toMatch(/^users\/:id,/);
@@ -807,7 +807,7 @@ test.describe('Aurelia 1 in real DevTools', () => {
     const type = (path: string) => panel.eval(`(() => { const input = ${input}; input.value = ${js(path)}; input.dispatchEvent(new Event('input')); return true; })()`);
     const check = async (path: string) => {
       await type(path);
-      await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check which route matches without navigating"]').click(), true)`);
+      await panel.eval(`(document.querySelector('#panel-router button[aria-label="Check match without navigating"]').click(), true)`);
       return expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`));
     };
     const rows = `[...document.querySelectorAll('#panel-router [role="treeitem"]')]`;

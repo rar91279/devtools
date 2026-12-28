@@ -26,7 +26,7 @@ async function pin(panel: Cdp, name: string) {
   await expect.poll(() => panel.eval<boolean>(`!!${stateRow(name)}`)).toBe(true);
   await panel.eval(`(async () => {
     ${stateRow(name)}.querySelector('button[aria-label^="More actions for "]').click();
-    const find = () => document.querySelector(${js(`#panel-store [role=menu] [aria-label="Pin ${name} in the log"]`)});
+    const find = () => document.querySelector(${js(`#panel-store [role=menu] [aria-label="Pin in log: ${name}"]`)});
     for (let i = 0; i < 40 && !find(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
     find().click();
     return true;

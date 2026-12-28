@@ -118,7 +118,7 @@ test.describe('Timeline and Store links in real DevTools', () => {
     const labels = `[...document.querySelectorAll('#panel-store .store-label')].map((el) => el.textContent.trim())`;
     await expect.poll(() => panel.eval<string[]>(labels), { timeout: 10000 }).toEqual(['increment', '@init']);
     await panel.eval(`(document.querySelector('#panel-store [role=option]').click(), true)`);
-    const show = `document.querySelector('#panel-store button[aria-label="Show increment in Timeline"]')`;
+    const show = `document.querySelector('#panel-store button[aria-label="Show in Timeline: increment"]')`;
     await expect.poll(() => panel.eval<boolean>(`!!${show} && !${show}.disabled`)).toBe(true);
     const actionTime = await panel.eval<number>(`document.querySelector('store-tab').$au['au:resource:custom-element'].viewModel.selected.t`);
     await panel.eval(`(${show}.click(), true)`);

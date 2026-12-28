@@ -96,6 +96,10 @@ test.describe('Elements-pane search in real DevTools', () => {
     const NAME = `document.querySelector('inspector-view .component-name')?.textContent.trim()`;
     await expect.poll(() => sidebar.eval<string>(NAME), { timeout: 10000 }).toBe('plain-note');
 
+    const FOUND = `document.activeElement?.getAttribute('placeholder')`;
+    await realKey(sidebar, 'KeyF', 'f', 2, { target: `document.querySelector('button[aria-label=Settings]')`, effect: async () => (await sidebar.eval<string>(FOUND)) === 'Find component' });
+    expect(await sidebar.eval<string>(FOUND)).toBe('Find component');
+
     await sidebar.eval(`(document.querySelector('button[aria-label=Settings]').focus(), true)`);
     await realKey(sidebar, 'Minus', '?', 8);
     await expect.poll(() => sidebar.eval<string>(`document.activeElement?.id`)).toBe('shortcuts-heading');
