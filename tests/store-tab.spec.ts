@@ -2258,7 +2258,7 @@ describe('StoreTab Caused by', () => {
     const host = makeHost();
     host.getStoreSnapshot.mockResolvedValue(snapshot({ actions: [rec(0, '@init', { count: 0 }), rec(1, 'increment', { count: 1 }, extra)], currentIndex: 1 }));
     const shell = Object.assign(makeShell(), { showTimelineRow: mock((_rowId: string, _t: number) => undefined) });
-    return Object.assign(await render(host, shell), { shell });
+    return Object.assign(await render(host, shell), { shell, host });
   }
 
   it('links the cause to its Timeline row', async () => {
@@ -2282,6 +2282,14 @@ describe('StoreTab Caused by', () => {
     expect(buttons.map((button) => [button.textContent, button.title])).toEqual([['basket', 'Select basket in Components']]);
     buttons[0].click();
     expect(shell.selectComponent.mock.calls as unknown[][]).toEqual([['aui-9']]);
+    await stop(true);
+  });
+
+  it('selects the component in the frame the panel reads', async () => {
+    const { root, host, shell, stop } = await renderWith({ cause: { label: 'click button.go', event: 'click → apply()', componentId: 'aui-7', componentName: 'voucher-box' } });
+    Object.assign(host, { frameURL: 'http://localhost:4174/' });
+    causeLine(root)!.querySelector('button')!.click();
+    expect(shell.selectComponent.mock.calls as unknown[][]).toEqual([['aui-7@http://localhost:4174/']]);
     await stop(true);
   });
 

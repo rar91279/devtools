@@ -75,6 +75,8 @@ export type ComponentsShell = DevtoolsShell & {
   problems?: Pick<ProblemLog, 'removeComponent'>;
   componentsTab?: ComponentsTab | null;
   pendingComponentId?: string | null;
+  /** Takes the key of a tree row */
+  selectComponent?(rowKey: string): void;
   pendingSearch?: string | null;
   activeTab?: string;
   /** Every frame the panel found; iframes with an app (or that cannot be inspected) become frame rows */
@@ -1409,6 +1411,9 @@ export class ComponentsTab {
     this.selectTreeNode(id);
     this.treeView?.focusLater(id);
   }
+
+  /** For the inspector and the graph: their ids are plain ones of the selected frame */
+  readonly selectOfFrame = (id: string): void => this.shell?.selectComponent?.(frameKey(id, this.shell.selectedFrame ?? null));
 
   readonly selectParent = (): boolean => {
     let parent = this.knownParents.get(this.selectedKey ?? '') ?? null;

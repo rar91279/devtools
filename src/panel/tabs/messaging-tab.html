@@ -176,7 +176,7 @@
               </div>
               <div if.bind="originExpanded" class="section-body">
                 <stack-trace if.bind="messageOrigin.stack" stack.bind="messageOrigin.stack" record-timeline.bind="recordTimeline" open.bind="(site) => openSite(site)" open-in-editor.bind="(site) => openSiteInEditor(site)"></stack-trace>
-                <p if.bind="selectedMessage.cause" class="cause-line" title.bind="causeElement">${causePrefix}<cause-text cause.bind="selectedMessage.cause" earlier.bind="messageIsEarlier" show-row.bind="() => showCause()" select-component.bind="shell.selectComponent" parent.bind="causeParentText"></cause-text></p>
+                <p if.bind="selectedMessage.cause" class="cause-line" title.bind="causeElement">${causePrefix}<cause-text cause.bind="selectedMessage.cause" earlier.bind="messageIsEarlier" show-row.bind="() => showCause()" select-component.bind="selectComponent" parent.bind="causeParentText"></cause-text></p>
               </div>
             </section>
             <section class="section" role="region" aria-label="Received by">
@@ -191,7 +191,7 @@
                   <li repeat.for="row of deliveredRows; key: key" class="messaging-delivered-row">
                     <span class="messaging-label">${row.label}</span>
                     <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
-                    <button if.bind="row.ownerId" type="button" class="link-btn" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="shell.selectComponent(row.ownerId)">${row.ownerName}</button>
+                    <button if.bind="row.ownerId" type="button" class="link-btn" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="selectComponent(row.ownerId)">${row.ownerName}</button>
                     <span if.bind="row.mutedSite" class="messaging-owner">${row.mutedSite}</span>
                     <span if.bind="row.src" class="open-actions">
                       <nav-action kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>

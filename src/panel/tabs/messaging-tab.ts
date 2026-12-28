@@ -17,6 +17,7 @@ import type { TabDefinition } from '../../sidebar/components/tab-bar';
 import { VIRTUAL_MIN_ROWS, scrollRowIntoView, sliceWindow, type RowWindow } from '../../sidebar/virtual-window';
 import { formatNumber, plural } from '../../shared/notation';
 import { siteText } from '../../shared/stack';
+import { frameKey } from '../../shared/frame-key';
 import { matchesText, type StatusRefresh } from '../status';
 import {
   type ExcludeRule,
@@ -623,6 +624,8 @@ export class MessagingTab {
     return causeParent(this.selectedMessage?.cause);
   }
 
+  readonly selectComponent = (componentId: string): void => this.shell?.selectComponent(frameKey(componentId, this.debugHost.frameURL));
+
   showCause(): void {
     const message = this.selectedMessage;
     if (message?.cause?.rowId) this.shell?.showTimelineRow?.(message.cause.rowId, message.t, this.page - message.page);
@@ -1217,7 +1220,7 @@ export class MessagingTab {
       this.announcer.announce(COMPONENT_GONE);
       return;
     }
-    this.shell?.selectComponent(ownerId);
+    this.selectComponent(ownerId);
   }
 
   async log(): Promise<void> {

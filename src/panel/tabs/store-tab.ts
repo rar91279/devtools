@@ -32,6 +32,7 @@ import {
   isHookCallError,
 } from '../../shared/types';
 import { clearTitle, couldNot, noMatch } from '../../shared/sentences';
+import { frameKey } from '../../shared/frame-key';
 import { writeClipboard } from '../../sidebar/clipboard';
 
 export const LOADING_DELAY_MS = 300;
@@ -630,6 +631,8 @@ export class StoreTab {
   get causeParentText(): string {
     return causeParent(this.selected?.cause);
   }
+
+  readonly selectComponent = (componentId: string): void => this.shell?.selectComponent?.(frameKey(componentId, this.debugHost.frameURL));
 
   showCause(): void {
     const record = this.selected;

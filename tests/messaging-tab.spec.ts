@@ -1836,6 +1836,18 @@ describe('MessagingTab Caused by', () => {
     await stop(true);
   });
 
+  it('selects the component and the subscriber in the frame the panel reads', async () => {
+    const shell = makeShell();
+    const cause = { label: 'click button.increment', event: 'click → increment()', componentId: 'aui-3', componentName: 'counter' };
+    const host = Object.assign(withLog([entry(1, 'counter:changed', { cause, delivered: [{ label: 'onChanged', ownerId: 'aui-7', ownerName: 'basket' }] })]), { frameURL: 'http://localhost:4174/' });
+    const { root, messages, click, stop } = await render(host, shell);
+    await click(messages()[0]);
+    await click(causeLine(root)!.querySelector('button')!);
+    await click(root.querySelector<HTMLButtonElement>('.messaging-delivered-row button.link-btn')!);
+    expect(shell.selectComponent.mock.calls).toEqual([['aui-3@http://localhost:4174/'], ['aui-7@http://localhost:4174/']]);
+    await stop(true);
+  });
+
   it('names the event and the component without a recording, and links nothing once the page has reloaded', async () => {
     const { root, shell, stop } = await renderWith({ cause: { label: 'click button.increment', event: 'click → increment()', componentId: 'aui-3', componentName: 'counter' } });
     const names = () => [...causeLine(root)!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label') ?? button.textContent);

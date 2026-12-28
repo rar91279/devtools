@@ -94,7 +94,7 @@
                       component.bind="shell.selectedElement"
                       show-container.bind="shell.showContainer"
                       show-registration.bind="shell.showRegistration"
-                      select-component.bind="shell.selectComponent"
+                      select-component.bind="selectOfFrame"
                       show-in-router.bind="shell.showRoute"
                       show-validation.bind="shell.showValidation"
                       show-timeline-row.bind="shell.showTimelineRow"
@@ -136,7 +136,7 @@
                     live.bind="!!shell.selectedElement"
                     close.bind="closeGraph"
                     show-row.bind="showGraphRow"
-                    select-component.bind="shell.selectComponent"
+                    select-component.bind="selectOfFrame"
                     open-member.bind="openGraphMember"
                     editor-reason.bind="shell.inspector.memberEditorReason"></reactivity-graph>
 </template>

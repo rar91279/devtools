@@ -107,6 +107,15 @@ describe('ComponentsTab frame rows', () => {
     expect([row.label, row.title, row.badges!.map((b) => b.text), row.lazy, row.collapsed, row.highlightId]).toEqual(['iframe localhost:4173/', SAME, ['Aurelia 2'], true, true, null]);
   });
 
+  it('a link of the inspector selects the row of the selected frame, not the row of the top page with the same id', async () => {
+    shell.selectedFrame = SAME;
+    shell.selectComponent = mock();
+    tab.selectOfFrame('aui-3');
+    shell.selectedFrame = null;
+    tab.selectOfFrame('aui-3');
+    expect(shell.selectComponent.mock.calls).toEqual([[`aui-3@${SAME}`], ['aui-3']]);
+  });
+
   it('No iframes: no owner read, no frame row and the top tree read alone', async () => {
     shell.frames = [TOP];
     await tab.loadComponentTree();
