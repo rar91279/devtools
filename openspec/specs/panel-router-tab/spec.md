@@ -450,6 +450,17 @@ A route whose pattern and parents have no parameter and no wildcard SHALL have t
 - **WHEN** `about` is selected and "Navigate" pressed, on both fixtures
 - **THEN** the page is at `/about`
 
+### Requirement: Navigate to the open path on Aurelia 1
+The Aurelia 1 router starts no navigation for the path that is already open and sends no event. Go, Enter and "Navigate" SHALL then end as after a navigation that arrived, without an error, as soon as a new snapshot shows that path as current and no navigation running. A path that is not open and does not start within 5 s SHALL still be reported as "Navigation to <path> did not start".
+
+#### Scenario: Open route [unit]
+- **WHEN** the Aurelia 1 page is at `/about` and the user goes to `/about`
+- **THEN** the tab is no longer busy after the next snapshot and shows no error
+
+#### Scenario: Two quick clicks [unit]
+- **WHEN** a second click on "Navigate" comes while the first navigation runs
+- **THEN** the tab stops waiting once that navigation arrived, without an error
+
 ### Requirement: Check match
 While the user types in the Navigate field, a check SHALL call the hook's `testRoute` with the trimmed value and show the existing result lines ("Matches …", "Redirects to …", "No route matches …", "Could not check …") under the field. An empty field SHALL show nothing. There SHALL be no button and no key for it. Checking SHALL NOT navigate and SHALL NOT change the selection of the tree.
 

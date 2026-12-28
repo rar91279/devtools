@@ -2801,7 +2801,7 @@ The flaky `messaging-panel.spec.ts:68`: read, not reproduced. No style rule hide
 
 | Finding | Decision | Reason |
 |---|---|---|
-| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 28 bytes left; the actions need hook bytes. They read actions with the store tool |
+| Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | open | the accessor is on the prototype and looks like a getter of the app; found while building 100/13, and there is no room in `hook.js` |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
 | A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
