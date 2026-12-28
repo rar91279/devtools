@@ -225,6 +225,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     pageLoad: () => pre?.pageLoad,
     loading: () => pageStillLoading(pre, document, performance.now()),
     onError: (error, controller) => void errors.record(error, 'lifecycle', { componentId: getInstanceId(controller), componentName: componentName(controller) }),
+    onThrow: errors.threw,
   });
   timeline.onTreeChanged();
   const plugins = createPlugins({

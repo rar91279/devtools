@@ -38,6 +38,8 @@ export interface TimelineDeps {
   loading?: () => boolean;
   /** Throws and rejections of activate/deactivate (Aurelia 1: throws of bind/attached/detached/unbind); when set, the lifecycle wrapper is installed even while nothing records. */
   onError?: (error: unknown, controller: Controller) => void;
+  /** What an event handler threw and the component whose template holds it; the error goes on to the page */
+  onThrow?: (error: unknown, component: { componentId?: string; componentName?: string }) => void;
   /** While on, the lifecycle wrapper reports custom element spans, the event tap triggers and the publish tap navigations to it. */
   profiler?: Pick<Profiler, 'on' | 'enter' | 'leave' | 'fail' | 'event' | 'navigation'>;
   /** While on, activations that return a promise are tracked until they settle. */
@@ -492,12 +494,14 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const outer = open ? causes.enter() : undefined;
       const outerUpdate = updateCauses.enter();
       let noted = false;
+      let component: ReturnType<typeof componentOf> = {};
       try {
         // Pushed before the handler runs, so rows it causes (a publish) come after it
         const who = rec.events || rec.warnings || rec.why ? owner(this) : undefined;
+        component = componentOf(who!);
         if (who && (rec.events || rec.warnings)) current = who;
         if (rec.events) row = recordEvent(this, event, who);
-        else if (rec.why) noted = note('events', eventType(this, event), describeTarget(this.target ?? event?.currentTarget), componentOf(who), handlerOf(this));
+        else if (rec.why) noted = note('events', eventType(this, event), describeTarget(this.target ?? event?.currentTarget), component, handlerOf(this));
         // after the row, so an activity it opens takes the row as its cause
         if (profiler?.on) profiler.event(eventType(this, event), handlerOf(this) ?? '?');
       } catch {}
@@ -508,6 +512,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         return orig.apply(this, arguments as any);
       } catch (error) {
         if (row) row.detail!.error = errorText(error);
+        deps.onThrow?.(error, component);
         throw error;
       } finally {
         current = outerOwner;

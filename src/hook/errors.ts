@@ -30,8 +30,11 @@ export function createErrorLog(deps: ErrorLogDeps) {
   const seen = new WeakSet<object>();
   let entries: ErrorEntry[] = [];
   let nextId = 0;
+  let thrown: [error: unknown, component: Component] | undefined;
 
   function record(error: unknown, source: ErrorSource, component: Component = {}, route?: string): ErrorEntry | null {
+    if (thrown && thrown[0] === error) component = thrown[1];
+    thrown = undefined;
     try {
       if (error && typeof error === 'object') {
         if (seen.has(error)) return null;
@@ -63,6 +66,10 @@ export function createErrorLog(deps: ErrorLogDeps) {
 
   return {
     record,
+    /** The component whose event handler threw, for when the window reports the error; the innermost handler comes first */
+    threw(error: unknown, component: Component): void {
+      if (thrown?.[0] !== error) thrown = [error, component];
+    },
     listen(win: Pick<Window, 'addEventListener'>): void {
       listen(win, 'error', (event: any) => void record(event.error ?? event.message, 'error'), { passive: true });
       listen(win, 'unhandledrejection', (event: any) => void record(event.reason, 'promise'), { passive: true });

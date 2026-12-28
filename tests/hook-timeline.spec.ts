@@ -91,6 +91,7 @@ function setup(options: { version?: 1 | 2; noBinding?: boolean; noApps?: boolean
     track,
     pageLoad: () => options.pageLoad,
     onError: options.onError,
+    onThrow: mock(),
     profiler: options.profiler,
     pending: options.pending,
     exclude: options.exclude,
@@ -727,6 +728,40 @@ describe('timeline recorder: no lifecycle layer', () => {
     await Promise.resolve();
     expect(pending.start).toHaveBeenCalledTimes(1);
     expect(pending.end).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('timeline recorder: a handler that throws', () => {
+  const failing = () => {
+    const s = setup();
+    const error = new Error('handler failed');
+    s.binding.handler = () => {
+      throw error;
+    };
+    const thrown = () => {
+      try {
+        s.binding.handleEvent(click());
+      } catch (e) {
+        return e;
+      }
+    };
+    return { ...s, error, thrown };
+  };
+
+  it('hands the error and the component of the handler over without a recording', () => {
+    const s = failing();
+    s.timeline.causes(true);
+    expect(s.thrown() === s.error).toBe(true);
+    expect((s.deps.onThrow as any).mock.calls).toEqual([[s.error, { componentId: 'aui-2', componentName: 'counter' }]]);
+    expect(s.rows()).toEqual([]);
+  });
+
+  it('hands nothing over for a rejection of an async handler', async () => {
+    const s = setup();
+    s.timeline.causes(true);
+    s.binding.handler = () => Promise.reject(new Error('later'));
+    await expect(s.binding.handleEvent(click())).rejects.toThrow('later');
+    expect(s.deps.onThrow).not.toHaveBeenCalled();
   });
 });
 
@@ -2198,6 +2233,16 @@ describe('timeline recorder: Aurelia 1 event rows', () => {
     }
     expect(thrown === error).toBe(true);
     expect(s.rows()[0].detail!.error).toBe('handler failed');
+  });
+
+  it('hands a thrown error and the component of its handler over, also without a recording', () => {
+    const s = setupV1Events();
+    s.timeline.causes(true);
+    s.trigger.handler = () => {
+      throw 'boom';
+    };
+    expect(() => s.trigger.handleEvent(click())).toThrow('boom');
+    expect(s.deps.onThrow).toHaveBeenCalledWith('boom', { componentId: 'aui-5', componentName: 'counter' });
   });
 
   it('passes calls through without reading the clock while recording is off', () => {

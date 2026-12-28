@@ -133,6 +133,41 @@ describe('error log', () => {
     expect(rejection.defaultPrevented).toBe(false);
   });
 
+  describe('of an event handler', () => {
+    const counter = { componentId: 'aui-2', componentName: 'counter' };
+
+    it.each([['an Error', appError('boom')], ['a string', 'boom']])('names the component of the handler that threw %s, once', (_what, error) => {
+      const { log } = setup();
+      log.threw(error, counter);
+      expect(log.record(error, 'error')).toMatchObject(counter);
+      expect(log.record('boom', 'error')!.componentId).toBeUndefined();
+    });
+
+    it('names the innermost handler of an error that passes several', () => {
+      const { log } = setup();
+      const error = appError('boom');
+      log.threw(error, counter);
+      log.threw(error, { componentId: 'aui-1', componentName: 'app' });
+      expect(log.record(error, 'error')).toMatchObject(counter);
+    });
+
+    it('names none for another error, and forgets the handler with it', () => {
+      const { log } = setup();
+      log.threw('boom', counter);
+      expect(log.record(appError('from a timer'), 'error')!.componentId).toBeUndefined();
+      expect(log.record('boom', 'error')!.componentId).toBeUndefined();
+    });
+
+    it('keeps the component of a lifecycle error that passes the handler', () => {
+      const { log } = setup();
+      const error = appError('boom');
+      log.record(error, 'lifecycle', { componentId: 'aui-7', componentName: 'broken-widget' });
+      log.threw(error, counter);
+      expect(log.record(error, 'error')).toBeNull();
+      expect(log.list().map((entry) => entry.componentName)).toEqual(['broken-widget']);
+    });
+  });
+
   it('uses the event message when a window error carries no error object', () => {
     const { log } = setup();
     const target = new EventTarget() as any;
