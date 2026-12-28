@@ -90,7 +90,7 @@ Only the facts that exist are shown.
 |"2 still activating, longest 2.3 s" while components wait in a lifecycle hook; it opens Components with the search `is:activating`
 
 |Plugins
-|The plugins without a tab of their own, such as Dialogs; the name opens the xref:plugins.adoc[Plugins] tab while that tab is shown. xref:i18n.adoc[i18n] and xref:validation.adoc[Validation] have their own tabs and are not listed here
+|The panels of the xref:plugins.adoc[Plugins] tab, such as Dialogs and those your app registered; a name opens that tab with the plugin selected. With several apps on the page, your own panels stand in the first one, because nothing says which app they belong to. xref:i18n.adoc[i18n] and xref:validation.adoc[Validation] have their own tabs and are not listed here
 |===
 
 [#libraries]
