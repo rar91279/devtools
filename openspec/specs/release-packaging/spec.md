@@ -207,3 +207,14 @@ Before the hook features of round 98 are added, the production build SHALL leave
 #### Scenario: Room is made [unit]
 - **WHEN** the production build runs after the change
 - **THEN** it prints at least 1,400 bytes left for `hook.js`, or the Results name the reason, and the method-name pin is unchanged
+
+### Requirement: Room in the hook is won without loss
+A change that shrinks the hook SHALL keep the names, arguments and results of every hook call, so a published panel works with it, and SHALL remove no function, also none for agents. The byte bars SHALL NOT be raised.
+
+#### Scenario: Same calls [unit]
+- **WHEN** the installed hook is compared with the list of its calls
+- **THEN** every call is there
+
+#### Scenario: Bars [unit]
+- **WHEN** the four files are built
+- **THEN** each is within its bar

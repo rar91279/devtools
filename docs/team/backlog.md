@@ -2792,7 +2792,7 @@ Checked against HEAD:
 | Value in Validation | not there; fits only with bytes of `hook.js` | 100/13 `validation-value`, built: `hook.js` +97, `hook-plugins.js` +101, `hook-agents.js` +15; agents get no value |
 | Review 9 Vite | true; with a `base` the address stands below it; the extension may ask localhost already | 100/14 `vite-editor`, built: no hook byte, no new permission; only `http://localhost` and `http://127.0.0.1` |
 | Leftovers | true; the panel cannot tell a frozen value from a sealed one, so the hook has to say it (8 bytes) | 100/15 `leftovers-99`, built: `hook.js` +8, 5 left |
-| Room | true | 100/16 `hook-room` |
+| Room | true | 100/16 `hook-room`, built: `hook.js` -220, 225 left; one helper for `JSON.parse` would have cost 7 bytes. `guarded` for `resources.ts`, `message-log.ts` and `timeline.ts` can give about 42, 51 and 66 more |
 | Review 12 Three answers | true | 100/17 `answers-from-the-hook` |
 
 The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the run shows that the test had found the button Framework of Messages just before that view was hidden, and Playwright kept waiting for it. The test now waits for the shown view (100/15, tasks.md).
