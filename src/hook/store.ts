@@ -6,7 +6,7 @@ import { v1Instance } from './v1';
 import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
-import { errorOf, errorText } from './error-text';
+import { errorOf, errorText, guarded } from './error-text';
 import { isArray, isFunction, isString, ownDesc } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
@@ -316,36 +316,32 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         // discovery failures only mean no Store entries
       }
     },
-    getStoreSnapshot(name) {
+    getStoreSnapshot: guarded((name) => {
+      let stores: Array<[string, Store]> = [];
       try {
-        let stores: Array<[string, Store]> = [];
-        try {
-          stores = discover();
-        } catch {
-          stores = [];
-        }
-        if (!stores.length) return { status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false };
-        const chosen = name ?? (stores.some(([n]) => n === 'default') ? 'default' : stores[0][0]);
-        const found = stores.find(([n]) => n === chosen);
-        if (!found) return unknownStore(chosen);
-        for (const [n, store] of stores) attach(n, store);
-        const entry = entries.get(chosen)!;
-        return {
-          status: 'ok',
-          stores: stores.map(([n, s]) => ({ name: n, source: isV1(s) ? ('store-v1' as const) : ('state' as const) })),
-          store: chosen,
-          state: copy(stateOf(found[1])).value,
-          actions: view(entry),
-          currentIndex: entry.current,
-          timeTravel: !!entry.connection,
-          ...(!recording && { paused: true as const }),
-          ...(entry.pin ? { pin: entry.pin } : {}),
-          ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
-        };
-      } catch (error) {
-        return errorOf(error);
+        stores = discover();
+      } catch {
+        stores = [];
       }
-    },
+      if (!stores.length) return { status: 'none', stores: [], state: null, actions: [], currentIndex: 0, timeTravel: false };
+      const chosen = name ?? (stores.some(([n]) => n === 'default') ? 'default' : stores[0][0]);
+      const found = stores.find(([n]) => n === chosen);
+      if (!found) return unknownStore(chosen);
+      for (const [n, store] of stores) attach(n, store);
+      const entry = entries.get(chosen)!;
+      return {
+        status: 'ok',
+        stores: stores.map(([n, s]) => ({ name: n, source: isV1(s) ? ('store-v1' as const) : ('state' as const) })),
+        store: chosen,
+        state: copy(stateOf(found[1])).value,
+        actions: view(entry),
+        currentIndex: entry.current,
+        timeTravel: !!entry.connection,
+        ...(!recording && { paused: true as const }),
+        ...(entry.pin ? { pin: entry.pin } : {}),
+        ...(isV1(found[1]) ? { actionNames: actionNamesOf(found[1]) } : {}),
+      };
+    }),
     getStoreState(name, index) {
       const entry = entries.get(name);
       if (!entry) return unknownStore(name);

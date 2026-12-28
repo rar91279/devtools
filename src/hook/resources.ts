@@ -5,7 +5,7 @@ import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, walkV1Owned } from './v1';
-import { errorOf } from './error-text';
+import { guarded } from './error-text';
 import { isArray, isFunction, isString, METADATA } from './natives';
 
 type Controller = any;
@@ -206,23 +206,19 @@ export function createResources(deps: ResourcesDeps) {
   }
 
   const api = {
-    listResources(): ResourceList | HookCallError {
-      try {
-        sources.clear();
-        targets.clear();
-        const rows: ResourceRow[] = [];
-        let version: 1 | 2 = 2;
-        deps.getAppRecords().forEach((record, index) => {
-          if (record.version === 1) {
-            version = 1;
-            listV1(record, index, rows);
-          } else if (record.container) listV2(record, index, rows);
-        });
-        return { rows: rows.sort(byKindThenName), version };
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    listResources: guarded((): ResourceList | HookCallError => {
+      sources.clear();
+      targets.clear();
+      const rows: ResourceRow[] = [];
+      let version: 1 | 2 = 2;
+      deps.getAppRecords().forEach((record, index) => {
+        if (record.version === 1) {
+          version = 1;
+          listV1(record, index, rows);
+        } else if (record.container) listV2(record, index, rows);
+      });
+      return { rows: rows.sort(byKindThenName), version };
+    }),
 
     getResourceSource(key: string): Function | HookCallError {
       if (!sources.has(key)) api.listResources();
@@ -230,34 +226,30 @@ export function createResources(deps: ResourcesDeps) {
     },
 
     /** Reads the page again, so the list is what renders now even when the tab's list is older */
-    getResourceUsage(key: string): ResourceUsage | HookCallError {
-      try {
-        if (!targets.has(key)) api.listResources();
-        const target = targets.get(key);
-        const record = target && deps.getAppRecords()[target.index];
-        if (!target || !record) return { error: 'unknown-resource' };
-        const { uses } = record.version === 1 ? scanV1(record) : scanV2(record);
-        const owners = new Map<Controller, number>();
-        let total = 0;
-        for (const id of target.ids) {
-          for (const [owner, count] of uses.get(id) ?? []) {
-            owners.set(owner, (owners.get(owner) ?? 0) + count);
-            total += count;
-          }
+    getResourceUsage: guarded((key: string): ResourceUsage | HookCallError => {
+      if (!targets.has(key)) api.listResources();
+      const target = targets.get(key);
+      const record = target && deps.getAppRecords()[target.index];
+      if (!target || !record) return { error: 'unknown-resource' };
+      const { uses } = record.version === 1 ? scanV1(record) : scanV2(record);
+      const owners = new Map<Controller, number>();
+      let total = 0;
+      for (const id of target.ids) {
+        for (const [owner, count] of uses.get(id) ?? []) {
+          owners.set(owner, (owners.get(owner) ?? 0) + count);
+          total += count;
         }
-        const names = new Map<string, ResourceUsage['components'][number]>();
-        for (const [owner, count] of owners) {
-          const name = componentName(owner);
-          let use = names.get(name);
-          if (!use) names.set(name, (use = { componentId: deps.getInstanceId(owner), name, count: 0, instances: 0 }));
-          use.count += count;
-          use.instances++;
-        }
-        return { key, components: [...names.values()].slice(0, MAX_USED_IN), total, instances: owners.size, more: Math.max(0, names.size - MAX_USED_IN) };
-      } catch (error) {
-        return errorOf(error);
       }
-    },
+      const names = new Map<string, ResourceUsage['components'][number]>();
+      for (const [owner, count] of owners) {
+        const name = componentName(owner);
+        let use = names.get(name);
+        if (!use) names.set(name, (use = { componentId: deps.getInstanceId(owner), name, count: 0, instances: 0 }));
+        use.count += count;
+        use.instances++;
+      }
+      return { key, components: [...names.values()].slice(0, MAX_USED_IN), total, instances: owners.size, more: Math.max(0, names.size - MAX_USED_IN) };
+    }),
   };
   return api;
 }

@@ -5,7 +5,7 @@ import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf } from './vm-hooks';
-import { errorOf, errorText } from './error-text';
+import { errorOf, errorText, guarded } from './error-text';
 import { CE, isArray, isFunction, isString, METADATA } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
@@ -271,36 +271,28 @@ export function buildSnapshot(router: Router, container: any, deps: SnapshotDeps
 }
 
 // Page-only, for inspect(): resolves from the same walk so hook indexes match the snapshot, and never resolves a lazy route
-export function getRouteSource(records: AppRecord[], deps: SnapshotDeps, routeId: unknown, target?: unknown): Function | HookCallError {
-  try {
-    const found = findRouter(records);
-    if ('status' in found) return { error: 'No router found' };
-    const sources: Sources = new Map();
-    if (isV1Router(found.router)) buildV1Snapshot(found.router, v1Roots(records), deps, sources);
-    else buildTree(found.router, deps, sources);
-    const source = sources.get(String(routeId));
-    if (!source) return { error: `Route ${String(routeId)} not found` };
-    if (source.redirect) return { error: 'Redirect routes have no component' };
-    if (!source.loaded) return { error: NOT_LOADED };
-    if (target === 'fallback') return isFunction(source.fallback) ? source.fallback : { error: 'Fallback is not a function' };
-    if (target == null) return source.Type ?? { error: 'Component class not found' };
-    const slot = typeof target === 'number' ? source.slots?.[target] : undefined;
-    const fn = originalOf(slot?.holder?.[slot.info.name]);
-    return isFunction(fn) ? fn : { error: `Hook ${String(target)} not found` };
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+export const getRouteSource = guarded((records: AppRecord[], deps: SnapshotDeps, routeId: unknown, target?: unknown): Function | HookCallError => {
+  const found = findRouter(records);
+  if ('status' in found) return { error: 'No router found' };
+  const sources: Sources = new Map();
+  if (isV1Router(found.router)) buildV1Snapshot(found.router, v1Roots(records), deps, sources);
+  else buildTree(found.router, deps, sources);
+  const source = sources.get(String(routeId));
+  if (!source) return { error: `Route ${String(routeId)} not found` };
+  if (source.redirect) return { error: 'Redirect routes have no component' };
+  if (!source.loaded) return { error: NOT_LOADED };
+  if (target === 'fallback') return isFunction(source.fallback) ? source.fallback : { error: 'Fallback is not a function' };
+  if (target == null) return source.Type ?? { error: 'Component class not found' };
+  const slot = typeof target === 'number' ? source.slots?.[target] : undefined;
+  const fn = originalOf(slot?.holder?.[slot.info.name]);
+  return isFunction(fn) ? fn : { error: `Hook ${String(target)} not found` };
+});
 
-export function getRouterSnapshot(records: AppRecord[], deps: SnapshotDeps): RouterSnapshot | HookCallError {
-  try {
-    const found = findRouter(records);
-    if ('status' in found) return { status: found.status, current: null, tree: null, isNavigating: false };
-    return isV1Router(found.router) ? buildV1Snapshot(found.router, v1Roots(records), deps) : buildSnapshot(found.router, found.container, deps);
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+export const getRouterSnapshot = guarded((records: AppRecord[], deps: SnapshotDeps): RouterSnapshot | HookCallError => {
+  const found = findRouter(records);
+  if ('status' in found) return { status: found.status, current: null, tree: null, isNavigating: false };
+  return isV1Router(found.router) ? buildV1Snapshot(found.router, v1Roots(records), deps) : buildSnapshot(found.router, found.container, deps);
+});
 
 /** The active route a component renders, for the inspector's Route section */
 export function componentRoute(snapshot: RouterSnapshot | HookCallError, componentId: string): { path: string; params: Array<{ name: string; value: string }> } | null {
@@ -462,25 +454,17 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
   return { ...result, rest: String(rest), ...(childRouter ? { child: testV1(childRouter, String(rest), {}) } : {}) };
 }
 
-export function testRoute(records: AppRecord[], path: unknown): RouteTestResult | HookCallError {
+export const testRoute = guarded((records: AppRecord[], path: unknown): RouteTestResult | HookCallError => {
   if (!isPath(path)) return NO_PATH;
-  try {
-    const found = findRouter(records);
-    if ('status' in found) return { error: 'No router found' };
-    const [bare, search = ''] = path.trim().replace(/#.*$/, '').split('?');
-    const query = Object.fromEntries(new URLSearchParams(search));
-    const relative = bare.replace(/^\/+/, '');
-    return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router.routeTree.root, relative, query);
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+  const found = findRouter(records);
+  if ('status' in found) return { error: 'No router found' };
+  const [bare, search = ''] = path.trim().replace(/#.*$/, '').split('?');
+  const query = Object.fromEntries(new URLSearchParams(search));
+  const relative = bare.replace(/^\/+/, '');
+  return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router.routeTree.root, relative, query);
+});
 
-export function routerLoad(records: AppRecord[], path: unknown): boolean | HookCallError {
-  try {
-    const found = findRouter(records);
-    return load('router' in found ? found.router : null, path);
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+export const routerLoad = guarded((records: AppRecord[], path: unknown): boolean | HookCallError => {
+  const found = findRouter(records);
+  return load('router' in found ? found.router : null, path);
+});

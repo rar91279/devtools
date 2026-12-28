@@ -5,7 +5,7 @@ import { isFramework, type MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
-import { errorOf } from './error-text';
+import { errorOf, guarded } from './error-text';
 import { isArray, isFunction, sizeOf } from './natives';
 
 export interface MessagingDeps {
@@ -102,14 +102,10 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps, child
   return app;
 }
 
-export function readMessagingSnapshot(records: AppRecord[], deps: MessagingDeps): MessagingSnapshot | HookCallError {
-  try {
-    const children = deps.childAggregators?.() ?? [];
-    return { apps: records.map((record, appIndex) => readApp(record, appIndex, deps, children)) };
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+export const readMessagingSnapshot = guarded((records: AppRecord[], deps: MessagingDeps): MessagingSnapshot | HookCallError => {
+  const children = deps.childAggregators?.() ?? [];
+  return { apps: records.map((record, appIndex) => readApp(record, appIndex, deps, children)) };
+});
 
 function recordAt(records: AppRecord[], appIndex: number): AppRecord | HookCallError {
   const record = records[appIndex];
@@ -122,28 +118,24 @@ function aggregatorAt(record: AppRecord, deps: MessagingDeps, containerId?: stri
 }
 
 /** The live subscriber list behind one name: functions for channels and types, bindings for signals. */
-export function messagingList(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): ListResult {
-  try {
-    const record = recordAt(records, appIndex);
-    if ('error' in record) return record;
-    if (group === 'signal') {
-      const set = signalerOf(record, deps)?.signals?.[name];
-      return { root: set ? [...set] : [], opaque: false };
-    }
-    const ea = aggregatorAt(record, deps, containerId);
-    if (ea === null) return { error: GONE_AGGREGATOR };
-    if (group === 'type') {
-      const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handlerType(handler)) === name);
-      return { root: handlers.map(handlerCallback), opaque: false };
-    }
-    // A publish-only channel has no lookup entry: that is no listeners, not an error
-    const list = ea?.eventLookup?.[name];
-    if (!isArray(list)) return { root: [], opaque: false };
-    return isOpaque(name) ? { root: [], opaque: true } : { root: [...list], opaque: false };
-  } catch (error) {
-    return errorOf(error);
+export const messagingList = guarded((records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): ListResult => {
+  const record = recordAt(records, appIndex);
+  if ('error' in record) return record;
+  if (group === 'signal') {
+    const set = signalerOf(record, deps)?.signals?.[name];
+    return { root: set ? [...set] : [], opaque: false };
   }
-}
+  const ea = aggregatorAt(record, deps, containerId);
+  if (ea === null) return { error: GONE_AGGREGATOR };
+  if (group === 'type') {
+    const handlers = ((ea?.messageHandlers ?? []) as Obj[]).filter((handler) => typeName(handlerType(handler)) === name);
+    return { root: handlers.map(handlerCallback), opaque: false };
+  }
+  // A publish-only channel has no lookup entry: that is no listeners, not an error
+  const list = ea?.eventLookup?.[name];
+  if (!isArray(list)) return { root: [], opaque: false };
+  return isOpaque(name) ? { root: [], opaque: true } : { root: [...list], opaque: false };
+});
 
 function functionRow(fn: unknown, deps: MessagingDeps): MessagingListener {
   if (deps.log) return deps.log.describe(fn);
@@ -204,19 +196,15 @@ export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIn
   return deps.log ? deps.log.source(fn) : fn;
 }
 
-export function dispatchSignal(records: AppRecord[], deps: MessagingDeps, appIndex: number, name: string): DispatchSignalResult {
-  try {
-    const record = recordAt(records, appIndex);
-    if ('error' in record) return record;
-    const signaler = signalerOf(record, deps);
-    const dispatch = signaler?.dispatchSignal ?? signaler?.signal;
-    if (!isFunction(dispatch)) return { error: 'No signaler in this app' };
-    dispatch.call(signaler, String(name));
-    return { ok: true };
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+export const dispatchSignal = guarded((records: AppRecord[], deps: MessagingDeps, appIndex: number, name: string): DispatchSignalResult => {
+  const record = recordAt(records, appIndex);
+  if ('error' in record) return record;
+  const signaler = signalerOf(record, deps);
+  const dispatch = signaler?.dispatchSignal ?? signaler?.signal;
+  if (!isFunction(dispatch)) return { error: 'No signaler in this app' };
+  dispatch.call(signaler, String(name));
+  return { ok: true };
+});
 
 export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string, origin: RecordOrigin = 'messaging-tab'): DispatchSignalResult {
   let payload: unknown;

@@ -15,7 +15,7 @@ import type { PendingActivations } from './pending';
 import { siteFromStack } from './message-log';
 import { changePreview } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
-import { errorOf, errorText } from './error-text';
+import { errorText, guarded } from './error-text';
 import { isArray, isFunction, isString } from './natives';
 
 type Controller = any;
@@ -700,43 +700,35 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     },
     owner: () => componentOf(current!),
     converters,
-    configure(cfg) {
-      try {
-        const version = versionOf();
-        const next: TimelineConfig = { ...config };
-        const was = config.recording;
-        if (cfg && typeof cfg.recording === 'boolean') {
-          next.recording = cfg.recording;
-          next.agent = (cfg.recording && cfg.agent && (!was || config.agent)) || undefined;
-        }
-        if (next.recording && !config.recording) v1.startRecording();
-        if (!next.recording) causes.drop();
-        if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
-        if (isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
-        const flags = flagsFor(next);
-        ensurePatches(gateFor(flags, track.on), version);
-        config = next;
-        converters.set(next.recording);
-        converters.patch(version);
-        Object.assign(rec, flags);
-        Object.assign(gate, gateFor(rec, track.on));
-        pushPageLoad();
-        trim();
-        // An agent's or the page's start and stop send no row, so the panel learns of them from this
-        if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording, agent: next.agent });
-        return { ...config, layers: [...config.layers] };
-      } catch (error) {
-        return errorOf(error);
+    configure: guarded((cfg) => {
+      const version = versionOf();
+      const next: TimelineConfig = { ...config };
+      const was = config.recording;
+      if (cfg && typeof cfg.recording === 'boolean') {
+        next.recording = cfg.recording;
+        next.agent = (cfg.recording && cfg.agent && (!was || config.agent)) || undefined;
       }
-    },
-    get(sinceSeq) {
-      try {
-        const since = Number(sinceSeq) || 0;
-        return { rows: [...rows.values()].filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+      if (next.recording && !config.recording) v1.startRecording();
+      if (!next.recording) causes.drop();
+      if (cfg?.bufferSize !== undefined) next.bufferSize = clampBuffer(cfg.bufferSize, config.bufferSize);
+      if (isArray(cfg?.layers)) next.layers = TIMELINE_LAYERS.filter((layer) => cfg.layers!.includes(layer));
+      const flags = flagsFor(next);
+      ensurePatches(gateFor(flags, track.on), version);
+      config = next;
+      converters.set(next.recording);
+      converters.patch(version);
+      Object.assign(rec, flags);
+      Object.assign(gate, gateFor(rec, track.on));
+      pushPageLoad();
+      trim();
+      // An agent's or the page's start and stop send no row, so the panel learns of them from this
+      if (was !== next.recording) deps.emit('timeline-config', { recording: next.recording, agent: next.agent });
+      return { ...config, layers: [...config.layers] };
+    }),
+    get: guarded((sinceSeq) => {
+      const since = Number(sinceSeq) || 0;
+      return { rows: [...rows.values()].filter((row) => row.seq > since), dropped, config: { ...config, layers: [...config.layers] }, timeOrigin: performance.timeOrigin };
+    }),
     clear() {
       rows = new Map();
       targets.clear();
@@ -754,19 +746,15 @@ export function createTimeline(deps: TimelineDeps): Timeline {
         converters.patch(version, added);
       } catch {}
     },
-    configurePerformanceTrack(cfg) {
-      try {
-        const version = versionOf();
-        if (cfg && typeof cfg.enabled === 'boolean') {
-          ensurePatches(gateFor(rec, cfg.enabled), version);
-          track.on = cfg.enabled;
-          Object.assign(gate, gateFor(rec, track.on));
-        }
-        return { enabled: track.on, version };
-      } catch (error) {
-        return errorOf(error);
+    configurePerformanceTrack: guarded((cfg) => {
+      const version = versionOf();
+      if (cfg && typeof cfg.enabled === 'boolean') {
+        ensurePatches(gateFor(rec, cfg.enabled), version);
+        track.on = cfg.enabled;
+        Object.assign(gate, gateFor(rec, track.on));
       }
-    },
+      return { enabled: track.on, version };
+    }),
     target(rowId) {
       const element = targets.get(String(rowId))?.deref();
       return element?.isConnected ? element : { error: 'gone' };

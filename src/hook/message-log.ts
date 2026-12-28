@@ -9,7 +9,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
-import { errorOf } from './error-text';
+import { guarded } from './error-text';
 import { isArray, isFunction, isObject, isString } from './natives';
 
 export interface MessageLogDeps {
@@ -254,15 +254,11 @@ export function createMessageLog(deps: MessageLogDeps) {
     describe,
     source,
     callbackOf,
-    configure(config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError {
-      try {
-        if (typeof config?.recording === 'boolean') recording = config.recording;
-        syncTap();
-        return { recording };
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    configure: guarded((config?: Partial<MessageLogConfig>): MessageLogConfig | HookCallError => {
+      if (typeof config?.recording === 'boolean') recording = config.recording;
+      syncTap();
+      return { recording };
+    }),
     /** Records for an agent beside the user's own log; answers whether it did before */
     follow(on: boolean): boolean {
       const was = agent;
@@ -287,15 +283,11 @@ export function createMessageLog(deps: MessageLogDeps) {
     payload(seq: number): { root: unknown } | HookCallError {
       return live(seq) ?? { error: 'not-found' };
     },
-    json(seq: number): string | HookCallError {
-      try {
-        if (!payloads.has(seq)) return { error: 'not-found' };
-        const held = live(seq);
-        return held ? toJson(held.root) : { error: GONE };
-      } catch (error) {
-        return errorOf(error);
-      }
-    },
+    json: guarded((seq: number): string | HookCallError => {
+      if (!payloads.has(seq)) return { error: 'not-found' };
+      const held = live(seq);
+      return held ? toJson(held.root) : { error: GONE };
+    }),
     /** Publish counts per `group:name` for one app's root aggregator, or the one containerId holds, since recording started. */
     statsFor(appIndex: number, containerId = ''): Map<string, { published: number; lastT: number }> {
       const prefix = `${appIndex}:${containerId}:`;
