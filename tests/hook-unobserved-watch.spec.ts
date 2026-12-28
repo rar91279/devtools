@@ -132,10 +132,10 @@ describe('watches on fields Aurelia does not observe, Aurelia 2', () => {
   it('says why no observer is possible and leaves the object as it is', async () => {
     const { hooks, id, vm, expand } = await setup();
     const { limits, sealed, closed, fixed } = vm.data;
-    const cases: Array<[string, any, string]> = [['limits', limits, 'max'], ['sealed', sealed, 'a'], ['closed', closed, 'a'], ['fixed', fixed, 'readOnly'], ['fixed', fixed, 'hidden']];
-    for (const [holder, object, key] of cases) {
+    const cases: Array<[string, any, string, string]> = [['limits', limits, 'max', 'frozen'], ['sealed', sealed, 'a', 'fixed'], ['closed', closed, 'a', 'fixed'], ['fixed', fixed, 'readOnly', 'frozen'], ['fixed', fixed, 'hidden', 'fixed']];
+    for (const [holder, object, key, watchReason] of cases) {
       const before = Object.getOwnPropertyDescriptors(object);
-      expect(row(expand(holder), key)).toMatchObject({ watchable: false, watchReason: 'fixed' });
+      expect(row(expand(holder), key)).toMatchObject({ watchable: false, watchReason });
       expect(hooks.setPropertyWatch(id, ['data', holder, key], LOG, true)).toEqual({ error: `data.${holder}.${key} is not observed yet` });
       expect(Object.getOwnPropertyDescriptors(object)).toEqual(before);
     }

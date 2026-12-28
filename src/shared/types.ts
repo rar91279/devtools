@@ -29,7 +29,8 @@ export interface Property {
   /** Why a value lists nothing, such as a WeakMap's entries; shown under the value on hover */
   title?: string;
   /** Why Log changes and Pause are not possible: a getter that nothing observes, or a field that cannot become an accessor */
-  watchReason?: 'getter' | 'fixed';
+  /** frozen: it cannot be written either */
+  watchReason?: 'getter' | 'fixed' | 'frozen';
   /** Depth-0 rows: 'none' when no binding or watcher reads the property, 'dirty' when Aurelia polls its getter, 'unread' for an unread bindable or @observable */
   observe?: 'none' | 'dirty' | 'unread';
   watch?: PropertyWatch | null;

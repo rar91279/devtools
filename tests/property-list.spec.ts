@@ -2096,6 +2096,42 @@ describe('PropertyList watch and break', () => {
     await stop(true);
   });
 
+  describe('a value that cannot be written', () => {
+    const limits = (watchReason: Property['watchReason']) =>
+      prop({ name: 'limits', type: 'object', value: '{max: 9}', canExpand: true, canEdit: false, isExpanded: true, expandedValue: { properties: [prop({ name: 'max', value: 9, canEdit: true, watchable: false, watchReason, watch: null })] } });
+    const labels = (root: Element) => menuItems(root).map((item) => item.textContent!.trim());
+    const editor = (root: Element) => !!root.querySelector('.property-editor');
+
+    it('offers no Edit value and no Delete in a frozen object, by menu, key or click, and still says why it has no watch', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [limits('frozen')]);
+      await startPromise;
+      await openMenu(appHost, 1);
+      expect(labels(appHost)).toEqual(['Log to console']);
+      menuButton(appHost, 1)!.click();
+      const cell = row(appHost, 1).querySelector<HTMLElement>('.property-value')!;
+      expect([cell.classList.contains('editable'), cell.title]).toEqual([false, '9']);
+      for (const key of ['F2', 'Enter']) await press(row(appHost, 1), key);
+      cell.click();
+      cell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await settle();
+      expect(editor(appHost)).toBe(false);
+      expect(row(appHost, 1).querySelector('button[aria-label="Copy max"]') === null).toBe(false);
+      expect(row(appHost, 1).querySelector('.property-name')!.getAttribute('title')).toBe('Changes of max cannot be logged: it is read-only, not enumerable or in a frozen object.');
+      await stop(true);
+    });
+
+    it('keeps Edit value in a sealed object', async () => {
+      const { appHost, startPromise, stop } = render(watchHost(), [limits('fixed')]);
+      await startPromise;
+      await openMenu(appHost, 1);
+      expect(labels(appHost)).toEqual(['Log to console', 'Edit value', 'Delete']);
+      menuButton(appHost, 1)!.click();
+      await press(row(appHost, 1), 'F2');
+      expect(editor(appHost)).toBe(true);
+      await stop(true);
+    });
+  });
+
   describe('unavailable and detached', () => {
     it('ignores the keys on rows that cannot be watched', async () => {
       const host = watchHost();

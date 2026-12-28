@@ -17,7 +17,7 @@ import { writeClipboard } from '../clipboard';
 
 const EDITABLE_TYPES = new Set(['string', 'number', 'boolean', 'bigint', 'null', 'undefined']);
 const isEditableType = (property: Property): boolean =>
-  property.canEdit !== false && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
+  property.canEdit !== false && property.watchReason !== 'frozen' && (property.canEdit === true || EDITABLE_TYPES.has(property.type));
 const COPIED_FEEDBACK_MS = 1500;
 export const CHANGED_MARK_MS = 600;
 const changedTimers = new WeakMap<Property, ReturnType<typeof setTimeout>>();
@@ -260,7 +260,7 @@ export class PropertyList implements ICustomElementViewModel {
     const addKind = !byPath || row.property.fixedSize || this.mapEntries.has(row.property) ? null : ADD_KINDS[row.property.type] ?? null;
     const editable = this.canEdit(row.property) && (byPath || !!this.setPath || (!!this.setValue && row.depth === 0));
     const inCollection = parentKind === 'map' || parentKind === 'set';
-    const canDelete = byPath && row.depth > 0 && !row.parent?.fixedSize && (inCollection ? isEntry : !(row.parent && this.mapEntries.has(row.parent)));
+    const canDelete = byPath && row.depth > 0 && row.property.watchReason !== 'frozen' && !row.parent?.fixedSize && (inCollection ? isEntry : !(row.parent && this.mapEntries.has(row.parent)));
     const canWatch = showWatch && row.property.watchable === true && !this.detached;
     const canReveal = row.property.type === 'node' && row.property.debugId !== undefined;
     const title = editable ? 'Click to edit' : this.readOnlyRowTitle(row.property);

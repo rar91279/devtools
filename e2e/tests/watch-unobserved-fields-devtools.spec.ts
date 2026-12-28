@@ -24,7 +24,7 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
       await context.close();
     });
 
-    test('W logs the changes of internalNote, which stays not observed; a frozen value says why it cannot, and a reload brings nothing back', async () => {
+    test('W logs the changes of internalNote, which stays not observed; a frozen value says why it cannot and offers no Edit value, and a reload brings nothing back', async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const ready = () => expect(app.locator('.order-form .summary')).toContainText('Ada Lovelace, Analytical Engines: ');
       const order = async () => {
@@ -70,9 +70,13 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
       await expect.poll(() => panel.eval<string>(`${row('maxQuantity')}?.querySelector('.property-name').title ?? ''`))
         .toBe('Changes of maxQuantity cannot be logged: it is read-only, not enumerable or in a frozen object.');
       await panel.eval(`(${row('maxQuantity')}.querySelector('button[aria-label="More actions for maxQuantity"]').click(), true)`);
-      await expect.poll(() => panel.eval<string[]>(MENU)).toContain('Log to console');
-      expect(await panel.eval<string[]>(MENU)).not.toContain('Log changes to console');
+      await expect.poll(() => panel.eval<string[]>(MENU)).toEqual(['Log to console']);
       await panel.eval(`(document.activeElement.blur(), true)`);
+      await realKey(panel, 'F2', 'F2', 0, { target: row('maxQuantity') });
+      // the next key is handled after F2, so its result says that F2 opened nothing
+      await realKey(panel, 'ArrowUp', 'ArrowUp', 0);
+      await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.property-name')?.textContent.trim() ?? ''`)).toBe('limits');
+      expect(await panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(false);
 
       await panel.eval(chooseRowAction(row('internalNote'), 'Log changes to console'));
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('logs changes');

@@ -53,7 +53,8 @@ const isPlainHolder = (value: unknown): value is Record<string, any> =>
 function unwatchable(holder: object, name: string): Property['watchReason'] {
   const desc = ownDesc(holder, name);
   if (!desc || desc.get) return 'getter';
-  return desc.writable && desc.configurable && desc.enumerable && Object.isExtensible(holder) ? undefined : 'fixed';
+  if (!desc.writable) return 'frozen';
+  return desc.configurable && desc.enumerable && Object.isExtensible(holder) ? undefined : 'fixed';
 }
 
 export function createPropertyWatch({ getController, isSelfWrite, pageLog, locatorOf, pause = debuggerPause, writer, onChange, onStop }: PropertyWatchOptions) {

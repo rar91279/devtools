@@ -524,7 +524,7 @@ describe('hook property watch: nested paths', () => {
     expect(rows[1]).toMatchObject({ watchable: true, watch: null });
     const frozen: Property[] = [{ name: 'max', type: 'number', value: 9 }];
     s.pw.annotateNested(Object.freeze({ max: 9 }), frozen);
-    expect(frozen[0]).toMatchObject({ watchable: false, watch: null, watchReason: 'fixed' });
+    expect(frozen[0]).toMatchObject({ watchable: false, watch: null, watchReason: 'frozen' });
   });
 
   it('marks Aurelia 1 nested rows by __observers__', () => {
