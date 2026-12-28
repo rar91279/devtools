@@ -339,7 +339,7 @@ The Messaging tab SHALL use: "No event aggregator yet. Aurelia creates it the fi
 - **THEN** the first and last texts are shown
 
 ### Requirement: Published from
-The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames, each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line from the helper Store "Dispatched from without a stack" uses: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only "Record where they come from" while it is off.
+The message detail SHALL show a section "Published from" after "Payload", listing the stack's frames (none with an event and no app frame), each with a Sources link and an Editor icon (`nav-action`), first app frame first. Without a stack and a cause the section SHALL stay collapsed with one header line, as in the Store: "Published from the Messaging tab", "Published from an AI agent", "Origin not recorded" while the setting is on, or only "Record where they come from" while it is off.
 
 #### Scenario: Published from the counter [e2e]
 - **WHEN** the setting is on, Messaging records and the user clicks + on Main Counter

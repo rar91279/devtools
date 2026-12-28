@@ -2705,7 +2705,7 @@ Checked against HEAD:
 | Finding | Decision | Reason |
 |---|---|---|
 | Names of unnamed subscribers in Messaging hold the line of the generated file | built in 99/2 | the hook sends the place beside the name, so the panel can write the line; no hook byte |
-| The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | open | seen while building 99/2; moving the row after the source map is read would make it jump |
+| The first frame of Dispatched from and Published from is the first one that is not Aurelia by its URL; in a bundle Aurelia's frames fold above yours | closed by 100/6 | the frames above yours fold, also one alone; the place of a warning shows only once it is known. The order of the frames stays, so nothing jumps |
 | The performance track writes "(gone) → x" when the page dropped the old object; the panel leaves the old value out | open | needs bytes in hook.js |
 | A component whose only `& validate` binding stands in an `if` or `repeat` and whose view-model holds no controller has no Validation section | open | the template read lists the component's own bindings only; found while building 99/17 |
 | Agents get "Most time in" and "Slowest step" as lines | open | hook-agents.js has 5 bytes left; `aurelia_profiler` with `component` lists the steps of one startup |
@@ -2782,7 +2782,7 @@ Checked against HEAD:
 | Review 6 Problems | true | 100/3 `problems-left-out` |
 | Review 3 Profiler | true | 100/4 `profiler-names-method`; agents do not get the method |
 | Review 4 One name for one click | true; the cause of a Timeline row has no handler, so the words come from the row it points to | 100/5 `one-name-one-click` |
-| Review 5 First line | true | 100/6 `first-line-yours` |
+| Review 5 First line | true | 100/6 `first-line-yours`, built: no hook byte |
 | Review 7 Room | true: the split of Messaging has no ratio of its own | 100/7 `room-for-the-value` |
 | Review 8 Two facts | true | 100/8 `own-plugins-page-before` |
 | Review 11 Log to console | true; an entry of a closed menu has no key, so Messaging needs the listener that Services has | 100/9 `log-in-one-place` |

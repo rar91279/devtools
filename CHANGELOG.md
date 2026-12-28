@@ -16,6 +16,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Updates** and the **Timeline** name a click as Messaging and Store do: "Caused by click → counter.increment()", with the element in the tooltip. In Updates an attribute with text around its value names the property on Aurelia 2 too, `doubled in span.title: "Doubled: 2" → "Doubled: 4"`, and the closed section shows how often the component updated, `Updates (6)`, while Track updates is on. Aurelia 1 and 2.
 
+- **Problems** and the **Timeline**: an Aurelia warning, its *Sources* and its *Editor* point at the first line of your code, `app.js:143`, also when Aurelia and the app are one bundle; before, they pointed at `aurelia-logging-console.js`. In a stack also a single framework frame above yours is folded. **Store** and **Messaging** show only `click → dispatch addItem in store-panel` when no frame is yours, and the Store's payload on Aurelia 1 leaves out what the row already says. Aurelia 1 and 2.
+
 - **Components**: right after a selection in the tree the rows of the inspector are no longer built a second time, so the arrow keys keep their place and a value opened at once stays open. Aurelia 1 and 2.
 
 ## [2.0.0-rc.4] - 2026-12-28

@@ -12,6 +12,7 @@ image::problems.png["Problems tab with an error in a lifecycle hook, an Aurelia 
 
 The newest problem comes first; what has no time, such as an element that is not registered, comes last.
 Each row has an icon for error or warning, the message, the component, the source line and the time, as far as they are known.
+The source line of an Aurelia warning is the first line of your code in its stack, also when your app and Aurelia are one bundle with a source map: it shows once the source map is read, and stays empty when no line is yours.
 A narrow panel leaves out the time first, then the component, then the source line; the details always show them.
 
 Errors:
@@ -47,7 +48,7 @@ Each line of the stack opens in Sources, or in your editor.
 * The docs link of an Aurelia error, such as "AUR0203 docs", opens its page in the Aurelia docs.
 * *Show in Timeline* selects the same error or warning in the Timeline, when it was recorded.
 * *Select in Components* (kbd:[Alt+C]), the first button, selects the component; it is off when the component is no longer on the page.
-* *Sources* and *Editor* open the line that threw.
+* *Sources* and *Editor* open the line that threw, for a warning the first line of your code; without one they are not shown.
 
 With the keyboard: kbd:[↑] and kbd:[↓] move, kbd:[Enter] goes to the details, kbd:[Esc] back to the list, and kbd:[Alt+Enter] selects the component, as a double-click on the row does.
 

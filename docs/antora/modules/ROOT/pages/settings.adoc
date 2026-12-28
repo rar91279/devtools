@@ -260,7 +260,7 @@ Turn it off in the panel's Settings > Recording; *Record where they come from* i
 A dispatch from a promise callback or a timer shows the frames up to that callback, not the code that scheduled it (no async stacks).
 * Frames of the extension, of `node_modules`, of `jspm_packages` (the Aurelia 1 jspm skeleton) and of Aurelia package files (`@aurelia/…`, `aurelia-<name>/dist/…` or `/src/…`, also from a CDN with a version) are dropped or listed after the app frame.
 App code on a path such as `/aurelia-admin/` stays an app frame.
-In a production bundle that inlines the framework, a framework frame can stay on top; the app frame is still in the list.
+In a production bundle that inlines the framework, its frames fold above yours once the source map is read; without a source map they stay on top, and the app frame is still in the list.
 * At most 20 frames are kept per record, inside the Store and message log limits.
 * Works on Aurelia 1 (`aurelia-store`, `aurelia-event-aggregator`) and Aurelia 2.
 The setting is applied again after reloads and switched off in the page while DevTools is closed.

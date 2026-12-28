@@ -12,7 +12,7 @@ With one store there is nothing to pick and no store name is shown.
 * The action log lists every action dispatched since DevTools attached, with its index and time with milliseconds (`23:59:52.734`, like the Timeline).
 The newest action is on top and the initial state (`@init`) at the bottom; kbd:[↓] moves to older rows, kbd:[Home] selects the newest.
 * The right pane shows the selected action in this order: Changes, Payload (open), Dispatched from and the state after it.
-Payload leaves out the `type` (or name) the row already shows, and is not shown when nothing else is left.
+Payload leaves out the `type` (or name) the row already shows, on Aurelia 1 also an empty `type` and the `pipedActions` of a single action, and is not shown when nothing else is left.
 Each of its rows has *Copy* and *More actions* with *Log to console*, which logs the shown copy of that value.
 The current row holds the page's current state; after a jump it is marked *current*.
 With only `@init` the log says "Only the initial state so far. Actions the app dispatches appear here."
@@ -56,7 +56,7 @@ The button shows only while the Timeline has a row within one second of the acti
 `@init` has no moment, so it never has the button.
 * *Dispatched from* (above Filter state) lists the code that dispatched the selected action, with the first app frame on top.
 Each frame has a Sources link with the line of your source file and an *Editor* button.
-An action dispatched in a template (`click.dispatch`) has no frame of your app; the line below then names the event: `click → dispatch removeLine in basket`.
+An action dispatched in a template (`click.dispatch`) has no frame of your app; the section then holds only the event: `click → dispatch removeLine in basket`.
 Without an app frame and without an event it reads "a template binding or other framework code", with the frames behind it.
 When the app's bundle has Aurelia inside, its frames fold once the source map is read; without a source map they cannot be told apart from yours and are listed like them.
 An action without a stack and a known cause reads "Origin not recorded", and one from the tab's own *Dispatch…* "Dispatched from the Store tab", and one from an agent "Dispatched from an AI agent".

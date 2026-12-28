@@ -600,7 +600,7 @@ The title of every Editor button SHALL name the program it opens, such as "Open 
 - **THEN** the title reads "Open the component class in VS Code (Alt+Shift+O)"
 
 ### Requirement: A shown line is a line of your file
-A place in code shown as "<file>:<line>" (Published from, Dispatched from, Problems and its stack, Errors, creation frames) SHALL use the lookup that its click uses. Until the answer is there, and when a source map exists but cannot be read or does not hold the place, only the file name SHALL show. A file without a source map SHALL show its own line. Only rows on the screen SHALL ask, and one file SHALL be asked for once.
+A place in code shown as "<file>:<line>" (Published from, Dispatched from, Problems and its stack, Errors, creation frames) SHALL use the lookup that its click uses. Until the answer is there, and when a source map exists but cannot be read or does not hold the place, only the file name SHALL show. A file without a source map SHALL show its own line. Only rows on the screen, and warnings, SHALL ask, and one file SHALL be asked for once. A warning follows "A warning points at your code".
 
 #### Scenario: Mapped line [unit]
 - **WHEN** a site is line 73 of the generated `counter.ts` and line 23 of the original

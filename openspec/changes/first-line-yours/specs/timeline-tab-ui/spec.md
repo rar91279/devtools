@@ -27,3 +27,15 @@ In the shared stack trace a run of two or more consecutive frames whose URL is a
 #### Scenario: One frame above yours [unit]
 - **WHEN** a stack starts with one framework frame, a native frame and then `store-panel.ts`
 - **THEN** the first line is a collapsed "2 framework frames" and the next `store-panel.ts`
+
+### Requirement: Warnings chip and detail
+The Types toolbar SHALL show a chip "Warnings" (tag "Warning", title "Show or hide Aurelia warnings printed by development builds") after Errors. Warning rows SHALL use the `--warn` token for left border, type and title, as Error rows do with `--danger`, and a row with a count above 1 SHALL end with " (<n> times)", as every merged row does. Selecting one SHALL show "Open in Sources" for its first app frame and the stack list, without the repeats "Warning detail without repeats" removes.
+
+#### Scenario: Row and detail [unit]
+- **GIVEN** a warnings row "Fixture warning: check" with `count: 2` and `detail.message` "[DEV:aurelia] Fixture warning: check"
+- **WHEN** it is selected
+- **THEN** the row title ends with " (2 times)", the Details have no Message fact and there is no "Printed" line
+
+#### Scenario: Warn twice in Chrome [e2e]
+- **WHEN** the user presses the Aurelia 2 fixture's "Warn twice" button
+- **THEN** the Warnings layer lists one row ending in "(2 times)"

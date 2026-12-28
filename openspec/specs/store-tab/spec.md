@@ -700,7 +700,7 @@ An action of the app SHALL carry the cause held then, with `rowId` only when the
 - **THEN** the line names the click with its component, and its first link shows the Timeline tab with the click row selected
 
 ### Requirement: The click behind an action without a recording
-While the Timeline does not record, an action SHALL carry the event that ran when it was dispatched, and "Dispatched from" SHALL name it in the words of "Action causes". The component SHALL be a link and a method SHALL have Sources and Editor, except after a reload. With an event the sentence about framework code and the one that asks to record SHALL NOT show; frames of Aurelia fold as in other tabs. Messaging SHALL do the same under "Published from". Aurelia 1 and Aurelia 2.
+While the Timeline does not record, an action SHALL carry the event that ran when it was dispatched, and "Dispatched from" SHALL name it in the words of "Action causes". The component SHALL be a link and a method SHALL have Sources and Editor, except after a reload. With an event the sentence about framework code and the one that asks to record SHALL NOT show; without an app frame no frames SHALL show. Messaging SHALL do the same under "Published from". Aurelia 1 and Aurelia 2.
 
 #### Scenario: Dispatch in a template [unit]
 - **WHEN** nothing records and a click in `basket` dispatches `removeLine` from its template
@@ -719,7 +719,7 @@ While the Timeline does not record, an action SHALL carry the event that ran whe
 - **THEN** Store and Messaging name the click and the component
 
 ### Requirement: Action payload under Changes
-The state pane SHALL show, in this order, Changes, Payload (open by default), Dispatched from and the state. The Payload SHALL leave out the `type` (or, without one, the `name`) whose value is the row label, and SHALL be hidden when nothing else is left. Aurelia 1 and Aurelia 2.
+The state pane SHALL show, in this order, Changes, Payload (open by default), Dispatched from and the state. The Payload SHALL leave out the `type` (or, without one, the `name`) whose value is the row label, an undefined `type` and `pipedActions` with one action, and SHALL be hidden when nothing else is left. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Order [unit]
 - **WHEN** a row with a payload and a previous state is selected
@@ -733,6 +733,10 @@ The state pane SHALL show, in this order, Changes, Payload (open by default), Di
 - **WHEN** a row whose action is `{ name: 'add', params: [1] }` is selected
 - **THEN** the Payload lists only `params`
 
+#### Scenario: Aurelia 1 dispatch [unit]
+- **WHEN** aurelia-store sends `{ name: "add", params: [1], pipedActions: [one], type: undefined }`
+- **THEN** the Payload lists only `params`
+
 ### Requirement: Origin before the state tree
 The selected action's origin section ("Dispatched from", or the "Origin not recorded" line with Record where they come from) SHALL come after Changes and before "Filter state" and the state tree, the order Messaging uses.
 
@@ -741,8 +745,12 @@ The selected action's origin section ("Dispatched from", or the "Origin not reco
 - **THEN** the origin section precedes the "Filter state" field in document order
 
 ### Requirement: Dispatched by framework code
-When the stack of an action has no app frame and no event is known, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. Other tabs keep "N framework frames".
+When the stack of an action has no app frame and no event is known, all its frames SHALL fold behind one button that reads "a template binding or other framework code"; expanding it SHALL list the frames. Other tabs keep "N framework frames". With an event known and no app frame, Store and Messaging SHALL show only the line of the event, without frames.
 
 #### Scenario: Dispatch from a template [unit]
 - **WHEN** a stack has two framework frames and no app frame
 - **THEN** the button has that text, and expanding the button lists the two frames
+
+#### Scenario: Event known [unit]
+- **WHEN** a template dispatches `addItem` and no frame is the app's
+- **THEN** the section holds only "click → dispatch addItem in store-panel"
