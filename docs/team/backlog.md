@@ -2615,7 +2615,7 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | An i18n recording that goes on in a frame the panel left has no dot until the i18n tab is opened | open | 98/20: the tab loads no page script before it is shown |
 | A plugin that an app adds itself is not in the Plugins line of the Overview | open | no point of this round touches that line |
 | "Dispatched from" says "a template binding" only when Aurelia is in files of its own | open | 98/11 found no sure sign in a bundle; there the frames are listed and nothing is claimed |
-| Profiler, Updates and the Performance track write a dispatched action as `click → {'type':'increment'}`; the Timeline reads "click → dispatch increment" | open | 98/11 names only the rows of the Timeline; the texts come from the hook, and the Profiler compares them |
+| Profiler, Updates and the Performance track write a dispatched action as `click → {'type':'increment'}`; the Timeline reads "click → dispatch increment" | built, 101/9 | 98/11 names only the rows of the Timeline; the texts come from the hook, and the Profiler compares them |
 | The Validation section of the inspector says "Not validated yet." also after a run of a controller without rules; the tab says "No errors reported." | open | 98/12: reading the rules in hook.js costs about 200 bytes, and the words are never a false all-clear |
 | A text of the app that is word for word the one of aurelia-i18n, or that aurelia-i18n overwrote, counts as a key of the library | open | 98/12: the page keeps no sign of who wrote it |
 | Dialogs in a `settings.host` that is neither the body nor inside the app come with the next tree read, not at once | open | 98/1: the body is observed for its direct children only |
@@ -2895,7 +2895,7 @@ Checked against HEAD:
 | Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout`, built: `hook.js` 257,985 (+40, 2,015 left) |
 | Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab, built: `hook.js` 258,831 (+846, 1,169 left) |
 | Old value | true, both | 101/8 `no-made-up-old-value`, built: `hook.js` 258,919 (+88, 1,081 left) |
-| Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch` |
+| Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch`, built: `hook.js` 259,187 (+268, 813 left) |
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component` |
 | Links | partly fixed: the plain id is right since 813d8c93. Open: the highlight of an old row, and a reload of the iframe alone | 101/11 `links-keep-page-and-frame` |
 | False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak` |
@@ -2909,6 +2909,7 @@ Checked against HEAD:
 | Finding | Decision | Reason |
 |---|---|---|
 | A rejected handler behind `& debounce` or `& throttle`, or an arrow function on Aurelia 2 | open | the result cannot be read without a risk for the binding; found while planning 101/10 |
+| In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 6 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | open | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
 | On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | open | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |

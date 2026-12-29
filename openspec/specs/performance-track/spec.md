@@ -97,11 +97,15 @@ Each entry SHALL be a `performance.measure` with numeric `start` and `end` and `
 - **THEN** the observer sees a measure named `click → increment()` with `detail.devtools.track === 'Events'`, `trackGroup === 'Aurelia'`, `dataType === 'track-entry'` and `end >= start` ([e2e])
 
 ### Requirement: Events track
-While on, every Aurelia event binding handler call (including `click.dispatch`) SHALL produce an Events entry from call to return, labelled `<event type> → <handler expression>` cut to 60 characters, with color `primary`, tooltip `<type> on <target>`, and properties target, handler and component.
+While on, every Aurelia event binding handler call (including `click.dispatch`) SHALL produce an Events entry from call to return, labelled `<event type> → <handler expression>` cut to 60 characters, or `<event type> → dispatch <type>` as in the Timeline, with color `primary`, tooltip `<type> on <target>`, and properties target, handler and component.
 
 #### Scenario: Handler that throws
 - **WHEN** a handler throws while the setting is on
 - **THEN** an Events entry is still emitted for it and the error reaches the app unchanged ([unit])
+
+#### Scenario: Dispatch [unit]
+- **WHEN** a click runs `dispatch({ type: 'increment' })`
+- **THEN** the entry is labelled "click → dispatch increment" and its property handler holds the full expression
 
 ### Requirement: Components track
 While on, each custom element `activate` and `deactivate` SHALL produce a Components entry labelled `<name> activate` or `<name> deactivate`, from call until the returned promise settles, so children nest inside parents. Colors SHALL be `primary-dark` and `primary-light`. Properties SHALL be component, hook, id (`aui-N`) and parent. Template-controller views and custom attributes SHALL get no entries.
