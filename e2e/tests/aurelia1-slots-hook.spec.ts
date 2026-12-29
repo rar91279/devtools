@@ -39,7 +39,9 @@ test.describe('Aurelia 1: default content of a slot', () => {
     await open(page);
     const pick = async (selector: string) => {
       await hook(page, 'startPicker');
-      const box = (await page.locator(selector).boundingBox())!;
+      const target = page.locator(selector);
+      await target.scrollIntoViewIfNeeded();
+      const box = (await target.boundingBox())!;
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       const id = await hook<string>(page, 'getPickedComponentId');
       return (await nodesOf(page)).find((n) => n.componentId === id)?.name;
