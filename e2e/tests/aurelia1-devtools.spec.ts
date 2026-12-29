@@ -1228,6 +1228,8 @@ test.describe('Aurelia 1 in real DevTools', () => {
     await expect(app.locator('.name-input')).toHaveValue('not-an-email');
     await app.evaluate(() => {
       const vm = (document.querySelector('router-view') as any).au['router-view'].viewModel.view.bindingContext;
+      // name is @observable: its accessor is on the class
+      if (!Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vm), 'name')?.get) throw new Error('name is not @observable');
       vm.password = 'hunter2';
       vm.controller.addError('Not an e-mail.', vm, 'name');
       vm.controller.addError('Too short.', vm, 'password');

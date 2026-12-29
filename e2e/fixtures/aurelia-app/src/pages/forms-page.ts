@@ -1,4 +1,4 @@
-import { newInstanceForScope, resolve } from 'aurelia';
+import { newInstanceForScope, observable, resolve } from 'aurelia';
 import { I18N } from '@aurelia/i18n';
 import { IValidationRules } from '@aurelia/validation';
 import { IValidationController } from '@aurelia/validation-html';
@@ -7,7 +7,7 @@ import { FixtureDialog } from '../components/fixture-dialog';
 
 // Only routed with ?plugins, which registers i18n, validation and dialog
 export class FormsPage {
-  name = '';
+  @observable name = '';
   readonly validation = resolve(newInstanceForScope(IValidationController));
   private readonly i18n = resolve(I18N);
   private readonly dialogs = resolve(IDialogService);

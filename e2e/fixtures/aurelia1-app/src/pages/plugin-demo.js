@@ -1,3 +1,4 @@
+import { observable } from 'aurelia-binding';
 import { NewInstance } from 'aurelia-dependency-injection';
 import { DialogService } from 'aurelia-dialog';
 import { PLATFORM } from 'aurelia-pal';
@@ -17,3 +18,5 @@ export class PluginDemo {
     void this.dialogService.open({ viewModel: PLATFORM.moduleName('components/fixture-dialog'), lock: true });
   }
 }
+
+observable('name')(PluginDemo);
