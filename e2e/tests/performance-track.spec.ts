@@ -160,6 +160,7 @@ test.describe('Performance track', () => {
     const entry = (await aureliaEntries(app)).find((e) => e.detail!.devtools!.track === 'Store')!;
     expect(entry.detail!.devtools!.color).toBe('tertiary');
     expect(entry.detail!.devtools!.properties).toEqual([['store', 'default'], ['action', 'increment']]);
+    await expect.poll(async () => (await aureliaEntries(app)).find((e) => e.detail!.devtools!.track === 'Events')?.name).toBe('click → dispatch increment');
     await app.close();
   });
 

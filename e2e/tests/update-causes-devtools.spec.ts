@@ -193,6 +193,49 @@ test.describe('Update causes in real DevTools', () => {
       panel.close();
     });
 
+    test(`a dispatching button has one name in Timeline, Profiler and Store on Aurelia ${version}`, async () => {
+      const app = context.pages()[0] ?? (await context.newPage());
+      await app.goto(url);
+      await expect(app.locator('counter').first()).toBeVisible();
+      const panel = await openPanelReady(port, app, ['configureTimeline', 'getTimeline', 'getProfilingStatus']);
+      const [storeButton, action, owner] = version === 1 ? ['button.add-todo-btn', 'addTodo', 'app'] : ['button.store-increment-btn', 'increment', 'store-panel'];
+      // no template of the Aurelia 1 fixture dispatches an action object, so its button reads as one
+      if (version === 1)
+        await app.evaluate(() => {
+          const button = document.querySelector('.add-todo-btn')!;
+          const { view } = (button.closest('[aurelia-app]') as any).aurelia.root;
+          const binding = view.bindings.find((b: any) => b.target === button && b.sourceExpression);
+          const text = "dispatch({product:'notebook',amount:1,note:'for the office',type:'addTodo'})";
+          binding.sourceExpression = Object.assign(Object.create(binding.sourceExpression), { toString: () => text });
+        });
+      const STORE = `${VM}.storeTab`;
+      const name = `click → dispatch ${action}`;
+
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => panel.eval<number>(`${STORE}?.records.length ?? 0`), { timeout: 10000 }).toBeGreaterThan(0);
+      await panel.eval(`(${VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(() => isRecording(app)).toBe(true);
+      const profilerRecord = `document.querySelector('#panel-profiler .record-btn')`;
+      await panel.eval(`(${VM}.activeTab = 'profiler', true)`);
+      await expect.poll(() => panel.eval<boolean>(`!!${profilerRecord}`)).toBe(true);
+      await panel.eval(`(${profilerRecord}.click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${profilerRecord}.getAttribute('aria-pressed')`)).toBe('true');
+      await app.locator(storeButton).click();
+      await expect.poll(() => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().activities as number)).toBeGreaterThan(0);
+      await panel.eval(`(${profilerRecord}.click(), true)`);
+
+      const activities = `[...document.querySelectorAll('#panel-profiler [role=listbox][aria-label=Activities] [role=option]')].map((o) => o.getAttribute('aria-label').replace(/, [^,]* ms$/, ''))`;
+      await expect.poll(() => panel.eval<string[]>(activities), { timeout: 10000 }).toContain(name);
+      await panel.eval(`(${VM}.activeTab = 'timeline', true)`);
+      await expect.poll(() => panel.eval<string[]>(`[...document.querySelectorAll('#panel-timeline .timeline-title')].map((el) => el.textContent.trim())`), { timeout: 10000 }).toContain(name);
+      await panel.eval(`(${VM}.activeTab = 'store', true)`);
+      await expect.poll(() => panel.eval<boolean>(`${STORE}.records.some((r) => r.cause)`), { timeout: 10000 }).toBe(true);
+      expect(await panel.eval<string>(`${STORE}.records.find((r) => r.cause).cause.event`)).toBe(name);
+      await panel.eval(`(${STORE}.select(${STORE}.records.find((r) => r.cause).index), true)`);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('#panel-store .cause-line')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`)).toBe(`${name} in ${owner}`);
+      panel.close();
+    });
+
     test(`Messaging and Store link the click to its Timeline row on Aurelia ${version}`, async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(url);
