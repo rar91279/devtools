@@ -87,6 +87,33 @@ describe.skipIf(!existsSync(FIXTURE))('the leak check on real Aurelia 1 view cac
       expect(report.leaked[0].reasons[0]).toEqual({ kind: 'listener', target: 'window', type: 'resize', hook: 'attached' });
     });
 
+    const twoPages = (pages: Elements = {}) => start({
+      root: '<router-view></router-view>',
+      elements: card(),
+      pages: { 'shell-layout': '<template view-cache="*"><div><slot></slot></div></template>', 'home-page': '<p class="home">home</p>', 'other-page': '<p class="other">other</p>', ...pages },
+      routes: [{ route: '', name: 'home', moduleId: 'home-page', layout: 'shell-layout' }, { route: 'other', name: 'other', moduleId: 'other-page', layout: 'shell-layout' }],
+    });
+    const visit = (app: App, ...routes: string[]) => async () => {
+      for (const route of routes) {
+        const before = app.aurelia.root.view.controllers[0].container.viewSlot.children[0];
+        await app.vm.router.navigate(route);
+        await until(() => app.aurelia.root.view.controllers[0].container.viewSlot.children[0] !== before, `the layout of "${route}" changed`);
+      }
+    };
+
+    it('is kept when the page before still holds it through its container', async () => {
+      const app = await twoPages();
+      const report = await check(app, visit(app, 'other', '', 'other'), visit(app, ''));
+      expect(summary(report).leaked).toEqual([]);
+      expect(summary(report).kept).toContain('shell-layout 3');
+    });
+
+    it('is reported when it left a listener, also when the page before still holds it', async () => {
+      const app = await twoPages({ 'shell-layout': ['<template view-cache="*"><div><slot></slot></div></template>', Listening] });
+      const report = await check(app, visit(app, 'other', '', 'other'), visit(app, ''));
+      expect(summary(report).leaked).toEqual(['shell-layout 3']);
+    });
+
     it('is reported without view-cache', async () => {
       const app = await layoutApp(Tidy, '<template>');
       expect(summary(await check(app, ...go(app)))).toEqual({ leaked: ['home-page 1', 'nav-bar 1', 'shell-layout 1', 'user-card 1'], kept: [] });

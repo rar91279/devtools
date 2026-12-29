@@ -343,9 +343,10 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     before = null;
   };
 
-  /** Every controller the app can still reach, cached views of template controllers included, active or not; false: only an `if` without cache holds it, until it makes its next view, or an Aurelia 1 view cache */
-  const reachable = (): Map<Controller, boolean> => {
-    const seen = new Map<Controller, boolean>();
+  /** Every controller the app can still reach, cached views of template controllers included, active or not; false: only an `if` without cache holds it, until it makes its next view, or an Aurelia 1 view cache.
+      Also the view-models that only the container of an Aurelia 1 view holds: a page keeps the layout it was shown in, whose own controller is gone */
+  const reachable = (): Map<object, boolean> => {
+    const seen = new Map<object, boolean>();
     const visit = (controller: Controller, reused: boolean): void => {
       if (!controller || seen.has(controller)) return;
       seen.set(controller, reused);
@@ -358,6 +359,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       // an if keeps its hidden view while cache is on, also while it is unbound itself
       const cached = controller.behavior.liftsContent ? controller.viewModel?.view : null;
       for (const view of [...v1Views(controller, true), ...v1WithSlots(cached, controller, true)]) {
+        if (view.container?.viewModel) seen.set(view.container.viewModel, false);
         for (const child of v1Children(view, controller)) visitV1(child, reused);
       }
     };
@@ -393,11 +395,12 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     for (const record of records) {
       if (record.trip !== 2) continue;
       const controller = record.ref.deref() ?? null;
-      if (!controller && !record.viewModel?.deref()) continue;
+      const viewModel = record.viewModel?.deref();
+      if (!controller && !viewModel) continue;
       if (controller?.isActive || controller?.isBound) continue;
       const disposed = !controller || record.disposed || ((controller.state ?? 0) & DISPOSED) === DISPOSED;
-      const reused = held.get(controller);
-      if (!disposed && (reused || (reused === false && !itemsOf(record).length))) kept.push(record);
+      const reused = disposed ? undefined : held.get(controller);
+      if (reused || ((reused ?? held.get(viewModel!)) === false && !itemsOf(record).length)) kept.push(record);
       else leaked.push({ record, controller });
     }
     return { kept, leaked };
