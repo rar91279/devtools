@@ -2041,6 +2041,30 @@ describe('PanelApp frames', () => {
     }
   });
 
+  it('counts a frame as gone at once when its app ran at the reported reload and stops later', async () => {
+    const without = [{ ...TOP, label: 'Top frame', apps: 1 }];
+    await app.followFrame(IFRAME.url);
+    app.onSelectedFrameReloaded();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(app.selectedFrame).toBe(IFRAME.url);
+    debugHost.listFrames.mockResolvedValue(without);
+    await app.refreshFrames();
+    expect(app.selectedFrame).toBeNull();
+    expect(app.announcer.announce).toHaveBeenCalledWith('The frame of the selected component is gone.');
+  });
+
+  it('drops a frame list that was asked for before the reload was reported', async () => {
+    await app.followFrame(IFRAME.url);
+    let answer!: (frames: unknown[]) => void;
+    debugHost.listFrames.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const outdated = app.refreshFrames();
+    app.onSelectedFrameReloaded();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    answer([{ ...TOP, label: 'Top frame', apps: 1 }]);
+    await outdated;
+    expect([app.selectedFrame, app.frames.length]).toEqual([IFRAME.url, 3]);
+  });
+
   it('tells the tabs a reload of the selected frame alone, reads its problems again and keeps the selection', async () => {
     await app.followFrame(IFRAME.url);
     const told: boolean[] = [];

@@ -25,3 +25,7 @@ After the document of the selected frame was replaced, a discovery run that list
 #### Scenario: No app starts [unit]
 - **WHEN** 20 more runs find no app
 - **THEN** the panel goes back to the top frame and says "The frame of the selected component is gone."
+
+#### Scenario: App stops without a new document [unit]
+- **WHEN** the frame's app already runs when its reload is reported, and a later run finds no app without a new document
+- **THEN** the frame counts as gone at once

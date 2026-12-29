@@ -68,6 +68,10 @@ After the document of the selected frame was replaced, a discovery run that list
 - **WHEN** 20 more runs find no app
 - **THEN** the panel goes back to the top frame and says "The frame of the selected component is gone."
 
+#### Scenario: App stops without a new document [unit]
+- **WHEN** the frame's app already runs when its reload is reported, and a later run finds no app without a new document
+- **THEN** the frame counts as gone at once
+
 ### Requirement: Elements sidebar follows the selected element's frame
 The Elements sidebar pane SHALL evaluate in the frame of the element selected in Elements: it first asks the top frame for the document of `$0` (which covers same-origin iframes), and otherwise asks each other document whether it holds `$0`. When the frame changes, it SHALL ask the DevTools page to install the hook there and re-read the detection state. The panel SHALL not follow.
 

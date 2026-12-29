@@ -120,6 +120,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private frameTimer: ReturnType<typeof setTimeout> | null = null;
   /** Reads of the frame list left for a reloaded frame to start its app */
   private frameRetries = 0;
+  private frameReloads = 0;
   /** The elements of a page are rendered after its first read */
   private treePending = true;
   frames: InspectedFrame[] = [];
@@ -416,7 +417,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   }
 
   async refreshFrames(): Promise<void> {
+    const reloads = this.frameReloads;
     const frames = await this.debugHost.listFrames();
+    // A reload reported meanwhile lists the frames itself
+    if (reloads !== this.frameReloads) return;
     const read = this.debugHost.frameURL ?? null;
     if (read === null || frames.some((frame) => frame.url === read && frame.apps > 0)) this.frameRetries = 0;
     else if (await this.awaitsFrameApp(read)) return;
@@ -434,9 +438,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   /** A reloaded frame has no app until its new document has started one; it is gone when none starts in time */
   private async awaitsFrameApp(frame: string): Promise<boolean> {
+    const reloads = this.frameReloads;
     await this.debugHost.documentsChecked();
-    // The page itself has reloaded or the selection moved on, and the frames are listed again for that
-    if ((this.debugHost.frameURL ?? null) !== frame) return true;
+    // The page or the frame has reloaded or the selection moved on, and the frames are listed again for that
+    if (reloads !== this.frameReloads || (this.debugHost.frameURL ?? null) !== frame) return true;
     if (this.frameRetries <= 0) return false;
     this.frameRetries--;
     if (this.frameTimer) clearTimeout(this.frameTimer);
@@ -523,8 +528,10 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override onSelectedFrameReloaded(): void {
     super.onSelectedFrameReloaded();
     this.frameRetries = NAVIGATION_RETRIES;
+    this.frameReloads++;
     this.resetProblems();
     void this.readProblems();
+    void this.refreshFrames();
   }
 
   onTimelineCleared(): void {
