@@ -168,6 +168,45 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     panel.close();
   });
 
+  for (const [path, url, version] of [['frames.html', SAME, 'Aurelia 2'], ['frames-v1.html', V1, 'Aurelia 1']]) {
+    test(`a reload of the iframe alone is a new page: Caused by of an old message selects the row of its own document (${version})`, async () => {
+      const app = await openFrames(context, path, [url]);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      await selectRow(panel, url, 'counter');
+      await expect.poll(() => panel.eval<string | null>(`${PANEL_VM}.selectedFrame`)).toBe(url);
+      const frame = () => app.frame({ url })!;
+      const recording = () => frame().evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__?.configureTimeline?.().recording === true && (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getMessageLog().recording === true).catch(() => false);
+      const click = () => frame().evaluate(() => (document.querySelector('counter .increment') as HTMLElement).click());
+      const messagePages = () => panel.eval<number[]>(`${PANEL_VM}.messagingTab.messages.filter((m) => m.name === 'counter:changed').map((m) => m.page)`);
+      const clickPages = () => panel.eval<number[]>(`${PANEL_VM}.timelineTab.items.filter((item) => item.row.title === 'click').map((item) => item.page)`);
+
+      await expect.poll(() => panel.eval<boolean>(`!!${PANEL_VM}.messagingTab && !!${PANEL_VM}.timelineTab`)).toBe(true);
+      await panel.eval(`(${PANEL_VM}.messagingTab.preserveLog = true, ${PANEL_VM}.activeTab = 'timeline', document.querySelector('#panel-timeline .record-btn').click(), true)`);
+      await expect.poll(recording, { timeout: 15000 }).toBe(true);
+      await click();
+      await expect.poll(clickPages, { timeout: 15000 }).toEqual([0]);
+      await panel.eval(`(${PANEL_VM}.activeTab = 'messaging', true)`);
+      await expect.poll(messagePages, { timeout: 15000 }).toEqual([0]);
+
+      await frame().evaluate(() => { (window as any).__beforeReload = true; setTimeout(() => location.reload()); });
+      await expect.poll(() => frame().evaluate(() => !(window as any).__beforeReload && !!document.querySelector('counter .increment')).catch(() => false), { timeout: 15000 }).toBe(true);
+      await expect.poll(() => panel.eval<number[]>(`[${PANEL_VM}.timelineTab.page, ${PANEL_VM}.messagingTab.page, ${PANEL_VM}.storeTab?.page ?? 1]`), { timeout: 15000 }).toEqual([1, 1, 1]);
+      await expect.poll(recording, { timeout: 15000 }).toBe(true);
+      await click();
+      await expect.poll(messagePages, { timeout: 15000 }).toEqual([1, 0]);
+      await expect.poll(clickPages, { timeout: 15000 }).toEqual([0, 1]);
+
+      for (const [at, page] of [[1, 0], [0, 1]]) {
+        await panel.eval(`(${PANEL_VM}.activeTab = 'messaging', [...document.querySelectorAll('#panel-messaging .messaging-log [role="option"]')].filter((el) => el.querySelector('.messaging-message-name')?.textContent === 'counter:changed')[${at}].click(), true)`);
+        await expect.poll(() => panel.eval<number | undefined>(`${PANEL_VM}.messagingTab.selectedMessage?.page`)).toBe(page);
+        await expect.poll(() => panel.eval<boolean>(`!!document.querySelector('#panel-messaging .cause-line button.link-btn')`)).toBe(true);
+        await panel.eval(`(document.querySelector('#panel-messaging .cause-line button.link-btn').click(), true)`);
+        await expect.poll(() => panel.eval<unknown[]>(`[${PANEL_VM}.activeTab, ${PANEL_VM}.timelineTab.selected?.row.title, ${PANEL_VM}.timelineTab.selected?.page]`)).toEqual(['timeline', 'click', page]);
+      }
+      panel.close();
+    });
+  }
+
   test('a page without iframes shows no frame row and no App in label', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
