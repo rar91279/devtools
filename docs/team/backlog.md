@@ -2818,7 +2818,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | A store row in the Timeline cannot get the focus. "Show in Timeline" of a Store action selects the row without focus, and with the arrow keys the selection moves but the focus stays behind. Both versions | fixed 2026-12-29 | `focusRow` in `src/panel/tabs/timeline-tab.ts` put the id into `querySelector`, and ids of store rows contain colons, so it threw. It uses `getElementById` now |
 | Editor after a reload: on a Vite dev server Editor can say "Could not find this code in the page's scripts" for a component, and says it on every click until the next reload | built, 101/14; QA repeats it in the Linux container | the scripts are read once more before that sentence. The code is the same in rc.4. Seen only in a Linux container with two browsers, in about 4 of 10 runs; never on Windows. DevTools lists `user-card.ts` as a script for a moment and gives the text of the source, not of the served file; `SourceLocator.text` keeps it. The look for the template of a selected component reads it, no click is needed. `dev-server-editor-devtools` reloads only once now |
 | "Log to console" and Alt+L of a message can answer "Could not log the payload" soon after the message came | fixed 2026-12-29 | also in rc.4. The hook holds payloads weakly and the browser may have freed it; the shown copy is logged then, as for a property row |
-| In a panel 299 px wide and low the detail of Messaging is 26 px high and cannot be made higher | planned, 101/15 | also in rc.4. The least width of the list, 220 px, counts as its height when the panes are stacked |
+| In a panel 299 px wide and low the detail of Messaging is 26 px high and cannot be made higher | built, 101/15 | also in rc.4. The least width of the list, 220 px, counts as its height when the panes are stacked |
 | The default of the editor and the way to ask Vite stand twice: `src/devtools/link-handler.ts` and `src/sidebar/editor-opener.ts` with `editor-open.ts` | built, 101/14 | `editorInUse`, `missingSetting` and `sendToVite` in `src/shared/editor-link.ts` |
 | An Editor click while the app starts can still use the old default, because `EditorOpener.readDefault` does not wait for a newer read | fixed 2026-12-29 | read in the code and shown by a unit test, never seen in a browser |
 | "Show in Timeline" in the Store still has the title "Show the event nearest to this action" | fixed 2026-12-29 | "Show this action in the Timeline, or the event nearest to it" |
@@ -2903,7 +2903,7 @@ Checked against HEAD:
 | False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak`, built, the second part to be measured by QA: `hook.js` 259,720 (+24, 280 left) |
 | Value of `@observable` | true; `@observable` on a field of Aurelia 2 even broke the tab | 101/13 `validation-observable-value`, built: `hook.js` 259,881 (+161, 119 left), `hook-plugins.js` 19,951 (-43, 49 left) |
 | Vite editor | true, both parts | 101/14 `vite-editor-one-source`, built, no hook byte |
-| Low Messaging detail | true, in every tab with a split | 101/15 `messaging-detail-height` |
+| Low Messaging detail | true, in every tab with a split | 101/15 `messaging-detail-height`, built, no hook byte |
 | Frozen lists | true | 101/16 `frozen-lists` |
 
 ### Not in this round

@@ -78,6 +78,8 @@ Rules:
 +--------------------------------------------+
 ```
 
+Stacked, no pane of any tab asks for more than 96px of height: the least sizes of a split are widths, and each counts as at most 96px of height.
+
 ### 2.3 Other tabs (same shell, same split)
 
 ```
