@@ -27,9 +27,10 @@ export class OrderForm {
   newsletter = false;
   acceptTerms = false;
 
-  // Neither the template nor a getter reads these two, so nothing observes them
+  // Neither the template nor a getter reads these three, so nothing observes them
   internalNote = '';
   readonly limits = Object.freeze({ maxQuantity: 99, maxTotal: 5000 });
+  readonly couriers = Object.freeze(['Post', 'Express']);
 
   get customerLine() {
     return [this.customerName, this.company].filter(Boolean).join(', ');

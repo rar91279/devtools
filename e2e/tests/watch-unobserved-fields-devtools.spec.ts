@@ -24,7 +24,7 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
       await context.close();
     });
 
-    test('W logs the changes of internalNote, which stays not observed; a frozen value says why it cannot and offers no Edit value, and a reload brings nothing back', async () => {
+    test('W logs the changes of internalNote, which stays not observed; a frozen value says why it cannot and offers no Edit value, nor does an item of a frozen array, and a reload brings nothing back', async () => {
       const app = context.pages()[0] ?? (await context.newPage());
       const ready = () => expect(app.locator('.order-form .summary')).toContainText('Ada Lovelace, Analytical Engines: ');
       const order = async () => {
@@ -78,6 +78,17 @@ for (const [version, url] of [[2, 'http://localhost:4192/order'], [1, 'http://lo
       await realKey(panel, 'ArrowUp', 'ArrowUp', 0);
       await expect.poll(() => panel.eval<string>(`document.activeElement?.querySelector('.property-name')?.textContent.trim() ?? ''`)).toBe('limits');
       expect(await panel.eval<boolean>(`!!document.querySelector('${INSPECTOR} .property-editor')`)).toBe(false);
+
+      await panel.eval(`(${row('couriers')}.querySelector('button.disclosure').click(), true)`);
+      await expect.poll(() => panel.eval<string>(`${row('0')}?.querySelector('.property-value').textContent.trim() ?? ''`)).toContain('Post');
+      await panel.eval(`(${row('0')}.querySelector('button[aria-label="More actions for 0"]').click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(MENU)).toEqual(['Log to console']);
+      await panel.eval(`(document.activeElement.blur(), true)`);
+      await expect.poll(() => panel.eval<string[]>(MENU)).toEqual([]);
+      await panel.eval(`(${row('couriers')}.querySelector('button[aria-label="More actions for couriers"]').click(), true)`);
+      await expect.poll(() => panel.eval<string[]>(MENU)).toContain('Log to console');
+      expect(await panel.eval<string[]>(MENU)).not.toContain('Add item');
+      await panel.eval(`(document.activeElement.blur(), true)`);
 
       await panel.eval(chooseRowAction(row('internalNote'), 'Log changes to console'));
       await expect.poll(() => panel.eval<string>(BADGE)).toBe('logs changes');

@@ -14,7 +14,7 @@ import { endEarlierHooks } from './helpers';
 const read = (path: string) => readFileSync(resolve(import.meta.dir, '../e2e/fixtures', path), 'utf8').replaceAll('\r\n', '\n');
 const template = read('aurelia-app/src/pages/order-form.html');
 const v1 = read('aurelia1-app/src/pages/order-form.js');
-const NOT_OBSERVED = ['internalNote', 'limits'];
+const NOT_OBSERVED = ['internalNote', 'limits', 'couriers'];
 
 const getters = Object.entries(Object.getOwnPropertyDescriptors(OrderForm.prototype)).filter(([, { get }]) => get).map(([name]) => name);
 const readsOf = (getter: string) => [...new Set([...String(Object.getOwnPropertyDescriptor(OrderForm.prototype, getter)!.get).matchAll(/this\.(\w+)/g)].map(([, name]) => name))].sort();
@@ -42,10 +42,10 @@ describe('order-form of the test apps', () => {
     await stop(true);
   });
 
-  it('has a field that nothing observes and a frozen object', () => {
+  it('has a field that nothing observes a frozen object and a frozen list', () => {
     const form = new OrderForm();
     expect(NOT_OBSERVED.filter((name) => template.includes(name) || getters.some((getter) => readsOf(getter).includes(name)))).toEqual([]);
-    expect(Object.isFrozen(form.limits)).toBe(true);
+    expect([form.limits, form.couriers].every(Object.isFrozen)).toBe(true);
     const before = form.internalNote;
     form.submit();
     expect(form.internalNote).not.toBe(before);

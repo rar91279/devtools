@@ -30,9 +30,10 @@ export class OrderForm {
     this.newsletter = false;
     this.acceptTerms = false;
 
-    // Neither the template nor a getter reads these two, so nothing observes them
+    // Neither the template nor a getter reads these three, so nothing observes them
     this.internalNote = '';
     this.limits = Object.freeze({ maxQuantity: 99, maxTotal: 5000 });
+    this.couriers = Object.freeze(['Post', 'Express']);
   }
 
   get customerLine() {
