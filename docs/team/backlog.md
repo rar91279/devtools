@@ -2834,7 +2834,9 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | built, 101/5 | below the component with the slot; a slot that hands its content on to another component never shows its own default, so that is left out |
 | Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | open | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | planned, 101/12 | read in the code only; about 29 bytes |
-| With `view-cache` on a layout the page shown before can be a second row | planned, 101/6 | Aurelia keeps its view among the children of the layout |
+| With `view-cache` on a layout the page shown before can be a second row | built, 101/6 | Aurelia keeps its view among the children of the layout; only the page that is shown is listed |
+| Content that a cached Aurelia 1 layout keeps from an earlier page | open | found in 101/6: Aurelia leaves the old nodes in the slot, visible but unbound. Picking one gives the page that is shown, and the outline of that page covers them too. Cost not measured |
+| The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | open | read in the code only, in 101/6: the check does not read the cache of the view factory |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | planned, 101/12 | seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
@@ -2889,7 +2891,7 @@ Checked against HEAD:
 | Copy as JSON over 1 MB | true, and the same gap in *Copy as JSON* of a property | 101/3 `copy-hides-before-cut`, both, built: `hook.js` 257,681 (+50, 2,319 left) |
 | Same text in every row | true | 101/4 `item-text-tells-apart`, built: `hook.js` 257,788 (+107, 2,212 left) |
 | Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content`, built: `hook.js` 257,945 (+157, 2,055 left) |
-| Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout` |
+| Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout`, built: `hook.js` 257,985 (+40, 2,015 left) |
 | Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab |
 | Old value | true, both | 101/8 `no-made-up-old-value` |
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch` |
