@@ -2835,4 +2835,5 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | open | read in the code only; about 29 bytes |
 | With `view-cache` on a layout the page shown before can be a second row | open | Aurelia keeps its view among the children of the layout |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
+| A Profiler recording started in the middle of Check for leaks reports false leaks | open | the button is off only before a check starts |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |

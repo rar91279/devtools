@@ -9,7 +9,7 @@ image::memory.png["Memory tab with Check for leaks, Record creations, Clear, Tak
 
 == Snapshots
 
-* The toolbar reads *Check for leaks*, *Record creations* (kbd:[Ctrl+E]), *Clear* (kbd:[Ctrl+L], clears the snapshots and the section _Where objects are created_), *Take snapshot* and *More actions* with *Collect garbage*. It is hidden while Check for leaks is open. While creations record, Check for leaks is off, but the keyboard still reaches it; its tooltip says "Stop recording creations first".
+* The toolbar reads *Check for leaks*, *Record creations* (kbd:[Ctrl+E]), *Clear* (kbd:[Ctrl+L], clears the snapshots and the section _Where objects are created_), *Take snapshot* and *More actions* with *Collect garbage*. It is hidden while Check for leaks is open. While creations record, Check for leaks is off, but the keyboard still reaches it; its tooltip says "Stop recording creations first". The same holds while the Profiler records, because a recording keeps removed components in memory.
 * *Take snapshot*, use the app, then *Take snapshot* again.
 Each snapshot adds a column; the tab keeps the last 10.
 * *Change* compares the last two snapshots: `+1`, `−3`, or `–` when the values are equal or a value is unknown. Rows with `–` are greyed out, so the rows that changed stand out.

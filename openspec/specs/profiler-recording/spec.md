@@ -447,3 +447,10 @@ While the Profiler records, an activity SHALL list its handled DOM events in `ev
 #### Scenario: Older file [unit]
 - **WHEN** a saved profile has neither field
 - **THEN** it loads
+
+### Requirement: Aurelia 1 router hooks of composed classes
+A `canActivate` or `activate` row that ran before its Aurelia 1 component existed SHALL use the name the tree gives that component, also for a class without a name of its own.
+
+#### Scenario: Dialog [e2e]
+- **WHEN** a dialog whose class has an `activate` method opens while the Profiler records
+- **THEN** its rows are named `form-dialog` and none is named `dynamic-element`

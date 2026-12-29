@@ -180,3 +180,10 @@ In the Elements pane Ctrl+F (Cmd+F) SHALL focus "Find component" when the focus 
 #### Scenario: From the header [unit]
 - **WHEN** the pick button of the pane has the focus and the user presses Ctrl+F
 - **THEN** "Find component" has the focus
+
+### Requirement: Aurelia 1 components without a host element in the pane
+For an element without a component of its own the pane SHALL show the nearest Aurelia 1 component that rendered one of its ancestors, also when that component has no host element.
+
+#### Scenario: Page in a layout [e2e]
+- **WHEN** the user selects a button on a page that stands in a router layout, then one of the layout
+- **THEN** the pane shows `framed-page`, then `shell-layout`, and not `router-view`

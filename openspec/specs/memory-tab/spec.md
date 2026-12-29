@@ -87,7 +87,11 @@ Each component name in the Memory summary SHALL be a link titled "Search <name> 
 - **THEN** the shell's `searchComponents` is called with "user-card"
 
 ### Requirement: Disabled leak check says why
-While creations are recording, "Check for leaks" SHALL be disabled (`aria-disabled`, still in the tab order) with the title "Stop recording creations first"; otherwise it SHALL have no such title.
+While creations are recording, "Check for leaks" SHALL be disabled (`aria-disabled`, still in the tab order) with the title "Stop recording creations first". While the Profiler records, it SHALL be disabled the same way with the title "Stop recording in the Profiler first: it keeps removed components in memory". Otherwise it SHALL have no such title.
+
+#### Scenario: Profiler records [unit]
+- **WHEN** the Profiler records and the user clicks "Check for leaks"
+- **THEN** no check starts and the title names the Profiler; after Stop the button works
 
 #### Scenario: Recording creations [unit]
 - **WHEN** the user starts recording creations

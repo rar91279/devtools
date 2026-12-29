@@ -281,3 +281,14 @@ While picking, the overlay host SHALL be inside the open modal dialog that takes
 #### Scenario: Dialog removed while picking [unit]
 - **WHEN** the page removes the dialog that holds the host and the pointer moves
 - **THEN** there is one overlay host under `<html>` with the catcher, and a click still picks
+
+### Requirement: Outline of a page in an Aurelia 1 layout
+The outline of a page that a router layout projected SHALL span the page's nodes in the slots. While none of its nodes stands in a slot it SHALL use the box of `router-view`.
+
+#### Scenario: Page below a header [e2e]
+- **WHEN** `framed-page` is highlighted below the title of `shell-layout`
+- **THEN** the outline has the top and height of the page, without the title
+
+#### Scenario: No slot [unit]
+- **WHEN** no node of the page stands in a slot
+- **THEN** the box of `router-view` is used and nothing throws

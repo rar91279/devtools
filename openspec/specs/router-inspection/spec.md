@@ -345,3 +345,14 @@ On Aurelia 1, every active route node whose viewport instruction has a controlle
 #### Scenario: Select in Components on Aurelia 1 [e2e]
 - **WHEN** the user selects the active `users/:id` route on the Aurelia 1 fixture and presses Select in Components
 - **THEN** the Components tab selects `user-detail`
+
+### Requirement: Aurelia 1 route that keeps its page
+When the Aurelia 1 router keeps the page between two routes, the active route SHALL have the id of the component whose view-model the viewport instruction names, and the navigation's Timeline row SHALL name that component.
+
+#### Scenario: Kept page [unit]
+- **WHEN** the viewport instruction has the strategy `no-change`, a view-model and no controller
+- **THEN** the active route has the id of the rendered component with that view-model
+
+#### Scenario: Kept page in a layout [e2e]
+- **WHEN** the Aurelia 1 fixture goes from `/framed` to `/framed-again`, which show the same page
+- **THEN** the active route is `framed-again` with the same component id as before

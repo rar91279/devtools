@@ -48,9 +48,13 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Messaging**: the event aggregator is found when the app registers it more than once, so messages and subscribers show, and navigations appear in the Timeline. Without one the text names `EventAggregator`. Aurelia 1.
 
-- **Dialogs**: the components of an open dialog count in Memory and Resources, Validation finds their controllers, and the leak check no longer reports what a dialog keeps for reuse. A component that Aurelia composes from a class without a name of its own has the name of the class, `edit-order`, instead of `dynamic-element`, unless a minifier shortened it. Aurelia 1.
+- **Dialogs**: the components of an open dialog count in Memory and Resources, Validation finds their controllers, and the leak check no longer reports what a dialog keeps for reuse. A component that Aurelia composes from a class without a name of its own has the name of the class, `edit-order`, instead of `dynamic-element`, also in the Profiler, unless a minifier shortened it. Aurelia 1.
 
 - **Pick** and the Elements pane find a component without an element of its own, such as a containerless one or the page of a route, also inside a dialog, instead of the component around it. Aurelia 1.
+
+- **Check for leaks** waits until the Profiler stops recording, and its tooltip says so. A recording keeps removed components in memory, so the check reported them as leaks. Aurelia 1 and 2.
+
+- **Router**: *Select in Components* works after a navigation that keeps the page, such as between two routes with the same view-model. The outline of a page in a router layout no longer covers the layout. Aurelia 1.
 
 ## [2.0.0-rc.4] - 2026-12-28
 
