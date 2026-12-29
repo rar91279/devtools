@@ -16,6 +16,7 @@ import { SHORTCUTS_FOCUS, type SettingKey, type SettingValue } from '../sidebar/
 import { SHORTCUTS } from '../shared/shortcuts';
 import type { PaletteEntry } from './command-palette';
 import { type AppSummary, ContainerLookup, HookEvent, InspectedFrame, OPEN_REQUEST_EVENT, OPEN_REQUEST_KEY, OpenPanelMessage, PANEL_VISIBILITY_EVENT, PanelVisibilityDetail, ProfileSnapshotV3, type SavedProfile, type HookCallError, type PluginInfo, type TimelineRow, isHookCallError } from '../shared/types';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from './tabs/navigation-retry';
 import { ComponentsTab } from './tabs/components-tab';
 import { OverviewTab, TREE_COALESCE_MS, appCards, type AppCard } from './tabs/overview-tab';
 import { focusLeavesMenu, menuButtonKeydown, menuKeydown } from '../sidebar/components/property-list';
@@ -116,6 +117,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   readonly problems = new ProblemLog(this.debugHost);
   private unknownTimer: ReturnType<typeof setTimeout> | null = null;
   private dialogsTimer: ReturnType<typeof setTimeout> | null = null;
+  private frameTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Reads of the frame list left for a reloaded frame to start its app */
+  private frameRetries = 0;
   /** The elements of a page are rendered after its first read */
   private treePending = true;
   frames: InspectedFrame[] = [];
@@ -413,6 +417,9 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   async refreshFrames(): Promise<void> {
     const frames = await this.debugHost.listFrames();
+    const read = this.debugHost.frameURL ?? null;
+    if (read === null || frames.some((frame) => frame.url === read && frame.apps > 0)) this.frameRetries = 0;
+    else if (await this.awaitsFrameApp(read)) return;
     if (JSON.stringify(frames) !== JSON.stringify(this.frames)) {
       this.frames = frames;
       this.componentsTab?.onFramesChanged();
@@ -423,6 +430,18 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     // A top frame without an app leaves the other tabs nothing to show, so they read the first iframe app
     const first = frames[0]?.apps === 0 && current === null ? frames.find((frame) => frame.url !== null && frame.inspectable && frame.apps > 0) : undefined;
     if (first) await this.followFrame(first.url, false);
+  }
+
+  /** A reloaded frame has no app until its new document has started one; it is gone when none starts in time */
+  private async awaitsFrameApp(frame: string): Promise<boolean> {
+    await this.debugHost.documentsChecked();
+    // The page itself has reloaded or the selection moved on, and the frames are listed again for that
+    if ((this.debugHost.frameURL ?? null) !== frame) return true;
+    if (this.frameRetries <= 0) return false;
+    this.frameRetries--;
+    if (this.frameTimer) clearTimeout(this.frameTimer);
+    this.frameTimer = setTimeout(() => void this.refreshFrames(), NAVIGATION_RETRY_MS);
+    return true;
   }
 
   /** The selected component's frame: the debug host reads there and every tab but Components mounts again */
@@ -499,6 +518,13 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     this.resetProblems();
     this.selectedFrame = null;
     void this.refreshFrames();
+  }
+
+  override onSelectedFrameReloaded(): void {
+    super.onSelectedFrameReloaded();
+    this.frameRetries = NAVIGATION_RETRIES;
+    this.resetProblems();
+    void this.readProblems();
   }
 
   onTimelineCleared(): void {
@@ -782,6 +808,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   override detaching(): void {
     if (this.matchTimer) clearTimeout(this.matchTimer);
     if (this.dialogsTimer) clearTimeout(this.dialogsTimer);
+    if (this.frameTimer) clearTimeout(this.frameTimer);
     this.stopUnknownTimer();
     window.removeEventListener(PANEL_VISIBILITY_EVENT, this.onVisibility);
     window.removeEventListener('click', this.onAction, true);

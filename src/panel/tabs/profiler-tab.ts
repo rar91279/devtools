@@ -260,6 +260,8 @@ export class ProfilerTab {
   attaching(): void {
     this.stopNavigated = this.shell?.onPageNavigated?.(() => {
       this.pageProfile = null;
+      // The new page gives the component ids out again
+      this.presentNames = {};
       this.pagesAgo++;
     }) ?? null;
     if (!this.fileOnly) void this.readRecordingState();

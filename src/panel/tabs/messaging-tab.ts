@@ -691,6 +691,7 @@ export class MessagingTab {
   }
 
   get deliveredRows(): DeliveredRow[] {
+    const earlier = this.messageIsEarlier;
     return (this.selectedMessage?.delivered ?? []).map((listener, key) => {
       const { label, site } = this.namesOf(listener);
       return {
@@ -699,7 +700,7 @@ export class MessagingTab {
         mutedSite: listener.src ? '' : site,
         sourcesTip: site ? `Open ${label} in Sources (${site})` : '',
         kind: [listener.once ? 'subscribeOnce' : '', listener.bound ? 'bound' : ''].filter(Boolean).join(' '),
-        ownerId: listener.ownerId,
+        ownerId: earlier ? undefined : listener.ownerId,
         ownerName: listener.ownerName,
         src: listener.src,
       };

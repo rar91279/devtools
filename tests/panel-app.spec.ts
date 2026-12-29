@@ -4,6 +4,7 @@ import './setup';
 import { createFixture } from '@aurelia/testing';
 import { tasksSettled } from '@aurelia/runtime';
 import { CustomElement, DI, IPlatform, PLATFORM, Registration } from 'aurelia';
+import { NAVIGATION_RETRIES, NAVIGATION_RETRY_MS } from '@/panel/tabs/navigation-retry';
 import { PanelApp, PANEL_TABS, MATCH_ANNOUNCE_MS } from '@/panel/panel-app';
 import { ComponentsTab } from '@/panel/tabs/components-tab';
 import { OverviewTab } from '@/panel/tabs/overview-tab';
@@ -104,6 +105,7 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     listFrames: mock().mockResolvedValue([]),
     selectFrame: mock().mockResolvedValue(true),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
+    documentsChecked: mock().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -2006,6 +2008,52 @@ describe('PanelApp frames', () => {
   });
 
   afterEach(() => app.detaching());
+
+  it('keeps a frame that reloads until its app starts again, and says it is gone when none starts', async () => {
+    const without = [{ ...TOP, label: 'Top frame', apps: 1 }];
+    await app.followFrame(IFRAME.url);
+    app.announcer.announce.mockClear();
+    jest.useFakeTimers();
+    const pass = async (ms: number) => {
+      jest.advanceTimersByTime(ms);
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    try {
+      debugHost.listFrames.mockResolvedValue(without);
+      debugHost.documentsChecked.mockImplementationOnce(async () => app.onSelectedFrameReloaded());
+      await app.refreshFrames();
+      expect([app.selectedFrame, app.frames.length]).toEqual([IFRAME.url, 3]);
+      debugHost.listFrames.mockResolvedValue([...without, IFRAME]);
+      await pass(NAVIGATION_RETRY_MS);
+      expect([app.selectedFrame, app.frames.length]).toEqual([IFRAME.url, 2]);
+
+      debugHost.listFrames.mockResolvedValue(without);
+      debugHost.documentsChecked.mockImplementationOnce(async () => app.onSelectedFrameReloaded());
+      await app.refreshFrames();
+      for (let i = 0; i < NAVIGATION_RETRIES; i++) {
+        expect(app.selectedFrame).toBe(IFRAME.url);
+        await pass(NAVIGATION_RETRY_MS);
+      }
+      expect(app.selectedFrame).toBeNull();
+      expect(app.announcer.announce).toHaveBeenCalledWith('The frame of the selected component is gone.');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('tells the tabs a reload of the selected frame alone, reads its problems again and keeps the selection', async () => {
+    await app.followFrame(IFRAME.url);
+    const told: boolean[] = [];
+    app.onPageNavigated((frameOnly: boolean) => told.push(frameOnly));
+    app.problems.reset = mock();
+    app.readProblems = mock();
+    app.selectedElement = { name: 'counter' };
+    app.onSelectedFrameReloaded();
+    expect([told, app.selectedFrame, app.selectedElement?.name]).toEqual([[true], IFRAME.url, 'counter']);
+    expect([app.problems.reset.mock.calls.length, app.readProblems.mock.calls.length]).toEqual([1, 1]);
+    app.onInspectedPageNavigated();
+    expect(told).toEqual([true, false]);
+  });
 
   const tabsTab = () => {
     const components = { onFramesChanged: mock(), onFrameTreeChanged: mock(), selectComponent: mock(), selectFirstTopComponent: mock() };

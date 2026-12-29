@@ -2051,6 +2051,17 @@ describe('profiler-tab save and load', () => {
     await f.stop(true);
   });
 
+  it('links no component of a profile once the page is left, as the new page gives its ids out again', async () => {
+    let left = () => {};
+    const f = await render({ shell: makeShell({ onPageNavigated: (listener: () => void) => ((left = listener), () => {}) }) });
+    await f.tab.start();
+    await f.tab.stop();
+    f.tab.presentNames = { 'aui-2': 'user-detail' };
+    left();
+    expect(f.tab.presentNames).toEqual({});
+    await f.stop(true);
+  });
+
   it('does not record while Components measures a startup', async () => {
     const f = await render({ shell: makeShell({ measuringStartup: true }) });
     await f.tab.start();

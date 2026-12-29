@@ -72,6 +72,22 @@ describe('highlight-source', () => {
     await stop(true);
   });
 
+  it('forgets the id of a hovered and focused row that loses it', async () => {
+    const { appHost, component, stop } = await render(`<div class="row" tabindex="0" highlight-source.bind="id"></div>`, { id: 'a' });
+    const row = appHost.querySelector('.row')!;
+    fire(row, 'focus');
+    fire(row, 'mouseenter');
+    runFrame();
+    component.id = null;
+    await tasksSettled();
+    runFrame();
+    fire(row, 'mouseleave');
+    fire(row, 'mouseenter');
+    runFrame();
+    expect(sent()).toEqual(['a', null]);
+    await stop(true);
+  });
+
   it('does not clear when focus moves to another source', async () => {
     const { appHost, stop } = await render(rows, { ids: ['a', 'b'] });
     const [a, b] = appHost.querySelectorAll('.row');

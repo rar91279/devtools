@@ -2961,6 +2961,86 @@ describe('SidebarDebugHost', () => {
       expect(host.frameURL).toBeNull();
     });
 
+    describe('a frame that reloads', () => {
+      let origins: Record<string, unknown>;
+      let calls: string[];
+      const batch = (name: string) => ({ type: 'au-devtools:events', batch: { source: 'aurelia-devtools-hook', v: 1, dropped: 0, events: [{ kind: 'navigation', seq: 1, t: 0, payload: name }] } });
+      const send = (name: string, documentId: string, url = CROSS, frameId = 3) => ChromeTest.triggerRuntimeMessage(batch(name), { tab: { id: 42 }, frameId, documentId, url });
+
+      beforeEach(async () => {
+        origins = { '': 1, [CROSS]: 10, [IFRAME]: 20 };
+        calls = [];
+        frameEval((expression, frame) => (expression === 'performance.timeOrigin' ? origins[frame] : null));
+        consumer.onInspectedPageNavigated = mock(() => void calls.push('page'));
+        consumer.onSelectedFrameReloaded = mock(() => void calls.push('frame'));
+        consumer.onHookEvents = mock((events: any[]) => void calls.push(events[0].payload));
+        host.attach(consumer);
+        await host.selectFrame(CROSS, 'panel');
+      });
+      afterEach(() => {
+        delete consumer.onSelectedFrameReloaded;
+        host.detach();
+      });
+
+      it('is told once, before the batches of its new document', () => {
+        send('old', 'A');
+        origins[CROSS] = 11;
+        send('start', 'B');
+        send('end', 'B');
+        expect(calls).toEqual(['old', 'frame', 'start', 'end']);
+      });
+
+      it('is told also when the old document sent no batch', () => {
+        origins[CROSS] = 11;
+        send('start', 'B');
+        expect(calls).toEqual(['frame', 'start']);
+      });
+
+      it('is told when it loads another address', () => {
+        send('old', 'A');
+        origins[`${CROSS}users`] = 11;
+        send('start', 'B', `${CROSS}users`);
+        expect(calls).toEqual(['old', 'frame', 'start']);
+        expect(host.frameURL).toBe(`${CROSS}users`);
+      });
+
+      it('is told by a check too, and not again by the batch that follows', async () => {
+        origins[CROSS] = 11;
+        await host.documentsChecked();
+        send('start', 'B');
+        await host.documentsChecked();
+        expect(calls).toEqual(['frame', 'start']);
+      });
+
+      it('counts as the page alone when the whole page reloads, whichever is seen first', () => {
+        send('old', 'A');
+        Object.assign(origins, { '': 2, [CROSS]: 11 });
+        send('start', 'B');
+        ChromeTest.triggerNavigated();
+        expect(calls).toEqual(['old', 'page']);
+      });
+
+      it('is not told for another frame, or for one of two frames with one address', async () => {
+        send('old', 'A');
+        send('other', 'C', IFRAME, 4);
+        send('twin', 'D', CROSS, 5);
+        send('old', 'A');
+        send('twin', 'D', CROSS, 5);
+        await host.selectFrame(IFRAME, 'panel');
+        send('other', 'C', IFRAME, 4);
+        expect(calls.filter((call) => call === 'frame' || call === 'page')).toEqual([]);
+      });
+
+      it('is looked at again with the next batch when it does not answer', () => {
+        send('old', 'A');
+        origins[CROSS] = undefined;
+        send('start', 'B');
+        origins[CROSS] = 11;
+        send('end', 'B');
+        expect(calls).toEqual(['old', 'start', 'frame', 'end']);
+      });
+    });
+
     it('reports new document resources, debounced', () => {
       let added: (resource: { type?: string }) => void = () => undefined;
       chromeMock().devtools.inspectedWindow.onResourceAdded = { addListener: (fn: typeof added) => (added = fn), removeListener: mock() };

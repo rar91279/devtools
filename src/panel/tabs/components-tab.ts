@@ -483,7 +483,9 @@ export class ComponentsTab {
     if (this.shell) {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
-        this.shell.onPageNavigated(() => {
+        this.shell.onPageNavigated((frameOnly) => {
+          // The rest of the tree is still there, and that of the frame comes with its tree change
+          if (frameOnly) return;
           this.startup.onPageNavigated();
           this.knownParents = new Map();
           this.frameTrees.clear();

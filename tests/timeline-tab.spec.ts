@@ -1013,7 +1013,7 @@ describe('timeline-tab detail', () => {
     expect(host.highlight.mock.calls).toEqual([['aui-3'], [null]]);
     const source = readFileSync(resolvePath(__dirname, '../src/panel/tabs/timeline-tab.ts'), 'utf8');
     const template = readFileSync(resolvePath(__dirname, '../src/panel/tabs/timeline-tab.html'), 'utf8');
-    expect(template).toMatch(/role="option"[^>]*highlight-source.bind="item.row.componentId"/);
+    expect(template).toMatch(/role="option"[^>]*highlight-source.bind="highlightId\(item, page\)"/);
     expect(source).not.toMatch(/\.highlight\(/);
     await stop(true);
   });
@@ -3390,6 +3390,79 @@ describe('timeline-tab rows of two pages', () => {
     expect(shell.selectComponent.mock.calls).toEqual([['aui-3']]);
     expect(tab.restoreTarget?.prop).toBe('value');
     await stop(true);
+  });
+
+  it('highlights nothing for a row from before the reload, by pointer or focus', async () => {
+    const { appHost, host, shell, stop } = await render();
+    shell.push(row({ title: 'old' }));
+    await settle();
+    shell.navigate();
+    nextSeq = 0;
+    shell.push(row({ title: 'new' }));
+    await settle();
+    const at = (title: string) => options(appHost).find((option) => option.textContent!.includes(title))!;
+    for (const type of ['mouseenter', 'mouseleave']) at('old').dispatchEvent(new MouseEvent(type));
+    for (const type of ['focus', 'blur']) at('old').dispatchEvent(new FocusEvent(type));
+    runFrame();
+    expect(host.highlight).not.toHaveBeenCalled();
+    at('new').dispatchEvent(new MouseEvent('mouseenter'));
+    runFrame();
+    expect(host.highlight.mock.calls).toEqual([['aui-3']]);
+    await stop(true);
+  });
+
+  describe('of a frame that reloads alone', () => {
+    async function inFrame(told: boolean) {
+      const shell = makeShell();
+      const host = Object.assign(makeHost(), { frameURL: 'http://localhost:4174/', documentsChecked: mock(async () => void (told && shell.navigate())) });
+      const f = await render({ host, shell });
+      host.getTimeline.mockResolvedValue(pageOf(1, []));
+      await f.tab.catchUp();
+      await f.tab.setRecording(true);
+      shell.push(row({ title: 'old 1' }), row({ title: 'old 2' }));
+      nextSeq = 0;
+      const fresh = [row({ title: 'new 1' }), row({ title: 'new 2' }), caused('tl-1', 'new 3')];
+      host.getTimeline.mockImplementation(async (since = 0) => pageOf(2, fresh.filter((r) => r.seq > since)));
+      return { ...f, host, shell };
+    }
+
+    const onePage = (tab: TimelineTab) => {
+      expect(tab.items.map((item) => item.row.title)).toEqual(['old 1', 'old 2', 'new 1', 'new 2', 'new 3']);
+      expect(tab.showRow('tl-1', 1)).toBe(true);
+      expect(tab.selected!.row.title).toBe('old 1');
+      expect(tab.showRow('tl-1')).toBe(true);
+      expect(tab.selected!.row.title).toBe('new 1');
+    };
+
+    it('counts one page when the panel tells it first, and goes on recording', async () => {
+      const { host, tab, shell, stop } = await inFrame(true);
+      host.configureTimeline.mockClear();
+      shell.navigate();
+      await settle();
+      await settle();
+      expect(host.configureTimeline.mock.calls[0][0].recording).toBe(true);
+      expect(host.documentsChecked).not.toHaveBeenCalled();
+      onePage(tab);
+      await stop(true);
+    });
+
+    it('counts one page when a read finds it first, and has every tab told', async () => {
+      const { host, tab, stop } = await inFrame(true);
+      host.configureTimeline.mockClear();
+      await tab.catchUp();
+      await settle();
+      expect(host.documentsChecked).toHaveBeenCalledTimes(1);
+      expect(host.configureTimeline.mock.calls[0][0].recording).toBe(true);
+      onePage(tab);
+      await stop(true);
+    });
+
+    it('counts the page itself when the host cannot tell it', async () => {
+      const { tab, stop } = await inFrame(false);
+      await tab.catchUp();
+      onePage(tab);
+      await stop(true);
+    });
   });
 
   it('does not ask the new page for the element of a row from before the reload', async () => {

@@ -187,6 +187,7 @@
                     <span class="messaging-label">${row.label}</span>
                     <span if.bind="row.kind" class="messaging-kind">${row.kind}</span>
                     <button if.bind="row.ownerId" type="button" class="link-btn" title="Select ${row.ownerName} in Components. Subscribed while ${row.ownerName}'s lifecycle ran." click.trigger="selectComponent(row.ownerId)">${row.ownerName}</button>
+                    <span if.bind="!row.ownerId && row.ownerName" class="messaging-owner">${row.ownerName}</span>
                     <span if.bind="row.mutedSite" class="messaging-owner">${row.mutedSite}</span>
                     <span if.bind="row.src" class="open-actions">
                       <nav-action kind="sources" subject.bind="row.label" tip.bind="row.sourcesTip" compact.bind="true" action.bind="() => openSite(row.src)"></nav-action>

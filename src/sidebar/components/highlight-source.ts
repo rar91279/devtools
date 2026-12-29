@@ -22,6 +22,10 @@ export class HighlightSource {
     this.host.addEventListener('blur', this.onBlur);
   }
 
+  valueChanged(_value: string | null, before: string | null): void {
+    if (before) this.service.release(before);
+  }
+
   detaching(): void {
     this.service.unregister(this.host);
     this.host.removeEventListener('mouseenter', this.onEnter);

@@ -1914,6 +1914,19 @@ describe('MessagingTab Caused by', () => {
     await stop(true);
   });
 
+  it('names the owner of a subscriber without a link once the page has reloaded', async () => {
+    const shell = makeShell();
+    const { root, messages, click, stop } = await render(withLog([entry(1, 'counter:changed', { delivered: [{ label: 'onChanged', ownerId: 'aui-7', ownerName: 'basket' }] })]), shell);
+    await click(messages()[0]);
+    const owner = () => root.querySelector('.messaging-delivered-row .link-btn, .messaging-delivered-row .messaging-owner')!;
+    expect([owner().tagName, owner().textContent]).toEqual(['BUTTON', 'basket']);
+    (shell.messagingTab as unknown as MessagingTab).preserveLog = true;
+    shell.pageNavigated();
+    await settle();
+    expect([owner().tagName, owner().textContent]).toEqual(['SPAN', 'basket']);
+    await stop(true);
+  });
+
   it('names the page of a message kept from before a reload', async () => {
     const { shell, stop } = await renderWith({ cause: { rowId: 'tl-4', label: 'click button.save' } });
     const tab = shell.messagingTab as unknown as MessagingTab;

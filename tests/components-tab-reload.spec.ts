@@ -21,7 +21,7 @@ describe('ComponentsTab keeps the selection on reload', () => {
   let tab: ComponentsTab;
   let debugHost: any;
   let announcer: Announcer;
-  let navigated: () => void;
+  let navigated: (frameOnly?: boolean) => void;
   const announced = (text: string) => (announcer.announce as any).mock.calls.filter(([said]: [string]) => said === text).length;
 
   const start = async (first: ReturnType<typeof snapshot>) => {
@@ -391,6 +391,16 @@ describe('ComponentsTab keeps the selection on reload', () => {
       await tab.loadComponentTree();
       expect(tab.selectedKey).toBe('b1');
     });
+  });
+
+  it('keeps the tree and the selection when only the selected frame reloads', async () => {
+    await start(cards('a'));
+    tab.selectTreeNode('a4');
+    const reads = debugHost.getComponentTreeV2.mock.calls.length;
+    navigated(true);
+    jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+    await flush();
+    expect([tab.selectedKey, tab.restoreNote, debugHost.getComponentTreeV2.mock.calls.length]).toEqual(['a4', null, reads]);
   });
 
   it('selects nothing and says nothing when no tree arrives', async () => {

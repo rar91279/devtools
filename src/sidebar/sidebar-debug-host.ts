@@ -106,6 +106,8 @@ export interface DebugHostConsumer {
   onComponentPicked?(componentId: string, openInEditor?: boolean): void;
   onPickerInterrupted?(): void;
   onInspectedPageNavigated?(): void;
+  /** The selected frame has another document, and the page around it stays; not called when the whole page reloads */
+  onSelectedFrameReloaded?(): void;
   /** A same-document navigation (router pushState, hash change): the page and its hook stay */
   onInspectedUrlChanged?(): void;
   onPickerCancelled?(): void;
@@ -394,6 +396,10 @@ export class SidebarDebugHost {
   private timeOrigin: number | null = null;
   /** The top document the last batch came from */
   private batchDocument: string | null = null;
+  /** The document of the selected frame; null until it is read */
+  private frameOrigin: number | null = null;
+  /** Documents of the selected frame whose batches need no check */
+  private readonly frameDocuments = new Set<string>();
   /** Batches of a document that is not known yet, until its page change is checked */
   private heldBatches: Array<[RuntimeHookBatch, chrome.runtime.MessageSender]> | null = null;
 
@@ -593,9 +599,14 @@ export class SidebarDebugHost {
 
   /** Installs the hook in the frame through the DevTools page, then targets every eval of this surface there */
   async selectFrame(frameURL: string | null, surface: FrameSurface = this.surface): Promise<boolean> {
+    const moved = frameURL !== this.selectedFrame;
     this.selectedFrame = frameURL;
     this.selectedFrameId = null;
     this.surface = surface;
+    if (moved) {
+      this.forgetFrameDocument();
+      this.checkFrameDocument();
+    }
     return this.sendFrames();
   }
 
@@ -711,25 +722,68 @@ export class SidebarDebugHost {
     // runtime.sendMessage reaches every extension page, so only the inspected tab's selected frame counts
     if (!sender || sender.tab?.id !== this.getInspectedTabId()) return;
     if (this.heldBatches) return void this.heldBatches.push([message, sender]);
-    if (sender.frameId === 0 && sender.documentId && sender.documentId !== this.batchDocument) {
-      this.batchDocument = sender.documentId;
+    if (this.isNewDocument(sender)) {
       this.heldBatches = [[message, sender]];
       return this.turnPageEarly();
     }
     this.takeHookBatch(message, sender);
   }
 
-  /** A reloaded page can send events before Chrome reports the navigation; they reach the consumer after the page change, never as events of the old page */
+  private isNewDocument(sender: chrome.runtime.MessageSender): boolean {
+    const { frameId, documentId } = sender;
+    if (!documentId) return false;
+    if (frameId === 0) {
+      if (documentId === this.batchDocument) return false;
+      this.batchDocument = documentId;
+      return true;
+    }
+    if (this.frameDocuments.has(documentId) || !this.selectedFrame || !this.fromSelectedFrame(sender)) return false;
+    this.frameDocuments.add(documentId);
+    return true;
+  }
+
+  /** A reloaded page or frame can send events before its change is known; they reach the consumer after the change, never as events of the old document */
   private turnPageEarly(): void {
+    this.checkDocuments(() => {
+      const held = this.heldBatches ?? [];
+      this.heldBatches = null;
+      for (const [message, sender] of held) this.takeHookBatch(message, sender);
+    });
+  }
+
+  /** The page first: its reload also replaces the document of the frame, and counts once */
+  private checkDocuments(done: () => void): void {
     this.evalAt<unknown>(null, 'performance.timeOrigin', (origin) => {
       if (typeof origin === 'number' && this.timeOrigin !== null && origin !== this.timeOrigin) {
         this.timeOrigin = origin;
         this.onNavigated();
       }
-      const held = this.heldBatches ?? [];
-      this.heldBatches = null;
-      for (const [message, sender] of held) this.takeHookBatch(message, sender);
+      this.checkFrameDocument(done);
     });
+  }
+
+  private checkFrameDocument(done: () => void = () => {}): void {
+    const frame = this.selectedFrame;
+    if (!frame) return done();
+    this.evalAt<unknown>(frame, 'performance.timeOrigin', (origin) => {
+      if (frame === this.selectedFrame) {
+        const before = this.frameOrigin;
+        if (typeof origin !== 'number') this.frameDocuments.clear();
+        else this.frameOrigin = origin;
+        if (before !== null && this.frameOrigin !== before) this.consumer?.onSelectedFrameReloaded?.();
+      }
+      done();
+    }, true);
+  }
+
+  /** For a read that found another document before a batch of it came; tells the consumer when the page or the selected frame has reloaded */
+  documentsChecked(): Promise<void> {
+    return new Promise((resolve) => this.checkDocuments(resolve));
+  }
+
+  private forgetFrameDocument(): void {
+    this.frameOrigin = null;
+    this.frameDocuments.clear();
   }
 
   private takeHookBatch(message: RuntimeHookBatch, sender: chrome.runtime.MessageSender): void {
@@ -1101,6 +1155,7 @@ export class SidebarDebugHost {
     this.versionProof = this.newVersionProof();
     this.selectedFrame = null;
     this.selectedFrameId = null;
+    this.forgetFrameDocument();
     this.readFrameURLs = [];
     this.highlightFrame = undefined;
     this.goneFrames.clear();

@@ -126,7 +126,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
   private readonly navigationListeners = new Set<(events: HookEvent<RouterNavigationEvent>[]) => void>();
   private readonly storeListeners = new Set<(events: HookEvent<StoreActionRecord>[], dropped: number) => void>();
   private readonly messageListeners = new Set<() => void>();
-  private readonly pageListeners = new Set<() => void>();
+  private readonly pageListeners = new Set<(frameOnly: boolean) => void>();
   private readonly updateCountListeners = new Set<(counts: Record<string, number>, replace: boolean, last?: UpdateCountsPayload['last']) => void>();
   private readonly errorListeners = new Set<(entries: ErrorEntry[]) => void>();
   private readonly pluginListeners = new Set<() => void>();
@@ -660,7 +660,8 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     return () => this.pluginListeners.delete(listener);
   }
 
-  onPageNavigated(listener: () => void): () => void {
+  /** frameOnly: the selected frame has reloaded, the page around it has not */
+  onPageNavigated(listener: (frameOnly: boolean) => void): () => void {
     this.pageListeners.add(listener);
     return () => this.pageListeners.delete(listener);
   }
@@ -759,7 +760,11 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
     void this.refreshStars();
     this.pickerHoverId = null;
     this.pickedForEditor = null;
-    this.pageListeners.forEach((listener) => listener());
+    this.pageListeners.forEach((listener) => listener(false));
+  }
+
+  onSelectedFrameReloaded(): void {
+    this.pageListeners.forEach((listener) => listener(true));
   }
 
   onHookEvents(events: HookEvent[], dropped = 0): void {

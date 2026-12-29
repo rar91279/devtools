@@ -815,6 +815,11 @@ export class TimelineTab {
     return !this.loaded && item.page < this.page;
   }
 
+  /** page is a parameter so that the template follows it; the rows of a loaded file have no id */
+  highlightId(item: TimelineItem, page: number): string | null {
+    return item.page < page ? null : item.row.componentId ?? null;
+  }
+
   get componentGone(): boolean {
     return this.componentDetached || (!!this.selected && this.isOfOldPage(this.selected));
   }
@@ -1048,10 +1053,15 @@ export class TimelineTab {
     const otherDocument = this.timeOrigin !== undefined && snapshot.timeOrigin !== this.timeOrigin;
     this.timeOrigin = snapshot.timeOrigin;
     if (otherDocument) {
-      this.page++;
-      // Only the reload of a frame is never reported
-      this.turnedEarly = !this.debugHost.frameURL;
-      if (since > 0) {
+      const { page } = this;
+      // Chrome reports no reload of a frame, so the host looks for one and tells every tab
+      if (this.debugHost.frameURL) await this.debugHost.documentsChecked();
+      const told = this.page !== page;
+      if (!told) {
+        this.page++;
+        this.turnedEarly = !this.debugHost.frameURL;
+      }
+      if (told || since > 0) {
         this.lastSeq = 0;
         return this.pull();
       }
