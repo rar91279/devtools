@@ -408,7 +408,7 @@ When hidden values for item texts are looked for in a component around the repea
 - **THEN** the component that shows the token has no item text, and one that shows `session.user` keeps its text
 
 ### Requirement: Default content of an Aurelia 1 slot
-The components in the default content that an Aurelia 1 `<slot>` shows SHALL be children of the component whose template has the slot, once each, with their bindings and owner. When the slot is filled, or hands its content on to a slot of another component, they SHALL NOT be listed. Memory, Resources and the leak check SHALL walk them too.
+The components in the default content that an Aurelia 1 `<slot>` shows SHALL be children of the component whose template has the slot, once each, with their bindings and owner. When the slot is filled, or Aurelia does not show them because the slot hands its content on to a slot of another component, they SHALL NOT be listed. Memory, Resources and the leak check SHALL walk them too.
 
 #### Scenario: Default content [unit]
 - **WHEN** `info-panel` shows its slot with the default `<help-text>`

@@ -82,10 +82,11 @@ describe.skipIf(!existsSync(FIXTURE))('bindings in the default content of a real
   });
 
   it('are found when a named slot shows its default in the slot of another component', async () => {
-    const { rows, goesTo, on, text } = await open(`<outer-box><slot name="body" slot="body">${IN_SLOT}</slot></outer-box>`, undefined, { 'outer-box': '<p><slot name="body">box</slot></p>' });
+    const { rows, goesTo, on, text, idOf } = await open(`<outer-box><slot name="body" slot="body">${IN_SLOT}</slot></outer-box>`, undefined, { 'outer-box': '<p><slot name="body">box</slot></p>' });
     expect(text()).toBe('HelpxHelp');
     expect(rows()).toEqual(['binding-0 title=hint', 'binding-1 textContent=hint', 'binding-2 click=close()']);
     expect(goesTo('hint')).toEqual(['i.title', 'i.text', 'help-text.text']);
+    expect(idOf('help-text')).toBeTruthy();
     expect(on('button')).toEqual(['binding-2 click=close()']);
   });
 
