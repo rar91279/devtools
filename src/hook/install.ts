@@ -1037,7 +1037,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
 
     // Elements selection only: `host` is the containing component's element
     bindingsOn: (node, host) => {
-      const controller = hostedV2(host) ?? host?.au?.controller;
+      const controller = hostedV2(host) ?? host?.au?.controller ?? v1Placed()(host);
       return controller ? bindingsOn(node, controller) : null;
     },
 
