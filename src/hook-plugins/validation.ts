@@ -61,8 +61,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
         .filter((result) => result?.valid === false)
         .map(({ propertyName, object, message, rule }) => {
           const property = String(propertyName ?? '');
-          // Aurelia 1 keeps the value of an observed property on its observer
-          return { property, message: String(message ?? ''), rule: String(rule?.messageKey ?? ''), value: valueText?.(object, property) ?? valueText?.(object?.__observers__?.[property], 'currentValue') };
+          return { property, message: String(message ?? ''), rule: String(rule?.messageKey ?? ''), value: valueText?.(object, property) };
         }),
       validated: !!results.length,
     };

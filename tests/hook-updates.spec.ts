@@ -678,6 +678,20 @@ describe('recent updates', () => {
       expect(run).not.toHaveBeenCalled();
     });
 
+    it('takes the old value of an @observable and of a property that Aurelia 1 observes', () => {
+      const $controller = { definition: { name: 'user-card' } };
+      const run = mock(() => 'from a getter');
+      const v2 = Object.defineProperty({}, 'count', { get: Object.assign(run, { getObserver: run }), set() {} });
+      const v1 = Object.defineProperties({}, { _count: { value: undefined }, count: { get: Object.assign(mock(run), { dependencies: ['_count'] }), set() {} } });
+      const hidden = Object.defineProperty(Object.assign(Object.create(v1), { $controller }), '_count', { value: 3 });
+      const observed = Object.defineProperty({ $controller, __observers__: { count: { currentValue: 3 } } }, 'count', { get: run });
+      expect(first(Object.assign(Object.create(v2), { $controller, $observers: { count: { getValue: () => 3 } } }), 'count', 1)).toMatchObject({ value: '1', previous: '3' });
+      expect(first(hidden, 'count', 1)).toMatchObject({ value: '1', previous: '3' });
+      expect(first(observed, 'count', 1)).toMatchObject({ value: '1', previous: '3' });
+      for (const proto of [v2, v1]) expect('previous' in first(Object.assign(Object.create(proto), { $controller }), 'count', 1)).toBe(false);
+      expect(run).not.toHaveBeenCalled();
+    });
+
     it('reads what an attribute interpolation left before', () => {
       const span = element('span', { title: 'Doubled: 2' });
       const s = setup();
@@ -725,14 +739,14 @@ describe('recent updates', () => {
       const s = setup();
       const $controller = { definition: { name: 'user-card' } };
       let stored: unknown;
-      const observed = Object.defineProperty({ $controller }, 'label', { get: Object.assign(() => stored, { getObserver: () => ({ getValue: () => stored }) }), configurable: true });
+      const observed = Object.defineProperty({ $controller, $observers: { label: { getValue: () => stored } } }, 'label', { get: Object.assign(() => stored, { getObserver() {} }), configurable: true });
       const b = interpolation(s, observed, 'label', (n) => (stored = `Hi ${n}`));
       b.write();
       expect(b.newest()).toMatchObject({ target: 'user-card.label', value: '"Hi 2"' });
 
       const reads: string[] = [];
       const getter = (name: string) => () => reads.push(name);
-      const computed = Object.defineProperty({ $controller }, 'label', { get: Object.assign(getter('computed'), { getObserver: () => ({ $get: getter('$get'), getValue: getter('getValue') }) }) });
+      const computed = Object.defineProperty({ $controller, $observers: { label: { $get: getter('$get'), getValue: getter('getValue'), handleChange() {} } } }, 'label', { get: Object.assign(getter('computed'), { getObserver: getter('getObserver') }) });
       const own = Object.defineProperty({ $controller }, 'label', { get: getter('own') });
       const inherited = Object.assign(Object.create(Object.defineProperty({}, 'label', { get: getter('inherited') })), { $controller });
       const webComponent = Object.assign(document.createElement('x-card'));

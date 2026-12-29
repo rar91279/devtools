@@ -1,8 +1,13 @@
 import { describe, it, expect, mock } from 'bun:test';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { computed, DI, IObserverLocator, IPlatform, observable, PLATFORM, Registration } from 'aurelia';
+import { DirtyChecker } from '@aurelia/runtime';
 import { validationTools, MAX_CONTROLLERS, MAX_FIELDS } from '@/hook-plugins/validation';
 import type { AppRecord } from '@/hook/apps';
 import { KIT_HELPERS } from './plugin-kit';
 
+const V1_BINDING = path.join(import.meta.dir, '..', 'e2e', 'fixtures', 'aurelia1-app', 'node_modules', 'aurelia-binding', 'dist', 'commonjs', 'aurelia-binding.js');
 const RULES_KEY = 'au:annotation:validation-rules:__default';
 const metadata: symbol = (Symbol as any).metadata ?? Symbol.for('Symbol.metadata');
 
@@ -169,7 +174,7 @@ describe('value of an error', () => {
     return validationTools({ ...kitFor([v2Record(root)]), ...kit }).validationSnapshot().controllers[0].errors;
   };
   const valueOf = (object: unknown, propertyName: string | undefined = 'name') => errorsOf([{ valid: false, propertyName, object, message: 'Wrong.', rule: new Rule('custom') }])[0].value;
-  const accessor = (get: () => unknown, observer?: object) => Object.defineProperty({}, 'name', { get: observer ? Object.assign(get, { getObserver: () => observer }) : get, enumerable: true });
+  const accessor = (get: () => unknown, observer?: object) => Object.defineProperty({ ...(observer && { $observers: { name: observer } }) }, 'name', { get: observer ? Object.assign(get, { getObserver: () => observer }) : get, enumerable: true });
 
   it('previews what an own property holds, an empty text too', () => {
     expect([valueOf({ name: '' }), valueOf({ name: 'Al' }), valueOf({ name: 3 }), valueOf({ name: null }), valueOf({ name: { id: 1 } })]).toEqual(['""', '"Al"', '3', 'null', '{id: 1}']);
@@ -193,7 +198,7 @@ describe('value of an error', () => {
     const get = mock(() => 'computed');
     class Order { get name() { return get(); } }
     const v1 = Object.defineProperty(accessor(get), '__observers__', { value: { name: { dirtyChecker: {}, oldValue: 'old', getValue: get } } });
-    expect([valueOf(accessor(get)), valueOf(accessor(get, { $get: get, getValue: get })), valueOf(new Order()), valueOf(v1)]).toEqual([undefined, undefined, undefined, undefined]);
+    expect([valueOf(accessor(get)), valueOf(accessor(get, { $get: get, getValue: get, handleChange() {} })), valueOf(new Order()), valueOf(v1)]).toEqual([undefined, undefined, undefined, undefined]);
     expect(get).not.toHaveBeenCalled();
   });
 
@@ -212,6 +217,97 @@ describe('value of an error', () => {
 
   it('has none with the hook of an older build', () => {
     expect(errorsOf([{ valid: false, propertyName: 'name', object: { name: 'Al' }, message: 'Wrong.', rule: new Rule('custom') }], { valueText: undefined })).toEqual([{ property: 'name', message: 'Wrong.', rule: 'custom', value: undefined }]);
+  });
+
+  describe('of an @observable property', () => {
+    const onClass = () => {
+      class Order { name: unknown; }
+      delete (Order.prototype as any).name;
+      (observable('name') as any)(Order, { kind: 'class', name: 'Order' });
+      return Object.create(Order.prototype);
+    };
+    const onField = (initial: unknown) => {
+      const initializers: Array<(this: unknown) => void> = [];
+      const init = (observable as any)(undefined, { kind: 'field', name: 'name', addInitializer: (fn: () => void) => initializers.push(fn) });
+      const order: any = {};
+      init.call(order, initial);
+      initializers.forEach((fn) => fn.call(order));
+      return order;
+    };
+
+    it('reads what Aurelia 2 stores for the class and for the field', () => {
+      const [first, second] = [onClass(), onField('Bo')];
+      expect([valueOf(first), valueOf(second)]).toEqual([undefined, undefined]);
+      expect(['$observers' in first, '$observers' in second]).toEqual([false, false]);
+      first.name = '';
+      void second.name;
+      expect([valueOf(first), valueOf(second)]).toEqual(['""', '"Bo"']);
+      second.name = 'Cy';
+      expect([valueOf(second), valueOf({ customer: second }, 'customer.name')]).toEqual(['"Cy"', '"Cy"']);
+    });
+
+    it('runs no getter that @computed of Aurelia 2 made, observed or not', () => {
+      const run = mock(() => 'computed');
+      class Order { first = 'Bo'; }
+      const get = (computed as any)('first')(run, { kind: 'getter', name: 'name' });
+      Object.defineProperty(Order.prototype, 'name', { get, configurable: true });
+      const order = new Order();
+      expect(valueOf(order)).toBeUndefined();
+      DI.createContainer().register(Registration.instance(IPlatform, PLATFORM), DirtyChecker).get(IObserverLocator).getObserver(order, 'name');
+      expect(Object.keys((order as any).$observers)).toContain('name');
+      run.mockClear();
+      expect(valueOf(order)).toBeUndefined();
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    // the shape that the decorators of aurelia-binding leave, for a run without the packages of the fixture
+    const v1Observable = (stored?: unknown) => {
+      const run = mock(function (this: any) { return this._name; });
+      const get = Object.assign(run, { dependencies: ['_name'] });
+      const proto = Object.defineProperties({}, {
+        _name: { value: stored, configurable: true, enumerable: false, writable: true },
+        name: { get, set() {}, configurable: true, enumerable: true },
+      });
+      return { order: Object.create(proto), run };
+    };
+
+    it('reads the hidden field of Aurelia 1, also while a view observes it', () => {
+      const { order, run } = v1Observable();
+      expect(valueOf(order)).toBeUndefined();
+      Object.defineProperty(order, '_name', { value: 'Bo', configurable: true, enumerable: false, writable: true });
+      expect(valueOf(order)).toBe('"Bo"');
+      Object.defineProperty(order, '_name', { get: run, configurable: true });
+      Object.defineProperty(order, '__observers__', { value: { _name: { currentValue: 'Cy' } } });
+      expect(valueOf(order)).toBe('"Cy"');
+      expect(['', null].map((stored) => valueOf(v1Observable(stored).order))).toEqual(['""', 'null']);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('runs no getter with @computedFrom of Aurelia 1', () => {
+      const run = mock(() => 'computed');
+      class Order { _name = 'Bo'; }
+      Object.defineProperty(Order.prototype, 'name', { get: Object.assign(run, { dependencies: ['_name'] }) });
+      expect(valueOf(new Order())).toBeUndefined();
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it.skipIf(!existsSync(V1_BINDING))('reads what the decorators of aurelia-binding store', async () => {
+      const { observable: v1, computedFrom } = await import(V1_BINDING);
+      class Order {}
+      v1('name')(Order);
+      const order: any = new Order();
+      expect(valueOf(order)).toBeUndefined();
+      order.name = 'Bo';
+      expect(valueOf(order)).toBe('"Bo"');
+      class Field {}
+      Object.defineProperty(Field.prototype, 'name', v1(Field.prototype, 'name', { configurable: true, enumerable: true, writable: true, initializer: () => '' }));
+      expect(valueOf(new Field())).toBe('""');
+      const run = mock(() => 'computed');
+      class Getter {}
+      Object.defineProperty(Getter.prototype, 'name', computedFrom('first')(Getter.prototype, 'name', { get: run, configurable: true }));
+      expect(valueOf(new Getter())).toBeUndefined();
+      expect(run).not.toHaveBeenCalled();
+    });
   });
 
   it('tells the tab when the value of a listed error changes', () => {

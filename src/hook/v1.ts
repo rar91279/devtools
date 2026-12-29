@@ -91,6 +91,13 @@ export const fieldState = (controller: any, viewModel: any) => {
   };
 };
 
+/** Aurelia 1: @observable keeps the value of an accessor beside it, not enumerable, under _name */
+export const isV1Observable = (proto: any, name: string, get: any): boolean => {
+  // shortcut: a hand-written @computedFrom('_x') getter and setter with a non-enumerable _x on the prototype also counts, upgrade on a user report
+  const twin = get.dependencies && ownDesc(proto, `_${name}`);
+  return !!twin && 'value' in twin && !twin.enumerable;
+};
+
 /** @observable class accessors that are not bindables, nearest class first; reads descriptors only, runs no getter */
 export function observableNames(controller: any, viewModel: any): string[] {
   const v1 = !!controller?.behavior;
@@ -101,9 +108,7 @@ export function observableNames(controller: any, viewModel: any): string[] {
       if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
       const get: any = desc.get;
       if (!isFunction(get) || !isFunction(desc.set)) continue;
-      // shortcut: a hand-written @computedFrom('_x') getter and setter with a non-enumerable _x on the prototype also counts, upgrade on a user report
-      const twin = v1 && ownDesc(proto, `_${name}`);
-      if (v1 ? !!get.dependencies && !!twin && 'value' in twin && !twin.enumerable : isFunction(get.getObserver)) names.push(name);
+      if (v1 ? isV1Observable(proto, name, get) : isFunction(get.getObserver)) names.push(name);
     }
   }
   return names;

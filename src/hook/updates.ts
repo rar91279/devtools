@@ -6,10 +6,10 @@ import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
 import type { PerformanceTrack } from './performance-track';
 import { HIDDEN, namesSecret } from '../shared/hide-secrets';
-import { componentName } from './v1';
+import { componentName, isV1Observable } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
-import { fromEntries, isObject, isString, maxOf, minOf, ownDesc, valuesOf } from './natives';
+import { fromEntries, isObject, isString, levelsOf, maxOf, minOf, ownDesc, valuesOf } from './natives';
 
 type Controller = any;
 
@@ -63,20 +63,24 @@ const hold = (value: unknown): Held =>
 
 /** What an object or element holds under a key, or what a text node says, without running a getter of the app. Of an element the attribute comes first, or the property */
 const resultOf = (target: any, key: string, property?: boolean): unknown => {
-  const own = ownDesc(target, key);
-  if (own) {
-    // Aurelia's accessor on an observed property; a ComputedObserver ($get) would run the app's getter
-    const observer = (own.get as any)?.getObserver?.();
-    return own.get ? (observer && !observer.$get ? observer.getValue() : NONE) : own.value;
+  if (!ownDesc(target, key)) {
+    if (target.nodeType === 3) return target.data;
+    // a web component's properties are the app's
+    if (target.nodeType === 1) return (property && key in target ? null : target.getAttribute(key)) ?? (target.localName.includes('-') ? NONE : target[key]);
   }
-  if (target.nodeType === 3) return target.data;
-  if (target.nodeType !== 1) {
-    // an Aurelia 1 bindable is a getter on the prototype; an observer that would run a getter of the app has no currentValue
-    const observer = target.__observers__?.[key];
-    return observer && 'currentValue' in observer ? observer.currentValue : NONE;
+  for (const level of levelsOf(target)) {
+    const desc = ownDesc(level, key);
+    if (!desc) continue;
+    const get: any = desc.get;
+    if (!get) return level !== target && desc.value === undefined ? NONE : desc.value;
+    // Aurelia 2: getObserver() itself would make a missing observer; one with handleChange would run a getter of the app
+    const observer = get.getObserver && target.$observers?.[key];
+    if (observer && !observer.handleChange) return observer.getValue();
+    // Aurelia 1: an observer that would run a getter of the app has no currentValue
+    const v1 = target.__observers__?.[key];
+    return v1 && 'currentValue' in v1 ? v1.currentValue : isV1Observable(level, key, get) ? resultOf(target, `_${key}`) : NONE;
   }
-  // a web component's properties are the app's
-  return (property && key in target ? null : target.getAttribute(key)) ?? (target.localName.includes('-') ? NONE : target[key]);
+  return NONE;
 };
 
 /** What the target holds before the first write of a binding; NONE where that is not sure */

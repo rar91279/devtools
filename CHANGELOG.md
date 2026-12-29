@@ -54,7 +54,7 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Router**: a route without parameters has *Navigate* in the place of *Use in Navigate*, and it goes there at once. With a parameter or a wildcard the button still fills the field, and a double-click and Alt+Enter always only do that. On Aurelia 1, going to the path that is already open no longer ends in "did not start". Aurelia 1 and 2.
 
-- **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. Aurelia 1 and 2.
+- **Validation**: an error shows the *Value* that failed, `""` or `"not-an-email"`, in the place of the rule, which its message already says and *Rules* lists. The tab never runs a getter of your app for it, and *Hide values* applies. An `@observable` property has its value there too. Aurelia 1 and 2.
 
 - **Open in editor** works without a setting on a page that a Vite dev server serves: the new entry *Dev server (Vite)* in *Open with* sends file and line to the server, which starts your editor, and the message says "Sent counter.ts:3 to the dev server. Nothing opened? Settings > Editor". An editor you chose counts on every page, and links in DevTools follow the same rule. Only on `http://localhost` and `http://127.0.0.1`. Aurelia 1 and 2.
 
