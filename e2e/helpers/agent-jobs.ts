@@ -29,8 +29,6 @@ export interface AgentJob {
   solve: (session: JobSession) => Promise<unknown>;
   /** the words of the last answer that name the place and the reason */
   answer: (version: number) => RegExp[];
-  /** the version whose answers leave out the reason, and what is missing: the job is not solved there */
-  gap?: { version: number; missing: string };
 }
 
 interface Node { id: string; name: string; children: Node[] }
@@ -147,12 +145,12 @@ export const JOBS: AgentJob[] = [
       await session.tool('aurelia_timeline', { action: 'start' });
       await session.click('.invoices');
       await session.tool('aurelia_timeline', { action: 'rows', layer: 'navigation' });
-      await read(session, 'router');
+      // on Aurelia 1 the row itself names the guard
+      if (session.version === 2) await read(session, 'router');
     },
     answer: (version) => (version === 2
       ? [/"current":\{"path":"orders"/, /"hooks":\[\{"name":"canLoad","owner":"invoice-list"/]
-      : [/"current":\{"path":"orders"/, /"component":"shop\/invoice-list"[^[\]]*"children":\[\][^[\]]*"hooks":null/]),
-    gap: { version: 1, missing: 'the guard canActivate of invoice-list, because the router area knows the hooks of the open route only' },
+      : [/"guard":"canActivate of InvoiceList"/, /"redirectedFrom":"\/invoices"/]),
   },
   {
     fault: 7,

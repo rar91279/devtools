@@ -217,9 +217,9 @@ test.describe('Router tab in real DevTools', () => {
 
   for (const { version, url, by } of [
     { version: 2, url: '/?fault=6', by: 'canLoad of invoice-list' },
-    { version: 1, url: 'http://localhost:4175/?fault=6', by: 'a guard' },
+    { version: 1, url: 'http://localhost:4175/?fault=6', by: 'canActivate of InvoiceList' },
   ]) {
-    test(`Aurelia ${version}: Routes says that a guard redirected and leads to its History row`, async ({ baseURL }) => {
+    test(`Aurelia ${version}: Routes names the guard that redirected and leads to its History row`, async ({ baseURL }) => {
       const app = context.pages()[0] ?? (await context.newPage());
       await app.goto(new URL(url, baseURL).href);
       await expect(app.locator('body')).toContainText('No open orders');

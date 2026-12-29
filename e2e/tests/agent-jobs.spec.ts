@@ -46,9 +46,8 @@ test.describe('Debugging jobs of an agent', () => {
     { version: 2, url: 'http://localhost:4192/' },
     { version: 1, url: 'http://localhost:4175/' },
   ]) {
-    for (const { fault, job, shows, lacks, solve, answer, gap } of JOBS) {
-      const missing = gap?.version === version ? gap.missing : undefined;
-      test(`job ${fault} "${job}" is ${missing ? 'not solved, a known gap,' : 'solved with few calls'} on Aurelia ${version}`, async () => {
+    for (const { fault, job, shows, lacks, solve, answer } of JOBS) {
+      test(`job ${fault} "${job}" is solved with few calls on Aurelia ${version}`, async () => {
         test.setTimeout(60_000);
         await app.goto(`${url}?fault=${fault}`);
         await expect(app.locator('h1')).toBeVisible();
@@ -79,7 +78,7 @@ test.describe('Debugging jobs of an agent', () => {
         await attempt();
         // Chrome can keep a removed component without a holder past one collection, as the guide says
         if (last.includes('No reason the extension can see')) await attempt();
-        console.log(`Aurelia ${version} job ${fault} ${job}: ${calls} calls, ${characters} characters${missing ? `, NOT SOLVED: ${missing}` : ''}`);
+        console.log(`Aurelia ${version} job ${fault} ${job}: ${calls} calls, ${characters} characters`);
 
         for (const words of answer(version)) expect(last).toMatch(words);
         if (shows) await expect(app.locator('body')).toContainText(shows);

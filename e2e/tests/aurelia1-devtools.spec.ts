@@ -670,15 +670,15 @@ test.describe('Aurelia 1 in real DevTools', () => {
 
     await panel.eval(`(() => { const input = document.querySelector('#panel-router .navigate-input'); input.value = '/users/locked'; input.dispatchEvent(new Event('input')); return true; })()`);
     await panel.eval(`([...document.querySelectorAll('#panel-router button')].find((b) => b.textContent.trim() === 'Go').click(), true)`);
-    await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Navigation to /users/locked was cancelled');
-    await expect.poll(() => panel.eval<string[]>(history)).toContainEqual(expect.stringMatching(/users\/locked cancelled$/));
+    await expect.poll(() => panel.eval<string>(`document.getElementById('router-navigate-result')?.textContent ?? ''`)).toBe('Navigation to /users/locked was cancelled by canActivate of UserDetail');
+    await expect.poll(() => panel.eval<string[]>(history)).toContainEqual(expect.stringMatching(/users\/locked cancelled by canActivate of UserDetail$/));
     // Aurelia 1 puts back the address before the redirect
     await expect(app).toHaveURL(/\/old-users$/);
     const outcome = `document.querySelector('#panel-router .navigation-outcome')?.textContent ?? ''`;
     const params = `!!document.querySelector('#panel-router .router-detail [role="region"][aria-label="Params"]')`;
     const row = (words: string) => `([...document.querySelectorAll('#panel-history [role="option"]')].find((el) => el.textContent.includes(${js(words)})).click(), true)`;
     await panel.eval(row('users/locked'));
-    await expect.poll(() => panel.eval<string>(outcome)).toBe('/users/locked cancelled');
+    await expect.poll(() => panel.eval<string>(outcome)).toBe('/users/locked cancelled by canActivate of UserDetail');
     expect(await panel.eval<boolean>(params)).toBe(false);
     expect(await panel.eval<boolean>(`!!document.getElementById('router-navigate-result')`)).toBe(false);
     // the redirect led to the page that is still open
