@@ -2802,7 +2802,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | Finding | Decision | Reason |
 |---|---|---|
 | Agents get the method behind "Most time in", store actions in `aurelia_timeline`, and the value of a validation error | open | `hook-agents.js` has 13 bytes left; the actions need hook bytes. They read actions with the store tool |
-| The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | planned, 101/13 | the accessor is on the prototype and looks like a getter of the app; found while building 100/13, and there is no room in `hook.js` |
+| The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | built, 101/13 | read from what Aurelia stores; on a field of Aurelia 2 such an error even broke the whole tab |
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
 | An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | planned, 101/16 | only the fields of objects carry the reason; more needs bytes in `hook.js`, found while building 100/15 |
@@ -2841,6 +2841,7 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
 | Right after a Profiler recording stops, the leak check can report components that nothing holds | open, one more collection built in 101/12 | QA measures in the Linux container whether it helps; if not, the step in `src/shared/leak-evals.ts` goes away again. The Profiler holds no component after *Stop* (read in the code, 101/12). Seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
+| *Sources* of an Aurelia 2 getter with `@computed` that nothing has observed yet finds nothing | open | found in 101/13, tried in a unit test: `memberSource` in `reactivity.ts` calls `getObserver()` without the object, which throws. Once observed, the getter it finds is the wrapper of Aurelia, read in the code only |
 | One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | built, 101/2 | the payloads of one answer share 20,000 characters |
 | Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | built, 101/3 | the page hides before the cut, for a message and for a property |
 | The text behind a repeated component is the same in every row when a label comes first ("Type:") | built, 101/4 | left out when all items of a repeat have the same; one item keeps it |
@@ -2899,7 +2900,7 @@ Checked against HEAD:
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component`, built: `hook.js` 259,696 (+509, 304 left; 101/12, 101/13 and 101/16 plan 289) |
 | Links | the plain id was right since 813d8c93; the highlight of an old row and a reload of the iframe alone were true | 101/11 `links-keep-page-and-frame`, built, panel only: `hook.js` stays at 259,696 |
 | False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak`, built, the second part to be measured by QA: `hook.js` 259,720 (+24, 280 left) |
-| Value of `@observable` | true | 101/13 `validation-observable-value` |
+| Value of `@observable` | true; `@observable` on a field of Aurelia 2 even broke the tab | 101/13 `validation-observable-value`, built: `hook.js` 259,881 (+161, 119 left), `hook-plugins.js` 19,951 (-43, 49 left) |
 | Vite editor | true, both parts | 101/14 `vite-editor-one-source` |
 | Low Messaging detail | true, in every tab with a split | 101/15 `messaging-detail-height` |
 | Frozen lists | true | 101/16 `frozen-lists` |
