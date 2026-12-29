@@ -219,6 +219,20 @@ describe('EditorOpener', () => {
       await first;
       expect(opener.prefs.preset).toBe('jetbrains');
     });
+
+    it('waits at a click for a read that started after it', async () => {
+      const opener = await page(null);
+      const answers: ((base: string | null) => void)[] = [];
+      viteBase.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+      const opened = opener.open(TARGET);
+      void opener.readDefault();
+      answers[0](null);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(openInEditor).not.toHaveBeenCalled();
+      answers[1](VITE);
+      await opened;
+      expect(openInEditor.mock.calls[0][1].preset).toBe('vite');
+    });
   });
 
   describe('root per origin', () => {

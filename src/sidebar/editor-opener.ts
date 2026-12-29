@@ -37,6 +37,7 @@ export class EditorOpener {
   /** Where the Vite dev server that serves the page answers */
   private viteBase: string | null = null;
   private viteRead = 0;
+  private newestRead: Promise<void> = Promise.resolve();
   /** The inspected page origin the root belongs to; null while it cannot be read */
   origin: string | null = null;
   /** Set by the shell from com.chrome.devtools.json; never saved on its own */
@@ -71,11 +72,15 @@ export class EditorOpener {
   }
 
   /** The default depends on the page; read again at a click, because the page can load its scripts after it was read */
-  async readDefault(): Promise<void> {
-    if (!this.isDefault) return;
-    const read = ++this.viteRead;
+  readDefault(): Promise<void> {
+    if (this.isDefault) this.newestRead = this.readViteBase(++this.viteRead);
+    return this.newestRead;
+  }
+
+  private async readViteBase(read: number): Promise<void> {
     const viteBase = await this.debugHost.viteBase().catch(() => null);
-    if (read !== this.viteRead || viteBase === this.viteBase) return;
+    if (read !== this.viteRead) return this.newestRead;
+    if (viteBase === this.viteBase) return;
     this.viteBase = viteBase;
     this.load();
   }
