@@ -14,7 +14,8 @@ Contracts: `architecture.md` section 4. New in `types.ts`: nothing.
 
 ## Decisions
 
-- One number in `split-pane.ts`, no new bindable.
+- One number in `split-pane.ts` for the least heights, no bindable for it.
+- After the review: Services alone asks for 240 px as the height its start pane opens with (`stacked-least`), because two lists share that pane.
 
 ## Risks
 

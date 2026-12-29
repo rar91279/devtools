@@ -11,6 +11,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [ ] 2.1 [e2e] each tab with a split at 299 x 400 px and at 1,280 x 800 px; screenshots only if a picture of the guide changes.
+- [ ] 2.2 [e2e] write the measured heights of `.services-options` at 299 x 400 px and 299 x 500 px, by default and at End, into Results.
 
 ## Results
 
@@ -24,14 +25,23 @@ Verify first:
 
 Built:
 
-- `least` in `split-pane.ts` limits both least sizes to 96 px when stacked. No new bindable, no change in a tab.
+- `least` in `split-pane.ts` limits both least sizes to 96 px when stacked.
 - The 5 px of the separator belong to the end pane, as side by side: at End it shows 91 px. In 246 px the detail starts with 143 px.
-- The two panes on the left of Services are in a split of their own (60 and 80 px). When Services is stacked in a low panel, they now share less height than the 240 px before, and scroll.
+- Services has two lists in its start pane, in a split of their own (60 and 80 px). With the 96 px rule alone that pane opened with 98 px in a split 246 px high, and the service list had no room for a row. So `stacked-least="240"` on the outer split of Services lets it open with 240 px again, or with what the detail leaves; Home and dragging still go down to 96 px.
+
+Height of the service list, worked out from the code (search row 26 px, separator 5 px, column head 20 px, tree at 60 px or 35 %), not measured in a browser:
+
+| Split of Services | Start pane, 96 px rule alone | Service list | Start pane now | Service list now |
+|---|---|---|---|---|
+| 246 px high | 98 px | 0 px | 150 px | about 39 px, one full row |
+| 346 px high | 138 px | about 27 px | 240 px | about 114 px |
+
+At Home in a low split the service list still shows no row; that is what the user chose with the key.
 
 One old unit expectation changed: End in a stacked split of 800 px stores 0.88, before 0.7.
 
 Bytes: no hook byte. `hook.js` 259,881 (119 left), `hook-plugins.js` 19,951 (49), `hook-agents.js` 29,953 (47), `prehook.js` 3,702 (394).
 
-E2E, added and not run: "Low and narrow: at 299 x 400 px ..." in `messaging-panel.spec.ts`. The split is the same component on Aurelia 1, so it runs on one fixture.
+E2E, added and not run: "Low and narrow: at 299 x 400 px ..." in `messaging-panel.spec.ts`. The split is the same component on Aurelia 1, so it runs on one fixture. "Low and narrow: at 299 px a service row shows ..." in `services.spec.ts` measures the service list at 299 x 400 px and 299 x 500 px and writes the heights into the report as annotations.
 
 The guide needed no change: it names no least size.
