@@ -103,7 +103,7 @@ A click on the value of an editable primitive row SHALL start editing, with the 
 - **THEN** the row expands and no editor opens
 
 ### Requirement: Nested values are edited by path
-A nested Bindables or Properties row SHALL be written by `setPropertyPath(componentId, path, value)` from a top-level name. The hook SHALL change an array item with `splice`, a key by assignment and a Map entry's value with `Map.prototype.set` under its original key, SHALL refuse Set items, getter-only and frozen parents with "This value cannot be changed here" and SHALL answer "The value at <path> is no longer there" for a missing step. Pending and errors SHALL match top-level edits.
+A nested Bindables or Properties row SHALL be written by `setPropertyPath(componentId, path, value)` from a top-level name. The hook SHALL change an array item with `splice`, a key by assignment and a Map entry's value with `Map.prototype.set` under its original key, SHALL refuse Set items, getters, frozen objects and arrays with "This value cannot be changed here" and SHALL answer "The value at <path> is no longer there" for a missing step. Pending and errors SHALL match top-level edits.
 
 #### Scenario: Object key updates the page [e2e]
 - **WHEN** the user expands `app` > `users` > `0` and edits `name` to `Ann`
@@ -656,7 +656,7 @@ On a focused value row ArrowRight SHALL open an expandable value, or go to its f
 - **THEN** the object is open
 
 ### Requirement: Frozen values offer no change
-A field that cannot be written, as in a frozen object, SHALL offer neither "Edit value" nor "Delete", in the menu, by key or by click. Copy, Log to console and the sentence why it has no watch SHALL stay. A value of a sealed object SHALL stay editable. Aurelia 1 and Aurelia 2.
+A field that cannot be written, as in a frozen object, SHALL offer neither "Edit value" nor "Delete", in the menu, by key or by click. Copy, Log to console and the sentence why it has no watch SHALL stay. The same SHALL hold for an item of a frozen array. A frozen or sealed array or object SHALL offer no "Add item" and no "Add property". A value of a sealed object SHALL stay editable. Aurelia 1 and Aurelia 2.
 
 #### Scenario: Frozen object [unit]
 - **WHEN** `limits` is frozen and `max` is shown
@@ -669,3 +669,27 @@ A field that cannot be written, as in a frozen object, SHALL offer neither "Edit
 #### Scenario: In Chrome [e2e]
 - **WHEN** the frozen `limits` of the order form is opened, on both fixtures
 - **THEN** `maxQuantity` has no "Edit value"
+
+#### Scenario: Frozen array [unit]
+- **WHEN** `tags` is a frozen array and its first item is shown, also in a group of a long array
+- **THEN** the item has no "Edit value" and no "Delete", F2 opens no editor, and `tags` has no "Add item"
+
+#### Scenario: Sealed array [unit]
+- **WHEN** the array is sealed
+- **THEN** an item has "Edit value" but no "Delete"
+
+#### Scenario: Typed array [unit]
+- **WHEN** the value is a `Uint8Array`
+- **THEN** its items stay editable
+
+#### Scenario: The page takes the edit [unit]
+- **WHEN** a value of a sealed object, an item of a sealed array or the value of an entry of a frozen Map is edited
+- **THEN** the page has the new value, and "Add" or "Delete" sent to a sealed or frozen object or array is refused and changes nothing
+
+#### Scenario: Frozen Map [unit]
+- **WHEN** a Map is frozen
+- **THEN** its entries stay editable and "Add entry" is offered, because a frozen Map can still change
+
+#### Scenario: Frozen array in Chrome [e2e]
+- **WHEN** a frozen array of the order form is opened, on both fixtures
+- **THEN** its first item has no "Edit value"

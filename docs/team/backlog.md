@@ -2805,7 +2805,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | The Value of a validation error is empty for an `@observable` property on Aurelia 1, and on Aurelia 2 when `@observable` stands on the class | built, 101/13 | read from what Aurelia stores; on a field of Aurelia 2 such an error even broke the whole tab |
 | The Vite dev server as editor on another address (`https`, an address in the network, `*.localhost`) | open | the manifest allows only `http://localhost` and `http://127.0.0.1`; without a permission the answer cannot be read. JetBrains IDEs stay the default there |
 | An app served below a path like `/aurelia-app/src/` counts as framework code in stacks | open | the path looks like the one of an Aurelia package outside `node_modules`; telling them apart needs a list of package names in `hook.js`. The webpack form `webpack://aurelia-app/src/` is app code |
-| An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | planned, 101/16 | only the fields of objects carry the reason; more needs bytes in `hook.js`, found while building 100/15 |
+| An item of a frozen array still offers "Edit value" and "Delete", and a frozen object "Add property"; the page refuses all three with a message | built, 101/16 | the hook marks frozen and sealed values; it also refused every edit in a sealed object and in a frozen Map, which works now |
 | The first update of a binding that switches one class, style or attribute (`active.class`, `x.attr`) shows no old value | open | the target property of such a binding can be the name of another property of the element, such as `hidden`; found while building 100/17 |
 | A rejection of an async event handler names its component | built, 101/10 | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
@@ -2904,7 +2904,7 @@ Checked against HEAD:
 | Value of `@observable` | true; `@observable` on a field of Aurelia 2 even broke the tab | 101/13 `validation-observable-value`, built: `hook.js` 259,881 (+161, 119 left), `hook-plugins.js` 19,951 (-43, 49 left) |
 | Vite editor | true, both parts | 101/14 `vite-editor-one-source`, built, no hook byte |
 | Low Messaging detail | true, in every tab with a split | 101/15 `messaging-detail-height`, built, no hook byte |
-| Frozen lists | true | 101/16 `frozen-lists` |
+| Frozen lists | true; also, *Edit value* in a sealed object and every action of a frozen Map or Set was offered but always refused | 101/16 `frozen-lists`, built: `hook.js` 259,950 (+69, 50 left) |
 
 ### Not in this round
 
@@ -2917,4 +2917,5 @@ Checked against HEAD:
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 6 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | open | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
 | On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | open | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
+| An object or array closed with `Object.preventExtensions` alone still offers *Add property* or *Add item*, which is refused with a message | open | found in 101/16: a mark of its own needs more bytes in `hook.js`, which has 50 left; its fields can be edited and deleted |
 | The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |

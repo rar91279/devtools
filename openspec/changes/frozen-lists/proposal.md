@@ -8,6 +8,7 @@ An item of a frozen array offers "Edit value" and "Delete", and a frozen object 
 
 - The items of a frozen array have no "Edit value" and no "Delete", the array has no "Add item".
 - A frozen or sealed object has no "Add property".
+- A value in a sealed object or array and the entries of a frozen Map or Set can really be changed; the hook refused them.
 - Copy, Log to console and Watch stay as they are.
 
 **Aurelia 1:** the same.
@@ -20,9 +21,9 @@ None.
 
 ### Modified Capabilities
 
-- `component-live-state`: Frozen values offer no change
+- `component-live-state`: Frozen values offer no change, Nested values are edited by path
 
 ## Impact
 
-- `src/hook/debug-values.ts`, `src/shared/types.ts`, `src/sidebar/components/property-list.ts`; the fixtures
+- `src/hook/debug-values.ts`, `src/hook/property-path.ts`, `src/shared/types.ts`, `src/sidebar/components/property-list.ts`; the fixtures
 - Bytes, measured in a scratch build: `hook.js` +74
