@@ -3007,6 +3007,7 @@ Checked against HEAD:
 | "This component is no longer on the page." can be said while an Aurelia 1 iframe reloads, before the component is selected again | open | seen in 1 of 4 runs, right again a moment later |
 | `leak-check-devtools.spec.ts` "does not report a route component that was inspected and had a value expanded on Aurelia 2" sometimes reports `user-detail` on Linux | open | 1 of 10 and once in the whole suite; 0 of 40 in a later run, 1 of 40 with the build of round 101, so it is older. The cause is not known |
 | Under `SLOW=4` the paint limit of 300 ms in `tree-virtualisation-devtools.spec.ts` is too low | open | 5 of 8 on Aurelia 1. The limit is for a normal computer; the test could skip it with `SLOW` |
+| `console-references-devtools.spec.ts:82`: Alt+L on the focused row `counter` of the component tree logged nothing within 5 s, after two logs that worked | open, seen once | whole suite on Linux at 895f221e, passed on the retry. The cause is not known |
 
 Failed once beside other tests and not again alone: `property-watch-devtools.spec.ts` "Log and pause come back on counter.value after a reload on Aurelia 2" (Windows, then 5 of 5) and `search-cost-devtools.spec.ts` "Aurelia 1: Seven searches" (Linux, a time limit, then 10 of 10).
 
