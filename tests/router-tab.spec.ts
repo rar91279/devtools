@@ -1024,6 +1024,26 @@ describe('RouterTab view model', () => {
       expect(line()).toBeNull();
     });
 
+    it('names the guard of an Aurelia 1 redirect, without a look at the routes', async () => {
+      on([], { route: 'invoices', params: {}, query: {} }, { version: 1 });
+      await start();
+      shell.push(nav('start', 1, 0, { instructions: 'invoices' }), nav('end', 1, 9, { instructions: 'orders', redirectedFrom: '/invoices', guard: 'canActivate of InvoiceList' }));
+      await read();
+      expect(line()).toBe('/invoices redirected to orders by canActivate of InvoiceList');
+      expect(host.testRoute).not.toHaveBeenCalled();
+    });
+
+    it('names the guard that cancelled on Aurelia 1, also in the line under Navigate', async () => {
+      on([], { route: 'users/:id', params: {}, query: {} }, { version: 1 });
+      await start();
+      tab.navigateValue = 'users/2';
+      await tab.go();
+      shell.push(nav('start', 1, 0, { instructions: 'users/2' }), nav('cancel', 1, 9, { instructions: 'users/2', guard: 'canActivate of UserDetail' }));
+      await read();
+      expect(tab.history[0].extra).toBe('cancelled by canActivate of UserDetail');
+      expect(tab.result!.text).toBe('Navigation to users/2 was cancelled by canActivate of UserDetail');
+    });
+
     it.each([
       ['/invoices?a=1', '/orders?a=1', '/invoices redirected to orders'],
       ['/?a=1#/invoices', '/?a=1#/orders', '/invoices redirected to orders'],

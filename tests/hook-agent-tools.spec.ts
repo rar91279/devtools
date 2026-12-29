@@ -1223,6 +1223,12 @@ describe('aurelia_timeline', () => {
     expect((await run('aurelia_timeline', { action: 'rows', limit: 3 })).rows[0].payload.reason).toBe('cancelled');
   });
 
+  it('hands on the guard the hook named on Aurelia 1', async () => {
+    const row = { id: 'r1', seq: 1, t: 1, layer: 'navigation', title: 'Navigated', detail: { id: 1 }, payload: { id: 1, instructions: 'orders', redirectedFrom: '/invoices', guard: 'canActivate of InvoiceList' } };
+    const { run } = discover({ timeline: () => ({ rows: [row], dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+    expect((await run('aurelia_timeline', { action: 'rows' })).rows[0].payload.guard).toBe('canActivate of InvoiceList');
+  });
+
   it('names the layers the panel leaves out, only the asked one with a layer', async () => {
     const { run } = timeline();
     await run('start');

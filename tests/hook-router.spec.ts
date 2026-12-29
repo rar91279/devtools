@@ -1005,6 +1005,37 @@ describe('Aurelia 1 router', () => {
     ]);
   });
 
+  // tests/hook-v1-guard.spec.ts has the cases with aurelia-router itself, where the packages of the fixture are installed
+  it.each([
+    ['canceled', 4, 'canActivate of InvoiceList'],
+    ['canceled', 3, 'authorize of RoleStep'],
+    ['canceled', 1, undefined],
+    ['canceled', 5, undefined],
+    ['error', 4, undefined],
+  ])('gives a v1 navigation that ends as %s at step %i the guard %p', (outcome, last, guard) => {
+    const { record, ea, router } = v1RouterFixture();
+    class RoleStep {}
+    class InvoiceList {
+      canActivate() {}
+    }
+    const slot = (slotName: string, steps: unknown[] = []) => ({ slotName, steps });
+    const ran: number[] = [];
+    router.pipelineProvider = {
+      steps: [class {}, class {}, class {}, slot('authorize', [RoleStep]), class {}, slot('preActivate', [class {}]), class {}, class {}, slot('preRender'), class {}, slot('postRender')],
+      createPipeline: () => ({ steps: Array.from({ length: 9 }, (_, i) => (_instruction: unknown, next: () => void) => (ran.push(i), i < last && next())) }),
+    };
+    const emit = mock();
+    installRouterTaps([record], emit);
+    const instruction = { fragment: 'invoices', router, plan: { default: { strategy: 'replace' } }, viewPortInstructions: { default: { component: { viewModel: new InvoiceList() } } } };
+    ea.publish('router:navigation:processing', { instruction });
+    const { steps } = router.pipelineProvider.createPipeline(true);
+    const run = (i: number): void => steps[i](instruction, () => run(i + 1));
+    run(0);
+    ea.publish(`router:navigation:${outcome}`, { instruction, result: {} });
+    expect(ran).toHaveLength(last + 1);
+    expect(emit.mock.calls.at(-1)![1].guard).toBe(guard);
+  });
+
   it('marks a v1 navigation that the router redirected to another instruction', () => {
     const { record, ea, router } = v1RouterFixture();
     const emit = mock();

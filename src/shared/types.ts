@@ -728,7 +728,7 @@ export type RouteHookName =
   | 'authorize' | 'preActivate' | 'preRender' | 'postRender';
 export interface RouteHookInfo { name: RouteHookName; owner: string; source: 'component' | 'lifecycle' | 'pipeline' }
 export type RouteSourceTarget = number | 'fallback';
-export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string; redirectedFrom?: string; /** Cancel events of @aurelia/router: its own text, see cancelText */ reason?: string }
+export interface RouterNavigationEvent { channel: string; id: number | null; instructions: string; trigger: string | null; error?: string; redirectedFrom?: string; /** Cancel events of @aurelia/router: its own text, see cancelText */ reason?: string; /** Aurelia 1, cancelled or redirected: the only guard that can have done it, "canActivate of InvoiceList" */ guard?: string }
 
 // services-tab
 export type ServiceLifetime = 'singleton' | 'transient' | 'instance' | 'callback' | 'alias' | 'array' | 'unknown';

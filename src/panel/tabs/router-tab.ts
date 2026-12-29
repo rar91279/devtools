@@ -12,7 +12,7 @@ import { selectTitle } from '../select-title';
 import { formatNumber, formatWholeMs, plural } from '../../shared/notation';
 import { matchesText, type StatusRefresh } from '../status';
 import { Fact, facts } from '../facts';
-import { cancelText, NO_ROUTE_OR_ERROR, redirectText } from '../../shared/cancel-text';
+import { cancelledText, cancelText, NO_ROUTE_OR_ERROR, redirectText } from '../../shared/cancel-text';
 import { triggerWords } from '../../shared/trigger-words';
 import { rootedPath } from '../../shared/route-path';
 import type { TabDefinition } from '../../sidebar/components/tab-bar';
@@ -107,7 +107,7 @@ export interface NavigateResult {
 }
 
 /** A navigation that ended elsewhere, whose route is asked once the route tree is read again */
-interface Redirect { item: HistoryItem; path: string; reason?: string }
+interface Redirect { item: HistoryItem; path: string; reason?: string; guard?: string }
 
 /** The router's part of an address: behind #/ with hash routing, without query and fragment */
 const routeOf = (address: string): string => rootedPath(address.replace(/^[^#]*#(?=\/)/, '').replace(/[?#].*/, '').replace(/\/+$/, ''));
@@ -928,17 +928,17 @@ export class RouterTab {
     if (refresh) this.scheduleRefresh();
   }
 
-  private noteRedirect(item: HistoryItem, { redirectedFrom, reason }: RouterNavigationEvent): void {
-    if (redirectedFrom) this.redirects.push({ item, path: routeOf(redirectedFrom) });
+  private noteRedirect(item: HistoryItem, { redirectedFrom, reason, guard }: RouterNavigationEvent): void {
+    if (redirectedFrom) this.redirects.push({ item, path: routeOf(redirectedFrom), guard });
     else if (item.isCancel && item.extra.startsWith('redirected')) this.redirects.push({ item, path: item.instructions, reason });
   }
 
   /** The route tree knows the guards on the way and which redirects the app's routes ask for themselves */
   private async explainRedirects(): Promise<void> {
-    for (const { item, path, reason } of this.redirects.splice(0)) {
+    for (const { item, path, reason, guard } of this.redirects.splice(0)) {
       if (item.page !== this.page) continue;
       if (item.isCancel) await this.nameGuard(item, path, reason);
-      else await this.explainArrival(item, path);
+      else await this.explainArrival(item, path, guard);
     }
   }
 
@@ -950,7 +950,7 @@ export class RouterTab {
     if (this.cancelled?.item === item && this.cancelled.result === this.result) this.result = { kind: 'cancel', text: `Navigation to ${this.cancelled.path} was ${item.extra}` };
   }
 
-  /** The only canLoad that can have run on the way to a path. Null on Aurelia 1, where the page that was left can redirect too and the hooks of a route that is not open are not known */
+  /** The only canLoad that can have run on the way to a path. Null on Aurelia 1, where the hook names the guard */
   private async guardOf(path: string): Promise<string | null> {
     if (this.isV1Router) return null;
     const result = await this.debugHost.testRoute(path);
@@ -967,14 +967,16 @@ export class RouterTab {
     return `canLoad of ${[...owners][0]}`;
   }
 
-  /** On Aurelia 1 a guard's redirect arrives like that of a redirect route. After a page load nothing tells who redirected */
-  private async explainArrival(item: HistoryItem, path: string): Promise<void> {
+  /** On Aurelia 1 a guard's redirect arrives like that of a redirect route, unless the hook is sure of the guard. After a page load nothing tells who redirected */
+  private async explainArrival(item: HistoryItem, path: string, guard?: string): Promise<void> {
     const target = routeOf(item.instructions);
     const pageLoad = item.kind === 'page load';
     if (path === target || (!pageLoad && !this.isV1Router)) return;
-    const result = await this.debugHost.testRoute(path);
-    if (isHookCallError(result) || levelsOf(result).some(({ route, redirectTo }) => route === null || redirectTo != null)) return;
-    item.sentence = `${path} ${redirectText(target, pageLoad ? '' : 'a guard')}`;
+    if (!guard) {
+      const result = await this.debugHost.testRoute(path);
+      if (isHookCallError(result) || levelsOf(result).some(({ route, redirectTo }) => route === null || redirectTo != null)) return;
+    }
+    item.sentence = `${path} ${redirectText(target, pageLoad ? '' : (guard ?? 'a guard'))}`;
   }
 
   /** One row per navigation, newest first: its end, cancel or error updates the start's row. Null for the cancel that follows an error, with which the router restores the old route */
@@ -1004,7 +1006,7 @@ export class RouterTab {
     const by = trigger ?? started?.trigger;
     const extra =
       kind === 'error' ? `failed: ${error ?? ''}`
-      : kind === 'cancel' ? cancelText(reason, false)
+      : kind === 'cancel' ? cancelledText(event.payload)
       : [started ? formatWholeMs(event.t - started.t) : '', redirect, by == null ? '' : `by ${triggerWords(by)}`].filter(Boolean).join(' · ');
     const start = started && this.history.find((item) => item.id === id && item.page === this.page && item.kind === 'start');
     const isError = kind === 'error';

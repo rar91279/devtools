@@ -180,11 +180,48 @@ function errorText(output: any): string {
   }
 }
 
+/** By router, for each pipeline since the last start (a redirect runs one more): the guard it reached, 1 for any other step, 0 once nothing can stop it */
+const outcomes = new WeakMap<object, Array<string | 0 | 1>>();
+
+/** The view-models whose canActivate the router asks: pages that come (replace), and pages that stay when their hooks run again (invoke-lifecycle) */
+const askedPages = (instruction: any): any[] =>
+  entriesOf<any>(instruction.plan).flatMap(([name, { strategy, childNavigationInstruction: child }]) => {
+    const page = instruction.viewPortInstructions[name].component.viewModel;
+    return [...(/^[ir]/.test(strategy) && page.canActivate ? [page] : []), ...(child ? askedPages(child) : [])];
+  });
+
+/** The router says only "canceled", so each pipeline notes the step it reached last */
+function watchPipelines(router: Router): void {
+  const provider = router?.pipelineProvider;
+  const { steps, createPipeline } = provider ?? {};
+  // plan, canDeactivate, load, authorize, canActivate, preActivate: with other steps nobody can tell who stopped a navigation
+  if (steps?.[3]?.slotName !== 'authorize' || steps[5]?.slotName !== 'preActivate') return;
+  if (!outcomes.has(router)) {
+    provider.createPipeline = (asksToLeave?: boolean) => {
+      const pipeline = createPipeline.call(provider, asksToLeave);
+      const all = outcomes.get(router)!;
+      const own = all.length;
+      const authorize = steps[3].steps;
+      pipeline.steps = pipeline.steps.map((step: any, index: number, { length }: any[]) => (instruction: any, next: any) => {
+        const at = index - (asksToLeave === false ? 2 : 3);
+        const asked = at === authorize.length;
+        const guards = asked ? askedPages(instruction) : [authorize[at]];
+        const Type = guards.length === 1 && classOf(guards[0]);
+        all[own] = Type && Type !== Object && Type.name ? `${asked ? 'canActivate' : 'authorize'} of ${Type.name}` : index + 1 < length || steps[10]?.steps[0] ? 1 : 0;
+        return step(instruction, next);
+      });
+      return pipeline;
+    };
+  }
+  outcomes.set(router, []);
+}
+
 /** The au:router:navigation-* event for a v1 router publish; null for complete and child:complete. */
 export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEvent | null {
   const kind = KINDS[v1Kind];
   if (!kind) return null;
   const instruction = args?.instruction;
+  if (kind === 'start') watchPipelines(instruction?.router);
   const event: RouterNavigationEvent = { channel: `au:router:navigation-${kind}`, id: idOf(instruction), instructions: trimSlash(instruction?.fragment) + queryOf(instruction), trigger: triggerOf(kind, instruction) };
   const final = instruction?.router?.currentInstruction;
   // aurelia-router reports a redirect's success on the original instruction; the router's current one is where it ended
@@ -196,6 +233,9 @@ export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEv
     const output = args?.result?.output;
     event.error = errorText(output);
   }
+  const [guard, inside, more] = outcomes.get(instruction?.router) ?? [];
+  // a navigation that ran inside this one can have been stopped itself, unless it arrived
+  if (isString(guard) && more == null && (event.redirectedFrom || (kind === 'cancel' && !inside))) event.guard = guard;
   return event;
 }
 

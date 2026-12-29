@@ -30,3 +30,6 @@ export function cancelText(reason: string | undefined, failedBefore: boolean, by
   const result = reason.slice(PREFIX.length);
   return REASONS[result] ?? (ROUTE.test(result) ? redirectText(result, by) : 'cancelled');
 }
+
+/** What became of a cancelled navigation of either router; the one of Aurelia 1 gives no reason, only the hook names the guard */
+export const cancelledText = ({ reason, guard }: { reason?: string; guard?: string }): string => (guard ? `cancelled by ${guard}` : cancelText(reason, false));
