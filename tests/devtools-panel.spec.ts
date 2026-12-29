@@ -1318,6 +1318,18 @@ describe('devtools page: judgement of the agent tools', () => {
       expect(await (await page({ 'http://localhost:50001/dist/app.js': script(), 'https://cdn.test/app.js': script() })).answers('aui-4')).toEqual(['"aui-4", null']);
     });
 
+    it('reads scripts without a source map again once, not for each question', async () => {
+      const setup = await page({});
+      const read = mock((done: (content: string) => void) => done(script(CLASS, '')));
+      const answer = setup.chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      setup.chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => (expression.includes('readyState') ? rest.at(-1)(true) : answer(expression, ...rest)));
+      Object.assign(setup.chrome.devtools.inspectedWindow, { getResources: (done: (list: unknown[]) => void) => done([{ url: `${PAGE}/dist/app.js`, type: 'script', getContent: read }]) });
+      expect(await setup.answers('aui-4')).toEqual(['"aui-4", null']);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(await setup.answers('aui-4')).toEqual(['"aui-4", null', '"aui-4", null']);
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
     it('requests nothing from another origin for a page', async () => {
       const { answers, fetched } = await page({ [`${PAGE}/dist/app.js`]: script(CLASS, 'http://intranet.test/app.js.map') });
       expect(await answers('aui-4')).toEqual(['"aui-4", null']);

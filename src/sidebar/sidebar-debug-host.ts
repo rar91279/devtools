@@ -86,7 +86,7 @@ import { fetchScript, fetchText, type EditorPrefs, type SourcePath } from '../sh
 import { splitFrameKey } from '../shared/frame-key';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 import { noServiceClass, openEditorAt, openLocated, type EditorFileChoice, type EditorOpenResult, type EditorTarget } from './editor-open';
-import { MAP_NOT_LOADED, NOT_FOUND, SourceLocator, hasNoSourceMap, type Located, type LocatedFile } from './source-locator';
+import { MAP_NOT_LOADED, NOT_FOUND, PAGE_LOADED, SourceLocator, hasNoSourceMap, type Located, type LocatedFile } from './source-locator';
 import { pathLabel } from './format';
 import { SourceSites, shownSite } from './source-sites';
 import { nameMatcher } from './text-match';
@@ -389,7 +389,13 @@ export class SidebarDebugHost {
   private pushSeq = 0;
   private pausedPolls: { picker: boolean } | null = null;
   private stopHookEvents: (() => void) | null = null;
-  private readonly locator = new SourceLocator({ scripts: pageScripts, originals: mappedOriginals, fetchText, fetchScript });
+  private readonly locator = new SourceLocator({
+    scripts: pageScripts,
+    originals: mappedOriginals,
+    loaded: () => new Promise((resolve) => this.evalIn<boolean>(PAGE_LOADED, (loaded) => resolve(loaded === true))),
+    fetchText,
+    fetchScript,
+  });
   /** What to show of a place in code */
   readonly sites = new SourceSites((site) => this.locateSite(site));
   private readonly workspaceRoots = createWorkspaceRoots();
@@ -844,6 +850,7 @@ export class SidebarDebugHost {
         if (typeof origin !== 'number') this.frameDocuments.clear();
         else this.frameOrigin = origin;
         if (before !== null && this.frameOrigin !== before) {
+          this.locator.lookAgain();
           this.consumer?.onSelectedFrameReloaded?.();
           this.interruptPicker();
         }

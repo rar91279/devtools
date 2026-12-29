@@ -20,6 +20,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Elements pane**: on Aurelia 1 the line "Showing user-card, the component that contains div.card", with its bindings, is back for an element that stands directly in the template of its component. It was missing since 2.0.0-rc.5.
 
+- *Editor* reads the scripts of the page once more for a class without a source map, no longer at each click. A reload or a new script allows one more look. Aurelia 1 and 2.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

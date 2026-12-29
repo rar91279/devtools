@@ -3156,6 +3156,23 @@ describe('SidebarDebugHost', () => {
         expect(calls).toEqual(['old', 'frame', 'start', 'end']);
       });
 
+      it('lets Editor read the scripts anew once more, for a class that no script leads to a file', async () => {
+        const read = mock((done: (content: string) => void) => done('var a;'));
+        Object.assign(chrome.devtools.inspectedWindow, { getResources: (done: (list: unknown[]) => void) => done([{ url: `${CROSS}app.js`, type: 'script', getContent: read }]) });
+        frameEval((expression, frame) => (expression === 'performance.timeOrigin' ? origins[frame] : expression.includes('readyState') ? true : { text: 'class UserCard {}' }));
+        const click = () => host.locateForEditor({ kind: 'service', containerId: 'root:0', name: 'UserCard' });
+        for (const reads of [2, 2]) {
+          expect(await click()).toHaveProperty('error');
+          expect(read).toHaveBeenCalledTimes(reads);
+        }
+        origins[CROSS] = 11;
+        await host.documentsChecked();
+        for (const reads of [3, 3]) {
+          expect(await click()).toHaveProperty('error');
+          expect(read).toHaveBeenCalledTimes(reads);
+        }
+      });
+
       it('ends the picker of the old document and says so once', async () => {
         const frames: string[] = [];
         frameEval((expression, frame) => {

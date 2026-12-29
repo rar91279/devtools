@@ -4,6 +4,9 @@ import { couldNot } from '../shared/sentences';
 
 export const NOT_FOUND = couldNot("find this code in the page's scripts. Reload the page with DevTools open, or turn on source maps in your build.");
 
+/** What `loaded` of `LocatorDeps` asks the page */
+export const PAGE_LOADED = "document.readyState === 'complete'";
+
 export interface ScriptSource {
   url: string;
   /** The page's HTML, whose code is in its inline `<script>` blocks */
@@ -21,6 +24,8 @@ export interface LocatorDeps {
   scripts(): Promise<ScriptSource[]>;
   /** Source-mapped original URLs that may hide a served module of the same URL (a Vite dev server after a reload) */
   originals?(): Promise<string[]>;
+  /** False while the page loads: its scripts can still get another text, so a look that led nowhere does not count */
+  loaded?(): Promise<boolean>;
   fetchText(url: string): Promise<string | null>;
   fetchScript(url: string): Promise<FetchedScript>;
 }
@@ -94,24 +99,56 @@ export class SourceLocator {
   private readonly maps = new Map<string, Promise<LoadedMap | { error: string }>>();
   private readonly headers = new Map<string, Promise<string | null>>();
   private round = 0;
+  /** The starts of the texts whose second look led to no file, and the addresses of the scripts then */
+  private readonly fruitless = new Set<string>();
+  private fruitlessIn = '';
 
   constructor(private readonly deps: LocatorDeps) {}
 
   clear(): void {
+    this.lookAgain();
+    this.dropKept();
+  }
+
+  /** After the reload of a frame: the texts stay, and a click may read them anew once more */
+  lookAgain(): void {
+    this.fruitless.clear();
+  }
+
+  private dropKept(): void {
     this.round++;
     this.texts.clear();
     this.maps.clear();
     this.headers.clear();
   }
 
-  /** For a click: reads the scripts of the page anew and looks once more when the kept ones do not lead to a file. For a moment after a reload DevTools can give the text of the source instead of the served one. */
+  /**
+   * For a click: reads the scripts of the page anew and looks once more when the kept ones do not lead to a file. For a moment after a reload DevTools can give the text of the source instead of the served one.
+   * A second look that led to no file is not repeated for the same code until a reload or another script.
+   */
   async findFunction(text: string): Promise<GeneratedPosition | null> {
     const { round } = this;
     const found = await this.findInKept(text);
-    if (found && 'file' in (await this.locate(found.url, found.line, found.column))) return found;
+    if (await this.leadsToFile(found)) return found;
+    const [scripts, loaded] = await Promise.all([this.deps.scripts(), this.deps.loaded?.() ?? true]);
+    const addresses = scripts.map(({ url }) => url).join('\n');
+    const needle = text.slice(0, NEEDLE_LENGTH);
     // Two clicks at once share the second look
-    if (round === this.round) this.clear();
-    return this.findInKept(text);
+    if (round !== this.round) return this.findInKept(text);
+    if (addresses === this.fruitlessIn && this.fruitless.has(needle)) return found;
+    this.dropKept();
+    const looked = this.round;
+    const again = await this.findInKept(text);
+    if (!(await this.leadsToFile(again)) && loaded && looked === this.round) {
+      if (addresses !== this.fruitlessIn) this.fruitless.clear();
+      this.fruitlessIn = addresses;
+      this.fruitless.add(needle);
+    }
+    return again;
+  }
+
+  private async leadsToFile(found: GeneratedPosition | null): Promise<boolean> {
+    return !!found && 'file' in (await this.locate(found.url, found.line, found.column));
   }
 
   async findInKept(text: string): Promise<GeneratedPosition | null> {

@@ -288,12 +288,68 @@ class B { ${hook} }` });
       expect(content).toHaveBeenCalledTimes(2);
     });
 
-    it('reads the scripts once more for a class that is in none, and again at the next click', async () => {
+    it('reads the scripts once more for a class that is in none, and not again at the next click', async () => {
       const { l, content } = changing('var a=1;');
       expect(await l.findFunction(CODE)).toBeNull();
       expect(content).toHaveBeenCalledTimes(2);
       expect(await l.findFunction(CODE)).toBeNull();
+      expect(content).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads the scripts once more for a class without a source map, and not again at the next click', async () => {
+      const { l, content } = changing(`var a=1;\n  ${CODE}`);
+      const place = { url: DEV, line: 1, column: 2 };
+      expect(await l.findFunction(CODE)).toEqual(place);
+      expect(content).toHaveBeenCalledTimes(2);
+      expect(await l.findFunction(CODE)).toEqual(place);
+      expect(hasNoSourceMap(await l.locate(DEV, 1, 2))).toBe(true);
+      expect(content).toHaveBeenCalledTimes(2);
+    });
+
+    it('comes again once after one more script', async () => {
+      const urls = [DEV];
+      const content = mock(async () => 'var a=1;');
+      const l = new SourceLocator({ scripts: async () => urls.map((url) => ({ url, content })), fetchText: async () => null, fetchScript: async () => ({ text: null, sourceMap: null }) });
+      await l.findFunction(CODE);
+      await l.findFunction(CODE);
+      expect(content).toHaveBeenCalledTimes(2);
+      urls.push(B);
+      await l.findFunction(CODE);
+      // The new script with the kept ones, then both anew
+      expect(content).toHaveBeenCalledTimes(5);
+      await l.findFunction(CODE);
+      expect(content).toHaveBeenCalledTimes(5);
+    });
+
+    it.each(['clear', 'lookAgain'] as const)('comes again after a reload (%s)', async (reload) => {
+      const { l, content } = changing('var a=1;', 'var a=1;', 'var a=1;', served());
+      await l.findFunction(CODE);
+      l[reload]();
+      if (reload === 'lookAgain') await l.findInKept('class Other {}');
+      const before = content.mock.calls.length;
+      await l.findFunction(CODE);
+      expect(content.mock.calls.length - before).toBe(reload === 'clear' ? 2 : 1);
+    });
+
+    it('comes once for each class, also for one that a hot reload changed under the same address', async () => {
+      const { l, content } = changing('var a=1;', 'var a=1;', served());
+      expect(await l.findFunction('class UserCard { x = 0 }')).toBeNull();
+      expect(await l.findFunction(CODE)).toEqual({ url: DEV, line: 1, column: 2 });
       expect(content).toHaveBeenCalledTimes(3);
+    });
+
+    it('is not remembered while the page still loads, or when the page reloads during it', async () => {
+      let loaded = false;
+      const texts = ['var a=1;', 'var a=1;', 'var a=1;', served()];
+      let onRead = () => {};
+      const content = mock(async () => { onRead(); return texts.length > 1 ? texts.shift()! : texts[0]; });
+      const l = new SourceLocator({ scripts: async () => [{ url: DEV, content }], loaded: async () => loaded, fetchText: async () => null, fetchScript: async () => ({ text: null, sourceMap: null }) });
+      expect(await l.findFunction(CODE)).toBeNull();
+      loaded = true;
+      onRead = () => { onRead = () => {}; l.clear(); };
+      expect(await l.findFunction(CODE)).toBeNull();
+      expect(content).toHaveBeenCalledTimes(3);
+      expect(await l.findFunction(CODE)).toEqual({ url: DEV, line: 1, column: 2 });
     });
 
     it('is shared by two clicks at once', async () => {

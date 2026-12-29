@@ -9,7 +9,7 @@ import { followContentHeight } from './pane-height';
 import { createWorkspaceRoots, mappedOriginals, openResource, pageScripts } from '../shared/open-resource';
 import { isViteUrl, packageVersions, provenAurelia } from '../shared/package-versions';
 import { createVersionProof, type VersionProof } from '../shared/version-proof';
-import { SourceLocator } from '../sidebar/source-locator';
+import { PAGE_LOADED, SourceLocator } from '../sidebar/source-locator';
 import { createLinkHandler } from './link-handler';
 import { createWatchKeeper, type FrameTree } from './watch-keeper';
 
@@ -248,6 +248,7 @@ const ownUrl = (url: string) => url.startsWith(`${classOrigin}/`);
 const classLocator = new SourceLocator({
   scripts: () => pageScripts().then((scripts) => scripts.filter(({ url }) => ownUrl(url))),
   originals: () => mappedOriginals().then((urls) => urls.filter(ownUrl)),
+  loaded: () => evalTop(PAGE_LOADED).then((loaded) => loaded === true),
   fetchText: (url) => (ownUrl(url) ? fetchText(url) : Promise.resolve(null)),
   fetchScript: (url) => (ownUrl(url) ? fetchScript(url) : Promise.resolve({ text: null, sourceMap: null })),
 });
