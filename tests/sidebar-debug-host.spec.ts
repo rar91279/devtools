@@ -1993,12 +1993,13 @@ describe('SidebarDebugHost', () => {
         expect(calls).toEqual(['AureliaDevtoolsGc', ['finish', true, { window: 'win', document: 'doc' }, 'selected']]);
       });
 
-      it('finishLeakCheck stops collecting after five rounds', async () => {
+      it('finishLeakCheck runs one full collection of its own and one more round when five rounds leave something', async () => {
         const evalMock = (global as any).chrome.devtools.inspectedWindow.eval;
         const before = evalMock.mock.calls.length;
-        ChromeTest.setEvalToReturn([...Array(5).fill({ result: 1 }), { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
+        ChromeTest.setEvalToReturn([...Array(5).fill({ result: 1 }), { result: true }, { result: 1 }, { result: { gc: 'full', leaked: [], kept: [], before: null, after: null } }]);
         expect(await host.finishLeakCheck()).toMatchObject({ gc: 'full' });
-        expect(evalMock.mock.calls.length - before).toBe(6);
+        const steps = evalMock.mock.calls.slice(before).map(([code]: [string]) => ['collectLeakGarbage', 'finishLeakCheck', 'queryObjects'].find((name) => code.includes(name)));
+        expect(steps).toEqual([...Array(5).fill('collectLeakGarbage'), 'queryObjects', 'collectLeakGarbage', 'finishLeakCheck']);
         expect(jest.getTimerCount()).toBe(0);
       });
 

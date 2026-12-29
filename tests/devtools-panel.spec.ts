@@ -1214,6 +1214,21 @@ describe('devtools page: judgement of the agent tools', () => {
       expect(reload.mock.calls).toEqual([[{ injectedScript: 'if (window === window.top) {\nwindow.__AURELIA_DEVTOOLS_RECORD_ON_START__ = {"profile":true,"agent":true};\nSOURCE build/prehook.js;\nSOURCE build/hook.js;\n}' }]]);
     });
 
+    it('runs one more full collection for an agent when five rounds leave something', async () => {
+      const { chrome, send } = await setUp();
+      const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;
+      const run: string[] = [];
+      chrome.devtools.inspectedWindow.eval.mockImplementation((expression: string, ...rest: any[]) => {
+        const step = ['collectLeakGarbage', 'finishLeakCheck', 'queryObjects'].find((name) => expression.includes(name));
+        if (!step) return answer(expression, ...rest);
+        run.push(step);
+        rest.at(-1)(1);
+      });
+      send(signal('agents-leak-finish'), top);
+      await settle();
+      expect(run).toEqual([...Array(5).fill('collectLeakGarbage'), 'queryObjects', 'collectLeakGarbage', 'finishLeakCheck']);
+    });
+
     it('runs the steps of an agent\'s leak check in the top frame, collecting until nothing is left', async () => {
       const { chrome, send } = await setUp();
       const answer = chrome.devtools.inspectedWindow.eval.getMockImplementation()!;

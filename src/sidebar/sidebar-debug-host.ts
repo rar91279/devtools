@@ -78,7 +78,7 @@ import {
   ScopeChain,
   ScopeChainTarget,
 } from '../shared/types';
-import { LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
+import { COLLECT_GARBAGE, LEAK_NEXT, LISTENERS, finishLeaks } from '../shared/leak-evals';
 import { recordOnStartScript } from '../shared/record-on-start';
 import { pageLogHead } from '../shared/page-log';
 import { fileOf, siteKey, siteText, type ShownSite } from '../shared/stack';
@@ -243,8 +243,6 @@ const classArg = (classIndex?: number): number[] => (classIndex === undefined ? 
 // getEventListeners and queryObjects are Command Line API functions, available to inspectedWindow.eval only
 const MEMORY_COUNTS = (measure: boolean) =>
   `(() => { try { const h = globalThis.__AURELIA_DEVTOOLS_GLOBAL_HOOK__; if (!h || typeof h.getMemoryCounts !== 'function') return null; if (${measure} && typeof h.measurePageMemory === 'function') h.measurePageMemory(); const l = ${LISTENERS}; return h.getMemoryCounts(l); } catch (e) { return { error: String((e && e.message) || e) }; } })()`;
-
-export const COLLECT_GARBAGE ="typeof queryObjects === 'function' ? (queryObjects(function AureliaDevtoolsGc() {}), true) : false";
 
 // The runtime Resource carries `type`; @types/chrome leaves it out
 type PageResource = chrome.devtools.inspectedWindow.Resource & { type?: string };
