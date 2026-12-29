@@ -2914,7 +2914,7 @@ Checked against HEAD:
 | An iframe that reloads counts as gone when the panel asks it in the moment it has no document | built, 102/3 | read in the code while building 101/11: Chrome answers `E_NOTFOUND` then, as for a removed iframe |
 | A rejected handler behind `& debounce` names no component, on Aurelia 2 also behind `& throttle` or as a function, `() => save()` or `click.trigger="save"` | open | on Aurelia 2 the result cannot be read without a risk for the binding; behind `& debounce` the handler runs after the event. Found while planning 101/10 |
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
-| The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | picked, 102/11 | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 49 bytes left |
+| The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | built, 102/11 | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 49 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | built, 102/6 | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
 | On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | built, 102/7 | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
 | An object or array closed with `Object.preventExtensions` alone still offers *Add property* or *Add item*, which is refused with a message | open | found in 101/16: a mark of its own needs more bytes in `hook.js`, which has 50 left; its fields can be edited and deleted |
@@ -2980,7 +2980,7 @@ Checked against HEAD:
 | Slot content | true | 102/8 `v1-slot-content-bindings`, built 2026-12-29: `hook.js` 257,318 (-4, 2,682 left) |
 | Editor | true | 102/9 `editor-scripts-once`, built 2026-12-29, no hook bytes |
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
-| Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut` |
+| Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut`, built 2026-12-29: `hook-plugins.js` 19,876 (+217, 124 left); the hook keeps at most 200 warnings, not 500 |
 | Two answers for agents | true | 102/12 `agent-two-answers` |
 | Unsteady tests | five have a lead, no cause is proven; `aurelia1-devtools` has no log | 102/13 `steady-browser-tests` |
 | Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
@@ -2993,6 +2993,7 @@ Checked against HEAD:
 | When only the selected iframe reloads, the error, warning and update counts of its old document stay on the rows of the new one, where the same id can be another component | open | read in the code while building 102/2: `components-tab.ts` empties `errorCounts`, `warningCounts` and `updateCounts` only for a reload of the page |
 | The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Cost not measured |
 | Opening the *Computed* section runs an Aurelia 2 getter with `@computed` that nothing observes | open | seen in 102/5 in a unit test with the real decorator: `extractComputedProperties` in `component-extras.ts` takes `getObserver` on the getter as "Aurelia already runs it", but `@computed` puts it there from the start. Two requirements of `component-inspector` disagree about it, and the guide says that such a getter shows `(…)` and runs only on a click |
+| The `stack` of a watched change in an agent's Timeline rows does not count to the 20,000 characters | open | read in the code while building 102/11: each row of the agent's own watch has the stack of its writer, on Aurelia 2, and up to 500 rows come in one answer. A smaller `limit` helps. Size not measured; `hook-plugins.js` has 124 bytes left |
 
 ### Not in this round
 

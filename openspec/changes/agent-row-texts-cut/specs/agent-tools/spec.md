@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Timeline rows action
-`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. Payloads and long texts (warning, error, plugin) SHALL share 20,000 characters, newest first, a cut one is a text and the answer says `truncated`. It SHALL say when the Timeline is not recording and which layers are off in the panel.
+`aurelia_timeline` with `action` `rows` SHALL return the last `limit` Timeline rows (default 100, at most 500), of one `layer` when given, each with its id, time, layer, title, `componentId`, component name, duration, payload, `detail` and cause, masked. Payloads and long texts (warning, error, plugin) SHALL share 20,000 characters, newest first; a cut one is a text and says `truncated`. A title over 200 SHALL end in "…". It SHALL say when the Timeline is not recording and which layers are off.
 
 #### Scenario: Not recording [unit]
 - **WHEN** the Timeline is not recording and an agent asks for `rows`
@@ -33,7 +33,7 @@
 
 #### Scenario: Long warnings [unit]
 - **WHEN** 50 warnings of 2,000 characters are recorded and an agent asks for `rows`
-- **THEN** the texts of the answer together hold at most 20,000 characters, the newest are complete, cut rows and the answer have `truncated: true`
+- **THEN** the `detail` texts of the answer together hold at most 20,000 characters, the newest are complete, cut rows and the answer have `truncated: true`
 
 #### Scenario: Rows of the panel stay [unit]
 - **WHEN** an answer cut the text of a warning
@@ -42,3 +42,7 @@
 #### Scenario: Hidden text before the cut [unit]
 - **WHEN** a hidden value stands across the place of the cut in the text of an error
 - **THEN** no part of it is in the answer
+
+#### Scenario: Long error title [unit]
+- **WHEN** an error of 50,000 characters is recorded and an agent asks for `rows`
+- **THEN** the row's title is its first 200 characters and "…", and `detail` holds the first 20,000
