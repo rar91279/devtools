@@ -26,3 +26,4 @@ Built on 2026-12-29.
 - Bytes: `hook.js` 257,196 (+343, planned about +254 alone, 2,804 left); `hook-plugins.js` 19,659, `hook-agents.js` 29,634, `prehook.js` 3,658, all unchanged.
 - The Aurelia 1 fixture has the new page `/draft?unsaved`, which refuses to leave while its box is ticked: rebuild it before the browser tests. The new test is in `aurelia1-devtools`. For Aurelia 2 the case `users/locked` of `router-tab` covers the unchanged words.
 - The page of the agent tools and the one of the Aurelia 1 differences needed no change: both say only that the guard is named when one alone can have done it.
+- The delta of this change now holds the text of 102/7, which built on it, so the order of archiving does not matter.

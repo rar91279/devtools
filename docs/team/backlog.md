@@ -2916,7 +2916,7 @@ Checked against HEAD:
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | picked, 102/11 | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 49 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | built, 102/6 | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
-| On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | picked, 102/7 | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
+| On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | built, 102/7 | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
 | An object or array closed with `Object.preventExtensions` alone still offers *Add property* or *Add item*, which is refused with a message | open | found in 101/16: a mark of its own needs more bytes in `hook.js`, which has 50 left; its fields can be edited and deleted |
 | The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
 
@@ -2976,7 +2976,7 @@ Checked against HEAD:
 | False leaks | true, both; and also the rows of a `repeat` with `view-cache`, found while proving them | 102/4 `v1-cached-no-leak`, built 2026-12-29: `hook.js` 256,765 (+362, 3,235 left) |
 | `@computed` | true: `getObserver()` without arguments throws | 102/5 `computed-getter-sources`, built 2026-12-29: `hook.js` 256,853 (+88, 3,147 left) |
 | `canDeactivate` | true | 102/6 `v1-can-deactivate-named`, built 2026-12-29: `hook.js` 257,196 (+343, 2,804 left) |
-| Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard` |
+| Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard`, built 2026-12-29: `hook.js` 257,322 (+126, 2,678 left) |
 | Slot content | true | 102/8 `v1-slot-content-bindings` |
 | Editor | true | 102/9 `editor-scripts-once` |
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |

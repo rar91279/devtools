@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Guard of an Aurelia 1 navigation
-On Aurelia 1 the event of a cancelled or redirected navigation SHALL carry `guard`, "<hook or slot> of <class>", when exactly one guard can have done it: the `authorize` step the router reached last, or the only `canActivate` or `canDeactivate` it asked. Else it SHALL have none, also when a later step or a second redirect can have done it. No route module SHALL be loaded for it.
+On Aurelia 1 the event of a cancelled or redirected navigation SHALL carry `guard`, "<hook or slot> of <class>", when exactly one can have done it: the `authorize` step reached last, or the only `canActivate` or `canDeactivate` asked. After several redirects it SHALL be the guard that led to the page shown or that stopped the last navigation. Else, also for a later step or a redirect route, it SHALL have none. No route module SHALL be loaded for it.
 
 #### Scenario: canActivate redirects [unit]
 - **WHEN** an `authorize` step passed and only `InvoiceList` has a `canActivate`, which returns a redirect
@@ -28,8 +28,8 @@ On Aurelia 1 the event of a cancelled or redirected navigation SHALL carry `guar
 - **THEN** the event has no `guard`
 
 #### Scenario: Two redirects [unit]
-- **WHEN** a guard redirects to a page whose guard redirects again or returns false
-- **THEN** the event has no `guard`
+- **WHEN** the guard of `/bills` redirects to `/invoices` and `canActivate` of `InvoiceList` redirects to `/orders` or returns false
+- **THEN** the event has `guard: "canActivate of InvoiceList"`
 
 #### Scenario: Guard navigates itself [unit]
 - **WHEN** the only `canActivate` calls `router.navigate` and returns false
@@ -42,3 +42,15 @@ On Aurelia 1 the event of a cancelled or redirected navigation SHALL carry `guar
 #### Scenario: Leaving pages that count [unit]
 - **WHEN** a child page leaves and its parent stays, or a page stays and its hooks run again
 - **THEN** only the page whose `canDeactivate` the router asks counts
+
+#### Scenario: Redirect route before a guard [unit]
+- **WHEN** a redirect route leads to `/invoices`, whose guard redirects to `/orders`
+- **THEN** the event names that guard
+
+#### Scenario: Redirect route after a guard [unit]
+- **WHEN** a guard redirects to a redirect route, which leads to `/orders`
+- **THEN** the event has no `guard`
+
+#### Scenario: Later step after a redirect [unit]
+- **WHEN** a guard redirects and a `preActivate` or `postRender` step stops the second navigation
+- **THEN** the event has no `guard`
