@@ -85,7 +85,7 @@ The History sub tab SHALL list one row per navigation id, newest first, updated 
 - **THEN** the same navigation's row still has focus
 
 ### Requirement: Why a navigation was cancelled
-On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected to <path> by a guard" (or by its name, see "A guard is named only when it is sure") or "cancelled: no route matches". It SHALL speak of a redirect only when the router's text holds a route, and say "redirected by a guard" when the target cannot be read. When the router gives no known reason, and on Aurelia 1, it SHALL say "cancelled". The router's own text SHALL NOT be shown.
+On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload returned false", "redirected to <path> by a guard" (or by its name) or "cancelled: no route matches". It SHALL speak of a redirect only when the router's text holds a route, and say "redirected by a guard" when the target cannot be read. Without a known reason it SHALL say "cancelled", on Aurelia 1 "cancelled by <guard>" when it is known. The router's own text SHALL NOT be shown.
 
 #### Scenario: Guard says no [e2e]
 - **WHEN** a `canLoad` returns false
@@ -110,6 +110,10 @@ On Aurelia 2 a cancelled navigation SHALL say "cancelled: canLoad or canUnload r
 #### Scenario: Unknown reason [unit]
 - **WHEN** a cancel event has the reason "guardsResult is [object Object]"
 - **THEN** it reads "cancelled"
+
+#### Scenario: Aurelia 1 guard says no [unit]
+- **WHEN** a cancel event of Aurelia 1 has `guard: "canActivate of UserDetail"`
+- **THEN** Details read "cancelled by canActivate of UserDetail"
 
 ### Requirement: Route detail
 Selecting a route SHALL show its details in read-only facts lists (see `devtools-panel` "Detail facts"): Route (Path only when it differs from the header name; Final path only when it differs from Path; Component; Title only when it differs from the header name; each only when set), Params, Query params and Data, each section only when it has entries, values without quotes. With no manual selection, the deepest active route SHALL be selected automatically after each navigation.
@@ -739,7 +743,7 @@ The check in the Navigate field SHALL run once typing rests. An answer to an old
 - **THEN** the line keeps the answer to `/users/2`
 
 ### Requirement: A guard is named only when it is sure
-The sentence of a redirect SHALL name `canLoad` and its owner only when one owner alone can have redirected on the way to the route. Otherwise, and always on Aurelia 1, where the page that was left can redirect too, it SHALL say "by a guard". When a hook returned false, no component SHALL be named.
+The sentence of a redirect SHALL name `canLoad` and its owner only when one owner alone can have redirected on the way to the route. On Aurelia 1 it SHALL name the `guard` of the event. Otherwise it SHALL say "by a guard". When a hook of Aurelia 2 returned false, no component SHALL be named.
 
 #### Scenario: Two guards [unit]
 - **WHEN** the route and its parent both have a `canLoad` of their own
@@ -755,4 +759,8 @@ The sentence of a redirect SHALL name `canLoad` and its owner only when one owne
 
 #### Scenario: Aurelia 1 [e2e]
 - **WHEN** the `canActivate` of `invoices` redirects to `orders`
-- **THEN** the line reads "/invoices redirected to orders by a guard"
+- **THEN** the line reads "/invoices redirected to orders by canActivate of InvoiceList"
+
+#### Scenario: Aurelia 1 without a sure guard [unit]
+- **WHEN** the event of a redirect has no `guard`
+- **THEN** the line says "by a guard"

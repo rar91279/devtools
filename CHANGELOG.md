@@ -20,6 +20,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Components**: on Aurelia 1 a router layout with `view-cache` has one page below it, the one that is shown. Before, each page that Aurelia kept in the cached layout was a row too, and an element of the page could lead to an earlier one.
 
+- **Router**: on Aurelia 1 a cancelled or redirected navigation names its guard, "/invoices redirected to orders by canActivate of InvoiceList" or "cancelled by authorize of RoleStep", when only one can have done it. Agents read it as `guard` in the `navigation` rows of `aurelia_timeline`.
+
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.
 
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.

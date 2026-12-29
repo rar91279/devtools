@@ -2520,7 +2520,7 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 | Finding | Decision | Reason |
 |---|---|---|
 | `next` of the leak check beside the one in the Memory tab (ponytail review of round 96) | open | not the same code; one version for both costs hook bytes |
-| Job 6 on Aurelia 1: the guard of a closed route is not named | open | needs hook bytes |
+| Job 6 on Aurelia 1: the guard of a closed route is not named | built, 101/7 | the event of the navigation names it |
 | The other rows of "Found by the ten jobs" | open | nobody asked for them, and most need hook bytes |
 | Old and new text of an interpolation in Updates; the event behind a store action without a recording | open | candidates of the review, not accepted yet |
 | A value that a template sets in a bundle with Aurelia inside names Aurelia's own function in the Console (97/10) | open | the page has no source map; the Timeline checks the original file and shows nothing |
@@ -2823,7 +2823,7 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | An Editor click while the app starts can still use the old default, because `EditorOpener.readDefault` does not wait for a newer read | fixed 2026-12-29 | read in the code and shown by a unit test, never seen in a browser |
 | "Show in Timeline" in the Store still has the title "Show the event nearest to this action" | fixed 2026-12-29 | "Show this action in the Timeline, or the event nearest to it" |
 | A cleared number field (`valueAsNumber`) as the first update reads "NaN → NaN" | planned, 101/8 | seen in the first update after Track updates |
-| On Aurelia 1 an agent does not learn which guard stopped a navigation | planned, 101/7 | known before; agent job 6 |
+| On Aurelia 1 an agent does not learn which guard stopped a navigation | built, 101/7 | `guard` in the event, when only one can have done it; agent job 6 is solved |
 
 ### Aurelia 1 layouts, dialogs and the event aggregator, 2026-12-29
 
@@ -2892,7 +2892,7 @@ Checked against HEAD:
 | Same text in every row | true | 101/4 `item-text-tells-apart`, built: `hook.js` 257,788 (+107, 2,212 left) |
 | Default content of a slot | true: `contentView` of the slot holds it | 101/5 `v1-slot-default-content`, built: `hook.js` 257,945 (+157, 2,055 left) |
 | Cached layout | true: the old page stays in the children of the layout, unbound; `v1Places` even takes the old one | 101/6 `v1-view-cache-layout`, built: `hook.js` 257,985 (+40, 2,015 left) |
-| Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab |
+| Guard on Aurelia 1 | true. The router gives no name. Its plan tells which pages came, but the hook has to note that `authorize` passed, else a step and a `canActivate` cannot be told apart | 101/7 `v1-guard-named`, also in the Router tab, built: `hook.js` 258,831 (+846, 1,169 left) |
 | Old value | true, both | 101/8 `no-made-up-old-value` |
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch` |
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component` |
@@ -2910,4 +2910,5 @@ Checked against HEAD:
 | A rejected handler behind `& debounce` or `& throttle`, or an arrow function on Aurelia 2 | open | the result cannot be read without a risk for the binding; found while planning 101/10 |
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 6 bytes left |
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | open | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
+| On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | open | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
 | The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |

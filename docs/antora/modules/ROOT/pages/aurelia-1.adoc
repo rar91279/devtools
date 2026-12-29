@@ -18,7 +18,7 @@ Getters are followed only through `@computedFrom`, and a getter without it ends 
 For state it does not observe the section names the fix of Aurelia 1: "Bind it directly or make it @observable (or use BindingEngine.propertyObserver)."
 Router::
 `/` shows the component that configured the router (`app`) and lists the app router's pipeline steps under Hooks.
-History says only "cancelled" for a cancelled navigation, because aurelia-router gives no reason.
+A cancelled or redirected navigation names its guard, "cancelled by canActivate of UserDetail", when only one can have done it; otherwise it says "cancelled" or "by a guard", because aurelia-router gives no reason.
 See xref:router.adoc#_aurelia_1[Router].
 Dialogs::
 The State column of the "Open dialogs" table reads only "locked" (Aurelia 1 dialogs have no modal setting).

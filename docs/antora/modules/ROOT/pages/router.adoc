@@ -79,9 +79,10 @@ Hover a cut-off Details to read all of it.
 Every path starts with a slash; "/" is the home route.
 A failed navigation is red and says "failed: <message>"; on Aurelia 2 the router then goes back to the old route, which is a row of its own.
 A cancelled one says why: "cancelled: canLoad or canUnload returned false", "cancelled: no route matches", or "redirected to about by a guard" when a guard returned another route; that navigation has its own row.
-Instead of "a guard" it names the hook, "by canLoad of user-detail", when only that one can have redirected. It stays "a guard" when the route or a parent has a second `canLoad`, when the component registers its own hook classes or has child routes, and always on Aurelia 1, where the page you left can redirect too.
+Instead of "a guard" it names the hook, "by canLoad of user-detail", when only that one can have redirected. It stays "a guard" when the route or a parent has a second `canLoad`, when the component registers its own hook classes or has child routes.
+On Aurelia 1 it names the hook of the router or the step, see <<_aurelia_1>>.
 It says "redirected by a guard" when the target has no single path, for example with several viewports.
-It says only "cancelled" when the router gives no reason, as on Aurelia 1, or one the panel does not know.
+It says only "cancelled" when the router gives no reason, or one the panel does not know.
 The clear button empties the list.
 
 History opens with the newest navigation selected; kbd:[↑] and kbd:[↓] select another one, kbd:[Enter] goes to its details and kbd:[Esc] comes back.
@@ -107,6 +108,8 @@ Navigations also appear in the xref:timeline.adoc[Timeline] as Navigation when i
 The tree lists the configured routes of the app router (and of the child router of the active route) with the module as component.
 History reads `router:navigation:processing`, `success`, `canceled` and `error` into one row per navigation, as on Aurelia 2.
 A redirect route shows `→ <target>`.
+aurelia-router gives no reason for a cancelled navigation, so the extension notes which guard the router asked last: "/invoices redirected to orders by canActivate of InvoiceList", "cancelled by canActivate of UserDetail" or "cancelled by authorize of RoleStep".
+It stays "by a guard" or "cancelled" when that is not sure: a page and its parent both came with a `canActivate`, one redirect led to another, the page you left said no in `canDeactivate`, a step after `canActivate` stopped it, or the navigation began before DevTools opened.
 *Hooks* on the root row lists the app router's pipeline steps (`authorize`, `preActivate`, `preRender`, `postRender`), marked `(pipeline)`; on the active route it lists the `canActivate`, `activate`, `canDeactivate` and `deactivate` its view-model implements.
 Active routes know their component, so Select in Components and the inspector's Show in Router work as on Aurelia 2.
 Aurelia 1 keeps only the active route's component, so another route says "Hooks are shown while this route is active." and Open in Sources opens only the active route's class, its hooks and the steps' `run`; on the root row it opens the class of the component that configured the router (`app`).
