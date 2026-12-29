@@ -3,7 +3,7 @@ import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
 import { dialogsOf, v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
-import { getProto, isArray, isFunction, ownDesc, levelsOf } from './natives';
+import { entriesOf, getProto, hasOwn, isArray, isFunction, levelsOf, ownDesc, ownDescs } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -97,7 +97,7 @@ export function observableNames(controller: any, viewModel: any): string[] {
   const bindables = new Set(bindableNames(controller));
   const names: string[] = [];
   for (const proto of levelsOf(viewModel && getProto(viewModel))) {
-    for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+    for (const [name, desc] of entriesOf(ownDescs(proto))) {
       if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
       const get: any = desc.get;
       if (!isFunction(get) || !isFunction(desc.set)) continue;
@@ -169,7 +169,7 @@ export function v1InjectKeys(Type: unknown): unknown[] {
   }
   const keys: unknown[] = [];
   for (let ctor: any = Type; isFunction(ctor); ctor = getProto(ctor)) {
-    if (!Object.hasOwn(ctor, 'inject')) continue;
+    if (!hasOwn(ctor, 'inject')) continue;
     try {
       const own = isFunction(ctor.inject) ? ctor.inject() : ctor.inject;
       if (isArray(own)) keys.push(...own);
@@ -249,7 +249,7 @@ export function v1TemplateController(context: unknown, from: Node | null, refs: 
 /** Aurelia 1 keeps only the parts of `repeat.for`: the local, or the key and value of `[key, value] of` */
 export function v1Declaration(vm: Obj): string {
   const first = vm.viewSlot?.children?.[0]?.bindingContext;
-  return first && !Object.hasOwn(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
+  return first && !hasOwn(first, vm.local) ? `[${vm.key}, ${vm.value}]` : vm.local;
 }
 
 const viewHolds = (view: Obj, node: Node): boolean => {

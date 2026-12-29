@@ -5,7 +5,7 @@ import { isOwnListener } from './listen';
 import { controllersIn, v1Views } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots } from './v1';
 import { errorOf, errorText } from './error-text';
-import { sizeOf } from './natives';
+import { entriesOf, sizeOf, timeNow, valuesOf } from './natives';
 
 export interface MemoryDeps {
   records: () => AppRecord[];
@@ -77,7 +77,7 @@ function countV1Tree(roots: any[]): Tree {
 function sum(a: Tree | null, b: Tree | null): Tree | null {
   if (!a || !b) return a ?? b;
   const names = { ...a.names };
-  for (const [name, n] of Object.entries(b.names)) names[name] = (names[name] ?? 0) + n;
+  for (const [name, n] of entriesOf(b.names)) names[name] = (names[name] ?? 0) + n;
   return { components: a.components + b.components, views: a.views + b.views, bindings: a.bindings + b.bindings, names };
 }
 
@@ -86,11 +86,11 @@ function countSubscribers(records: AppRecord[]) {
   const signalers = new Set(records.map((r) => signalerOf(r, registeredInstance)).filter(Boolean) as any[]);
   let messageSubscribers = 0;
   for (const ea of aggregators) {
-    for (const list of Object.values(ea.eventLookup ?? {})) messageSubscribers += sizeOf(list);
+    for (const list of valuesOf(ea.eventLookup ?? {})) messageSubscribers += sizeOf(list);
     messageSubscribers += sizeOf(ea.messageHandlers);
   }
   let signalSubscribers = 0;
-  for (const signaler of signalers) for (const set of Object.values(signaler.signals ?? {})) signalSubscribers += sizeOf(set);
+  for (const signaler of signalers) for (const set of valuesOf(signaler.signals ?? {})) signalSubscribers += sizeOf(set);
   return { messageSubscribers, signalSubscribers };
 }
 
@@ -105,7 +105,7 @@ function countNodes(root: Element | ShadowRoot): number {
 
 function countListeners(listeners: PageListeners | undefined, skipFirstCapture: string[]): number {
   let count = 0;
-  for (const [type, entries] of Object.entries(listeners ?? {})) {
+  for (const [type, entries] of entriesOf(listeners ?? {})) {
     let skip = skipFirstCapture.includes(type);
     for (const entry of entries) {
       if (skip && entry.useCapture) {
@@ -152,7 +152,7 @@ export function createMemory(deps: MemoryDeps) {
       const outer = hosts.filter((host) => !hosts.some((other) => other !== host && other.contains(host)));
       const domNodes = outer.reduce((sum, host) => sum + countNodes(host), 0);
       return {
-        takenAt: Date.now(),
+        takenAt: timeNow(),
         components: tree?.components ?? null,
         componentNames: tree?.names ?? null,
         views: tree?.views ?? null,

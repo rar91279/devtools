@@ -6,7 +6,7 @@ import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
 import { componentName, v1Aliases, v1Roots, walkV1Owned } from './v1';
 import { guarded } from './error-text';
-import { isArray, isFunction, isString, METADATA } from './natives';
+import { isArray, isFunction, isString, maxOf, METADATA } from './natives';
 
 type Controller = any;
 /** Who uses a resource: the component whose template holds the use, with a count; keyed by class (elements, attributes) or kind:name */
@@ -248,7 +248,7 @@ export function createResources(deps: ResourcesDeps) {
         use.count += count;
         use.instances++;
       }
-      return { key, components: [...names.values()].slice(0, MAX_USED_IN), total, instances: owners.size, more: Math.max(0, names.size - MAX_USED_IN) };
+      return { key, components: [...names.values()].slice(0, MAX_USED_IN), total, instances: owners.size, more: maxOf(0, names.size - MAX_USED_IN) };
     }),
   };
   return api;

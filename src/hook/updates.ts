@@ -9,7 +9,7 @@ import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 import { componentName } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
-import { isObject, isString, ownDesc } from './natives';
+import { fromEntries, isObject, isString, maxOf, minOf, ownDesc, valuesOf } from './natives';
 
 type Controller = any;
 
@@ -98,12 +98,12 @@ const preview = (held: Held): string => {
   return text.length > VALUE_MAX ? `${text.slice(0, VALUE_MAX - 1)}…` : text;
 };
 
-const valuesOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
+const changeOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
   value === NONE ? {} : previous === NONE ? { value: preview(value) } : { value: preview(value), previous: preview(previous) };
 
 /** The preview of what a property holds, or of a path below it; undefined where only a getter of the app could tell */
 export const valueText = (object: unknown, path: string): string | undefined =>
-  valuesOf(hold(path.split('.').reduce((held, key) => (isObject(held) ? resultOf(held, key) : NONE), object)), NONE).value;
+  changeOf(hold(path.split('.').reduce((held, key) => (isObject(held) ? resultOf(held, key) : NONE), object)), NONE).value;
 
 export const UPDATES_CSS = `.box{border:2px solid ${ACCENT};animation:au-fade ${LIFETIME}ms linear forwards}
 .label{position:absolute;left:0;top:0;max-width:100%;padding:0 4px}
@@ -335,10 +335,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     dirty.clear();
     if (!changed.length) return;
     emit('update-counts', {
-      counts: Object.fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
-      last: Object.fromEntries(changed.flatMap(([id]) => {
+      counts: fromEntries(changed.map(([id]) => [id, counts.get(id) ?? 0])),
+      last: fromEntries(changed.flatMap(([id]) => {
         const newest = liveOf(id).at(-1);
-        return newest ? [[id, withCause({ ...describe(newest.binding), ...valuesOf(newest.value, newest.previous) }, newest.cause)]] : [];
+        return newest ? [[id, withCause({ ...describe(newest.binding), ...changeOf(newest.value, newest.previous) }, newest.cause)]] : [];
       })),
     });
     if (outline) {
@@ -365,10 +365,10 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       const properties: Record<string, string> = { component: name, id };
       const cause = writes.at(-1)?.cause;
       if (cause) properties.cause = cause.label;
-      // numbered, so a binding that wrote twice keeps both rows; valuesOf gives value first, previous second
+      // numbered, so a binding that wrote twice keeps both rows; changeOf gives value first, previous second
       writes.forEach(({ binding, value, previous }, i) => {
         const { expression, target } = describe(binding);
-        properties[`${i + 1}. ${expression} in ${target}`] = secret && (expression.endsWith('…') || namesSecret(`${expression} ${target}`, secret)) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
+        properties[`${i + 1}. ${expression} in ${target}`] = secret && (expression.endsWith('…') || namesSecret(`${expression} ${target}`, secret)) ? HIDDEN : valuesOf(changeOf(value, previous)).reverse().join(' → ');
       });
       const label = `${name} ×${n}`;
       track.span('Updates', label, t, t, { color: 'tertiary', tooltip: label, properties });
@@ -405,8 +405,8 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     if (sweepTimer !== null) deps.clearTimeout(sweepTimer);
     sweepTimer = null;
     if (!boxes.size) return;
-    const next = Math.min(...[...boxes.values()].map((b) => b.expires));
-    sweepTimer = deps.setTimeout(sweep, Math.max(0, next - now()));
+    const next = minOf(...[...boxes.values()].map((b) => b.expires));
+    sweepTimer = deps.setTimeout(sweep, maxOf(0, next - now()));
   }
 
   function sweep(): void {
@@ -458,7 +458,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
   return {
     enable,
     tracking: () => enabled,
-    counts: (): Record<string, number> => Object.fromEntries(counts),
+    counts: (): Record<string, number> => fromEntries(counts),
     /** The counts only; what the bindings wrote stays */
     clearCounts: () => counts.clear(),
     clear(): true {
@@ -476,7 +476,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
     },
     recent(componentId: string): RecentUpdate[] | HookCallError {
       if (deps.isLive && !deps.isLive(componentId)) return { error: 'gone' };
-      return liveOf(componentId).map(({ t, binding, cause, value, previous }) => withCause({ t, ...describe(binding), ...valuesOf(value, previous) }, cause)).reverse();
+      return liveOf(componentId).map(({ t, binding, cause, value, previous }) => withCause({ t, ...describe(binding), ...changeOf(value, previous) }, cause)).reverse();
     },
     flashes: (): UpdateFlash[] => [...boxes.values()].map(({ componentId, name, count, rect, el }) => ({ componentId, name, count, rect, className: el.className })),
     onTreeChanged(added?: Controller[]): void {

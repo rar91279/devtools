@@ -16,7 +16,7 @@ import { siteFromStack } from './message-log';
 import { changePreview } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorText, guarded } from './error-text';
-import { isArray, isFunction, isString } from './natives';
+import { assign, entriesOf, isArray, isFunction, isString, maxOf, minOf, round } from './natives';
 import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 
 type Controller = any;
@@ -122,7 +122,7 @@ export const timelineClock = (): number => performance.timeOrigin + performance.
 
 const clampBuffer = (size: unknown, fallback: number): number => {
   const n = Number(size);
-  return Number.isFinite(n) ? Math.min(MAX_BUFFER, Math.max(MIN_BUFFER, Math.round(n))) : fallback;
+  return Number.isFinite(n) ? minOf(MAX_BUFFER, maxOf(MIN_BUFFER, round(n))) : fallback;
 };
 
 function describeTarget(el: any): string | undefined {
@@ -727,8 +727,8 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       config = next;
       converters.set(next.recording);
       converters.patch(version);
-      Object.assign(rec, flags);
-      Object.assign(gate, gateFor(rec, track.on));
+      assign(rec, flags);
+      assign(gate, gateFor(rec, track.on));
       pushPageLoad();
       trim();
       // An agent's or the page's start and stop send no row, so the panel learns of them from this
@@ -761,7 +761,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (cfg && typeof cfg.enabled === 'boolean') {
         ensurePatches(gateFor(rec, cfg.enabled), version);
         track.on = cfg.enabled;
-        Object.assign(gate, gateFor(rec, track.on));
+        assign(gate, gateFor(rec, track.on));
       }
       return { enabled: track.on, version };
     }),
@@ -776,7 +776,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       if (entry.docsUrl) detail.docs = entry.docsUrl;
       if (entry.route) detail.route = entry.route;
       const row: Omit<TimelineRow, 'id' | 'seq'> = { layer: 'errors', t: entry.t, title: entry.message, detail };
-      if (entry.componentId) Object.assign(row, { componentId: entry.componentId, componentName: entry.componentName });
+      if (entry.componentId) assign(row, { componentId: entry.componentId, componentName: entry.componentName });
       if (entry.stack) row.stack = entry.stack;
       if (entry.site) row.site = entry.site;
       if (entry.causes) row.causes = entry.causes;
@@ -837,7 +837,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       const { title, detail, duration } = raw as { title?: unknown; detail?: unknown; duration?: unknown };
       const flat: Record<string, string | number | boolean | null> = { Plugin: label };
       if (detail && typeof detail === 'object') {
-        for (const [key, value] of Object.entries(detail).slice(0, 20)) {
+        for (const [key, value] of entriesOf(detail).slice(0, 20)) {
           flat[key] = value === null || ['string', 'number', 'boolean'].includes(typeof value) ? (value as string | number | boolean | null) : changePreview(value);
         }
       }
@@ -857,7 +857,7 @@ export function createTimeline(deps: TimelineDeps): Timeline {
       try {
         if (listener && !patched.bus) patched.bus = patchBus();
       } catch {}
-      Object.assign(gate, gateFor(rec, track.on));
+      assign(gate, gateFor(rec, track.on));
       return patched.bus;
     },
   };

@@ -3,7 +3,7 @@ import { listen, observersOf } from './v1';
 import { rowType } from './sanitize';
 import { DETACHED } from './error-text';
 import { writeProperty } from './own-write';
-import { isFunction } from './natives';
+import { isFunction, keysOf, timeNow } from './natives';
 
 export interface WatcherOptions {
   getController: (componentId: string) => any;
@@ -13,7 +13,7 @@ export interface WatcherOptions {
 }
 
 // Subscribes to the observers Aurelia already created (bindables and template-bound properties)
-export function createWatcher({ getController, emit, sanitize, now = Date.now }: WatcherOptions) {
+export function createWatcher({ getController, emit, sanitize, now = timeNow }: WatcherOptions) {
   // The panel, Elements pane and Sources pane each own a watch; the subscription ends with the last owner
   const watched = new Map<string, { owners: Set<string>; unsubscribers: Array<() => void> }>();
 
@@ -27,9 +27,9 @@ export function createWatcher({ getController, emit, sanitize, now = Date.now }:
       const controller = getController(componentId);
       const observers = observersOf(controller);
       if (!observers) return false;
-      const bindables = new Set(controller.definition ? Object.keys(controller.definition.bindables ?? {}) : (controller.behavior.properties ?? []).map((p: any) => p.name));
+      const bindables = new Set(controller.definition ? keysOf(controller.definition.bindables ?? {}) : (controller.behavior.properties ?? []).map((p: any) => p.name));
       const unsubscribers: Array<() => void> = [];
-      for (const propertyName of Object.keys(observers)) {
+      for (const propertyName of keysOf(observers)) {
         const observer = observers[propertyName];
         if (!isFunction(observer?.subscribe)) continue;
         unsubscribers.push(listen(controller, observer, (newValue, oldValue) => emit('property-changed', {

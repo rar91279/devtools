@@ -1,7 +1,7 @@
 import { bindingAst, bindingTarget, calledMember, classifyBinding, modeName, templateBindingIds } from './reactivity';
 import { astKind, extractReferencedNames, unparseExpression } from './expression';
 import { scopeOf, whereIs } from './scope-chain';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, listFrom, minOf } from './natives';
 import { notByValue } from './debug-values';
 
 interface TemplateSnapshotDeps {
@@ -141,10 +141,10 @@ export function createTemplateSnapshots({ detectControllerVersion, formatPreview
             const maxItems = 10;
             items = [];
             const source = repeatVm?.items;
-            const normalizedItems = isArray(source) ? source : source instanceof Map || source instanceof Set ? [...source] : typeof source === 'number' ? Array.from({ length: Math.min(source, maxItems + 1) }, (_, i) => i) : [];
+            const normalizedItems = isArray(source) ? source : source instanceof Map || source instanceof Set ? [...source] : typeof source === 'number' ? listFrom({ length: minOf(source, maxItems + 1) }, (_, i) => i) : [];
             const total = typeof source === 'number' ? source : normalizedItems.length;
             itemCount = total;
-            const count = Math.min(normalizedItems.length, maxItems);
+            const count = minOf(normalizedItems.length, maxItems);
 
             for (let i = 0; i < count; i++) {
               const itemValue = normalizedItems[i];

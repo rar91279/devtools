@@ -3,7 +3,7 @@ import { componentName, isV1DialogService, observersOf, observeState, v1HostTag,
 import { registeredInstance } from './di';
 import { errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { isArray } from './natives';
+import { entriesOf, isArray, keysOf, timeNow, valuesOf } from './natives';
 
 // Public Aurelia 2 controller API only (architecture §1.4): children, viewModel, definition, vmKind, host, location, isActive, parent
 type Controller = any;
@@ -26,7 +26,7 @@ export const elementOf = (owner: Controller) => {
 };
 
 /** Aurelia 2: the controller a binding holds; its field name is mangled, so it is matched by the root controller's class */
-export const controllerIn = (binding: object, rootCtor: unknown) => Object.values(binding).find((value) => value?.constructor === rootCtor);
+export const controllerIn = (binding: object, rootCtor: unknown) => valuesOf(binding).find((value) => value?.constructor === rootCtor);
 
 const isActive = (c: Controller) => c?.isActive !== false;
 const isControllerLike = (v: unknown) => typeof v === 'object' && v !== null && 'vmKind' in v;
@@ -36,7 +36,7 @@ export function viewsOf(controller: Controller): Controller[] {
   const vm = controller.viewModel;
   if (controller.vmKind !== 'customAttribute' || !controller.definition?.isTemplateController || !vm) return [];
   const views: Controller[] = [];
-  for (const key of Object.keys(vm)) {
+  for (const key of keysOf(vm)) {
     const value = vm[key];
     if (value === controller || value === controller.parent) continue;
     if (isControllerLike(value)) views.push(value);
@@ -245,7 +245,7 @@ function scanLate(roots: Controller[], seen: Set<Controller>, outside: Node[], v
     const check = (found: Controller, dialog?: boolean) => {
       if (isControllerLike(found) && !seen.has(found) && isActive(found)) visit(found, root, appIndex, dialog);
     };
-    const scan = (host: Node | undefined) => host && scanDom(host, ({ $au }) => $au && Object.values($au).forEach((found) => check(found)), outside);
+    const scan = (host: Node | undefined) => host && scanDom(host, ({ $au }) => $au && valuesOf($au).forEach((found) => check(found)), outside);
     for (const dialog of dialogsOf(root) ?? []) {
       check(dialog, true);
       if (dialog?.host) outside.push(dialog.host);
@@ -294,7 +294,7 @@ export function collectIds(roots: Controller[], getId: (c: Controller) => string
 
 export function buildTree(roots: Controller[], getId: (c: Controller) => string, annotate?: Annotate, cached = false): ComponentTreeSnapshot | HookCallError {
   try {
-    return { version: 2, apps: collectTree(roots, getId, annotate, cached).apps, generatedAt: Date.now() };
+    return { version: 2, apps: collectTree(roots, getId, annotate, cached).apps, generatedAt: timeNow() };
   } catch (error) {
     return errorOf(error);
   }
@@ -346,7 +346,7 @@ export const walkAll = (v2Roots: Controller[], v1Roots: Controller[]): WalkedCon
 /** Rendered components with a property Aurelia polls, by the observers it already created, so no getter runs; $ and _ names are not marked in the inspector either */
 export const dirtyCheckedIds = (v2Roots: Controller[], v1Roots: Controller[], getId: (c: Controller) => string): string[] =>
   walkAll(v2Roots, v1Roots)
-    .filter(({ controller }) => Object.entries(observersOf(controller) ?? {}).some(([name, o]) => observeState(o) === 'dirty' && !/^[$_]/.test(name)))
+    .filter(({ controller }) => entriesOf(observersOf(controller) ?? {}).some(([name, o]) => observeState(o) === 'dirty' && !/^[$_]/.test(name)))
     .map(({ controller }) => getId(controller));
 
 // null when no root is a v1 controller
@@ -374,7 +374,7 @@ export function buildV1Tree(roots: Controller[], getId: (c: Controller) => strin
     nodes.set(controller, node);
     (parent ? nodes.get(parent)!.children : apps).push(node);
   }
-  return { version: 1, apps, generatedAt: Date.now() };
+  return { version: 1, apps, generatedAt: timeNow() };
 }
 
 export function inactiveIds(nodes: ComponentNode[], out = new Set<string>()): Set<string> {
@@ -406,7 +406,7 @@ export function adaptV1Tree(roots: AureliaComponentTreeNode[], fallbackId: (node
       children: node.children.map((child) => convert(child, appIndex)),
     };
   };
-  return { version: 1, apps: roots.map(convert), generatedAt: Date.now() };
+  return { version: 1, apps: roots.map(convert), generatedAt: timeNow() };
 }
 
 export function diffIds(prev: string[], next: string[]): TreeChangedPayload {

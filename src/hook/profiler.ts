@@ -8,7 +8,7 @@ import { v1Instance, componentName, wrapV1RouteViewModels } from './v1';
 import { createPatches, ROUTER_HOOKS, V1_CONTROLLER_HOOKS, V1_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { errorOf, errorText } from './error-text';
 import { MAX_EVENTS } from '../shared/profile';
-import { isFunction, isObject } from './natives';
+import { hasOwn, isFunction, isObject, maxOf, minOf, valuesOf } from './natives';
 
 type Controller = any;
 type UpdateStat = { count: number; time: number; start: number };
@@ -151,7 +151,7 @@ export function createProfiler(deps: ProfilerDeps) {
 
   const activityAt = (t: number, trigger: () => Trigger): OpenActivity | null => {
     if (current) {
-      current.last = Math.max(current.last, t);
+      current.last = maxOf(current.last, t);
       return current;
     }
     if (activities.length >= MAX_ACTIVITIES) {
@@ -186,7 +186,7 @@ export function createProfiler(deps: ProfilerDeps) {
     waitingSpans.delete(span);
     if (span.act && !span.free) {
       span.act.waiting--;
-      if (current === span.act) span.act.last = Math.max(span.act.last, t);
+      if (current === span.act) span.act.last = maxOf(span.act.last, t);
     }
     if (span.controller && lifecycleSpans.get(span.controller) === span) lifecycleSpans.delete(span.controller);
     if (!deps.track?.on || !profiler.on) return;
@@ -211,7 +211,7 @@ export function createProfiler(deps: ProfilerDeps) {
     if (span.mirrored || !profiler.on || !deps.track?.on) return;
     span.mirrored = true;
     const { method, status, failed, read } = span.request!;
-    const end = Math.max(span.end, read?.end ?? 0);
+    const end = maxOf(span.end, read?.end ?? 0);
     const properties: Record<string, string> = { method };
     if (status) properties.status = String(status);
     if (span.by) properties['started by'] = span.by;
@@ -236,7 +236,7 @@ export function createProfiler(deps: ProfilerDeps) {
       if (act?.end == null) {
         const end = deps.now();
         span.request!.read = { start, end };
-        if (act && current === act) act.last = Math.max(act.last, end);
+        if (act && current === act) act.last = maxOf(act.last, end);
       }
       mirrorRequest(span);
     };
@@ -286,7 +286,7 @@ export function createProfiler(deps: ProfilerDeps) {
     const span = profiler.enter('hook', 'constructor', controller, undefined, false);
     if (!span) return;
     span.start = times[0];
-    span.act!.start = Math.min(span.act!.start, span.start);
+    span.act!.start = minOf(span.act!.start, span.start);
     finish(span, times[1]);
   };
 
@@ -434,7 +434,7 @@ export function createProfiler(deps: ProfilerDeps) {
     // Controller.$el creates every custom element, routed ones before the router calls canLoad and loading
     requests?.wrapClient(container);
     const type = root?.constructor;
-    if (type && Object.hasOwn(type, '$el')) {
+    if (type && hasOwn(type, '$el')) {
       patches.wrap(type, '$el', (orig, self, args) => {
         if (profiler.on) patches.wrapHooks(args[1], hookAround);
         const controller = orig.apply(self, args);
@@ -574,7 +574,7 @@ export function createProfiler(deps: ProfilerDeps) {
         const updated = (span.updated ??= new Map());
         updated.set(binding, (updated.get(binding) ?? 0) + time);
       }
-      current.last = Math.max(current.last, start + time);
+      current.last = maxOf(current.last, start + time);
       return time;
     },
 
@@ -736,7 +736,7 @@ export function createProfiler(deps: ProfilerDeps) {
     /** An Aurelia 1 Aurelia instance caught before its root is composed: its global elements lead to HtmlBehaviorResource and ViewFactory, the first controller created to Controller and to the CompositionEngine, which does not exist yet when the trap fires. */
     adoptV1App(aurelia: { container: unknown; resources: { elements?: Record<string, any> } }): void {
       if (!profiler.on) return;
-      const elements = Object.values(aurelia.resources?.elements ?? {});
+      const elements = valuesOf(aurelia.resources?.elements ?? {});
       wrapV1App(aurelia.container, elements[0], elements.find((element) => element?.viewFactory)?.viewFactory, wrapV1);
     },
 

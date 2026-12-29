@@ -1,7 +1,7 @@
 import { listen } from './listen';
 import type { HookCallError, PluginAction, PluginActionResult, PluginContent, PluginInfo, PluginResult, PluginRow, PluginSection, PluginTable } from '../shared/types';
 import { DETACHED, errorOf, errorText } from './error-text';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, maxOf, round, toText } from './natives';
 
 export const MAX_SECTIONS = 20;
 export const MAX_ROWS = 200;
@@ -96,10 +96,10 @@ export function createPlugins(deps: PluginDeps) {
         return action;
       });
     if (actions.length) content.actions = actions;
-    while (JSON.stringify(content).length > MAX_BYTES && content.sections.length) {
+    while (toText(content).length > MAX_BYTES && content.sections.length) {
       truncated = true;
       const last = content.sections[content.sections.length - 1];
-      const size = Math.max(last.rows?.length ?? 0, last.table?.rows.length ?? 0);
+      const size = maxOf(last.rows?.length ?? 0, last.table?.rows.length ?? 0);
       if (size > 1) {
         if (last.rows) last.rows = last.rows.slice(0, Math.floor(last.rows.length / 2));
         if (last.table) last.table.rows = last.table.rows.slice(0, Math.floor(last.table.rows.length / 2));
@@ -120,7 +120,7 @@ export function createPlugins(deps: PluginDeps) {
     try {
       const result: PluginResult = { ...head(p), content: normalize(sync(p, name, p[name]!(ctx!)), !!p.onEdit) };
       const ms = deps.now() - start;
-      if (ms > SLOW_MS) result.slowMs = Math.round(ms);
+      if (ms > SLOW_MS) result.slowMs = round(ms);
       return result;
     } catch (error) {
       return { ...head(p), error: errorText(error) };

@@ -1,5 +1,5 @@
 import { builtinKind, builtinText, functionText, typedArrayTag, unlistedNote } from '../shared/value-preview';
-import { isArray, isFunction } from './natives';
+import { isArray, isFunction, keysOf } from './natives';
 
 const MAX_DEPTH = 5;
 const MAX_KEYS = 30;
@@ -78,7 +78,7 @@ function copy(value: any, state: CopyState, depth: number) {
     if (isArray(value) || typedArrayTag(value)) return copyList(value, value.length, state, depth);
     if (value instanceof Set) return copyList(firstValues(value), value.size, state, depth);
     if (value instanceof Map) return copyEntries(value.keys(), value.size, (key) => value.get(key), false, state, depth);
-    const keys = Object.keys(value);
+    const keys = keysOf(value);
     return copyEntries(keys, keys.length, (key) => value[key], true, state, depth);
   } finally {
     state.ancestors.delete(value);

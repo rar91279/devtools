@@ -2,7 +2,7 @@ import { builtinKind, functionText, previewValue, typedArrayTag, unlistedNote } 
 import { groupName, valueGroups } from '../shared/value-groups';
 import { getBindingDetails, isBindingLike } from './expression';
 import { errorText } from './error-text';
-import { isArray, isFunction, isObject } from './natives';
+import { assign, hasOwn, isArray, isFunction, isObject, keysOf, minOf, ownNames } from './natives';
 
 type GroupOf = 'array' | 'map' | 'set';
 
@@ -138,7 +138,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
     const groupOf = range ? range.groupOf : isMapLike(value) ? 'map' : isSetLike(value) ? 'set' : null;
     if (groupOf !== 'map' && groupOf !== 'set') return null;
     const start = range?.start ?? 0;
-    const end = Math.min(range?.end ?? source.size, source.size);
+    const end = minOf(range?.end ?? source.size, source.size);
     const stamp = [String(source.size)];
     if (end - start > 100) return stamp;
     let index = 0;
@@ -172,7 +172,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   function dropAllRoots() {
     roots.clear();
     stamps.clear();
-    for (const id of Object.keys(debugValueLookup)) delete debugValueLookup[id];
+    for (const id of keysOf(debugValueLookup)) delete debugValueLookup[id];
   }
 
   /** Deletes the entries of every root whose component is gone */
@@ -239,7 +239,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
 
   function mapEntryToDebugInfo(mapValue, entryKey, entryValue, index: number) {
     // The same object at every read, so the rows of its key and value keep their ids
-    const entryObject = Object.assign(debugValueLookup[idFor(mapValue, `[${index}]`, true)]?.expandableValue ?? { [MAP_ENTRY_METADATA_KEY]: true }, { key: entryKey, value: entryValue });
+    const entryObject = assign(debugValueLookup[idFor(mapValue, `[${index}]`, true)]?.expandableValue ?? { [MAP_ENTRY_METADATA_KEY]: true }, { key: entryKey, value: entryValue });
     const preview = `${formatPreview(entryKey)} => ${formatPreview(entryValue)}`;
     return setValueOnDebugInfo(
       { name: `[${index}]` },
@@ -274,7 +274,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
   function expandDebugValue(value: any) {
     if (value instanceof ValueRange) {
       const size = value.groupOf === "array" ? value.source.length : value.source.size;
-      return { properties: rangeRows(value.source, value.groupOf, value.start, Math.min(value.end, size)) };
+      return { properties: rangeRows(value.source, value.groupOf, value.start, minOf(value.end, size)) };
     }
 
     if (isArray(value) || typedArrayTag(value)) {
@@ -411,9 +411,9 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       const storedInstance =
         overrides.instance !== undefined ? overrides.instance : instance;
 
-      debugInfo.debugId = debugInfo.debugId || idFor(instance, debugInfo.name, !!overrides && Object.keys(overrides).length > 0);
+      debugInfo.debugId = debugInfo.debugId || idFor(instance, debugInfo.name, !!overrides && keysOf(overrides).length > 0);
 
-      debugValueLookup[debugInfo.debugId] = Object.assign(
+      debugValueLookup[debugInfo.debugId] = assign(
         {
           instance: storedInstance,
           expandableValue: expandableValue,
@@ -451,7 +451,7 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
       );
     }
 
-    if (details && Object.hasOwn(details, 'member')) {
+    if (details && hasOwn(details, 'member')) {
       properties.push(
         setValueOnDebugInfo(
           { name: 'member', canEdit: false },
@@ -529,8 +529,8 @@ export function createDebugValues({ debugValueLookup, denyListProps }: DebugValu
 
     if (!isObject(obj)) return props;
     const uniqueKeys = new Set<string>();
-    try { for (const key of Object.keys(obj)) uniqueKeys.add(key); } catch {}
-    try { for (const key of Object.getOwnPropertyNames(obj)) uniqueKeys.add(key); } catch {}
+    try { for (const key of keysOf(obj)) uniqueKeys.add(key); } catch {}
+    try { for (const key of ownNames(obj)) uniqueKeys.add(key); } catch {}
 
     for (const key of uniqueKeys) {
       if (

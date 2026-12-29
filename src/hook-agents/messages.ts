@@ -3,6 +3,7 @@ import type { AreaAnswer } from '../hook/agent-tools';
 import { HIDDEN } from '../shared/hide-secrets';
 import type { MessageLogSnapshot } from '../shared/types';
 import { cut, fromOf, hides, MAX_TEXT } from './cut';
+import { toText } from '../hook/natives';
 
 const MAX_MESSAGES = 100;
 const MAX_RECEIVERS = 20;
@@ -17,7 +18,7 @@ export const messages: AreaAnswer = (deps, id, hide) => {
   const payloadOf = (payload: unknown) => {
     if (left <= 0) return void (truncated = true);
     const { value, truncated: long } = cut(payload, hide, MAX_TEXT);
-    left -= JSON.stringify(value)?.length ?? 0;
+    left -= toText(value)?.length ?? 0;
     truncated ||= long;
     return value;
   };

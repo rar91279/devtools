@@ -63,7 +63,7 @@ import { appFrame, writerFrame } from '../shared/stack';
 import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
-import { hostedV2, isArray, isAttributeKey, isFunction, ownDesc, viewModelOf, levelsOf } from './natives';
+import { assign, hostedV2, isArray, isAttributeKey, isFunction, keysOf, levelsOf, listFrom, ownDesc, ownNames, timeNow, viewModelOf } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -148,10 +148,10 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     dropDeadRoots((root) => !removed.has(root.split('#')[0]));
     removed.forEach((id) => watcher.dropComponent(id));
   };
-  const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: Date.now, ...timers });
+  const stream = createStream({ post: (batch) => window.postMessage(batch, '*'), now: timeNow, ...timers });
   // Sent outside the stream: the Console or an agent asks, so streaming is usually off
   const postNow = (kind: HookEventKind, payload: unknown = null) => {
-    const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind, seq: 0, t: Date.now(), payload }], dropped: 0 };
+    const batch: HookBatchMessage = { source: 'aurelia-devtools-hook', v: 1, events: [{ kind, seq: 0, t: timeNow(), payload }], dropped: 0 };
     window.postMessage(batch, '*');
   };
   const track = createPerformanceTrack({ perf: performance });
@@ -193,7 +193,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     getInstanceId,
     walkControllers,
     emit: stream.emit,
-    now: Date.now,
+    now: timeNow,
     setInterval: (fn, ms) => window.setInterval(fn, ms),
     clearInterval: (handle) => window.clearInterval(handle),
   });
@@ -474,7 +474,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const tapRouters = () => router.installRouterTaps(appRecords(), stream.emit, (error, route) => void errors.record(error, 'navigation', {}, route));
   tapRouters();
   const appHandlers = { 'au-started': [] as Array<() => void>, 'aurelia-composed': [] as Array<() => void> };
-  const appEvents = Object.keys(appHandlers) as Array<keyof typeof appHandlers>;
+  const appEvents = keysOf(appHandlers) as Array<keyof typeof appHandlers>;
   for (const type of appEvents) {
     listen(document, type, () => appHandlers[type].forEach((run) => {
       try {
@@ -586,7 +586,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     win: window,
     getInstanceId,
     counts: memory.getMemoryCounts,
-    now: Date.now,
+    now: timeNow,
     pageLog,
   });
 
@@ -744,7 +744,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       try {
         const elementToNode = new Map();
         const roots = [];
-        const elements = Array.from(document.querySelectorAll('*'));
+        const elements = listFrom(document.querySelectorAll('*'));
 
         for (const element of elements) {
           const info = hooks.getCustomElementInfo(element, false);
@@ -820,7 +820,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             customElement = hostedV2(element);
 
             // Look for custom attributes with various patterns
-            const customAttributeKeys = Object.getOwnPropertyNames(auV2).filter(
+            const customAttributeKeys = ownNames(auV2).filter(
               (key) => {
                 if (isAttributeKey(key)) {
                   return true;
@@ -851,7 +851,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
               }
               // Get v1 custom attributes
               const tagName = element.tagName?.toLowerCase();
-              Object.keys(auV1).forEach(key => {
+              keysOf(auV1).forEach(key => {
                 if (key !== 'controller' && key !== tagName && (auV1[key]?.behavior || auV1[key]?.viewModel)) customAttributes.push(auV1[key]);
               });
             }
@@ -918,7 +918,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       }
       const members = new Map<string, boolean>();
       for (const target of levelsOf(value == null ? null : Object(value))) {
-        for (const name of Object.getOwnPropertyNames(target)) {
+        for (const name of ownNames(target)) {
           if (name === 'constructor' || /^\d+$/.test(name) || members.has(name)) continue;
           const descriptor = ownDesc(target, name)!;
           members.set(name, isFunction(descriptor.value));
@@ -1063,7 +1063,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       if (!info) return null;
       // p.value of an object row is already its preview text, so the row's own type is kept
       const rows = (list) => (list || []).map((p) => ({ name: p.name, ...serializePropertyValue(p.value), ...(p.type && { type: p.type }) }));
-      return { componentKey, bindables: rows(info.bindables), properties: rows(info.properties), timestamp: Date.now() };
+      return { componentKey, bindables: rows(info.bindables), properties: rows(info.properties), timestamp: timeNow() };
     },
   };
 
@@ -1112,7 +1112,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   });
   // The devtools page proves versions only for a started app
   onAppEvent(() => agentsWanted && postNow('agents-wanted'));
-  Object.assign(hooks, agent, {
+  assign(hooks, agent, {
     // the item texts of the shown tree follow the new keys
     setHideKeys: (text: string) => forceChanged(agent.setHideKeys(text)),
   });

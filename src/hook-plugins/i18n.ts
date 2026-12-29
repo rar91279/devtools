@@ -1,5 +1,5 @@
 import type { I18nKeyRow, I18nMissingAnswer, I18nMissingRow, I18nQuery, I18nSnapshot, I18nUse } from '../shared/types';
-import { isArray, isFunction, isString } from '../hook/natives';
+import { assign, hasOwn, isArray, isFunction, isString, keysOf, toText, valuesOf } from '../hook/natives';
 import { v2Roots, type PluginKit } from './kit';
 
 export const MAX_MISSING = 200;
@@ -15,16 +15,16 @@ const cut = (value: unknown): string => {
   const text = isString(value) ? value : String(value);
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
 };
-const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : value));
+const shown = (value: unknown): string => (value === undefined || value === null ? 'not set' : cut(isArray(value) ? value.join(', ') : typeof value === 'object' ? toText(value) : value));
 
 /** Every key in store.data, nested objects flattened with the key separator; values stay raw until listed */
 function catalog(data: Record<string, any>, separator: string): Map<string, { key: string; ns: string; values: Record<string, unknown> }> {
   const rows = new Map<string, { key: string; ns: string; values: Record<string, unknown> }>();
-  for (const lng of Object.keys(data)) {
+  for (const lng of keysOf(data)) {
     if (lng === 'cimode') continue;
-    for (const ns of Object.keys(data[lng] ?? {})) {
+    for (const ns of keysOf(data[lng] ?? {})) {
       const add = (node: Record<string, unknown>, prefix: string) => {
-        for (const name of Object.keys(node)) {
+        for (const name of keysOf(node)) {
           const value = node[name];
           const key = prefix + name;
           if (separator && value && typeof value === 'object' && !isArray(value)) {
@@ -73,7 +73,7 @@ function note(i18next: any, key: unknown, options: any): void {
     if (!by) return;
     kind = `fell back to ${by}`;
   }
-  const id = JSON.stringify([bare, ns, locale]);
+  const id = toText([bare, ns, locale]);
   const row = rows.get(id);
   if (row) row.count++;
   else if (rows.size < MAX_MISSING) rows.set(id, { key: bare, ns, locale, kind, count: 1 });
@@ -99,9 +99,9 @@ export function recordI18n(service: any, clear = false): void {
   if (!service) return;
   unwrap(service);
   const original = service.tr;
-  const own = Object.hasOwn(service, 'tr');
+  const own = hasOwn(service, 'tr');
   wrapped = { service };
-  service.tr = Object.assign(function (this: any, key: unknown, options?: unknown) {
+  service.tr = assign(function (this: any, key: unknown, options?: unknown) {
     const result = original.call(this, key, options);
     try {
       note(service.i18next, key, options);
@@ -140,7 +140,7 @@ export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v
     const options = i18next.options ?? {};
     const data = i18next.store?.data ?? {};
     const locale = String(service.getLocale());
-    const loaded = locales(Object.keys(data));
+    const loaded = locales(keysOf(data));
     const supported = locales(options.supportedLngs);
     const chain = list(i18next.languages);
     const rows = catalog(data, options.keySeparator === false ? '' : String(options.keySeparator ?? '.'));
@@ -167,7 +167,7 @@ export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v
     let missing = 0;
     let library = 0;
     for (const row of rows.values()) {
-      const locales = Object.keys(row.values);
+      const locales = keysOf(row.values);
       if (locales.length && row.ns === defaultNs && locales.every((lng) => row.values[lng] === own[lng]?.[row.key])) {
         library++;
         if (query.app) continue;
@@ -194,7 +194,7 @@ export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v
       ['Namespace separator', options.nsSeparator],
       ['Save missing', options.saveMissing],
       ['Skip missing keys', service.options?.skipTranslationOnMissingKey ?? options.skipTranslationOnMissingKey],
-      ['Loaded', loaded.map((lng) => `${lng}: ${Object.keys(data[lng] ?? {}).join(', ')}`).join('; ') || undefined],
+      ['Loaded', loaded.map((lng) => `${lng}: ${keysOf(data[lng] ?? {}).join(', ')}`).join('; ') || undefined],
     ];
     return {
       locale,
@@ -225,7 +225,7 @@ export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v
           const ast = binding.ast;
           const literal = (ast.$kind === 'Custom' || ast.$kind === 'PrimitiveLiteral') && isString(ast.value);
           // the evaluated key's field name is mangled in production builds, so an expression offers every own value
-          visit(binding.target, literal ? [ast.value] : Object.values(binding), !literal);
+          visit(binding.target, literal ? [ast.value] : valuesOf(binding), !literal);
         }
       }
     }

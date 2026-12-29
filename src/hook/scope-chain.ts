@@ -1,7 +1,7 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
 import { componentName, bindableNames, v1Declaration, type V1Item } from './v1';
 import { errorOf } from './error-text';
-import { isObject } from './natives';
+import { hasOwn, isObject, keysOf } from './natives';
 
 // Public Scope fields only (architecture R21-1): Aurelia 2 parent, bindingContext, overrideContext, isBoundary;
 // Aurelia 1 override contexts { bindingContext, parentOverrideContext } and binding.source { bindingContext, overrideContext }
@@ -16,7 +16,6 @@ export interface ScopeHit {
 const has = (target: unknown, name: PropertyKey) => isObject(target) && name in target;
 const isV2 = (start: Frame) => isObject(start) && 'isBoundary' in start;
 const v1Context = (start: Frame) => (isObject(start) && 'overrideContext' in start ? (start as any).overrideContext : start);
-const hasOwn = (target: object, name: PropertyKey) => Object.hasOwn(target, name);
 const v1BoundAst = (tc: any, property: string) => (tc.boundProperties ?? []).find((p: any) => p?.binding?.targetProperty === property)?.binding.sourceExpression;
 
 export const isRepeat = (name: string | null | undefined) => name === 'repeat' || name === 'virtual-repeat';
@@ -149,7 +148,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
     return { kind: 'context', label: 'Context object' };
   }
 
-  /** bindables: Aurelia 1 defines them on the prototype, where Object.keys does not see them */
+  /** bindables: Aurelia 1 defines them on the prototype, where keysOf does not see them */
   function valuesOf(frame: Frame, kind: ScopeFrameKind, v2: boolean, bindables: string[] = []): Record<string, unknown> {
     const values: Record<string, unknown> = {};
     const override = v2 ? frame.overrideContext : frame;
@@ -210,7 +209,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
           boundary: isBoundary(frame),
           beyondBoundary: firstBoundary !== -1 && index > firstBoundary,
           rows: rowsOf(values).map((row) => ({ ...row, canEdit: false })),
-          hidden: index < lookupStart ? [] : Object.keys(values).filter((name) => nearer.some((f) => has(f.bindingContext, name) || has(v2 ? f.overrideContext : f, name))),
+          hidden: index < lookupStart ? [] : keysOf(values).filter((name) => nearer.some((f) => has(f.bindingContext, name) || has(v2 ? f.overrideContext : f, name))),
         };
       }),
     };

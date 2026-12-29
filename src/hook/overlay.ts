@@ -2,7 +2,7 @@ import { listen as addListener } from './listen';
 import type { HighlightRequest, PickedPayload, PickerHoverPayload } from '../shared/types';
 import { isV1Containerless, v1Views, viewsOf } from './tree';
 import { componentName, v1ComponentType } from './v1';
-import { hostedV2, isFunction } from './natives';
+import { hostedV2, isFunction, maxOf, minOf, round, valuesOf } from './natives';
 
 // Public Aurelia controller members only (capabilities §1): host, nodes, location, definition, vmKind, viewModel
 type Controller = any;
@@ -248,7 +248,7 @@ export function createOverlay({ getController, getStoredController = getControll
     nameEl.textContent = pin ? `${ARROWS[pin]} ${name}` : name;
     const sizeEl = document.createElement('span');
     sizeEl.className = 'size';
-    sizeEl.textContent = zero ? '· not rendered' : `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
+    sizeEl.textContent = zero ? '· not rendered' : `${round(rect.width)} × ${round(rect.height)}`;
     const tagEl = document.createElement('span');
     tagEl.className = 'tag';
     tagEl.textContent = tag;
@@ -256,8 +256,8 @@ export function createOverlay({ getController, getStoredController = getControll
     label.className = pin ? `label pin-${pin}` : 'label';
 
     const width = label.getBoundingClientRect().width;
-    const clampX = (x: number) => Math.max(0, Math.min(x, vw - width));
-    const clampY = (y: number) => Math.max(0, Math.min(y, vh - LABEL_HEIGHT));
+    const clampX = (x: number) => maxOf(0, minOf(x, vw - width));
+    const clampY = (y: number) => maxOf(0, minOf(y, vh - LABEL_HEIGHT));
     let left = clampX(rect.left - BOX_PADDING);
     const above = rect.top - BOX_PADDING - LABEL_HEIGHT;
     let top = above >= 0 ? above : rect.top;
@@ -348,7 +348,7 @@ export function createOverlay({ getController, getStoredController = getControll
       if (node instanceof ShadowRoot) node = node.host;
       const refs = node.$au;
       if (refs) {
-        const found = hostedV2(node) ?? Object.values(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
+        const found = hostedV2(node) ?? valuesOf(refs).find((ref: any) => ref && typeof ref === 'object' && 'vmKind' in ref);
         if (found) {
           const inner = innermostTemplateController(found, start);
           return { controller: inner, id: getInstanceId(inner) };

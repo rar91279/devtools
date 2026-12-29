@@ -1,5 +1,5 @@
 import { scopeOf, whereIs } from './scope-chain';
-import { isArray, isFunction, isObject, isString } from './natives';
+import { isArray, isFunction, isObject, isString, keysOf } from './natives';
 
 export const astKind = (ast: any): string | undefined => ast.$kind || ast.kind || ast.type || (ast.constructor && ast.constructor.name);
 
@@ -248,7 +248,7 @@ export function forEachResourceUse(ast: any, add: (kind: 'value-converter' | 'bi
     return;
   }
   if (ast.$kind !== undefined) return;
-  for (const key of Object.keys(ast)) {
+  for (const key of keysOf(ast)) {
     const value = ast[key];
     if (value && typeof value === 'object') forEachResourceUse(value, add);
   }

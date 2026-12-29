@@ -4,7 +4,7 @@ import type { PageLog } from './page-console';
 import { componentName, fieldState, listen, observersOn } from './v1';
 import { DETACHED, errorOf } from './error-text';
 import { changePreview } from '../shared/value-preview';
-import { isArray, isFunction, isString, ownDesc } from './natives';
+import { assign, isArray, isFunction, isString, ownDesc } from './natives';
 
 export interface PropertyWatchOptions {
   getController: (instanceId: string) => any;
@@ -42,7 +42,7 @@ const debuggerPause = () => {
 };
 
 // DevTools takes the frames of an Error through source maps, but not a URL in a text. The blank name keeps the word "Error" out of the line.
-const placeOf = ({ raw }: StackFrame) => Object.assign(new Error(), { name: ' ', stack: `\n    ${raw}` });
+const placeOf = ({ raw }: StackFrame) => assign(new Error(), { name: ' ', stack: `\n    ${raw}` });
 
 const subscribable = (observer: any) => (isFunction(observer?.subscribe) ? observer : null);
 
@@ -155,7 +155,7 @@ export function createPropertyWatch({ getController, isSelfWrite, pageLog, locat
           if (!observer) return { error: `${path.join('.')} is not observed yet` };
           watch = subscribe(id, path, controller, holders!, observer);
         }
-        Object.assign(watch, next);
+        assign(watch, next);
       }
       return { ...next, setBy };
     } catch (error) {

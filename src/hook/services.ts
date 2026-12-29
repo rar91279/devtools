@@ -18,7 +18,7 @@ import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedIns
 import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES, v1Roots } from './v1';
 import { errorOf, guarded } from './error-text';
 import { writeProperty } from './own-write';
-import { getProto, isArray, isFunction, isObject, isString } from './natives';
+import { getProto, isArray, isFunction, isObject, isString, keysOf, maxOf } from './natives';
 
 type Controller = any;
 
@@ -128,7 +128,7 @@ export function keyName(key: any, resolver?: unknown): KeyName {
 const stateOf = (resolver: any): unknown => (isV2Resolver(resolver) ? resolver._state : resolver?.state);
 
 const hasCachedFactory = (resolver: any): boolean =>
-  Object.keys(resolver).some((k) => k !== '_state' && isFunction(resolver[k]?.construct));
+  keysOf(resolver).some((k) => k !== '_state' && isFunction(resolver[k]?.construct));
 
 // Aurelia 1 turns a resolved singleton into strategy 0, so an instance of its own key class counts as a singleton
 const isV1Singleton = (resolver: any, key: unknown): boolean => isV1Resolver(resolver) && isFunction(key) && resolver.state instanceof key;
@@ -409,7 +409,7 @@ export function createServices(deps: ServicesDeps) {
         const vm = controller.viewModel;
         if (!vm) continue;
         const skip = skippedFields(controller);
-        const field = Object.keys(vm).find((f) => !skip.includes(f) && [].concat(vm[f]).includes(instance as never));
+        const field = keysOf(vm).find((f) => !skip.includes(f) && [].concat(vm[f]).includes(instance as never));
         const keys = controller.behavior ? v1InjectKeys(v1ComponentType(controller)) : v2InjectKeys(controller.definition?.Type ?? {});
         if (field || keys.some((key) => [found.key, target].some((k) => key === k || v1ResolverKey(key)?.inner === k))) {
           consumers.push({ componentId: deps.getInstanceId(controller), name: componentName(controller), how: field ? 'field' : 'declared', field });
@@ -434,7 +434,7 @@ export function createServices(deps: ServicesDeps) {
         top = c;
       }
       const index = deps.getAppRecords().findIndex((record) => record.aurelia?.root?.controller === top);
-      return { containerId: `root:${Math.max(index, 0)}`, own: false };
+      return { containerId: `root:${maxOf(index, 0)}`, own: false };
     }),
 
     // The inspector asks what a component can inject, so it walks the whole chain; the tab shows own registrations only

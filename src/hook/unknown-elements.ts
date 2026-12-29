@@ -1,5 +1,5 @@
 import type { UnknownElement } from '../shared/types';
-import { hostedV2, isString } from './natives';
+import { hostedV2, isString, valuesOf } from './natives';
 import { walkRendered } from './tree';
 import { componentName, walkV1Owned } from './v1';
 
@@ -47,5 +47,5 @@ export function unknownElements(v2Roots: any[], v1Roots: any[], getId: (controll
       (found[`${tag} ${name}`] ??= { tag, componentId: getId(owner), componentName: name, count: 0 }).count++;
     }
   }
-  return Object.values(found).slice(0, LIMIT);
+  return valuesOf(found).slice(0, LIMIT);
 }

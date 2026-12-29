@@ -1,11 +1,12 @@
 import { v1Views } from './tree';
+import { valuesOf } from './natives';
 
 type Controller = any;
 
 const ownsTemplate = (c: Controller): boolean => !c.behavior.liftsContent && !(c.behavior.attributeName && !c.behavior.elementName);
 
 // A multi-part interpolation keeps its parts as child bindings (aurelia-templating-binding childBinding<n>), created on bind
-const childBindings = (binding: any): object[] => Object.values(binding).filter((value: any) => value?.parent === binding) as object[];
+const childBindings = (binding: any): object[] => valuesOf(binding).filter((value: any) => value?.parent === binding) as object[];
 
 export interface V1BindingHolder {
   owner: Controller;

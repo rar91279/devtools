@@ -6,7 +6,7 @@ import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './rout
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
 import { originalOf, ROUTER_HOOKS } from './vm-hooks';
 import { errorOf, errorText, guarded } from './error-text';
-import { CE, isArray, isFunction, isString, METADATA } from './natives';
+import { CE, entriesOf, fromEntries, isArray, isFunction, isString, METADATA, toText, valuesOf } from './natives';
 
 // Public @aurelia/router members only: routeTree, isNavigating, currentTr, load, options, RouteNode fields, routeConfigContext.childRoutes/config, Controller.lifecycleHooks
 type Router = any;
@@ -235,7 +235,7 @@ function buildTree(router: Router, deps: SnapshotDeps, sources?: Sources): Route
       finalPath: fillParams(withoutResidue(node.finalPath), params),
       component: node.component?.name ?? null,
       params,
-      queryParams: Object.fromEntries(node.queryParams ?? []),
+      queryParams: fromEntries(node.queryParams ?? []),
       data: deps.sanitize(node.data ?? {}),
       title: titleOf(node),
       active: true,
@@ -306,7 +306,7 @@ export function componentRoute(snapshot: RouterSnapshot | HookCallError, compone
     return null;
   };
   const node = 'tree' in snapshot ? find(snapshot.tree) : null;
-  return node ? { path: rootedPath(node.finalPath), params: Object.entries(node.params).map(([name, value]) => ({ name, value: String(value) })) } : null;
+  return node ? { path: rootedPath(node.finalPath), params: entriesOf(node.params).map(([name, value]) => ({ name, value: String(value) })) } : null;
 }
 
 const CHANNELS = ['start', 'end', 'cancel', 'error'].map((kind) => `au:router:navigation-${kind}`);
@@ -315,7 +315,7 @@ const tapped = new WeakSet<object>();
 function messageOf(error: any): string {
   if (isString(error?.message)) return error.message;
   if (isString(error)) return error;
-  return attempt(() => JSON.stringify(error), undefined) ?? String(error);
+  return attempt(() => toText(error), undefined) ?? String(error);
 }
 
 const pathText = (instructions: any): string => String(attempt(() => instructions?.toPath?.(), undefined) ?? instructions ?? '');
@@ -450,7 +450,7 @@ function testV1(router: Router, path: string, query: Record<string, string>): Ro
   // Only the open route's child router exists; it is asked through its own recognizers
   const instruction = router.currentInstruction;
   const open = !!instruction && String(instruction.config?.route ?? '').replace(/^\/+/, '').replace(/\/\*childRoute$/, '') === route;
-  const childRouter = open ? Object.values(instruction.viewPortInstructions ?? {}).map((vpi: any) => vpi?.childRouter).find(isV1Router) : undefined;
+  const childRouter = open ? valuesOf(instruction.viewPortInstructions ?? {}).map((vpi: any) => vpi?.childRouter).find(isV1Router) : undefined;
   return { ...result, rest: String(rest), ...(childRouter ? { child: testV1(childRouter, String(rest), {}) } : {}) };
 }
 
@@ -459,7 +459,7 @@ export const testRoute = guarded((records: AppRecord[], path: unknown): RouteTes
   const found = findRouter(records);
   if ('status' in found) return { error: 'No router found' };
   const [bare, search = ''] = path.trim().replace(/#.*$/, '').split('?');
-  const query = Object.fromEntries(new URLSearchParams(search));
+  const query = fromEntries(new URLSearchParams(search));
   const relative = bare.replace(/^\/+/, '');
   return isV1Router(found.router) ? testV1(found.router, relative, query) : testV2(found.router.routeTree.root, relative, query);
 });

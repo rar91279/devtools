@@ -2,7 +2,7 @@ import { V1_ROUTER_HOOKS } from './vm-hooks';
 import { componentName, v1ComponentType } from './v1';
 import { walkV1Controllers } from './tree';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
-import { isArray, isFunction, isString } from './natives';
+import { entriesOf, fromEntries, isArray, isFunction, isString, keysOf, valuesOf } from './natives';
 
 // aurelia-router's public AppRouter members: routes, navigate, currentInstruction, viewPorts, isNavigating, title
 type Router = any;
@@ -38,7 +38,7 @@ export const isV1Router = (value: any): boolean =>
 const trimSlash = (value: unknown): string => String(value ?? '').replace(/^\/+/, '');
 const queryOf = (instruction: any): string => (instruction?.queryString ? `?${instruction.queryString}` : '');
 export const strings = (source: Record<string, unknown> | undefined): Record<string, string> =>
-  Object.fromEntries(Object.entries(source ?? {}).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
+  fromEntries(entriesOf(source ?? {}).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
 
 function componentOf(cfg: any): string | null {
   if (cfg.redirect != null) return null;
@@ -49,7 +49,7 @@ function componentOf(cfg: any): string | null {
 function configInfo(cfg: any): RouteConfigInfo {
   const strategy = cfg.activationStrategy;
   const info: RouteConfigInfo = {
-    viewport: Object.keys(cfg.viewPorts ?? {})[0] ?? 'default',
+    viewport: keysOf(cfg.viewPorts ?? {})[0] ?? 'default',
     transitionPlan: isFunction(strategy) ? 'ƒ' : String(strategy ?? 'no-change'),
     caseSensitive: !!cfg.caseSensitive,
     nav: !!cfg.nav,
@@ -81,7 +81,7 @@ function routeNodes(router: Router, parentId: string, roots: any[], deps: Deps, 
     const path = String(cfg.route ?? '');
     const id = `${parentId}/${path}`;
     const active = isActiveConfig(instruction, cfg);
-    const vpi: any = active ? Object.values(instruction.viewPortInstructions ?? {})[0] : undefined;
+    const vpi: any = active ? valuesOf(instruction.viewPortInstructions ?? {})[0] : undefined;
     const viewModel = vpi?.component?.viewModel;
     const Type = viewModel ? v1ComponentType({ viewModel }) : null;
     const slots = viewModel ? viewModelSlots(viewModel, Type?.name || '?') : null;
@@ -97,7 +97,7 @@ function routeNodes(router: Router, parentId: string, roots: any[], deps: Deps, 
       title: isString(cfg.title) ? cfg.title : null,
       active,
       // A component with configureRouter gets a child router on its viewport instruction
-      children: active ? Object.values(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, roots, deps, sources) : [])) : [],
+      children: active ? valuesOf(instruction.viewPortInstructions ?? {}).flatMap((vpi: any) => (isV1Router(vpi?.childRouter) ? routeNodes(vpi.childRouter, id, roots, deps, sources) : [])) : [],
       config: configInfo(cfg),
       lazy: false,
       hooks: slots && slots.map((slot) => slot.info),
@@ -203,7 +203,7 @@ export function v1NavigationEvent(v1Kind: string, args: any): RouterNavigationEv
 export function v1RoutedComponents(root: any, instruction: any): Array<{ name: string; controller: any }> {
   const out = root ? [{ name: componentName(root), controller: root }] : [];
   for (let current = instruction; current; ) {
-    const viewPort: any = Object.values(current.viewPortInstructions ?? {})[0];
+    const viewPort: any = valuesOf(current.viewPortInstructions ?? {})[0];
     const controller = routedController(viewPort, [root]);
     if (!controller) break;
     out.push({ name: componentName(controller), controller });
@@ -213,7 +213,7 @@ export function v1RoutedComponents(root: any, instruction: any): Array<{ name: s
 }
 
 export function installV1RouterTap(ea: any, emit: (kind: 'navigation', event: RouterNavigationEvent) => void, onError?: (error: unknown, route: string) => void): void {
-  for (const v1Kind of Object.keys(KINDS)) {
+  for (const v1Kind of keysOf(KINDS)) {
     ea.subscribe(`${V1_NAVIGATION_PREFIX}${v1Kind}`, (args: any) => {
       const event = v1NavigationEvent(v1Kind, args)!;
       if (v1Kind === 'error') onError?.(args?.result?.output, `/${event.instructions}`);

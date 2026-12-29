@@ -7,7 +7,7 @@ import { diffStates, statePath } from '../shared/state-diff';
 import { previewValue } from '../shared/value-preview';
 import type { OriginCapture, OriginFields } from './origins';
 import { errorOf, errorText, guarded } from './error-text';
-import { isArray, isFunction, isString, ownDesc } from './natives';
+import { hasOwn, isArray, isFunction, isString, ownDesc, valuesOf } from './natives';
 
 // Public members only: @aurelia/state registerMiddleware, connectDevTools, getState, IStoreRegistry.getStore; aurelia-store registerMiddleware, state, initialState
 type Store = any;
@@ -113,7 +113,7 @@ export const timelineBufferSize = (timeline: Pick<Timeline, 'get'>) => (): numbe
 };
 
 function storesOf(registry: any): Array<[string, Store]> {
-  for (const value of Object.values(registry)) {
+  for (const value of valuesOf(registry)) {
     if (value instanceof Map && value.size && [...value.values()].every(isStore)) return [...value] as Array<[string, Store]>;
   }
   try {
@@ -411,9 +411,9 @@ export function createStoreInspector(deps: StoreDeps): StoreInspector {
         const text = statePath(path);
         const state = copy(stateOf(entry.store)).value;
         let target: any = state;
-        for (const key of path.slice(0, -1)) target = isObject(target) && Object.hasOwn(target, key) ? (target as any)[key] : undefined;
+        for (const key of path.slice(0, -1)) target = isObject(target) && hasOwn(target, key) ? (target as any)[key] : undefined;
         const leaf = path.at(-1)!;
-        if (!path.length || !isObject(target) || !Object.hasOwn(target, leaf)) return { error: `The value at ${text} is no longer there` };
+        if (!path.length || !isObject(target) || !hasOwn(target, leaf)) return { error: `The value at ${text} is no longer there` };
         if (isObject(target[leaf])) return { error: 'This value cannot be changed here' };
         target[leaf] = value;
         listener(jumpTo(JSON.stringify(state)));

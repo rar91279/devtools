@@ -1,6 +1,22 @@
 export const isArray = Array.isArray;
 export const getProto = Object.getPrototypeOf;
 export const ownDesc = Object.getOwnPropertyDescriptor;
+export const round = Math.round;
+export const ownNames = Object.getOwnPropertyNames;
+export const fromText = JSON.parse;
+export const ownDescs = Object.getOwnPropertyDescriptors;
+export const timeNow = Date.now;
+export const listFrom = Array.from;
+export const minOf = Math.min;
+export const maxOf = Math.max;
+export const toText = JSON.stringify;
+export const hasOwn = Object.hasOwn;
+export const assign = Object.assign;
+export const defineProp = Object.defineProperty;
+export const fromEntries = Object.fromEntries;
+export const entriesOf = Object.entries;
+export const valuesOf = Object.values;
+export const keysOf = Object.keys;
 /** A value and its prototypes, nearest first, without Object.prototype */
 export function* levelsOf(value: any): Generator<any> {
   for (; value && value !== Object.prototype; value = getProto(value)) yield value;

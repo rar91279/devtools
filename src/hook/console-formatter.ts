@@ -1,7 +1,7 @@
 import { bindablesOf } from './reactivity';
 import { componentName, observersOn } from './v1';
 import { errorText } from './error-text';
-import { isArray, ownDesc } from './natives';
+import { defineProp, isArray, keysOf, ownDesc } from './natives';
 
 export interface ConsoleFormatterDeps {
   win: any;
@@ -50,7 +50,7 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
     const observers = observersOn(controller, obj);
     const bindables = bindablesOf(controller);
     const listed = new Set(bindables);
-    const fields = Object.keys(obj).filter((key) => !listed.has(key) && !key.startsWith('$') && key !== '__observers__');
+    const fields = keysOf(obj).filter((key) => !listed.has(key) && !key.startsWith('$') && key !== '__observers__');
     const keys = [...bindables, ...fields];
     const rows = keys.slice(0, MAX_ROWS).map((key) => {
       const descriptor = listed.has(key) ? undefined : ownDesc(obj, key);
@@ -75,13 +75,13 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
     hasBody: safe((value) => !!controllerFor(value), false),
     body: safe(body, null),
   };
-  Object.defineProperty(entry, MARKER, { value: true });
+  defineProp(entry, MARKER, { value: true });
 
   return {
     install(): void {
       const existing = win.devtoolsFormatters;
       if (existing === undefined) {
-        Object.defineProperty(win, 'devtoolsFormatters', { value: [entry], configurable: true, writable: true, enumerable: false });
+        defineProp(win, 'devtoolsFormatters', { value: [entry], configurable: true, writable: true, enumerable: false });
       } else if (isArray(existing) && !existing.some((item: any) => item?.[MARKER])) {
         existing.push(entry);
       }

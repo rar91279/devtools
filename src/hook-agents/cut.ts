@@ -1,5 +1,6 @@
 import type { AgentToolDeps, AreaAnswer } from '../hook/agent-tools';
 import type { MessageLogEntry } from '../shared/types';
+import { keysOf, toText } from '../hook/natives';
 
 export type Hide = Parameters<AreaAnswer>[2];
 
@@ -10,9 +11,9 @@ const MAX_KEYS = 100;
 /** A plain copy of a page value with Hide values applied; past max characters its JSON cut to a text, with the first keys beside it */
 export function cut(value: unknown, hide: Hide, max: number): { value?: unknown; truncated?: true; keys?: string[] } {
   const shown = hide(value);
-  const text = JSON.stringify(shown) ?? '';
+  const text = toText(shown) ?? '';
   if (text.length <= max) return { value: shown };
-  return { value: text.slice(0, max), truncated: true, keys: typeof shown === 'object' ? Object.keys(shown!).slice(0, MAX_KEYS) : undefined };
+  return { value: text.slice(0, max), truncated: true, keys: typeof shown === 'object' ? keysOf(shown!).slice(0, MAX_KEYS) : undefined };
 }
 
 /** Whether Hide values matches a name, which then hides the value that stands beside it */

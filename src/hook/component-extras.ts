@@ -5,7 +5,7 @@ import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
 import { observableNames, observersOn, bindableNames } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
-import { getProto, isArray, isFunction, levelsOf } from './natives';
+import { entriesOf, getProto, isArray, isFunction, levelsOf, ownDescs } from './natives';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -76,7 +76,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
     const accessors: Array<[string, PropertyDescriptor]> = [];
     const bindables = new Set([...bindableNames(controller), ...observableNames(controller, viewModel)]);
     for (const proto of levelsOf(getProto(viewModel))) {
-      for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
+      for (const [name, desc] of entriesOf(ownDescs(proto))) {
         if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
         if (!isFunction(desc.get) || bindables.has(name)) continue;
         if (controller.behavior && isFunction((desc.get as { getObserver?: unknown }).getObserver)) continue;
@@ -139,7 +139,7 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
 
       if (viewModel) {
         for (const params of [viewModel.$params, viewModel.activationParams]) {
-          if (params && typeof params === 'object') for (const [name, value] of Object.entries(params)) info.params.push({ name, value: String(value) });
+          if (params && typeof params === 'object') for (const [name, value] of entriesOf(params)) info.params.push({ name, value: String(value) });
         }
 
         if (viewModel.routeConfig) {

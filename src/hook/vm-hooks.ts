@@ -1,4 +1,4 @@
-import { getProto, isFunction, levelsOf } from './natives';
+import { getProto, hasOwn, isFunction, levelsOf } from './natives';
 export const VM_HOOKS = ['binding', 'bound', 'attaching', 'attached', 'detaching', 'unbinding'];
 export const ROUTER_HOOKS = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
 const ALL_HOOKS = ['hydrating', 'hydrated', 'created', ...VM_HOOKS, ...ROUTER_HOOKS];
@@ -19,7 +19,7 @@ export function originalOf<T>(fn: T): T {
 
 const ownerOf = (obj: any, key: string): any => {
   for (const p of levelsOf(obj && getProto(obj))) {
-    if (Object.hasOwn(p, key)) return p;
+    if (hasOwn(p, key)) return p;
   }
   return undefined;
 };

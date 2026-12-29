@@ -2,7 +2,7 @@ import type { ConsoleLogResult, ConsoleLogTarget, ConsolePathSegment, ConsoleSlo
 import type { PageLog } from './page-console';
 import { componentName } from './v1';
 import { DETACHED, errorOf, errorText } from './error-text';
-import { isString, ownDesc, viewModelOf } from './natives';
+import { defineProp, isString, listFrom, ownDesc, viewModelOf } from './natives';
 
 export interface ConsoleRefsDeps {
   win: any;
@@ -65,8 +65,8 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
     owned[n] = isOurs(existing);
     if (!owned[n]) continue;
     const get = () => getController(ids[n])?.viewModel;
-    Object.defineProperty(get, OWN_GETTER, { value: true });
-    Object.defineProperty(win, name, { get, configurable: true, enumerable: false });
+    defineProp(get, OWN_GETTER, { value: true });
+    defineProp(win, name, { get, configurable: true, enumerable: false });
   }
 
   const controllerOf = (target: any): { controller: any; id: string } | string => {
@@ -82,12 +82,12 @@ export function createConsoleRefs({ win, getController, resolveRoot, pageLog, ne
     postInspect(found.id);
     return `Selecting ${componentName(found.controller) || 'the component'} in the Aurelia panel.`;
   };
-  Object.defineProperty(inspectAurelia, OWN_GETTER, { value: true });
+  defineProp(inspectAurelia, OWN_GETTER, { value: true });
   if (isOurs(ownDesc(win, 'inspectAurelia'))) {
-    Object.defineProperty(win, 'inspectAurelia', { value: inspectAurelia, configurable: true, writable: true, enumerable: false });
+    defineProp(win, 'inspectAurelia', { value: inspectAurelia, configurable: true, writable: true, enumerable: false });
   }
 
-  const slots = (): ConsoleSlots => Array.from({ length: capacity }, (_, n) => (owned[n] ? ids[n] ?? null : null));
+  const slots = (): ConsoleSlots => listFrom({ length: capacity }, (_, n) => (owned[n] ? ids[n] ?? null : null));
 
   return {
     select(componentId: string): ConsoleSlots {

@@ -8,7 +8,7 @@ import type { appFrame } from '../shared/stack';
 import type { diffStates } from '../shared/state-diff';
 import type { ProvenAurelia } from '../shared/package-versions';
 import { errorOf } from './error-text';
-import { isFunction, isString } from './natives';
+import { fromEntries, fromText, isFunction, isString, keysOf, toText } from './natives';
 
 export interface AgentToolDeps {
   tree: () => ComponentTreeSnapshot | HookCallError;
@@ -114,7 +114,7 @@ function hideText(text: string, secret: RegExp | null) {
 // Hide values for every answer: the values of hidden keys, and those inside texts
 function mask(value: unknown, secret: RegExp | null, max = Infinity) {
   if (value === undefined) return;
-  return JSON.parse(JSON.stringify(value, (key, v: unknown) => {
+  return fromText(toText(value, (key, v: unknown) => {
     if (key && v !== undefined && secret?.test(key)) return HIDDEN;
     if (!isString(v)) return v;
     const text = hideText(v, secret);
@@ -146,7 +146,7 @@ function componentState(deps: AgentToolDeps, id: string, secret: RegExp | null) 
   return { id, host: deps.hooks.getHostElement(id), bindables: rows(snapshot.bindables, secret, vm), properties: rows(snapshot.properties, secret, vm) };
 }
 
-const entries = (value: any) => (value instanceof Map ? Object.fromEntries(value) : value instanceof Set ? [...value] : value);
+const entries = (value: any) => (value instanceof Map ? fromEntries(value) : value instanceof Set ? [...value] : value);
 
 // $ and _ names and elements lead to framework state, which holds values under other names than the hidden key
 function valueAt(deps: AgentToolDeps, id: string, path: string, secret: RegExp | null) {
@@ -160,9 +160,9 @@ function valueAt(deps: AgentToolDeps, id: string, path: string, secret: RegExp |
     value = value[step];
   }
   const text = toJson(value, secret, MAX_TEXT, 0);
-  if (text.length > MAX_TEXT) return { value: hideText(text.slice(0, MAX_TEXT), secret), truncated: true, keys: typeof value === 'object' ? Object.keys(entries(value)).slice(0, MAX_KEYS) : undefined };
+  if (text.length > MAX_TEXT) return { value: hideText(text.slice(0, MAX_TEXT), secret), truncated: true, keys: typeof value === 'object' ? keysOf(entries(value)).slice(0, MAX_KEYS) : undefined };
   try {
-    return { value: mask(JSON.parse(text), secret) };
+    return { value: mask(fromText(text), secret) };
   } catch {
     return { value: hideText(text, secret) };
   }

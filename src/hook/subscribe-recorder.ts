@@ -1,4 +1,5 @@
 import { wrapOnce } from './patch';
+import { defineProp } from './natives';
 
 export interface SubscriptionRecord {
   callback: unknown;
@@ -40,14 +41,14 @@ export function trapEventAggregators(onCreate: (proto: any) => void): () => void
   const trap: PropertyDescriptor = {
     configurable: true,
     set(this: any, value: unknown) {
-      Object.defineProperty(this, KEY, { value, writable: true, enumerable: true, configurable: true });
+      defineProp(this, KEY, { value, writable: true, enumerable: true, configurable: true });
       if (typeof this.subscribeOnce !== 'function') return;
       try {
         onCreate(Object.getPrototypeOf(this));
       } catch {}
     },
   };
-  Object.defineProperty(Object.prototype, KEY, trap);
+  defineProp(Object.prototype, KEY, trap);
   return () => {
     if (Object.getOwnPropertyDescriptor(Object.prototype, KEY)?.set === trap.set) delete (Object.prototype as any)[KEY];
   };

@@ -8,7 +8,7 @@ import { v1Roots } from './v1';
 import { createV1BindingOwners } from './v1-bindings';
 import { V1_CONTROLLER_HOOKS } from './vm-hooks';
 import type { TimelineDeps } from './timeline';
-import { getProto, isFunction } from './natives';
+import { getProto, hasOwn, isFunction } from './natives';
 
 type Controller = any;
 type Row = Omit<TimelineRow, 'id' | 'seq'>;
@@ -39,7 +39,6 @@ export interface V1Timeline {
   startRecording(): void;
 }
 
-const hasOwn = (obj: object, key: string): boolean => Object.hasOwn(obj, key);
 // aurelia-binding Listener (trigger, delegate, capture); a .call binding has callSource but no targetEvent
 const isV1Listener = (b: any): boolean => {
   const proto = getProto(b);

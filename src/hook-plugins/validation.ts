@@ -1,5 +1,5 @@
 import type { HookCallError, ValidationControllerRow, ValidationErrorRow, ValidationOrphanRow, ValidationRuleRow, ValidationSnapshot } from '../shared/types';
-import { isArray, isString, METADATA } from '../hook/natives';
+import { hasOwn, isArray, isString, keysOf, METADATA, toText } from '../hook/natives';
 import { v2Roots, type PluginKit } from './kit';
 
 export const MAX_CONTROLLERS = 200;
@@ -79,7 +79,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
       owners.push(owner);
       const viewModel = owner.viewModel;
       if (!viewModel || typeof viewModel !== 'object') continue;
-      for (const property of Object.keys(viewModel)) {
+      for (const property of keysOf(viewModel)) {
         const controller = viewModel[property];
         if (!isValidationController(controller)) continue;
         const componentId = getInstanceId(owner);
@@ -113,7 +113,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
         sequences.forEach((sequence, n) => {
           for (const rule of sequence ?? []) {
             const name = ruleName(rule);
-            rules.push({ property, rule: name, sequence: n + 1, tag: String(rule?.tag ?? ''), when: version === 2 ? !!rule && Object.hasOwn(rule, 'canExecute') : rule?.when != null });
+            rules.push({ property, rule: name, sequence: n + 1, tag: String(rule?.tag ?? ''), when: version === 2 ? !!rule && hasOwn(rule, 'canExecute') : rule?.when != null });
             if (!byProperty.has(property)) byProperty.set(property, []);
             byProperty.get(property)!.push(name);
           }
@@ -180,7 +180,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
     if (agent) revealed = before;
     else {
       known = page.found.slice(0, MAX_CONTROLLERS).map(({ controller }) => new WeakRef(controller));
-      shown = JSON.stringify(controllers.map(({ errors, validated }) => ({ errors, validated })));
+      shown = toText(controllers.map(({ errors, validated }) => ({ errors, validated })));
     }
     return { version: page.version, controllers, more: Math.max(0, page.found.length - MAX_CONTROLLERS), orphans };
   }
@@ -196,7 +196,7 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
   return {
     validationSnapshot: snapshot,
     /** Whether the errors, or the first result, of the controllers the tab last read differ from what it shows; no value leaves the page */
-    validationChanged: () => JSON.stringify(known.map((ref) => outcomeOf(ref.deref()))) !== shown,
+    validationChanged: () => toText(known.map((ref) => outcomeOf(ref.deref()))) !== shown,
     validationControllers: () => find().found,
     validationRun: run,
     validationElement: (n: number): Element | null => revealed[n]?.deref() ?? null,

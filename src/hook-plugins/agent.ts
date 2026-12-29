@@ -1,5 +1,5 @@
 import type { AgentToolDeps, lineOf, Own } from '../hook/agent-tools';
-import { isArray } from '../hook/natives';
+import { isArray, toText } from '../hook/natives';
 import { cancelText } from '../shared/cancel-text';
 import { HIDDEN, hideNamedValues } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
@@ -69,7 +69,7 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
         if (!path) return { error: 'watch takes a component id and a property, like aui-3.value or aui-3.order.status.' };
         const found = valueAt(id, path);
         if ('error' in found) return found;
-        if (JSON.stringify(found.value)?.includes(`"${HIDDEN}"`)) return { error: `${path} is hidden by Hide values.` };
+        if (toText(found.value)?.includes(`"${HIDDEN}"`)) return { error: `${path} is hidden by Hide values.` };
         const error = deps.watch(id, path, own.off());
         if (error) return error;
       }
@@ -119,13 +119,13 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
     if (action === 'publish') {
       const channels = hook.getMessagingSnapshot().apps?.[app]?.channels;
       if (isArray(channels) && !channels.some((known) => known.name === channel)) return unknown('channel', channels.filter((known) => !known.framework).map((known) => known.name));
-      return shows(hook.publishMessage(app, channel, JSON.stringify(payload ?? null), undefined, 'agent'), 'messages', channel);
+      return shows(hook.publishMessage(app, channel, toText(payload ?? null), undefined, 'agent'), 'messages', channel);
     }
     if (action === 'dispatch') {
       // reading a store starts its log, so the action is in it
       const { actionNames } = hook.getStoreSnapshot(store);
       // only an Aurelia 1 store has action names, and its actions may take no arguments
-      const result = hook.storeDispatch(store, JSON.stringify(payload ?? (actionNames && [])), name, 'agent');
+      const result = hook.storeDispatch(store, toText(payload ?? (actionNames && [])), name, 'agent');
       return result.error ? { ...result, actionNames } : shows(result, 'store', store);
     }
     if (action === 'validate') return shows(hook.validationRun(id, action), 'forms', String(id).split(':')[0]);

@@ -1,5 +1,5 @@
 import { rootedPath } from '../shared/route-path';
-import { isFunction, isString } from './natives';
+import { entriesOf, isFunction, isString } from './natives';
 
 export type TrackName = 'Events' | 'Components' | 'Router' | 'Store' | 'Messages' | 'Requests' | 'Updates';
 
@@ -41,7 +41,7 @@ export function createPerformanceTrack(deps: { perf: Pick<Performance, 'measure'
               track,
               color,
               tooltipText: tooltip,
-              properties: Object.entries(properties),
+              properties: entriesOf(properties),
             },
           },
         });

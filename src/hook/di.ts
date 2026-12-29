@@ -1,13 +1,13 @@
 import { v1Resolvers, bindableNames } from './v1';
-import { getProto, isFunction } from './natives';
+import { getProto, hasOwn, isFunction, keysOf } from './natives';
 
-const has = (obj: object, prop: string) => Object.hasOwn(obj, prop);
+const has = (obj: object, prop: string) => hasOwn(obj, prop);
 
 // Mangling-safe DI access: production builds rename private container members,
 // so maps and keys are found by shape and by public friendlyName/name only.
 export function resolverMap(container: any): Map<unknown, any> | undefined {
   if (!container) return undefined;
-  for (const prop of Object.keys(container)) {
+  for (const prop of keysOf(container)) {
     const value = container[prop];
     if (!(value instanceof Map)) continue;
     let hasResolver = false;
@@ -99,7 +99,7 @@ export function strategyOf(resolver: any): number | undefined {
   if (!isResolver(resolver)) return undefined;
   if (!isV2Resolver(resolver)) return resolver.strategy;
   if (typeof resolver._strategy === 'number') return resolver._strategy;
-  const candidates = Object.keys(resolver).filter((k) => k !== '_state' && Number.isInteger(resolver[k]) && resolver[k] >= 0 && resolver[k] <= 5);
+  const candidates = keysOf(resolver).filter((k) => k !== '_state' && Number.isInteger(resolver[k]) && resolver[k] >= 0 && resolver[k] <= 5);
   return candidates.length === 1 ? resolver[candidates[0]] : undefined;
 }
 

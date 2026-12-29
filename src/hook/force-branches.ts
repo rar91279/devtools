@@ -1,6 +1,6 @@
 import type { ForceInfo, ForceResult } from '../shared/types';
 import { DETACHED } from './error-text';
-import { isArray, ownDesc } from './natives';
+import { defineProp, isArray, ownDesc } from './natives';
 
 type Obj = any;
 
@@ -100,7 +100,7 @@ export function createForceBranches({ getController, getStoredController, bindin
     const saved: Saved | undefined = binding?.[FORCED];
     if (!saved) return;
     delete binding[FORCED];
-    if (saved.own) Object.defineProperty(binding, 'updateTarget', saved.own);
+    if (saved.own) defineProp(binding, 'updateTarget', saved.own);
     else delete binding.updateTarget;
     if (isV1(controller)) binding.call('Binding:source');
     else binding.handleChange();

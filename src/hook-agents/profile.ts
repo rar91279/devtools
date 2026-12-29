@@ -5,6 +5,7 @@ import { MAX_KEPT, compareActivities, matchActivity, summed } from '../shared/pr
 import { filled } from './answer';
 import { joined } from '../shared/notation';
 import { notStarted, startupOf } from '../shared/startup';
+import { toText } from '../hook/natives';
 
 const MAX_COMPONENTS = 5;
 const MAX_BINDINGS = 3;
@@ -83,7 +84,7 @@ export const profile: Judgement['profile'] = (deps, recorded, { component, compa
   const v1 = (deps.tree() as { version?: number }).version === 1;
   const nameOf = (activity: Activity) => activityText(activity, v1, interactions);
   const startup = component ? startupSteps(recorded, component, v1) : undefined;
-  const kept = JSON.stringify(activities.map(summed));
+  const kept = toText(activities.map(summed));
   return {
     answer: {
       truncated,

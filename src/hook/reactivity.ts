@@ -6,7 +6,7 @@ import { elementOf, viewsOf } from './tree';
 import { componentName, fieldState, observersOn, v1Declaration, v1TemplateController, bindableNames } from './v1';
 import { DETACHED, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { getProto, isArray, isFunction, isString, ownDesc, levelsOf } from './natives';
+import { assign, entriesOf, getProto, isArray, isFunction, isString, keysOf, levelsOf, ownDesc, ownDescs, valuesOf } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -80,7 +80,7 @@ const unwrap = (ast: Obj | undefined): Obj | undefined => (ast && kindOf(ast) ==
 function rootsOf(ast: unknown, into = new Set<string>(), depth = 0): Set<string> {
   if (!ast || typeof ast !== 'object' || depth > 40) return into;
   if (isPath(ast as Obj)) into.add((ast as Obj).name);
-  for (const child of Object.values(ast)) rootsOf(child, into, depth + 1);
+  for (const child of valuesOf(ast)) rootsOf(child, into, depth + 1);
   return into;
 }
 
@@ -95,7 +95,7 @@ const objOf = (observer: Obj): unknown => observer?.o ?? observer?._obj;
 function keyOf(obj: Obj, observer: Obj): string | null {
   const observers = observersOf(obj);
   if (observers) {
-    for (const key of Object.keys(observers)) if (observers[key] === observer) return key;
+    for (const key of keysOf(observers)) if (observers[key] === observer) return key;
   }
   const key = observer.k ?? observer._key;
   return isString(key) ? key : null;
@@ -144,12 +144,12 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
     }
   }
   const observers = observersOf(vm) ?? {};
-  for (const name of Object.keys(observers)) {
+  for (const name of keysOf(observers)) {
     if (isGetterObserver(observers[name]) && observes(readsOf(observers[name]), obj, key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
   }
   if (own && versionOf(controller) === 1) {
     for (const owner of levelsOf(getProto(vm))) {
-      for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
+      for (const [name, descriptor] of entriesOf(ownDescs(owner))) {
         if (computedFromRoots(descriptor.get)?.includes(key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
       }
     }
@@ -411,7 +411,7 @@ export function bindingsOn(node: Obj, controller: Obj): ElementBinding[] {
     if (!ast) return;
     const target = binding!.target;
     const attr: string | undefined = !target || target.nodeType ? undefined
-      : v1 ? Object.keys(node.au ?? {}).find((key) => node.au[key]?.viewModel === target)
+      : v1 ? keysOf(node.au ?? {}).find((key) => node.au[key]?.viewModel === target)
       : target.$controller?.host === node ? target.$controller.definition.name : undefined;
     if (target !== node && target !== node.style && !(isTextNode(target) && target.parentNode === node) && !attr) return;
     const type = classifyBinding(binding!, ast);
@@ -610,7 +610,7 @@ function foreignKeys(controller: Obj, deps: DataFlowDeps): Array<{ obj: unknown;
   };
   for (const binding of bindingsOf(controller)) if (binding) bindingReads(binding).forEach((o) => add(o, bindingAst(binding)));
   const observers = observersOf(vm) ?? {};
-  for (const name of Object.keys(observers)) if (isGetterObserver(observers[name])) readsOf(observers[name]).forEach((o) => add(o));
+  for (const name of keysOf(observers)) if (isGetterObserver(observers[name])) readsOf(observers[name]).forEach((o) => add(o));
   return [...found.values()].sort((a, b) => (a.label < b.label ? -1 : 1));
 }
 
@@ -618,7 +618,7 @@ function findPath(ast: unknown, key: string, deps: DataFlowDeps, depth = 0): str
   if (!ast || typeof ast !== 'object' || depth > 40) return null;
   const node = ast as Obj;
   if (kindOf(node) === 'AccessMember' && node.name === key) return deps.unparse(node) || null;
-  for (const child of Object.values(node)) {
+  for (const child of valuesOf(node)) {
     const found = findPath(child, key, deps, depth + 1);
     if (found) return found;
   }
@@ -647,7 +647,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
       if (root) own.add(root);
     }
     const observers = observersOf(vm) ?? {};
-    for (const name of Object.keys(observers)) {
+    for (const name of keysOf(observers)) {
       if (isGetterObserver(observers[name])) readsOf(observers[name]).filter((o) => objOf(o) === vm).forEach((o) => own.add(keyOf(vm, o) ?? '$'));
     }
     let children: Obj[] | undefined;
@@ -686,7 +686,7 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
         to: downstream(controller, reads, deps, v1List),
       };
       if (more) chain.more = more;
-      if (getters.has(property)) Object.assign(chain, { getter: true, reads: getters.get(property) });
+      if (getters.has(property)) assign(chain, { getter: true, reads: getters.get(property) });
       const observe = !property.startsWith('_') && fieldObserve(property, observersOn(controller, vm)?.[property]);
       if (observe) chain.observe = observe;
       return chain;

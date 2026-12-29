@@ -2,7 +2,7 @@ import type { CreationKind, CreationRecording, CreationStack } from '../shared/t
 import type { AppRecord } from '../hook/apps';
 import { methodOwner } from '../hook/patch';
 import type { Patches } from '../hook/vm-hooks';
-import { isFunction } from '../hook/natives';
+import { hasOwn, isFunction } from '../hook/natives';
 import type { PluginKit } from './kit';
 
 export const CREATION_RATE = 1;
@@ -70,8 +70,8 @@ export function creationTools({ appRecords, callerStack, createPatches, eventAgg
     const root = record.aurelia?.root?.controller;
     const type = root?.constructor;
     if (!type) return;
-    for (const key of ['$el', '$attr']) if (Object.hasOwn(type, key)) count(type, key, 'component', found);
-    if (Object.hasOwn(type, '$view')) count(type, '$view', 'view', found);
+    for (const key of ['$el', '$attr']) if (hasOwn(type, key)) count(type, key, 'component', found);
+    if (hasOwn(type, '$view')) count(type, '$view', 'view', found);
     count(methodOwner(root, 'addBinding'), 'addBinding', 'binding', found);
     const locator: any = registeredInstance(root.container ?? record.container, 'IObserverLocator');
     try {

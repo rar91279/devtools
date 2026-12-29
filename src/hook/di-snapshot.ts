@@ -2,7 +2,7 @@ import { resolverMap, resolverInstance, existingInstance, isInstanceProvider, st
 import { componentName, v1ComponentType, v1InjectKeys, v1Resolvers, v1ResolverKey } from './v1';
 import type { createOverlay } from './overlay';
 import { keyName, lifetimeOf, type createServices } from './services';
-import { isArray, isFunction, isString } from './natives';
+import { isArray, isFunction, isString, keysOf } from './natives';
 
 interface DISnapshotDeps {
   detectControllerVersion: (controller: any) => number;
@@ -190,7 +190,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
 
     try {
       const preview = {};
-      const keys = Object.keys(instance);
+      const keys = keysOf(instance);
       let count = 0;
 
       for (let i = 0; i < keys.length && count < maxProps; i++) {
@@ -214,7 +214,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
         }
       }
 
-      return Object.keys(preview).length > 0 ? preview : null;
+      return keysOf(preview).length > 0 ? preview : null;
     } catch {
       return null;
     }
@@ -307,7 +307,7 @@ export function createDISnapshots({ detectControllerVersion, getInstanceId, over
     }
     const vm = controller.viewModel ?? {};
     const skip = skippedFields(controller);
-    return Object.keys(vm).flatMap((field) => {
+    return keysOf(vm).flatMap((field) => {
       const value = vm[field];
       const entry = value && typeof value === 'object' && !skip.includes(field) && index.get(isArray(value) && value.every((item) => index.has(item)) ? value[0] : value);
       return entry ? [{ field, keys: entry.keys, ...ownerOf(entry.c), lifetime: entry.lifetime }] : [];

@@ -1,4 +1,4 @@
-import { hostedV2 } from './natives';
+import { hostedV2, listFrom } from './natives';
 import type { AppSummary, PreHook } from '../shared/types';
 
 export interface AppRecord {
@@ -22,7 +22,7 @@ export function getAppRecords(w: any, pre?: Partial<PreHook> | null): AppRecord[
   }));
   if (live.length && pre?.version !== 1) return records;
 
-  const elements = Array.from(w.document.querySelectorAll('*')) as any[];
+  const elements = listFrom(w.document.querySelectorAll('*')) as any[];
   if (!live.length) {
     // shortcut: a root from hydrate() or enhance() (no $aurelia, no au-started) shows only when no app started, upgrade when a page mixes both
     // (an open dialog is a parentless root too, so a started app rules them all out)

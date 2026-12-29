@@ -1,12 +1,12 @@
 import type { PluginContext, PluginRegistration } from '../plugins';
-import { isArray, isFunction } from '../natives';
+import { isArray, isFunction, keysOf } from '../natives';
 import { NOT_VALIDATED } from '../../shared/validation-text';
 
 export const isValidationController = (value: any): boolean =>
   !!value && typeof value === 'object' && isFunction(value.validate) && isFunction(value.addObject) && isArray(value.results);
 
 export function findValidationController(viewModel: object): any {
-  for (const key of Object.keys(viewModel)) {
+  for (const key of keysOf(viewModel)) {
     const value = (viewModel as Record<string, unknown>)[key];
     if (isValidationController(value)) return value;
   }

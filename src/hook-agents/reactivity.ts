@@ -5,6 +5,7 @@ import { HIDDEN } from '../shared/hide-secrets';
 import { isCodeField, observeTitle } from '../shared/observe-text';
 import { joined } from '../shared/notation';
 import type { DataFlowSnapshot, EnhancedDISnapshot, IControllerInfo } from '../shared/types';
+import { toText } from '../hook/natives';
 
 /** One way to a source or a target, in the words of the Reactivity section; reason and componentId belong to its last step */
 interface Way {
@@ -72,7 +73,7 @@ export const reactivity: Judgement['reactivity'] = (deps, id, snapshot, secret) 
   const flow = new FlowChains(snapshot, 'it');
   const all = flow.rows.map((row) => propertyOf(flow, row)).sort((a, b) => Number(!!b.reason) - Number(!!a.reason));
   let left = MAX_TEXT;
-  const properties = all.filter((property) => (left -= JSON.stringify(property).length + 1) > 0);
+  const properties = all.filter((property) => (left -= toText(property).length + 1) > 0);
   const others = othersOf(deps, id!, flow, snapshot.v1Note ? 1 : 2);
   return { properties, others: filled(others), truncated: left <= 0 || undefined };
 };

@@ -1,7 +1,7 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
 import { componentName, observableNames, v1HostTag, v2HostTag } from './v1';
-import { CE, hostedV2, isAttributeKey } from './natives';
+import { CE, hostedV2, isAttributeKey, keysOf, ownNames } from './natives';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
 export function detectControllerVersion(controller) {
@@ -86,7 +86,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
           }
         }
 
-        const attrKeys = Object.getOwnPropertyNames(auV2).filter(isAttributeKey);
+        const attrKeys = ownNames(auV2).filter(isAttributeKey);
         for (const attrKey of attrKeys) {
           const attr = auV2[attrKey];
           if (attr && attr.definition) {
@@ -247,7 +247,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
   }
 
   const ownAndObservableKeys = (controller, viewModel): string[] => {
-    const keys = Object.keys(viewModel);
+    const keys = keysOf(viewModel);
     return keys.concat(observableNames(controller, viewModel).filter((name) => !keys.includes(name)));
   };
 
@@ -272,7 +272,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
       // Handle Aurelia v2 (both custom elements and custom attributes)
       if (controller.definition && controller.viewModel) {
         const interpolationMap = extractInterpolationMap(controller);
-        const bindableKeys = Object.keys(controller.definition.bindables || {});
+        const bindableKeys = keysOf(controller.definition.bindables || {});
         const overrideContext = extractOverrideContext(controller);
         const properties = ownAndObservableKeys(controller, controller.viewModel)
           .filter((x) => !bindableKeys.some((y) => y === x))
@@ -320,7 +320,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const viewModel = controller.viewModel || controller.bindingContext;
         const name = controller.name || controller.constructor?.name || 'unknown';
         const overrideContext = extractOverrideContext(controller);
-        const properties = Object.keys(viewModel)
+        const properties = keysOf(viewModel)
           .filter((x) => !x.startsWith("$") && !denyListProps.includes(x))
           .map((y) => {
             return setValueOnDebugInfo(
@@ -345,7 +345,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         const name = controller.constructor.name || 'unknown';
         return {
           bindables: [],
-          properties: Object.keys(controller)
+          properties: keysOf(controller)
             .filter((x) => !x.startsWith("$") && !denyListProps.includes(x))
             .map((y) => {
               return setValueOnDebugInfo(

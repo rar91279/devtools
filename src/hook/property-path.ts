@@ -1,7 +1,7 @@
 import { builtinKind } from '../shared/value-preview';
 import type { ConsolePathSegment, EntrySegment, SetPropertyResult } from '../shared/types';
 import { DETACHED } from './error-text';
-import { getProto, isArray, isObject, ownDesc } from './natives';
+import { getProto, hasOwn, isArray, isObject, ownDesc } from './natives';
 import { ownWrite } from './own-write';
 
 export interface PropertyPathDeps {
@@ -36,7 +36,7 @@ function descriptorOf(target: object, key: PropertyKey): PropertyDescriptor | un
 /** A Date for time made by the old value's own realm Date, keeping a subclass prototype without calling its constructor */
 function dateLike(old: object, time: number): Date {
   let proto: any = getProto(old);
-  while (proto && !(Object.hasOwn(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = getProto(proto);
+  while (proto && !(hasOwn(proto, 'getTime') && proto.constructor?.name === 'Date')) proto = getProto(proto);
   const created: Date = proto ? new proto.constructor(time) : new Date(time);
   const own = getProto(old);
   if (proto && own !== proto) Object.setPrototypeOf(created, own);

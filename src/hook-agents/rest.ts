@@ -3,6 +3,7 @@ import { first } from './answer';
 import { HIDDEN } from '../shared/hide-secrets';
 import type { ComponentNode, ComponentTreeSnapshot } from '../shared/types';
 import { writtenBinding } from '../shared/written-binding';
+import { keysOf } from '../hook/natives';
 
 const shown = (value: unknown) => (value === undefined ? 'undefined' : value);
 const withoutIndex = ({ n, ...row }: { n: number }) => row;
@@ -42,7 +43,7 @@ export const i18n: Judgement['i18n'] = (_deps, _id, { locale, chain, keys, match
   const missing: object[] = [];
   const untranslated: object[] = [];
   for (const { key, ns, values } of keys) {
-    const locales = Object.keys(values);
+    const locales = keysOf(values);
     if (!locales.length) missing.push({ key, ns });
     else if (!(locale in values)) untranslated.push({ key, ns, locales });
   }

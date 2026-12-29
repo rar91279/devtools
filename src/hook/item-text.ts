@@ -1,6 +1,6 @@
 import { namesSecret } from '../shared/hide-secrets';
 import { unparseExpression } from './expression';
-import { getProto, isArray, isFunction, isObject, isString, ownDesc } from './natives';
+import { fromEntries, getProto, isArray, isFunction, isObject, isString, keysOf, ownDesc, valuesOf } from './natives';
 import { framesOf } from './scope-chain';
 import { walkAll, walkControllers, walkV1Controllers } from './tree';
 import { componentName } from './v1';
@@ -45,13 +45,13 @@ function createHides(secret: RegExp) {
   const secretsIn = (owner: any, place: number, depth = DEPTH): string[] => {
     const known = (read[place * DEPTH + depth] ??= new Map());
     if (known.has(owner)) return known.get(owner)!;
-    let found = [...new Set<string>(Object.keys(owner).concat(Object.keys(observersIn(owner) ?? {})).flatMap((name) => {
+    let found = [...new Set<string>(keysOf(owner).concat(keysOf(observersIn(owner) ?? {})).flatMap((name) => {
       const value = peek(owner, name);
       if (!value || isFunction(value)) return [];
       const hidden = secret.test(name);
       if (!isObject(value)) return hidden ? `${value}`.trim() : [];
       if (value === owner || (hidden && place !== SERVICE && (place !== AROUND || isPlain(value)))) return hidden ? '' : [];
-      return depth > 1 && (hidden || place === DATA || isPlain(value)) ? secretsIn(value instanceof Map ? Object.fromEntries(value) : value, hidden ? SERVICE : place, depth - 1) : [];
+      return depth > 1 && (hidden || place === DATA || isPlain(value)) ? secretsIn(value instanceof Map ? fromEntries(value) : value, hidden ? SERVICE : place, depth - 1) : [];
     }))];
     // comparing every item with a long shared list would block the page
     if (found.length > MAX_HIDDEN) found = [''];
@@ -87,7 +87,7 @@ export function readItemTexts(v2Roots: any[], v1Roots: any[], getId: (controller
     if (key && secret && namesSecret(isString(key) ? key : unparseExpression(key), secret)) continue;
     // Aurelia 2 keeps the keys only in a private Map of key -> scope, or scopes when two items share a key
     const keys = new Map<unknown, unknown>();
-    if (key) for (const field of Object.values(repeat)) if (field instanceof Map) field.forEach((held, value) => [held].flat().forEach((scope) => keys.set(scope, value)));
+    if (key) for (const field of valuesOf(repeat)) if (field instanceof Map) field.forEach((held, value) => [held].flat().forEach((scope) => keys.set(scope, value)));
     for (const view of repeat.viewSlot?.children ?? repeat.views) {
       const known = keys.get(view.scope);
       for (const child of view.controllers ?? view.children ?? []) {

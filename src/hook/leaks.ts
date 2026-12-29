@@ -7,7 +7,7 @@ import { controllersIn, v1Children, v1Views } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf } from './error-text';
-import { isArray, isFunction, isString, ownDesc } from './natives';
+import { assign, entriesOf, hasOwn, isArray, isFunction, isString, keysOf, minOf, ownDesc, round, toText } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -59,11 +59,11 @@ const MAX_CHILDREN = 1000;
 const OWN_GLOBAL = /^(__(AURELIA_DEVTOOLS|au_devtools|REDUX_DEVTOOLS)|\$au\d)/;
 const NOT_RUNNING: HookCallError = { error: 'No leak check is running.' };
 const captureOf = (options: unknown): boolean => (typeof options === 'boolean' ? options : !!(options as AddEventListenerOptions | undefined)?.capture);
-const ownerOf = (obj: any, key: string): any => (Object.hasOwn(obj, key) ? obj : methodOwner(obj, key));
+const ownerOf = (obj: any, key: string): any => (hasOwn(obj, key) ? obj : methodOwner(obj, key));
 const sameAs = (a: unknown[], b: unknown[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);
 const isNode = (value: any): boolean => typeof value?.nodeType === 'number';
-const keyStep = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`);
-const mapKey = (key: unknown): string => (isString(key) ? JSON.stringify(key) : typeof key === 'number' || typeof key === 'boolean' ? String(key) : '…');
+const keyStep = (key: string): string => (/^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `[${toText(key)}]`);
+const mapKey = (key: unknown): string => (isString(key) ? toText(key) : typeof key === 'number' || typeof key === 'boolean' ? String(key) : '…');
 
 function allocate(): void {
   for (let round = 0; round < 10; round++) {
@@ -81,7 +81,7 @@ function childrenOf(value: any): Array<[string, unknown]> {
     if (value instanceof Set) return [...value].slice(0, MAX_CHILDREN).map((child, i) => [` (Set item ${i})`, child]);
     if (isArray(value)) return value.slice(0, MAX_CHILDREN).map((child, i) => [`[${i}]`, child]);
     const out: Array<[string, unknown]> = [];
-    for (const key of Object.keys(value).slice(0, MAX_CHILDREN)) {
+    for (const key of keysOf(value).slice(0, MAX_CHILDREN)) {
       const descriptor = ownDesc(value, key);
       if (descriptor && 'value' in descriptor) out.push([keyStep(key), descriptor.value]);
     }
@@ -209,7 +209,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const viewModel = self.viewModel;
     if (key === 'bind' && viewModel && typeof viewModel === 'object') {
       boundIds.set(viewModel, componentId);
-      for (const item of pending.get(viewModel) ?? []) if (!item.dropped) items.add(Object.assign(item, { componentId }));
+      for (const item of pending.get(viewModel) ?? []) if (!item.dropped) items.add(assign(item, { componentId }));
       pending.delete(viewModel);
     }
     return runAs({ componentId, hook: key }, orig, self, args);
@@ -240,7 +240,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
         patches.wrap(proto, 'dispose', (orig, self, args) => (track(self, true), orig.apply(self, args)));
       }
       const type = root.constructor;
-      if (type && Object.hasOwn(type, '$el')) {
+      if (type && hasOwn(type, '$el')) {
         patches.wrap(type, '$el', (orig, self, args) => {
           const controller = orig.apply(self, args);
           patches.wrapHooks(controller?.viewModel, hookAround);
@@ -361,7 +361,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
   // aurelia-templating-resources' BindingSignaler keeps signalled bindings in plain arrays
   const signalLists = (): Array<[string, unknown[]]> =>
-    withRoot().flatMap((record) => Object.entries<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => isArray(entry[1])));
+    withRoot().flatMap((record) => entriesOf<any>(signalerOf(record, registeredInstance)?.signals ?? {}).filter((entry): entry is [string, unknown[]] => isArray(entry[1])));
 
   const itemsOf = (record: Tracked) => [...items].filter((item) => item.componentId === record.componentId);
 
@@ -398,7 +398,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
 
   const pathRoots = (): Array<[string, unknown]> => {
     const roots: Array<[string, unknown]> = [];
-    for (const key of Object.keys(deps.win)) {
+    for (const key of keysOf(deps.win)) {
       if (OWN_GLOBAL.test(key)) continue;
       const descriptor = ownDesc(deps.win, key);
       if (descriptor && 'value' in descriptor) roots.push([`window${keyStep(key)}`, descriptor.value]);
@@ -423,13 +423,13 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const signalsOnce = () => (signals ??= signalLists());
     for (const record of found.kept) kept.set(record.name, (kept.get(record.name) ?? 0) + 1);
     for (const { record, controller } of found.leaked) {
-      const ago = Math.round((now - record.at) / 1000);
+      const ago = round((now - record.at) / 1000);
       const reasons = reasonsOf(record, controller, selected, signalsOnce);
       let row = leaked.get(record.name);
       if (row) {
         row.count++;
-        row.removedSecondsAgo = Math.min(row.removedSecondsAgo, ago);
-        for (const reason of reasons) if (!row.reasons.some((r) => JSON.stringify(r) === JSON.stringify(reason))) row.reasons.push(reason);
+        row.removedSecondsAgo = minOf(row.removedSecondsAgo, ago);
+        for (const reason of reasons) if (!row.reasons.some((r) => toText(r) === toText(reason))) row.reasons.push(reason);
       } else {
         row = { name: record.name, ...(record.className ? { className: record.className } : {}), count: 1, removedSecondsAgo: ago, reasons };
         leaked.set(record.name, row);

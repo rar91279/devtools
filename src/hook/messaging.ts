@@ -6,7 +6,7 @@ import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
 import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1Roots, v1SignalKind } from './v1';
 import { errorOf, guarded } from './error-text';
-import { isArray, isFunction, sizeOf } from './natives';
+import { fromText, isArray, isFunction, keysOf, sizeOf } from './natives';
 
 export interface MessagingDeps {
   getByName: (container: any, name: string) => any;
@@ -62,7 +62,7 @@ function aggregatorParts(ea: Obj | undefined, eaError: HookCallError | undefined
       const lookup = instance.eventLookup;
       if (!lookup || typeof lookup !== 'object') return 'unavailable';
       const channel = (name: string): MessagingChannel => ({ name, count: lookup[name]?.length ?? 0, framework: isFramework(name), opaque: isOpaque(name) });
-      return withStats(Object.keys(lookup).map(channel), stats, 'channel', channel).sort(byName);
+      return withStats(keysOf(lookup).map(channel), stats, 'channel', channel).sort(byName);
     }),
     types: eaPart((instance) => {
       const handlers = instance.messageHandlers;
@@ -92,7 +92,7 @@ function readApp(record: AppRecord, appIndex: number, deps: MessagingDeps, child
       if (!signaler) return null;
       const signals = signaler.signals;
       if (!signals || typeof signals !== 'object') return 'unavailable';
-      return Object.keys(signals).map((name) => ({ name, count: sizeOf(signals[name]) })).sort(byName);
+      return keysOf(signals).map((name) => ({ name, count: sizeOf(signals[name]) })).sort(byName);
     }),
   };
   const aggregators = children
@@ -209,7 +209,7 @@ export const dispatchSignal = guarded((records: AppRecord[], deps: MessagingDeps
 export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string, origin: RecordOrigin = 'messaging-tab'): DispatchSignalResult {
   let payload: unknown;
   try {
-    payload = JSON.parse(json);
+    payload = fromText(json);
   } catch (error) {
     return { error: `Invalid JSON: ${errorOf(error).error}` };
   }

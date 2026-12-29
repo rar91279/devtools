@@ -10,7 +10,7 @@ import type { OwnInstance } from './services';
 import type { ExcludeRules } from './exclude-rules';
 import { eventAggregatorOf, handlerCallback, handlerType } from './v1';
 import { guarded } from './error-text';
-import { isArray, isFunction, isObject, isString } from './natives';
+import { assign, isArray, isFunction, isObject, isString } from './natives';
 
 export interface MessageLogDeps {
   getAppRecords: () => AppRecord[];
@@ -78,7 +78,7 @@ export function createMessageLog(deps: MessageLogDeps) {
   const owner = deps.owner;
   if (owner) {
     // The native set, so a hook installed again replaces the wrapper instead of stacking on it
-    subscriptions.set = (fn, info) => WeakMap.prototype.set.call(subscriptions, fn, Object.assign(info, owner()));
+    subscriptions.set = (fn, info) => WeakMap.prototype.set.call(subscriptions, fn, assign(info, owner()));
   }
   const places = new WeakMap<object, Place>();
   // Aggregators outside every app and container, looked up again at most once per log read or app start: a router publishes before its app has a record
