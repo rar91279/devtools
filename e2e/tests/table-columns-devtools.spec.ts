@@ -198,14 +198,13 @@ test.describe('Table columns in real DevTools', () => {
       await panel.eval(`(${channel}.click(), true)`);
       const listener = `document.querySelector('#panel-messaging .messaging-listeners [role=option]')`;
       await expect.poll(() => panel.eval<boolean>(`!!${listener}`), { timeout: 10000 }).toBe(true);
-      // the column reads Owner only when a subscriber of the picked name has one, else it shows subscribe sites
-      const ownerColumn = () => panel.eval<{ header: string; owned: boolean }>(`({
+      // the column reads Owner only when a subscriber of the picked name has one, else it shows subscribe sites (app.js:2); whether the page start was recorded depends on the time
+      const ownerColumn = await panel.eval<{ header: string; owned: boolean }>(`({
         header: document.querySelector('#panel-messaging .messaging-listener-columns .messaging-owner [aria-hidden="true"]').textContent.trim(),
-        owned: [...document.querySelectorAll('#panel-messaging .messaging-listeners .messaging-owner')].some((c) => c.textContent.trim().startsWith('<')),
+        owned: [...document.querySelectorAll('#panel-messaging .messaging-listeners .messaging-owner')].some((c) => /^[a-z][\\w-]*$/.test(c.textContent.trim())),
       })`);
-      // the header and the rows can be rendered one after the other
-      await expect.poll(async () => { const { header, owned } = await ownerColumn(); return header === (owned ? 'Owner' : 'Subscribed at'); }).toBe(true);
-      await resizeAndHide(panel, { scope: '#panel-messaging .messaging-subscriber-detail', header: '.messaging-listener-columns', cell: '.messaging-kinds', row: listener, handle: 'Kind', dx: -30, hide: (await ownerColumn()).header, hidden: '.messaging-owner' });
+      expect(ownerColumn.header).toBe(ownerColumn.owned ? 'Owner' : 'Subscribed at');
+      await resizeAndHide(panel, { scope: '#panel-messaging .messaging-subscriber-detail', header: '.messaging-listener-columns', cell: '.messaging-kinds', row: listener, handle: 'Kind', dx: -30, hide: ownerColumn.header, hidden: '.messaging-owner' });
 
       await panel.eval(`(${VM}.activeTab = 'store', true)`);
       const action = `document.querySelector('#panel-store .store-log [role=option]')`;
