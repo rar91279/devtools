@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] On `frames.html`: reload the iframe ten times while the Components tab is open: "is gone" is never said. Remove the iframe: it is said at once.
+- [x] 2.1 [e2e] On `frames.html`: reload the iframe ten times while the Components tab is open: "is gone" is never said. Remove the iframe: it is said at once.
 
 ## Results
 

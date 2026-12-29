@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] Aurelia 1 fixture with `?cached`: the leak check over `/cached-list` and `/cached-detail` finds no leak. The planted leak of the fixture is still found.
+- [x] 2.1 [e2e] Aurelia 1 fixture with `?cached`: the leak check over `/cached-list` and `/cached-detail` finds no leak. The planted leak of the fixture is still found.
 
 ## Results
 
