@@ -1,21 +1,24 @@
 import type { AppRecord } from './apps';
 import { forEachResourceUse } from './expression';
 import { methodOwner } from './patch';
-import { v1Views, walkV1Controllers } from './tree';
+import { dialogsOf, v1Views, walkV1Controllers } from './tree';
 import type { Patches } from './vm-hooks';
-import { getProto, isArray, isFunction, ownDesc } from './natives';
+import { getProto, isArray, isFunction, ownDesc, levelsOf } from './natives';
 
 type Obj = Record<string, any>;
 
 export const v1Records = (records: AppRecord[]): AppRecord[] => records.filter((record) => record.version === 1 && record.aurelia?.root?.behavior);
-export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).map((record) => record.aurelia.root);
+/** Each app root followed by the components its open dialogs show, which are roots of their own */
+export const v1Roots = (records: AppRecord[]): any[] => v1Records(records).flatMap(({ aurelia: { root } }) => [root, ...(dialogsOf(root) ?? [])]);
 
 // aurelia-dependency-injection keeps a public `_resolvers` Map of StrategyResolver {strategy, state}; services are found by shape, so renamed classes still match
 export const v1Resolvers = (container: any): Map<unknown, any> | undefined => (container?._resolvers instanceof Map ? container._resolvers : undefined);
 
 export function v1Instance(container: any, test: (value: any) => boolean): any {
   for (let c = container; c; c = c.parent) {
-    for (const resolver of v1Resolvers(c)?.values() ?? []) {
+    for (let resolver of v1Resolvers(c)?.values() ?? []) {
+      // a key registered twice holds a list, and the container answers with its first
+      if (resolver?.strategy === 4) resolver = resolver.state[0];
       const state = resolver?.strategy === 0 ? resolver.state : undefined;
       if (state && typeof state === 'object' && test(state)) return state;
     }
@@ -93,7 +96,7 @@ export function observableNames(controller: any, viewModel: any): string[] {
   const v1 = !!controller?.behavior;
   const bindables = new Set(bindableNames(controller));
   const names: string[] = [];
-  for (let proto = viewModel && getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
+  for (const proto of levelsOf(viewModel && getProto(viewModel))) {
     for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
       if (name === 'constructor' || name[0] === '_' || name[0] === '$' || bindables.has(name) || names.includes(name)) continue;
       const get: any = desc.get;
@@ -128,14 +131,16 @@ export const observerLocatorOf = (controller: any, getByName: GetByName): any =>
     : v1Instance(controller.container, (value) => isFunction(value.getArrayObserver));
 
 export function v1ComponentType(controller: any): Function | null {
-  const target = controller?.behavior?.target;
-  if (isFunction(target)) return target;
-  const Type = controller?.viewModel?.constructor;
+  const Type = controller?.behavior?.target ?? controller?.viewModel?.constructor;
   return isFunction(Type) && Type !== Object ? Type : null;
 }
 
-export const componentName = (controller: any): string =>
-  String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');
+export const componentName = (controller: any): string => {
+  const name = String(controller?.definition?.name ?? controller?.behavior?.elementName ?? controller?.behavior?.attributeName ?? '');
+  // aurelia-templating calls every composed class without a name of its own the same; a minified class name says less than that
+  const own = name === 'dynamic-element' && kebab(v1ComponentType(controller)?.name ?? '');
+  return own && own.length > 2 ? own : name;
+};
 
 // The tag a template wrote (<require as>, Aurelia 2 aliases or import as) when it is not the registered name; as-element hosts have no hyphen and keep the name
 const writtenTag = (host: any, name: string): string | undefined =>
@@ -289,6 +294,25 @@ export function* walkV1Owned(roots: any[]): Generator<V1Owned> {
     }
     yield { controller, outer, owned, views: rendered };
   }
+}
+
+/** Aurelia 1: tells the routed, composed or containerless component that rendered a node; nothing on the node leads to those */
+export function v1Places(roots: any[]): (node: any) => any {
+  const places = new Map<any, any>();
+  for (const { controller } of walkV1Controllers(roots)) {
+    const { firstChild, lastChild, bindings } = controller.view ?? {};
+    // a view that stands in a slot has lost its ends, blank text that Aurelia leaves behind; its bindings still know its elements
+    if (firstChild && !firstChild.isConnected) {
+      for (const { target } of bindings ?? []) places.set(target?.nodeType === 3 && !target.auAssignedSlot ? target.parentNode : target, controller);
+    }
+    for (let node = firstChild; node && node.parentNode === lastChild.parentNode; node = node === lastChild ? null : node.nextSibling) places.set(node, controller);
+  }
+  return (node) => {
+    const place = places.get(node);
+    const layout = node.auAssignedSlot?.ownerView;
+    // what stands in a slot belongs to the page, not to the layout around it; only a routed view is a direct child of the layout's view
+    return place && place.view !== layout ? place : (layout?.children.find((view: any) => view.controller)?.controller ?? place);
+  };
 }
 
 export function v1BindingOwners(roots: any[]): Map<object, any> {

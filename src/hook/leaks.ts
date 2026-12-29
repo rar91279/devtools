@@ -1,9 +1,9 @@
 import type { HookCallError, LeakCheckStatus, LeakReason, LeakReport, LeakStep, MemoryCounts, PageListeners } from '../shared/types';
-import type { AppRecord } from './apps';
+import { v2RootsOf, type AppRecord } from './apps';
 import { listRegistrations, registeredInstance, resolverInstance } from './di';
 import type { PageLog } from './page-console';
 import { methodOwner } from './patch';
-import { v1Views, viewsOf } from './tree';
+import { controllersIn, v1Children, v1Views } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
 import { componentNotFound, errorOf } from './error-text';
@@ -133,7 +133,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   let agent: true | undefined;
 
   const v2 = () => deps.records().filter((record) => record.version === 2);
-  const roots = (): Controller[] => v2().map((record) => record.aurelia?.root?.controller).filter(Boolean);
+  const roots = (): Controller[] => v2RootsOf(deps.records());
   const withRoot = (): AppRecord[] => [...v2(), ...v1Records(deps.records())];
   const status = (): LeakCheckStatus => ({ step, agent });
 
@@ -226,7 +226,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     if (!controller || seen.has(controller)) return;
     seen.add(controller);
     if (controller.vmKind === 'customElement') patches.wrapHooks(controller.viewModel, hookAround);
-    for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) wrapTree(child, seen);
+    for (const child of controllersIn(controller)) wrapTree(child, seen);
   };
 
   const install = (): void => {
@@ -342,7 +342,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     const visit = (controller: Controller, reused: boolean): void => {
       if (!controller || seen.has(controller)) return;
       seen.set(controller, reused);
-      for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child, reused && (child.isActive || controller.viewModel?.cache !== false));
+      for (const child of controllersIn(controller)) visit(child, reused && (child.isActive || controller.viewModel?.cache !== false));
     };
     roots().forEach((root) => visit(root, true));
     const visitV1 = (controller: Controller): void => {
@@ -352,7 +352,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
       const cached = controller.isBound && controller.behavior.liftsContent ? controller.viewModel?.view : null;
       for (const view of [...v1Views(controller), cached]) {
         if (!isArray(view?.controllers)) continue;
-        for (const child of view.controller && view.controller !== controller ? [view.controller] : view.controllers) visitV1(child);
+        for (const child of v1Children(view, controller)) visitV1(child);
       }
     };
     v1Roots(deps.records()).forEach(visitV1);

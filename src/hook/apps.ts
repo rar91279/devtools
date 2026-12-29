@@ -9,6 +9,9 @@ export interface AppRecord {
 }
 
 // The single page-side source of app roots: pre-hook apps first, DOM scans as fallback
+/** The root controllers of the page's Aurelia 2 apps */
+export const v2RootsOf = (records: AppRecord[]): any[] => records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
+
 export function getAppRecords(w: any, pre?: Partial<PreHook> | null): AppRecord[] {
   const live = (pre?.apps ?? []).filter((app) => !app.stopped);
   const records: AppRecord[] = live.map((app) => ({

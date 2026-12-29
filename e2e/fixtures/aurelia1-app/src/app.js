@@ -9,6 +9,8 @@ import { addTodo, toggleFilter } from './store';
 import { pluginHref, pluginOn } from './plugin';
 
 const leakOn = new URLSearchParams(location.search).has('leak');
+// ?layout adds the route /framed, whose page stands in the slot of a router layout
+const layoutOn = new URLSearchParams(location.search).has('layout');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -95,6 +97,7 @@ export class App {
       { route: 'old-users', redirect: 'users/1' },
       ...(leakOn ? [{ route: 'leaky', name: 'leaky-page', moduleId: PLATFORM.moduleName('pages/leaky-page'), title: 'Leaky page' }] : []),
       ...(collectionsOn ? [{ route: 'collections', name: 'collections', moduleId: PLATFORM.moduleName('pages/collections-page'), title: 'Collections' }] : []),
+      ...(layoutOn ? [{ route: 'framed', name: 'framed', moduleId: PLATFORM.moduleName('pages/framed-page'), layoutViewModel: PLATFORM.moduleName('pages/shell-layout'), title: 'Framed' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;

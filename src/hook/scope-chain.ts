@@ -1,5 +1,5 @@
 import type { HookCallError, Property, ScopeChain, ScopeFrame, ScopeFrameKind } from '../shared/types';
-import { bindableNames, v1Declaration, type V1Item } from './v1';
+import { componentName, bindableNames, v1Declaration, type V1Item } from './v1';
 import { errorOf } from './error-text';
 import { isObject } from './natives';
 
@@ -143,7 +143,7 @@ export function createScopeChain({ rowsOf, unparse, getInstanceId, v1ControllerO
       return { kind: 'repeat', label: `${name}.for="${v1Declaration(vm)} of ${unparse(v1BoundAst(found.tc, 'items'))}" · item ${index + 1} of ${count}` };
     }
     const controller = v1Owner(frame, start);
-    if (controller?.behavior?.elementName) return { kind: 'component', label: `${controller.behavior.elementName} view-model`, componentId: getInstanceId(controller) };
+    if (controller?.behavior?.elementName) return { kind: 'component', label: `${componentName(controller)} view-model`, componentId: getInstanceId(controller) };
     const found = v1ItemOf(frame.bindingContext, start);
     if (found?.index === -1) return { kind: 'with', label: `with.bind="${unparse(v1BoundAst(found.tc, 'value'))}"` };
     return { kind: 'context', label: 'Context object' };

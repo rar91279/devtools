@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import type { AppRecord } from '@/hook/apps';
-import { v1ComponentType, v1Records, v1Roots, wrapV1RouteViewModels } from '@/hook/v1';
+import { componentName, eventAggregatorOf, v1ComponentType, v1Places, v1Records, v1Roots, wrapV1RouteViewModels } from '@/hook/v1';
 import { createPatches } from '@/hook/vm-hooks';
 
 describe('v1ComponentType', () => {
@@ -27,6 +27,83 @@ describe('v1Roots', () => {
     expect(v1Records(records).map((record) => records.indexOf(record))).toEqual([3]);
     expect(v1Roots(records).length).toBe(1);
     expect(v1Roots(records)[0] === root).toBe(true);
+  });
+
+  it('lists what the open dialogs of an app show after its root', () => {
+    const dialog = { behavior: {}, viewModel: {} };
+    const service = { controllers: [{ controller: dialog }], open() {}, hasOpenDialog: true };
+    const root = { behavior: {}, viewModel: {}, container: { _resolvers: new Map([['dialogs', { strategy: 0, state: service }]]) } };
+    const roots = v1Roots([{ version: 1, aurelia: { root } }] as unknown as AppRecord[]);
+    expect([roots.length, roots[0] === root, roots[1] === dialog]).toEqual([2, true, true]);
+  });
+});
+
+describe('a key registered twice', () => {
+  const aggregator = () => ({ publish() {}, subscribe() {}, eventLookup: {}, messageHandlers: [] });
+  const found = (state: unknown[]) => eventAggregatorOf({ version: 1, container: { _resolvers: new Map([['ea', { strategy: 4, state }]]) }, aurelia: {} } as unknown as AppRecord, () => undefined);
+
+  it('gives the first entry, as the container does', () => {
+    const first = aggregator();
+    expect(found([{ strategy: 0, state: first }, { strategy: 0, state: aggregator() }]) === first).toBe(true);
+  });
+
+  it('creates nothing when the first entry was never asked for', () => {
+    let created = 0;
+    class EventAggregator {
+      constructor() {
+        created++;
+      }
+    }
+    const entry = { strategy: 1, state: EventAggregator };
+    expect([found([entry, { strategy: 0, state: aggregator() }]) ?? null, created, entry.strategy]).toEqual([null, 0, 1]);
+  });
+});
+
+describe('componentName', () => {
+  const composed = (Type: new () => object) => componentName({ behavior: { elementName: 'dynamic-element', target: Type }, viewModel: new Type() });
+  it('names a composed class after itself, unless a minifier left one or two letters', () => {
+    class EditOrder {}
+    class A {}
+    class Ab {}
+    expect([composed(EditOrder), composed(A), composed(Ab)]).toEqual(['edit-order', 'dynamic-element', 'dynamic-element']);
+    expect(componentName({ behavior: { elementName: 'user-card', target: EditOrder } })).toBe('user-card');
+    expect(componentName(undefined)).toBe('');
+  });
+});
+
+describe('v1Places', () => {
+  const component = (name: string, nodes: Node[], extra: object = {}) => ({ behavior: { elementName: name }, viewModel: {}, container: {}, view: { firstChild: nodes[0], lastChild: nodes.at(-1), controllers: [], children: [], ...extra } }) as any;
+
+  it('finds a containerless component by any node of its view, and nothing for others', () => {
+    const [before, one, two, after] = ['b', 'i', 'i', 'b'].map((tag) => document.createElement(tag));
+    document.createElement('div').append(before, one, two, after);
+    const note = component('plain-note', [one, two]);
+    const place = v1Places([note]);
+    expect([place(one) === note, place(two) === note, place(before) ?? null, place(after) ?? null]).toEqual([true, true, null, null]);
+  });
+
+  it('finds a component that stands in the slot of another one by its bindings', () => {
+    const [box, span, input] = ['div', 'span', 'input'].map((tag) => document.createElement(tag));
+    const [inner, top] = [document.createTextNode('a'), document.createTextNode('b')];
+    span.append(inner);
+    box.append(span, input, top);
+    (top as any).auAssignedSlot = {};
+    const lost = [document.createTextNode(''), document.createTextNode('')];
+    const note = component('plain-note', lost, { bindings: [inner, input, top, null].map((target) => ({ target })) });
+    const place = v1Places([note]);
+    expect([place(span) === note, place(input) === note, place(box) ?? null]).toEqual([true, true, null]);
+  });
+
+  it('gives what stands in the slot of a layout to the page, not to the layout', () => {
+    const [title, section] = ['p', 'section'].map((tag) => document.createElement(tag));
+    document.createElement('div').append(title, section);
+    // the ends of the page's view stayed behind when its section moved into the slot
+    const page = component('home-page', [document.createTextNode(''), document.createTextNode('')]);
+    page.view.controller = page;
+    const layout = component('layout', [title, section], { children: [page.view] });
+    (section as any).auAssignedSlot = { ownerView: layout.view };
+    const place = v1Places([layout]);
+    expect([place(title) === layout, place(section) === page]).toEqual([true, true]);
   });
 });
 

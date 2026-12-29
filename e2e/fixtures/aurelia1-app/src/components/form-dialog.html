@@ -1,0 +1,11 @@
+<template>
+  <ux-dialog>
+    <ux-dialog-body>
+      <label>Name <input class="form-dialog-name" value.bind="name & validate"></label>
+      <button type="button" class="form-dialog-toggle" click.trigger="cardOn = !cardOn">Toggle card</button>
+      <user-card if.bind="cardOn" name="Dialog User" email="dialog@example.com" role="user"></user-card>
+      <plain-note></plain-note>
+    </ux-dialog-body>
+    <ux-dialog-footer><button type="button" class="form-dialog-close" click.trigger="controller.cancel()">Close</button></ux-dialog-footer>
+  </ux-dialog>
+</template>

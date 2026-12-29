@@ -45,12 +45,15 @@ export function viewsOf(controller: Controller): Controller[] {
   return views;
 }
 
+/** Aurelia 2: child controllers and the views of a template controller */
+export const controllersIn = (controller: Controller): Controller[] => [...(controller.children ?? []), ...viewsOf(controller)];
+
 /** Aurelia 2: the innermost synthetic view below `component` whose nodes hold `node`, not entering child custom elements */
 export function innermostViewHolding(node: Node, component: Controller): Controller | null {
   const holds = (view: Controller) => (view.nodes?.childNodes ?? []).some((n: Node) => n === node || n.contains?.(node));
   let innermost: Controller | null = null;
   const visit = (controller: Controller) => {
-    for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) {
+    for (const child of controllersIn(controller)) {
       if (child.vmKind === 'customElement') continue;
       if (child.vmKind === 'synthetic' && !holds(child)) continue;
       if (child.vmKind === 'synthetic') innermost = child;
@@ -79,7 +82,7 @@ function* walk(controller: Controller, parent: Controller | null, appIndex: numb
 }
 
 /** What the open dialogs of an app show: roots of their own outside its host, so no other walk meets them. Undefined without a dialog service */
-const dialogsOf = (root: Controller): Controller[] | undefined => {
+export const dialogsOf = (root: Controller): Controller[] | undefined => {
   const service: any = root?.behavior ? v1Instance(root.container, isV1DialogService) : registeredInstance(root?.container, 'IDialogService');
   return isArray(service?.controllers) ? service.controllers.map((dialog: any) => dialog.controller) : undefined;
 };
@@ -298,7 +301,10 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 }
 
 // aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
-export const v1Views = (c: Controller): any[] => [c.view, ...(c.container?.viewSlot?.children ?? [])].filter((view) => isArray(view?.controllers));
+export const v1Views = (c: Controller): any[] => [c.view, c.view?.children, c.container?.viewSlot?.children].flat().filter((view) => isArray(view?.controllers));
+
+/** The controllers a view brings in: the component of a routed or composed view, else those of its template */
+export const v1Children = (view: any, owner: Controller): Controller[] => (view.controller && view.controller !== owner ? [view.controller] : view.controllers);
 
 // A containerless element is replaced by a comment anchor, which its element container keeps
 export const isV1Containerless = (c: Controller): boolean => !!c.behavior?.elementName && c.container?.element?.nodeType === 8;
@@ -311,8 +317,7 @@ function* walkV1(controller: Controller, parent: Controller | null, appIndex: nu
   seen.add(controller);
   yield inactive ? { controller, parent, appIndex, inactive } : { controller, parent, appIndex };
   for (const view of v1Views(controller)) {
-    const children = view.controller && view.controller !== controller ? [view.controller] : view.controllers;
-    for (const child of children) yield* walkV1(child, controller, appIndex, seen, cached, inactive);
+    for (const child of v1Children(view, controller)) yield* walkV1(child, controller, appIndex, seen, cached, inactive);
   }
   const kept = cached && !inactive ? v1CachedView(controller) : null;
   for (const child of kept?.controllers ?? []) yield* walkV1(child, controller, appIndex, seen, cached, true);

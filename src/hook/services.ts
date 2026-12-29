@@ -15,7 +15,7 @@ import type { AppRecord } from './apps';
 import { walkV1Controllers, type WalkedController } from './tree';
 import { FRAMEWORK_NAMES } from './framework-names';
 import { isInstanceProvider, isResolver, isV1Resolver, isV2Resolver, providedInstance, skippedFields, strategyOf, v2InjectKeys } from './di';
-import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES } from './v1';
+import { componentName, isV1ResourceName, v1ComponentType, v1InjectKeys, v1ResolverKey, V1_FRAMEWORK_NAMES, v1Roots } from './v1';
 import { errorOf, guarded } from './error-text';
 import { writeProperty } from './own-write';
 import { getProto, isArray, isFunction, isObject, isString } from './natives';
@@ -211,7 +211,7 @@ export function createServices(deps: ServicesDeps) {
 
   // Aurelia 1 controllers have no parent link: the component tree walk reaches routed and containerless ones, which have no host element
   function collectV1(record: AppRecord, rootId: string, listed: ListedContainer[], nearest: Map<Controller, string>): void {
-    for (const { controller, parent } of walkV1Controllers([record.aurelia?.root])) {
+    for (const { controller, parent } of walkV1Controllers(v1Roots([record]))) {
       const parentId = (parent && nearest.get(parent)) || rootId;
       nearest.set(controller, parentId);
       const own = controller.container;
@@ -220,7 +220,7 @@ export function createServices(deps: ServicesDeps) {
       if (!ownsRegistrations(described)) continue;
       const id = deps.getInstanceId(controller);
       nearest.set(controller, id);
-      listed.push({ info: { containerId: id, label: controller.behavior.elementName, componentId: id, parentId, ownNames: namesOf(described) }, controller });
+      listed.push({ info: { containerId: id, label: componentName(controller), componentId: id, parentId, ownNames: namesOf(described) }, controller });
     }
   }
 
@@ -268,8 +268,8 @@ export function createServices(deps: ServicesDeps) {
 
   function* componentContainers(record: AppRecord): Iterable<{ controller: Controller; owner: string }> {
     if (record.version === 1) {
-      for (const { controller } of walkV1Controllers([record.aurelia?.root])) {
-        if (controller.behavior.elementName && controller.container && controller.container !== record.container) yield { controller, owner: controller.behavior.elementName };
+      for (const { controller } of walkV1Controllers(v1Roots([record]))) {
+        if (controller.behavior.elementName && controller.container && controller.container !== record.container) yield { controller, owner: componentName(controller) };
       }
       return;
     }
@@ -405,7 +405,7 @@ export function createServices(deps: ServicesDeps) {
       const root = owner.aurelia?.root;
       const top = root?.controller ?? root ?? owner;
       const consumers: RegistrationConsumer[] = [];
-      for (const { controller } of top.behavior ? walkV1Controllers([top]) : deps.walkControllers([top])) {
+      for (const { controller } of top.behavior ? walkV1Controllers(root ? v1Roots([owner]) : [top]) : deps.walkControllers([top])) {
         const vm = controller.viewModel;
         if (!vm) continue;
         const skip = skippedFields(controller);

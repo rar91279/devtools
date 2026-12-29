@@ -3,10 +3,10 @@ import { HIDDEN, stringifyHidden } from '../shared/hide-secrets';
 import { originalOf } from './vm-hooks';
 import { framesOf, isRepeat, itemPosition, scopeOf, whereIs } from './scope-chain';
 import { elementOf, viewsOf } from './tree';
-import { fieldState, observersOn, v1Declaration, v1TemplateController } from './v1';
+import { componentName, fieldState, observersOn, v1Declaration, v1TemplateController, bindableNames } from './v1';
 import { DETACHED, errorOf } from './error-text';
 import { astKind, unparseExpression } from './expression';
-import { getProto, isArray, isFunction, isString, ownDesc } from './natives';
+import { getProto, isArray, isFunction, isString, ownDesc, levelsOf } from './natives';
 
 type Obj = Record<string, any>;
 
@@ -66,10 +66,10 @@ const COMMANDS: Record<BindingModeName, string> = { oneTime: 'one-time', toView:
 export const modeName = (mode: unknown, version: 1 | 2): BindingModeName | null => (typeof mode === 'number' ? MODES[version][mode] ?? null : null);
 
 const versionOf = (controller: Obj): 1 | 2 => (controller.behavior && !controller.definition ? 1 : 2);
-const nameOf = (controller: Obj): string => controller.definition?.name ?? controller.behavior?.elementName ?? controller.behavior?.attributeName ?? '?';
+const nameOf = (controller: Obj): string => componentName(controller) || '?';
 const bindingsOf = (controller: Obj): Obj[] => (versionOf(controller) === 1 ? controller.view?.bindings : controller.bindings) ?? [];
 export const bindablesOf = (controller: Obj): string[] =>
-  versionOf(controller) === 1 ? (controller.behavior.properties ?? []).map((p: Obj) => p.name) : Object.keys(controller.definition?.bindables ?? {});
+  bindableNames(controller);
 const kindOf = (node: Obj): string | undefined => node.$kind ?? node.kind ?? node.type ?? node.constructor?.name;
 const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const isPath = (ast: Obj | undefined): ast is Obj => !!ast && kindOf(ast) === 'AccessScope' && !ast.ancestor;
@@ -104,7 +104,7 @@ function keyOf(obj: Obj, observer: Obj): string | null {
 const observes = (observers: Obj[], obj: unknown, key: string) => observers.some((o) => objOf(o) === obj && keyOf(objOf(o) as Obj, o) === key);
 
 function descriptorOf(vm: Obj, key: string): PropertyDescriptor | undefined {
-  for (let owner = vm; owner && owner !== Object.prototype; owner = getProto(owner)) {
+  for (const owner of levelsOf(vm)) {
     const descriptor = ownDesc(owner, key);
     if (descriptor) return descriptor;
   }
@@ -148,7 +148,7 @@ function reactsOf(controller: Obj, key: string, obj: unknown = controller.viewMo
     if (isGetterObserver(observers[name]) && observes(readsOf(observers[name]), obj, key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
   }
   if (own && versionOf(controller) === 1) {
-    for (let owner = getProto(vm); owner && owner !== Object.prototype; owner = getProto(owner)) {
+    for (const owner of levelsOf(getProto(vm))) {
       for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(owner))) {
         if (computedFromRoots(descriptor.get)?.includes(key)) out.push({ kind: 'getter', label: `get ${name}`, member: name });
       }

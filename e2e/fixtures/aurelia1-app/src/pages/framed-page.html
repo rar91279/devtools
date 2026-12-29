@@ -1,0 +1,12 @@
+<template>
+  <section slot="main" class="framed-page">
+    <h3 class="framed-heading">${heading}</h3>
+    <button type="button" class="framed-rename" click.trigger="rename()">Rename page</button>
+    <button type="button" class="framed-toggle" click.trigger="cardOn = !cardOn">Toggle card</button>
+    <button type="button" class="framed-publish" click.trigger="publish()">Publish</button>
+    <button if.bind="dialogService" type="button" class="framed-dialog" click.trigger="openDialog()">Open form dialog</button>
+    <counter-badge value.bind="value"></counter-badge>
+    <user-card if.bind="cardOn" name="Framed User" email="framed@example.com" role="user"></user-card>
+    <plain-note></plain-note>
+  </section>
+</template>

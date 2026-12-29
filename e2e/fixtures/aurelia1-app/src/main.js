@@ -1,5 +1,6 @@
 import { PLATFORM } from 'aurelia-pal';
 import { Aurelia, Container } from 'aurelia-framework';
+import { EventAggregator } from 'aurelia-event-aggregator';
 import { SecondService } from './second-app';
 import { ApiClient, AuthService, IAppConfig, registerServices } from './services';
 import { initialState } from './store';
@@ -60,6 +61,8 @@ export function configure(aurelia) {
   aurelia.container.registerTransient(ApiClient);
   aurelia.container.registerInstance(IAppConfig, { apiUrl: '/api' });
   registerServices(aurelia.container);
+  // ?layout also registers the event aggregator a second time, as some apps do: the container then keeps a list and gives out its first entry
+  if (params.has('layout')) aurelia.container.registerInstance(EventAggregator, new EventAggregator());
   if (pluginOn) {
     registerFixturePlugin();
     aurelia.use

@@ -1,10 +1,10 @@
 import type { DispatchSignalResult, HookCallError, MessagingAggregator, MessagingApp, MessagingChannel, MessagingGroup, MessagingListener, MessagingListeners, MessagingName, MessagingPart, MessagingSnapshot, RecordOrigin, SourceSite } from '../shared/types';
-import type { AppRecord } from './apps';
+import { v2RootsOf, type AppRecord } from './apps';
 import type { BindingOwners } from './binding-owners';
 import { isFramework, type MessageLog } from './message-log';
 import type { OriginCapture } from './origins';
 import type { OwnInstance } from './services';
-import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1SignalKind } from './v1';
+import { componentName, eventAggregatorOf as findEventAggregator, handlerCallback, handlerType, signalerOf as findSignaler, v1BindingOwners, v1Roots, v1SignalKind } from './v1';
 import { errorOf, guarded } from './error-text';
 import { isArray, isFunction, sizeOf } from './natives';
 
@@ -175,11 +175,11 @@ export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps
   if ('error' in list) return list;
   try {
     if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
-    const roots = records.filter((record) => record.version === 2).map((record) => record.aurelia?.root?.controller).filter(Boolean);
+    const roots = v2RootsOf(records);
     deps.owners.index(roots);
     const record = records[appIndex];
     // built for this read only, so nothing keeps the page's bindings
-    const v1Owners = record.version === 1 ? v1BindingOwners([record.aurelia?.root]) : null;
+    const v1Owners = record.version === 1 ? v1BindingOwners(v1Roots([record])) : null;
     return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps, v1Owners)) };
   } catch (error) {
     return errorOf(error);

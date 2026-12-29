@@ -2,8 +2,8 @@ import type { HookCallError, MemoryCounts, PageListeners, PageMemory } from '../
 import type { AppRecord } from './apps';
 import { registeredInstance } from './di';
 import { isOwnListener } from './listen';
-import { v1Views, viewsOf } from './tree';
-import { componentName, eventAggregatorOf, signalerOf, v1Records } from './v1';
+import { controllersIn, v1Views } from './tree';
+import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots } from './v1';
 import { errorOf, errorText } from './error-text';
 import { sizeOf } from './natives';
 
@@ -39,7 +39,7 @@ function countTree(roots: any[]): Tree {
     }
     else if (controller.vmKind === 'synthetic') views++;
     bindings += controller.bindings?.length ?? 0;
-    for (const child of [...(controller.children ?? []), ...viewsOf(controller)]) visit(child);
+    for (const child of controllersIn(controller)) visit(child);
   };
   roots.forEach(visit);
   return { components, views, bindings, names };
@@ -54,10 +54,12 @@ function countV1Tree(roots: any[]): Tree {
   const seen = new Set<any>();
   const visitView = (view: any, owner: any) => {
     if (!view?.isBound || seen.has(view)) return;
+    // a routed or composed component counts its own view
+    if (view.controller && view.controller !== owner) return visit(view.controller);
     seen.add(view);
-    if (view !== owner.view && !view.controller) views++;
+    if (view !== owner.view) views++;
     bindings += view.bindings?.length ?? 0;
-    for (const child of view.controller && view.controller !== owner ? [view.controller] : view.controllers) visit(child);
+    view.controllers.forEach(visit);
   };
   const visit = (controller: any) => {
     if (!controller?.behavior || !controller.isBound || seen.has(controller)) return;
@@ -143,7 +145,7 @@ export function createMemory(deps: MemoryDeps) {
       const records = deps.records();
       const v2 = records.filter((record) => record.version === 2);
       const v1 = v1Records(records);
-      const tree = sum(v2.length ? countTree(v2.map((record) => record.aurelia?.root?.controller)) : null, v1.length ? countV1Tree(v1.map((record) => record.aurelia.root)) : null);
+      const tree = sum(v2.length ? countTree(v2.map((record) => record.aurelia?.root?.controller)) : null, v1.length ? countV1Tree(v1Roots(v1)) : null);
       const counted = [...v2, ...v1].filter((record) => record.container);
       const subscribers = v2.length || v1.length ? countSubscribers(counted) : null;
       const hosts = [...new Set(records.map((record) => record.host).filter(Boolean) as Element[])];

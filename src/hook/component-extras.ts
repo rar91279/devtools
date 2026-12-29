@@ -3,9 +3,9 @@ import { getAppRecords } from './apps';
 import { resolverMap } from './di';
 import { V1_LIFECYCLE_HOOKS, V2_LIFECYCLE_HOOKS } from './lifecycle';
 import * as router from './router';
-import { observableNames, observersOn } from './v1';
+import { observableNames, observersOn, bindableNames } from './v1';
 import { ROUTER_HOOKS, V1_ROUTER_HOOKS } from './vm-hooks';
-import { getProto, isArray, isFunction } from './natives';
+import { getProto, isArray, isFunction, levelsOf } from './natives';
 
 interface ComponentExtrasDeps {
   detectControllerVersion: (controller: any) => number;
@@ -74,8 +74,8 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
   /** Class accessors that are not bindables or @observable (those are Properties), nearest class first; on Aurelia 1 an accessor with get.getObserver is a bindable */
   function computedAccessors(controller, viewModel) {
     const accessors: Array<[string, PropertyDescriptor]> = [];
-    const bindables = new Set([...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p) => p.name), ...observableNames(controller, viewModel)]);
-    for (let proto = getProto(viewModel); proto && proto !== Object.prototype; proto = getProto(proto)) {
+    const bindables = new Set([...bindableNames(controller), ...observableNames(controller, viewModel)]);
+    for (const proto of levelsOf(getProto(viewModel))) {
       for (const [name, desc] of Object.entries(Object.getOwnPropertyDescriptors(proto))) {
         if (name === 'constructor' || name.startsWith('_') || name.startsWith('$')) continue;
         if (!isFunction(desc.get) || bindables.has(name)) continue;

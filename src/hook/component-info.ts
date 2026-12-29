@@ -1,6 +1,6 @@
 import { modeName, parentBinding, type DataFlowDeps } from './reactivity';
 import { innermostViewHolding } from './tree';
-import { observableNames, v1HostTag, v2HostTag } from './v1';
+import { componentName, observableNames, v1HostTag, v2HostTag } from './v1';
 import { CE, hostedV2, isAttributeKey } from './natives';
 import { FRAMEWORK_ELEMENTS } from '../shared/framework-elements';
 
@@ -308,7 +308,7 @@ export function createComponentInfo({ convertObjectToDebugInfo, dataFlowDeps, de
         return {
           bindables: bindableProperties.map((prop) => valueRow({ name: prop.name, attribute: prop.attribute }, viewModel, interpolationMap)),
           properties,
-          name: behavior.elementName || behavior.attributeName,
+          name: componentName(controller),
           aliases: [],
           key: behavior.elementName || behavior.attributeName,
           overrideContext: overrideContext || [],

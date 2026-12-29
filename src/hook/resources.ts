@@ -4,7 +4,7 @@ import { resolverMap, strategyOf } from './di';
 import { forEachResourceUse } from './expression';
 import { FRAMEWORK_NAMES, FRAMEWORK_RESOURCES } from './framework-names';
 import { viewsOf, walkRendered } from './tree';
-import { componentName, v1Aliases, walkV1Owned } from './v1';
+import { componentName, v1Aliases, v1Roots, walkV1Owned } from './v1';
 import { guarded } from './error-text';
 import { isArray, isFunction, isString, METADATA } from './natives';
 
@@ -103,7 +103,7 @@ function scanV2(record: AppRecord): Scan<any> {
 function scanV1(record: AppRecord): Scan<any> {
   const global = record.aurelia?.resources;
   const scan: Scan<any> = { rendered: new Map(), uses: new Map(), visits: [{ at: global, owner: null }] };
-  for (const { controller, outer, owned } of walkV1Owned([record.aurelia?.root])) {
+  for (const { controller, outer, owned } of walkV1Owned(v1Roots([record]))) {
     scan.rendered.set(controller.behavior, (scan.rendered.get(controller.behavior) ?? 0) + 1);
     if (outer) bump(scan.uses, controller.behavior, outer);
     for (const [binding, owner] of owned) addBindingUses(binding, owner, scan.uses);
@@ -172,7 +172,7 @@ export function createResources(deps: ResourcesDeps) {
     const maps: Array<[string, ResourceKind]> = [['elements', 'element'], ['attributes', 'attribute'], ['valueConverters', 'value-converter'], ['bindingBehaviors', 'binding-behavior']];
     for (const { at: resources, owner } of visits) {
       if (!resources) continue;
-      const ownerName = owner ? String(owner.behavior?.elementName ?? owner.behavior?.attributeName ?? '') : '';
+      const ownerName = componentName(owner);
       const ownerId = owner ? deps.getInstanceId(owner) : '';
       for (const [field, kind] of maps) {
         const entries = resources[field];

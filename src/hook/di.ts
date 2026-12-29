@@ -1,4 +1,4 @@
-import { v1Resolvers } from './v1';
+import { v1Resolvers, bindableNames } from './v1';
 import { getProto, isFunction } from './natives';
 
 const has = (obj: object, prop: string) => Object.hasOwn(obj, prop);
@@ -47,7 +47,7 @@ export function resolverInstance(resolver: any): unknown {
 export const v2InjectKeys = (Type: any): any[] => [].concat(Type[(Symbol as any).metadata]?.['au:annotation:di:dependencies'] ?? Type.inject ?? []);
 
 /** View-model fields that are not the component's own holdings: bindables and the controller link */
-export const skippedFields = (controller: any): string[] => ['$controller', ...Object.keys(controller.definition?.bindables ?? {}), ...(controller.behavior?.properties ?? []).map((p: any) => p.name)];
+export const skippedFields = (controller: any): string[] => ['$controller', ...bindableNames(controller)];
 
 export function protoOf(obj: any, ctorName: string): any {
   for (let p = obj && getProto(obj); p; p = getProto(p)) {

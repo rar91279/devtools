@@ -8,6 +8,8 @@ import { hostedV2, isFunction } from './natives';
 type Controller = any;
 
 export interface OverlayDeps {
+  /** Aurelia 1: finds the component without a host element that rendered a node */
+  v1Placed?: () => (node: any) => any;
   getController: (id: string) => Controller | null;
   /** Also returns a deactivated controller while the page still holds it; defaults to getController */
   getStoredController?: (id: string) => Controller | null;
@@ -82,8 +84,10 @@ function innermostTemplateController(owner: Controller, target: Node): Controlle
 function nodeBounds(c: Controller): [Node, Node] | null {
   if (c.nodes?.firstChild) return [c.nodes.firstChild, c.nodes.lastChild];
   if (c.behavior) {
-    const v1 = v1Views(c).filter((view) => view.firstChild);
-    return v1.length ? [v1[0].firstChild, v1[v1.length - 1].lastChild] : null;
+    // what a layout projects leaves its view and stands in the slots
+    const slotted: any[] = [...document.querySelectorAll('*')].filter((el: any) => el.auAssignedSlot?.ownerView?.children.includes(c.view));
+    const nodes = slotted.length ? slotted : (c.view ? [c.view] : v1Views(c)).flatMap((view) => (view.firstChild ? [view.firstChild, view.lastChild] : []));
+    return nodes.length ? [nodes[0], nodes.at(-1)] : null;
   }
   const views = viewsOf(c).filter((view) => view.nodes?.firstChild);
   if (views.length) return [views[0].nodes.firstChild, views[views.length - 1].nodes.lastChild];
@@ -129,7 +133,7 @@ export function closedRoot(host: HTMLElement, css: string): ShadowRoot {
   return root;
 }
 
-export function createOverlay({ getController, getStoredController = getController, parentOf = (c) => c.parent ?? null, getInstanceId, emit }: OverlayDeps) {
+export function createOverlay({ getController, getStoredController = getController, parentOf = (c) => c.parent ?? null, getInstanceId, emit, v1Placed = () => () => undefined }: OverlayDeps) {
   const v1Hosts = new WeakMap<Controller, Element>();
   let host: HTMLElement | null = null;
   let root: ShadowRoot | null = null;
@@ -337,6 +341,7 @@ export function createOverlay({ getController, getStoredController = getControll
 
   // Nearest component: own $au refs (element first), v1 el.au.controller, then parentNode / shadow host
   function nearest(start: Node): { controller: Controller; id: string } | null {
+    const placed = v1Placed();
     for (let node: any = start; node && node !== document; node = node.parentNode ?? null) {
       if (node instanceof ShadowRoot) node = node.host;
       const refs = node.$au;
@@ -350,6 +355,8 @@ export function createOverlay({ getController, getStoredController = getControll
       // a v1 app root has no `au` on its host, only host.aurelia.root
       const v1 = node.au?.controller ?? (node.aurelia?.root?.behavior && node.aurelia.root);
       if (v1) return { controller: v1, id: v1Id(node, v1) };
+      const hostless = placed(node);
+      if (hostless) return { controller: hostless, id: getInstanceId(hostless) };
     }
     return null;
   }

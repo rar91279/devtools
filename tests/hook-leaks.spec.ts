@@ -575,7 +575,7 @@ describe('hook leak check on Aurelia 1', () => {
       viewModel.activate?.();
       return show(Type, name, viewModel);
     };
-    return { leaks, show, hide, route, signaler, engine };
+    return { leaks, show, hide, route, signaler, engine, root, ifController, record };
   }
 
   it('reports an unbound component that is still alive with its listener and subscription', () => {
@@ -605,6 +605,28 @@ describe('hook leak check on Aurelia 1', () => {
     p.leaks.next();
     p.hide(p.show(class {}, 'cached-panel'), { cache: true });
     expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
+  });
+
+  it('counts a cached if in the page of a layout, or in an open dialog, as kept for reuse', () => {
+    const inLayout = (p: ReturnType<typeof v1Page>) => {
+      const view: any = { isBound: true, bindings: [], controllers: [p.ifController], controller: null };
+      view.controller = { behavior: { elementName: 'home-page' }, isBound: true, viewModel: {}, view };
+      (p.root.view as any).children = [view];
+    };
+    const inDialog = (p: ReturnType<typeof v1Page>) => {
+      const dialog = { behavior: { elementName: 'form-dialog' }, isBound: true, viewModel: {}, view: { isBound: true, bindings: [], controllers: [p.ifController], controller: null } };
+      p.record.container._resolvers.set('dialogs', { strategy: 0, state: { controllers: [{ controller: dialog }], open() {}, hasOpenDialog: true } });
+      p.root.container = p.record.container;
+    };
+    for (const move of [inLayout, inDialog]) {
+      const p = v1Page();
+      p.root.view.controllers = [];
+      move(p);
+      p.leaks.start();
+      p.leaks.next();
+      p.hide(p.show(class {}, 'cached-panel'), { cache: true });
+      expect(report(p.leaks.finish(true))).toMatchObject({ leaked: [], kept: [{ name: 'cached-panel', count: 1 }] });
+    }
   });
 
   it('names bindings still bound and signalled bindings', () => {

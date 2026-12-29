@@ -352,6 +352,15 @@ describe('v1 controller walk', () => {
     ]);
   });
 
+  it('puts the page of a router layout under the layout, once', () => {
+    const page = el('home-page', { dynamic: true, children: [el('user-card', { children: [] })] });
+    const layout = el('shell-layout', { dynamic: true, children: [] });
+    layout.view.children = [{ children: [] }, page.view];
+    const routerView = el('router-view', { container: { viewSlot: { children: [layout.view] } } });
+    const names = (nodes: ComponentNode[]): unknown[] => nodes.map((node) => [node.name, names(node.children)]);
+    expect(names(buildV1Tree([el('app', { dynamic: true, children: [routerView] })], getId)!.apps)).toEqual([['app', [['router-view', [['shell-layout', [['home-page', [['user-card', []]]]]]]]]]]);
+  });
+
   it('lists template controllers as rows named after their attribute, with their views under them', () => {
     const tc = (name: string, views: Fake[]) => v1({ attributeName: name, liftsContent: true }, { container: { element: document.createComment('anchor'), viewSlot: { children: views } } });
     const cards = [el('user-card', { children: [] }), el('user-card', { children: [] })];

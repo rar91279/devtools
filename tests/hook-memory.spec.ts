@@ -124,6 +124,17 @@ describe('hook memory counts on Aurelia 1', () => {
     });
   });
 
+  it('counts what a routed page and the page of a layout hold', () => {
+    const home = v1Element('home-page', v1View(2, [v1Element('user-card', v1View(3))]));
+    home.view.controller = home;
+    const layout = v1Element('shell-layout', { ...v1View(1), children: [home.view] });
+    layout.view.controller = layout;
+    const app = (routed: any): AppRecord => ({ aurelia: { root: v1Element('app', v1View(4, [{ ...v1Element('router-view', null), container: { viewSlot: { children: [routed.view] } } }])) }, container: resolvers(), host: hostWith(1), version: 1 }) as any;
+    const read = (routed: any) => counts(createMemory({ records: () => [app(routed)], win: page() }).getMemoryCounts());
+    expect(read(home)).toMatchObject({ components: 4, views: 0, bindings: 9 });
+    expect(read(layout)).toMatchObject({ components: 5, views: 0, bindings: 10, componentNames: { 'home-page': 1, 'user-card': 1, 'shell-layout': 1 } });
+  });
+
   it('counts 0 signal subscribers when no BindingSignaler was created and creates none', () => {
     const signaler = { strategy: 1, state: class BindingSignaler {} };
     expect(counts(createMemory({ records: () => [v1App(signaler)], win: page() }).getMemoryCounts()).signalSubscribers).toBe(0);

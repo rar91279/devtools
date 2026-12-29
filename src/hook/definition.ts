@@ -1,5 +1,5 @@
 import type { DefinitionInfo, WatchInfo } from '../shared/types';
-import { v1Aliases, v1ComponentType } from './v1';
+import { componentName, v1Aliases, v1ComponentType } from './v1';
 import { isArray, isFunction, isString, METADATA } from './natives';
 import { classNameOf } from './resources';
 
@@ -50,7 +50,7 @@ export function definitionInfo(controller: Controller): DefinitionInfo | null {
     const isElement = !!behavior.elementName;
     const Type = v1ComponentType(controller);
     return {
-      name: String(behavior.elementName ?? behavior.attributeName ?? ''),
+      name: componentName(controller),
       aliases: isElement ? null : v1Aliases(behavior),
       containerless: isElement ? !!behavior.containerless : null,
       shadow: isElement ? shadowMode(!!behavior.usesShadowDOM, behavior.shadowDOMOptions) : null,

@@ -1,6 +1,10 @@
 export const isArray = Array.isArray;
 export const getProto = Object.getPrototypeOf;
 export const ownDesc = Object.getOwnPropertyDescriptor;
+/** A value and its prototypes, nearest first, without Object.prototype */
+export function* levelsOf(value: any): Generator<any> {
+  for (; value && value !== Object.prototype; value = getProto(value)) yield value;
+}
 export const isObject = (value: unknown): value is Record<PropertyKey, any> => value !== null && (typeof value === 'object' || typeof value === 'function');
 export const CE = 'au:resource:custom-element';
 /** Aurelia 2: the controller of the custom element hosted on a node */

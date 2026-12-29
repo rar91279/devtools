@@ -349,7 +349,7 @@ export function createProfiler(deps: ProfilerDeps) {
     if (behaviorProto) {
       patches.wrap(behaviorProto, 'create', (orig, self, args) => {
         if (!self?.elementName || self.liftsContent) return orig.apply(self, args);
-        const own: NonNullable<typeof mark> = (mark = { name: String(self.elementName) });
+        const own: NonNullable<typeof mark> = (mark = { name: componentName({ behavior: self }) });
         try {
           const controller = orig.apply(self, args);
           if (onFirstController && controller) {

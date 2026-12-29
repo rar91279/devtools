@@ -1,5 +1,5 @@
 import { bindablesOf } from './reactivity';
-import { observersOn } from './v1';
+import { componentName, observersOn } from './v1';
 import { errorText } from './error-text';
 import { isArray, ownDesc } from './natives';
 
@@ -30,7 +30,7 @@ export function createConsoleFormatter({ win, idOf, controllerOf }: ConsoleForma
     if (!controller) return null;
     const v1 = !controller.definition && controller.behavior;
     const className = (v1 ? controller.behavior.target : controller.definition.Type)?.name || 'Component';
-    const tag = v1 ? controller.behavior.elementName ?? controller.behavior.attributeName : controller.definition.name;
+    const tag = componentName(controller);
     return ['span', {}, `${className} `, ['span', { style: MUTED }, `<${tag}>`]];
   };
 

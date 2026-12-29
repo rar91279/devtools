@@ -8,8 +8,8 @@ import { builtInPlugins } from './plugins/builtins';
 import { i18nService } from './plugins/i18n';
 import { isValidationController } from './plugins/validation';
 import type { PluginKit } from '../hook-plugins/kit';
-import { componentName, eventAggregatorOf, isEventAggregator, observerLocatorOf, v1Instance, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
-import { getAppRecords, getApps } from './apps';
+import { componentName, eventAggregatorOf, isEventAggregator, observerLocatorOf, v1Instance, v1Places, v1Records, v1Roots, v1TemplateController, v1ViewHolding } from './v1';
+import { getAppRecords, getApps, v2RootsOf } from './apps';
 import { readItemTexts } from './item-text';
 import { adaptV1Tree, buildTree, buildV1Tree, collectIds, createTreeObserver, dirtyCheckedIds, inactiveIds, innermostViewHolding, markForced, viewsOf, walkControllers, walkRendered, walkV1Controllers } from './tree';
 import { createTimeline, pageStillLoading, timelineClock } from './timeline';
@@ -63,7 +63,7 @@ import { appFrame, writerFrame } from '../shared/stack';
 import { namesSecret, previewHolds } from '../shared/hide-secrets';
 import { diffStates } from '../shared/state-diff';
 import { unknownElements } from './unknown-elements';
-import { getProto, hostedV2, isArray, isAttributeKey, isFunction, ownDesc, viewModelOf } from './natives';
+import { hostedV2, isArray, isAttributeKey, isFunction, ownDesc, viewModelOf, levelsOf } from './natives';
 
 export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const denyListProps = [
@@ -130,19 +130,12 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     if ('isActive' in controller) {
       return controller.isActive ? controller : null;
     }
-    const host = getControllerHost(controller);
-    if (host && host.isConnected === false) {
-      return null;
-    }
-    return controller;
+    // the first node of a view that a layout projected is off the page, though the component is on it
+    return getControllerHost(controller)?.isConnected === false && !controller.isAttached ? null : controller;
   }
 
   const appRecords = () => getAppRecords(window, pre);
-  const v2Roots = () =>
-    appRecords()
-      .filter((record) => record.version === 2)
-      .map((record) => record.aurelia?.root?.controller)
-      .filter(Boolean);
+  const v2Roots = () => v2RootsOf(appRecords());
   const timers = {
     setTimeout: (fn: () => void, ms: number) => window.setTimeout(fn, ms),
     clearTimeout: (handle: number) => window.clearTimeout(handle),
@@ -334,7 +327,8 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     const value = debugValueLookup[id]?.expandableValue;
     return value instanceof Node && value.isConnected ? value : null;
   };
-  const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit });
+  const v1Placed = () => v1Places(v1Roots(appRecords()));
+  const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit, v1Placed });
   const services = createServices({
     getAppRecords: () => appRecords(),
     walkControllers,
@@ -816,6 +810,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       let customAttributes = [];
 
       try {
+        const placed = v1Placed();
         while (!customElement && element) {
 
           // Try Aurelia v2 first
@@ -872,6 +867,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
             }
           }
 
+          customElement ??= placed(element);
           if (!traverse || element === document.body) break;
           element = element.parentElement;
         }
@@ -931,7 +927,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
         return [];
       }
       const members = new Map<string, boolean>();
-      for (let target = value == null ? null : Object(value); target && target !== Object.prototype; target = getProto(target)) {
+      for (const target of levelsOf(value == null ? null : Object(value))) {
         for (const name of Object.getOwnPropertyNames(target)) {
           if (name === 'constructor' || /^\d+$/.test(name) || members.has(name)) continue;
           const descriptor = ownDesc(target, name)!;
