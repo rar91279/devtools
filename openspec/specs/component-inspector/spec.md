@@ -758,6 +758,10 @@ Each Computed row SHALL have Open in Sources and Open in editor at the right end
 - **WHEN** the property filter on `counter` is `doub` and then a text only a value holds
 - **THEN** the Computed row `doubled` shows for the first and is hidden for the second
 
+#### Scenario: Getter with @computed [unit]
+- **WHEN** the member source of an Aurelia 2 getter with `@computed` is read, before and after something observes it
+- **THEN** the hook returns the app's getter each time, no getter ran, and the app's own observer of the getter works afterwards
+
 ### Requirement: Watch callbacks open their source
 The hook SHALL answer `getWatchSource(componentId, index)` with the original of the watch's callback function, the member's source when the callback is a member name, and `{ error: 'Watch not found' }` for an unknown index.
 

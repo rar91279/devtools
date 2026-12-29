@@ -706,10 +706,14 @@ export function buildDataFlow(controller: Obj, deps: DataFlowDeps): DataFlowSnap
 /** A method, getter or (without a getter) setter of the component, for Open in Sources */
 export function memberSource(controller: Obj | null, member: string): Function | { error: string } {
   if (!controller) return DETACHED;
-  const descriptor = descriptorOf(controller.viewModel, member);
-  // Aurelia 2 replaces an observed getter with an instance accessor; its ComputedObserver keeps the class's getter and setter
-  const observer = (descriptor?.get as Obj | undefined)?.getObserver?.();
-  const fn = isFunction(descriptor?.value) ? descriptor.value : observer ? observer.$get ?? observer.$set : descriptor?.get ?? descriptor?.set;
+  const { value, get, set }: Obj = descriptorOf(controller.viewModel, member) ?? {};
+  let fn: Function | undefined;
+  try {
+    // An observed getter of Aurelia 2 is an instance accessor; its observer keeps the class's getter and setter.
+    // @computed asks for an observer and keeps it for the object: an empty one here, so the app still gets its own
+    const { $get, $set } = get?.getObserver ? get.getObserver({}, { getComputedObserver: (_object: unknown, _key: unknown, own: PropertyDescriptor) => ({ $get: own.get }) }) : { $get: get, $set: set };
+    fn = isFunction(value) ? value : $get ?? $set;
+  } catch {}
   return fn ? originalOf(fn) : { error: `${member} is not a method or getter of this component` };
 }
 

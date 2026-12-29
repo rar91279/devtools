@@ -12,6 +12,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Check for leaks**: on Aurelia 1 a layout or page with `view-cache`, the rows of a `repeat` with `view-cache`, what an `if` inside a hidden `if` keeps, and the default content of a `<slot>` that hands its content on are listed under *Kept for reuse by Aurelia*, no longer as leaks. A component in a view cache that left a listener, a subscription, an interval or a signal behind is still reported. Agents get the same.
 
+- **Components**: *Sources* and *Editor* open a getter with `@computed` of Aurelia 2. Before, they ended with an error unless only its `flush` was set and something already read the getter.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

@@ -61,6 +61,20 @@ test.describe('Member sources in real DevTools', () => {
     });
   }
 
+  test('Computed getters with @computed that nothing reads open at their code on Aurelia 2', async () => {
+    const app = context.pages()[0] ?? (await context.newPage());
+    await app.goto('http://localhost:4192/number?number');
+    await expect(app.locator('.amount-text')).toHaveText('3');
+    const panel = await showPanel(port, 'Aurelia', '/panel.html');
+    await select(panel, 'number-page');
+    await panel.eval(openInternals(INSPECTOR));
+    await panel.eval(EXPAND('computed'));
+    await openAndExpect(port, panel, 'Open half in Sources', /number-page\.ts /, /get half\(\)/);
+    await openAndExpect(port, panel, 'Open squared in Sources', /number-page\.ts /, /get squared\(\)/);
+    await expect(app.locator('.amount-text')).toHaveText('3');
+    panel.close();
+  });
+
   test('Definition › Watches lists value and opens its logValue callback on Aurelia 2', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');
