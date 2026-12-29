@@ -2982,7 +2982,7 @@ Checked against HEAD:
 | Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut`, built 2026-12-29: `hook-plugins.js` 19,876 (+217, 124 left); the hook keeps at most 200 warnings, not 500 |
 | Two answers for agents | true | 102/12 `agent-two-answers`, built 2026-12-29: `hook.js` 258,454 (+1,136, 1,546 left), `hook-agents.js` 29,667 (+33, 333 left) |
 | Unsteady tests | four with a cause, two stay open below; three faults of the product among them (picker, settings after a reload, Messaging) | 102/13 `steady-browser-tests`, built 2026-12-29, no hook bytes |
-| Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
+| Backlog | 117 rows of rounds 85 to 102 were open, 67 are left | 102/14 `backlog-true`, done 2026-12-29, documents only; the count stands below |
 
 ### Found while building
 
@@ -2990,7 +2990,7 @@ Checked against HEAD:
 |---|---|---|
 | `tests/profiler-tab.spec.ts` can fail or hang after other test files in one process | open | seen in 102/1 with the 36 files from `hook-services` to `validation-tab`: "saves the profile through a blob link" failed in 2 of 3 repeated runs, and in the third, as in 2 of 2 with the scripts from before the item, many tests ran into the limit of 5 s. Alone and with `--isolate` all 1,317 pass. Something an earlier file leaves behind; the cause is not known |
 | When only the selected iframe reloads, the error, warning and update counts of its old document stay on the rows of the new one, where the same id can be another component | open | read in the code while building 102/2: `components-tab.ts` empties `errorCounts`, `warningCounts` and `updateCounts` only for a reload of the page |
-| The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Cost not measured |
+| The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Read in the code at the checkpoint of group 3: Reactivity, Template and "Its bindings" leave it out too. Cost not measured |
 | Opening the *Computed* section runs an Aurelia 2 getter with `@computed` that nothing observes | open | seen in 102/5 in a unit test with the real decorator: `extractComputedProperties` in `component-extras.ts` takes `getObserver` on the getter as "Aurelia already runs it", but `@computed` puts it there from the start. Two requirements of `component-inspector` disagree about it, and the guide says that such a getter shows `(…)` and runs only on a click |
 | The `stack` of a watched change in an agent's Timeline rows does not count to the 20,000 characters | open | read in the code while building 102/11: each row of the agent's own watch has the stack of its writer, on Aurelia 2, and up to 500 rows come in one answer. A smaller `limit` helps. Size not measured; `hook-plugins.js` has 124 bytes left |
 | `plugins-devtools.spec.ts` "the component of an open dialog ...": once on GitHub the row `fixture-dialog` was still in the tree 5 s after the dialog closed | open | nothing changed in 102/13, no cause proven. Ruled out: the slow check for dialogs (with the real `@aurelia/dialog` in happy-dom the dialog is no longer active when it leaves the page, and the row goes about 100 ms later, 3 of 3), and a late answer of the tree (the newest read wins). Not known: whether the dialog closed in the page at all, because the spec does not look. The next log needs that |
@@ -3003,3 +3003,19 @@ Checked against HEAD:
 |---|---|---|
 | Agents get the lifecycle step of "Most time in" | open | measured in 102/12: 632 bytes more in `hook-agents.js`, 299 over the bar; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get store actions in `aurelia_timeline` and the method behind "Most time in" | open | needs bytes in both scripts; the store tool reads the actions |
+
+### What is left
+
+Counted on 2026-12-29 (102/14): the rows in the tables of rounds 85 to 102 that were open, waiting, watched or put off.
+
+| Rows | Number |
+|---|---|
+| open before | 117 |
+| closed, with the commit or the round in the row | 28 |
+| joined with a row that says the same | 17 |
+| removed, because they only pointed at the open rows of earlier rounds | 5 |
+| **left** | **67** |
+
+Of the 67, eight wait for the user: `.gitattributes`, the waits of the screenshot spec, the framework names out of `hook.js`, the cancel reason in Timeline and Profiler, `CLAUDE.md`, the fixture with `@aurelia/ui-virtualization`, a watch on an unobserved field after a reload, and Vite on another address. For two no fix is planned. Many of the others were judged by reading the code only, and wishes or faults that only a browser shows were not checked again; in doubt a row stays open.
+
+In "Waiting" 6 to 11 are left, 1 to 5 are done. The older rounds, up to 84, were only searched for rows that say open, waiting or not built.
