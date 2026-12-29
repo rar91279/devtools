@@ -2833,14 +2833,14 @@ Three notes from a real Aurelia 1 app. The faults are fixed; these points stay.
 |---|---|---|
 | Components in the default content of an Aurelia 1 `<slot>` are missing from the tree | built, 101/5 | below the component with the slot; a slot that hands its content on to another component never shows its own default, so that is left out |
 | Reactivity, the Template section and "Its bindings" leave out the texts, attributes and events bound in the default content of an Aurelia 1 `<slot>` | open | found in 101/5; these read the bindings of the component's own view and of `if` and `repeat` only. Cost not measured |
-| The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | planned, 101/12 | read in the code only; about 29 bytes |
+| The leak check probably reports what an open Aurelia 2 dialog keeps in a cached `if` | built, 101/12 | reproduced in a unit test; +24 bytes in `hook.js` |
 | With `view-cache` on a layout the page shown before can be a second row | built, 101/6 | Aurelia keeps its view among the children of the layout; only the page that is shown is listed |
 | Content that a cached Aurelia 1 layout keeps from an earlier page | open | found in 101/6: Aurelia leaves the old nodes in the slot, visible but unbound. Picking one gives the page that is shown, and the outline of that page covers them too. Cost not measured |
 | The leak check probably reports a layout with `view-cache`, and its page, while they wait in Aurelia's view cache | open | read in the code only, in 101/6: the check does not read the cache of the view factory |
 | The leak check probably reports the default content of an Aurelia 1 `<slot>` that hands its content on, in a cached `if` that is hidden | open | read in the code only, at the checkpoint of group 2: Aurelia makes that content but never shows it, and the walk of the check leaves it out as the tree does |
 | The outline of a layout page that has no elements, or matches no slot of the layout | open | there is nothing to outline |
 | The outline of a component whose nodes stand in the slot of another component | open | it has no box when its own ends left the page; picking it works |
-| Right after a Profiler recording stops, the leak check can report components that nothing holds | planned, 101/12 | seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
+| Right after a Profiler recording stops, the leak check can report components that nothing holds | open, one more collection built in 101/12 | QA measures in the Linux container whether it helps; if not, the step in `src/shared/leak-evals.ts` goes away again. The Profiler holds no component after *Stop* (read in the code, 101/12). Seen on Linux, 2 of 5 runs; a heap snapshot finds no holder and *Start again* reports none. The guide already says to confirm once |
 | One large message makes an equally large answer of `aurelia_timeline` rows; `aurelia_read` `messages` cuts at 20,000 characters | built, 101/2 | the payloads of one answer share 20,000 characters |
 | Messaging *Copy as JSON* of a payload over 1 MB hides texts under a matching key, but not objects | built, 101/3 | the page hides before the cut, for a message and for a property |
 | The text behind a repeated component is the same in every row when a label comes first ("Type:") | built, 101/4 | left out when all items of a repeat have the same; one item keeps it |
@@ -2898,7 +2898,7 @@ Checked against HEAD:
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch`, built: `hook.js` 259,187 (+268, 813 left) |
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component`, built: `hook.js` 259,696 (+509, 304 left; 101/12, 101/13 and 101/16 plan 289) |
 | Links | the plain id was right since 813d8c93; the highlight of an old row and a reload of the iframe alone were true | 101/11 `links-keep-page-and-frame`, built, panel only: `hook.js` stays at 259,696 |
-| False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak` |
+| False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak`, built, the second part to be measured by QA: `hook.js` 259,720 (+24, 280 left) |
 | Value of `@observable` | true | 101/13 `validation-observable-value` |
 | Vite editor | true, both parts | 101/14 `vite-editor-one-source` |
 | Low Messaging detail | true, in every tab with a split | 101/15 `messaging-detail-height` |

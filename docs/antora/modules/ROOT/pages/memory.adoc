@@ -83,6 +83,7 @@ Press *Next*.
 *Cancel* ends the check at any step.
 While an xref:agent-tools.adoc[AI agent] runs its own check, *Start* says so and leaves that check alone.
 Check first makes Chrome collect garbage: it allocates short-lived memory in the page for a few hundred milliseconds, because the DevTools command `queryObjects` alone leaves removed components in memory.
+When some are left after that, it collects once more before the report.
 Then it runs `queryObjects` (the Console may show an empty list) and lists each component the second round trip removed that is still in memory, for example "leaky-panel" ("leaky-panel (2 instances)" for more than one), with the reasons it found:
 
 * Still listening on window for "resize" (added in attached())
@@ -102,7 +103,7 @@ On hover or focus, *Open in Sources* and *Open in editor* at the right end open 
 image::memory-leak-check.png["Check for leaks result: 1 removed component is still in memory; leaky-panel still in memory after garbage collection, with a resize listener added in attached() and a message subscription added in binding(); then the counts that grew on the second round trip"]
 
 Under the rows, the counts that grew on the second round trip are listed, for example "Message subscribers: 9 → 10 on the second round trip.", except one a reason above already explains: Components while a leak is listed, listeners for "Still listening on", message subscribers for a subscription, signal subscribers for a signal and bindings for "bindings are still bound". Views and DOM nodes always show.
-*Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views; they are not leaks.
+*Kept for reuse by Aurelia* lists removed components Aurelia still holds on purpose, such as cached `if` views, also those in an open dialog; they are not leaks.
 Objects you logged to the Console or selected in Elements stay in memory until you clear the Console or select another element, so they can show up as leaks.
 The extension itself keeps no removed component: the Messages log holds message payloads weakly, so a router navigation message does not keep its pages, and the values you inspected or expanded of a removed component are let go when the check collects garbage. During the second round trip the extension does not read a removed component, so one you still have selected shows as no longer on the page until you press *Check* or *Cancel*.
 `@aurelia/fetch-client` keeps the container of the first component that resolved `IHttpClient`, so that one component always shows as still in memory; this is how the framework works, not a leak in your app.

@@ -34,7 +34,7 @@ While a check is armed, window and document `addEventListener`, `setInterval`, e
 - **THEN** the record names that component and `attached`
 
 ### Requirement: Classification after garbage collection
-`finishLeakCheck(gc)` SHALL consider only controllers deactivated during the second round trip and not active again. A freed one SHALL not be reported. One still in memory SHALL be reported as leaked when it is disposed or no controller of the app reaches it any more (children and the views of template controllers, active or not), else as kept for reuse.
+`finishLeakCheck(gc)` SHALL consider only controllers deactivated during the second round trip and not active again. A freed one SHALL not be reported. One still in memory SHALL be reported as leaked when it is disposed or no controller of the app or of an open dialog reaches it any more (children and the views of template controllers, active or not), else as kept for reuse.
 
 #### Scenario: Disposed and alive [unit]
 - **WHEN** a disposed controller's `WeakRef` still dereferences at Check
@@ -46,6 +46,14 @@ While a check is armed, window and document `addEventListener`, `setInterval`, e
 
 #### Scenario: Dropped view still in memory [unit]
 - **WHEN** a controller was deactivated, not disposed, no controller of the app reaches it and its `WeakRef` still dereferences
+- **THEN** it is listed under `leaked`
+
+#### Scenario: Cached if in an open dialog [unit]
+- **WHEN** a component left through an `if` of an open dialog that keeps its view, on Aurelia 2
+- **THEN** it is listed under `kept`
+
+#### Scenario: Closed dialog [unit]
+- **WHEN** the dialog is closed and something still holds its component
 - **THEN** it is listed under `leaked`
 
 ### Requirement: Garbage collection from the panel
@@ -193,7 +201,7 @@ A leaked component without a listener, message, interval, signal or selected rea
 - **THEN** the path is `service UserStore.pages.get("home")`
 
 ### Requirement: Collection by allocation
-The panel's Check SHALL call the hook's `collectLeakGarbage()` up to 5 times while it returns a number above 0. Each call SHALL allocate short-lived arrays in the page (about 400 MB in 40 MB steps) before it reads any weak reference, then return how many second-trip components would still be reported.
+The panel's Check SHALL call the hook's `collectLeakGarbage()` up to 5 times while it returns a number above 0. Each call SHALL allocate short-lived arrays in the page (about 400 MB in 40 MB steps) before it reads any weak reference, then return how many second-trip components would still be reported. When the last round leaves some, the panel SHALL run one full collection in an eval of its own and one more round before the report.
 
 #### Scenario: Pressure stops early [unit]
 - **WHEN** `collectLeakGarbage()` returns 2 and then 0
@@ -202,6 +210,14 @@ The panel's Check SHALL call the hook's `collectLeakGarbage()` up to 5 times whi
 #### Scenario: Route round trip [e2e]
 - **WHEN** on the v2 and the v1 fixture the user presses Start on Home, opens About, User 1 and Home, presses Next, does the same again, opens User 1 and presses Check in real DevTools
 - **THEN** the guide says "No leaks found. Everything the second round trip removed was freed."
+
+#### Scenario: One more collection [unit]
+- **WHEN** `collectLeakGarbage()` returns 1 five times
+- **THEN** a full collection and a sixth call follow, then `finishLeakCheck`
+
+#### Scenario: Planted leak [e2e]
+- **WHEN** a component is kept by a listener, also right after a Profiler recording
+- **THEN** it is reported with its listener
 
 ### Requirement: Inspected values are bounded
 The hook SHALL keep inspected values for the last 16 components read, with one id per owner and name, and when Check collects it SHALL delete the entries of the components the check saw removed and stop its live watch of them, using the check's own ids so that no removed component is read again before the garbage collection. The hook SHALL keep no other reference to the last component read. A deleted id SHALL expand and copy to nothing, without an error.
@@ -233,7 +249,7 @@ Where `WeakRef` exists, the Track updates ring SHALL hold bindings weakly, and r
 - **THEN** the component's recent updates leave it out and keep the live entries
 
 ### Requirement: Rare false report is documented
-The Memory page's Check for leaks section and the Known limitations on the Troubleshooting page SHALL say that on both Aurelia versions Chrome sometimes keeps a removed component past the check's garbage collection although nothing holds it, so it shows with "No reason the extension can see", and that running the check again confirms it. The panel SHALL NOT wait or repeat the collection rounds for it: measured waits of up to 15 s did not free such a component.
+The Memory page's Check for leaks section and the Known limitations on the Troubleshooting page SHALL say that on both Aurelia versions Chrome sometimes keeps a removed component past the check's garbage collection although nothing holds it, so it shows with "No reason the extension can see", and that running the check again confirms it. Beyond "Collection by allocation" the panel SHALL NOT wait or repeat for it: measured waits of up to 15 s did not free such a component.
 
 #### Scenario: Guide names the false report on both versions [manual]
 - **WHEN** a reader opens the Check for leaks section of the Memory page
@@ -241,7 +257,7 @@ The Memory page's Check for leaks section and the Known limitations on the Troub
 
 #### Scenario: No extra wait [unit]
 - **WHEN** `collectLeakGarbage()` returns 1 five times
-- **THEN** the panel calls `finishLeakCheck` right after the fifth call, without a wait
+- **THEN** the panel runs the one more collection and calls `finishLeakCheck`, without a wait
 
 #### Scenario: Start again confirms [e2e]
 - **WHEN** on either fixture a check whose second trip removes only freed components reports removed components with no reason other than "No reason the extension can see", with the page's CPU throttled 4x, twenty times

@@ -28,6 +28,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Errors**: an `async` event handler that fails later also names the component whose template holds it, in Problems, in the Timeline and for agents. The page still reports the rejection itself. Aurelia 1 and 2.
 
+- **Check for leaks**: on Aurelia 2 a component that an open dialog keeps in a cached `if` is listed under *Kept for reuse by Aurelia*, no longer as a leak, as on Aurelia 1 before. When removed components are left after the usual garbage collections, the check collects once more before it reports; what is still in memory is still reported. Agents get the same.
+
 - **Links after a reload**: pointing at a Timeline row from before a reload no longer outlines another component of the new page, and an old message or profile no longer links one. When only the selected iframe reloads, every tab counts it as a new page: *Caused by* of an old record selects its own row, the Timeline goes on recording, and the iframe is not "gone" while its app starts again. Aurelia 1 and 2.
 
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.
