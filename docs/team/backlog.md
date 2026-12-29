@@ -2928,7 +2928,7 @@ Checked against HEAD:
 | The Profiler can say "presentation -1 ms" for an interaction | fixed 2026-12-29 | also in rc.4. The browser rounds `duration` to 8 ms, so `startTime + duration - processingEnd` in `src/hook/interactions.ts` can be below 0. Seen once in the whole suite with two browsers; `profiler.spec.ts` "lists a Slow click" can fail for it. Now at least 0 |
 | The tests of the guard, with the real router of the Aurelia 1 fixture, do not run in the unit job on GitHub | fixed 2026-12-29 | `hook-v1-guard.spec.ts` skips itself without the packages of the fixture, and the job does not install them. The browser suite covers the same way. The job installs the packages of the fixture |
 | Editor reads all scripts again at each click on a component whose script has no source map | built, 102/9 | ponytail review of round 101, read in `src/sidebar/source-locator.ts`, time not measured |
-| `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" failed once beside other specs on Windows, then 6 of 6 passed | picked, 102/13 | cause not known |
+| `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" failed once beside other specs on Windows, then 6 of 6 passed | test corrected, 102/13; QA repeats it | a click that can be lost: *Re-translate page* is disabled until the page answered *Record*. No log of the failure is left, so it is not proven that this was it |
 
 ## Round 102
 
@@ -2982,7 +2982,7 @@ Checked against HEAD:
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
 | Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut`, built 2026-12-29: `hook-plugins.js` 19,876 (+217, 124 left); the hook keeps at most 200 warnings, not 500 |
 | Two answers for agents | true | 102/12 `agent-two-answers`, built 2026-12-29: `hook.js` 258,454 (+1,136, 1,546 left), `hook-agents.js` 29,667 (+33, 333 left) |
-| Unsteady tests | five have a lead, no cause is proven; `aurelia1-devtools` has no log | 102/13 `steady-browser-tests` |
+| Unsteady tests | four with a cause, two stay open below; three faults of the product among them (picker, settings after a reload, Messaging) | 102/13 `steady-browser-tests`, built 2026-12-29, no hook bytes |
 | Backlog | about 100 rows are marked open | 102/14 `backlog-true` |
 
 ### Found while building
@@ -2994,6 +2994,9 @@ Checked against HEAD:
 | The default content of an Aurelia 1 `<slot>` that hands its content on is shown after a hidden `if` around it shows again, but the Components tree still leaves it out | open | seen in 102/4 with the real packages in a unit test (happy-dom, not in Chrome): Aurelia shows `help-text` only from the second time on. The same rule stands in `v1WithSlots` in `tree.ts`. Cost not measured |
 | Opening the *Computed* section runs an Aurelia 2 getter with `@computed` that nothing observes | open | seen in 102/5 in a unit test with the real decorator: `extractComputedProperties` in `component-extras.ts` takes `getObserver` on the getter as "Aurelia already runs it", but `@computed` puts it there from the start. Two requirements of `component-inspector` disagree about it, and the guide says that such a getter shows `(…)` and runs only on a click |
 | The `stack` of a watched change in an agent's Timeline rows does not count to the 20,000 characters | open | read in the code while building 102/11: each row of the agent's own watch has the stack of its writer, on Aurelia 2, and up to 500 rows come in one answer. A smaller `limit` helps. Size not measured; `hook-plugins.js` has 124 bytes left |
+| `plugins-devtools.spec.ts` "the component of an open dialog ...": once on GitHub the row `fixture-dialog` was still in the tree 5 s after the dialog closed | open | nothing changed in 102/13, no cause proven. Ruled out: the slow check for dialogs (with the real `@aurelia/dialog` in happy-dom the dialog is no longer active when it leaves the page, and the row goes about 100 ms later, 3 of 3), and a late answer of the tree (the newest read wins). Not known: whether the dialog closed in the page at all, because the spec does not look. The next log needs that |
+| `profiler.spec.ts` "Ctrl+E records only while the Profiler tab is shown": the first key press did nothing, once on Linux and once with `SLOW` on Windows | open | nothing changed in 102/13, no cause proven. In both logs *Record* is there and not pressed for 5 s. Ruled out: a tab not mounted yet (a rendered panel shows the button one microtask after the tab changes, and the key then starts the recording), and an end by a status read (it does not stop while the page records). Left: the key did not reach the document of the panel. The next log needs what the page had in focus |
+| After "Reload and record" the exclude rules and *Hide values* reach the page only when DevTools hears of the navigation, so the first rows can be recorded without them | open | read in the code while building 102/13: the script for the start holds the hook and the recording, not the two settings. An ordinary reload is right since 102/13 |
 
 ### Not in this round
 
