@@ -145,6 +145,39 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  test('waits at Check for a Profiler recording that began during the check, and reports no leak after its Stop', async () => {
+    const { app, panel } = await openMemory('http://localhost:4175/');
+    const trip = async () => {
+      await app.click('.nav-about');
+      await expect(app.locator('.about-page')).toBeVisible();
+      await app.click('.nav-home');
+      await expect(app.locator('.home-page')).toBeVisible();
+    };
+    const toggleProfiler = async () => {
+      await showTab(panel, 'Profiler');
+      await expect.poll(() => panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-profiler .record-btn'); b?.click(); return !!b; })()`)).toBe(true);
+      await showTab(panel, 'Memory');
+    };
+    const profiling = () => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording);
+    for (const [button, step] of [['Check for leaks', 1], ['Start', 2]]) {
+      await expect.poll(() => press(panel, String(button))).toBe(true);
+      await expect.poll(() => text(panel, '.leak-step-heading')).toBe(`Step ${step} of 3`);
+    }
+    await trip();
+    await toggleProfiler();
+    await expect.poll(profiling).toBe(true);
+    expect(await press(panel, 'Next')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 3 of 3');
+    await trip();
+    expect(await press(panel, 'Check')).toBe(true);
+    await expect.poll(() => text(panel, '[role=alert]')).toContain('Stop recording in the Profiler first');
+    await toggleProfiler();
+    await expect.poll(profiling).toBe(false);
+    await expect.poll(() => press(panel, 'Check')).toBe(true);
+    await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).toBe(NO_LEAKS);
+    panel.close();
+  });
+
   for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
     test(`waits for the Profiler, and reports no leak while the Timeline records on ${name}`, async () => {
       const { app, panel } = await openMemory(url);

@@ -5,7 +5,7 @@ import { tasksSettled } from '@aurelia/runtime';
 import { IPlatform, PLATFORM, Registration } from 'aurelia';
 import { MemoryTab } from '@/panel/tabs/memory-tab';
 import { LeakCheck, NO_GC_TEXT, CHECKING_TEXT, FOOTER, LOG_TITLE } from '@/panel/tabs/leak-check';
-import { STEP_TEXT, NO_LEAKS, KEPT_TEXT, noLeaksText, noReasonText, reasonText, growthLines } from '@/shared/leak-text';
+import { LEAK_PROFILING_TITLE, STEP_TEXT, NO_LEAKS, KEPT_TEXT, noLeaksText, noReasonText, reasonText, growthLines } from '@/shared/leak-text';
 import { SidebarDebugHost } from '@/sidebar/sidebar-debug-host';
 import { Announcer, IAnnouncer } from '@/sidebar/announcer';
 import { IEditorOpener } from '@/sidebar/editor-opener';
@@ -43,6 +43,7 @@ function makeHost(report: LeakReport | { error: string } = leakyReport(), comman
     getMemoryCounts: mock(async () => counts()),
     collectGarbage: mock(async () => true),
     hasCommandLineApi: mock(async () => commandLine),
+    getProfilingStatus: mock(async () => ({ recording: false })),
     startLeakCheck: mock(async () => ({ step: 'first-trip' })),
     nextLeakCheck: mock(async () => ({ step: 'second-trip' })),
     finishLeakCheck: mock(async () => report),
@@ -138,6 +139,19 @@ describe('leak check', () => {
     expect(controlNames(t.el, '.leak-actions')).toEqual(['Check', 'Cancel']);
     expect(t.host.startLeakCheck).toHaveBeenCalledTimes(1);
     expect(t.host.nextLeakCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits at step 3 while the Profiler records, and checks after its Stop', async () => {
+    const t = await render(makeHost());
+    for (const name of ['Check for leaks', 'Start', 'Next']) await t.press(name);
+    t.host.getProfilingStatus.mockImplementation(async () => ({ recording: true }));
+    await t.press('Check');
+    expect([t.text('.leak-step-heading'), t.text('.leak-actions ~ *'), t.text('[role="alert"]')]).toEqual(['Step 3 of 3', null, LEAK_PROFILING_TITLE]);
+    expect(t.host.finishLeakCheck).not.toHaveBeenCalled();
+    t.host.getProfilingStatus.mockImplementation(async () => ({ recording: false }));
+    await t.press('Check');
+    expect(t.host.finishLeakCheck).toHaveBeenCalledTimes(1);
+    expect(t.text('.leak-result-heading')).not.toBeNull();
   });
 
   it('Cancel at step 3 ends the check and brings the counts back', async () => {

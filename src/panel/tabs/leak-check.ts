@@ -3,7 +3,7 @@ import { IDebugHost } from '../../sidebar/di';
 import { IAnnouncer } from '../../sidebar/announcer';
 import { IEditorOpener } from '../../sidebar/editor-opener';
 import { formatNumber } from '../../shared/notation';
-import { KEPT_TEXT, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../../shared/leak-text';
+import { KEPT_TEXT, LEAK_PROFILING_TITLE, STEP_TEXT, growthLines, noLeaksText, noReasonText, reasonText } from '../../shared/leak-text';
 import { LeakReport, isHookCallError } from '../../shared/types';
 import { couldNot, couldNotOpen } from '../../shared/sentences';
 
@@ -24,6 +24,7 @@ export class LeakCheck {
   error: string | null = null;
   keptOpen = false;
   busy = false;
+  profiling = false;
 
   private readonly debugHost = resolve(IDebugHost);
   private readonly announcer = resolve(IAnnouncer);
@@ -33,6 +34,7 @@ export class LeakCheck {
   readonly noGcText = NO_GC_TEXT;
   readonly checkingText = CHECKING_TEXT;
   readonly keptText = KEPT_TEXT;
+  readonly profilingText = LEAK_PROFILING_TITLE;
 
   get keptLines(): string[] {
     return this.report?.kept.map(instances) ?? [];
@@ -108,6 +110,12 @@ export class LeakCheck {
   }
 
   async check(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const status = await this.debugHost.getProfilingStatus();
+    this.busy = false;
+    this.profiling = !isHookCallError(status) && status.recording;
+    if (this.profiling) return;
     this.step = 'checking';
     this.announcer.announce(CHECKING_TEXT);
     const result = await this.debugHost.finishLeakCheck();
@@ -168,6 +176,7 @@ export class LeakCheck {
   }
 
   private showStep(step: 1 | 2 | 3): void {
+    this.profiling = false;
     this.step = step;
     this.announcer.announce(this.stepLabel);
     this.focus('.leak-step-heading');

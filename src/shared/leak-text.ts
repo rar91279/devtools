@@ -58,3 +58,5 @@ export function growthLines(before: MemoryCounts | null, after: MemoryCounts | n
     ({ key, label }) => `${label}: ${formatNumber(before[key]!)} → ${formatNumber(after[key]!)} on the second round trip.`,
   );
 }
+
+export const LEAK_PROFILING_TITLE = 'Stop recording in the Profiler first: it keeps removed components in memory';

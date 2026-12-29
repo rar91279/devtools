@@ -5,6 +5,7 @@
     <h3 class="leak-step-heading" tabindex="-1">${stepLabel}</h3>
     <p class="leak-step-text">${stepText}</p>
     <p if.bind="showNoGc" class="leak-no-gc">${noGcText}</p>
+    <p if.bind="profiling" class="leak-no-gc" role="alert">${profilingText}</p>
     <div class="leak-actions">
       <button if.bind="step === 1" type="button" class="text-btn" data-icon="start" disabled.bind="busy" click.trigger="start()">Start</button>
       <button if.bind="step === 2" type="button" class="text-btn" data-icon="next" disabled.bind="busy" click.trigger="next()">Next</button>

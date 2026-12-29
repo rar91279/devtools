@@ -7,6 +7,7 @@ import { IEditorOpener } from '../../sidebar/editor-opener';
 import { creationSites } from './creation-flame';
 import type { ShownSite } from '../../shared/stack';
 import { CreationRecording, MemoryCounts, PageMemory, SourceSite, isHookCallError } from '../../shared/types';
+import { LEAK_PROFILING_TITLE } from '../../shared/leak-text';
 import { TableColumns } from '../table-columns';
 import { clearTitle, couldNot } from '../../shared/sentences';
 
@@ -91,7 +92,6 @@ export function summaryParts(snapshots: Snapshot[]): SummaryPart[] {
 export const summaryText = (snapshots: Snapshot[]): string => summaryParts(snapshots).map((part) => part.text).join('');
 
 export const LEAK_DISABLED_TITLE = 'Stop recording creations first';
-export const LEAK_PROFILING_TITLE = 'Stop recording in the Profiler first: it keeps removed components in memory';
 
 export function changeText(before: number | null | undefined, after: number | null | undefined, format = formatNumber): string {
   if (before == null || after == null) return '–';
