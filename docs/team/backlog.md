@@ -2927,7 +2927,7 @@ Checked against HEAD:
 | The Validation tab runs a getter of the app that is an own property of a view-model, at each read of the tab | fixed 2026-12-29 | also in rc.4. `find` in `src/hook-plugins/validation.ts` reads `viewModel[property]` for every own key to look for a controller. Seen in Chrome with an own accessor on both versions. Aurelia 2 makes a getter such an own property once it is observed, and runs it at each read while nothing subscribes; read in the code of the framework. The Value of an error is read without it. `hook-plugins.js` has 49 bytes left. Now read with `resultOf` of the hook, in the tab and in the inspector section; a controller that a template observes is still found. `hook.js` has 29 bytes left, `hook-plugins.js` 23 |
 | The Profiler can say "presentation -1 ms" for an interaction | fixed 2026-12-29 | also in rc.4. The browser rounds `duration` to 8 ms, so `startTime + duration - processingEnd` in `src/hook/interactions.ts` can be below 0. Seen once in the whole suite with two browsers; `profiler.spec.ts` "lists a Slow click" can fail for it. Now at least 0 |
 | The tests of the guard, with the real router of the Aurelia 1 fixture, do not run in the unit job on GitHub | fixed 2026-12-29 | `hook-v1-guard.spec.ts` skips itself without the packages of the fixture, and the job does not install them. The browser suite covers the same way. The job installs the packages of the fixture |
-| Editor reads all scripts again at each click on a component whose script has no source map | picked, 102/9 | ponytail review of round 101, read in `src/sidebar/source-locator.ts`, time not measured |
+| Editor reads all scripts again at each click on a component whose script has no source map | built, 102/9 | ponytail review of round 101, read in `src/sidebar/source-locator.ts`, time not measured |
 | `aurelia1-devtools.spec.ts` "Close dialog and Record in the i18n tab" failed once beside other specs on Windows, then 6 of 6 passed | picked, 102/13 | cause not known |
 
 ## Round 102
@@ -2978,7 +2978,7 @@ Checked against HEAD:
 | `canDeactivate` | true | 102/6 `v1-can-deactivate-named`, built 2026-12-29: `hook.js` 257,196 (+343, 2,804 left) |
 | Redirect chain | true; the event carries the result object of the pipeline that ended, so each guard can be matched | 102/7 `v1-redirect-chain-guard`, built 2026-12-29: `hook.js` 257,322 (+126, 2,678 left) |
 | Slot content | true | 102/8 `v1-slot-content-bindings`, built 2026-12-29: `hook.js` 257,318 (-4, 2,682 left) |
-| Editor | true | 102/9 `editor-scripts-once` |
+| Editor | true | 102/9 `editor-scripts-once`, built 2026-12-29, no hook bytes |
 | Key in the property list | **already built** by 3f8ebaad (round 99): → and ← work, the shortcut list and the guide name them, unit and browser tests cover them | 102/10, nothing to build |
 | Agent row texts | true: up to 500 warnings of 2,000 characters | 102/11 `agent-row-texts-cut` |
 | Two answers for agents | true | 102/12 `agent-two-answers` |
