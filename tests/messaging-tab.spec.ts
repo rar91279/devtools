@@ -321,6 +321,9 @@ describe('MessagingTab rendered: tree and states', () => {
     expect(root.textContent).toContain('No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator.');
     expect(root.textContent).toContain('Not available in this Aurelia version.');
     await stop(true);
+    const v1 = await render(makeHost(snap({ ...app({ channels: null, types: null }), version: 1 })));
+    expect(v1.root.textContent).toContain('the first time the app injects EventAggregator.');
+    await v1.stop(true);
   });
 
   it('shows a snapshot error with Retry and keeps the tree on a later failure', async () => {

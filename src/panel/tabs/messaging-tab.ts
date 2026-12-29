@@ -901,7 +901,7 @@ export class MessagingTab {
         else if (isHookCallError(value)) lines.push(`${title} could not be read: ${value.error}`);
         else if (Array.isArray(value) && !value.length && empty) lines.push(empty);
       };
-      if (app.channels === null) lines.push('No event aggregator yet. Aurelia creates it the first time the app injects IEventAggregator.');
+      if (app.channels === null) lines.push(`No event aggregator yet. Aurelia creates it the first time the app injects ${app.version === 1 ? '' : 'I'}EventAggregator.`);
       else {
         const appChannels = Array.isArray(app.channels) ? app.channels.filter((c) => !c.framework) : app.channels;
         part(appChannels, 'Channels', 'No channels yet. They appear when the app subscribes to a message.');
