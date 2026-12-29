@@ -465,6 +465,29 @@ test.describe('Services names in more than one container', () => {
     await panel.close();
   });
 
+  test('Low and narrow: at 299 px a service row shows below the container tree, before anything is selected and at End', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'services' });
+    const list = servicesTab(panel).locator('.services-options');
+    await expect(list.getByRole('option').first()).toBeAttached();
+    const separator = servicesTab(panel).getByRole('separator', { name: 'Resize service lists' });
+    const height = () => list.evaluate(async (el) => {
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      return Math.round(el.getBoundingClientRect().height);
+    });
+    for (const low of [400, 500]) {
+      await panel.setViewportSize({ width: 299, height: low });
+      await expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
+      for (const [key, state] of [['Enter', 'default'], ['End', 'End']]) {
+        const size = `299 x ${low}, ${state}`;
+        await separator.press(key);
+        await expect.poll(height, { message: size }).toBeGreaterThanOrEqual(20);
+        test.info().annotations.push({ type: 'services-options height', description: `${size}: ${await height()} px` });
+      }
+    }
+    await app.close();
+    await panel.close();
+  });
+
   test('Narrow pane: at 300 px every Injected services row is one row high, no kind word shows and the ScopedCounter shadow count is hidden', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'components' });
     const names = await fixtureNames(app);
