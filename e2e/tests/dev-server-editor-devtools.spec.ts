@@ -64,22 +64,18 @@ async function openClass(panel: Cdp, name: string) {
   await panel.eval(`(${MENU_ITEM('Open in editor')}.click(), true)`);
 }
 
-async function expectOpened(panel: Cdp, file: string, timeout = 15000) {
-  await expect.poll(async () => opened[0]?.searchParams.get('file') ?? await panel.eval<string>(LIVE), { timeout }).toBe(file);
+async function expectOpened(panel: Cdp, file: string) {
+  await expect.poll(async () => opened[0]?.searchParams.get('file') ?? await panel.eval<string>(LIVE), { timeout: 15000 }).toBe(file);
   expect(Number(opened[0].searchParams.get('line'))).toBeGreaterThan(0);
 }
 
-/** Reloads and opens user-card. Known fault (docs/team/backlog.md, "Editor after a reload"): the panel can keep a wrong text of the file until the next reload, so a failed try reloads once more. */
-async function openAfterReload(panel: Cdp, app: Page, arrived: () => Promise<void>) {
-  await expect(async () => {
-    const before = await panel.eval<number>('window.__treeChanges');
-    await app.reload();
-    await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
-    // a click on a row of the old page is lost as the new tree comes
-    await expect.poll(() => panel.eval<boolean>(`window.__treeChanges > ${before} && !${VM}.componentsTab.busy`), { timeout: 15000 }).toBe(true);
-    await openClass(panel, 'user-card');
-    await arrived();
-  }).toPass({ timeout: 45000 });
+async function openAfterReload(panel: Cdp, app: Page) {
+  const before = await panel.eval<number>('window.__treeChanges');
+  await app.reload();
+  await expect(app.locator('user-card').first()).toBeVisible({ timeout: 20000 });
+  // a click on a row of the old page is lost as the new tree comes
+  await expect.poll(() => panel.eval<boolean>(`window.__treeChanges > ${before} && !${VM}.componentsTab.busy`), { timeout: 15000 }).toBe(true);
+  await openClass(panel, 'user-card');
 }
 
 test.describe('Open in editor on a Vite dev server in real DevTools', () => {
@@ -103,7 +99,8 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await openClass(panel, 'app');
     await expectOpened(panel, 'src/app.ts');
 
-    await openAfterReload(panel, app, () => expectOpened(panel, 'src/components/user-card.ts', 5000));
+    await openAfterReload(panel, app);
+    await expectOpened(panel, 'src/components/user-card.ts');
     await openClass(panel, 'app');
     await expectOpened(panel, 'src/app.ts');
     panel.close();
@@ -118,7 +115,8 @@ test.describe('Open in editor on a Vite dev server in real DevTools', () => {
     await openClass(panel, 'user-card');
     await expect.poll(askedNow, { timeout: 15000 }).toEqual([userCard]);
     await expect.poll(() => panel.eval<string>(LIVE)).toMatch(/^Sent user-card\.ts:\d+ to the dev server\. Nothing opened\? Settings > Editor$/);
-    await openAfterReload(panel, app, () => expect.poll(askedNow).toEqual([userCard, userCard]));
+    await openAfterReload(panel, app);
+    await expect.poll(askedNow, { timeout: 15000 }).toEqual([userCard, userCard]);
     expect(opened).toEqual([]);
     panel.close();
   });
