@@ -629,23 +629,23 @@ Room at the start: `hook.js` 259,924 of 260,000, `hook-plugins.js` 19,995 of 20,
 
 **Group 1, room and agent answers.** Checkpoint after 4.
 
-- **1. Room in the hook.** `hook-room-101`, M. Merge repeated code with the same behaviour in all three scripts. Aim: 1,000 bytes in `hook.js`, 400 in `hook-plugins.js`, 200 in `hook-agents.js`.
+- **1. Room in the hook.** `hook-room-101`, M. Merge repeated code with the same behaviour in all three scripts. Aim: 2,000 bytes in `hook.js` and 200 in `hook-plugins.js`; the other items need about 2,000 and 204, and none needs `hook-agents.js`.
 - **2. Timeline rows for agents are cut.** `agent-rows-cut`, S. One large message no longer makes an equally large answer; 20,000 characters, as `aurelia_read` `messages`.
-- **3. Copy hides before the cut.** `copy-hides-before-cut`, S. Messaging *Copy as JSON* over 1 MB hides objects under a matching key too.
+- **3. Copy hides before the cut.** `copy-hides-before-cut`, S. *Copy as JSON* over 1 MB, of a message or a property, hides objects under a matching key too.
 - **4. A row text that tells rows apart.** `item-text-tells-apart`, S. The same text behind every row of a repeat is left out.
 
 **Group 2, Aurelia 1.** Checkpoint after 7.
 
 - **5. Default content of a slot.** `v1-slot-default-content`, S. Its components are in the tree.
 - **6. One page in a cached layout.** `v1-view-cache-layout`, S. With `view-cache` on a layout the page shown before is no second row.
-- **7. The guard has a name.** `v1-guard-named`, M. An agent learns which guard stopped a navigation, as on Aurelia 2.
+- **7. The guard has a name.** `v1-guard-named`, M. An agent and the Router tab learn which `authorize` step or `canActivate` stopped a navigation, when only one can have done it.
 
 **Group 3, updates, causes and links.** Checkpoint after 11.
 
 - **8. No made-up old value.** `no-made-up-old-value`, S. "NaN → NaN" in Updates and "(gone) → x" in the Performance track show the new value only.
 - **9. One name for a dispatch.** `one-name-for-dispatch`, S. Profiler, Updates and the Performance track write `click → dispatch increment` as the Timeline does.
 - **10. A rejected handler names its component.** `rejected-handler-component`, S. Also when an async event handler fails later.
-- **11. Links keep page and frame.** `links-keep-page-and-frame`, M. A link or a highlight never selects a component of another page load or another frame.
+- **11. Links keep page and frame.** `links-keep-page-and-frame`, M. A highlight never outlines a component of another page load, and a reload of the iframe alone counts as a new page. Links to a component of the selected frame are right since 813d8c93.
 
 **Group 4, leak check and Validation.** Checkpoint after 13.
 
