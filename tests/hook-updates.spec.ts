@@ -678,7 +678,7 @@ describe('recent updates', () => {
       expect(run).not.toHaveBeenCalled();
     });
 
-    it('takes the old value of an @observable and of a property that Aurelia 1 observes', () => {
+    it('takes the old value of an @observable, of a property that Aurelia 1 observes and of a default on the prototype', () => {
       const $controller = { definition: { name: 'user-card' } };
       const run = mock(() => 'from a getter');
       const v2 = Object.defineProperty({}, 'count', { get: Object.assign(run, { getObserver: run }), set() {} });
@@ -688,6 +688,7 @@ describe('recent updates', () => {
       expect(first(Object.assign(Object.create(v2), { $controller, $observers: { count: { getValue: () => 3 } } }), 'count', 1)).toMatchObject({ value: '1', previous: '3' });
       expect(first(hidden, 'count', 1)).toMatchObject({ value: '1', previous: '3' });
       expect(first(observed, 'count', 1)).toMatchObject({ value: '1', previous: '3' });
+      expect(first(Object.assign(Object.create({ count: 3 }), { $controller }), 'count', 1)).toMatchObject({ value: '1', previous: '3' });
       for (const proto of [v2, v1]) expect('previous' in first(Object.assign(Object.create(proto), { $controller }), 'count', 1)).toBe(false);
       expect(run).not.toHaveBeenCalled();
     });
