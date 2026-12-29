@@ -743,6 +743,70 @@ describe('PanelApp', () => {
       expect(announce).toHaveBeenLastCalledWith('Picker cancelled');
     });
 
+    describe('until the page picks', () => {
+      const pressed = () => [app.isElementPickerActive, announce.mock.calls.map((call) => call[0])];
+      let answer: (started: boolean) => void;
+
+      beforeEach(() => {
+        debugHost.startPicker = mock(() => new Promise<boolean>((resolve) => (answer = resolve)));
+      });
+
+      it('[pick] is not pressed and nothing is announced, because a click would go to the app', async () => {
+        const toggled = app.togglePicker();
+        expect(pressed()).toEqual([false, []]);
+        answer(true);
+        await toggled;
+        expect(pressed()).toEqual([true, ['Picker on. Click a component, Esc to cancel']]);
+      });
+
+      it('a start that the page refuses announces nothing', async () => {
+        const toggled = app.togglePicker();
+        answer(false);
+        await toggled;
+        expect(pressed()).toEqual([false, []]);
+      });
+
+      it.each<[string, () => void]>([
+        ['Escape', () => key('Escape', { key: 'Escape' })],
+        ['a second press', () => void app.togglePicker()],
+        ['a hidden surface', () => visibility(false)],
+      ])('%s stops the picker in the page, and the late answer does not press [pick]', async (_name, stop) => {
+        const toggled = app.togglePicker();
+        stop();
+        expect(debugHost.stopPicker).toHaveBeenCalledTimes(1);
+        answer(true);
+        await toggled;
+        expect(pressed()).toEqual([false, ['Picker cancelled']]);
+        expect(debugHost.startPicker).toHaveBeenCalledTimes(1);
+      });
+
+      it('the answer to a cancelled start does not count for the next one', async () => {
+        const first = app.togglePicker();
+        const answerFirst = answer;
+        app.cancelPicker();
+        const second = app.togglePicker();
+        answerFirst(true);
+        await first;
+        expect(app.isElementPickerActive).toBe(false);
+        answer(true);
+        await second;
+        expect(app.isElementPickerActive).toBe(true);
+      });
+
+      it.each<[string, () => void]>([
+        ['a pick', () => app.onComponentPicked('aui-2')],
+        ['Escape in the page', () => app.onPickerCancelled()],
+        ['a reload', () => app.onPickerInterrupted()],
+      ])('%s before the answer leaves [pick] unpressed', async (_name, end) => {
+        app.componentsTab = { selectComponent: mock() };
+        const toggled = app.togglePicker();
+        end();
+        answer(true);
+        await toggled;
+        expect(app.isElementPickerActive).toBe(false);
+      });
+    });
+
     it('Alt+P toggles the picker by event.code', async () => {
       key('KeyP', { altKey: true });
       await flushAsync();
@@ -960,6 +1024,7 @@ describe('PanelApp (rendered)', () => {
     expect(controlNames(appHost, '[role="toolbar"][aria-label="Panel actions"]')).toEqual(['Pick a component on the page', 'Settings']);
     expect(appHost.querySelector('button[aria-keyshortcuts="Alt+H"]')).toBeNull();
     pick[0].click();
+    await Promise.resolve();
     await tasksSettled();
     expect(pick[0].getAttribute('aria-pressed')).toBe('true');
     expect(appHost.querySelector('.picker-strip[role="status"] button')!.textContent).toContain('Cancel');

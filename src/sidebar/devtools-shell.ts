@@ -186,7 +186,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   // Capture phase, so Escape cancels the picker before any view's own Escape handling
   private readonly onShortcut = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.isElementPickerActive) {
+    if (event.key === 'Escape' && this.pickerRequested) {
       event.preventDefault();
       event.stopPropagation();
       this.cancelPicker();
@@ -319,52 +319,65 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
 
   protected onSurfaceHidden(): void {
     this.highlighter.clear();
-    if (this.isElementPickerActive) this.cancelPicker();
+    if (this.pickerRequested) this.cancelPicker();
     else this.debugHost.stopPicker();
   }
 
   // Picker: the page draws and hit-tests; the UI only toggles it and selects the result
 
+  /** The start the page has not answered yet: until then a click goes to the app, so the picker is not shown as on */
+  private pickerStart: object | null = null;
+
+  private get pickerRequested(): boolean {
+    return this.isElementPickerActive || this.pickerStart !== null;
+  }
+
+  private endPicker(): void {
+    this.isElementPickerActive = false;
+    this.pickerStart = null;
+    this.pickerHoverId = null;
+  }
+
   async togglePicker(): Promise<void> {
-    if (this.isElementPickerActive) {
+    if (this.pickerRequested) {
       this.cancelPicker();
       return;
     }
     if (!this.status.isDetected) return;
     writePref(PREF_FIRST_RUN_HINT, 'false');
     this.pickerError = null;
+    const start = (this.pickerStart = {});
+    const started = await this.debugHost.startPicker();
+    if (this.pickerStart !== start) return;
+    this.pickerStart = null;
+    if (!started) return;
     this.isElementPickerActive = true;
     this.announcer.announce('Picker on. Click a component, Esc to cancel');
-    const started = await this.debugHost.startPicker();
-    if (!started) this.isElementPickerActive = false;
   }
 
   cancelPicker(): void {
-    if (!this.isElementPickerActive) return;
-    this.isElementPickerActive = false;
-    this.pickerHoverId = null;
+    if (!this.pickerRequested) return;
+    this.endPicker();
     this.debugHost.stopPicker();
     this.announcer.announce('Picker cancelled');
   }
 
   onComponentPicked(componentId: string, openInEditor = false): void {
-    this.isElementPickerActive = false;
-    this.pickerHoverId = null;
+    this.endPicker();
     this.announcePick = true;
     this.pickedForEditor = openInEditor ? componentId : null;
     this.selectPicked(componentId);
   }
 
   onPickerCancelled(): void {
-    this.pickerHoverId = null;
-    if (!this.isElementPickerActive) return;
-    this.isElementPickerActive = false;
+    const requested = this.pickerRequested;
+    this.endPicker();
+    if (!requested) return;
     this.announcer.announce('Picker cancelled');
   }
 
   onPickerInterrupted(): void {
-    this.isElementPickerActive = false;
-    this.pickerHoverId = null;
+    this.endPicker();
     this.pickerError = 'Picker stopped: page reloaded';
   }
 
@@ -792,7 +805,7 @@ export abstract class DevtoolsShell implements DebugHostConsumer {
       if (event.kind === 'tree-changed') this.treeListeners.forEach((listener) => listener(event.payload as TreeChangedPayload));
       else if (event.kind === 'property-changed') readAgain = this.applyPropertyPush(event.payload as PropertyChangedPayload) || readAgain;
       else if (event.kind === 'watch-stopped') this.applyWatchStopped(event.payload as WatchStoppedPayload);
-      else if (event.kind === 'picker-hover' && this.isElementPickerActive) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
+      else if (event.kind === 'picker-hover' && this.pickerRequested) this.pickerHoverId = (event.payload as PickerHoverPayload).componentId;
       else if (event.kind === 'update-counts') {
         const { counts, last } = event.payload as UpdateCountsPayload;
         this.updateCountListeners.forEach((listener) => listener(counts, false, last));

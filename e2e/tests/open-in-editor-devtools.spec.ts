@@ -405,6 +405,7 @@ test.describe('Open in editor in real DevTools', () => {
     const pages = context.pages().length;
     await app.keyboard.down('Shift');
     await app.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'counter');
     await app.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
     await app.keyboard.up('Shift');
     await expect.poll(() => surface.eval<string>(`${PICK}.getAttribute('aria-pressed')`)).toBe('false');
@@ -437,6 +438,8 @@ test.describe('Open in editor in real DevTools', () => {
     await expect.poll(() => panel.eval<string>(`${PICK}.getAttribute('aria-pressed')`)).toBe('true');
     const at = (await app.locator('.pending h2').boundingBox())!;
     await app.keyboard.down('Shift');
+    await app.mouse.move(at.x + 5, at.y + at.height / 2);
+    await expect(app.locator('au-devtools-overlay')).toHaveAttribute('data-component', 'if');
     await app.mouse.click(at.x + 5, at.y + at.height / 2);
     await app.keyboard.up('Shift');
     await expectOpened('src/app.ts');
