@@ -52,7 +52,9 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Pick** and the Elements pane find a component without an element of its own, such as a containerless one or the page of a route, also inside a dialog, instead of the component around it. Aurelia 1.
 
-- **Check for leaks** waits until the Profiler stops recording, and its tooltip says so. A recording keeps removed components in memory, so the check reported them as leaks. Aurelia 1 and 2.
+- **Settings**: the Timeline limit always shows the number in use, and emptying the field no longer sets it to 50. An invalid URL template says what is missing below the field. The label of *Hide framework elements* also names `router-view`. Aurelia 1 and 2.
+
+- **Check for leaks** waits until the Profiler stops recording, and says so, also when the recording began during the check. A recording keeps removed components in memory, so the check reported them as leaks. Aurelia 1 and 2.
 
 - **Router**: *Select in Components* works after a navigation that keeps the page, such as between two routes with the same view-model. The outline of a page in a router layout no longer covers the layout. Aurelia 1.
 

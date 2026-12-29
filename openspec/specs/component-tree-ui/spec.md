@@ -203,7 +203,7 @@ In every tree rendered by the shared tree component, Alt+Enter on the focused ro
 - **THEN** no tree open callback is called
 
 ### Requirement: Tree settings hide rows
-The Settings page of the panel SHALL have, in its Components group, a group "Hide in the tree" with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide` (`PREF_TREE_HIDE` in `src/sidebar/preferences.ts`, synced through `storage`). The sidebar has no such group, and the Elements-pane search is not affected.
+The Settings page of the panel SHALL have, in its Components group, a group "Hide in the tree" with the checkboxes "Hide template controllers (if, repeat, with…)", "Hide custom attributes" and "Hide framework elements (router-view, au-viewport, au-compose, au-slot)", all off by default and stored as one JSON object under `au-devtools.tree.hide`, synced through `storage`. The sidebar has no such group, and the Elements-pane search is not affected.
 
 #### Scenario: Group in the panel only
 - **WHEN** the user opens Settings in the panel and in the Elements pane

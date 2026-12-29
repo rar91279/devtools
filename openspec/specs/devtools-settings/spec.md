@@ -427,6 +427,17 @@ While the Settings page is open, the element picker button SHALL NOT be shown, i
 - **WHEN** the user opens Settings
 - **THEN** no picker button is rendered
 
+### Requirement: Values a field refuses
+The Timeline limit field SHALL show the limit in use after every change, also when the entered value was corrected to it, and emptying it SHALL change nothing. A URL template without `{path}` or `{relativePath}` SHALL show "The template needs {path} or {relativePath}" as an alert below the field, and the template before it stays in use.
+
+#### Scenario: Corrected twice [unit]
+- **WHEN** the user enters 9, then 7, then empties the field
+- **THEN** the field shows 50 each time and the limit stays 50
+
+#### Scenario: Invalid template [unit]
+- **WHEN** the user enters `myeditor://open`
+- **THEN** the alert is shown and no setting changes
+
 ### Requirement: Timeline buffer memory hint
 The Timeline limit setting SHALL have the title "Each kept event uses memory in the page and in DevTools." and no extra hint line.
 

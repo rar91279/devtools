@@ -84,6 +84,13 @@ The panel SHALL word the reasons as `Still listening on <window|document> for "<
 - **WHEN** the Memory tab renders for a shell reporting Aurelia 1
 - **THEN** the "Check for leaks" button is shown
 
+### Requirement: Check waits for the Profiler
+"Check" SHALL not run while the Profiler records: step 3 SHALL stay with an alert "Stop recording in the Profiler first: it keeps removed components in memory", and "Check" SHALL work after the recording stopped.
+
+#### Scenario: Recording began during the check [unit]
+- **WHEN** the user presses "Check" while the Profiler records, stops it and presses "Check" again
+- **THEN** the first press shows the alert at step 3 and the second one gives the results
+
 ### Requirement: Check guide words
 Step 1 SHALL read "Go to the page you want to start from, for example Home."; step 2 "Now open the view you want to check and come back to where you started. This first round trip fills Aurelia's caches, so it does not count."; step 3 "Do the same round trip once more." An agent SHALL get the same texts with its next call.
 
