@@ -2712,8 +2712,8 @@ Checked against HEAD:
 | Agents get "still waiting at Stop" on a slowest row that had not finished | open | hook-agents.js has 6 bytes left; the time of the activity is right there since 99/4 |
 | Agents still read "layer" in the notes of `aurelia_timeline` and `aurelia_issues` | ruled out | it is the name of the parameter they pass |
 | Agents get the place in the generated file | open | the page has no source map; 99/2 writes it down |
-| Pointing at a Timeline row from before a reload can highlight another component of the new page | planned, 101/11 | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
-| "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | planned, 101/11 | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |
+| Pointing at a Timeline row from before a reload can highlight another component of the new page | built, 101/11 | seen while building 99/5; the page counts component ids from 1 again. Select in Components and Restore old value no longer use such an id |
+| "Caused by" in Store, Messaging or Profiler, on a record from before only the iframe reloaded, can select the row of the new page | built, 101/11 | seen at the checkpoint of group 2; the Timeline notices such a reload, the other tabs are not told |
 | On Aurelia 1 the first event of a binding that a new row brought reads the bindings of the whole app once, now also while nothing records | open | built with 99/22; Track updates and the Timeline did the same; the soak run of the QA measures it |
 | Links to a component in Timeline, Profiler, Services, Resources, Router, Validation and Plugins pass the plain id, so with an iframe selected they can select a component of the top page | done 813d8c93: a plain id is one of the selected frame | seen in the review of 99/22; Store, Messaging, the inspector and the reactivity graph add the frame since then |
 | Store and Messaging still offer "Record the Timeline and repeat to see the event." when no cause is known, but since 99/22 the same events are followed without a recording, so recording finds nothing more | done, removed on 2026-12-28 by the decision of the user | read in the code at the checkpoint of group 9; the spec "Dispatched by framework code" keeps the sentence on purpose for an action without an event. Default: remove it with its link in both tabs |
@@ -2897,7 +2897,7 @@ Checked against HEAD:
 | Old value | true, both | 101/8 `no-made-up-old-value`, built: `hook.js` 258,919 (+88, 1,081 left) |
 | Name of a dispatch | true; in Updates only when the type stands behind the 60th character | 101/9 `one-name-for-dispatch`, built: `hook.js` 259,187 (+268, 813 left) |
 | Rejected handler | true: `handleEvent` returns nothing on both versions. Aurelia 1 gives the promise in `callSource`, Aurelia 2 through the expression | 101/10 `rejected-handler-component`, built: `hook.js` 259,696 (+509, 304 left; 101/12, 101/13 and 101/16 plan 289) |
-| Links | partly fixed: the plain id is right since 813d8c93. Open: the highlight of an old row, and a reload of the iframe alone | 101/11 `links-keep-page-and-frame` |
+| Links | the plain id was right since 813d8c93; the highlight of an old row and a reload of the iframe alone were true | 101/11 `links-keep-page-and-frame`, built, panel only: `hook.js` stays at 259,696 |
 | False leaks | the dialog part is true by reading; the part after a recording was seen on Linux only, its reason is not known | 101/12 `no-false-leak` |
 | Value of `@observable` | true | 101/13 `validation-observable-value` |
 | Vite editor | true, both parts | 101/14 `vite-editor-one-source` |
@@ -2908,6 +2908,8 @@ Checked against HEAD:
 
 | Finding | Decision | Reason |
 |---|---|---|
+| When only the selected iframe reloads, the Components tab keeps the id of the selected component, which can be another component of the new document; the element picker stays on until it is pressed again | open | read in the code while building 101/11. After a reload of the page the tab finds the component by its path and the picker stops |
+| An iframe that reloads counts as gone when the panel asks it in the moment it has no document | open | read in the code while building 101/11: Chrome answers `E_NOTFOUND` then, as for a removed iframe |
 | A rejected handler behind `& debounce` names no component, on Aurelia 2 also behind `& throttle` or as a function, `() => save()` or `click.trigger="save"` | open | on Aurelia 2 the result cannot be read without a risk for the binding; behind `& debounce` the handler runs after the event. Found while planning 101/10 |
 | In the Profiler a slow click whose handler calls the component's own method `dispatch({ type: 'x' })` no longer has *Sources* and *Editor* for that method | open | found in 101/9: the name is now "dispatch x", and a recorded handler has no other text. Timeline, Updates, Store and Messaging still open it |
 | The texts in `detail` of an agent's Timeline row have no limit: the text of an Aurelia warning, the message of an error, a text of a plugin | open | found in 101/2, which limits the payloads; warning rows have no payload, so `aurelia_read` `warnings` is as long as its texts. `hook-plugins.js` has 6 bytes left |

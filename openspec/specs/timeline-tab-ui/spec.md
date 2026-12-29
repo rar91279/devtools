@@ -95,7 +95,7 @@ Selecting a row SHALL show the detail region "Details" with one action row (Sele
 - **THEN** "Select in Components" is disabled with the title "This component is no longer on the page."
 
 ### Requirement: Component link and hover highlight
-The component link (and Alt+Enter on a row) SHALL call the shell's `selectComponent(componentId)`, which switches to the Components tab and selects and focuses the component's tree row. Each row that has a `componentId` SHALL use the shared `highlight-source` attribute, so hover, focus, leave, blur, the highlight setting and frame coalescing follow the one `HighlightService`. The tab SHALL NOT call `highlight` directly.
+The component link (and Alt+Enter on a row) SHALL call the shell's `selectComponent(componentId)`, which switches to the Components tab and selects and focuses the component's tree row. Each row of the current page, not of a loaded file, that has a `componentId` SHALL use the shared `highlight-source` attribute, so all of them follow the one `HighlightService`. The tab SHALL NOT call `highlight` directly.
 
 #### Scenario: Link selects in Components
 - **WHEN** the `<counter>` link is activated in the detail
@@ -105,6 +105,10 @@ The component link (and Alt+Enter on a row) SHALL call the shell's `selectCompon
 - **GIVEN** a fake host behind the real `HighlightService` and fake `requestAnimationFrame`
 - **WHEN** a row with `componentId: 'aui-3'` is hovered, a frame runs, the row is left and another frame runs
 - **THEN** the host receives `highlight({ componentId: 'aui-3' })`, then `highlight({ componentId: null })`, and a row without `componentId` requests nothing
+
+#### Scenario: Row of an old page [unit]
+- **WHEN** a row from before the reload is hovered or gets the focus
+- **THEN** the host receives no `highlight` with its id
 
 ### Requirement: Catch-up, loading and error states
 When the tab is shown, the UI SHALL call `getTimeline(lastSeq)` and append the result. While that call is pending, the existing rows SHALL be dimmed and a progress bar shown. A `{ error }` result SHALL show an inline `role=alert` notice with Retry. On a failed `configureTimeline`, the Record toggle SHALL show the hook's real state.

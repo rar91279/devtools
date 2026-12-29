@@ -14,3 +14,14 @@ When the document of the selected frame is replaced and the page around it stays
 #### Scenario: Frame in Chrome [e2e]
 - **WHEN** the Timeline records an iframe, the iframe reloads and "Caused by" of an old message is pressed
 - **THEN** the row of the earlier document is selected
+
+### Requirement: Reloaded frame starts its app late
+After the document of the selected frame was replaced, a discovery run that lists that frame without an app SHALL NOT count it as gone at once: the panel SHALL keep its row and the other tabs and list the frames again every 500 ms, at most 20 times. When no app has started by then, the frame SHALL count as gone. A frame that loses its app without a new document SHALL count as gone at once.
+
+#### Scenario: App starts after the discovery run [unit]
+- **WHEN** the selected frame has reloaded, one discovery run finds no app in it and the next one does
+- **THEN** the frame stays selected and no announcement is made
+
+#### Scenario: No app starts [unit]
+- **WHEN** 20 more runs find no app
+- **THEN** the panel goes back to the top frame and says "The frame of the selected component is gone."

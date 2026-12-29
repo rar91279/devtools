@@ -121,6 +121,7 @@ While that is an iframe, the panel toolbar says "App in localhost:4173/" (for ex
 When the page itself has no app, the other tabs show the first iframe app.
 
 If the iframe of the selected component is removed, its row goes, the top frame's first component is selected and the panel says "The frame of the selected component is gone."
+If only that iframe reloads, it stays selected and the other tabs treat it as a reload of the page: the Timeline goes on recording, and links of earlier rows stay with the earlier page. When no app starts in it within 10 seconds, it counts as removed.
 Reloading or navigating the page clears every frame row.
 
 The xref:elements-pane.adoc[Elements pane] needs no choice: it always inspects the element selected in Elements, in whichever frame that element is.

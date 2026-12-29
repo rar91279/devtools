@@ -9,7 +9,7 @@ image::timeline.png["Timeline rows for click, counter:changed and navigation eve
 
 * *Record* (kbd:[Ctrl+E] or kbd:[Cmd+E]) starts recording; while it records the button reads *Stop* and the Timeline tab label shows a red dot.
 Recording keeps running in the page when you switch tabs or close the panel; when you come back, the missed rows are loaded.
-When the page reloads or you type a URL, recording continues on the new page and the earlier rows stay.
+When the page reloads or you type a URL, recording continues on the new page and the earlier rows stay. The same holds when only the iframe that the tab shows reloads.
 Closing DevTools stops recording.
 An AI agent can start and stop a recording with the `aurelia_timeline` xref:agent-tools.adoc[agent tool]; the tab shows that recording once its rows come in or when you open the tab, and shows the agent's stop within about two seconds.
 * *Reload and record* (kbd:[Ctrl+Shift+E] or kbd:[Cmd+Shift+E]) clears the list and reloads the page with recording already on, for the types that are on.
@@ -101,7 +101,7 @@ The detail starts with a bar with the row's full title, wrapped, so a title the 
 The Details section adds to the row instead of repeating it: no type, title, time or component, and no value equal to the title (a message's channel). On Message rows it starts with *Subscribers*, how many subscribers received it (also 0), then facts such as *Target*. A payload is a copy of at most 2000 objects; past that each object reads `[Too large]`, and symbols and BigInts read as text (`Symbol(id)`, `10n`).
 Each payload row has *Copy* and *More actions* with *Log to console*, which logs the shown copy of that value.
 *Select in Components* (kbd:[Alt+C], or kbd:[Alt+Enter] on a row, or a double-click) selects the component in the xref:components.adoc[Components tab].
-Hovering a row highlights its component.
+Hovering a row highlights its component. A row from before a reload highlights nothing, because its component is gone.
 * [[caused-by]]*Caused by.* A recorded event, publish or navigation is the cause of the rows that follow it in the same task, until the browser runs its next task.
 Such a row's Details section ends with "Caused by click → counter.save()", in the words of Messaging and Store; it selects the causing row, and its tooltip names the element, `click button.save`. A publish, a navigation and an event without a readable handler show their label instead, "Caused by publish users:added". This works in a loaded file too.
 A publish made inside another handler names that handler too: "Caused by publish users:added ← click button.save" (one level, no deeper chain).

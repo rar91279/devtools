@@ -8,6 +8,8 @@ The page counts component ids from 1 after each reload. Pointing at a Timeline r
 
 - A row from before a reload outlines nothing.
 - A reload of the selected iframe counts as a new page in every tab, as a reload of the page does.
+- An iframe that reloads is not "gone" while its app starts again.
+- An old message, and a profile from before a reload, link no component.
 
 **Aurelia 1:** the same.
 
@@ -20,7 +22,8 @@ None.
 ### Modified Capabilities
 
 - `timeline-tab-ui`: Component link and hover highlight
-- `frame-selection`: Reload of the selected frame
+- `frame-selection`: Reload of the selected frame, Reloaded frame starts its app late
+- `messaging-tab`: Received by owner
 
 ## Impact
 
