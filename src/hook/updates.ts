@@ -92,14 +92,21 @@ const heldBefore = ({ target = {}, targetProperty, targetAttribute, sourceExpres
   return !inPage || isString(held) || (typeof held === typeof written && typeof held !== 'object') ? hold(held) : NONE;
 };
 
+const alive = (held: any): unknown => (isObject(held) ? (held.text ?? held.ref.deref()) : held);
+
 const preview = (held: Held): string => {
-  const value = held && typeof held === 'object' ? (held as { ref?: WeakRef<object> }).ref?.deref() : held;
+  const value = alive(held);
   const text = (held as any)?.text ?? (value === undefined && held !== undefined ? '(gone)' : previewValue(value));
   return text.length > VALUE_MAX ? `${text.slice(0, VALUE_MAX - 1)}…` : text;
 };
 
-const changeOf = (value: Held, previous: Held): { value?: string; previous?: string } =>
-  value === NONE ? {} : previous === NONE ? { value: preview(value) } : { value: preview(value), previous: preview(previous) };
+/** An old value that is gone or the written one is left out; includes() finds NaN and takes 0 and -0 as one */
+const changeOf = (value: Held, previous: Held): { value?: string; previous?: string } => {
+  if (value === NONE) return {};
+  const text = preview(value);
+  const old = alive(previous);
+  return previous === NONE || (old === undefined && previous !== old) || (previous as any)?.text === text || [alive(value)].includes(old) ? { value: text } : { value: text, previous: preview(previous) };
+};
 
 /** The preview of what a property holds, or of a path below it; undefined where only a getter of the app could tell */
 export const valueText = (object: unknown, path: string): string | undefined =>

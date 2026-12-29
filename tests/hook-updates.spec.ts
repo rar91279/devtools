@@ -655,6 +655,9 @@ describe('recent updates', () => {
       none(first(element('input', { value: '5' }), 'value', 5));
       none(first(element('input', { value: '1.50' }), 'value', 1.5));
       none(first(element('input', { type: 'checkbox', checked: true }), 'checked', true));
+      none(first(Object.assign(element('div'), { amount: NaN }), 'amount', NaN));
+      none(first(document.createTextNode('NaN'), undefined, NaN));
+      none(first(document.createTextNode('true'), undefined, true));
       none(first({ $controller: { definition: { name: 'user-card' } }, count: 3 }, 'count', 3));
     });
 
@@ -775,7 +778,7 @@ describe('recent updates', () => {
     expect((s.hl.recent(s.getInstanceId(s.counter)) as any[]).map((u) => u.t)).toEqual([1004, 1003, 1002, 1000, 1000]);
   });
 
-  it('previews a collected object as (gone)', () => {
+  function withDying(run: (dead: Set<object>) => void) {
     const realWeakRef = (globalThis as any).WeakRef;
     const dead = new Set<object>();
     (globalThis as any).WeakRef = class {
@@ -783,6 +786,14 @@ describe('recent updates', () => {
       deref() { return dead.has(this.target) ? undefined : this.target; }
     };
     try {
+      run(dead);
+    } finally {
+      (globalThis as any).WeakRef = realWeakRef;
+    }
+  }
+
+  it('previews a collected object as (gone)', () => {
+    withDying((dead) => {
       const s = setup();
       s.hl.enable(true);
       const user = { name: 'Ann' };
@@ -791,9 +802,48 @@ describe('recent updates', () => {
       expect((s.hl.recent(id) as any[])[0].value).toBe('{name: "Ann"}');
       dead.add(user);
       expect((s.hl.recent(id) as any[])[0].value).toBe('(gone)');
-    } finally {
-      (globalThis as any).WeakRef = realWeakRef;
-    }
+    });
+  });
+
+  it('leaves out an old object that was collected, in the list, the push and the Performance track', () => {
+    withDying((dead) => {
+      const track = { on: true, now: () => 7, span: mock((..._args: any[]) => {}) };
+      const s = setup({ track });
+      s.hl.enable(true);
+      const id = s.getInstanceId(s.counter);
+      const b = textBinding(s, 'user');
+      const user = { name: 'Ann' };
+      b.updateTarget(user);
+      b.updateTarget('x');
+      expect((s.hl.recent(id) as any[])[0].previous).toBe('{name: "Ann"}');
+      dead.add(user);
+      s.c.frame();
+      expect((s.hl.recent(id) as any[])[0]).toEqual({ t: 1000, target: 'text', expression: 'user', value: '"x"' });
+      expect((s.emit.mock.calls[0] as [string, any])[1].last[id]).toEqual({ target: 'text', expression: 'user', value: '"x"' });
+      expect(track.span.mock.calls[0][4].properties).toMatchObject({ '1. user in text': '(gone)', '2. user in text': '"x"' });
+    });
+  });
+
+  it('leaves out an old value that is the written one, and keeps one that only looks like it', () => {
+    const s = setup();
+    s.hl.enable(true);
+    const id = s.getInstanceId(s.counter);
+    const b = textBinding(s, 'count');
+    const list = [1, 2, 3];
+    const shown = (...written: unknown[]) => {
+      s.hl.clear();
+      written.forEach((value) => b.updateTarget(value));
+      const { value, previous } = (s.hl.recent(id) as any[])[0];
+      return [previous, value];
+    };
+    expect(shown(NaN, NaN)).toEqual([undefined, 'NaN']);
+    expect(shown(3, NaN)).toEqual(['3', 'NaN']);
+    expect(shown(NaN, 3)).toEqual(['NaN', '3']);
+    expect(shown(0, -0)).toEqual([undefined, '0']);
+    expect(shown(list, list)).toEqual([undefined, expect.stringMatching(/^Array\(3\)/)]);
+    expect(shown(list, [...list])).toEqual([expect.stringMatching(/^Array\(3\)/), expect.stringMatching(/^Array\(3\)/)]);
+    expect(shown('1', 1)).toEqual(['"1"', '1']);
+    expect(shown(undefined, 1)).toEqual(['undefined', '1']);
   });
 
   it('forgets the previous value on clear and disable', () => {

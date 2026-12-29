@@ -22,6 +22,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Router**: on Aurelia 1 a cancelled or redirected navigation names its guard, "/invoices redirected to orders by canActivate of InvoiceList" or "cancelled by authorize of RoleStep", when only one can have done it. Agents read it as `guard` in the `navigation` rows of `aurelia_timeline`.
 
+- **Updates**, the *Updates* track of Chrome's Performance panel and agents leave out an old value that is the new one or that the page has dropped: a cleared number field no longer reads "NaN → NaN", and the track no longer "(gone) → x". Aurelia 1 and 2.
+
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.
 
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.

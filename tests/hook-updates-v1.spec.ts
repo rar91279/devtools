@@ -263,6 +263,17 @@ describe('update highlighter on Aurelia 1', () => {
       expect(newest(s)).toMatchObject({ target: 'text', value: '"z"', previous: '"y"' });
     });
 
+    it('has none for NaN, which Aurelia 1 writes again on every flush', () => {
+      const s = fakes();
+      s.countBinding.target.data = 'Count: NaN';
+      Object.assign(s.countBinding, { value: 'NaN' });
+      s.hl.enable(true);
+      for (let write = 0; write < 2; write++) {
+        s.countBinding.updateTarget(NaN);
+        expect(newest(s)).toEqual({ t: 1000, target: 'text', expression: 'count', value: 'NaN' });
+      }
+    });
+
     it('reads a bindable from the observer of Aurelia, not through a getter', () => {
       const s = fakes();
       const run = mock(() => 3);

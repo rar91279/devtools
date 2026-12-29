@@ -139,6 +139,22 @@ describe('the first update after the user typed or ticked a box', () => {
   });
 });
 
+describe('a number field that the user clears', () => {
+  it('has no old value for the field, which holds NaN already, but for the text', async () => {
+    const { hooks, appId, stop } = await setup('<input class="amount" type="number" value-as-number.bind="amount"><i>${amount}</i>', { amount: 3 });
+    hooks.enableUpdateHighlight(true, false);
+    const field = document.querySelector<HTMLInputElement>('.amount')!;
+    field.value = '';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    await tasksSettled();
+    const shown = hooks.getRecentUpdates(appId).updates.map(({ target, previous, value }: any) => [target, previous, value]);
+    expect(shown).toContainEqual(['input.valueAsNumber', undefined, 'NaN']);
+    expect(shown).toContainEqual(['text', '3', 'NaN']);
+    await stop();
+  });
+});
+
 describe('the result of an attribute with text around its value', () => {
   it('is what the real binding of Aurelia 2 left on the element', async () => {
     const { hooks, appId, save, stop } = await setup('<b title="Doubled: ${count}"></b><input value="No. ${count}"><i class="row r${count}"></i><user-card label="Hi ${count}"></user-card>');
