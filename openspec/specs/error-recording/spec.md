@@ -8,7 +8,7 @@ Records the errors an Aurelia app runs into on the page side, from the moment th
 
 ### Requirement: Error sources
 From hook install, on Aurelia 1 and 2, the hook SHALL record:
-- `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through passive listeners that never call `preventDefault`;
+- `window` `error` events (source `error`) and `unhandledrejection` events (source `promise`), through listeners that never call `preventDefault`;
 - router navigation errors (source `navigation`): `au:router:navigation-error` on Aurelia 2 and `router:navigation:error` on Aurelia 1, through the router taps that feed Router History.
 
 #### Scenario: A thrown click handler is recorded
