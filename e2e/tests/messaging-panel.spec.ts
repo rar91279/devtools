@@ -215,6 +215,26 @@ test.describe('Messaging tab (panel bridge)', () => {
     await panel.close();
   });
 
+  test('Low and narrow: at 299 x 400 px the detail of a message is at least 96 px high, and Home makes the list 96 px', async ({ context, extensionId }) => {
+    const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
+    await clickInPage(app, '.nav-about');
+    await expect(app.locator('.about-page')).toBeVisible();
+    await clickInPage(app, 'counter .increment');
+    await messages(panel).filter({ hasText: 'counter:changed' }).first().click();
+    const detail = tab(panel).locator('.messaging-message-detail');
+    await expect(detail.locator('.section-title', { hasText: 'Received by' })).toBeVisible();
+
+    await panel.setViewportSize({ width: 299, height: 400 });
+    const separator = tab(panel).getByRole('separator', { name: 'Resize message list' });
+    await expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
+    const height = (part: string) => tab(panel).locator(part).evaluate((el) => el.getBoundingClientRect().height);
+    await expect.poll(() => height('.split-end')).toBeGreaterThanOrEqual(96);
+    await separator.press('Home');
+    await expect.poll(async () => Math.round(await height('.split-start'))).toBe(96);
+    await app.close();
+    await panel.close();
+  });
+
   test('Ctrl+L clears the Messages view, but not while typing in the filter', async ({ context, extensionId }) => {
     const { app, panel } = await openBridgedPanel(context, extensionId, { tab: 'messaging' });
     await clickInPage(app, '.nav-about');
