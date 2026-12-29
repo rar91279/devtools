@@ -263,6 +263,27 @@ test.describe('Update rate outline', () => {
       await app.close();
     });
 
+    test(`a cleared number field has no old value, and its text goes from 3 to NaN on ${fixture.name}`, async ({ context }) => {
+      const app = await context.newPage();
+      await app.goto(`${fixture.url}number?number`);
+      await waitForAureliaDetection(app, fixture.version);
+      await injectHook(app);
+      await expect(app.locator('.amount-text')).toHaveText('3');
+      expect(await hook(app, 'enableUpdateHighlight', true)).toMatchObject({ enabled: true });
+      await app.locator('.amount').fill('');
+      await expect(app.locator('.amount-text')).toHaveText('NaN');
+      const updates = await app.evaluate(() => {
+        const devtools = (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__;
+        const nodes = (list: any[]): any[] => list.flatMap((n) => [n, ...nodes(n.children)]);
+        const id = nodes(devtools.getComponentTreeV2().apps).find((n) => n.name === 'number-page').componentId;
+        return devtools.getRecentUpdates(id).updates.map(({ target, previous, value }: any) => [target, previous ?? null, value]);
+      });
+      expect(updates).toContainEqual(['text', '3', 'NaN']);
+      expect(updates).toContainEqual(['input.valueAsNumber', null, 'NaN']);
+      expect(updates).not.toContainEqual([expect.anything(), 'NaN', 'NaN']);
+      await app.close();
+    });
+
     test(`outline labels show the write time while the Profiler records on ${fixture.name}`, async ({ context }) => {
       const app = await openFixture(context, fixture);
       // the outline lives in a closed shadow root: open it for the test before the host is made

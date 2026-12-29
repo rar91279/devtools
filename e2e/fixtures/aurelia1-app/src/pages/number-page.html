@@ -1,0 +1,8 @@
+<template>
+  <section class="number-page">
+    <h3>Number</h3>
+    <p class="hint">Turn on <b>Track updates</b> and clear the field: Updates of <code>number-page</code> reads <code>amount in text: 3 &rarr; NaN</code>, and the field itself has no old value.</p>
+    <label>Amount <input class="amount" type="number" value-as-number.to-view="amount" input.trigger="amount = $event.target.valueAsNumber"></label>
+    <p class="amount-text">${amount}</p>
+  </section>
+</template>

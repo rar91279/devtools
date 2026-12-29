@@ -5,8 +5,12 @@ import { AboutPage } from './pages/about-page';
 import { UserDetail } from './pages/user-detail';
 import { OrderForm } from './pages/order-form';
 import { FormsPage } from './pages/forms-page';
+import { NumberPage } from './pages/number-page';
 import { finishLoading } from './components/slow-panel';
 import { pluginsHref, pluginsOn } from './plugins-switch';
+
+// ?number adds the route /number: a number field bound through valueAsNumber, which is NaN once it is cleared
+const numberOn = new URLSearchParams(location.search).has('number');
 
 const stressRows = (on: boolean): number[] => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -31,6 +35,7 @@ export class App {
     { path: 'order', component: OrderForm, title: 'Order' },
     { path: 'old-users', redirectTo: 'users/1' },
     ...(pluginsOn ? [{ path: 'forms', component: FormsPage, title: 'Forms' }] : []),
+    ...(numberOn ? [{ path: 'number', component: NumberPage, title: 'Number' }] : []),
   ];
 
   // Resolving IEventAggregator JIT-registers it on the root container, and the

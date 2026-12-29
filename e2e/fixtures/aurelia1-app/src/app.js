@@ -15,6 +15,8 @@ const layoutOn = new URLSearchParams(location.search).has('layout');
 const slotsOn = new URLSearchParams(location.search).has('slots');
 // ?cached adds the routes /cached-list and /cached-detail, whose layout has view-cache
 const cachedOn = new URLSearchParams(location.search).has('cached');
+// ?number adds the route /number: a number field bound through valueAsNumber, which is NaN once it is cleared
+const numberOn = new URLSearchParams(location.search).has('number');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -110,6 +112,7 @@ export class App {
             { route: 'cached-detail', name: 'cached-detail', moduleId: PLATFORM.moduleName('pages/cached-detail'), layoutViewModel: PLATFORM.moduleName('pages/cached-layout'), title: 'Cached detail' },
           ]
         : []),
+      ...(numberOn ? [{ route: 'number', name: 'number', moduleId: PLATFORM.moduleName('pages/number-page'), title: 'Number' }] : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
