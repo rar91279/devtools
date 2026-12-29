@@ -6,8 +6,8 @@ import { methodOwner } from './patch';
 import { controllersIn, v1Children, v1Views } from './tree';
 import { componentName, eventAggregatorOf, signalerOf, v1Records, v1Roots, wrapV1RouteViewModels } from './v1';
 import { createPatches, V1_CONTROLLER_HOOKS, V1_ROUTER_HOOKS, type Around } from './vm-hooks';
-import { componentNotFound, errorOf } from './error-text';
-import { assign, entriesOf, hasOwn, isArray, isFunction, isString, keysOf, minOf, ownDesc, round, toText } from './natives';
+import { componentNotFound, errorOf, guarded } from './error-text';
+import { assign, entriesOf, hasOwn, isArray, isCustomElement, isFunction, isString, keysOf, minOf, ownDesc, round, toText } from './natives';
 
 type Controller = any;
 type Ref<T> = { deref(): T | undefined };
@@ -157,7 +157,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   };
 
   const track = (controller: Controller, disposed: boolean): void => {
-    if (controller?.vmKind !== 'customElement' && !controller?.behavior?.elementName) return;
+    if (!isCustomElement(controller) && !controller?.behavior?.elementName) return;
     let record = tracked.get(controller);
     if (!record) {
       const viewModel = controller.viewModel;
@@ -225,7 +225,7 @@ export function createLeakCheck(deps: LeakCheckDeps) {
   const wrapTree = (controller: Controller, seen: Set<Controller>): void => {
     if (!controller || seen.has(controller)) return;
     seen.add(controller);
-    if (controller.vmKind === 'customElement') patches.wrapHooks(controller.viewModel, hookAround);
+    if (isCustomElement(controller)) patches.wrapHooks(controller.viewModel, hookAround);
     for (const child of controllersIn(controller)) wrapTree(child, seen);
   };
 
@@ -505,13 +505,9 @@ export function createLeakCheck(deps: LeakCheckDeps) {
     /** Called by the panel right after it ran a full garbage collection (gc true) or could not (gc false). */
     finish(gc: boolean, listeners?: Listeners, selected?: unknown): LeakReport | HookCallError {
       if (step !== 'second-trip') return NOT_RUNNING;
-      try {
-        return classify(!!gc, countsOrNull(listeners), selected);
-      } catch (error) {
-        return errorOf(error);
-      } finally {
-        end();
-      }
+      const report = guarded(() => classify(!!gc, countsOrNull(listeners), selected))();
+      end();
+      return report;
     },
 
     /** One round of allocation, then how many removed components would still be reported; the panel repeats it while above 0. */

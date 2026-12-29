@@ -45,13 +45,7 @@ function withStats<T extends MessagingName>(items: T[], stats: Stats, group: 'ch
 const eventAggregatorOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findEventAggregator(record, deps.getByName);
 const signalerOf = (record: AppRecord, deps: MessagingDeps): Obj | undefined => findSignaler(record, deps.getByName);
 
-function part<T>(read: () => T[] | null | 'unavailable'): MessagingPart<T> {
-  try {
-    return read();
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+const part = <T>(read: () => T[] | null | 'unavailable'): MessagingPart<T> => guarded(read)();
 
 const GONE_AGGREGATOR = 'This event aggregator is no longer there.';
 
@@ -170,21 +164,17 @@ function signalRow(binding: Obj, rootCtor: unknown, deps: MessagingDeps, v1Owner
   return row;
 }
 
-export function readMessagingListeners(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): MessagingListeners | HookCallError {
+export const readMessagingListeners = guarded((records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, containerId?: string): MessagingListeners | HookCallError => {
   const list = messagingList(records, deps, appIndex, group, name, containerId);
   if ('error' in list) return list;
-  try {
-    if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
-    const roots = v2RootsOf(records);
-    deps.owners.index(roots);
-    const record = records[appIndex];
-    // built for this read only, so nothing keeps the page's bindings
-    const v1Owners = record.version === 1 ? v1BindingOwners(v1Roots([record])) : null;
-    return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps, v1Owners)) };
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+  if (group !== 'signal') return { opaque: list.opaque, rows: list.root.map((fn) => functionRow(fn, deps)) };
+  const roots = v2RootsOf(records);
+  deps.owners.index(roots);
+  const record = records[appIndex];
+  // built for this read only, so nothing keeps the page's bindings
+  const v1Owners = record.version === 1 ? v1BindingOwners(v1Roots([record])) : null;
+  return { opaque: false, rows: list.root.map((binding) => signalRow(binding as Obj, roots[0]?.constructor, deps, v1Owners)) };
+});
 
 export function messagingSource(records: AppRecord[], deps: MessagingDeps, appIndex: number, group: MessagingGroup, name: string, index: number, containerId?: string): Function | SourceSite | false | HookCallError {
   if (group === 'signal') return false;
@@ -206,24 +196,20 @@ export const dispatchSignal = guarded((records: AppRecord[], deps: MessagingDeps
   return { ok: true };
 });
 
-export function publishMessage(records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string, origin: RecordOrigin = 'messaging-tab'): DispatchSignalResult {
+export const publishMessage = guarded((records: AppRecord[], deps: MessagingDeps, appIndex: number, channel: string, json: string, containerId?: string, origin: RecordOrigin = 'messaging-tab'): DispatchSignalResult => {
   let payload: unknown;
   try {
     payload = fromText(json);
   } catch (error) {
     return { error: `Invalid JSON: ${errorOf(error).error}` };
   }
-  try {
-    const record = recordAt(records, appIndex);
-    if ('error' in record) return record;
-    const ea = aggregatorAt(record, deps, containerId);
-    if (ea === null) return { error: GONE_AGGREGATOR };
-    if (!isFunction(ea?.publish)) return { error: 'No event aggregator in this app' };
-    const publish = () => ea.publish(String(channel), payload);
-    if (deps.origins) deps.origins.runAs(origin, publish);
-    else publish();
-    return { ok: true };
-  } catch (error) {
-    return errorOf(error);
-  }
-}
+  const record = recordAt(records, appIndex);
+  if ('error' in record) return record;
+  const ea = aggregatorAt(record, deps, containerId);
+  if (ea === null) return { error: GONE_AGGREGATOR };
+  if (!isFunction(ea?.publish)) return { error: 'No event aggregator in this app' };
+  const publish = () => ea.publish(String(channel), payload);
+  if (deps.origins) deps.origins.runAs(origin, publish);
+  else publish();
+  return { ok: true };
+});

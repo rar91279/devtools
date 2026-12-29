@@ -357,6 +357,16 @@ describe('hook leak check', () => {
     expect(p.leaks.status()).toEqual({ step: 'off' });
   });
 
+  it('ends the check when the report cannot be made', () => {
+    const p = page();
+    p.leaks.start();
+    p.leaks.next();
+    p.deps.counts = () => { throw new Error('boom'); };
+    expect(p.leaks.finish(true)).toEqual({ error: 'boom' });
+    expect(p.leaks.status()).toEqual({ step: 'off' });
+    expect(EventTarget.prototype.addEventListener).toBe(originalAdd);
+  });
+
   it('keeps no strong reference to tracked controllers', async () => {
     const realRefs: Array<WeakRef<object>> = [];
     const p = page();

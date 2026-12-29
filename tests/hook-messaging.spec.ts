@@ -249,6 +249,12 @@ describe('readMessagingListeners', () => {
     expect(readMessagingListeners(records, deps(), 9, 'channel', 'nope')).toEqual({ error: 'gone' });
   });
 
+  it('returns the error of a list that cannot be read', () => {
+    const { records } = fixture();
+    const broken = { ...deps(), owners: { index() { throw new Error('boom'); } } } as unknown as Parameters<typeof readMessagingListeners>[1];
+    expect(readMessagingListeners(records, broken, 0, 'signal', 'nope')).toEqual({ error: 'boom' });
+  });
+
   it('names Aurelia 1 type handlers and signal bindings', () => {
     const { records } = v1Fixture();
     expect(readMessagingListeners(records, deps(), 0, 'type', 'CounterChanged')).toEqual({ opaque: false, rows: [{ label: 'onChanged' }] });
@@ -327,6 +333,12 @@ describe('publishMessage', () => {
     ea.publish = publish;
     expect(publishMessage(records, deps(), 0, 'counter:changed', '[1]')).toEqual({ ok: true });
     expect(publish.mock.calls).toEqual([['counter:changed', [1]]]);
+  });
+
+  it('returns the error of a publish that throws', () => {
+    const { records, ea } = v1Fixture();
+    ea.publish = () => { throw new Error('boom'); };
+    expect(publishMessage(records, deps(), 0, 'counter:changed', '1')).toEqual({ error: 'boom' });
   });
 
   it('returns an error without an event aggregator', () => {
