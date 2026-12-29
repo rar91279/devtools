@@ -13,6 +13,8 @@ const leakOn = new URLSearchParams(location.search).has('leak');
 const layoutOn = new URLSearchParams(location.search).has('layout');
 // ?slots adds the route /panels: info-panel once with the default content of its slot, once filled
 const slotsOn = new URLSearchParams(location.search).has('slots');
+// ?cached adds the routes /cached-list and /cached-detail, whose layout has view-cache
+const cachedOn = new URLSearchParams(location.search).has('cached');
 const collectionsOn = new URLSearchParams(location.search).has('collections');
 const stressRows = (on) => (on ? Array.from({ length: 200 }, (_, i) => i) : []);
 
@@ -102,6 +104,12 @@ export class App {
       // both routes show the same page, so the router keeps it between them
       ...(layoutOn ? ['framed', 'framed-again'].map((route) => ({ route, name: route, moduleId: PLATFORM.moduleName('pages/framed-page'), layoutViewModel: PLATFORM.moduleName('pages/shell-layout'), title: 'Framed' })) : []),
       ...(slotsOn ? [{ route: 'panels', name: 'panels', moduleId: PLATFORM.moduleName('pages/panels-page'), title: 'Panels' }] : []),
+      ...(cachedOn
+        ? [
+            { route: 'cached-list', name: 'cached-list', moduleId: PLATFORM.moduleName('pages/cached-list'), layoutViewModel: PLATFORM.moduleName('pages/cached-layout'), title: 'Cached list' },
+            { route: 'cached-detail', name: 'cached-detail', moduleId: PLATFORM.moduleName('pages/cached-detail'), layoutViewModel: PLATFORM.moduleName('pages/cached-layout'), title: 'Cached detail' },
+          ]
+        : []),
       ...(pluginOn ? [{ route: 'plugin-demo', name: 'plugin-demo', moduleId: PLATFORM.moduleName('pages/plugin-demo'), title: 'Plugins demo' }] : []),
     ]);
     this.router = router;
