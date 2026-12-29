@@ -13,7 +13,7 @@
 ## 2. QA (one QA at the end of the round)
 
 - [x] 2.1 [e2e] real DevTools, both fixtures: log line, link to the line, pause, edit without a pause, reload.
-- [ ] 2.2 [e2e] the leak check with a watched container service.
+- [x] 2.2 [e2e] the leak check with a watched container service.
 - [ ] 2.3 [manual] a pause on a service value in your own app.
 
 ## Results
@@ -36,6 +36,6 @@ Decided while building:
 
 What agents get: nothing new. `hook-agents.js` has 28 bytes left. They watch the value through a component that holds the service.
 
-Task 2.2: no test app has a component with its own container service that can be removed; the count of listeners after the owner went is tested in `tests/hook-service-watch.spec.ts` with real Aurelia 2.
+Task 2.2, done 2026-12-29: the test gives the About page a service in its own container, watches it and leaves, on both versions (`leak-check-devtools.spec.ts`). The page is freed and the watch ends. It found a fault: on Aurelia 2 Services did not list the container of a routed page.
 
 Bytes: `hook.js` 258,982 (47 more), `hook-plugins.js` 19,858, `hook-agents.js` 29,972, `prehook.js` 3,714.

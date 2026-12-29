@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // queryObjects runs the full garbage collection, and it exists only in real DevTools
 
@@ -359,6 +359,70 @@ test.describe('Leak check in real DevTools', () => {
       );
       // The second trip starts on user-detail and ends on home, so the counts differ
       expect(await text(panel, '.leak-result-heading')).toMatch(/^No leak/);
+      panel.close();
+    });
+  }
+
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/'], ['Aurelia 1', 'http://localhost:4175/']]) {
+    test(`frees a page whose own service was watched, and the watch ends with it, on ${name}`, async () => {
+      const { app, panel } = await openMemory(url);
+      const logged: string[] = [];
+      app.on('console', (message) => message.text().includes('.count:') && logged.push(message.text()));
+      const visit = async () => {
+        await app.click('.nav-about');
+        await expect(app.locator('.about-page')).toBeVisible();
+      };
+      const leave = async () => {
+        await app.click('.nav-home');
+        await expect(app.locator('.home-page')).toBeVisible();
+      };
+      // Only the container of the page holds the service, so it can go with the page
+      const giveService = () => app.evaluate(() => {
+        const page = window as any;
+        const own = (document.querySelector('about-page') as any)?.$au?.['au:resource:custom-element'].container;
+        class PageCounter { count = 0; }
+        const service = new PageCounter();
+        if (own) {
+          const Resolver = own.root.getResolver(own.root.constructor, true)?.constructor ?? [...own.root._resolvers.values()].find((r: any) => '_state' in r || '_strategy' in r).constructor;
+          own.registerResolver(PageCounter, new Resolver(PageCounter, 0, service));
+        } else (document.querySelector('[aurelia-app]') as any ?? document.body).aurelia.root.viewModel.router.viewPorts.default.view.container.registerInstance(PageCounter, service);
+        const ref = new WeakRef(service);
+        page.countUp = () => { const it = ref.deref(); if (it) it.count++; return !!it; };
+      });
+      const S = '#panel-services';
+      const item = (role: string, label: string) => `[...document.querySelectorAll('${S} [role=${role}]')].find((t) => t.getAttribute('aria-label').startsWith(${js(`${label},`)}))`;
+      const row = `[...document.querySelectorAll('${S} section[aria-label="State"] .property-row')].find((r) => r.querySelector('.property-name')?.textContent.trim() === 'count')`;
+      const watch = async () => {
+        await showTab(panel, 'Services');
+        // The row of the page that went stays until the next read, and a click on it ends at the root container
+        await expect(async () => {
+          for (const target of [item('treeitem', 'about-page'), item('option', 'PageCounter')]) {
+            await expect.poll(() => panel.eval<boolean>(`(${target}?.click(), !!${target})`), { timeout: 2000 }).toBe(true);
+          }
+          await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 2000 }).toBe(true);
+        }).toPass({ timeout: 20000 });
+        await realKey(panel, 'KeyW', 'w', 0, { target: row });
+        await expect.poll(() => panel.eval<string>(`${row}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`)).toBe('logs changes');
+        const before = logged.length;
+        await app.evaluate(() => (window as any).countUp());
+        await expect.poll(() => logged.length).toBe(before + 1);
+        await showTab(panel, 'Memory');
+      };
+      const trip = async () => {
+        await visit();
+        await giveService();
+        await watch();
+        await leave();
+      };
+      await runCheck(panel, trip);
+      // home-page can be named when Chrome frees it late; this test is about the page that owns the service
+      expect(await texts(panel, '.leak-row-line')).not.toContain('about-page');
+      const before = logged.length;
+      await app.evaluate(() => (window as any).countUp());
+      // a line of the page itself is the sign that a line of the watch would have come
+      await app.evaluate(() => console.log('end.count:'));
+      await expect.poll(() => logged.at(-1)).toBe('end.count:');
+      expect(logged).toHaveLength(before + 1);
       panel.close();
     });
   }

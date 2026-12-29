@@ -77,8 +77,7 @@ test.describe('Console references in real DevTools', () => {
     await expect.poll(() => logs.length).toBe(2);
     expect(await logs[1].args().at(-1)!.jsonValue()).toBe(1);
 
-    await panel.eval(`(document.getElementById('tree-${counterId}').focus(), true)`);
-    await realKey(panel, 'KeyL', 'l');
+    await realKey(panel, 'KeyL', 'l', 1, { target: `document.getElementById('tree-${counterId}')` });
     await expect.poll(() => logs.length).toBe(3);
     expect(logs[2].text()).toMatch(/\[Aurelia DevTools\]%c counter( |$)/);
     expect(await logs[2].args().at(-1)!.evaluate((vm: any) => typeof vm.increment)).toBe('function');

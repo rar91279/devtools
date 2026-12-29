@@ -162,6 +162,26 @@ describe('watches on values of services', () => {
     expect(s.hooks.setPropertyWatch(`service#${owner}#ScopedStore`, 'count', LOG)).toEqual({ error: 'container-not-found' });
   });
 
+  it('lists the container of a component that was composed late, and watches its service', async () => {
+    const own = new ScopedStore();
+    const Late = CustomElement.define({ name: 'late-view', template: '${store.count}' }, class {
+      static inject = [IContainer];
+      store = own;
+      constructor(container: IContainer) {
+        container.register(Registration.instance(ScopedStore, own));
+      }
+    });
+    const fixture = createFixture('<au-compose component.bind="page"></au-compose>', class { page = Late; }, [Registration.instance(IPlatform, PLATFORM)]);
+    await fixture.startPromise;
+    (s.fixture.appHost as any).$aurelia = { root: { controller: (fixture.appHost as any).$au['au:resource:custom-element'] }, container: fixture.container };
+    const listed = s.hooks.listContainers().find((entry: any) => entry.label === 'late-view');
+    expect(listed).toMatchObject({ parentId: 'root:0', ownNames: { app: ['ScopedStore'] } });
+    expect(s.hooks.setPropertyWatch(`service#${listed.containerId}#ScopedStore`, 'count', LOG)).toEqual(LOG);
+    own.count = 2;
+    expect(lines()).toHaveLength(1);
+    await fixture.stop(true);
+  });
+
   it('stops at the next change when the owner went while nothing was streamed', async () => {
     s.hooks.setPropertyWatch(`service#${s.idOf('scoped-view')}#ScopedStore`, 'count', LOG);
     s.fixture.component.show = false;

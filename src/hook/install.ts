@@ -335,7 +335,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
   const overlay = createOverlay({ getController: getControllerByInstanceId, getStoredController, parentOf: (c) => c.parent ?? knownParents.get(c) ?? null, getInstanceId, emit: stream.emit, v1Placed });
   const services = createServices({
     getAppRecords: () => appRecords(),
-    walkControllers,
+    walkControllers: walkRendered,
     getInstanceId,
     getControllerByInstanceId,
     toProperties: (target) => {

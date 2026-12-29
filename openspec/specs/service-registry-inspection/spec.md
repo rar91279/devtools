@@ -13,6 +13,10 @@ The hook SHALL expose `listContainers()` returning, per Aurelia 2 app, one root 
 - **WHEN** an app's root container holds app registrations and one custom element registers a dependency on its own container
 - **THEN** `listContainers()` returns `root:0` labelled "Root container" and an entry with that component's `aui-N` id labelled with its definition name
 
+#### Scenario: Routed or composed component [unit]
+- **WHEN** the router or `au-compose` shows a component of Aurelia 2 that is reachable only through the DOM, and its own container holds an app registration
+- **THEN** that component has an entry
+
 #### Scenario: Components with only framework registrations are not listed
 - **WHEN** a component's own container holds only framework keys such as `IController` and `INode`
 - **THEN** that component has no entry
