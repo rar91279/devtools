@@ -70,7 +70,7 @@ Open in editor found several files with the component's name and cannot tell whi
 Pick one, or turn on source maps in the build so the exact file is found.
 
 The picker stopped with "Picker stopped: page reloaded"::
-The page navigated during picking.
+The page, or the iframe you picked in, loaded again during picking.
 Start the picker again.
 
 Values update with a short delay::

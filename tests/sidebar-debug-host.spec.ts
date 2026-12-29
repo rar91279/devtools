@@ -2991,6 +2991,27 @@ describe('SidebarDebugHost', () => {
         expect(calls).toEqual(['old', 'frame', 'start', 'end']);
       });
 
+      it('ends the picker of the old document and says so once', async () => {
+        const frames: string[] = [];
+        frameEval((expression, frame) => {
+          if (expression === 'performance.timeOrigin') return origins[frame];
+          if (expression.includes('getPickedComponentId')) frames.push(frame);
+          return expression.includes('startPicker') ? { started: true, streaming: false } : null;
+        });
+        consumer.onPickerInterrupted = mock(() => void calls.push('picker'));
+        await host.startPicker();
+        await host.documentsChecked();
+        expect([host.picking, calls]).toEqual([true, []]);
+        origins[CROSS] = 11;
+        await host.documentsChecked();
+        jest.advanceTimersByTime(1000);
+        expect([host.picking, calls, frames]).toEqual([false, ['frame', 'picker'], []]);
+        origins[CROSS] = 12;
+        await host.documentsChecked();
+        expect(calls).toEqual(['frame', 'picker', 'frame']);
+        delete consumer.onPickerInterrupted;
+      });
+
       it('is told also when the old document sent no batch', () => {
         origins[CROSS] = 11;
         send('start', 'B');

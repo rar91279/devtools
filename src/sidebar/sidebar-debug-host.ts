@@ -768,7 +768,10 @@ export class SidebarDebugHost {
         const before = this.frameOrigin;
         if (typeof origin !== 'number') this.frameDocuments.clear();
         else this.frameOrigin = origin;
-        if (before !== null && this.frameOrigin !== before) this.consumer?.onSelectedFrameReloaded?.();
+        if (before !== null && this.frameOrigin !== before) {
+          this.consumer?.onSelectedFrameReloaded?.();
+          this.interruptPicker();
+        }
       }
       done();
     }, true);
@@ -1159,6 +1162,11 @@ export class SidebarDebugHost {
     this.goneFrames.clear();
     this.pushes.clear();
     this.consumer?.onInspectedPageNavigated?.();
+    this.interruptPicker();
+  }
+
+  /** The picker went with its document */
+  private interruptPicker(): void {
     if (!this.picking) return;
     this.endPicking();
     this.consumer?.onPickerInterrupted?.();

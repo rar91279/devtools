@@ -116,6 +116,13 @@ The picker SHALL stop with no selection change on Escape inside DevTools, Cancel
 - **WHEN** the inspected page navigates while picking
 - **THEN** the strip shows "Picker stopped: page reloaded" as an error notice and `[pick]` has `aria-pressed="false"`
 
+### Requirement: Picking ends with the frame's document
+When the document of the selected frame is replaced while Pick is on, picking SHALL end as it does when the page reloads.
+
+#### Scenario: Frame reloads while picking [unit]
+- **WHEN** the selected frame loads a new document while Pick is on
+- **THEN** Pick is not pressed any more and the picker of the page is stopped
+
 ### Requirement: Picked result delivery by push
 `SidebarDebugHost.onRuntimeMessage` SHALL route `picked` events (sent by the hook with the injected push `emit('picked', { componentId })`) from an `au-devtools:events` batch of the inspected `tabId` and the selected frame (`frameId` 0 unless an iframe is selected, see frame-selection), to `consumer.onComponentPicked(componentId)`.
 
