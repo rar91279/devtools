@@ -259,7 +259,7 @@ While the Messaging tab is visible, with focus anywhere in the panel, Ctrl/Cmd+F
 - **THEN** no source call is made and the event is not prevented
 
 ### Requirement: Snapshot freshness
-The tab SHALL read a snapshot on first show, on Refresh, after an inspected-page navigation, and, while the tab is visible, after router `navigation-end` events (coalesced to one read per 250 ms); it SHALL NOT poll or read while hidden. The selection SHALL be kept by name across snapshots and the selected name's listeners reloaded.
+The tab SHALL read a snapshot on first show, on Refresh, after an inspected-page navigation, and, while the tab is visible, after a router `navigation-end` or the `page-load` of a started app (coalesced to one read per 250 ms); it SHALL NOT poll or read while hidden. The selection SHALL be kept by name across snapshots and the selected name's listeners reloaded.
 
 #### Scenario: Navigation-end refresh (unit, fake timers)
 - **GIVEN** the tab is visible
@@ -273,6 +273,10 @@ The tab SHALL read a snapshot on first show, on Refresh, after an inspected-page
 #### Scenario: Selected name gone (unit)
 - **WHEN** the selected `refresh` is missing from the next snapshot
 - **THEN** the detail shows "refresh is no longer subscribed."
+
+#### Scenario: Answer before the app has started (unit, fake timers)
+- **WHEN** the first answer after a page navigation lists the app without its subscriptions, and `page-load` arrives then
+- **THEN** one more snapshot read shows them
 
 ### Requirement: Snapshot retries after navigation
 After an inspected-page navigation, a read that fails or finds no app SHALL be retried every 500 ms, up to 20 times, keeping the previous snapshot and showing no error until the page answers or the retries run out.

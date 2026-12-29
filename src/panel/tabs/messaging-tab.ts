@@ -46,7 +46,8 @@ import { writeClipboard } from '../../sidebar/clipboard';
 export const LOADING_DELAY_MS = 300;
 export const NAVIGATION_COALESCE_MS = 250;
 export const PREF_MESSAGING_FRAMEWORK = 'au-devtools.messaging.framework';
-const NAVIGATION_END = 'au:router:navigation-end';
+/** The first navigation of a page can end before anything listens; its `page-load` row comes once the app has started */
+const NAVIGATED: ReadonlySet<string> = new Set(['au:router:navigation-end', 'page-load']);
 const NO_ROW = 'Select a subscriber';
 const GROWTH_TITLE = 'More than in the previous snapshot. Growth on a first visit to a route is normal; only growth on every repeated visit suggests a leak.';
 const TYPE_TITLE = 'Class name in this build (may be minified)';
@@ -806,7 +807,7 @@ export class MessagingTab {
   }
 
   private onNavigation(events: HookEvent<RouterNavigationEvent>[]): void {
-    if (!this.isVisible || this.navigationTimer || !events.some((event) => event.payload?.channel === NAVIGATION_END)) return;
+    if (!this.isVisible || this.navigationTimer || !events.some((event) => NAVIGATED.has(event.payload?.channel))) return;
     this.navigationTimer = setTimeout(() => {
       this.navigationTimer = null;
       void this.refresh();

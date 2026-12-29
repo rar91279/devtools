@@ -792,6 +792,21 @@ describe('MessagingTab freshness', () => {
     expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(3);
   });
 
+  it('reads again when the app of the new page has started, because the first answer can list it before its subscriptions', async () => {
+    const started = await host.getMessagingSnapshot();
+    host.getMessagingSnapshot.mockClear();
+    host.getMessagingSnapshot.mockImplementationOnce(async () => ({ apps: started.apps.map((app: any) => ({ ...app, channels: [] })) }));
+    shell.pageNavigated();
+    await flush();
+    expect(tab.apps[0].channels).toEqual([]);
+    shell.navigate('page-load');
+    jest.advanceTimersByTime(NAVIGATION_COALESCE_MS);
+    await flush();
+    expect(host.getMessagingSnapshot).toHaveBeenCalledTimes(2);
+    expect(tab.apps[0].channels).toEqual(started.apps[0].channels);
+    expect(started.apps[0].channels.length).toBeGreaterThan(0);
+  });
+
   it('shows the error once the retries after a page navigation run out', async () => {
     host.getMessagingSnapshot.mockImplementation(async () => ({ error: 'gone' }));
     shell.pageNavigated();

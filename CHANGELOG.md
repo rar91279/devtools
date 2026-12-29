@@ -32,6 +32,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - After a reload the page gets the exclude rules and *Hide values* together with the DevTools hook. Before, a recording that went on could keep its first rows without them. Aurelia 1 and 2.
 
+- **Messaging**: after a reload the open tab reads again when the app has started. Before, it could keep a list without the subscriptions of the first page until *Refresh*. Aurelia 1 and 2.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.
