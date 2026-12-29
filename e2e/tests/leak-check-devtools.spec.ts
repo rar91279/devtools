@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
-import { SELECTED_PANEL, frontend, launchWithDevTools, realKey, showPanel, type Cdp } from '../helpers/devtools-cdp';
+import { SELECTED_PANEL, chooseRowAction, frontend, launchWithDevTools, showPanel, type Cdp } from '../helpers/devtools-cdp';
 
 // queryObjects runs the full garbage collection, and it exists only in real DevTools
 
@@ -401,7 +401,7 @@ test.describe('Leak check in real DevTools', () => {
           }
           await expect.poll(() => panel.eval<boolean>(`!!${row}`), { timeout: 2000 }).toBe(true);
         }).toPass({ timeout: 20000 });
-        await realKey(panel, 'KeyW', 'w', 0, { target: row });
+        await panel.eval(chooseRowAction(row, 'Log changes to console'));
         await expect.poll(() => panel.eval<string>(`${row}?.querySelector('.watch-badge')?.textContent.trim() ?? ''`)).toBe('logs changes');
         const before = logged.length;
         await app.evaluate(() => (window as any).countUp());
