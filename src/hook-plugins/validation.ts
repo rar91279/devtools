@@ -91,8 +91,10 @@ export function validationTools({ appRecords, componentName, elementLabel, getIn
 
   function row(item: Found, budget: { fields: number }): ValidationControllerRow {
     const { controller, version } = item;
-    const connectors = version === 2 ? [...(controller.subscribers ?? [])].filter((s: any) => s && 'propertyBinding' in s) : [];
-    const renderers = version === 2 ? [...(controller.subscribers ?? [])].filter((s: any) => s && !('propertyBinding' in s)) : [...(controller.renderers ?? [])];
+    const connectors: any[] = [];
+    // Aurelia 1 has renderers, Aurelia 2 has subscribers
+    const renderers: any[] = [...(controller.renderers ?? [])];
+    for (const s of controller.subscribers ?? []) if (s) ('propertyBinding' in s ? connectors : renderers).push(s);
     const defaultTrigger = version === 2 ? String(connectors[0]?.defaultTrigger ?? '') : (V1_TRIGGERS[controller.validateTrigger] ?? '');
     const objects = new Set<any>([item.viewModel]);
     const fields: ValidationControllerRow['fields'] = [];

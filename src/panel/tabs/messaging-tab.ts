@@ -1,4 +1,4 @@
-import { hideInJson } from '../../shared/hide-secrets';
+import { hideInMessage } from '../../shared/hide-secrets';
 import { detailKeydown, focusRow, listKeydown, treeKeydown } from '../../sidebar/list-keys';
 import { TypingPause } from '../../sidebar/typing-pause';
 import { computed, observable, queueTask, resolve } from 'aurelia';
@@ -784,7 +784,7 @@ export class MessagingTab {
       this.announcer.announce(couldNot('copy the payload', json.error));
       return;
     }
-    const failure = await writeClipboard(hideInJson(json, readHidePattern()), 'the payload');
+    const failure = await writeClipboard(hideInMessage(m.name, json, readHidePattern()), 'the payload');
     this.announcer.announce(failure ?? `Copied the ${m.name} payload as JSON`);
   }
 

@@ -1,7 +1,7 @@
 import type { AgentToolDeps, lineOf, Own } from '../hook/agent-tools';
 import { isArray } from '../hook/natives';
 import { cancelText } from '../shared/cancel-text';
-import { HIDDEN } from '../shared/hide-secrets';
+import { HIDDEN, hideNamedValues } from '../shared/hide-secrets';
 import { TIMELINE_LAYERS, type ComponentNode, type ComponentTreeSnapshot, type HookCallError, type RecentUpdate, type TimelineRow, type TimelineSnapshot } from '../shared/types';
 import type { PluginKit } from './kit';
 
@@ -12,20 +12,18 @@ const unknown = (what: string, list: string[]) => ({ error: `Unknown ${what}. Se
 const next = (tool: string, args: object, force?: object) => ({ ok: true, force, next: { tool: `aurelia_${tool}`, args } });
 const shows = (result: any, area: string, id?: string) => (result.error ? result : next('read', { area, id }));
 
-// a watched property has its name in the title, not as a key over its values
-function agentRow({ id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack, site }: TimelineRow, secret: RegExp | null, rows: TimelineRow[], namesSecret: PluginKit['namesSecret']) {
+function agentRow(row: TimelineRow, rows: TimelineRow[]) {
+  const { layer, detail, stack, site } = row;
   const change = detail?.change;
-  if (change && secret && namesSecret(title.slice(componentName?.length), secret)) {
-    detail = { ...detail, from: HIDDEN, to: HIDDEN };
-    payload = HIDDEN;
-  }
+  let { payload } = row;
   if (layer === 'navigation') {
     // the router's instruction objects; detail has the path
     const event: { reason?: string; instructions: undefined } = { ...(payload as object), instructions: undefined };
-    if (event.reason) event.reason = cancelText(event.reason, rows.some((row) => row.layer === layer && row.detail?.error && row.detail.id === detail?.id));
+    if (event.reason) event.reason = cancelText(event.reason, rows.some((other) => other.layer === layer && other.detail?.error && other.detail.id === detail?.id));
     payload = event;
   }
-  return { id, t, layer, title, componentId, componentName, duration, payload, detail, cause, stack: (change && stack) || undefined, site: change && !stack ? site : undefined };
+  // undefined leaves a field out of the answer
+  return { ...row, payload, seq: undefined, count: undefined, causes: undefined, stack: (change && stack) || undefined, site: change && !stack ? site : undefined };
 }
 
 /** The answers and actions only agents ask for. build/hook.js checks the setting first and applies Hide values to the values answered, so only what a key does not show is hidden here. hook: the hook on the page with this script's methods */
@@ -101,7 +99,7 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
       picked.some(({ stack }) => stack === '') && 'A change here is reported later, so the writer is not known; cause says what started it. For a getter, or a property bound to one, watch what the getter reads (comesFrom in reactivity).',
       gone && `${gone} is no longer watched: its component or an object on its path was replaced or removed.`,
     ].filter(Boolean);
-    return { recording, rows: picked.map((row) => agentRow(row, secret, snapshot.rows, namesSecret)), note: notes.join(' ') || undefined };
+    return { recording, rows: picked.map((row) => agentRow(hideNamedValues(row, secret, namesSecret), snapshot.rows)), note: notes.join(' ') || undefined };
   },
   agentUpdates(secret: RegExp | null, updates: RecentUpdate[]) {
     if (!secret) return updates;
@@ -118,16 +116,16 @@ export const agentTools = (hook: any, { namesSecret, previewHolds }: Pick<Plugin
       const result = action === 'force' ? hook.forceBranch(id, choice, true) : hook.restoreBranch(id);
       return result.error ? result : next('component_tree', { rootId: id }, result.force);
     }
-    const json = JSON.stringify(payload);
     if (action === 'publish') {
       const channels = hook.getMessagingSnapshot().apps?.[app]?.channels;
       if (isArray(channels) && !channels.some((known) => known.name === channel)) return unknown('channel', channels.filter((known) => !known.framework).map((known) => known.name));
-      return shows(hook.publishMessage(app, channel, json, undefined, 'agent'), 'messages', channel);
+      return shows(hook.publishMessage(app, channel, JSON.stringify(payload ?? null), undefined, 'agent'), 'messages', channel);
     }
     if (action === 'dispatch') {
       // reading a store starts its log, so the action is in it
       const { actionNames } = hook.getStoreSnapshot(store);
-      const result = hook.storeDispatch(store, json, name, 'agent');
+      // only an Aurelia 1 store has action names, and its actions may take no arguments
+      const result = hook.storeDispatch(store, JSON.stringify(payload ?? (actionNames && [])), name, 'agent');
       return result.error ? { ...result, actionNames } : shows(result, 'store', store);
     }
     if (action === 'validate') return shows(hook.validationRun(id, action), 'forms', String(id).split(':')[0]);

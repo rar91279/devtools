@@ -138,16 +138,8 @@ export function createComponentExtras({ detectControllerVersion, formatPreview, 
       };
 
       if (viewModel) {
-        if (viewModel.$params && typeof viewModel.$params === 'object') {
-          Object.entries(viewModel.$params).forEach(([k, v]) => {
-            info.params.push({ name: k, value: String(v) });
-          });
-        }
-
-        if (viewModel.activationParams && typeof viewModel.activationParams === 'object') {
-          Object.entries(viewModel.activationParams).forEach(([k, v]) => {
-            info.params.push({ name: k, value: String(v) });
-          });
+        for (const params of [viewModel.$params, viewModel.activationParams]) {
+          if (params && typeof params === 'object') for (const [name, value] of Object.entries(params)) info.params.push({ name, value: String(value) });
         }
 
         if (viewModel.routeConfig) {

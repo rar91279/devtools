@@ -4,7 +4,7 @@ import type { AppRecord } from './apps';
 import { getByName } from './di';
 import { buildV1Snapshot, installV1RouterTap, isV1Router, strings } from './router-v1';
 import { eventAggregatorOf, v1Instance, v1Roots } from './v1';
-import { originalOf } from './vm-hooks';
+import { originalOf, ROUTER_HOOKS } from './vm-hooks';
 import { errorOf, errorText, guarded } from './error-text';
 import { CE, isArray, isFunction, isString, METADATA } from './natives';
 
@@ -72,7 +72,7 @@ function isActiveEntry(entry: any, children: any[]): boolean {
   return children.some((child) => (component && child.component?.Type === component) || (isArray(paths) && paths.includes(withoutResidue(child.path))));
 }
 
-const HOOK_NAMES: RouteHookName[] = ['canLoad', 'loading', 'loaded', 'canUnload', 'unloading'];
+const HOOK_NAMES = ROUTER_HOOKS as RouteHookName[];
 const NO_PATH = { error: 'Path must be a non-empty string' };
 const isPath = (path: unknown): path is string => isString(path) && !!path.trim();
 const NOT_LOADED = 'Component is not loaded yet';

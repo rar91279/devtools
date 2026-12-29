@@ -64,6 +64,17 @@ test.describe('Timeline save and load in real DevTools', () => {
       await expect.poll(() => isRecording(app)).toBe(true);
       await app.locator('counter .increment').first().click();
       await app.locator('counter .decrement').first().click();
+      // a password field inside a handled element: its click carries the typed text and the key, as a key event does
+      await app.locator('counter .increment').first().evaluate((button) => {
+        const field = Object.assign(document.createElement('input'), { type: 'password', value: 'typed-secret' });
+        button.append(field);
+        field.dispatchEvent(new KeyboardEvent('click', { key: 'typed-key', code: 'typed-code', bubbles: true }));
+        field.remove();
+        (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.publishMessage(0, 'token:changed', '"sent-secret"');
+      });
+      expect(await app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline().rows.filter((row: any) => row.payload?.['target.value'] === '[hidden]').map((row: any) => [row.payload.key, row.payload.code]))).toEqual([['[hidden]', '[hidden]']]);
+      expect(await app.evaluate(() => JSON.stringify((window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getTimeline()))).not.toContain('typed-');
+      await expect.poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.title === 'token:changed')`)).toBe(true);
       await expect
         .poll(() => panel.eval<boolean>(`${TIMELINE}.items.some((item) => item.row.layer === 'event-bus' && item.row.cause)`), { timeout: 10000 })
         .toBe(true);
@@ -80,6 +91,7 @@ test.describe('Timeline save and load in real DevTools', () => {
       const saved = await panel.eval<{ name: string; text: string }>('window.__saved');
       expect(saved.name).toMatch(/^aurelia-timeline-localhost-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
       const file = JSON.parse(saved.text);
+      expect(saved.text).not.toMatch(/typed-|sent-secret/);
       expect([file.format, file.version, file.page.aureliaVersion]).toEqual(['aurelia-devtools-timeline', 1, version]);
       expect(file.rows.map((row: { id: string }) => row.id)).toEqual(liveIds);
 

@@ -33,6 +33,24 @@ describe('timeline file', () => {
     expect(saved.rows[1].cause).toEqual({ rowId: 'tl-1', label: 'click button.save' });
   });
 
+  it('hides the values beside a secret name, and secrets in addresses', () => {
+    const rows = [
+      { ...ROWS[0], id: 'w1', title: 'search.apiToken', componentName: 'search', detail: { change: 'watched', from: '"a1"', to: '"b1"' }, payload: { oldValue: 'a1', newValue: 'b1' } },
+      { ...ROWS[0], id: 'w2', title: 'token-list.count', componentName: 'token-list', detail: { change: 'watched', from: '1', to: '2' }, payload: { oldValue: 1, newValue: 2 } },
+      { ...ROWS[1], id: 'm1', title: 'token:changed', payload: 'c1' },
+      { ...ROWS[1], id: 'm2', title: 'token:changed', payload: { id: 7 } },
+      { ...ROWS[1], id: 'm3', title: 'token:cleared', payload: undefined },
+      { ...ROWS[0], id: 'n1', layer: 'navigation' as const, title: 'Navigated to /a?token=d1&tab=b', detail: { path: '/a?token=d1&tab=b' } },
+    ];
+    const [watched, count, text, object, empty, navigation] = JSON.parse(saveTimelineFile(rows, { ...PAGE, url: 'http://localhost/?token=e1' }, 0, AT)).rows;
+    expect([watched.detail, watched.payload]).toEqual([{ change: 'watched', from: '[hidden]', to: '[hidden]' }, '[hidden]']);
+    expect(count.payload).toEqual({ oldValue: 1, newValue: 2 });
+    expect([text.payload, object.payload, 'payload' in empty]).toEqual(['[hidden]', { id: 7 }, false]);
+    expect([navigation.title, navigation.detail.path]).toEqual(['Navigated to /a?token=[hidden]&tab=b', '/a?token=[hidden]&tab=b']);
+    localStorage.setItem(PREF_HIDE_KEYS, '');
+    expect(JSON.parse(saveTimelineFile(rows, PAGE, 0, AT)).rows).toEqual(JSON.parse(JSON.stringify(rows)));
+  });
+
   it('follows the hide setting', () => {
     localStorage.setItem(PREF_HIDE_KEYS, 'name');
     const saved = JSON.parse(saveTimelineFile(ROWS, PAGE, 0, AT));

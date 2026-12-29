@@ -1278,6 +1278,11 @@ describe('MessagingTab messages', () => {
     await click(messages()[0]);
     await vm.copyPayload();
     expect(writeText.mock.calls[0]).toEqual(['{\n  "user": "ann",\n  "token": "[hidden]"\n}']);
+    localStorage.setItem('au-devtools.hideKeys', 'login');
+    host.getMessageJson.mockResolvedValue('"abc"');
+    await vm.copyPayload();
+    expect(writeText.mock.calls[1]).toEqual(['"[hidden]"']);
+    localStorage.removeItem('au-devtools.hideKeys');
     await stop(true);
   });
 

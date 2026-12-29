@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, secretPattern, stringifyHidden } from '@/shared/hide-secrets';
+import { DEFAULT_HIDE_KEYS, HIDDEN, hideInJson, hideInMessage, hideInQuery, secretPattern, stringifyHidden } from '@/shared/hide-secrets';
 import { PREF_HIDE_KEYS, readHidePattern, readHideKeys } from '@/sidebar/preferences';
 
 const STATE = {
@@ -11,6 +11,22 @@ const STATE = {
 };
 
 describe('hide secrets', () => {
+  it('hides matching query parameters in a text and keeps the rest of it', () => {
+    const hide = (text: string) => hideInQuery(text, /token|^code$/i);
+    expect(hide('/users?tab=a&access_token=x.y-z&page=2')).toBe('/users?tab=a&access_token=[hidden]&page=2');
+    expect(hide('From /a?token=x to /b#id_token=y')).toBe('From /a?token=[hidden] to /b#id_token=[hidden]');
+    expect(hide('/users?postcode=1&code=2')).toBe('/users?postcode=1&code=[hidden]');
+    expect(hide('/token/users?tab=token')).toBe('/token/users?tab=token');
+  });
+
+  it('hides a payload without keys of its own when the channel matches', () => {
+    expect(hideInMessage('token:changed', '"abc"', /token/i)).toBe('"[hidden]"');
+    expect(hideInMessage('token:changed', '[\n  "abc"\n]', /token/i)).toBe('"[hidden]"');
+    expect(hideInMessage('token:changed', '{\n  "id": 1\n}', /token/i)).toBe('{\n  "id": 1\n}');
+    expect(hideInMessage('user:changed', '"abc"', /token/i)).toBe('"abc"');
+    expect(hideInMessage('token:changed', '"abc"', null)).toBe('"abc"');
+  });
+
   beforeEach(() => localStorage.clear());
 
   it('parses a pattern case-insensitively and reports empty and invalid ones', () => {

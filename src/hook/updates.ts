@@ -5,7 +5,7 @@ import { methodOwner, wrapOnce } from './patch';
 import { bindingHosts } from './tree';
 import type { Profiler } from './profiler';
 import type { PerformanceTrack } from './performance-track';
-import { HIDDEN } from '../shared/hide-secrets';
+import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 import { componentName } from './v1';
 import { previewValue } from '../shared/value-preview';
 import { createV1BindingOwners } from './v1-bindings';
@@ -368,7 +368,7 @@ export function createUpdateHighlighter(deps: UpdateHighlighterDeps) {
       // numbered, so a binding that wrote twice keeps both rows; valuesOf gives value first, previous second
       writes.forEach(({ binding, value, previous }, i) => {
         const { expression, target } = describe(binding);
-        properties[`${i + 1}. ${expression} in ${target}`] = secret && (expression.endsWith('…') || `${expression} ${target}`.match(/[\w$-]+/g)?.some((word) => secret.test(word))) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
+        properties[`${i + 1}. ${expression} in ${target}`] = secret && (expression.endsWith('…') || namesSecret(`${expression} ${target}`, secret)) ? HIDDEN : Object.values(valuesOf(value, previous)).reverse().join(' → ');
       });
       const label = `${name} ×${n}`;
       track.span('Updates', label, t, t, { color: 'tertiary', tooltip: label, properties });

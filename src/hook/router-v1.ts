@@ -1,3 +1,4 @@
+import { V1_ROUTER_HOOKS } from './vm-hooks';
 import { componentName, v1ComponentType } from './v1';
 import { walkV1Controllers } from './tree';
 import type { RouteConfigInfo, RouteHookInfo, RouteHookName, RouteNodeInfo, RouterNavigationEvent, RouterSnapshot } from '../shared/types';
@@ -10,7 +11,7 @@ type HookSlot = { info: RouteHookInfo; holder: any };
 // The same entry shape as router.ts's Sources, so getRouteSource answers v1 and v2 alike
 export type V1Sources = Map<string, { loaded: boolean; redirect: boolean; Type: Function | null; slots: HookSlot[] | null; fallback: unknown }>;
 
-const ROUTE_HOOKS: RouteHookName[] = ['canActivate', 'activate', 'canDeactivate', 'deactivate'];
+const ROUTE_HOOKS = V1_ROUTER_HOOKS as RouteHookName[];
 const PIPELINE_SLOTS = new Set<string>(['authorize', 'preActivate', 'preRender', 'postRender']);
 const classOf = (value: any): Function | null => (isFunction(value) ? value : isFunction(value?.constructor) ? value.constructor : null);
 

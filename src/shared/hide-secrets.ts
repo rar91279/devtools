@@ -1,3 +1,5 @@
+import type { TimelineRow } from './types';
+
 export const DEFAULT_HIDE_KEYS = 'password|passwd|secret|token|authorization|api[-_]?key|cookie|session';
 export const HIDDEN = '[hidden]';
 
@@ -37,3 +39,27 @@ export function hideInJson(json: string, pattern: RegExp | null): string {
     return json.replace(STRING_ENTRY, (entry, key: string, colon: string) => (pattern.test(key) ? `"${key}"${colon}"${HIDDEN}"` : entry));
   }
 }
+
+/** Hides the values a Timeline row holds beside a hidden name instead of under it: those of a watched property and of a message */
+export function hideNamedValues<T extends Pick<TimelineRow, 'title' | 'componentName' | 'payload' | 'detail'> & { layer: string }>(row: T, pattern: RegExp | null, names: typeof namesSecret): T {
+  const { payload, detail } = row;
+  const change = detail?.change;
+  // a payload without keys of its own is the value of its channel
+  const beside = change || (row.layer === 'event-bus' && payload !== undefined && (typeof payload !== 'object' || Array.isArray(payload)));
+  if (!pattern || !beside || !names(row.title.slice(row.componentName?.length), pattern)) return row;
+  return { ...row, payload: HIDDEN, detail: change ? { ...detail, from: HIDDEN, to: HIDDEN } : detail };
+}
+
+/** The JSON of a message payload with Hide values applied */
+export const hideInMessage = (channel: string, json: string, pattern: RegExp | null): string =>
+  pattern && !json.startsWith('{') && namesSecret(channel, pattern) ? `"${HIDDEN}"` : hideInJson(json, pattern);
+
+// shortcut: an address encoded inside a parameter (?returnUrl=%2Fa%3Ftoken%3Dx) keeps its value; decode it if users report leaks
+const QUERY_VALUE = /([?&#;]([^?&#;=\s]+)=)[^&#;\s"'<>]*/g;
+
+/** Hides the matching query parameters of every address in a text */
+export const hideInQuery = (text: string, pattern: RegExp): string => text.replace(QUERY_VALUE, (entry, start: string, name: string) => (namesSecret(name, pattern) ? start + HIDDEN : entry));
+
+/** The JSON of a file the panel saves: matching query parameters are hidden, and the values of matching keys unless the keys are only those of the file format */
+export const stringifyFile = (value: unknown, pattern: RegExp | null, ownKeys = false): string =>
+  JSON.stringify(value, (key, v: unknown) => (!pattern || v === undefined ? v : !ownKeys && key !== '' && pattern.test(key) ? HIDDEN : typeof v === 'string' ? hideInQuery(v, pattern) : v), 2);

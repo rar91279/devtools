@@ -37,6 +37,14 @@ describe('profile file', () => {
     expect(savedAtText(parsed.savedAt)).toBe('2026-12-06 14:12');
   });
 
+  it('hides matching query parameters, but no field of the file format', () => {
+    localStorage.setItem('au-devtools.hideKeys', 'token|url|spans');
+    const text = saveProfileFile(PROFILE, { ...PAGE, url: 'http://localhost/a?token=abc&tab=b' }, AT);
+    localStorage.clear();
+    const parsed = parseProfileFile(text);
+    expect(parsed).toMatchObject({ page: { url: 'http://localhost/a?token=[hidden]&tab=b' }, profile: JSON.parse(JSON.stringify(PROFILE)) });
+  });
+
   it('ends an activity of an older file where its last row ends', () => {
     const [activity] = PROFILE.activities;
     const parsed = parseProfileFile(file({ profile: { ...PROFILE, activities: [{ ...activity, spans: [...activity.spans, { ...activity.spans[0], id: 2, end: 1601 }] }] } }));

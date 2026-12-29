@@ -9,6 +9,8 @@ export const MAX_VALUE = 120;
 const MAX_USES = 200;
 
 const list = (value: unknown): string[] => (isArray(value) ? value.map(String) : isString(value) ? [value] : []);
+/** Without the i18next locale that shows the keys */
+const locales = (value: unknown): string[] => list(value).filter((lng) => lng !== 'cimode');
 const cut = (value: unknown): string => {
   const text = isString(value) ? value : String(value);
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
@@ -138,8 +140,8 @@ export function i18nTools({ appRecords, elementLabel, i18nService, v1Instance, v
     const options = i18next.options ?? {};
     const data = i18next.store?.data ?? {};
     const locale = String(service.getLocale());
-    const loaded = Object.keys(data).filter((lng) => lng !== 'cimode');
-    const supported = list(options.supportedLngs).filter((lng) => lng !== 'cimode');
+    const loaded = locales(Object.keys(data));
+    const supported = locales(options.supportedLngs);
     const chain = list(i18next.languages);
     const rows = catalog(data, options.keySeparator === false ? '' : String(options.keySeparator ?? '.'));
     const defaultNs = defaultNsOf(options);

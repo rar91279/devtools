@@ -329,6 +329,40 @@ describe('timeline recorder: events rows', () => {
     expect(Object.keys(row.payload as object).sort()).toEqual(['button', 'clientX', 'clientY', 'isTrusted', 'target.value', 'type']);
   });
 
+  describe('typed values', () => {
+    const typed = (attributes: Record<string, string>, pattern: RegExp | null) => {
+      const s = setup();
+      s.deps.secret = () => pattern;
+      s.record(['events']);
+      const input = Object.assign(document.createElement('input'), { value: 'hunter2' });
+      for (const [name, value] of Object.entries(attributes)) input.setAttribute(name, value);
+      s.binding.handleEvent({ type: 'keyup', key: 'h', code: 'KeyH', target: input });
+      return s.rows()[0].payload;
+    };
+    const HIDDEN_KEYS = { type: 'keyup', key: '[hidden]', code: '[hidden]', 'target.value': '[hidden]', 'target.checked': false };
+    const SHOWN = { type: 'keyup', key: 'h', code: 'KeyH', 'target.value': 'hunter2', 'target.checked': false };
+
+    it('hides what is typed into a password field, also with Hide values empty', () => {
+      expect(typed({ type: 'password' }, /password/i)).toEqual(HIDDEN_KEYS);
+      expect(typed({ type: 'password' }, null)).toEqual(HIDDEN_KEYS);
+    });
+
+    it('hides it in a field whose name or id matches Hide values, and shows it in others', () => {
+      expect(typed({ name: 'apiToken' }, /token/i)).toEqual(HIDDEN_KEYS);
+      expect(typed({ id: 'login-token' }, /^token$/i)).toEqual(HIDDEN_KEYS);
+      expect(typed({ name: 'apiToken' }, null)).toEqual(SHOWN);
+      expect(typed({ name: 'city' }, /token/i)).toEqual(SHOWN);
+    });
+
+    it('reads the field inside a shadow root, where the target is its host', () => {
+      const s = setup();
+      s.record(['events']);
+      const field = Object.assign(document.createElement('input'), { type: 'password' });
+      s.binding.handleEvent({ type: 'keyup', key: 'h', code: 'KeyH', target: { value: 'hunter2', checked: false }, composedPath: () => [field] });
+      expect(s.rows()[0].payload).toEqual(HIDDEN_KEYS);
+    });
+  });
+
   it('caps the target at 60 characters', () => {
     const s = setup();
     s.button.className = 'a'.repeat(100);

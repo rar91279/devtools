@@ -1,5 +1,7 @@
 import type { Activity, ProfileSnapshotV3, SavedProfile, WaterfallSpan } from '../shared/types';
 import { untilLastRow } from '../shared/profile';
+import { stringifyFile } from '../shared/hide-secrets';
+import { readHidePattern } from '../sidebar/preferences';
 
 export const MAX_PROFILE_BYTES = 20_000_000;
 export const NOT_A_PROFILE = 'This file is not an Aurelia DevTools profile.';
@@ -31,7 +33,7 @@ export function savedAtText(savedAt: string): string {
 export const savedProfile = (profile: ProfileSnapshotV3, page: SavedProfile['page'], at = new Date()): SavedProfile =>
   ({ format: 'aurelia-devtools-profile', version: 1, savedAt: at.toISOString(), page, profile });
 
-export const saveProfileFile = (profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date): string => JSON.stringify(savedProfile(profile, page, at), null, 2);
+export const saveProfileFile = (profile: ProfileSnapshotV3, page: SavedProfile['page'], at: Date): string => stringifyFile(savedProfile(profile, page, at), readHidePattern(), true);
 
 const MAX_SPAN_DEPTH = 64;
 const TRIGGER_KINDS = new Set(['navigation', 'event', 'activation', 'updates']);

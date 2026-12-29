@@ -1,6 +1,6 @@
 import type { PanelTimelineLayer, PanelTimelineRow, SavedTimeline } from '../shared/types';
 import { TIMELINE_LAYERS } from '../shared/types';
-import { stringifyHidden } from '../shared/hide-secrets';
+import { hideNamedValues, namesSecret, stringifyFile } from '../shared/hide-secrets';
 import { readHidePattern } from '../sidebar/preferences';
 import { MAX_PROFILE_BYTES, TOO_LARGE, isRecord, isTime, stampedFileName } from './profile-file';
 
@@ -12,8 +12,9 @@ const LAYERS = new Set<PanelTimelineLayer>([...TIMELINE_LAYERS, 'store']);
 export const timelineFileName = (url: string, at: Date): string => stampedFileName('timeline', url, at);
 
 export function saveTimelineFile(rows: PanelTimelineRow[], page: SavedTimeline['page'], dropped: number, at: Date): string {
-  const saved: SavedTimeline = { format: 'aurelia-devtools-timeline', version: 1, savedAt: at.toISOString(), page, dropped, rows };
-  return stringifyHidden(saved, readHidePattern());
+  const hide = readHidePattern();
+  const saved: SavedTimeline = { format: 'aurelia-devtools-timeline', version: 1, savedAt: at.toISOString(), page, dropped, rows: rows.map((row) => hideNamedValues(row, hide, namesSecret)) };
+  return stringifyFile(saved, hide);
 }
 
 const isRow = (row: unknown): row is PanelTimelineRow =>

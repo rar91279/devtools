@@ -1,5 +1,5 @@
 import { errorText } from '../hook/error-text';
-import { isFunction } from '../hook/natives';
+import { getProto, isFunction } from '../hook/natives';
 import type { PluginKit } from './kit';
 
 type Controllers = () => Array<{ controller: any; component: string; property: string }>;
@@ -37,7 +37,7 @@ export function timelineTools({ appRecords, i18nService, record, controllers }: 
         return name;
       };
       const wrap = (proto: any) => {
-        while (proto && !Object.hasOwn(proto, 'validate')) proto = Object.getPrototypeOf(proto);
+        while (proto && !Object.hasOwn(proto, 'validate')) proto = getProto(proto);
         if (!proto || wrapped.has(proto)) return;
         wrapped.add(proto);
         const original = proto.validate.__auWrapped ?? proto.validate;
@@ -57,7 +57,7 @@ export function timelineTools({ appRecords, i18nService, record, controllers }: 
         proto.validate = wrapper;
         off.push(() => (proto.validate = original));
       };
-      for (const { controller } of controllers?.() ?? []) wrap(Object.getPrototypeOf(controller));
+      for (const { controller } of controllers?.() ?? []) wrap(getProto(controller));
       for (const app of appRecords()) {
         // Aurelia 1: the global validation-errors attribute injects Lazy.of(ValidationController)
         wrap(app.aurelia?.resources?.getAttribute?.('validation-errors')?.target?.inject?.()?.[1]?._key?.prototype);
@@ -71,7 +71,7 @@ export function timelineTools({ appRecords, i18nService, record, controllers }: 
             const construct = factory.construct.__auWrapped ?? factory.construct;
             const wrapper = function (this: any) {
               const controller = construct.apply(this, arguments);
-              wrap(Object.getPrototypeOf(controller));
+              wrap(getProto(controller));
               return controller;
             };
             wrapper.__auWrapped = construct;

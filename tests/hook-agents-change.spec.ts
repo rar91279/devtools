@@ -59,6 +59,18 @@ describe('aurelia_act', () => {
     await refused();
   });
 
+  it('takes a missing payload as none, except for an Aurelia 2 action', async () => {
+    const { api, act, hooks } = actor();
+    api.allowAgentActions(true);
+    await act({ action: 'publish', channel: 'counter:changed' });
+    expect(hooks.publishMessage).toHaveBeenCalledWith(0, 'counter:changed', 'null', undefined, 'agent');
+    await act({ action: 'dispatch', store: 'default', name: 'setFilter' });
+    expect(hooks.storeDispatch).toHaveBeenCalledWith('default', '[]', 'setFilter', 'agent');
+    hooks.getStoreSnapshot = () => ({});
+    await act({ action: 'dispatch', store: 'default' });
+    expect(hooks.storeDispatch).toHaveBeenLastCalledWith('default', undefined, undefined, 'agent');
+  });
+
   it('runs each action, marks its records and names the call that shows the effect', async () => {
     const { api, act, hooks } = actor();
     api.allowAgentActions(true);

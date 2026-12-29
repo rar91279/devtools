@@ -208,6 +208,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     walkControllers,
     getInstanceId,
     sanitize: (value) => sanitizeForTransport(value),
+    secret: () => agent.hideKeys(),
     unparse: (ast) => unparseExpression(ast),
     emit: stream.emit,
     protoOf,

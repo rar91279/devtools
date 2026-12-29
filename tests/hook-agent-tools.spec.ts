@@ -239,6 +239,12 @@ describe('agent tools', () => {
     ]);
   });
 
+  it('hides a message without keys of its own on a channel with a hidden name', async () => {
+    const rows = [{ id: 'r1', seq: 1, t: 1, layer: 'event-bus', title: 'token:changed', payload: 'abc' }, { id: 'r2', seq: 2, t: 2, layer: 'event-bus', title: 'user:changed', payload: 'abc' }];
+    const { run } = discover({ timeline: () => ({ rows, dropped: 0, timeOrigin: 0, config: { recording: true, layers: TIMELINE_LAYERS, bufferSize: 500 } }) as any });
+    expect((await run('aurelia_timeline', { action: 'rows' })).rows.map((row: any) => row.payload)).toEqual(['[hidden]', 'abc']);
+  });
+
   it('says when the Timeline is not recording', async () => {
     const result = await discover({ timeline: snapshot(false) }).run('aurelia_timeline', { action: 'rows' });
     expect(result.recording).toBe(false);

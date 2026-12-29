@@ -17,6 +17,7 @@ import { changePreview } from '../shared/value-preview';
 import type { ExcludeRules } from './exclude-rules';
 import { errorText, guarded } from './error-text';
 import { isArray, isFunction, isString } from './natives';
+import { HIDDEN, namesSecret } from '../shared/hide-secrets';
 
 type Controller = any;
 
@@ -25,6 +26,8 @@ export interface TimelineDeps {
   walkControllers: (roots: Controller[]) => Iterable<WalkedController>;
   getInstanceId: (controller: Controller) => string;
   sanitize: (value: unknown) => unknown;
+  /** The Hide values pattern */
+  secret?: () => RegExp | null;
   unparse?: (ast: unknown) => string;
   emit: (kind: 'timeline' | 'timeline-config', payload: TimelineRow | { recording: boolean; agent?: boolean }) => void;
   protoOf: (obj: unknown, ctorName: string) => any;
@@ -347,6 +350,13 @@ export function createTimeline(deps: TimelineDeps): Timeline {
     for (const key of EVENT_FIELDS) if (event?.[key] !== undefined) payload[key] = event[key];
     if (event?.target?.value !== undefined) payload['target.value'] = event.target.value;
     if (event?.target?.checked !== undefined) payload['target.checked'] = event.target.checked;
+    // the innermost element: outside a shadow root the target is its host
+    const field = event?.composedPath?.()[0] ?? event?.target;
+    const secret = deps.secret?.();
+    // what is typed into a password field is never recorded, whatever Hide values says
+    if (field?.type === 'password' || (secret && namesSecret(`${field?.name} ${field?.id} ${field?.autocomplete}`, secret))) {
+      for (const key of ['key', 'code', 'target.value']) if (key in payload) payload[key] = HIDDEN;
+    }
     const row = push({
       layer: 'events',
       t: deps.now(),
