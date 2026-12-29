@@ -1812,7 +1812,7 @@ Checked, nothing to cut: Timeline (a state change only), Services (no visible ch
 | D-8, D-10, D-14, U14 docs for developers | no `e2e/README.md`; AGENTS.md stale; design-constraints.md:146 theme override | 0 | 86/5 |
 | D-15, D-17 user guide | `user-guide.md:3343-3349`; production build hint | 0 | 86/5 |
 | D-16 agent tool actions | `agent-tools.ts:200, 221` (any action returns status), `:188` | +60 | 86/5 |
-| D-13 `.gitattributes` | none; 266 files CRLF in this checkout | 0 | defer, ASK USER 2 |
+| D-13 `.gitattributes` | none; 266 files CRLF in this checkout | 0 | same point as under round 90 |
 | D-18 orchestrator context, CLAUDE.md | belong to the user | 0 | drop for agents; named in the report |
 | U13 reason on keyboard focus | needs a context menu | 0 | drop (user: no context menu) |
 | H12 "@attached" store row | acceptable behaviour | 0 | drop |
@@ -1874,7 +1874,7 @@ Kept open, only their QA task is left: `e2e-flaky-causes` (router under SLOW; th
 | `waitForTimeout` outside the flaky specs (D-2 rest) | 154 calls; top files sidebar 16, plugins-devtools 6, aurelia1-devtools 6, console-references 5 | 0 | 87/2 `fixed-waits-sweep` (top four files) |
 | QA unchecked: 3 s install wait on a frame without hook.js | prehook in all frames, hook.js only in `activeFrames()`; highlight uses the key's frame | 0 | 87/2, verify first, fix only at a cause |
 | QA unchecked: Map, Set, Date previews and the class pattern | `CLASS_PREVIEW` needs `Name {`; previews read `Map(2) {` and `Set(1) {` | 0 | done, no work |
-| `.gitattributes` (D-13) | not added | 0 | defer, ASK USER 2 (unanswered from round 86) |
+| `.gitattributes` (D-13) | not added | 0 | same point as under round 90 |
 | CI sharding | no CI run since round 86 (not pushed) | 0 | built in 91/2 `e2e-ci-shards` (a1809a05): four shards |
 | Other window shortcut listeners in the bubble phase (found by `slow-runner-flakes`) | Timeline, Profiler and Memory `onWindowKeydown`, inspector-view and property-list listen on `window` without capture, so the DevTools key forwarder on `document` sees Ctrl+F and friends first, as the Router tab and Messaging did | 0 | built in 88/3 `window-shortcuts-capture`, all five |
 
@@ -1936,10 +1936,10 @@ Archived in the planning commit, with `--skip-specs` because their deltas are al
 | Market research: drawn dependency graph | the user closed #84; round 85 built getter rows instead (noise rule) | – | not offered |
 | Post-RC1 gap 9 Performance track entry to the panel | Chrome offers extensions no reveal hook for a track entry (round 57 note, not re-proven) | – | not picked: needs a Chrome API |
 | Post-RC1 gap 11 SSR | the research table already lists SSR and hydration as built | 0 | stale row, no work |
-| Update causes, per-binding carry | needs `AsyncContext` (Waiting 10) | – | waits for Chrome |
-| `.gitattributes` (D-13) | not added | 0 | deferred, ASK USER 2 of round 86 (the user: stays deferred) |
+| Update causes, per-binding carry | needs `AsyncContext` (Waiting 10) | – | same point as Waiting 10 |
+| `.gitattributes` (D-13) | not added | 0 | same point as under round 90 (the user: stays deferred) |
 | CI sharding | no CI run since round 86 (not pushed) | 0 | built in 91/2 `e2e-ci-shards` (a1809a05): four shards |
-| Screenshot spec fixed waits | 60 settle waits, only QA runs the docs run, no flakiness reported | 0 | deferred |
+| Screenshot spec fixed waits | 60 settle waits, only QA runs the docs run, no flakiness reported | 0 | same point as under round 90 |
 
 ### Noise pass (UX expert, 2026-12-22)
 
@@ -1985,9 +1985,9 @@ Archived in the planning commit, with `--skip-specs` because their deltas are al
 | Tab-root Find handlers without `stopPropagation` | still true: `components-tab.ts:1272`, `services-tab.ts:871`, `resources-tab.ts:378` call only `preventDefault` on Ctrl/Cmd+F from a `keydown.trigger` on the tab root; the forwarder on `document` (bubble) ignores `defaultPrevented` | 0 | 89/1 `find-in-tab-roots`: `stopPropagation` on the tab root for Find only (the element runs before `document`, so no capture listener is needed) |
 | Narrow Profiler list (round 69 note) | already fixed by `a0e313de` (2026-12-19): the CSS cap `min(var(--split-start), 3 rows)` is gone from `profiler-tab.css`; `split-pane` takes `stacked-start="60"` and clamps to `minNow`/`maxStart` itself, so `--split-start` and `aria-valuenow`/`aria-valuemax` come from the same `startSize`; `tests/split-pane.spec.ts` covers it | 0 | dropped: done; no UX review needed (nothing changes) |
 | Release candidate 2.0.0-rc.3 | `package.json` and `manifest.json` `version_name` are `2.0.0-rc.2`; 870 commits since `82b13585` (313 `feat`/`fix`); rc.2 named as current in `README.md:13`, `docs/store/listing.md:1`, `docs/user-guide.md:3058`, `settings.adoc:81`; the user guide lacks the relationship and rights note | 0 | 89/2 `release-candidate-3`, built last |
-| `.gitattributes` | not added | 0 | deferred (user) |
+| `.gitattributes` | not added | 0 | same point as under round 90 (the user: stays deferred) |
 | CI read of `e2e-flaky-causes` 3.2, CI sharding | no push | 0 | done in 91/1 `e2e-ci-flakes` (the CI read) and 91/2 `e2e-ci-shards` (a1809a05) |
-| Screenshot spec fixed waits | 60 settle waits | 0 | out of this round (user) |
+| Screenshot spec fixed waits | 60 settle waits | 0 | same point as under round 90 (out of the round, by the user) |
 
 ### Noise pass (UX expert, 2026-12-22)
 
@@ -2154,7 +2154,7 @@ Round 92 budget: at most 1,400 hook bytes (overlay 900, virtual-repeat 500; mini
 | Checkbox for booleans, swapping the Save and Load icons, agent tool improvements, update causes without the Timeline, unregistered element warnings, one guide instead of two | built in round 93, all six | proposed to the user, not answered: 93/5, 93/9, 93/6, 93/7 and 93/1 |
 | Copy for AI | ruled out | until the user says otherwise |
 | Product code for the graph | built, 93/2 to 93/4 | the user decides after trying the prototype (bdaca687) |
-| A fixture with the real `@aurelia/ui-virtualization` | wait | new dependency, the user's decision |
+| A fixture with the real `@aurelia/ui-virtualization` | same point as under round 96 | new dependency, the user's decision |
 | `virtual-repeat` in the Template section's controller list | open | not asked; needs its own item reads. Still true in round 102 |
 | Picker over a modal dialog inside a shadow root | limit | the dialog is not found from the document; recorded in the design |
 | `package.json` `repository` URL | reported | names the original repository; not a help link or install step |
@@ -2224,7 +2224,7 @@ Round 93 budget: at most 3,550 hook bytes (P5 900, P7 1,000, P6 1,500, P12 150),
 | UX suggestions that differ from the prototype | reported to the user | the prototype wins |
 | Setting nested values with an agent tool | out | not asked |
 | Smaller findings under the research report's table | built in round 94 | not in the authorization: the filter "Not in use" (4e66e2e8), narrow toolbars (369da02a), types for plugin authors (aca76f3d), the dirty-checked filter (3dc87779); one order for *Sources* and *Editor* was true already |
-| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| `open-template-devtools.spec.ts:81` | same point as "CI flake" under round 92 | cause not known |
 | Copy for AI | ruled out | until the user says otherwise |
 | `CLAUDE.md` line on the docs | reported | the file holds the user's instructions, and its line stays true |
 
@@ -2303,9 +2303,9 @@ The full tables with reasons are in the design of each change.
 | Graph: frames per component, filter by kind, coloured arrows | rejected | both experts; the graph shows one component, and hiding a kind breaks the chain |
 | Graph: "Elements" for a page part | out | needs new hook code |
 | Aurelia warnings without a recording | rejected | Chrome would name our hook as the source of every warning of the page |
-| Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
+| Fixture with the real `@aurelia/ui-virtualization` | same point as under round 96 | new dependency, the user's decision |
 | Record origins on by default | built, 95/8 `record-origins-on` | the user decides with the numbers |
-| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| `open-template-devtools.spec.ts:81` | same point as "CI flake" under round 92 | cause not known |
 | `CLAUDE.md` line about the docs | done 2026-12-24 (beaa6b29) | waits for the user's yes to the new wording; the line names the two guides as they are |
 | Copy for AI | ruled out | until the user says otherwise |
 
@@ -2368,8 +2368,8 @@ Read in code unless a measurement is named.
 | Cancel reason in Timeline and Profiler | ASK USER | not in the ruling; the docs page is the user's unfinished edit |
 | Agent tools | built in round 96 | user decision |
 | Manual check of the agent tools through chrome-devtools-mcp | done, 96/0 `agent-real-client` | the same question |
-| Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
-| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| Fixture with the real `@aurelia/ui-virtualization` | same point as under round 96 | new dependency, the user's decision |
+| `open-template-devtools.spec.ts:81` | same point as "CI flake" under round 92 | cause not known |
 | `CLAUDE.md` line about the docs | done 2026-12-24 (beaa6b29) | waits for the user's yes to the new wording; the line names the two guides as they are |
 | Copy for AI | ruled out | until the user says otherwise |
 
@@ -2440,7 +2440,7 @@ Read in code unless a measurement is named.
 | Agents and apps in iframes | open | elements and ids of the top page only, as today |
 | `CLAUDE.md`: `hook-agents.js` in the build output, docs line | open, one part | the user's file. The docs line is done (beaa6b29); `hook-agents.js` and `hook-plugins.js` are still missing |
 | Fixture with the real `@aurelia/ui-virtualization` | open | new dependency, the user's decision |
-| `open-template-devtools.spec.ts:81` | watch | cause not known |
+| `open-template-devtools.spec.ts:81` | same point as "CI flake" under round 92 | cause not known |
 | Copy for AI | ruled out | until the user says otherwise |
 
 ### Found by the ten jobs
@@ -2524,10 +2524,9 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 |---|---|---|
 | `next` of the leak check beside the one in the Memory tab (ponytail review of round 96) | open | not the same code; one version for both costs hook bytes |
 | Job 6 on Aurelia 1: the guard of a closed route is not named | built, 101/7 | the event of the navigation names it |
-| The other rows of "Found by the ten jobs" | open | nobody asked for them, and most need hook bytes |
 | Old and new text of an interpolation in Updates; the event behind a store action without a recording | built, both: 98/3 with 99/17, and 99/22 (b0390228) | candidates of the review, not accepted yet; built later |
 | A value that a template sets in a bundle with Aurelia inside names Aurelia's own function in the Console (97/10) | open | the page has no source map; the Timeline checks the original file and shows nothing |
-| `aurelia_profiler` answers the longest long frame of an activity, `longFrame: { ms, script }`, in the words of the panel (97/11) | done in part in 102/12 | hook-agents.js has 20 bytes left; `frameScriptText` in `src/shared/profile.ts` gives the words. What is left stands under round 98 |
+| `aurelia_profiler` answers the longest long frame of an activity, `longFrame: { ms, script }`, in the words of the panel (97/11) | done in part in 102/12, the rest is the same point as under round 98 | hook-agents.js has 20 bytes left; `frameScriptText` in `src/shared/profile.ts` gives the words. What is left stands under round 98 |
 | Item text on Aurelia 1 by key | not possible | its `repeat` has no key |
 
 ### Found by the QA of round 97
@@ -2536,11 +2535,11 @@ Taken along from "Found by the ten jobs": the router's raw reason on a cancelled
 |---|---|---|
 | The first rows of a very large tree come later: with 5,000 components after 0.76 to 0.79 s instead of 0.59 to 0.61 s on Aurelia 2, and after 0.87 to 0.88 s instead of 0.55 to 0.58 s on Aurelia 1 | Fixed after QA: 551 to 569 ms on Aurelia 2, 501 to 543 ms on Aurelia 1. The rows and the left-out ids are walked without the observation | Three runs each against `cd44df97`; the comparison of builds names a0208d1c (97/8). `hiddenIds` and the new counts in `components-tab.ts` walk the whole tree through Aurelia's observation. Unwrapping the tree in `hiddenIds` alone brought it to 0.67 s and 0.77 to 0.84 s, so the counts need a look too. The tree read itself is not slower |
 | The app menu still counts the router's link attributes ("7 attributes"), the status bar does not ("1 attribute") | Fixed after QA. | `tally` in `overview-tab.ts` counts all attributes; seen with two apps on the page |
-| "Dispatched from" says "a template binding or other framework code" only when Aurelia is in files of its own, such as on a dev server | open | in a bundle its frames have the address of the app's script |
+| "Dispatched from" says "a template binding or other framework code" only when Aurelia is in files of its own, such as on a dev server | same point as "Dispatched from" under round 98 | in a bundle its frames have the address of the app's script |
 | The recording dot of the Profiler stays when an agent stops its recording while another tab is shown, until the Profiler tab is opened | Done in 98/20 | `poll()` in `profiler-tab.ts` asks only while its tab is visible; the same with the build of `cd44df97` |
 | A plugin that an app adds itself, such as Cart, is not in the Plugins line of the Overview | built, 100/8 (93ef061b) | the line lists only the plugins the hook knows. A plugin of the app with a panel stands there now |
 | Computed rows had three hover icons in the middle of the row where property rows have the row menu (found by the user) | Fixed after QA. | every accessor is a property row now, with its menu, W, B and Alt+L |
-| An item text that changes alone stays old in the tree until the next tree read (97/12) | open | following it needs an observer on the page's texts, and hook.js is nearly full |
+| An item text that changes alone stays old in the tree until the next tree read (97/12) | same point as under round 98 | following it needs an observer on the page's texts, and hook.js is nearly full |
 | Everything in section 6 of the review | ruled out | rejected there |
 
 ## Round 98
@@ -2629,7 +2628,6 @@ Taken along because it is the same code: the recording dot of the Profiler that 
 | Sections read once when opened (Reactivity values, Template, Scope chain) do not follow the page by the read of the shown values | open | 98/5 covers the values the review names |
 | The forced colours of the Profiler's legend (`.wf-swatch-read`, `.wf-swatch-wait`) and of the band in the Waterfall (`.wf-band`) never take effect: normal rules of more weight, or later in the file, beat them | Done in 98/21 | 98/13 only deletes; these need a stronger or later rule. Fits 98/21 |
 | Dead rules outside bars and buttons: `overflow` of the Store's and Resources' column headers, and rules a later one of the same file repeats (`.leak-check h2`, `.store-index`, `.component-name`, `.setting-group`) | open | still true in round 102 for `.store-index` and `.setting-group`, the others not compared again; 98/13 names bars and buttons; 98/15 and 98/19 touch the lists and the empty texts |
-| The other open rows of rounds 96 and 97 | open | other code, or hook bytes |
 | The outline label on the page and the Performance track write durations with one decimal; section counts of the inspector and Validation and the "<n> more" lines with a small limit are not grouped | open | 98/4: no hook bytes planned; such counts rarely reach 1,000. In round 102 the filtered counts of the inspector and "and n more" of Validation are grouped, the durations on the page are not |
 | Section 6 of the review and section 3 of the audit | ruled out | rejected or left out there |
 
@@ -2727,7 +2725,6 @@ Checked against HEAD:
 | A watch on a service in a root container goes on when the app is stopped but the page stays | open | seen while building 99/20; it ends when DevTools closes |
 | A watch of a field that is not observed does not come back after a reload | open, asked | the hook never creates an observer by itself; ASK USER 4 of round 99 |
 | The leak check leads to the hook that added the listener; Reactivity names the method the template calls; Aurelia 1 hides `type: undefined` in the Store; an open list follows the page faster than once a second | open | wishes of the two experts of the third review, checked by nobody |
-| The open rows of rounds 96 to 98 | open | other code, or hook bytes |
 | Section 6 of the third review, section 5 of the second audit | ruled out | rejected or left out there |
 
 ### Found by the QA of round 99
@@ -2921,7 +2918,6 @@ Checked against HEAD:
 | On Aurelia 1 a `canDeactivate` that stopped a navigation is not named | built, 102/6 | needs more bytes in `hook.js`; 101/7 names `authorize` steps and `canActivate` |
 | On Aurelia 1 nobody is named when a redirect led to another one: a guard to a page whose guard says no or redirects, a redirect route to a page with a guard, or the other way round | built, 102/7 | found in 101/7: matching each step with the result of its own pipeline cost about 200 bytes more than the limit of the item |
 | An object or array closed with `Object.preventExtensions` alone still offers *Add property* or *Add item*, which is refused with a message | open | found in 101/16: a mark of its own needs more bytes in `hook.js`, which has 50 left; its fields can be edited and deleted |
-| The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
 
 ### Found by the QA of round 101
 
@@ -3007,4 +3003,3 @@ Checked against HEAD:
 |---|---|---|
 | Agents get the lifecycle step of "Most time in" | open | measured in 102/12: 632 bytes more in `hook-agents.js`, 299 over the bar; `aurelia_profiler` with `component` lists the steps of one startup |
 | Agents get store actions in `aurelia_timeline` and the method behind "Most time in" | open | needs bytes in both scripts; the store tool reads the actions |
-| The rows that wait for the user, those with "no fix planned", and wishes nobody checked | open | see "Not taken" in the roadmap |
