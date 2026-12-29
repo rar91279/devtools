@@ -236,6 +236,16 @@ describe('openLocated', () => {
     expect(findFunction.mock.calls).toEqual([['class UserCard {}'], ['class LeakyPanel {}']]);
   });
 
+  it('looks for a template in the kept scripts only, because each selection asks for it', async () => {
+    ChromeTest.setEvalImplementation((_expression, callback) => callback({ text: 'class UserCard {}' }));
+    const findFunction = mock(async () => null);
+    const findInKept = mock(async () => null);
+    host.locator = { findFunction, findInKept, byName: async () => [], templateFor: async () => null };
+    expect(await host.findTemplate('aui-4', 'user-card')).toBeNull();
+    expect(findInKept.mock.calls).toEqual([['class UserCard {}']] as never);
+    expect(findFunction).not.toHaveBeenCalled();
+  });
+
   it('passes the locator error through', async () => {
     locate.mockImplementation(async () => ({ error: 'No source map for a.js. Turn on source maps in your build to open the original file.' }));
     expect(await run(await host.locateForEditor(site), prefs('zed'))).toEqual({ ok: false, message: 'No source map for a.js. Turn on source maps in your build to open the original file.' });

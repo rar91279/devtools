@@ -1338,7 +1338,8 @@ export class SidebarDebugHost {
 
   /** The component's template file, next to its located class or by its name; null when no map source holds it. Its `url` only when Sources would show HTML there. */
   async findTemplate(componentId: string, componentName: string): Promise<LocatedFile | null> {
-    const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName });
+    // Runs with each selection, so it reads no script twice
+    const located = await this.locateForEditor({ kind: 'component', id: componentId, componentName }, (text) => this.locator.findInKept(text));
     const found = await this.locator.templateFor('file' in located ? located.file : null, componentName);
     if (!found?.url) return found;
     const contents = await resourceContents(found.url);
@@ -1437,7 +1438,7 @@ export class SidebarDebugHost {
   readonly openExternal = (url: string): Promise<boolean> =>
     chrome.tabs.update(chrome.devtools.inspectedWindow.tabId, { url }).then(() => true, () => false);
 
-  async locateForEditor(target: EditorTarget): Promise<Located | { error: string; choices: SourcePath[] }> {
+  async locateForEditor(target: EditorTarget, find = (text: string) => this.locator.findFunction(text)): Promise<Located | { error: string; choices: SourcePath[] }> {
     if (target.kind === 'site') return this.locateSite(target.site);
     if (target.kind === 'template') return { file: target.file, line: 1, column: 1 };
     const code = target.kind === 'component' ? sourceTextVia('getComponentType', target.id)
@@ -1453,7 +1454,7 @@ export class SidebarDebugHost {
     if (!page) return { error: NOT_FOUND };
     if ('error' in page) return target.kind === 'service' && page.error === 'no-class' ? { error: noServiceClass(target.name) } : page;
     if ('site' in page) return this.locateSite(page.site);
-    const position = await this.locator.findFunction(page.text);
+    const position = await find(page.text);
     if (position) return this.locator.locate(position.url, position.line, position.column);
     // A name match would open the class at line 1, not the hook
     const name = target.kind === 'component' || target.kind === 'route' ? target.componentName : undefined;

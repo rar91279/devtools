@@ -242,11 +242,11 @@ class B { ${hook} }` });
       expect(fetchScript).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps no HTML fallback page served for an original URL and fetches it only once', async () => {
+    it('keeps no HTML fallback page served for an original URL and fetches it once per look', async () => {
       const fetchScript = mock(async () => ({ text: '<!DOCTYPE html><html><body>app</body></html>', sourceMap: null }));
       const l = new SourceLocator({ scripts: async () => [], originals: async () => [DEV], fetchText: async () => null, fetchScript });
-      expect(await l.findFunction('class UserCard { x = 1 }')).toBeNull();
-      expect(await l.findFunction('class UserCard { x = 1 }')).toBeNull();
+      expect(await l.findInKept('class UserCard { x = 1 }')).toBeNull();
+      expect(await l.findInKept('class UserCard { x = 1 }')).toBeNull();
       expect(fetchScript).toHaveBeenCalledTimes(1);
       expect(await (l as unknown as { texts: Map<string, Promise<string | null>> }).texts.get(DEV)).toBeNull();
     });
@@ -255,6 +255,64 @@ class B { ${hook} }` });
       const { l, fetchScript } = devLocator([B]);
       expect(await l.findFunction('class UserCard { x = 1 }')).toEqual({ url: B, line: 1, column: 2 });
       expect(fetchScript).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a second look', () => {
+    const DEV = 'http://localhost:4193/src/components/user-card.ts';
+    const CODE = 'class UserCard { x = 1 }';
+    const DEV_MAP = JSON.stringify({ version: 3, sources: ['user-card.ts'], mappings: 'AAAA;EAWE' });
+    const served = (map = DEV_MAP) => `var a=1;\n  ${CODE}\n//# sourceMappingURL=data:application/json;base64,${btoa(map)}`;
+    const PLACE = { file: { relative: 'src/components/user-card.ts' }, url: DEV, line: 12, column: 3 };
+
+    /** Each read of the script gives the next text, the last one again and again */
+    function changing(...texts: string[]) {
+      const content = mock(async () => (texts.length > 1 ? texts.shift()! : texts[0]));
+      const l = new SourceLocator({
+        scripts: async () => [{ url: DEV, content }],
+        fetchText: async () => null,
+        fetchScript: async () => ({ text: null, sourceMap: null }),
+      });
+      return { l, content };
+    }
+
+    it.each([
+      ['a text without the class', 'class UserCard { x: number = 1 }'],
+      ['the text of the source, which holds the class and names no map', `\n\n${CODE}`],
+      ['a map without the place', served(JSON.stringify({ version: 3, sources: ['user-card.ts'], mappings: 'AAAA' })).replace('var a=1;\n', 'var a=1;\n\n\n')],
+    ])('finds the class when the first read gave %s', async (_name, first) => {
+      const { l, content } = changing(first, served());
+      const position = await l.findFunction(CODE);
+      expect(position).toEqual({ url: DEV, line: 1, column: 2 });
+      expect(await l.locate(position!.url, position!.line, position!.column)).toEqual(PLACE);
+      expect(content).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads the scripts once more for a class that is in none, and again at the next click', async () => {
+      const { l, content } = changing('var a=1;');
+      expect(await l.findFunction(CODE)).toBeNull();
+      expect(content).toHaveBeenCalledTimes(2);
+      expect(await l.findFunction(CODE)).toBeNull();
+      expect(content).toHaveBeenCalledTimes(3);
+    });
+
+    it('is shared by two clicks at once', async () => {
+      const { l, content } = changing('var a=1;', served());
+      const position = { url: DEV, line: 1, column: 2 };
+      expect(await Promise.all([l.findFunction(CODE), l.findFunction(CODE)])).toEqual([position, position]);
+      expect(content).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not happen for code that is found, for a place of a stack or for a look at the kept texts', async () => {
+      const found = changing(served());
+      await found.l.findFunction(CODE);
+      await found.l.findFunction(CODE);
+      expect(found.content).toHaveBeenCalledTimes(1);
+      const missing = changing('var a=1;');
+      expect(await missing.l.locate(DEV, 0, 0)).toHaveProperty('error');
+      expect(await missing.l.locate(DEV, 4, 0)).toHaveProperty('error');
+      expect(await missing.l.findInKept(CODE)).toBeNull();
+      expect(missing.content).toHaveBeenCalledTimes(1);
     });
   });
 

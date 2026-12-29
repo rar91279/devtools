@@ -93,16 +93,28 @@ export class SourceLocator {
   private readonly texts = new Map<string, Promise<string | null>>();
   private readonly maps = new Map<string, Promise<LoadedMap | { error: string }>>();
   private readonly headers = new Map<string, Promise<string | null>>();
+  private round = 0;
 
   constructor(private readonly deps: LocatorDeps) {}
 
   clear(): void {
+    this.round++;
     this.texts.clear();
     this.maps.clear();
     this.headers.clear();
   }
 
+  /** For a click: reads the scripts of the page anew and looks once more when the kept ones do not lead to a file. For a moment after a reload DevTools can give the text of the source instead of the served one. */
   async findFunction(text: string): Promise<GeneratedPosition | null> {
+    const { round } = this;
+    const found = await this.findInKept(text);
+    if (found && 'file' in (await this.locate(found.url, found.line, found.column))) return found;
+    // Two clicks at once share the second look
+    if (round === this.round) this.clear();
+    return this.findInKept(text);
+  }
+
+  async findInKept(text: string): Promise<GeneratedPosition | null> {
     const needle = text.slice(0, NEEDLE_LENGTH);
     // The page's HTML last: most code is in script files, and it spares reading the HTML
     const scripts = await this.deps.scripts();
