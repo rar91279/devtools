@@ -34,6 +34,15 @@ test.describe('Leak check in real DevTools', () => {
     return { app, panel };
   }
 
+  const toggleProfiler = async (panel: Cdp) => {
+    await showTab(panel, 'Profiler');
+    await expect.poll(() => panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-profiler .record-btn'); b?.click(); return !!b; })()`)).toBe(true);
+    await showTab(panel, 'Memory');
+  };
+  const profiling = (app: Page) => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording);
+  // The report of a run then shows how often the first check named something that nothing holds
+  const noteFalseReport = async (panel: Cdp) => test.info().annotations.push({ type: 'confirmed once', description: (await texts(panel, '.leak-row-line')).join(', ') });
+
   async function runCheck(panel: Cdp, firstTrip: () => Promise<void>, secondTrip = firstTrip, again = true) {
     if (again) await expect.poll(() => press(panel, 'Check for leaks')).toBe(true);
     await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 1 of 3');
@@ -51,6 +60,7 @@ test.describe('Leak check in real DevTools', () => {
     const reasons = await texts(panel, '.leak-reasons li');
     const unexplained = !reasons.length || reasons.some((reason) => reason.startsWith('No reason the extension can see'));
     if (again && (await text(panel, '.leak-result-heading')) !== NO_LEAKS && unexplained) {
+      await noteFalseReport(panel);
       expect(await press(panel, 'Start again')).toBe(true);
       await runCheck(panel, firstTrip, secondTrip, false);
     }
@@ -117,6 +127,28 @@ test.describe('Leak check in real DevTools', () => {
     panel.close();
   });
 
+  for (const [name, url] of [['Aurelia 2', 'http://localhost:4192/?leak'], ['Aurelia 1', 'http://localhost:4175/?leak']]) {
+    test(`finds the leaky panel right after a Profiler recording on ${name}`, async () => {
+      const { app, panel } = await openMemory(url);
+      await expect(app.locator('.leaky-panel')).toBeVisible();
+      const toggleTwice = async () => {
+        await app.click('.toggle-leaky');
+        await expect(app.locator('.leaky-panel')).toHaveCount(0);
+        await app.click('.toggle-leaky');
+        await expect(app.locator('.leaky-panel')).toBeVisible();
+      };
+      await toggleProfiler(panel);
+      await expect.poll(() => profiling(app)).toBe(true);
+      await toggleTwice();
+      await toggleProfiler(panel);
+      await expect.poll(() => profiling(app)).toBe(false);
+      await runCheck(panel, toggleTwice);
+      expect(await text(panel, '.leak-row-line')).toBe('leaky-panel');
+      expect(await texts(panel, '.leak-reasons li')).toContain('Still listening on window for "resize" (added in attached())');
+      panel.close();
+    });
+  }
+
   test('names the Aurelia 1 route whose activate subscribed before its component existed', async () => {
     const { app, panel } = await openMemory('http://localhost:4175/?leak');
     await expect(app.locator('.nav-leaky')).toBeVisible();
@@ -153,30 +185,25 @@ test.describe('Leak check in real DevTools', () => {
       await app.click('.nav-home');
       await expect(app.locator('.home-page')).toBeVisible();
     };
-    const toggleProfiler = async () => {
-      await showTab(panel, 'Profiler');
-      await expect.poll(() => panel.eval<boolean>(`(() => { const b = document.querySelector('#panel-profiler .record-btn'); b?.click(); return !!b; })()`)).toBe(true);
-      await showTab(panel, 'Memory');
-    };
-    const profiling = () => app.evaluate(() => (window as any).__AURELIA_DEVTOOLS_GLOBAL_HOOK__.getProfilingStatus().recording);
     for (const [button, step] of [['Check for leaks', 1], ['Start', 2]]) {
       await expect.poll(() => press(panel, String(button))).toBe(true);
       await expect.poll(() => text(panel, '.leak-step-heading')).toBe(`Step ${step} of 3`);
     }
     await trip();
-    await toggleProfiler();
-    await expect.poll(profiling).toBe(true);
+    await toggleProfiler(panel);
+    await expect.poll(() => profiling(app)).toBe(true);
     expect(await press(panel, 'Next')).toBe(true);
     await expect.poll(() => text(panel, '.leak-step-heading')).toBe('Step 3 of 3');
     await trip();
     expect(await press(panel, 'Check')).toBe(true);
     await expect.poll(() => text(panel, '[role=alert]')).toContain('Stop recording in the Profiler first');
-    await toggleProfiler();
-    await expect.poll(profiling).toBe(false);
+    await toggleProfiler(panel);
+    await expect.poll(() => profiling(app)).toBe(false);
     await expect.poll(() => press(panel, 'Check')).toBe(true);
     await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
     // the same delay of Chrome as in runCheck: on Linux a heap snapshot right after such a report finds nothing that holds the components
     if ((await text(panel, '.leak-result-heading')) !== NO_LEAKS) {
+      await noteFalseReport(panel);
       expect(await press(panel, 'Start again')).toBe(true);
       await runCheck(panel, trip, trip, false);
     }
