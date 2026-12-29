@@ -4,6 +4,10 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- **Components**: when only the iframe of the selected component reloads, the tab finds the same component again, as after a reload of the page. Before, the inspector could show another component of the new document without a word. The element picker stops then too. Aurelia 1 and 2.
+
 ## [2.0.0-rc.5] - 2026-12-29
 
 Fifth release candidate for 2.0.0. Changes since 2.0.0-rc.4.

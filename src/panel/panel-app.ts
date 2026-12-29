@@ -527,6 +527,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
 
   override onSelectedFrameReloaded(): void {
     super.onSelectedFrameReloaded();
+    this.clearSelection();
     this.frameRetries = NAVIGATION_RETRIES;
     this.frameReloads++;
     this.resetProblems();

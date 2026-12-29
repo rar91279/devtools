@@ -2065,7 +2065,7 @@ describe('PanelApp frames', () => {
     expect([app.selectedFrame, app.frames.length]).toEqual([IFRAME.url, 3]);
   });
 
-  it('tells the tabs a reload of the selected frame alone, reads its problems again and keeps the selection', async () => {
+  it('tells the tabs a reload of the selected frame alone, reads its problems again and drops the component of the old document', async () => {
     await app.followFrame(IFRAME.url);
     const told: boolean[] = [];
     app.onPageNavigated((frameOnly: boolean) => told.push(frameOnly));
@@ -2073,7 +2073,7 @@ describe('PanelApp frames', () => {
     app.readProblems = mock();
     app.selectedElement = { name: 'counter' };
     app.onSelectedFrameReloaded();
-    expect([told, app.selectedFrame, app.selectedElement?.name]).toEqual([[true], IFRAME.url, 'counter']);
+    expect([told, app.selectedFrame, app.selectedElement]).toEqual([[true], IFRAME.url, null]);
     expect([app.problems.reset.mock.calls.length, app.readProblems.mock.calls.length]).toEqual([1, 1]);
     app.onInspectedPageNavigated();
     expect(told).toEqual([true, false]);

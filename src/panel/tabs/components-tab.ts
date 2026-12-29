@@ -62,6 +62,12 @@ export interface UpdateCounts {
   last?: LastUpdates;
 }
 
+/** The path of a component within the app roots of its own frame */
+interface OwnPath {
+  steps: PathStep[];
+  frame: string | null;
+}
+
 type LastUpdates = NonNullable<UpdateCountsPayload['last']>;
 
 /** Start of each pending activation by component id; null when it began before tracking */
@@ -426,8 +432,10 @@ export class ComponentsTab {
   private lookingTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingSelection: string | null = null;
   private retryId: string | null = null;
-  private selectedPath: PathStep[] | null = null;
-  private restore: { path: PathStep[]; found: { id: string; depth: number } | null } | null = null;
+  private selectedPath: OwnPath | null = null;
+  private restore: { path: OwnPath; found: { id: string; depth: number } | null; frameOnly: boolean } | null = null;
+  /** From a reload of the selected frame alone until its new app is read: its rows are those of the previous document */
+  private frameWait: { frame: string; until: number } | null = null;
   private restoreTimer: ReturnType<typeof setTimeout> | null = null;
   private keptUntil = 0;
   private lastCount: number | null = null;
@@ -484,8 +492,8 @@ export class ComponentsTab {
       this.unsubscribers.push(
         this.shell.onUpdateCounts((counts, replace, last) => this.onUpdateCounts(counts, replace, last)),
         this.shell.onPageNavigated((frameOnly) => {
-          // The rest of the tree is still there, and that of the frame comes with its tree change
-          if (frameOnly) return;
+          if (frameOnly) return this.onFrameReloaded();
+          this.frameWait = null;
           this.startup.onPageNavigated();
           this.knownParents = new Map();
           this.frameTrees.clear();
@@ -497,7 +505,7 @@ export class ComponentsTab {
           this.onTimelineCleared();
           this.setPendingStarts({});
           this.previousTree = true;
-          this.startRestore();
+          this.startRestore(false);
           // The new page's hook may install after its app composed, so no tree-changed would replace the old page's tree
           this.navigationRetries = NAVIGATION_RETRIES;
           this.scheduleReload(NAVIGATION_RETRY_MS);
@@ -539,7 +547,7 @@ export class ComponentsTab {
 
   onTabActive(active: boolean): void {
     this.active = active;
-    if (!active && this.treeTimer && !this.navigationRetries) {
+    if (!active && this.treeTimer && !this.navigationRetries && !this.frameWait) {
       clearTimeout(this.treeTimer);
       this.treeTimer = null;
       this.treeStale = true;
@@ -549,6 +557,19 @@ export class ComponentsTab {
     if (!this.treeStale) return;
     this.treeStale = false;
     this.scheduleReload();
+  }
+
+  /** The rest of the tree is still there; the frame is read until its new document has an app */
+  private onFrameReloaded(): void {
+    const frame = this.shell?.selectedFrame;
+    if (!frame) return;
+    // The shell drops the component of the old document, but a frame row is one of the page
+    if (this.frameRowSelected) this.choiceShellKey = null;
+    this.frameWait = { frame, until: Date.now() + NAVIGATION_RETRIES * NAVIGATION_RETRY_MS };
+    // A read that is still running holds the tree of the old document
+    this.treeReads++;
+    if (this.selectedPath?.frame === frame) this.startRestore(true);
+    this.scheduleReload(NAVIGATION_RETRY_MS);
   }
 
   onFrameTreeChanged(): void {
@@ -588,13 +609,21 @@ export class ComponentsTab {
     if (started !== this.treeReads) return;
     this.busy = false;
     if (hosts) this.frameOwners = Object.fromEntries(hosts.map(({ src, ownerId }) => [src, ownerId]));
+    const previous = new Map(this.frameTrees);
     this.frameTrees.clear();
     // null: the hook is not installed there yet, so the row stays to be read on its next tree change
-    const failed = expanded.filter((url, i) => {
+    const unread = expanded.filter((url, i) => {
       const tree = trees[i];
       if (tree && !isHookCallError(tree)) this.frameTrees.set(url, inFrame(tree.apps, url));
       return isHookCallError(tree);
     });
+    const waiting = this.waitingFrame(expanded);
+    if (waiting) {
+      const rows = previous.get(waiting);
+      if (rows) this.frameTrees.set(waiting, rows);
+      if (!this.treeTimer) this.scheduleReload(NAVIGATION_RETRY_MS);
+    }
+    const failed = unread.filter((url) => url !== waiting);
     // A frame that no longer answers is gone or moved: stop reading it and list the frames again
     if (failed.length) {
       failed.forEach((url) => this.expandedFrames.delete(url));
@@ -626,6 +655,21 @@ export class ComponentsTab {
     void this.readItemTexts(started);
     void this.shell?.refreshConsoleSlots();
     if (!result.apps.length) this.expandFrames(listed.filter((frame) => frame.inspectable).map(({ url }) => url!));
+  }
+
+  /** The reloaded frame while its new document has no app yet; once it has one, or after the wait, the 5 seconds of the restore start */
+  private waitingFrame(read: string[]): string | null {
+    const wait = this.frameWait;
+    if (!wait) return null;
+    // The new document can have another address
+    const frame = read.includes(wait.frame) ? wait.frame : this.shell?.selectedFrame ?? null;
+    if (frame && !this.frameTrees.get(frame)?.length && Date.now() < wait.until) return frame;
+    this.frameWait = null;
+    if (this.restore?.frameOnly) {
+      if (frame) this.restore.path.frame = frame;
+      this.startRestoreTimer();
+    }
+    return null;
   }
 
   /** Frames listed as rows, in document order, at most MAX_FRAME_ROWS */
@@ -671,6 +715,7 @@ export class ComponentsTab {
   /** The frame of the selection is gone: the top frame's first component is selected */
   selectFirstTopComponent(): void {
     const first = this.topApps[0]?.componentId;
+    this.endRestore();
     this.selectedId = null;
     // The gone frame's rows leave with it; that is announced instead of the new count
     this.lastCount = null;
@@ -688,7 +733,7 @@ export class ComponentsTab {
     if (this.lastCount !== null && count !== this.lastCount && Date.now() - this.lastWriteAt >= OWN_WRITE_QUIET_MS) this.announcer.announceThrottled(`Tree updated, ${plural(count, 'component')}.`);
     this.lastCount = count;
 
-    if (this.restore) this.continueRestore(snapshot.apps);
+    if (this.restore) this.continueRestore();
     else this.rememberPath();
     if (!this.restore) this.trackStale();
     const id = this.pendingSelection;
@@ -709,32 +754,57 @@ export class ComponentsTab {
     return rows;
   }
 
-  private startRestore(): void {
+  private pathOf(id: string): OwnPath | null {
+    const { frame = null } = splitFrameKey(id);
+    const roots = (this.snapshot?.apps ?? []).filter(({ componentId }) => (splitFrameKey(componentId).frame ?? null) === frame);
+    const steps = selectionPath(roots, id);
+    return steps && { steps, frame };
+  }
+
+  private startRestore(frameOnly: boolean): void {
     this.endRestore();
     this.keptUntil = 0;
     if (!this.selectedPath) return;
-    this.restore = { path: this.selectedPath, found: null };
+    this.restore = { path: this.selectedPath, found: null, frameOnly };
     // A component being measured may start much later; its measurement ends the search
-    if (!this.startup.running) this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
-    if (!this.startup.running) this.announcer.announce(this.findingNote!);
+    if (this.startup.running) return;
+    if (!frameOnly) this.startRestoreTimer();
+    this.announcer.announce(this.findingNote!);
   }
 
-  /** A row of the previous page's tree was clicked: its id means nothing on the new page, so its path is found in the new tree */
+  private startRestoreTimer(): void {
+    this.restoreTimer = setTimeout(() => this.finishRestore(), RESTORE_MS);
+  }
+
+  /** The rows of a reloaded page or frame belong to the previous document until its first tree is read */
+  private inPreviousTree(id: string): boolean {
+    return !isFrameRow(id) && (this.previousTree || (!!this.frameWait && splitFrameKey(id).frame === this.frameWait.frame));
+  }
+
+  /** Such a row was clicked: its id means nothing in the new document, so its path is found in the new tree */
   private restoreClicked(id: string): void {
     this.selectedId = id;
     this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
-    this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
-    this.startRestore();
+    this.selectedPath = this.pathOf(id);
+    this.startRestore(!this.previousTree);
   }
 
-  private continueRestore(apps: ComponentNode[]): void {
+  private continueRestore(): void {
     const restore = this.restore!;
-    restore.found = matchPath(apps, restore.path);
-    if (restore.found?.depth === restore.path.length) this.finishRestore();
+    if (restore.frameOnly && this.frameWait) return;
+    restore.found = matchPath(this.restoreRoots(restore), restore.path.steps);
+    if (restore.found?.depth === restore.path.steps.length) this.finishRestore();
+  }
+
+  /** Only the components of the frame the path is from; after a reload of the page that frame can have another address */
+  private restoreRoots({ path: { frame }, frameOnly }: { path: OwnPath; frameOnly: boolean }): ComponentNode[] {
+    if (frame === null) return this.topApps;
+    if (frameOnly || this.listedFrames.some(({ url }) => url === frame)) return this.frameTrees.get(frame) ?? [];
+    return [...this.frameTrees.values()].flat();
   }
 
   private finishRestore(): void {
-    const { path, found } = this.restore!;
+    const { path: { steps: path }, found } = this.restore!;
     this.endRestore();
     if (!found) {
       this.selectedId = null;
@@ -1083,10 +1153,10 @@ export class ComponentsTab {
   }
 
   readonly measureStartup = (): void => {
-    const path = this.selectedPath ?? (this.selectedKey ? selectionPath(this.snapshot?.apps ?? [], this.selectedKey) : null);
+    const path = this.selectedPath ?? (this.selectedKey ? this.pathOf(this.selectedKey) : null);
     if (!path) return;
     this.selectedPath = path;
-    void this.startup.start(path);
+    void this.startup.start(path.steps);
     // The reload takes the pressed button away
     queueTask(() => this.startupStop?.focus());
   };
@@ -1112,7 +1182,7 @@ export class ComponentsTab {
   }
 
   get findingNote(): string | null {
-    const path = this.restore?.path;
+    const path = this.restore?.path.steps;
     return path ? `Finding ${path[path.length - 1].name} on the reloaded page…` : null;
   }
 
@@ -1361,7 +1431,7 @@ export class ComponentsTab {
 
   /** A selection the tree does not hold yet keeps the path before it until a tree read finds it */
   private rememberPath(): void {
-    if (this.selectedKey) this.selectedPath = selectionPath(this.snapshot?.apps ?? [], this.selectedKey) ?? this.selectedPath;
+    if (this.selectedKey) this.selectedPath = this.pathOf(this.selectedKey) ?? this.selectedPath;
   }
 
   readonly onSelect = (id: string) => this.pickTreeRow(id);
@@ -1370,7 +1440,7 @@ export class ComponentsTab {
   /** User input on a row: during a navigation the rows still belong to the previous page */
   private pickTreeRow(id: string): void {
     this.startup.cancel();
-    if (this.previousTree && !isFrameRow(id)) this.restoreClicked(id);
+    if (this.inPreviousTree(id)) this.restoreClicked(id);
     else this.selectTreeNode(id);
   }
 
@@ -1379,7 +1449,7 @@ export class ComponentsTab {
     this.restoreNote = null;
     this.selectedId = id;
     this.choiceShellKey = this.shell?.selectedComponentKey ?? null;
-    this.selectedPath = selectionPath(this.snapshot?.apps ?? [], id);
+    this.selectedPath = this.pathOf(id);
     if (this.frameRowSelected) return;
     const { id: raw, frame = null } = splitFrameKey(id);
     const follow = this.shell?.followFrame;
@@ -1451,7 +1521,7 @@ export class ComponentsTab {
   private async selectOnlyMatch(filter: string): Promise<void> {
     await tasksSettled().catch(() => {});
     if (this.fileSearching || this.dirtySearching) return;
-    if (filter !== this.filter || this.selectedKey || this.restore || this.previousTree || this.startup.running) return;
+    if (filter !== this.filter || this.selectedKey || this.restore || this.previousTree || this.frameWait || this.startup.running) return;
     const [id, ...more] = this.searchMatches;
     if (!id || more.length || isFrameRow(id) || id === FRAMES_MORE) return;
     if ((splitFrameKey(id).frame ?? null) === (this.shell?.selectedFrame ?? null)) this.step(1);

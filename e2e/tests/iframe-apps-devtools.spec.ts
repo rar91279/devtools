@@ -207,6 +207,39 @@ test.describe('Aurelia apps in iframes in real DevTools', () => {
     });
   }
 
+  for (const [path, url, version] of [['frames.html', SAME, 'Aurelia 2'], ['frames-v1.html', V1, 'Aurelia 1']]) {
+    test(`a reload of the iframe alone keeps the second user-card selected and ends the picker (${version})`, async () => {
+      const app = await openFrames(context, path, [url]);
+      const panel = await showPanel(port, 'Aurelia', '/panel.html');
+      const cards = `[...document.querySelectorAll('#panel-components [role=treeitem]')].filter((r) => r.id.includes(${js(`@${url}`)}) && r.querySelector('.node-name').textContent.trim() === 'user-card')`;
+      const selected = `${cards}.findIndex((r) => r.getAttribute('aria-selected') === 'true')`;
+      const pick = `document.querySelector('.panel-bar button[aria-label="Pick a component on the page"]')`;
+      await expect.poll(() => panel.eval<number>(`${cards}.length`), { timeout: 15000 }).toBeGreaterThan(1);
+      await panel.eval(`(${cards}[1].querySelector('.node-name').click(), true)`);
+      await expect.poll(() => panel.eval<number>(selected)).toBe(1);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
+      await panel.eval(`(${pick}.click(), true)`);
+      // The debug host knows the first document of the frame before that one goes
+      await expect.poll(() => panel.eval<unknown[]>(`[${pick}.getAttribute('aria-pressed'), ${PANEL_VM}.debugHost.picking, ${PANEL_VM}.debugHost.frameOrigin !== null]`)).toEqual(['true', true, true]);
+
+      // Later announcements replace the live region text, and the new document may give the same ids, so every announcement is recorded
+      await panel.eval(`(() => {
+        const announcer = ${PANEL_VM}.announcer;
+        const said = (window.__said = []);
+        const announce = announcer.announce.bind(announcer);
+        announcer.announce = (text) => (said.push(text), announce(text));
+        return true;
+      })()`);
+      await app.frame({ url })!.evaluate(() => { setTimeout(() => location.reload()); });
+      await expect.poll(() => panel.eval<string[]>('window.__said'), { timeout: 20000 }).toContain('Selected user-card again after the page reloaded.');
+      await expect.poll(() => panel.eval<number>(selected)).toBe(1);
+      await expect.poll(() => panel.eval<string>(`document.querySelector('${INSPECTOR} .component-name')?.textContent.trim()`), { timeout: 10000 }).toBe('user-card');
+      expect(await panel.eval<string | null>(`${pick}.getAttribute('aria-pressed')`)).toBe('false');
+      expect(await panel.eval<string[]>('window.__said')).not.toContain('The frame of the selected component is gone.');
+      panel.close();
+    });
+  }
+
   test('a page without iframes shows no frame row and no App in label', async () => {
     const app = context.pages()[0] ?? (await context.newPage());
     await app.goto('http://localhost:4192/');

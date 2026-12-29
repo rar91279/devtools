@@ -307,4 +307,218 @@ describe('ComponentsTab frame rows', () => {
     expect(find(tab.items, `aui-3@${SAME}`)!.badges!.some((b) => b.text === '2 updates')).toBe(true);
     expect(find(tab.items, 'aui-3')!.badges!.some((b) => b.count)).toBe(false);
   });
+
+  describe('the frame of the selection reloads', () => {
+    const cards = (p: string, first = 'user-card') => snapshot(node(`${p}1`, 'app', [node(`${p}2`, first), node(`${p}3`, 'user-card'), node(`${p}4`, 'user-card')]));
+    const AGAIN = 'Selected user-card again after the page reloaded.';
+    let navigated: (frameOnly: boolean) => void;
+    let said: string[];
+
+    const pass = async (ms: number) => {
+      for (let left = ms; left > 0; left -= 100) {
+        jest.advanceTimersByTime(Math.min(left, 100));
+        await flush();
+      }
+    };
+    const reload = () => {
+      navigated(true);
+      // PanelApp drops the selection of the old document
+      shell.selectedComponentKey = null;
+    };
+    const select = async (key: string) => {
+      tab.selectTreeNode(key);
+      await flush();
+      shell.selectedComponentKey = key.split('@')[0];
+      tab.followShell();
+    };
+
+    beforeEach(async () => {
+      shell.onPageNavigated = mock((fn: typeof navigated) => ((navigated = fn), mock()));
+      said = [];
+      announcer.announce = mock((text: string) => void said.push(text)) as any;
+      // Ids of the new document start at 1 again, so a2 is another component there
+      trees[SAME] = cards('a', 'nav-bar');
+      tab.attaching();
+      await flush();
+      tab.onToggle(`frame@${SAME}`, true);
+      await flush();
+    });
+
+    it('selects the component at the same path again, though another one has its old id', async () => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = snapshot(node('a1', 'app', [node('a4', 'nav-bar'), node('a2', 'user-card'), node('a3', 'user-card')]));
+      reload();
+      await pass(500);
+      expect(tab.selectedKey).toBe(`a3@${SAME}`);
+      expect(debugHost.selectComponentByKey).toHaveBeenLastCalledWith('a3');
+      expect(said).toContain(AGAIN);
+      expect(tab.restoreNote).toBeNull();
+    });
+
+    it('looks only among the components of the frame', async () => {
+      trees.top = cards('t');
+      await tab.loadComponentTree();
+      await select(`a4@${SAME}`);
+      trees[SAME] = snapshot(node('a1', 'other-app'));
+      reload();
+      await pass(5600);
+      expect(tab.selectedKey).toBeNull();
+      expect(said).not.toContain(AGAIN);
+      expect(said).not.toContain('This component is no longer on the page.');
+    });
+
+    it('selects the closest ancestor in the frame after 5 seconds and says so', async () => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = snapshot(node('a4', 'app'));
+      reload();
+      await pass(5300);
+      expect(tab.selectedKey).toBeNull();
+      await pass(300);
+      expect(tab.selectedKey).toBe(`a4@${SAME}`);
+      expect(tab.restoreNote).toBe('user-card is not on the reloaded page. Selected its parent app.');
+    });
+
+    it('leaves a selection of the top page and the open rows alone', async () => {
+      await select('aui-3');
+      shell.selectedFrame = SAME;
+      tab.selectedId = 'aui-3';
+      trees[SAME] = cards('b');
+      navigated(true);
+      await pass(6000);
+      expect([tab.selectedId, tab.restoreNote]).toEqual(['aui-3', null]);
+      expect(said.filter((text) => text.startsWith('Finding') || text === AGAIN)).toEqual([]);
+      expect(find(tab.items, `b4@${SAME}`)).not.toBeNull();
+    });
+
+    it('keeps a selected frame row', async () => {
+      await select(`a4@${SAME}`);
+      tab.selectTreeNode(`frame@${SAME}`);
+      reload();
+      await pass(6000);
+      expect(tab.selectedKey).toBe(`frame@${SAME}`);
+    });
+
+    it.each([['no hook', null], ['no app', snapshot()], ['no document', { error: 'E_NOTFOUND' }]])('waits for an app that starts 7 seconds later and keeps the rows until then (%s)', async (_name, before) => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = before as any;
+      reload();
+      for (let i = 0; i < 35; i++) {
+        tab.onFrameTreeChanged();
+        await pass(200);
+      }
+      expect(tab.findingNote).toBe('Finding user-card on the reloaded page…');
+      expect(find(tab.items, `a4@${SAME}`)).not.toBeNull();
+      expect(shell.refreshFrames).not.toHaveBeenCalled();
+      trees[SAME] = snapshot(node('b1', 'app'));
+      await pass(4000);
+      expect(tab.findingNote).not.toBeNull();
+      trees[SAME] = cards('b', 'nav-bar');
+      tab.onFrameTreeChanged();
+      await pass(500);
+      expect(tab.selectedKey).toBe(`b4@${SAME}`);
+      expect(said).toContain(AGAIN);
+    });
+
+    it('ends the search when the frame is gone', async () => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = null as any;
+      reload();
+      await pass(1000);
+      shell.selectedFrame = null;
+      shell.frames = [TOP];
+      said.length = 0;
+      tab.selectFirstTopComponent();
+      await pass(16000);
+      expect([tab.selectedKey, tab.findingNote, tab.restoreNote]).toEqual(['aui-1', null, null]);
+      expect(said).toEqual([]);
+    });
+
+    it('ends the search also when the top page has no component', async () => {
+      await select(`a4@${SAME}`);
+      trees.top = snapshot();
+      await tab.loadComponentTree();
+      trees[SAME] = null as any;
+      reload();
+      shell.selectedFrame = null;
+      shell.frames = [{ ...TOP, apps: 0 }];
+      tab.selectFirstTopComponent();
+      expect(tab.findingNote).toBeNull();
+    });
+
+    it('finds the component when the frame has loaded another address', async () => {
+      const next = `${SAME}users`;
+      await select(`a4@${SAME}`);
+      reload();
+      trees[SAME] = { error: 'E_NOTFOUND' } as any;
+      await pass(1000);
+      trees[next] = cards('b', 'nav-bar');
+      shell.frames = [TOP, frame(next), frame(CROSS)];
+      tab.onFramesChanged();
+      shell.selectedFrame = next;
+      await pass(1000);
+      expect(tab.selectedKey).toBe(`b4@${next}`);
+      expect(said).toContain(AGAIN);
+    });
+
+    it('a click on a row of the old document finds its path in the new one', async () => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = cards('b', 'nav-bar');
+      reload();
+      debugHost.selectComponentByKey.mockClear();
+      tab.onSelect(`a3@${SAME}`);
+      expect(debugHost.selectComponentByKey).not.toHaveBeenCalled();
+      await pass(500);
+      expect(tab.selectedKey).toBe(`b3@${SAME}`);
+    });
+
+    it('a click on a row of the top page ends the search', async () => {
+      await select(`a4@${SAME}`);
+      trees[SAME] = cards('b', 'nav-bar');
+      reload();
+      tab.onSelect('aui-3');
+      await pass(6000);
+      expect(tab.selectedKey).toBe('aui-3');
+    });
+
+    it('drops a tree that was asked for before the reload', async () => {
+      await select(`a4@${SAME}`);
+      let answer!: (tree: unknown) => void;
+      debugHost.getComponentTreeV2.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+      const outdated = tab.loadComponentTree();
+      reload();
+      answer(trees.top);
+      await outdated;
+      expect(tab.findingNote).not.toBeNull();
+      trees[SAME] = cards('b', 'nav-bar');
+      await pass(500);
+      expect(tab.selectedKey).toBe(`b4@${SAME}`);
+    });
+
+    it('a reload of the page still finds a component of the frame', async () => {
+      trees.top = snapshot();
+      shell.frames = [{ ...TOP, apps: 0 }, frame(SAME), frame(CROSS)];
+      await tab.loadComponentTree();
+      await flush();
+      await select(`a4@${SAME}`);
+      trees[SAME] = cards('b', 'nav-bar');
+      navigated(true);
+      navigated(false);
+      shell.selectedComponentKey = shell.selectedFrame = null;
+      await pass(1000);
+      expect(tab.selectedKey).toBe(`b4@${SAME}`);
+      expect(said.filter((text) => text === AGAIN)).toHaveLength(1);
+    });
+
+    it('a click on an old row of the frame while the page reloads finds its path in the new one', async () => {
+      trees.top = snapshot();
+      shell.frames = [{ ...TOP, apps: 0 }, frame(SAME), frame(CROSS)];
+      await tab.loadComponentTree();
+      await flush();
+      navigated(false);
+      trees[SAME] = cards('b', 'nav-bar');
+      tab.onSelect(`a4@${SAME}`);
+      await pass(1000);
+      expect(tab.selectedKey).toBe(`b4@${SAME}`);
+    });
+  });
 });
