@@ -384,6 +384,7 @@ export class SidebarDebugHost {
   private selectionListener: (() => void) | null = null;
   private initialSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   private selectSeq = 0;
+  private pickSeq = 0;
   // Sequence number of the last property push per component: a read answer that a push overtook must not roll the value back
   private readonly pushes = new Map<string, number>();
   private pushSeq = 0;
@@ -831,7 +832,7 @@ export class SidebarDebugHost {
   }
 
   /** The page first: its reload also replaces the document of the frame, and counts once */
-  private checkDocuments(done: () => void): void {
+  private checkDocuments(done: (answered: boolean) => void): void {
     this.evalAt<unknown>(null, 'performance.timeOrigin', (origin) => {
       if (typeof origin === 'number' && this.timeOrigin !== null && origin !== this.timeOrigin) {
         this.timeOrigin = origin;
@@ -841,9 +842,9 @@ export class SidebarDebugHost {
     });
   }
 
-  private checkFrameDocument(done: () => void = () => {}): void {
+  private checkFrameDocument(done: (answered: boolean) => void = () => {}): void {
     const frame = this.selectedFrame;
-    if (!frame) return done();
+    if (!frame) return done(true);
     this.evalAt<unknown>(frame, 'performance.timeOrigin', (origin) => {
       if (frame === this.selectedFrame) {
         const before = this.frameOrigin;
@@ -855,12 +856,12 @@ export class SidebarDebugHost {
           this.interruptPicker();
         }
       }
-      done();
+      done(typeof origin === 'number');
     }, true);
   }
 
-  /** For a read that found another document before a batch of it came; tells the consumer when the page or the selected frame has reloaded */
-  documentsChecked(): Promise<void> {
+  /** For a read that found another document before a batch of it came; tells the consumer when the page or the selected frame has reloaded. False when no document of the frame answers: between two of them Chrome gives E_NOTFOUND, E_FAILED or E_PROTOCOLERROR */
+  documentsChecked(): Promise<boolean> {
     return new Promise((resolve) => this.checkDocuments(resolve));
   }
 
@@ -891,6 +892,7 @@ export class SidebarDebugHost {
     // Every surface hears the pick, but the editor opens once
     const openInEditor = this.picking && picked.shift === true;
     this.endPicking();
+    this.pickSeq++;
     this.consumer?.onComponentPicked?.(picked.componentId, openInEditor);
   }
 
@@ -1031,7 +1033,10 @@ export class SidebarDebugHost {
   private async getSelectedElementInfo() {
     if (!chrome?.devtools) return;
     if (this.consumer?.followSelectionFrame) {
+      const picks = this.pickSeq;
       const frame = await this.selectionFrame();
+      // A component picked meanwhile is the newer selection
+      if (picks !== this.pickSeq) return;
       if (frame !== undefined && frame !== this.selectedFrame) {
         await this.selectFrame(frame, 'sidebar');
         this.consumer?.onFrameChanged?.();
@@ -1224,6 +1229,7 @@ export class SidebarDebugHost {
     const id = await this.evalHook<string | null>('getPickedComponentId').finally(() => { this.pickedPullPending = false; });
     if (typeof id !== 'string' || !this.picking) return;
     this.endPicking();
+    this.pickSeq++;
     this.consumer?.onComponentPicked?.(id);
   }
 

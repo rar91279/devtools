@@ -2861,7 +2861,7 @@ describe('SidebarDebugHost', () => {
         const cb = (typeof a === 'function' ? a : b) as ((r: unknown, e?: unknown) => void) | undefined;
         const frame = typeof a === 'object' && a ? String((a as { frameURL: string }).frameURL) : '';
         const value = answer(expression, frame);
-        if (value instanceof Error) cb?.(undefined, { isError: true, code: 'E_NOTFOUND', description: 'Object not found: %s', details: [frame] });
+        if (value instanceof Error) cb?.(undefined, { isError: true, code: (value as { code?: string }).code ?? 'E_NOTFOUND', description: 'Object not found: %s', details: [frame] });
         else cb?.(value);
       });
     }
@@ -3105,6 +3105,13 @@ describe('SidebarDebugHost', () => {
         await tick(20000);
         expect(evalMock().mock.calls.filter((call: unknown[]) => optionsOf(call) || String(call[0]).includes('__au_holds_iframe__'))).toEqual([]);
         expect(consumer.onFrameGone).not.toHaveBeenCalled();
+      });
+
+      it.each(['E_NOTFOUND', 'E_FAILED', 'E_PROTOCOLERROR'])('leaves the check without an answer: %s', async (code) => {
+        expect(await host.documentsChecked()).toBe(true);
+        frameEval((_expression, frame) => (frame ? Object.assign(new Error('between two documents'), { code }) : 1));
+        expect(await host.documentsChecked()).toBe(false);
+        expect(consumer.onSelectedFrameReloaded).not.toHaveBeenCalled();
       });
 
       it('is told apart by the current address where the page can read it, else by the address it was loaded with', async () => {
@@ -3457,6 +3464,24 @@ describe('SidebarDebugHost', () => {
         expect(host.frameURL).toBeNull();
         expect(chromeMock().runtime.sendMessage).not.toHaveBeenCalled();
         expect(consumer.onElementPicked).toHaveBeenCalledWith({ customElementInfo: { name: 'app' } });
+      });
+
+      it('lets a pick win over a read of $0 that is still looking for its frame', async () => {
+        const where: Array<() => void> = [];
+        host.attach(consumer);
+        const answers = evalMock().getMockImplementation();
+        evalMock().mockImplementation((expression: string, a: any, b: any) =>
+          expression.includes(SELECTION) ? where.push(() => answers(expression, a, b)) : answers(expression, a, b));
+        host.refreshSelection();
+        expect(where).toHaveLength(1);
+        consumer.onComponentPicked = mock();
+        const before = evalMock().mock.calls.length;
+        (host as any).takeHookBatch({ batch: { events: [{ kind: 'picked', payload: { componentId: 'aui-2' } }] } }, { frameId: 0 });
+        expect(consumer.onComponentPicked).toHaveBeenCalledTimes(1);
+        where[0]();
+        await flush();
+        expect(evalMock().mock.calls.length).toBe(before);
+        delete consumer.onComponentPicked;
       });
 
       it('leaves the panel on its frame: without followSelectionFrame the selection is read in the current frame', async () => {

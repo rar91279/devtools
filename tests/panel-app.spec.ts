@@ -105,7 +105,8 @@ function stubDebugHost(overrides: Partial<Record<string, any>> = {}) {
     listFrames: mock().mockResolvedValue([]),
     selectFrame: mock().mockResolvedValue(true),
     onFrameDocumentAdded: mock().mockReturnValue(mock()),
-    documentsChecked: mock().mockResolvedValue(undefined),
+    documentsChecked: mock().mockResolvedValue(true),
+    awaitsFrame: mock().mockResolvedValue(false),
     ...overrides,
   };
 }
@@ -2101,6 +2102,38 @@ describe('PanelApp frames', () => {
       }
       expect(app.selectedFrame).toBeNull();
       expect(app.announcer.announce).toHaveBeenCalledWith('The frame of the selected component is gone.');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps a frame whose app has not started when the check after it meets the next reload', async () => {
+    const without = [{ ...TOP, label: 'Top frame', apps: 1 }];
+    await app.followFrame(IFRAME.url);
+    app.announcer.announce.mockClear();
+    jest.useFakeTimers();
+    const pass = async () => {
+      jest.advanceTimersByTime(NAVIGATION_RETRY_MS);
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    try {
+      debugHost.listFrames.mockResolvedValue(without);
+      debugHost.documentsChecked.mockResolvedValueOnce(false);
+      await app.refreshFrames();
+      expect(debugHost.awaitsFrame).toHaveBeenCalledWith(IFRAME.url);
+      expect(app.selectedFrame).toBe(IFRAME.url);
+      debugHost.listFrames.mockResolvedValue([...without, IFRAME]);
+      await pass();
+      expect([app.selectedFrame, app.announcer.announce.mock.calls.length]).toEqual([IFRAME.url, 0]);
+
+      debugHost.listFrames.mockResolvedValue(without);
+      debugHost.documentsChecked.mockResolvedValue(false);
+      await app.refreshFrames();
+      for (let i = 0; i < NAVIGATION_RETRIES; i++) {
+        expect(app.selectedFrame).toBe(IFRAME.url);
+        await pass();
+      }
+      expect(app.selectedFrame).toBeNull();
     } finally {
       jest.useRealTimers();
     }

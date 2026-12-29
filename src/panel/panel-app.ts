@@ -120,6 +120,8 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   private frameTimer: ReturnType<typeof setTimeout> | null = null;
   /** Reads of the frame list left for a reloaded frame to start its app */
   private frameRetries = 0;
+  /** Checks in a row that no document of the frame answered */
+  private frameMisses = 0;
   private frameReloads = 0;
   /** The elements of a page are rendered after its first read */
   private treePending = true;
@@ -422,7 +424,7 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
     // A reload reported meanwhile lists the frames itself
     if (reloads !== this.frameReloads) return;
     const read = this.debugHost.frameURL ?? null;
-    if (read === null || frames.some((frame) => frame.url === read && frame.apps > 0)) this.frameRetries = 0;
+    if (read === null || frames.some((frame) => frame.url === read && frame.apps > 0)) this.frameRetries = this.frameMisses = 0;
     else if (await this.awaitsFrameApp(read)) return;
     if (JSON.stringify(frames) !== JSON.stringify(this.frames)) {
       this.frames = frames;
@@ -439,11 +441,12 @@ export class PanelApp extends DevtoolsShell implements ICustomElementViewModel {
   /** A reloaded frame has no app until its new document has started one; it is gone when none starts in time */
   private async awaitsFrameApp(frame: string): Promise<boolean> {
     const reloads = this.frameReloads;
-    await this.debugHost.documentsChecked();
+    const answered = await this.debugHost.documentsChecked();
+    // Between two documents nothing tells a reload; the debug host says when the iframe is removed
+    if (!answered) await this.debugHost.awaitsFrame(frame);
     // The page or the frame has reloaded or the selection moved on, and the frames are listed again for that
     if (reloads !== this.frameReloads || (this.debugHost.frameURL ?? null) !== frame) return true;
-    if (this.frameRetries <= 0) return false;
-    this.frameRetries--;
+    if (answered ? this.frameRetries-- <= 0 : ++this.frameMisses > NAVIGATION_RETRIES) return false;
     if (this.frameTimer) clearTimeout(this.frameTimer);
     this.frameTimer = setTimeout(() => void this.refreshFrames(), NAVIGATION_RETRY_MS);
     return true;
