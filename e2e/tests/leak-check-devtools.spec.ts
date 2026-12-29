@@ -174,7 +174,13 @@ test.describe('Leak check in real DevTools', () => {
     await toggleProfiler();
     await expect.poll(profiling).toBe(false);
     await expect.poll(() => press(panel, 'Check')).toBe(true);
-    await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).toBe(NO_LEAKS);
+    await expect.poll(() => text(panel, '.leak-result-heading'), { timeout: 10000 }).not.toBeNull();
+    // the same delay of Chrome as in runCheck: on Linux a heap snapshot right after such a report finds nothing that holds the components
+    if ((await text(panel, '.leak-result-heading')) !== NO_LEAKS) {
+      expect(await press(panel, 'Start again')).toBe(true);
+      await runCheck(panel, trip, trip, false);
+    }
+    expect(await text(panel, '.leak-result-heading')).toBe(NO_LEAKS);
     panel.close();
   });
 
