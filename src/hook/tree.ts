@@ -301,11 +301,13 @@ export function buildTree(roots: Controller[], getId: (c: Controller) => string,
 }
 
 /** aurelia-templating: a view and the default content that its slots show, each a view of its own; none for what is no view.
-    A slot that hands its content on (destinationSlots) also makes its default content, but never shows it */
-export const v1WithSlots = (view: any): any[] => (isArray(view?.controllers) ? [view, ...valuesOf<any>(view.slots ?? {}).flatMap((slot) => v1WithSlots(!slot.destinationSlots && slot.contentView))] : []);
+    A slot that hands its content on (destinationSlots) also makes its default content, but never shows it.
+    The view of a routed or composed component comes without its slots: that component lists them itself */
+export const v1WithSlots = (view: any, owner: Controller): any[] =>
+  isArray(view?.controllers) ? [view, ...valuesOf<any>((v1Children(view, owner) === view.controllers && view.slots) || {}).flatMap((slot) => v1WithSlots(!slot.destinationSlots && slot.contentView, owner))] : [];
 
 // aurelia-templating: a controller's own view plus the views in the ViewSlot of its element container (if, repeat, router-view, compose)
-export const v1Views = (c: Controller): any[] => [c.view, c.view?.children, c.container?.viewSlot?.children].flat().flatMap(v1WithSlots);
+export const v1Views = (c: Controller): any[] => [c.view, c.view?.children, c.container?.viewSlot?.children].flat().flatMap((view) => v1WithSlots(view, c));
 
 /** The controllers a view brings in: the component of a routed or composed view, else those of its template */
 export const v1Children = (view: any, owner: Controller): Controller[] => (view.controller && view.controller !== owner ? [view.controller] : view.controllers);
@@ -324,7 +326,7 @@ function* walkV1(controller: Controller, parent: Controller | null, appIndex: nu
     for (const child of v1Children(view, controller)) yield* walkV1(child, controller, appIndex, seen, cached, inactive);
   }
   const kept = cached && !inactive ? v1CachedView(controller) : null;
-  for (const view of v1WithSlots(kept)) for (const child of view.controllers) yield* walkV1(child, controller, appIndex, seen, cached, true);
+  for (const view of v1WithSlots(kept, controller)) for (const child of view.controllers) yield* walkV1(child, controller, appIndex, seen, cached, true);
 }
 
 export function* walkV1Controllers(roots: Controller[], cached = false, dialogs = false): Generator<WalkedController> {

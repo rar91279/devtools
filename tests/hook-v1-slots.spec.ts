@@ -106,6 +106,50 @@ describe('default content of an Aurelia 1 slot', () => {
     });
   });
 
+  describe('bindings in a routed layout and its page', () => {
+    let inLayout: Fake, intoHelp: Fake, inPage: Fake, intoText: Fake, help: Fake, text: Fake, layout: Fake, page: Fake, root: Fake;
+    const names = ['shell-layout', 'shell-layout', 'home-page', 'home-page'];
+    const all = () => [inLayout, intoHelp, inPage, intoText];
+    beforeEach(() => {
+      [inLayout, intoHelp, inPage, intoText] = [{}, {}, {}, {}];
+      help = helpText(intoHelp);
+      text = element('page-text', view(), [{ binding: intoText }]);
+      layout = element('shell-layout', view([], { side: slotOf(view([help], {}, [inLayout])), main: slotOf() }));
+      page = element('home-page', view([], { main: slotOf(view([text], {}, [inPage])) }));
+      layout.view.controller = layout;
+      page.view.controller = page;
+      layout.view.children = [page.view];
+      root = app({ ...element('router-view'), view: null, container: { viewSlot: { children: [layout.view] } } });
+    });
+
+    it('belong to the layout or the page, not to what rendered it', () => {
+      const owners = v1BindingOwners([root]);
+      expect(all().map((binding) => componentName(owners.get(binding)))).toEqual(names);
+    });
+
+    it('are found once with the view they sit in', () => {
+      const owners = createV1BindingOwners();
+      expect(owners.index([root])).toHaveLength(4);
+      expect(all().map((binding) => componentName(owners.holderOf(binding)?.owner))).toEqual(names);
+      expect(owners.holderOf(inLayout)!.view === layout.view.slots.side.contentView).toBe(true);
+      expect(owners.holderOf(inPage)!.view === page.view.slots.main.contentView).toBe(true);
+    });
+
+    it('count once in Memory', () => {
+      expect(createMemory({ records: () => [recordOf(root)], win: window as any }).getMemoryCounts()).toMatchObject({ components: 6, views: 2, bindings: 2 });
+    });
+
+    it('make Resources name the component with the slot, for elements and value converters', () => {
+      inLayout.sourceExpression = { expression: { name: 'title', ancestor: 0 }, name: 'upper', args: [] };
+      const elements = Object.fromEntries([layout, page, help, text].map((c) => [c.behavior.elementName, Object.assign(c.behavior, { target: class {} })]));
+      const resources = createResources({ getAppRecords: () => [recordOf(root, { elements, attributes: {}, valueConverters: { upper: {} }, bindingBehaviors: {} })], getInstanceId: getId });
+      const list = resources.listResources();
+      if ('error' in list) throw new Error(list.error);
+      const usedBy = (resource: string) => (resources.getResourceUsage(list.rows.find(({ name }) => name === resource)!.key) as ResourceUsage).components.map(({ name, count }) => [name, count]);
+      expect([usedBy('help-text'), usedBy('page-text'), usedBy('upper')]).toEqual([[['shell-layout', 1]], [['home-page', 1]], [['shell-layout', 1]]]);
+    });
+  });
+
   it('does not cut the outline of an if whose view goes on after the slot', () => {
     const box = document.createElement('div');
     box.innerHTML = '<p></p><i></i><b></b>';
