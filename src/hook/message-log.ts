@@ -18,6 +18,8 @@ export interface MessageLogDeps {
   protoOf: (obj: unknown, ctorName: string) => any;
   sanitize: (value: unknown) => unknown;
   now: () => number;
+  /** The pattern of Hide values */
+  secret: () => RegExp | null;
   tapPublish: (listener: PublishTap | null) => boolean;
   stack?: () => string | undefined;
   /** Subscriptions the pre-hook recorded from page start, shared so startup subscribeOnce callbacks can be opened. */
@@ -286,7 +288,7 @@ export function createMessageLog(deps: MessageLogDeps) {
     json: guarded((seq: number): string | HookCallError => {
       if (!payloads.has(seq)) return { error: 'not-found' };
       const held = live(seq);
-      return held ? toJson(held.root) : { error: GONE };
+      return held ? toJson(held.root, deps.secret()) : { error: GONE };
     }),
     /** Publish counts per `group:name` for one app's root aggregator, or the one containerId holds, since recording started. */
     statsFor(appIndex: number, containerId = ''): Map<string, { published: number; lastT: number }> {

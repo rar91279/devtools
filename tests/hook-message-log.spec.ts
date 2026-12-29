@@ -85,6 +85,7 @@ function setup(stack = APP_STACK, version: 1 | 2 = 2, subscriptions?: Subscripti
     protoOf,
     sanitize: (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value))),
     now: () => clock++,
+    secret: () => null,
     stack: () => stack,
     subscriptions,
     origins,
@@ -391,6 +392,7 @@ describe('message log', () => {
       protoOf,
       sanitize: () => null,
       now: () => 1,
+      secret: () => null,
       tapPublish: (listener) => ((tap = listener), true),
       weakRef: (value) => {
         const ref = { value: value as object | undefined, deref: () => ref.value };

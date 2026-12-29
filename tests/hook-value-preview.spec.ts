@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from 'bun:test';
 import { runInNewContext } from 'node:vm';
+import { DI, IEventAggregator } from 'aurelia';
 import { install } from '@/hook/install';
+import { hideInJson, hideInMessage } from '@/shared/hide-secrets';
+import { endEarlierHooks } from './helpers';
 
 function component(vmProps: Record<string, unknown>) {
   const el = document.createElement('user-list');
@@ -140,5 +143,59 @@ describe('hook value preview', () => {
     expect(rows[1].value).toBe('boom');
     const plain = hooks.getExpandedDebugValueForId(row('plain').debugId).properties;
     expect(plain.map((p: any) => p.name)).toEqual(['name', 'message', 'stack']);
+  });
+});
+
+describe('Copy as JSON hides before the 1 MB cut', () => {
+  const PATTERN = /password|token|session/i;
+  const large = () => ({ session: { id: 7 }, token: new Map([['pin', 1234]]), byName: new Map<string, unknown>([['token', [5678]], ['ann', 1]]), text: 'x'.repeat(1_100_000) });
+  let hooks: any;
+
+  const fromRow = (value: unknown): string => {
+    const { properties } = hooks.getCustomElementInfo(component({ value }), false).customElementInfo;
+    return hooks.copyValueForId(properties.find((p: any) => p.name === 'value').debugId);
+  };
+  const fromMessage = (value: unknown): string => {
+    const container = DI.createContainer();
+    const ea = container.get(IEventAggregator);
+    (document.body as any).$aurelia = { root: { controller: null }, container };
+    hooks.configureMessageLog({ recording: true });
+    ea.publish('user:saved', value);
+    return hooks.getMessageJson(hooks.getMessageLog().entries.at(-1).seq);
+  };
+
+  beforeEach(() => {
+    endEarlierHooks();
+    document.body.innerHTML = '';
+    hooks = install({}).hooks;
+  });
+
+  afterEach(() => {
+    hooks.configureMessageLog({ recording: false });
+    delete (document.body as any).$aurelia;
+  });
+
+  for (const [name, copy] of [['a property', fromRow], ['a message', fromMessage]] as const) {
+    it(`hides objects, lists and numbers under a matching key of ${name}`, () => {
+      const json = copy(large());
+      expect(json.length).toBe(1_000_000);
+      const head = json.slice(0, 200);
+      expect(head).toStartWith('{\n  "session": "[hidden]",\n  "token": "[hidden]",\n  "byName": {\n    "token": "[hidden]",\n    "ann": 1\n  },');
+      expect(hideInJson(json, PATTERN).slice(0, 200)).toBe(head);
+    });
+
+    it(`follows the stored pattern for ${name}, and hides nothing when it is empty`, () => {
+      hooks.setHideKeys('^text$');
+      expect(JSON.parse(copy(large()))).toEqual({ session: { id: 7 }, token: { pin: 1234 }, byName: { token: [5678], ann: 1 }, text: '[hidden]' });
+      hooks.setHideKeys('');
+      const json = copy(large());
+      expect(json.slice(0, 200)).toContain('"id": 7');
+      expect(json.slice(0, 200)).toContain('"pin": 1234');
+      expect(json.slice(0, 200)).toContain('5678');
+    });
+  }
+
+  it('leaves a payload of a hidden channel to the panel, which knows its name', () => {
+    expect(hideInMessage('token:changed', fromMessage([5678]), PATTERN)).toBe('"[hidden]"');
   });
 });

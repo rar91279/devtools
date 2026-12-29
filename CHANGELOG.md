@@ -12,6 +12,8 @@ All notable changes to Aurelia DevTools are listed here, newest first. The forma
 
 - **Agent tools**: one large message no longer makes an equally large answer. The payloads in the `rows` of `aurelia_timeline` share 20,000 characters, the newest first, and what is cut says `truncated`. Aurelia 1 and 2.
 
+- **Copy as JSON** of a message or a property over 1 MB also hides objects, lists and numbers under a key that *Hide values* matches; before, only texts were hidden there. Aurelia 1 and 2.
+
 - **Open in editor**: when a file does not open, the status bar of the Aurelia panel says why, "Could not open counter.ts in your editor: …", until the next click or key. Before, most tabs showed nothing. Aurelia 1 and 2.
 
 - **Reactivity**: below its rows the section names the fields that Aurelia does not observe, "Not observed: note, stressOn", and a click on a name says why and what to do. Before, only a component without rows listed them. A field that only the view writes (`from-view`) is no longer underlined once Reactivity has loaded. Aurelia 1 and 2.

@@ -35,7 +35,7 @@ export function hideInJson(json: string, pattern: RegExp | null): string {
   try {
     return stringifyHidden(JSON.parse(json), pattern);
   } catch {
-    // shortcut: JSON cut at the page's 1 MB cap hides only string values; parse a prefix if objects under secret keys matter there.
+    // shortcut: JSON over the 1 MB cap no longer parses, so only its texts are hidden here; the page hides the rest before it cuts, except a hook of 2.0.0-rc.4 or older.
     return json.replace(STRING_ENTRY, (entry, key: string, colon: string) => (pattern.test(key) ? `"${key}"${colon}"${HIDDEN}"` : entry));
   }
 }

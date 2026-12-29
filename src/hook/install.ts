@@ -361,6 +361,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
     protoOf,
     sanitize: (value) => sanitizeForTransport(value),
     now: timelineClock,
+    secret: () => agent.hideKeys(),
     tapPublish: (listener) => timeline.tapPublish(listener),
     subscriptions: pre?.subscriptions,
     origins,
@@ -880,7 +881,7 @@ export function install(debugValueLookup: Record<number, any>, pre?: any) {
       const entry = debugValueLookup[id];
       if (!entry) return null;
       try {
-        return toJson(entry.expandableValue ?? entry.value);
+        return toJson(entry.expandableValue ?? entry.value, agent.hideKeys());
       } catch {
         return null;
       }

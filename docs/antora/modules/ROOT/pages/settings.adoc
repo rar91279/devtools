@@ -112,6 +112,7 @@ Apart from those `package.json` files DevTools reads only the URLs it already ha
 
 A case-insensitive pattern of key names, in the Privacy group.
 Store *Export* and *Copy as test*, Timeline *Save*, the inspector's *Copy as JSON*, Messaging *Copy as JSON* and a row's *Copy* write `"[hidden]"` in place of the value of every matching key, at any depth.
+*Copy as JSON* cuts its text at 1 MB, after the values are hidden.
 The xref:agent-tools.adoc[agent tools] show `[hidden]` for them too and cannot set them.
 Values shown in the panel and the Elements pane stay visible, except the xref:components.adoc#item-text[text behind a repeated component] in the Components tree, which is left out.
 A message without keys of its own, such as a text, is hidden when its channel matches (`token:changed`), and so are the old and new value of a watched property with a matching name.
