@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] a server of the test's own with `@vite/client` and a fake `/__open-in-editor`: the click sends file and line, the sentence shows, a chosen editor wins. No real editor starts.
+- [x] 2.1 [e2e] a server of the test's own with `@vite/client` and a fake `/__open-in-editor`: the click sends file and line, the sentence shows, a chosen editor wins. No real editor starts.
 
 ## Results
 

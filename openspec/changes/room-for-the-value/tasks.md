@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a message preview shows more than its first key at 1,280 px; the Sources pane at 240 px shows the value of a string.
+- [x] 2.1 [e2e] both fixtures: a message preview shows more than its first key at 1,280 px; the Sources pane at 240 px shows the value of a string.
 
 ## Results
 

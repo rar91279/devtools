@@ -2810,3 +2810,17 @@ The flaky `messaging-panel.spec.ts:68`: no fault of the panel. The log of the ru
 | A rejection of an async event handler names its component | open | it does not pass the wrapper; 100/17 covers what is thrown at once |
 | One failing click makes two red rows in the Timeline; "Properties 1 watched (1)" has two numbers; the details of Ranked repeat numbers of the row; columns with only dashes in Ranked | open | ideas of the experts of the fourth review, checked by nobody |
 | Section 6 of the fourth review and every "Not taken" of section 5 | ruled out | rejected there; the decisions of the user in the roadmap win |
+
+### Found by the QA of round 100
+
+| Finding | State | Note |
+|---|---|---|
+| A store row in the Timeline cannot get the focus. "Show in Timeline" of a Store action selects the row without focus, and with the arrow keys the selection moves but the focus stays behind. Both versions | open, fix first | `focusRow` in `src/panel/tabs/timeline-tab.ts` puts the id into `querySelector`, and ids of store rows contain colons, so it throws. `getElementById` or `CSS.escape` is enough. `timeline-store-links-devtools` "Show in Timeline on a Store action selects its row" fails on purpose until then |
+| Editor after a reload: on a Vite dev server Editor can say "Could not find this code in the page's scripts" for a component, and says it on every click until the next reload | open | the code is the same in rc.4. Seen only in a Linux container with two browsers, in about 4 of 10 runs; never on Windows. DevTools lists `user-card.ts` as a script for a moment and gives the text of the source, not of the served file; `SourceLocator.text` keeps it. The look for the template of a selected component reads it, no click is needed. `dev-server-editor-devtools` reloads once more until then |
+| "Log to console" and Alt+L of a message can answer "Could not log the payload" soon after the message came | open | also in rc.4. The hook holds payloads weakly and the browser may have freed it; a property row falls back to a copy, `logPayload` in `messaging-tab.ts` does not |
+| In a panel 299 px wide and low the detail of Messaging is 26 px high and cannot be made higher | open | also in rc.4. The least width of the list, 220 px, counts as its height when the panes are stacked |
+| The default of the editor and the way to ask Vite stand twice: `src/devtools/link-handler.ts` and `src/sidebar/editor-opener.ts` with `editor-open.ts` | open | the rules can drift apart |
+| An Editor click while the app starts can still use the old default, because `EditorOpener.readDefault` does not wait for a newer read | open | read in the code, not reproduced |
+| "Show in Timeline" in the Store still has the title "Show the event nearest to this action" | open | it now selects the row of the action while it was recorded |
+| A cleared number field (`valueAsNumber`) as the first update reads "NaN → NaN" | open | seen in the first update after Track updates |
+| On Aurelia 1 an agent does not learn which guard stopped a navigation | open | known before; agent job 6 |

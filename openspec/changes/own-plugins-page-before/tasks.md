@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: the Overview names the plugin of the fixture and leads to it; Aurelia 2: go from / to About, the row says `From /`. Aurelia 1: go on from About to User, the row says `From /about`.
+- [x] 2.1 [e2e] both fixtures: the Overview names the plugin of the fixture and leads to it; Aurelia 2: go from / to About, the row says `From /`. Aurelia 1: go on from About to User, the row says `From /about`.
 
 ## Results
 

@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: export a state, open the file, Apply; Alt+Enter on an older row changes the page, a double-click does not.
+- [x] 2.1 [e2e] both fixtures: export a state, open the file, Apply; Alt+Enter on an older row changes the page, a double-click does not.
 
 ## Results
 

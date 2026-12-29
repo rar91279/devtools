@@ -9,7 +9,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: an error on the page, All shows the line, its button leads to the Timeline; after Record it is gone.
+- [x] 2.1 [e2e] both fixtures: an error on the page, All shows the line, its button leads to the Timeline; after Record it is gone.
 
 ## Results
 

@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a throwing click names its component in Problems and Timeline; the first update after Track updates shows old and new; Aurelia 1 names the child.
+- [x] 2.1 [e2e] both fixtures: a throwing click names its component in Problems and Timeline; the first update after Track updates shows old and new; Aurelia 1 names the child.
 
 ## Results
 

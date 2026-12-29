@@ -11,7 +11,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: a wrong port, Editor in Timeline and in Problems, the sentence is visible and goes with the next click. The port belongs to no program; no real IDE is asked.
+- [x] 2.1 [e2e] both fixtures: a wrong port, Editor in Timeline and in Problems, the sentence is visible and goes with the next click. The port belongs to no program; no real IDE is asked.
 
 ## Results
 

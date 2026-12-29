@@ -523,7 +523,9 @@ One QA at the end runs the full suite once, two browser tests at a time, the tou
 
 ## Next: round 100
 
-Scope decided by the user on 2026-12-28. Not started: the round begins only on the word of the user. One OpenSpec change for each item is ready; what was found and measured is in the backlog, "Round 100".
+Scope decided by the user on 2026-12-28; the user started the round on the same day. What was found and measured is in the backlog, "Round 100".
+
+Status 2026-12-29: all 17 items are built and tested. The QA did not pass: a store row in the Timeline cannot get the focus, so "Show in Timeline" and the arrow keys leave it where it was. That, an Editor click that can fail after a reload of a Vite page and the smaller findings stand in the backlog, "Found by the QA of round 100".
 
 "Review" is `docs/team/framework-users-review-2026-12-28.md`, section 5, with the exact words; what its section 6 rejects stays out.
 

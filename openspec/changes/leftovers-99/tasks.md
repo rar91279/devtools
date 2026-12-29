@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: `limits.maxQuantity` of `/order` has no `Edit value`; heights and sides measured; the scrollbar starts below the search row in Components, Router and Store; `messaging-panel.spec.ts` 20 times on a slow container.
+- [x] 2.1 [e2e] both fixtures: `limits.maxQuantity` of `/order` has no `Edit value`; heights and sides measured; the scrollbar starts below the search row in Components, Router and Store; `messaging-panel.spec.ts` 20 times on a slow container.
 
 ## Results
 

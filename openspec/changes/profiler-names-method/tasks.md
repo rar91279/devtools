@@ -13,7 +13,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures with `?profile=slow`: the long frame names the hook; `>1` in the Waterfall; Alt+C on one instance.
+- [x] 2.1 [e2e] both fixtures with `?profile=slow`: the long frame names the hook; `>1` in the Waterfall; Alt+C on one instance.
 
 ## Results
 

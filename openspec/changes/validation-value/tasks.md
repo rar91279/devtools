@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: an empty required name shows `""`, a wrong e-mail its text; a password field shows `[hidden]`.
+- [x] 2.1 [e2e] both fixtures: an empty required name shows `""`, a wrong e-mail its text; a password field shows `[hidden]`.
 
 ## Results
 

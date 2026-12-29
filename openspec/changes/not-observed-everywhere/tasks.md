@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: `counter`, open Reactivity, press `note` in the line, its sentence has the focus. With Reactivity open, `parity` (Aurelia 2 fixture only) has no underline in both places.
+- [x] 2.1 [e2e] both fixtures: `counter`, open Reactivity, press `note` in the line, its sentence has the focus. With Reactivity open, `parity` (Aurelia 2 fixture only) has no underline in both places.
 
 ## Results
 

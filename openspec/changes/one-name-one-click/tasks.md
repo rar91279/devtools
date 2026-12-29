@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: record, click a publishing button, the publish row names the click and its method; `Updates (n)` equals the tree row.
+- [x] 2.1 [e2e] both fixtures: record, click a publishing button, the publish row names the click and its method; `Updates (n)` equals the tree row.
 
 ## Results
 

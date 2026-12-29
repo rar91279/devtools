@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] the whole suite on both fixtures; a page with the hook of rc.4 and the new panel, and the other way round.
+- [x] 2.1 [e2e] the whole suite on both fixtures; a page with the hook of rc.4 and the new panel, and the other way round.
 
 ## Results
 

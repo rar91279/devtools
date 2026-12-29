@@ -10,8 +10,8 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: `about` goes there at once; `users/:id` fills the field with the parameter selected.
-- [ ] 2.2 [e2e] Aurelia 1: "Navigate" on the open `about`, and a double-click on the button, end without an error and without 5 s of a dimmed tree.
+- [x] 2.1 [e2e] both fixtures: `about` goes there at once; `users/:id` fills the field with the parameter selected.
+- [x] 2.2 [e2e] Aurelia 1: "Navigate" on the open `about`, and a double-click on the button, end without an error and without 5 s of a dimmed tree.
 
 ## Results
 

@@ -12,7 +12,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: record, click a button that dispatches: the click, then the Store row with that cause; an action from a timer has a row; `hook.js` has the same size as before the item.
+- [x] 2.1 [e2e] both fixtures: record, click a button that dispatches: the click, then the Store row with that cause; an action from a timer has a row; `hook.js` has the same size as before the item.
 
 ## Results
 

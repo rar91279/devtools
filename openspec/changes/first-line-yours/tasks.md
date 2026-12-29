@@ -14,7 +14,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] v1 fixture: a warning names the line of the app and Sources opens it. Both: a dispatch in a template shows only the cause.
+- [x] 2.1 [e2e] v1 fixture: a warning names the line of the app and Sources opens it. Both: a dispatch in a template shows only the cause.
 
 ## Results
 

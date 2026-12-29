@@ -10,7 +10,7 @@
 
 ## 2. QA (one QA at the end of the round)
 
-- [ ] 2.1 [e2e] both fixtures: Alt+L on a message logs its payload; the menu of a leak row logs a weak reference.
+- [x] 2.1 [e2e] both fixtures: Alt+L on a message logs its payload; the menu of a leak row logs a weak reference.
 
 ## Results
 
